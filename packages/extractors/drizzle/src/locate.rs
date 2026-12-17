@@ -201,3 +201,80 @@ pub fn config_folder(config: &str, source: &str) -> Result<String> {
 pub fn named(out: &str) -> Result<String> {
     output_path(".", out).with_context(|| format!("inputs.out names {out}, outside the project"))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_configs_out_is_read_when_it_is_a_literal() {
+        let config = "import { defineConfig } from \"drizzle-kit\";\nexport default defineConfig({\n  dialect: \"postgresql\",\n  schema: \"./src/db/schema.ts\",\n  out: './migrations',\n});\n";
+        assert_eq!(configured_out(config).as_deref(), Some("./migrations"));
+        assert_eq!(
+            configured_out("{\"out\": \"db/out\", \"dialect\": \"mysql\"}").as_deref(),
+            Some("db/out")
+        );
+        assert_eq!(
+            configured_out("export default { layout: 'x', out: `drizzle` }").as_deref(),
+            Some("drizzle")
+        );
+        assert_eq!(configured_out("export default { out: process.env.OUT }"), None);
+        assert_eq!(
+            configured_out("function write(out: string) {} export default defineConfig({ out: './db' })").as_deref(),
+            Some("./db")
+        );
+        assert_eq!(configured_out("out: './db/' + env"), None);
+        assert_eq!(
+            configured_out("// out: 'old'\n/* out: 'ignored' */ out: /* local */ 'new'").as_deref(),
+            Some("new")
+        );
+        assert_eq!(configured_out(r#"{ url: "out: 'old'", out: 'new' }"#).as_deref(), Some("new"));
+        assert_eq!(configured_out("export default { out: `${root}/drizzle` }"), None);
+        assert_eq!(configured_out("export default { schema: './schema.ts' }"), None);
+    }
+
+    #[test]
+    fn folders_resolve_beside_their_config_and_stay_in_the_project() {
+        assert_eq!(config_folder("drizzle.config.ts", "").unwrap(), "drizzle");
+        assert_eq!(
+            config_folder("apps/web/drizzle.config.ts", "out: '../../db/migrations'").unwrap(),
+            "db/migrations"
+        );
+        assert_eq!(config_folder("drizzle.config.ts", "out: './'").unwrap(), ".");
+        assert!(config_folder("apps/drizzle.config.ts", "out: '../../outside'").is_err());
+        assert!(config_folder("apps/drizzle.config.ts", "out: '/outside'").is_err());
+        assert!(named("C:/migrations").is_err());
+        assert!(named(r"..\elsewhere").is_err());
+        assert!(named("../elsewhere").is_err());
+        assert_eq!(named("./db/").unwrap(), "db");
+    }
+
+    #[test]
+    fn migrations_are_found_by_what_drizzle_kit_writes() {
+        let mut files: Vec<String> = [
+            "drizzle/meta/_journal.json",
+            "drizzle/meta/0000_snapshot.json",
+            "drizzle/meta/migration.sql",
+            "drizzle/meta/snapshot.json",
+            "drizzle/other/snapshot.json",
+            "drizzle/node_modules/migration.sql",
+            "drizzle/node_modules/snapshot.json",
+            "apps/api/db/20250101000000_init/snapshot.json",
+            "apps/api/db/20250101000000_init/migration.sql",
+            "init/migration.sql",
+            "init/snapshot.json",
+            "tests/__snapshots__/snapshot.json",
+            "node_modules/pkg/drizzle/meta/_journal.json",
+        ]
+        .map(str::to_owned)
+        .to_vec();
+        files.sort();
+        assert_eq!(discovered(&files), [".", "apps/api/db", "drizzle"]);
+        assert_eq!(folder(".", &files).snapshots, ["init/snapshot.json"]);
+        assert_eq!(folder("drizzle", &files).format, Some(Format::Journal));
+        let api = folder("apps/api/db", &files);
+        assert_eq!(api.format, Some(Format::Folders));
+        assert_eq!(api.snapshots, ["apps/api/db/20250101000000_init/snapshot.json"]);
+        assert_eq!(folder("missing", &files).format, None);
+    }
+}

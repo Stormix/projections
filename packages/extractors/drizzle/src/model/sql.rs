@@ -84,3 +84,40 @@ pub(super) fn unqualified(dialect: Dialect, expression: &str, table: &str) -> St
     }
     text
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn types_read_the_same_from_either_format() {
+        assert_eq!(compact_arguments("numeric(8, 2)"), "numeric(8,2)");
+        assert_eq!(compact_arguments("enum('a, b','c')"), "enum('a, b','c')");
+        assert_eq!(without_brackets("text[][]"), ("text", 2));
+        assert_eq!(without_brackets("varchar(32)"), ("varchar(32)", 0));
+    }
+
+    #[test]
+    fn only_the_current_table_qualifier_is_dropped() {
+        assert_eq!(
+            unqualified(Dialect::Postgresql, "\"books\".\"price\" >= 0", "books"),
+            "\"price\" >= 0"
+        );
+        assert_eq!(unqualified(Dialect::Mysql, "`books`.`price` >= 0", "books"), "`price` >= 0");
+        assert_eq!(
+            unqualified(Dialect::Postgresql, "\"authors\".\"id\" = 1", "books"),
+            "\"authors\".\"id\" = 1"
+        );
+    }
+
+    #[test]
+    fn qualifiers_in_strings_comments_and_schema_references_are_preserved() {
+        let sql = r#""books"."title" <> 'it''s "books".title' /* "books". */
+AND "archive". "books"."id" = "books"."id" AND $tag$"books".x$tag$ <> 'é'"#;
+        let expected = r#""title" <> 'it''s "books".title' /* "books". */
+AND "archive". "books"."id" = "id" AND $tag$"books".x$tag$ <> 'é'"#;
+        assert_eq!(unqualified(Dialect::Postgresql, sql, "books"), expected);
+        let mysql = r#"`books`.`title` <> 'it\'s `books`.title'"#;
+        assert_eq!(unqualified(Dialect::Mysql, mysql, "books"), r#"`title` <> 'it\'s `books`.title'"#);
+    }
+}

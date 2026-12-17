@@ -242,3 +242,6 @@ pub(crate) fn read(migrations: &[Migration], mut diagnose: impl FnMut(&str)) -> 
     }
     Ok((dialect, store.into_rows()))
 }
+
+#[cfg(test)]
+mod tests;

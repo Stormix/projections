@@ -431,3 +431,49 @@ pub fn schema_of(dialect: Dialect, rows: &[Row]) -> Schema {
         views,
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn columns_stay_with_their_table_across_schemas() {
+        let row = |kind: &str, fields: Value| Row {
+            kind: kind.to_owned(),
+            fields: fields.as_object().unwrap().clone(),
+            at: At::default(),
+        };
+        let rows = [
+            row("tables", serde_json::json!({"name":"books"})),
+            row("tables", serde_json::json!({"schema":"archive","name":"books"})),
+            row(
+                "columns",
+                serde_json::json!({"schema":"archive","table":"books","name":"year","type":"integer"}),
+            ),
+            row(
+                "columns",
+                serde_json::json!({"schema":"public","table":"books","name":"title","type":"text"}),
+            ),
+        ];
+        let model = schema_of(Dialect::Postgresql, &rows);
+        for (schema, column) in [("public", "title"), ("archive", "year")] {
+            let table = model.table(Some(schema), "books").unwrap();
+            assert_eq!(table.columns.len(), 1);
+            assert_eq!(table.columns[0].name, column);
+        }
+    }
+
+    #[test]
+    fn generated_constraint_names_are_recognized_across_versions() {
+        let columns = ["email".to_owned()];
+        assert!(generated_name("members_email_unique", "members", &[&columns], &["_unique", "_key"]));
+        assert!(generated_name("members_email_key", "members", &[&columns], &["_unique", "_key"]));
+        assert!(!generated_name("members_email_uq", "members", &[&columns], &["_unique", "_key"]));
+        let (to, references) = (["books".to_owned()], ["id".to_owned()]);
+        let book = ["book_id".to_owned()];
+        let parts: [&[String]; 3] = [&book, &to, &references];
+        assert!(generated_name("loans_book_id_books_id_fk", "loans", &parts, &["_fk", "_fkey"]));
+        assert!(generated_name("fk_loans_book_id_books_id_fk", "loans", &parts, &["_fk", "_fkey"]));
+        assert!(!generated_name("loans_book_fk", "loans", &parts, &["_fk", "_fkey"]));
+    }
+}
