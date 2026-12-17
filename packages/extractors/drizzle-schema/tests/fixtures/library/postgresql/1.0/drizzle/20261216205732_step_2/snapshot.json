@@ -1,0 +1,893 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "9b767031-3a57-4530-9a0a-79417e4cdbca",
+  "prevIds": [
+    "4b9f3da7-5d66-4c29-8ecd-0fc498514083"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "genre"
+      ],
+      "writes": [
+        "s|enum|public.genre"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "lending",
+        "loan_status"
+      ],
+      "writes": [
+        "s|enum|lending.loan_status"
+      ],
+      "reads": [
+        "n|sch|lending"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "lending",
+        "renewals"
+      ],
+      "writes": [
+        "s|tbl|lending.renewals",
+        "n|tbl|lending.renewals",
+        "e|tbl|lending.renewals",
+        "n|rel|lending.renewals",
+        "n|type|lending.renewals",
+        "n|rel|lending.renewals_pkey"
+      ],
+      "reads": [
+        "n|sch|lending"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "reviews"
+      ],
+      "writes": [
+        "s|tbl|public.reviews",
+        "n|tbl|public.reviews",
+        "e|tbl|public.reviews",
+        "n|rel|public.reviews",
+        "n|type|public.reviews",
+        "n|rel|public.reviews_pkey",
+        "n|rel|public.reviews_book_member_unique"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "authors",
+        "bio"
+      ],
+      "writes": [
+        "s|col|public.authors.bio",
+        "n|col|public.authors.bio",
+        "e|col|public.authors.bio"
+      ],
+      "reads": [
+        "n|tbl|public.authors",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "books",
+        "tags"
+      ],
+      "writes": [
+        "s|col|public.books.tags",
+        "n|col|public.books.tags",
+        "e|col|public.books.tags"
+      ],
+      "reads": [
+        "n|tbl|public.books",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "books",
+        "slug"
+      ],
+      "writes": [
+        "s|col|public.books.slug",
+        "n|col|public.books.slug",
+        "e|col|public.books.slug"
+      ],
+      "reads": [
+        "n|tbl|public.books",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "members",
+        "phone"
+      ],
+      "writes": [
+        "s|col|public.members.phone",
+        "n|col|public.members.phone",
+        "e|col|public.members.phone"
+      ],
+      "reads": [
+        "n|tbl|public.members",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "books",
+        "title"
+      ],
+      "writes": [
+        "s|colprop|public.books.title.type",
+        "s|colprop|public.books.title.default"
+      ],
+      "reads": [
+        "n|tbl|public.books",
+        "n|sch|public",
+        "n|col|public.books.title"
+      ],
+      "sqlHash": "17a10880a9fddf9d"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "lending",
+        "loans",
+        "member_id"
+      ],
+      "writes": [
+        "s|colprop|lending.loans.member_id.notNull"
+      ],
+      "reads": [
+        "n|tbl|lending.loans",
+        "n|sch|lending",
+        "n|col|lending.loans.member_id"
+      ],
+      "sqlHash": "f8d44620a9d6230a"
+    },
+    {
+      "statementType": "add_unique",
+      "statementTarget": [
+        "table",
+        "public",
+        "members"
+      ],
+      "writes": [
+        "s|uq|public.members.members_phone_key",
+        "n|uq|public.members.members_phone_key",
+        "e|uq|public.members.members_phone_key",
+        "n|con|public.members.members_phone_key",
+        "n|rel|public.members_phone_key"
+      ],
+      "reads": [
+        "n|tbl|public.members",
+        "n|sch|public",
+        "n|col|public.members.phone"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "books",
+        "books_genre_published_idx"
+      ],
+      "writes": [
+        "s|idx|public.books_genre_published_idx",
+        "n|idx|public.books_genre_published_idx",
+        "e|idx|public.books_genre_published_idx",
+        "n|rel|public.books_genre_published_idx"
+      ],
+      "reads": [
+        "n|tbl|public.books",
+        "n|sch|public",
+        "n|col|public.books.genre",
+        "n|col|public.books.published_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "members",
+        "members_email_lower_idx"
+      ],
+      "writes": [
+        "s|idx|public.members_email_lower_idx",
+        "n|idx|public.members_email_lower_idx",
+        "e|idx|public.members_email_lower_idx",
+        "n|rel|public.members_email_lower_idx"
+      ],
+      "reads": [
+        "n|tbl|public.members",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "members",
+        "members_phone_idx"
+      ],
+      "writes": [
+        "s|idx|public.members_phone_idx",
+        "n|idx|public.members_phone_idx",
+        "e|idx|public.members_phone_idx",
+        "n|rel|public.members_phone_idx"
+      ],
+      "reads": [
+        "n|tbl|public.members",
+        "n|sch|public",
+        "n|col|public.members.phone"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "lending",
+        "renewals"
+      ],
+      "writes": [
+        "s|fk|lending.renewals.renewals_loan_id_loans_id_fkey",
+        "n|fk|lending.renewals.renewals_loan_id_loans_id_fkey",
+        "e|fk|lending.renewals.renewals_loan_id_loans_id_fkey",
+        "n|con|lending.renewals.renewals_loan_id_loans_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|lending.renewals",
+        "n|sch|lending",
+        "n|tbl|lending.loans",
+        "n|sch|lending",
+        "n|col|lending.renewals.loan_id",
+        "n|col|lending.loans.id",
+        "e|uniqueness|lending.loans.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "reviews"
+      ],
+      "writes": [
+        "s|fk|public.reviews.reviews_book_id_books_id_fkey",
+        "n|fk|public.reviews.reviews_book_id_books_id_fkey",
+        "e|fk|public.reviews.reviews_book_id_books_id_fkey",
+        "n|con|public.reviews.reviews_book_id_books_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.reviews",
+        "n|sch|public",
+        "n|tbl|public.books",
+        "n|sch|public",
+        "n|col|public.reviews.book_id",
+        "n|col|public.books.id",
+        "e|uniqueness|public.books.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "reviews"
+      ],
+      "writes": [
+        "s|fk|public.reviews.reviews_member_id_members_id_fkey",
+        "n|fk|public.reviews.reviews_member_id_members_id_fkey",
+        "e|fk|public.reviews.reviews_member_id_members_id_fkey",
+        "n|con|public.reviews.reviews_member_id_members_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.reviews",
+        "n|sch|public",
+        "n|tbl|public.members",
+        "n|sch|public",
+        "n|col|public.reviews.member_id",
+        "n|col|public.members.id",
+        "e|uniqueness|public.members.id"
+      ]
+    },
+    {
+      "statementType": "recreate_fk",
+      "statementTarget": [
+        "table",
+        "lending",
+        "loans"
+      ],
+      "writes": [
+        "s|fk|lending.loans.loans_member_fk",
+        "n|fk|lending.loans.loans_member_fk",
+        "e|fk|lending.loans.loans_member_fk",
+        "n|con|lending.loans.loans_member_fk"
+      ],
+      "reads": [
+        "n|tbl|lending.loans",
+        "n|sch|lending",
+        "n|tbl|public.members",
+        "n|sch|public",
+        "n|col|lending.loans.member_id",
+        "n|col|public.members.id",
+        "e|uniqueness|public.members.id"
+      ],
+      "sqlHash": "f366df64b5f3baa1"
+    },
+    {
+      "statementType": "create_view",
+      "statementTarget": [
+        "view",
+        "lending",
+        "open_loans"
+      ],
+      "writes": [
+        "s|view|lending.open_loans",
+        "n|view|lending.open_loans",
+        "e|view|lending.open_loans",
+        "n|rel|lending.open_loans",
+        "n|type|lending.open_loans"
+      ],
+      "reads": [
+        "n|sch|lending"
+      ]
+    },
+    {
+      "statementType": "create_view",
+      "statementTarget": [
+        "view",
+        "public",
+        "genre_counts"
+      ],
+      "writes": [
+        "s|view|public.genre_counts",
+        "n|view|public.genre_counts",
+        "e|view|public.genre_counts",
+        "n|rel|public.genre_counts",
+        "n|type|public.genre_counts"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "lending",
+        "name": "renewals",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "reviews",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "authors",
+        "name": "bio",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "books",
+        "name": "tags",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 1,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "books",
+        "name": "slug",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": {
+          "as": "lower(\"title\")",
+          "type": "stored"
+        },
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "members",
+        "name": "phone",
+        "type": "varchar(32)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "lending",
+        "table": "renewals",
+        "name": "id",
+        "type": "serial",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "lending",
+        "table": "renewals",
+        "name": "loan_id",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "lending",
+        "table": "renewals",
+        "name": "renewed_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "reviews",
+        "name": "id",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": {
+          "type": "always",
+          "name": "reviews_id_seq",
+          "increment": "1",
+          "startWith": "1",
+          "minValue": "1",
+          "maxValue": "2147483647",
+          "cache": 1,
+          "cycle": false
+        },
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "reviews",
+        "name": "book_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "reviews",
+        "name": "member_id",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "reviews",
+        "name": "rating",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "reviews",
+        "name": "body",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "books",
+        "name": "books_genre_published_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "genre",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "published_at",
+            "isExpression": false,
+            "asc": false,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "members",
+        "name": "members_email_lower_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "lower(\"email\")",
+            "isExpression": true,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "members",
+        "name": "members_phone_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "phone",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": "\"phone\" is not null",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "lending",
+        "table": "renewals",
+        "name": "renewals_loan_id_loans_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "loan_id"
+        ],
+        "schemaTo": "lending",
+        "tableTo": "loans",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "reviews",
+        "name": "reviews_book_id_books_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "book_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "books",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "reviews",
+        "name": "reviews_member_id_members_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "member_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "members",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "lending",
+        "table": "renewals",
+        "name": "renewals_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "reviews",
+        "name": "reviews_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "reviews",
+        "name": "reviews_book_member_unique",
+        "nameExplicit": true,
+        "columns": [
+          "book_id",
+          "member_id"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "members",
+        "name": "members_phone_key",
+        "nameExplicit": false,
+        "columns": [
+          "phone"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "reviews",
+        "name": "reviews_rating_range",
+        "value": "\"rating\" between 1 and 5",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "lending",
+        "name": "open_loans",
+        "definition": "select \"id\", \"due_on\" from \"lending\".\"loans\" where \"lending\".\"loans\".\"status\" = 'open'",
+        "with": null,
+        "withNoData": null,
+        "using": null,
+        "tablespace": null,
+        "materialized": false,
+        "entityType": "views"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "genre_counts",
+        "definition": "select \"genre\", count(*) as \"total\" from \"books\" group by \"books\".\"genre\"",
+        "with": null,
+        "withNoData": null,
+        "using": null,
+        "tablespace": null,
+        "materialized": true,
+        "entityType": "views"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"genre\"]",
+      "set": {
+        "values": [
+          "fiction",
+          "history",
+          "science",
+          "poetry"
+        ]
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"lending\",\"loan_status\"]",
+      "set": {
+        "values": [
+          "open",
+          "returned",
+          "lost"
+        ]
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"books\",\"title\"]",
+      "set": {
+        "type": "varchar(255)"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"lending\",\"loans\",\"member_id\"]",
+      "set": {
+        "notNull": true
+      }
+    },
+    {
+      "op": "alter",
+      "key": "fks\u0000[\"lending\",\"loans\",\"loans_member_fk\"]",
+      "set": {
+        "onDelete": "CASCADE"
+      }
+    }
+  ]
+}

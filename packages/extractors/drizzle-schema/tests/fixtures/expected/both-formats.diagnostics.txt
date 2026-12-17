@@ -1,0 +1,1 @@
+warning: Using drizzle-kit 1.0 migration folders in drizzle and ignoring the 0.x meta/_journal.json

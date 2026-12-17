@@ -1,0 +1,1 @@
+Drizzle migrations are in several folders (apps/api/db/migrations, apps/worker/drizzle); choose one with inputs.out or inputs.config

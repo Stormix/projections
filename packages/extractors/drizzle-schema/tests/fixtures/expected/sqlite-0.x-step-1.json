@@ -1,0 +1,1238 @@
+{
+  "entities": [
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "evidence": [
+        {
+          "kind": "drizzle-schema",
+          "location": {
+            "line": 7
+          },
+          "source": "drizzle/meta/0000_snapshot.json"
+        }
+      ],
+      "id": "table:authors",
+      "kind": "table",
+      "label": "authors"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "default": null,
+        "hasDefault": false,
+        "list": false,
+        "nullable": true,
+        "primaryKey": false,
+        "table": "table:authors",
+        "type": "integer"
+      },
+      "evidence": [
+        {
+          "kind": "drizzle-schema",
+          "location": {
+            "line": 24
+          },
+          "source": "drizzle/meta/0000_snapshot.json"
+        }
+      ],
+      "id": "column:table%3Aauthors/born",
+      "kind": "column",
+      "label": "born"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "autoIncrement": true,
+        "default": null,
+        "hasDefault": false,
+        "list": false,
+        "nullable": false,
+        "primaryKey": true,
+        "table": "table:authors",
+        "type": "integer"
+      },
+      "evidence": [
+        {
+          "kind": "drizzle-schema",
+          "location": {
+            "line": 10
+          },
+          "source": "drizzle/meta/0000_snapshot.json"
+        }
+      ],
+      "id": "column:table%3Aauthors/id",
+      "kind": "column",
+      "label": "id"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "default": null,
+        "hasDefault": false,
+        "list": false,
+        "nullable": false,
+        "primaryKey": false,
+        "table": "table:authors",
+        "type": "text"
+      },
+      "evidence": [
+        {
+          "kind": "drizzle-schema",
+          "location": {
+            "line": 17
+          },
+          "source": "drizzle/meta/0000_snapshot.json"
+        }
+      ],
+      "id": "column:table%3Aauthors/name",
+      "kind": "column",
+      "label": "name"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "columns": [
+          "id"
+        ],
+        "table": "table:authors",
+        "type": "primary-key"
+      },
+      "evidence": [
+        {
+          "kind": "drizzle-schema",
+          "location": {
+            "line": 7
+          },
+          "source": "drizzle/meta/0000_snapshot.json"
+        }
+      ],
+      "id": "constraint:table%3Aauthors/primary-key/%5B%22id%22%5D",
+      "kind": "constraint",
+      "label": "primary-key (id)"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "evidence": [
+        {
+          "kind": "drizzle-schema",
+          "location": {
+            "line": 38
+          },
+          "source": "drizzle/meta/0000_snapshot.json"
+        }
+      ],
+      "id": "table:book_authors",
+      "kind": "table",
+      "label": "book_authors"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "default": null,
+        "hasDefault": false,
+        "list": false,
+        "nullable": false,
+        "primaryKey": true,
+        "table": "table:book_authors",
+        "type": "integer"
+      },
+      "evidence": [
+        {
+          "kind": "drizzle-schema",
+          "location": {
+            "line": 48
+          },
+          "source": "drizzle/meta/0000_snapshot.json"
+        }
+      ],
+      "id": "column:table%3Abook_authors/author_id",
+      "kind": "column",
+      "label": "author_id"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "default": null,
+        "hasDefault": false,
+        "list": false,
+        "nullable": false,
+        "primaryKey": true,
+        "table": "table:book_authors",
+        "type": "text"
+      },
+      "evidence": [
+        {
+          "kind": "drizzle-schema",
+          "location": {
+            "line": 41
+          },
+          "source": "drizzle/meta/0000_snapshot.json"
+        }
+      ],
+      "id": "column:table%3Abook_authors/book_id",
+      "kind": "column",
+      "label": "book_id"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "default": "1",
+        "hasDefault": true,
+        "list": false,
+        "nullable": false,
+        "primaryKey": false,
+        "table": "table:book_authors",
+        "type": "integer"
+      },
+      "evidence": [
+        {
+          "kind": "drizzle-schema",
+          "location": {
+            "line": 55
+          },
+          "source": "drizzle/meta/0000_snapshot.json"
+        }
+      ],
+      "id": "column:table%3Abook_authors/position",
+      "kind": "column",
+      "label": "position"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "columns": [
+          "book_id",
+          "author_id"
+        ],
+        "table": "table:book_authors",
+        "type": "primary-key"
+      },
+      "evidence": [
+        {
+          "kind": "drizzle-schema",
+          "location": {
+            "line": 94
+          },
+          "source": "drizzle/meta/0000_snapshot.json"
+        }
+      ],
+      "id": "constraint:table%3Abook_authors/primary-key/%5B%22book_id%22%2C%22author_id%22%5D",
+      "kind": "constraint",
+      "label": "primary-key (book_id, author_id)"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "evidence": [
+        {
+          "kind": "drizzle-schema",
+          "location": {
+            "line": 105
+          },
+          "source": "drizzle/meta/0000_snapshot.json"
+        }
+      ],
+      "id": "table:books",
+      "kind": "table",
+      "label": "books"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "default": "'fiction'",
+        "hasDefault": true,
+        "list": false,
+        "nullable": false,
+        "primaryKey": false,
+        "table": "table:books",
+        "type": "text"
+      },
+      "evidence": [
+        {
+          "kind": "drizzle-schema",
+          "location": {
+            "line": 122
+          },
+          "source": "drizzle/meta/0000_snapshot.json"
+        }
+      ],
+      "id": "column:table%3Abooks/genre",
+      "kind": "column",
+      "label": "genre"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "default": null,
+        "hasDefault": false,
+        "list": false,
+        "nullable": false,
+        "primaryKey": true,
+        "table": "table:books",
+        "type": "text"
+      },
+      "evidence": [
+        {
+          "kind": "drizzle-schema",
+          "location": {
+            "line": 108
+          },
+          "source": "drizzle/meta/0000_snapshot.json"
+        }
+      ],
+      "id": "column:table%3Abooks/id",
+      "kind": "column",
+      "label": "id"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "default": "true",
+        "hasDefault": true,
+        "list": false,
+        "nullable": false,
+        "primaryKey": false,
+        "table": "table:books",
+        "type": "integer"
+      },
+      "evidence": [
+        {
+          "kind": "drizzle-schema",
+          "location": {
+            "line": 137
+          },
+          "source": "drizzle/meta/0000_snapshot.json"
+        }
+      ],
+      "id": "column:table%3Abooks/in_print",
+      "kind": "column",
+      "label": "in_print"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "default": null,
+        "hasDefault": false,
+        "list": false,
+        "nullable": true,
+        "primaryKey": false,
+        "table": "table:books",
+        "type": "real"
+      },
+      "evidence": [
+        {
+          "kind": "drizzle-schema",
+          "location": {
+            "line": 130
+          },
+          "source": "drizzle/meta/0000_snapshot.json"
+        }
+      ],
+      "id": "column:table%3Abooks/price",
+      "kind": "column",
+      "label": "price"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "default": null,
+        "hasDefault": false,
+        "list": false,
+        "nullable": false,
+        "primaryKey": false,
+        "table": "table:books",
+        "type": "text"
+      },
+      "evidence": [
+        {
+          "kind": "drizzle-schema",
+          "location": {
+            "line": 115
+          },
+          "source": "drizzle/meta/0000_snapshot.json"
+        }
+      ],
+      "id": "column:table%3Abooks/title",
+      "kind": "column",
+      "label": "title"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "columns": [
+          "id"
+        ],
+        "table": "table:books",
+        "type": "primary-key"
+      },
+      "evidence": [
+        {
+          "kind": "drizzle-schema",
+          "location": {
+            "line": 105
+          },
+          "source": "drizzle/meta/0000_snapshot.json"
+        }
+      ],
+      "id": "constraint:table%3Abooks/primary-key/%5B%22id%22%5D",
+      "kind": "constraint",
+      "label": "primary-key (id)"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "columns": [
+          "title"
+        ],
+        "databaseName": "books_title_idx",
+        "table": "table:books",
+        "type": "index"
+      },
+      "evidence": [
+        {
+          "kind": "drizzle-schema",
+          "location": {
+            "line": 147
+          },
+          "source": "drizzle/meta/0000_snapshot.json"
+        }
+      ],
+      "id": "constraint:table%3Abooks/index/books_title_idx",
+      "kind": "constraint",
+      "label": "books_title_idx"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "columns": [],
+        "expression": "\"price\" >= 0",
+        "table": "table:books",
+        "type": "check"
+      },
+      "evidence": [
+        {
+          "kind": "drizzle-schema",
+          "location": {
+            "line": 159
+          },
+          "source": "drizzle/meta/0000_snapshot.json"
+        }
+      ],
+      "id": "constraint:table%3Abooks/check/books_price_positive",
+      "kind": "constraint",
+      "label": "books_price_positive"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "evidence": [
+        {
+          "kind": "drizzle-schema",
+          "location": {
+            "line": 165
+          },
+          "source": "drizzle/meta/0000_snapshot.json"
+        }
+      ],
+      "id": "table:members",
+      "kind": "table",
+      "label": "members"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "default": null,
+        "hasDefault": false,
+        "list": false,
+        "nullable": false,
+        "primaryKey": false,
+        "table": "table:members",
+        "type": "text"
+      },
+      "evidence": [
+        {
+          "kind": "drizzle-schema",
+          "location": {
+            "line": 175
+          },
+          "source": "drizzle/meta/0000_snapshot.json"
+        }
+      ],
+      "id": "column:table%3Amembers/email",
+      "kind": "column",
+      "label": "email"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "default": null,
+        "hasDefault": false,
+        "list": false,
+        "nullable": false,
+        "primaryKey": true,
+        "table": "table:members",
+        "type": "integer"
+      },
+      "evidence": [
+        {
+          "kind": "drizzle-schema",
+          "location": {
+            "line": 168
+          },
+          "source": "drizzle/meta/0000_snapshot.json"
+        }
+      ],
+      "id": "column:table%3Amembers/id",
+      "kind": "column",
+      "label": "id"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "default": "(unixepoch())",
+        "hasDefault": true,
+        "list": false,
+        "nullable": false,
+        "primaryKey": false,
+        "table": "table:members",
+        "type": "integer"
+      },
+      "evidence": [
+        {
+          "kind": "drizzle-schema",
+          "location": {
+            "line": 182
+          },
+          "source": "drizzle/meta/0000_snapshot.json"
+        }
+      ],
+      "id": "column:table%3Amembers/joined_at",
+      "kind": "column",
+      "label": "joined_at"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "columns": [
+          "id"
+        ],
+        "table": "table:members",
+        "type": "primary-key"
+      },
+      "evidence": [
+        {
+          "kind": "drizzle-schema",
+          "location": {
+            "line": 165
+          },
+          "source": "drizzle/meta/0000_snapshot.json"
+        }
+      ],
+      "id": "constraint:table%3Amembers/primary-key/%5B%22id%22%5D",
+      "kind": "constraint",
+      "label": "primary-key (id)"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "columns": [
+          "email"
+        ],
+        "databaseName": null,
+        "table": "table:members",
+        "type": "unique"
+      },
+      "evidence": [
+        {
+          "kind": "drizzle-schema",
+          "location": {
+            "line": 192
+          },
+          "source": "drizzle/meta/0000_snapshot.json"
+        }
+      ],
+      "id": "constraint:table%3Amembers/unique/%5B%22email%22%5D",
+      "kind": "constraint",
+      "label": "unique (email)"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "columns": [
+          "author_id"
+        ],
+        "databaseName": "ba_author_fk",
+        "onDelete": "restrict",
+        "onUpdate": "cascade",
+        "references": [
+          "id"
+        ],
+        "table": "table:book_authors",
+        "target": "table:authors",
+        "type": "foreign-key"
+      },
+      "evidence": [
+        {
+          "kind": "drizzle-schema",
+          "location": {
+            "line": 79
+          },
+          "source": "drizzle/meta/0000_snapshot.json"
+        }
+      ],
+      "id": "constraint:table%3Abook_authors/foreign-key/%5B%22author_id%22%5D%2Ftable%3Aauthors",
+      "kind": "constraint",
+      "label": "ba_author_fk"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "columns": [
+          "book_id"
+        ],
+        "databaseName": null,
+        "onDelete": "cascade",
+        "onUpdate": "no action",
+        "references": [
+          "id"
+        ],
+        "table": "table:book_authors",
+        "target": "table:books",
+        "type": "foreign-key"
+      },
+      "evidence": [
+        {
+          "kind": "drizzle-schema",
+          "location": {
+            "line": 66
+          },
+          "source": "drizzle/meta/0000_snapshot.json"
+        }
+      ],
+      "id": "constraint:table%3Abook_authors/foreign-key/%5B%22book_id%22%5D%2Ftable%3Abooks",
+      "kind": "constraint",
+      "label": "foreign-key (book_id)"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "definition": "select \"id\", \"title\" from \"books\" where \"books\".\"in_print\"",
+        "materialized": false
+      },
+      "evidence": [
+        {
+          "kind": "drizzle-schema",
+          "location": {
+            "line": 207
+          },
+          "source": "drizzle/meta/0000_snapshot.json"
+        }
+      ],
+      "id": "view:in_print_books",
+      "kind": "view",
+      "label": "in_print_books"
+    }
+  ],
+  "metadata": {
+    "authority": "drizzle-kit migration snapshots, read by Projections",
+    "dialect": "sqlite",
+    "format": "drizzle-kit 0.x journal",
+    "framework": "drizzle",
+    "latest": "0000_step_1",
+    "limitations": [
+      "The schema of the latest migration drizzle-kit generated, read from its snapshot: not the TypeScript schema (a change not yet generated isn't seen), and not a live database.",
+      "PostgreSQL, MySQL and SQLite (with Turso) snapshots are read; SingleStore, MSSQL, CockroachDB and Gel aren't. drizzle-kit 0.x snapshots must be of the versions 0.31 writes (`drizzle-kit up` upgrades older ones).",
+      "Sequences, roles, row-level security policies, privileges and views' columns aren't drawn, and neither are views drizzle-kit doesn't manage (`.existing()`).",
+      "A constraint name drizzle-kit made itself (`<table>_<columns>_fk`, `_fkey`, `_unique`, `_key`) isn't shown, and a primary key's never is, so the same schema reads the same from drizzle-kit 0.x and 1.0.",
+      "An index's operator classes, storage parameters and nulls ordering aren't drawn; checks and partial indexes are their SQL, without their table's own qualifier."
+    ],
+    "migrations": "drizzle",
+    "sources": [
+      "drizzle/meta/_journal.json",
+      "drizzle/meta/0000_snapshot.json"
+    ]
+  },
+  "presence": "present",
+  "protocolVersion": 0,
+  "relationships": [
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "drizzle-schema",
+          "location": {
+            "line": 24
+          },
+          "source": "drizzle/meta/0000_snapshot.json"
+        }
+      ],
+      "from": "table:authors",
+      "id": "contains:table%3Aauthors/column%3Atable%253Aauthors%2Fborn/",
+      "kind": "contains",
+      "to": "column:table%3Aauthors/born"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "drizzle-schema",
+          "location": {
+            "line": 10
+          },
+          "source": "drizzle/meta/0000_snapshot.json"
+        }
+      ],
+      "from": "table:authors",
+      "id": "contains:table%3Aauthors/column%3Atable%253Aauthors%2Fid/",
+      "kind": "contains",
+      "to": "column:table%3Aauthors/id"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "drizzle-schema",
+          "location": {
+            "line": 17
+          },
+          "source": "drizzle/meta/0000_snapshot.json"
+        }
+      ],
+      "from": "table:authors",
+      "id": "contains:table%3Aauthors/column%3Atable%253Aauthors%2Fname/",
+      "kind": "contains",
+      "to": "column:table%3Aauthors/name"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "drizzle-schema",
+          "location": {
+            "line": 7
+          },
+          "source": "drizzle/meta/0000_snapshot.json"
+        }
+      ],
+      "from": "table:authors",
+      "id": "contains:table%3Aauthors/constraint%3Atable%253Aauthors%2Fprimary-key%2F%255B%2522id%2522%255D/",
+      "kind": "contains",
+      "to": "constraint:table%3Aauthors/primary-key/%5B%22id%22%5D"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "drizzle-schema",
+          "location": {
+            "line": 7
+          },
+          "source": "drizzle/meta/0000_snapshot.json"
+        }
+      ],
+      "from": "constraint:table%3Aauthors/primary-key/%5B%22id%22%5D",
+      "id": "constrains:constraint%3Atable%253Aauthors%2Fprimary-key%2F%255B%2522id%2522%255D/column%3Atable%253Aauthors%2Fid/",
+      "kind": "constrains",
+      "to": "column:table%3Aauthors/id"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "drizzle-schema",
+          "location": {
+            "line": 48
+          },
+          "source": "drizzle/meta/0000_snapshot.json"
+        }
+      ],
+      "from": "table:book_authors",
+      "id": "contains:table%3Abook_authors/column%3Atable%253Abook_authors%2Fauthor_id/",
+      "kind": "contains",
+      "to": "column:table%3Abook_authors/author_id"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "drizzle-schema",
+          "location": {
+            "line": 41
+          },
+          "source": "drizzle/meta/0000_snapshot.json"
+        }
+      ],
+      "from": "table:book_authors",
+      "id": "contains:table%3Abook_authors/column%3Atable%253Abook_authors%2Fbook_id/",
+      "kind": "contains",
+      "to": "column:table%3Abook_authors/book_id"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "drizzle-schema",
+          "location": {
+            "line": 55
+          },
+          "source": "drizzle/meta/0000_snapshot.json"
+        }
+      ],
+      "from": "table:book_authors",
+      "id": "contains:table%3Abook_authors/column%3Atable%253Abook_authors%2Fposition/",
+      "kind": "contains",
+      "to": "column:table%3Abook_authors/position"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "drizzle-schema",
+          "location": {
+            "line": 94
+          },
+          "source": "drizzle/meta/0000_snapshot.json"
+        }
+      ],
+      "from": "table:book_authors",
+      "id": "contains:table%3Abook_authors/constraint%3Atable%253Abook_authors%2Fprimary-key%2F%255B%2522book_id%2522%252C%2522author_id%2522%255D/",
+      "kind": "contains",
+      "to": "constraint:table%3Abook_authors/primary-key/%5B%22book_id%22%2C%22author_id%22%5D"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "drizzle-schema",
+          "location": {
+            "line": 94
+          },
+          "source": "drizzle/meta/0000_snapshot.json"
+        }
+      ],
+      "from": "constraint:table%3Abook_authors/primary-key/%5B%22book_id%22%2C%22author_id%22%5D",
+      "id": "constrains:constraint%3Atable%253Abook_authors%2Fprimary-key%2F%255B%2522book_id%2522%252C%2522author_id%2522%255D/column%3Atable%253Abook_authors%2Fbook_id/",
+      "kind": "constrains",
+      "to": "column:table%3Abook_authors/book_id"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "drizzle-schema",
+          "location": {
+            "line": 94
+          },
+          "source": "drizzle/meta/0000_snapshot.json"
+        }
+      ],
+      "from": "constraint:table%3Abook_authors/primary-key/%5B%22book_id%22%2C%22author_id%22%5D",
+      "id": "constrains:constraint%3Atable%253Abook_authors%2Fprimary-key%2F%255B%2522book_id%2522%252C%2522author_id%2522%255D/column%3Atable%253Abook_authors%2Fauthor_id/",
+      "kind": "constrains",
+      "to": "column:table%3Abook_authors/author_id"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "drizzle-schema",
+          "location": {
+            "line": 122
+          },
+          "source": "drizzle/meta/0000_snapshot.json"
+        }
+      ],
+      "from": "table:books",
+      "id": "contains:table%3Abooks/column%3Atable%253Abooks%2Fgenre/",
+      "kind": "contains",
+      "to": "column:table%3Abooks/genre"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "drizzle-schema",
+          "location": {
+            "line": 108
+          },
+          "source": "drizzle/meta/0000_snapshot.json"
+        }
+      ],
+      "from": "table:books",
+      "id": "contains:table%3Abooks/column%3Atable%253Abooks%2Fid/",
+      "kind": "contains",
+      "to": "column:table%3Abooks/id"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "drizzle-schema",
+          "location": {
+            "line": 137
+          },
+          "source": "drizzle/meta/0000_snapshot.json"
+        }
+      ],
+      "from": "table:books",
+      "id": "contains:table%3Abooks/column%3Atable%253Abooks%2Fin_print/",
+      "kind": "contains",
+      "to": "column:table%3Abooks/in_print"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "drizzle-schema",
+          "location": {
+            "line": 130
+          },
+          "source": "drizzle/meta/0000_snapshot.json"
+        }
+      ],
+      "from": "table:books",
+      "id": "contains:table%3Abooks/column%3Atable%253Abooks%2Fprice/",
+      "kind": "contains",
+      "to": "column:table%3Abooks/price"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "drizzle-schema",
+          "location": {
+            "line": 115
+          },
+          "source": "drizzle/meta/0000_snapshot.json"
+        }
+      ],
+      "from": "table:books",
+      "id": "contains:table%3Abooks/column%3Atable%253Abooks%2Ftitle/",
+      "kind": "contains",
+      "to": "column:table%3Abooks/title"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "drizzle-schema",
+          "location": {
+            "line": 105
+          },
+          "source": "drizzle/meta/0000_snapshot.json"
+        }
+      ],
+      "from": "table:books",
+      "id": "contains:table%3Abooks/constraint%3Atable%253Abooks%2Fprimary-key%2F%255B%2522id%2522%255D/",
+      "kind": "contains",
+      "to": "constraint:table%3Abooks/primary-key/%5B%22id%22%5D"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "drizzle-schema",
+          "location": {
+            "line": 105
+          },
+          "source": "drizzle/meta/0000_snapshot.json"
+        }
+      ],
+      "from": "constraint:table%3Abooks/primary-key/%5B%22id%22%5D",
+      "id": "constrains:constraint%3Atable%253Abooks%2Fprimary-key%2F%255B%2522id%2522%255D/column%3Atable%253Abooks%2Fid/",
+      "kind": "constrains",
+      "to": "column:table%3Abooks/id"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "drizzle-schema",
+          "location": {
+            "line": 147
+          },
+          "source": "drizzle/meta/0000_snapshot.json"
+        }
+      ],
+      "from": "table:books",
+      "id": "contains:table%3Abooks/constraint%3Atable%253Abooks%2Findex%2Fbooks_title_idx/",
+      "kind": "contains",
+      "to": "constraint:table%3Abooks/index/books_title_idx"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "drizzle-schema",
+          "location": {
+            "line": 147
+          },
+          "source": "drizzle/meta/0000_snapshot.json"
+        }
+      ],
+      "from": "constraint:table%3Abooks/index/books_title_idx",
+      "id": "constrains:constraint%3Atable%253Abooks%2Findex%2Fbooks_title_idx/column%3Atable%253Abooks%2Ftitle/",
+      "kind": "constrains",
+      "to": "column:table%3Abooks/title"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "drizzle-schema",
+          "location": {
+            "line": 159
+          },
+          "source": "drizzle/meta/0000_snapshot.json"
+        }
+      ],
+      "from": "table:books",
+      "id": "contains:table%3Abooks/constraint%3Atable%253Abooks%2Fcheck%2Fbooks_price_positive/",
+      "kind": "contains",
+      "to": "constraint:table%3Abooks/check/books_price_positive"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "drizzle-schema",
+          "location": {
+            "line": 175
+          },
+          "source": "drizzle/meta/0000_snapshot.json"
+        }
+      ],
+      "from": "table:members",
+      "id": "contains:table%3Amembers/column%3Atable%253Amembers%2Femail/",
+      "kind": "contains",
+      "to": "column:table%3Amembers/email"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "drizzle-schema",
+          "location": {
+            "line": 168
+          },
+          "source": "drizzle/meta/0000_snapshot.json"
+        }
+      ],
+      "from": "table:members",
+      "id": "contains:table%3Amembers/column%3Atable%253Amembers%2Fid/",
+      "kind": "contains",
+      "to": "column:table%3Amembers/id"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "drizzle-schema",
+          "location": {
+            "line": 182
+          },
+          "source": "drizzle/meta/0000_snapshot.json"
+        }
+      ],
+      "from": "table:members",
+      "id": "contains:table%3Amembers/column%3Atable%253Amembers%2Fjoined_at/",
+      "kind": "contains",
+      "to": "column:table%3Amembers/joined_at"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "drizzle-schema",
+          "location": {
+            "line": 165
+          },
+          "source": "drizzle/meta/0000_snapshot.json"
+        }
+      ],
+      "from": "table:members",
+      "id": "contains:table%3Amembers/constraint%3Atable%253Amembers%2Fprimary-key%2F%255B%2522id%2522%255D/",
+      "kind": "contains",
+      "to": "constraint:table%3Amembers/primary-key/%5B%22id%22%5D"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "drizzle-schema",
+          "location": {
+            "line": 165
+          },
+          "source": "drizzle/meta/0000_snapshot.json"
+        }
+      ],
+      "from": "constraint:table%3Amembers/primary-key/%5B%22id%22%5D",
+      "id": "constrains:constraint%3Atable%253Amembers%2Fprimary-key%2F%255B%2522id%2522%255D/column%3Atable%253Amembers%2Fid/",
+      "kind": "constrains",
+      "to": "column:table%3Amembers/id"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "drizzle-schema",
+          "location": {
+            "line": 192
+          },
+          "source": "drizzle/meta/0000_snapshot.json"
+        }
+      ],
+      "from": "table:members",
+      "id": "contains:table%3Amembers/constraint%3Atable%253Amembers%2Funique%2F%255B%2522email%2522%255D/",
+      "kind": "contains",
+      "to": "constraint:table%3Amembers/unique/%5B%22email%22%5D"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "drizzle-schema",
+          "location": {
+            "line": 192
+          },
+          "source": "drizzle/meta/0000_snapshot.json"
+        }
+      ],
+      "from": "constraint:table%3Amembers/unique/%5B%22email%22%5D",
+      "id": "constrains:constraint%3Atable%253Amembers%2Funique%2F%255B%2522email%2522%255D/column%3Atable%253Amembers%2Femail/",
+      "kind": "constrains",
+      "to": "column:table%3Amembers/email"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "drizzle-schema",
+          "location": {
+            "line": 79
+          },
+          "source": "drizzle/meta/0000_snapshot.json"
+        }
+      ],
+      "from": "table:book_authors",
+      "id": "contains:table%3Abook_authors/constraint%3Atable%253Abook_authors%2Fforeign-key%2F%255B%2522author_id%2522%255D%252Ftable%253Aauthors/",
+      "kind": "contains",
+      "to": "constraint:table%3Abook_authors/foreign-key/%5B%22author_id%22%5D%2Ftable%3Aauthors"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "drizzle-schema",
+          "location": {
+            "line": 79
+          },
+          "source": "drizzle/meta/0000_snapshot.json"
+        }
+      ],
+      "from": "constraint:table%3Abook_authors/foreign-key/%5B%22author_id%22%5D%2Ftable%3Aauthors",
+      "id": "constrains:constraint%3Atable%253Abook_authors%2Fforeign-key%2F%255B%2522author_id%2522%255D%252Ftable%253Aauthors/column%3Atable%253Abook_authors%2Fauthor_id/",
+      "kind": "constrains",
+      "to": "column:table%3Abook_authors/author_id"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "drizzle-schema",
+          "location": {
+            "line": 79
+          },
+          "source": "drizzle/meta/0000_snapshot.json"
+        }
+      ],
+      "from": "constraint:table%3Abook_authors/foreign-key/%5B%22author_id%22%5D%2Ftable%3Aauthors",
+      "id": "references:constraint%3Atable%253Abook_authors%2Fforeign-key%2F%255B%2522author_id%2522%255D%252Ftable%253Aauthors/table%3Aauthors/",
+      "kind": "references",
+      "to": "table:authors"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "drizzle-schema",
+          "location": {
+            "line": 79
+          },
+          "source": "drizzle/meta/0000_snapshot.json"
+        }
+      ],
+      "from": "column:table%3Abook_authors/author_id",
+      "id": "foreign-key:column%3Atable%253Abook_authors%2Fauthor_id/column%3Atable%253Aauthors%2Fid/constraint%3Atable%253Abook_authors%2Fforeign-key%2F%255B%2522author_id%2522%255D%252Ftable%253Aauthors",
+      "kind": "foreign-key",
+      "to": "column:table%3Aauthors/id"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "drizzle-schema",
+          "location": {
+            "line": 66
+          },
+          "source": "drizzle/meta/0000_snapshot.json"
+        }
+      ],
+      "from": "table:book_authors",
+      "id": "contains:table%3Abook_authors/constraint%3Atable%253Abook_authors%2Fforeign-key%2F%255B%2522book_id%2522%255D%252Ftable%253Abooks/",
+      "kind": "contains",
+      "to": "constraint:table%3Abook_authors/foreign-key/%5B%22book_id%22%5D%2Ftable%3Abooks"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "drizzle-schema",
+          "location": {
+            "line": 66
+          },
+          "source": "drizzle/meta/0000_snapshot.json"
+        }
+      ],
+      "from": "constraint:table%3Abook_authors/foreign-key/%5B%22book_id%22%5D%2Ftable%3Abooks",
+      "id": "constrains:constraint%3Atable%253Abook_authors%2Fforeign-key%2F%255B%2522book_id%2522%255D%252Ftable%253Abooks/column%3Atable%253Abook_authors%2Fbook_id/",
+      "kind": "constrains",
+      "to": "column:table%3Abook_authors/book_id"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "drizzle-schema",
+          "location": {
+            "line": 66
+          },
+          "source": "drizzle/meta/0000_snapshot.json"
+        }
+      ],
+      "from": "constraint:table%3Abook_authors/foreign-key/%5B%22book_id%22%5D%2Ftable%3Abooks",
+      "id": "references:constraint%3Atable%253Abook_authors%2Fforeign-key%2F%255B%2522book_id%2522%255D%252Ftable%253Abooks/table%3Abooks/",
+      "kind": "references",
+      "to": "table:books"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "drizzle-schema",
+          "location": {
+            "line": 66
+          },
+          "source": "drizzle/meta/0000_snapshot.json"
+        }
+      ],
+      "from": "column:table%3Abook_authors/book_id",
+      "id": "foreign-key:column%3Atable%253Abook_authors%2Fbook_id/column%3Atable%253Abooks%2Fid/constraint%3Atable%253Abook_authors%2Fforeign-key%2F%255B%2522book_id%2522%255D%252Ftable%253Abooks",
+      "kind": "foreign-key",
+      "to": "column:table%3Abooks/id"
+    }
+  ],
+  "schema": "database/v0"
+}

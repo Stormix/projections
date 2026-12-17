@@ -1,0 +1,67 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "c1644777-2bee-4078-9bd1-2d6aeda271c3",
+  "prevIds": [
+    "0bbd2299-d6a4-4307-ba66-7a908803094d"
+  ],
+  "footprints": [
+    {
+      "statementType": "rename_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "books"
+      ],
+      "writes": [
+        "s|tbl|public.books",
+        "n|tbl|public.books",
+        "n|rel|public.books",
+        "n|type|public.books",
+        "s|tbl|public.titles",
+        "n|tbl|public.titles",
+        "n|rel|public.titles",
+        "n|type|public.titles"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "rename_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "titles",
+        "id"
+      ],
+      "writes": [
+        "s|col|public.titles.id",
+        "n|col|public.titles.id",
+        "s|col|public.titles.title_id",
+        "n|col|public.titles.title_id"
+      ],
+      "reads": [
+        "n|tbl|public.titles",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "rename",
+      "key": "tables\u0000[\"public\",\"books\"]",
+      "set": {
+        "name": "titles"
+      }
+    },
+    {
+      "op": "rename",
+      "key": "columns\u0000[\"public\",\"titles\",\"id\"]",
+      "set": {
+        "name": "title_id"
+      }
+    }
+  ]
+}
