@@ -189,6 +189,7 @@ Because IDs come from database names, changing a table's or column's mapped name
   schemas.
 - [`efcore-schema`](efcore-schema.md) and [`django-schema`](django-schema.md)
   provide the same model for EF Core and Django.
+- [`drizzle-schema`](drizzle-schema.md) reads Drizzle ORM migration snapshots.
 - [The default comparator](../comparators/default.md) determines what changed
   between revisions.
 
@@ -202,8 +203,8 @@ for details on the parser, supported syntax, and extraction model.
 Consider writing a custom extractor when a Prisma schema is not the model you
 want to review:
 
-- **Another TypeScript data layer**, such as Drizzle, TypeORM, Sequelize,
-  MikroORM, or hand-written SQL migrations.
+- **Another TypeScript data layer**, such as TypeORM, Sequelize, MikroORM, or
+  hand-written SQL migrations.
 - **The live database instead of the schema**, including deployed state, schema
   drift, or the migration files added under `prisma/migrations`.
 - **Facts the schema does not track**, like row counts from an internal

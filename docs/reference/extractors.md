@@ -56,6 +56,7 @@ timeout that applies.
 | [`django-schema`](#django-schema) | `database/v0` | `database` | When it runs ecosystem tools or repository code (`when-executing-tools`) |
 | [`code-statistics`](#code-statistics) | `metrics/v0` | `code-statistics` | No (`none`) |
 | [`prisma-schema`](#prisma-schema) | `database/v0` | `database` | No (`none`) |
+| [`drizzle-schema`](#drizzle-schema) | `database/v0` | `database` | No (`none`) |
 | [`jpa-schema`](#jpa-schema) | `database/v0` | `database` | No (`none`) |
 | [`rails-schema`](#rails-schema) | `database/v0` | `database` | No (`none`) |
 | [`rails-routes`](#rails-routes) | `api/v0` | `api` | No (`none`) |
@@ -1292,6 +1293,31 @@ A definition to start from:
   "id": "prisma-schema",
   "renderer": "database",
   "title": "Prisma schema"
+}
+```
+
+## `drizzle-schema`
+
+**Drizzle schema.** Database schema from Drizzle ORM migration snapshots for PostgreSQL, MySQL and SQLite. See [its page](../builtins/extractors/drizzle-schema.md).
+
+- Schema: `database/v0`
+- Default renderer: `database`
+- Needs `--trust`: No (`none`)
+- Default timeout: 30 seconds (`execution.timeoutMs` 30000)
+
+| Input | Meaning |
+|---|---|
+| `config` | Config file relative to the project root. By default, look for `drizzle.config.*`. |
+| `out` | Migrations folder relative to the project root. Overrides `config`. By default, look for migrations and read the config's `out`. |
+
+A definition to start from:
+
+```json
+{
+  "extractor": "drizzle-schema",
+  "id": "drizzle-schema",
+  "renderer": "database",
+  "title": "Drizzle schema"
 }
 ```
 

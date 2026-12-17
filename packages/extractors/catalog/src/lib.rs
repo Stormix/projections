@@ -138,6 +138,7 @@ registry!(
     projections_extractor_django_schema => 180_000,
     projections_extractor_code_statistics => STATIC_TIMEOUT_MS,
     projections_extractor_prisma_schema => STATIC_TIMEOUT_MS,
+    projections_extractor_drizzle_schema => STATIC_TIMEOUT_MS,
     projections_extractor_jpa_schema => STATIC_TIMEOUT_MS,
     projections_extractor_rails_schema => STATIC_TIMEOUT_MS,
     projections_extractor_rails_routes => STATIC_TIMEOUT_MS,
@@ -202,6 +203,7 @@ pub const NOUNS: &[(&str, (&str, &str))] = &[
     // The database renderer's schemas, which its pane called "No schema changes".
     ("django-migrations", ("schema", "schemas")),
     ("django-schema", ("schema", "schemas")),
+    ("drizzle-schema", ("schema", "schemas")),
     ("ecto-schema", ("schema", "schemas")),
     ("efcore-schema", ("schema", "schemas")),
     ("go-orm-schema", ("schema", "schemas")),
@@ -470,6 +472,7 @@ pub fn scope(id: &str, inputs: &Value) -> Option<Vec<String>> {
         "nuget-dependencies" => paths(&inputs["assetsPaths"]),
         "openrewrite-data-tables" => paths(&inputs["tables"]),
         "openapi-spec" => paths(&inputs["document"]),
+        "drizzle-schema" => inputs.get("out").and_then(paths),
         _ => None,
     }
 }

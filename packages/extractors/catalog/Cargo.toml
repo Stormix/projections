@@ -19,6 +19,7 @@ projections-extractor-django-migrations = { path = "../django-migrations" }
 projections-extractor-django-schema = { path = "../django-schema" }
 projections-extractor-dotnet-di = { path = "../dotnet-di" }
 projections-extractor-dotnet-public-api = { path = "../dotnet-public-api" }
+projections-extractor-drizzle-schema = { path = "../drizzle-schema" }
 projections-extractor-ecto-schema = { path = "../ecto-schema" }
 projections-extractor-efcore-schema = { path = "../efcore-schema" }
 projections-extractor-github-actions-jobs = { path = "../github-actions-jobs" }

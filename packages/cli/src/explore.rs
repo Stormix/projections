@@ -21,6 +21,7 @@ mod comparators;
 mod covered;
 mod django;
 mod dotnet;
+mod drizzle;
 mod efcore;
 mod effect;
 mod elixir;

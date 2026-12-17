@@ -2,6 +2,7 @@
 //! that propose definitions without running it (`projections explore`). They are the extractor's own rules, exposed by
 //! its crate, so a caller calls them rather than restating them and can't drift from the extractor.
 
+pub use projections_extractor_drizzle_schema::{is_config as is_drizzle_config, migration_root as drizzle_migrations};
 /// Whether a GraphQL file defines or extends part of a schema, rather than holding only operations and fragments, which
 /// `graphql-schema` reads.
 pub use projections_extractor_graphql_schema::declares_schema as declares_graphql_schema;
