@@ -199,11 +199,11 @@ repository (`code-statistics`, `repository-map`, `terraform-modules`,
 `present`. One that discovers its files when its inputs don't name them
 (`prisma-schema`, `jpa-schema`, `rails-routes`, `rails-schema`,
 `phoenix-routes`, `ecto-schema`, `laravel-routes`, `laravel-schema`,
-`go-orm-schema`, `sql-schema`, `django-migrations`, `nuget-dependencies`,
-`xcode-modules`, `tetragon-policies`, `github-agentic-workflows`,
-`aspire-app-model`) is `absent` when it discovers none, and names the globs it
-looked for in `missingInputs`. In `extraction/v1`, `presence` will be required,
-and the inference will go away.
+`go-orm-schema`, `sql-schema`, `drizzle-schema`, `django-migrations`,
+`nuget-dependencies`, `xcode-modules`, `tetragon-policies`,
+`github-agentic-workflows`, `aspire-app-model`) is `absent` when it discovers
+none, and names the globs it looked for in `missingInputs`. In `extraction/v1`,
+`presence` will be required, and the inference will go away.
 
 ## Volatile data
 

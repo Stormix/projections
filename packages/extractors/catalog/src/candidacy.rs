@@ -2,6 +2,7 @@
 //! that propose definitions without running it (`projections explore`). They are the extractor's own rules, exposed by
 //! its crate, so a caller calls them rather than restating them and can't drift from the extractor.
 
+pub use projections_extractor_drizzle_schema::{is_config as is_drizzle_config, migration_root as drizzle_migrations};
 /// Whether a YAML file declares a Kubernetes object, which `kubernetes-resources` needs one to.
 pub use projections_extractor_kubernetes_resources::declares_object as declares_kubernetes_object;
 /// How `php-public-api` reads a Composer package's sources from `composer.json`, and tells a library from an

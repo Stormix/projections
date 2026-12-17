@@ -175,6 +175,7 @@ const FAMILIES: &[&[Policy]] = &[
     super::azure::POLICIES,
     super::django::POLICIES,
     super::dotnet::POLICIES,
+    super::drizzle::POLICIES,
     super::efcore::POLICIES,
     super::effect::POLICIES,
     super::elixir::POLICIES,

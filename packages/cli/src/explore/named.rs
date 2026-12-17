@@ -115,6 +115,13 @@ fn target(id: &str, inputs: &Value) -> Option<Value> {
         // Its schema files and folders, as the extractor selects them.
         return Some(super::prisma::target(inputs));
     }
+    if id == super::drizzle::EXTRACTOR {
+        let input = if inputs.get("out").is_some() { "out" } else { "config" };
+        let path = inputs[input]
+            .as_str()
+            .and_then(|path| projections_extractor_sdk::project_path(".", path).ok());
+        return Some(json!({input: path}));
+    }
     if super::go::EXTRACTORS.contains(&id) {
         return Some(json!(super::go::module(inputs)));
     }
