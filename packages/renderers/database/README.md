@@ -213,3 +213,7 @@ with `-p projections-extractor-laravel-schema`.
 its `tests/fixtures/billing/{v1,v2}` and `tests/fixtures/circulation/{v1,v2}`,
 regenerated the same way with `-p projections-extractor-sql-schema`.
 `fixtures/invoicing-*.json` are EF Core–shaped synthetic extractions.
+
+The `drizzle-library` scenario uses the first two PostgreSQL 1.0 RC
+[extractions](../../extractors/drizzle-schema/tests/fixtures/expected/) from the
+[Drizzle tests](../../extractors/drizzle-schema/tests/fixtures/README.md).

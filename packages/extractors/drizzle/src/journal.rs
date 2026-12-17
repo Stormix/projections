@@ -215,3 +215,56 @@ pub fn rows(snapshot: &Value, index: usize, lines: &KeyLines, dialect: Dialect) 
     }
     reader.rows
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_journal_entry_names_its_snapshot_by_its_prefix() {
+        assert_eq!(snapshot_of("0003_happy_wolf"), "meta/0003_snapshot.json");
+        assert_eq!(snapshot_of("20240101120000_init"), "meta/20240101120000_snapshot.json");
+        let journal = json!({"entries": [{"tag": "0000_a"}, {"tag": "0001_b"}]});
+        assert_eq!(latest(&journal).unwrap(), Some("0001_b"));
+        assert_eq!(latest(&json!({"entries": []})).unwrap(), None);
+        assert!(latest(&json!({})).is_err());
+        assert!(latest(&json!({"entries": [{"tag":"0000_a"},{}]})).is_err());
+        assert!(latest(&json!({"entries": [{"tag":"../elsewhere"}]})).is_err());
+    }
+
+    #[test]
+    fn only_the_snapshot_versions_drizzle_kit_0_31_writes_are_read() {
+        assert_eq!(
+            dialect(&json!({"dialect": "postgresql", "version": "7", "tables": {}}), "s").unwrap(),
+            Dialect::Postgresql
+        );
+        assert_eq!(
+            dialect(&json!({"dialect": "turso", "version": "6", "tables": {}}), "s").unwrap(),
+            Dialect::Sqlite
+        );
+        let old = dialect(&json!({"dialect": "postgresql", "version": "5"}), "s")
+            .unwrap_err()
+            .to_string();
+        assert!(old.contains("drizzle-kit up"), "{old}");
+        let other = dialect(&json!({"dialect": "singlestore", "version": "1"}), "s")
+            .unwrap_err()
+            .to_string();
+        assert!(other.contains("isn't read"), "{other}");
+    }
+
+    #[test]
+    fn malformed_tables_cannot_look_like_a_schema_deletion() {
+        let mut snapshot = json!({"dialect":"postgresql","version":"7"});
+        assert!(dialect(&snapshot, "s").is_err());
+        for tables in [
+            json!([]),
+            json!({"books":null}),
+            json!({"books":{"name":"books","columns":[]}}),
+            json!({"books":{"name":"books","columns":{"id":{}}}}),
+            json!({"books":{"name":"books","columns":{},"indexes":[]}}),
+        ] {
+            snapshot["tables"] = tables;
+            assert!(dialect(&snapshot, "s").is_err(), "{snapshot}");
+        }
+    }
+}

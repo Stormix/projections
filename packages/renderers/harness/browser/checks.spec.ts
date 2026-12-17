@@ -153,6 +153,7 @@ const routeShapeIssues: Readonly<Partial<Record<string, string>>> = {
   'database/cleanup': databaseCorners,
   'database/django-library': databaseCorners,
   'database/django-migrations': databaseCorners,
+  'database/drizzle-library': databaseCorners,
   'database/ecto-storefront': databaseCorners,
   'database/go-orm-forge': databaseCorners,
   'database/invoicing': databaseCorners,

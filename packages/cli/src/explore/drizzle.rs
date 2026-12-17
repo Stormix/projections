@@ -74,3 +74,92 @@ fn id(directory: &str, seen: &mut BTreeSet<String>) -> String {
         .find(|id| seen.insert(id.clone()))
         .expect("numbered IDs are distinct")
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn adopting_one_config_leaves_the_other_available() {
+        let descriptor = json!({"id": EXTRACTOR, "template": {"extractor": EXTRACTOR}});
+        let files = ["api/drizzle.config.ts".to_owned(), "worker/drizzle.config.ts".to_owned()];
+        let configs = files.each_ref().map(|file| ("**/drizzle.config.*", file));
+        let mut candidates = candidates(&descriptor, &files, &configs, &[]).unwrap();
+        let authored = json!({"id":"schema", "extractor":EXTRACTOR, "inputs":{"config":files[0]}});
+        super::super::named::recount(&mut candidates, &[authored]);
+        assert_eq!(candidates[0]["id"], "drizzle-schema-api");
+        assert_eq!(candidates[0]["adopted"], "schema");
+        assert_eq!(candidates[1]["definition"]["id"], "drizzle-schema-worker");
+        assert_eq!(candidates[1]["definition"]["inputs"]["config"], files[1]);
+        assert_eq!(candidates[1]["adopted"], Value::Null);
+    }
+
+    #[test]
+    fn several_folders_with_zero_or_one_config_get_one_proposal_each() {
+        let descriptor = json!({"id": EXTRACTOR, "template": {"extractor": EXTRACTOR}});
+        let files = [
+            "db/0001_init/migration.sql",
+            "db/0001_init/snapshot.json",
+            "db/0002_books/migration.sql",
+            "db/0002_books/snapshot.json",
+            "drizzle.config.ts",
+            "meta/_journal.json",
+        ]
+        .map(str::to_owned);
+        let authored = json!({"id":"schema", "extractor":EXTRACTOR, "inputs":{"out":"./db/"}});
+        for with_config in [false, true] {
+            let matched: Vec<_> = files
+                .iter()
+                .filter(|file| !file.ends_with(".sql") && (with_config || !is_drizzle_config(file)))
+                .map(|file| ("**/*", file))
+                .collect();
+            let found = candidates(&descriptor, &files, &matched, &[&authored]).unwrap();
+            assert_eq!(found.len(), 2);
+            assert_eq!(found[0]["id"], "drizzle-schema-root");
+            assert_eq!(found[0]["definition"]["inputs"], json!({"out":"."}));
+            assert_eq!(found[0]["adopted"], Value::Null);
+            assert_eq!(found[1]["definition"]["inputs"], json!({"out":"db"}));
+            assert_eq!(found[1]["adopted"], "schema");
+        }
+    }
+
+    #[test]
+    fn a_fixture_does_not_make_the_only_proposal_ambiguous() {
+        let descriptor = json!({"id": EXTRACTOR, "template": {"extractor": EXTRACTOR}});
+        let files = ["db/meta/_journal.json", "fixtures/db/meta/_journal.json"].map(str::to_owned);
+        let matched = [("**/meta/_journal.json", &files[0])];
+        let found = candidates(&descriptor, &files, &matched, &[]).unwrap();
+        assert_eq!(found.len(), 1);
+        assert_eq!(found[0]["id"], EXTRACTOR);
+        assert_eq!(found[0]["definition"]["inputs"], json!({"out":"db"}));
+        assert!(candidates(&descriptor, &files[..1], &matched, &[]).is_none());
+    }
+
+    #[test]
+    fn only_projects_with_drizzle_files_are_proposed() {
+        let files = [
+            "apps/worker/drizzle/meta/_journal.json",
+            "db/0001_init/migration.sql",
+            "db/0001_init/snapshot.json",
+            "drizzle.config.bak",
+            "drizzle.config.ts",
+            "node_modules/some-kit/drizzle.config.ts",
+            "tests/snapshot.json",
+        ]
+        .map(str::to_owned);
+        let matched = files
+            .iter()
+            .filter(|file| !file.ends_with(".sql"))
+            .map(|file| ("**/*", file))
+            .collect();
+        let kept = own(matched, &files);
+        assert_eq!(
+            kept.iter().map(|(_, file)| file.as_str()).collect::<Vec<_>>(),
+            [
+                "apps/worker/drizzle/meta/_journal.json",
+                "db/0001_init/snapshot.json",
+                "drizzle.config.ts"
+            ]
+        );
+    }
+}

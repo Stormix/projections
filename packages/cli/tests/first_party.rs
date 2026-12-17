@@ -143,6 +143,10 @@ fn cases(root: &Path) -> Vec<(&'static str, Value)> {
     copy(&fixtures("laravel-routes").join("helpdesk/v2"), &root.join("laravel"));
     copy(&fixtures("go-orm-schema").join("forge/v2"), &root.join("go-orm"));
     copy(&fixtures("sql-schema").join("billing/v2"), &root.join("sql"));
+    copy(
+        &fixtures("drizzle-schema").join("library/postgresql/1.0/drizzle"),
+        &root.join("drizzle/migrations"),
+    );
     copy(&fixtures("openapi-spec").join("petstore/after"), &root.join("openapi"));
     copy(&fixtures("graphql-schema").join("storefront/after"), &root.join("graphql"));
     copy(&fixtures("scip-file-references").join("scip-typescript"), &root.join("scip"));
@@ -220,6 +224,7 @@ fn cases(root: &Path) -> Vec<(&'static str, Value)> {
         ("laravel-routes", json!({"application": "laravel"})),
         ("go-orm-schema", json!({"paths": ["go-orm"]})),
         ("sql-schema", json!({"migrations": "sql/db/migrations"})),
+        ("drizzle-schema", json!({"out": "drizzle/migrations"})),
         ("openapi-spec", json!({"document": "openapi/openapi.yaml"})),
         ("graphql-schema", json!({"paths": ["graphql/schema/*.graphql"]})),
         ("renderer-scenarios", json!({"include": ["scenarios/**/scenarios.json"]})),
