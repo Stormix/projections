@@ -1,0 +1,1 @@
+drizzle/meta/0000_snapshot.json is a version "5" postgresql snapshot, and only version "7", which drizzle-kit 0.31 writes, is read; run `drizzle-kit up` to upgrade it

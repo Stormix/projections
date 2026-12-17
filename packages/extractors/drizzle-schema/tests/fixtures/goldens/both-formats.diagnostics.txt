@@ -1,0 +1,1 @@
+drizzle holds both drizzle-kit 1.0 migration folders and a 0.x meta/_journal.json; the migration folders are read

@@ -1,0 +1,1 @@
+drizzle/meta/_journal.json lists the migration 0001_step_2, but its snapshot drizzle/meta/0001_snapshot.json is missing

@@ -1,0 +1,1 @@
+Cannot rebuild the schema of drizzle/20261216205733_step_3/snapshot.json: the snapshot 9b767031-3a57-4530-9a0a-79417e4cdbca it follows is missing from the migrations folder

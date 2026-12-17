@@ -1,0 +1,124 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "7cfd7822-7190-442f-82d7-5b8f62e60885",
+  "prevIds": [
+    "9b767031-3a57-4530-9a0a-79417e4cdbca"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_view",
+      "statementTarget": [
+        "view",
+        "lending",
+        "open_loans"
+      ],
+      "writes": [
+        "s|view|lending.open_loans",
+        "n|view|lending.open_loans",
+        "e|view|lending.open_loans",
+        "n|rel|lending.open_loans",
+        "n|type|lending.open_loans"
+      ],
+      "reads": [
+        "n|sch|lending"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "lending",
+        "renewals"
+      ],
+      "writes": [
+        "s|tbl|lending.renewals",
+        "n|tbl|lending.renewals",
+        "e|tbl|lending.renewals",
+        "n|rel|lending.renewals",
+        "n|type|lending.renewals"
+      ],
+      "reads": [
+        "n|sch|lending"
+      ]
+    },
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "members",
+        "members_phone_idx"
+      ],
+      "writes": [
+        "s|idx|public.members_phone_idx",
+        "n|idx|public.members_phone_idx",
+        "e|idx|public.members_phone_idx",
+        "n|rel|public.members_phone_idx"
+      ],
+      "reads": [
+        "e|tbl|public.members",
+        "n|sch|public",
+        "e|col|public.members.phone"
+      ],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "authors",
+        "born"
+      ],
+      "writes": [
+        "s|col|public.authors.born",
+        "n|col|public.authors.born",
+        "e|col|public.authors.born"
+      ],
+      "reads": [
+        "n|tbl|public.authors",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"lending\",\"renewals\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"authors\",\"born\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"lending\",\"renewals\",\"id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"lending\",\"renewals\",\"loan_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"lending\",\"renewals\",\"renewed_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"members_phone_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"lending\",\"renewals\",\"renewals_loan_id_loans_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"lending\",\"renewals\",\"renewals_pkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "views\u0000[\"lending\",\"open_loans\"]"
+    }
+  ]
+}
