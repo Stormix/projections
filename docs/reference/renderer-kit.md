@@ -5097,7 +5097,7 @@ routeTracks(runs: Array<TrackRun>, spacing?: number): Array<number>
 
 Tracks (`RouteOptions.track`) for S routes drawn together, so no two
 crossing runs lie on one another: runs in one gap whose spans across the
-axis overlap are spread `trackSpacing` apart about their common middle,
+axis overlap are spread up to `trackSpacing` apart about their common middle,
 ordered so they cross as little as possible (of two routes heading the same
 way, the one leaving later turns first, clear of the other's first leg).
 Routes leaving one point the same way share their first stretch, as a

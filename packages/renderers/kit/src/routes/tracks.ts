@@ -2,7 +2,7 @@
 import type {Point} from '../edge-arrows.js'
 import {routeRadius, sTurn} from './s-bend.js'
 import {frame} from './vector.js'
-import {trackSpacing} from '../constants.js'
+import {sBendMargin, trackSpacing} from '../constants.js'
 import {samePoint} from '../tolerance.js'
 export {trackSpacing} from '../constants.js'
 
@@ -23,7 +23,7 @@ export interface TrackRun {
 /**
  * Tracks (`RouteOptions.track`) for S routes drawn together, so no two
  * crossing runs lie on one another: runs in one gap whose spans across the
- * axis overlap are spread `trackSpacing` apart about their common middle,
+ * axis overlap are spread up to `trackSpacing` apart about their common middle,
  * ordered so they cross as little as possible (of two routes heading the same
  * way, the one leaving later turns first, clear of the other's first leg).
  * Routes leaving one point the same way share their first stretch, as a
@@ -38,9 +38,12 @@ export function routeTracks(runs: readonly TrackRun[], spacing = trackSpacing): 
     const turn = sTurn(run.start, run.end, run.axis, run)
     if (!turn || Math.abs(turn.across) < 2) return undefined
     const f = frame(run.axis)
+    const start = f.along(run.start)
     return {
-      along: f.along(run.start) + turn.middle,
-      middle: f.along(run.start) + (turn.band[0] + turn.band[1]) / 2,
+      along: start + turn.middle,
+      middle: start + (turn.band[0] + turn.band[1]) / 2,
+      first: start + turn.band[0] + sBendMargin,
+      last: start + turn.band[1] - sBendMargin,
       low: Math.min(f.across(run.start), f.across(run.end)),
       high: Math.max(f.across(run.start), f.across(run.end)),
       sign: Math.sign(turn.across),
@@ -75,9 +78,14 @@ export function routeTracks(runs: readonly TrackRun[], spacing = trackSpacing): 
   for (const group of groups.values()) {
     // Runs leaving one point the same way are one bundle on one track: a trunk.
     const bundles = new Map<string, number[]>()
+    let first = -Infinity
+    let last = Infinity
     for (const index of group) {
       const run = runs[index]!
-      const id = `${run.start.x.toFixed(1)},${run.start.y.toFixed(1)},${info[index]!.sign}`
+      const turn = info[index]!
+      first = Math.max(first, turn.first)
+      last = Math.min(last, turn.last)
+      const id = `${run.start.x.toFixed(1)},${run.start.y.toFixed(1)},${turn.sign}`
       bundles.set(id, [...(bundles.get(id) ?? []), index])
     }
     // A lone run keeps clear of the runs beside its legs; a lone trunk still lines its members up on one run.
@@ -97,9 +105,15 @@ export function routeTracks(runs: readonly TrackRun[], spacing = trackSpacing): 
       return [run.sign > 0 ? 0 : 1, run.sign > 0 ? -run.leaving : run.leaving] as const
     }
     const order = [...bundles.values()].toSorted((a, b) => key(a)[0] - key(b)[0] || key(a)[1] - key(b)[1] || a[0]! - b[0]!)
-    const centre = group.reduce((sum, index) => sum + info[index]!.along, 0) / group.length
+    // Fit the tracks together before sBend clamps two outer runs onto the same line.
+    const gaps = order.length - 1
+    const shared = gaps > 0 && last > first
+    const step = shared ? Math.min(spacing, (last - first) / gaps) : spacing
+    const half = (gaps * step) / 2
+    const mean = group.reduce((sum, index) => sum + info[index]!.along, 0) / group.length
+    const centre = shared ? Math.max(first + half, Math.min(last - half, mean)) : mean
     order.forEach((bundle, position) => {
-      for (const index of bundle) tracks[index] = centre + (position - (order.length - 1) / 2) * spacing - info[index]!.middle
+      for (const index of bundle) tracks[index] = centre - half + position * step - info[index]!.middle
     })
   }
   return tracks

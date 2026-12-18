@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {corridorLanes, corridorWidth, routeBoxEdge, routeTracks, trackSpacing} from '../dist/index.js'
+import {corridorLanes, corridorWidth, routeBoxEdge, routeTracks, sBend, splinePath, trackSpacing} from '../dist/index.js'
 
 // A row of cards between a source and a target below and far to its left: every gap between them is as near the way.
 const row = [0, 160, 320, 480, 640].map(x => ({x, y: 120, width: 100, height: 40}))
@@ -67,6 +67,23 @@ test("runs down a corridor outside the cards take lanes on its open side, a trac
     assert.ok(x - runs[index] >= trackSpacing - 0.01, `runs at ${runs.map(run => run.toFixed(1)).join(', ')}`)
   }
   assert.ok(runs.at(-1) <= side + 0.01, `the innermost run, at ${runs.at(-1)}, clear of the cards`)
+})
+
+test('links ending at a table and links continuing past it stay apart in a narrow gap', () => {
+  const runs = Array.from({length: 7}, (_, index) => ({
+    start: {x: 0, y: index * 10},
+    end: {x: 66, y: 220 + index * 10},
+    axis: {x: 1, y: 0},
+    lead: index % 2 === 0,
+  }))
+  const tracks = routeTracks(runs)
+  const crossings = runs.map(({start, end, axis, lead}, index) =>
+    verticalRun(splinePath(sBend(start, end, axis, {lead, track: tracks[index]}))),
+  )
+  assert.ok(
+    crossings.slice(1).every((x, index) => x < crossings[index]),
+    `runs at ${crossings.join(', ')}`,
+  )
 })
 
 test('a lone run that leaves beside where another arrives turns first, and the other last, so their legs never lie side by side', () => {
