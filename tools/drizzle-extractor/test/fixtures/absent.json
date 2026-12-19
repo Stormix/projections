@@ -1,0 +1,10 @@
+{
+  "protocolVersion": 0,
+  "schema": "database/v0",
+  "entities": [],
+  "relationships": [],
+  "presence": "absent",
+  "missingInputs": [
+    "drizzle"
+  ]
+}
