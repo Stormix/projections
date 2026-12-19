@@ -138,6 +138,7 @@ tables:
       - {key: packages/extractors/typescript-support, development: [packages/schemas, packages/engine/js]}
       # Samples to copy; they use the published package's extractor helpers, as a copy would.
       - {key: examples/extractors, development: [packages/engine/js, packages/sdk]}
+      - {key: tools/drizzle-extractor, development: [packages/sdk]}
       # A script to copy, with no dependencies.
       - {key: examples/mermaid}
       - {key: packages/integrations/github-action, development: [packages/cli, packages/schemas]}
