@@ -231,6 +231,9 @@ schema = "./packages/schemas/internal/extractor-case-warnings.json"
 [[schemas.associations]]
 file = "examples/extractors/*/test/fixtures/*.expected.json"
 schema = "https://schemas.projections.githubnext.com/extraction/v0.json"
+[[schemas.associations]]
+file = "tools/drizzle-extractor/test/fixtures/absent.json"
+schema = "https://schemas.projections.githubnext.com/extraction/v0.json"
 
 # prisma-schema's extraction of the prisma7-indexes schema, which @githubnext/projections-prisma's IDs are checked against.
 [[schemas.associations]]
