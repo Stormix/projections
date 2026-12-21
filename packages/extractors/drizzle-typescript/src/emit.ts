@@ -1,6 +1,7 @@
 import type {Graph} from '@githubnext/projections-sdk/extractor'
 import type {Item, Model, Origin} from './model.ts'
 
+/** Encode ID components the same way as the Rust built-in. */
 export function itemId(kind: string, ...parts: string[]): string {
   return `${kind}:${parts.map(encodeURIComponent).join('/')}`
 }
@@ -10,6 +11,7 @@ function evidence({path, line}: Origin) {
   return [line === undefined ? source : {...source, location: {line}}]
 }
 
+/** Draw the schema's entities with links back to their sources. */
 export function emitEntities(graph: Graph, model: Model): void {
   function add(kind: string, {id, label, data, at}: Item) {
     graph.entity({kind, id, label, data, confidence: 'authoritative', evidence: evidence(at)})
@@ -23,6 +25,7 @@ export function emitEntities(graph: Graph, model: Model): void {
   for (const view of model.views) add('view', view)
 }
 
+/** Connect the schema's entities by ID, omitting targets outside the model. */
 export function emitRelationships(graph: Graph, model: Model): void {
   function connect(kind: string, from: string, to: string, at: Origin, key = '') {
     graph.connect({kind, id: itemId(kind, from, to, key), from, to, confidence: 'authoritative', evidence: evidence(at)})

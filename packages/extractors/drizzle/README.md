@@ -4,6 +4,11 @@ description: "Rust library for reading Drizzle snapshots and extending drizzle-s
 
 # Drizzle
 
+This Rust library is provisional. When the
+[TypeScript extractor](../drizzle-typescript/README.md#extending) ships, it will
+replace this crate. The bundled `drizzle-schema` reader still works without
+Node.js.
+
 To extend [`drizzle-schema`](../drizzle-schema/README.md), add both crates to
 `Cargo.toml`. Replace `<version>` with your Projections CLI version.
 

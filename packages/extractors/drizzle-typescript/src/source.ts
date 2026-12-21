@@ -40,7 +40,14 @@ export async function readJson(root: string, path: string): Promise<Source> {
       }
     },
   })
-  return {path, json: object(json, path), at: (...keys) => ({path, line: lines.get(JSON.stringify(keys))})}
+  return {
+    path,
+    json: object(json, path),
+    at(...keys) {
+      const line = lines.get(JSON.stringify(keys))
+      return line === undefined ? {path} : {path, line}
+    },
+  }
 }
 
 const versions = {

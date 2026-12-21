@@ -4,7 +4,7 @@ import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import type {TestContext} from 'node:test'
 
-export const fixtures = join(import.meta.dirname, '../../../packages/extractors/drizzle-schema/tests/fixtures')
+export const fixtures = join(import.meta.dirname, '../../drizzle-schema/tests/fixtures')
 
 export async function revision(t: TestContext, dialect: string, format: string, step: number): Promise<string> {
   const source = join(fixtures, 'library', dialect, format)

@@ -62,7 +62,7 @@ test('a missing parent reports the affected revision', async t => {
 test('an absent subject and a present empty journal are different', async t => {
   const root = await project(t)
   await writeFile(join(root, 'drizzle.config.ts'), 'export default {}')
-  matchGolden(join(import.meta.dirname, 'fixtures/absent.json'), await run(root))
+  matchGolden(join(import.meta.dirname, 'fixtures/absent/expected.json'), await run(root))
   const meta = join(root, 'drizzle/meta')
   await mkdir(meta, {recursive: true})
   await writeFile(join(meta, '_journal.json'), '{"entries":[]}')

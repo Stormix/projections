@@ -63,7 +63,7 @@ test('the loan column and its foreign key point to the altered keys even when li
     const evidence = entity?.evidence?.[0]
     assert.ok(evidence?.location)
     assert.equal(evidence.source, path)
-    assert.match(source.split('\n')[evidence.location.line - 1], pattern)
+    assert.match(source.split('\n')[evidence.location.line - 1] ?? '', pattern)
   }
 })
 
@@ -76,7 +76,7 @@ test('PostgreSQL renames carry the primary key, index and foreign key to titles.
   assert.equal(data('loans_book_fk')?.target, 'table:public/titles')
   assert.deepEqual(data('loans_book_fk')?.references, ['title_id'])
   const primary = entities.find(item => item.data?.table === 'table:public/titles' && item.data.type === 'primary-key')
-  assert.match(primary?.evidence?.[0].source ?? '', /_before\/snapshot\.json$/u)
-  assert.equal(primary?.evidence?.[0].location?.line, 170)
+  assert.match(primary?.evidence?.[0]?.source ?? '', /_before\/snapshot\.json$/u)
+  assert.equal(primary?.evidence?.[0]?.location?.line, 170)
   assert.ok(!entities.some(item => item.id === 'table:public/books'))
 })

@@ -12,7 +12,7 @@ members = [
   "packages/tokens",
   "examples/extractors/cargo-features",
 ]
-# The Go, .NET, Python, Java, Elixir, PHP and Ruby extractor SDKs and the TypeScript Prisma extractor are not crates.
+# The non-Rust SDKs and TypeScript extractors have their own package managers.
 exclude = [
   "packages/extractors/sdk-go",
   "packages/extractors/sdk-dotnet",
@@ -21,6 +21,7 @@ exclude = [
   "packages/extractors/sdk-elixir",
   "packages/extractors/sdk-php",
   "packages/extractors/sdk-ruby",
+  "packages/extractors/drizzle-typescript",
   "packages/extractors/prisma-typescript",
   "packages/vendor/starlark",
 ]

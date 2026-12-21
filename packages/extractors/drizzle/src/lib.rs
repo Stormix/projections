@@ -1,5 +1,7 @@
 //! Read PostgreSQL, MySQL and SQLite schemas from drizzle-kit migration snapshots.
 //!
+//! This crate is provisional. The TypeScript package `@githubnext/projections-drizzle` will replace it when it ships.
+//!
 //! The built-in is [`defaults`], its stages each made by its factory: [`files`] ([`STAGE_FILES`]) finds the
 //! migrations folder ([`Options::out`], [`Options::config`], or discovered) and reads its snapshots, [`rows`]
 //! ([`STAGE_ROWS`]) rebuilds the latest DDL rows, [`schema`] ([`STAGE_SCHEMA`]) builds the model and [`entities`]

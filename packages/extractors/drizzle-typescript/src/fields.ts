@@ -4,7 +4,8 @@ import {columnType} from './sql.ts'
 
 export function namespace(dialect: Dialect, value: unknown): string | null {
   if (dialect !== 'postgresql') return null
-  return typeof value === 'string' && value ? value : 'public'
+  if (typeof value === 'string' && value) return value
+  return 'public'
 }
 
 export function namedId(kind: string, schema: string | null, name: string) {

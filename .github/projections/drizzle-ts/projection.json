@@ -2,8 +2,7 @@
   "id": "drizzle-ts",
   "title": "Library database",
   "extractor": {
-    "command": ["node", "tools/drizzle-extractor/src/main.ts"],
-    "sources": ["tools/drizzle-extractor/src", "tools/drizzle-extractor/package.json"]
+    "command": ["node", "node_modules/@githubnext/projections-drizzle/dist/run.js"]
   },
   "renderer": "database",
   "inputs": {"out": "packages/extractors/drizzle-schema/tests/fixtures/library/postgresql/1.0/drizzle"},

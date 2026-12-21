@@ -3,15 +3,17 @@ import {constraint, foreignKey, index, unique} from './constraints.ts'
 import {column, label, namedId, names, namespace} from './fields.ts'
 import {unqualified} from './sql.ts'
 
-export {emitEntities, emitRelationships} from './emit.ts'
-
+/** Dialects with snapshot readers. Turso uses the SQLite format. */
 export type Dialect = 'postgresql' | 'mysql' | 'sqlite'
+/** A project-relative source path and, when available, a one-based line number. */
 export interface Origin {
   path: string
   line?: number
 }
+/** One Drizzle DDL record with the location of its declaration or latest edit. */
 export type Row = Record<string, unknown> & {entityType: string; name: string; at: Origin}
 
+/** Identity, evidence and facts shared by database entities. */
 export interface Item {
   id: string
   label: string
@@ -19,12 +21,14 @@ export interface Item {
   data: Data
 }
 
+/** A column and the ID of its enum type, if it has one. */
 export interface Column extends Item {
   name: string
   enumId: string | null
   data: Data & {type: string; nullable: boolean; primaryKey: boolean}
 }
 
+/** A key, index or check on a table, including referenced columns in key order. */
 export interface Constraint extends Item {
   data: Data & {
     type: 'primary-key' | 'unique' | 'foreign-key' | 'check' | 'index'
@@ -34,12 +38,14 @@ export interface Constraint extends Item {
   }
 }
 
+/** A table with columns in declaration order. */
 export interface Table extends Item {
   name: string
   columns: Column[]
   constraints: Constraint[]
 }
 
+/** Mutable database schema shared by the extraction stages. */
 export interface Model {
   dialect: Dialect
   tables: Table[]
@@ -47,6 +53,7 @@ export interface Model {
   views: Item[]
 }
 
+/** Normalize Drizzle rows across versions before assigning stable database IDs. */
 export function model(dialect: Dialect, rows: Row[]): Model {
   const tables = new Map<string, Table>()
   const enums: Item[] = []

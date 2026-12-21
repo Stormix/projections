@@ -37,6 +37,7 @@ export function origins(history: Source[]) {
       }
       const edit = at('deltas', i, 'key')
       const [kind, tuple] = delta.key.split('\0')
+      if (!kind || !tuple) throw new TypeError(`Invalid key at delta ${i} in ${path}`)
       const fields: unknown = JSON.parse(tuple)
       if (!Array.isArray(fields) || !fields.every(part => typeof part === 'string')) {
         throw new TypeError(`Invalid key at delta ${i} in ${path}`)
@@ -44,6 +45,7 @@ export function origins(history: Source[]) {
       const changes = object(delta.set, path)
       if (kind === 'tables' && typeof changes.name === 'string') {
         const [schema, old] = fields
+        if (!old) throw new TypeError(`Missing table name at delta ${i} in ${path}`)
         const previous = priorNames.get(JSON.stringify([schema, old])) ?? old
         priorNames.set(JSON.stringify([schema, changes.name]), previous)
       }

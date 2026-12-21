@@ -1,4 +1,4 @@
-import {posix} from 'node:path'
+import {basename, dirname} from 'node:path'
 import {reconstruct} from 'drizzle-kit/api-postgres'
 import type {Row} from './model.ts'
 import {fullRows, origins} from './origins.ts'
@@ -7,7 +7,7 @@ import {ddlRow, dialectOf, readJson, type Database, type Source} from './source.
 const zero = '00000000-0000-0000-0000-000000000000'
 
 function folder({path}: Source): string {
-  return posix.basename(posix.dirname(path))
+  return basename(dirname(path))
 }
 
 async function postgres(history: Source[], tip: Source): Promise<Row[]> {
