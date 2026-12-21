@@ -108,7 +108,9 @@ export async function locate(request: Request, options: Options): Promise<Folder
     warn(`Using drizzle-kit 1.0 migration folders in ${folder.out} and ignoring the 0.x ${journal}`)
     delete folder.journal
   }
-  request.subjectExists(folder.journal ?? folder.snapshots[0])
+  const anchor = folder.journal ?? folder.snapshots[0]
+  if (!anchor) throw new Error(`No migration snapshots in ${folder.out}`)
+  request.subjectExists(anchor)
   if (folder.journal) {
     const meta = posix.dirname(folder.journal)
     folder.snapshots = [...files].filter(file => posix.dirname(file) === meta && file.endsWith('_snapshot.json'))

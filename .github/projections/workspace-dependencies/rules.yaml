@@ -93,6 +93,7 @@ tables:
           - packages/comparators/runtime/js
       - {key: 'examples/renderers/*', production: [packages/sdk]}
       # Separately versioned extractors a project installs, built on the published SDK.
+      - {key: packages/extractors/drizzle-typescript, production: [packages/sdk]}
       - {key: packages/extractors/prisma-typescript, production: [packages/sdk]}
       - key: packages/host/core
         production: [packages/schemas, packages/machine, packages/renderers/sdk]
@@ -138,7 +139,6 @@ tables:
       - {key: packages/extractors/typescript-support, development: [packages/schemas, packages/engine/js]}
       # Samples to copy; they use the published package's extractor helpers, as a copy would.
       - {key: examples/extractors, development: [packages/engine/js, packages/sdk]}
-      - {key: tools/drizzle-extractor, development: [packages/sdk]}
       # A script to copy, with no dependencies.
       - {key: examples/mermaid}
       - {key: packages/integrations/github-action, development: [packages/cli, packages/schemas]}

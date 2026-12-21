@@ -1,4 +1,4 @@
-import {posix} from 'node:path'
+import {basename} from 'node:path'
 import {up} from 'drizzle-kit/api-postgres'
 import type {Folder} from './locate.ts'
 import type {Row} from './model.ts'
@@ -97,8 +97,9 @@ export async function readJournal(root: string, folder: Folder, journal: string)
   if (typeof tag !== 'string' || !tag || tag.startsWith('_') || /[/\\]/u.test(tag)) {
     throw new Error(`Invalid last migration tag in ${journal}`)
   }
-  const path = posix.join(folder.out, 'meta', `${tag.split('_')[0]}_snapshot.json`)
-  if (!folder.snapshots.includes(path)) throw new Error(`${journal} lists ${tag}, but its snapshot ${path} is missing`)
+  const name = `${tag.split('_')[0]}_snapshot.json`
+  const path = folder.snapshots.find(file => basename(file) === name)
+  if (!path) throw new Error(`${journal} lists ${tag}, but its snapshot ${name} is missing`)
   const source = await readJson(root, path)
   const dialect = dialectOf(source, '0.x')
   for (const field of ['enums', 'views']) {
