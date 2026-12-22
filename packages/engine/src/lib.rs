@@ -7,6 +7,8 @@ pub mod change_counts;
 mod comparison;
 pub mod context;
 mod data_rules;
+#[cfg(all(target_arch = "wasm32", feature = "abi"))]
+mod memory;
 pub mod model;
 pub mod pairing;
 mod parse;

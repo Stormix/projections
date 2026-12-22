@@ -1,4 +1,8 @@
+use crate::memory::SteppedAllocator;
 use crate::{MAX_REQUEST_BYTES, diagnostic_response, handle};
+
+#[global_allocator]
+static ALLOCATOR: SteppedAllocator = SteppedAllocator::new();
 
 #[unsafe(no_mangle)]
 pub extern "C" fn engine_alloc(length: u32) -> u32 {

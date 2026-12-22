@@ -10,8 +10,11 @@ examine_globs = ["packages/engine/src/**/*.rs", "packages/comparators/default/sr
 exclude_globs = [
   # Compiled only for wasm32, so native tests cannot reach them. The Engine ABI
   # is exercised by packages/engine/js tests and the comparator ABI by the comparator
-  # runtime's tests against the built module.
+  # runtime's tests against the built module. The Engine module's allocator
+  # (memory.rs) is exercised by packages/engine/js tests, which allocate through
+  # the built module and its JavaScript build.
   "packages/engine/src/wasm.rs",
+  "packages/engine/src/memory.rs",
   "packages/comparators/default/src/wasm.rs",
   "packages/comparators/rules/src/wasm.rs",
 ]

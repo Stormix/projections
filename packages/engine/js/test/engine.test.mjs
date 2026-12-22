@@ -22,6 +22,27 @@ const engines = {
     comparatorDigest: `sha256:${createHash('sha256').update(comparatorBytes).digest('hex')}`,
   }),
 }
+
+// wasm2js copies the whole heap into a new buffer on every grow, so the Engine grows its memory in larger steps
+// (src/memory.rs). From ShlomoCode's #1511.
+test('js: a memory that grows a little at a time is rarely copied, and keeps its contents', async () => {
+  const {memory, engine_alloc: allocate} = (await factory('engine'))({setTempRet0: noop})
+  const size = 64 * 1024
+  const buffers = new Set()
+  const pointers = []
+  for (let i = 0; i < 1000; i++) {
+    const pointer = allocate(size) >>> 0
+    assert.ok(pointer)
+    new Uint8Array(memory.buffer, pointer, size).fill(i % 251)
+    pointers.push(pointer)
+    buffers.add(memory.buffer)
+  }
+  assert.ok(buffers.size <= 10, `${buffers.size} buffers`)
+  for (const [i, pointer] of pointers.entries()) {
+    assert.ok(new Uint8Array(memory.buffer, pointer, size).every(byte => byte === i % 251))
+  }
+})
+
 const corpus = JSON.parse(await readFile(new URL('../../../schemas/fixtures/conformance.json', import.meta.url), 'utf8'))
 corpus.cases.push(...engineCases)
 const state = (entities = [], relationships = [], schema = 'graph/v0') => ({protocolVersion: 0, schema, entities, relationships})
@@ -307,31 +328,6 @@ test('native, Wasm and JavaScript hosts run the same default comparator module',
   assert.deepEqual(await engines.native.defaultComparator(), await engines.wasm.defaultComparator())
   assert.deepEqual(await engines.native.defaultComparator(), await engines.js.defaultComparator())
 })
-
-// wasm2js copied the whole heap into a new buffer on every grow (js-engine.mjs's `withGrowthCapacity`).
-const pageBytes = 65536
-for (const name of ['engine', 'default-comparator']) {
-  test(`the JavaScript ${name} grows its memory with spare capacity, reporting exactly the pages it was asked for`, async () => {
-    const {memory} = (await factory(name))({setTempRet0: noop})
-    const pages = memory.grow(0)
-    const before = memory.buffer
-    new Uint8Array(before)[1024] = 7
-    assert.equal(memory.grow(1), pages)
-    assert.equal(memory.grow(0), pages + 1)
-    const grown = memory.buffer
-    assert.ok(grown.byteLength > (pages + 1) * pageBytes, 'the grown buffer has spare capacity')
-    assert.equal(new Uint8Array(grown)[1024], 7)
-    // A host may write past the memory through `memory.buffer`; the pages a grow adds are still zero.
-    new Uint8Array(grown)[(pages + 1) * pageBytes] = 99
-    // The next pages fit in the spare capacity: the same buffer, nothing copied, and zero.
-    for (let page = 2; page * pageBytes <= grown.byteLength - pages * pageBytes; page++) {
-      assert.equal(memory.grow(1), pages + page - 1)
-      assert.equal(memory.buffer, grown)
-    }
-    assert.equal(memory.grow(0) * pageBytes, grown.byteLength)
-    assert.ok(new Uint8Array(grown, (pages + 1) * pageBytes).every(byte => byte === 0))
-  })
-}
 
 test('limit-sized comparisons stay within the comparator module memory bound', async () => {
   const {graph} = await import('../scripts/harness.mjs')
