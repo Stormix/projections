@@ -32,9 +32,9 @@ fn describe_extractor(id: Option<&str>) -> Answer {
                 text(&extractor["title"]),
                 text(&extractor["schema"]),
                 if extractor["trust"] == "none" {
-                    ""
+                    String::new()
                 } else {
-                    "; runs repository code: needs trust"
+                    format!("; needs trust {}", crate::extractors::trust_requirement(extractor))
                 }
             );
         }
@@ -48,16 +48,15 @@ fn describe_extractor(id: Option<&str>) -> Answer {
     })?;
     let _ = writeln!(
         out,
-        "{} [{id}]\n{}\nSchema: {}. Default renderer: {}. Runs repository code: {}.",
+        "{} [{id}]\n{}\nSchema: {}. Default renderer: {}. Needs trust: {}{}.",
         text(&extractor["title"]),
         text(&extractor["description"]),
         text(&extractor["schema"]),
         text(&extractor["renderer"]),
-        if extractor["trust"] == "none" {
-            "no"
-        } else {
-            "yes, so it needs trust"
-        }
+        crate::extractors::trust_requirement(extractor),
+        crate::extractors::template_trust(extractor)
+            .map(|does| format!(" (the definition template below {does})"))
+            .unwrap_or_default()
     );
     if let Some(inputs) = extractor["inputs"].as_object().filter(|inputs| !inputs.is_empty()) {
         out.push_str("Inputs (the definition's \"inputs\"):\n");

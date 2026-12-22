@@ -120,6 +120,44 @@ fn init_scaffolds_an_extractor_with_a_built_in_renderer_that_runs_from_a_subdire
 }
 
 #[test]
+fn an_extractor_that_runs_tools_only_with_some_inputs_reads_as_needing_trust_only_then() {
+    let repo = repository(None);
+    let root = repo.path();
+    fs::write(
+        root.join("services/payments/deployment.yaml"),
+        "apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: payments\n",
+    )
+    .unwrap();
+    git(root, &["add", "-A"]);
+    git(root, &["commit", "--quiet", "-m", "Start"]);
+    // kubernetes-resources runs Helm only when its definition names a chart: explore proposes it untrusted.
+    let listed: Value = serde_json::from_str(&succeed(cli(root, &["explore", "--list", "--json"]))).unwrap();
+    let candidates = listed["candidates"].as_array().unwrap();
+    let kubernetes = candidates.iter().find(|item| item["extractor"] == "kubernetes-resources").unwrap();
+    assert_eq!(kubernetes["requiresTrust"], false);
+    // The view says so in the reference docs' words, and that the definition it prints doesn't need --trust.
+    let view = succeed(cli(root, &["extractor", "view", "kubernetes-resources"]));
+    assert!(
+        view.contains("\nNeeds --trust: when it runs ecosystem tools or repository code (the definition below doesn't)\n"),
+        "{view}"
+    );
+    // One whose definition always runs a command says that it does.
+    let view = succeed(cli(root, &["extractor", "view", "command-output"]));
+    assert!(
+        view.contains("\nNeeds --trust: when it runs ecosystem tools or repository code (the definition below does)\n"),
+        "{view}"
+    );
+    let view = succeed(cli(root, &["extractor", "view", "repository-map"]));
+    assert!(view.contains("\nNeeds --trust: no\n"), "{view}");
+    let list = succeed(cli(root, &["extractor", "list"]));
+    let line = list.lines().find(|line| line.starts_with("kubernetes-resources ")).unwrap();
+    assert!(
+        line.ends_with(" (needs --trust when it runs ecosystem tools or repository code)"),
+        "{line}"
+    );
+}
+
+#[test]
 fn a_fresh_scaffold_checks_clean_in_a_populated_repository() {
     let repo = repository(Some("package.json"));
     let root = repo.path();

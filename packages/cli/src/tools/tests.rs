@@ -329,6 +329,21 @@ fn built_in_parts_are_described() {
     );
     let all = describe_part(&json!({"part": "extractor"})).unwrap();
     assert!(all.text.contains("- prisma-schema:"), "{}", all.text);
+    // Trust is conditional on what a definition runs, in the reference docs' words.
+    assert!(
+        all.text
+            .contains("(schema architecture/v0; needs trust when it runs ecosystem tools or repository code)"),
+        "{}",
+        all.text
+    );
+    let kubernetes = describe_part(&json!({"part": "extractor", "id": "kubernetes-resources"})).unwrap();
+    assert!(
+        kubernetes
+            .text
+            .contains("Needs trust: when it runs ecosystem tools or repository code (the definition template below doesn't)."),
+        "{}",
+        kubernetes.text
+    );
     assert!(describe_part(&json!({"part": "extractor", "id": "nothing"})).is_err());
     let comparator = describe_part(&json!({"part": "comparator", "id": "default"})).unwrap();
     assert!(comparator.text.contains("\"order\""), "{}", comparator.text);

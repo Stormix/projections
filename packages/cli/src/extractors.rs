@@ -12,6 +12,30 @@ pub use projections_extractor_catalog::{
     unsupported_lockfile,
 };
 
+/// When the built-in extractor a catalog entry describes needs `--trust`, in the reference docs' words
+/// (`trustText` in tools/scripts/reference-docs/shared.mjs). `when-executing-tools` is conditional: whether
+/// a definition runs tools depends on its inputs, so it never reads as always.
+pub fn trust_requirement(descriptor: &Value) -> &'static str {
+    if descriptor["trust"] == "none" {
+        "no"
+    } else {
+        "when it runs ecosystem tools or repository code"
+    }
+}
+
+/// Whether a catalog entry's definition template runs tools or repository code, and so needs `--trust`,
+/// as `explore` and a sweep decide it: `does` or `doesn't` for a conditional extractor, nothing for one
+/// that never needs trust.
+pub fn template_trust(descriptor: &Value) -> Option<&'static str> {
+    if descriptor["trust"] == "none" {
+        None
+    } else if requires_trust(&descriptor["template"]) {
+        Some("does")
+    } else {
+        Some("doesn't")
+    }
+}
+
 /// The hidden subcommand that runs one built-in extractor.
 pub const ENTRYPOINT: &str = "__extract";
 
