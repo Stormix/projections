@@ -11,7 +11,18 @@ use projections_extractor_nestjs_routing::{defaults, extract};
 use projections_extractor_sdk::{Context, Descriptor, Trust};
 use serde_json::{Value, json};
 
+pub use projections_extractor_nestjs_routing::sources::{discovered as discovered_source, source_file};
+
 pub const ID: &str = "nestjs-routes";
+
+/// Whether a TypeScript source contains a global prefix whose value the route reader cannot infer.
+pub fn computed_global_prefix(source: &str) -> Result<bool> {
+    let scanned = projections_extractor_nestjs_routing::scan(source)?;
+    Ok(scanned
+        .calls
+        .iter()
+        .any(|call| call.method() == "setGlobalPrefix" && projections_extractor_nestjs_routing::application::global_prefix(call).is_err()))
+}
 
 pub fn descriptor() -> Descriptor {
     Descriptor {
@@ -60,4 +71,25 @@ pub fn relevance(inputs: &Value) -> Vec<String> {
 /// The default pipeline of the `nestjs-routing` library's stages.
 pub fn collect(cx: &Context) -> Result<Value> {
     extract(cx, defaults)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn computed_prefix_detection_uses_the_route_scanner() {
+        for (source, computed) in [
+            ("app.setGlobalPrefix(config.get('prefix'), {exclude: ['/']})", true),
+            ("app.setGlobalPrefix('api' + suffix)", true),
+            ("app.setGlobalPrefix(`api/${version}`)", true),
+            ("app.setGlobalPrefix('api', {exclude: ['/']})", false),
+            (
+                "// app.setGlobalPrefix(config.value)\nconst text = 'app.setGlobalPrefix(value)'",
+                false,
+            ),
+        ] {
+            assert_eq!(computed_global_prefix(source).unwrap(), computed, "{source}");
+        }
+    }
 }

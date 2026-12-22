@@ -19,8 +19,7 @@ use std::path::Path;
 mod root;
 
 pub(super) const EXTRACTOR: &str = "nestjs-di";
-/// `nestjs-routes` reads controllers' source without running anything, so it is proposed wherever its detected
-/// controllers are a NestJS project's, with no preparation.
+/// `nestjs-routes` reads controllers' source without running anything.
 pub(super) const ROUTES: &str = "nestjs-routes";
 
 /// Proposed only for a project that depends on Nest, with what it needs.
@@ -31,13 +30,71 @@ pub(super) const POLICIES: &[Policy] = &[
             prepare(definition, scan.id, scan.root, scan.listing, matched, scan.committed, adopted)
         })
         .toolchain(Toolchain::Node),
-    Policy::template(ROUTES).applies(|scan, matched| !excluded(scan.id, scan.root, scan.listing.files, matched)),
+    Policy::template(ROUTES)
+        .applies(|scan, matched| !excluded(scan.id, scan.root, scan.listing.files, matched))
+        .prepare(|definition, scan, _, adopted| routes(scan.root, scan.listing.every, adopted.unwrap_or(definition))),
 ];
 
 /// The oldest `@nestjs/core` with the preview mode and serialized graph the extractor reads.
 const MINIMUM_NEST: [u32; 2] = [9, 3];
 /// Source files read for a `NestFactory` call at most.
 const MOST_READ: usize = 2_000;
+/// Largest TypeScript source considered when looking for a computed global prefix.
+const MAX_SOURCE_BYTES: u64 = 256 * 1024;
+
+/// A computed prefix needs the value the static route reader cannot infer.
+fn routes(root: &Path, files: &[String], definition: &Value) -> Option<Vec<Value>> {
+    use projections_extractor_catalog::candidacy::nestjs_routes;
+
+    let inputs = &definition["inputs"];
+    if inputs["globalPrefix"].is_string() {
+        return None;
+    }
+    let project = crate::project::directory(root);
+    let scope = crate::runtime::effective_scope(definition);
+    let computed = files
+        .iter()
+        .filter(|file| nestjs_routes::source_file(file) && selected(file, inputs.get("sources")))
+        .filter(|file| {
+            scope
+                .as_ref()
+                .is_none_or(|scope| crate::runtime::scope::within(scope, &crate::project::path(file)))
+        })
+        .take(MOST_READ)
+        .filter_map(|file| super::files::whole(&project, file, MAX_SOURCE_BYTES).map(|source| (file, source)))
+        .filter(|(_, source)| source.contains("setGlobalPrefix"))
+        .find_map(|(file, source)| nestjs_routes::computed_global_prefix(&source).ok()?.then_some(file));
+    computed.map(|file| {
+        vec![json!({"kind": "configuration", "message": format!(
+            "{file} sets a computed global prefix: set inputs.globalPrefix to its value if it applies to every application, so routes can be resolved"
+        )})]
+    })
+}
+
+/// Whether the route extractor reads `file` from its explicit selections, or by discovery.
+fn selected(file: &str, sources: Option<&Value>) -> bool {
+    use projections_extractor_catalog::candidacy::nestjs_routes;
+
+    let Some(sources) = sources else {
+        return nestjs_routes::discovered_source(file);
+    };
+    let selections: Vec<&str> = match sources {
+        Value::String(selection) => vec![selection],
+        Value::Array(selections) => selections.iter().filter_map(Value::as_str).collect(),
+        _ => return false,
+    };
+    selections.iter().any(|selection| {
+        let selection = selection.trim_start_matches("./").trim_end_matches('/');
+        if selection.contains(['*', '?']) {
+            return projections_extractor_sdk::glob(selection).is_ok_and(|glob| glob.is_match(file));
+        }
+        if file == selection {
+            return true;
+        }
+        let prefix = if selection == "." { String::new() } else { format!("{selection}/") };
+        file.strip_prefix(&prefix).is_some_and(nestjs_routes::discovered_source)
+    })
+}
 
 /// Whether the project in the repository at `root`, whose `files` hold the detected modules or controllers `matched`
 /// (pattern, file), lacks NestJS: no `package.json` depends on `@nestjs/core` (or, for `nestjs-routes`, which reads

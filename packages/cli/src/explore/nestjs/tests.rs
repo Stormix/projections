@@ -63,6 +63,79 @@ fn routes_are_proposed_for_nest_controllers_and_not_angularjs_ones() {
 }
 
 #[test]
+fn routes_with_a_computed_global_prefix_need_configuration() {
+    let root = tempfile::tempdir().unwrap();
+    let root = std::fs::canonicalize(root.path()).unwrap();
+    let initialized = std::process::Command::new("git")
+        .args(["init", "-q", "--template="])
+        .current_dir(&root)
+        .env("GIT_CONFIG_GLOBAL", "/dev/null")
+        .env("GIT_CONFIG_NOSYSTEM", "1")
+        .output()
+        .unwrap();
+    assert!(initialized.status.success(), "{initialized:?}");
+    for (file, text) in [
+        ("package.json", r#"{"dependencies":{"@nestjs/common":"^11.0.0"}}"#),
+        (
+            "src/orders.controller.ts",
+            "import {Controller, Get} from '@nestjs/common'; @Controller('orders') class Orders { @Get() list() {} }",
+        ),
+        (
+            "src/main.ts",
+            "const app = await NestFactory.create(AppModule); app.setGlobalPrefix(config.get('prefix'), {exclude: ['/']});",
+        ),
+    ] {
+        let path = root.join(file);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(path, text).unwrap();
+    }
+    let candidates = crate::explore::candidates(&crate::runtime::Runner::new(root.clone(), false), &root).unwrap();
+    let routes = candidates.iter().find(|candidate| candidate["extractor"] == ROUTES).unwrap();
+    assert!(
+        routes["needs"]
+            .as_array()
+            .is_some_and(|needs| needs.iter().any(|need| need["kind"] == "configuration"
+                && need["message"]
+                    .as_str()
+                    .is_some_and(|message| message.contains("inputs.globalPrefix")))),
+        "{routes}"
+    );
+}
+
+#[test]
+fn routes_only_need_a_prefix_for_selected_computed_calls_without_an_override() {
+    let root = tempfile::tempdir().unwrap();
+    for (file, text) in [
+        ("src/main.ts", "app.setGlobalPrefix(config.get('prefix'), {exclude: ['/']});"),
+        ("src/literal.ts", "app.setGlobalPrefix('api'); // app.setGlobalPrefix(computed)"),
+        ("src/main.spec.ts", "app.setGlobalPrefix(computed);"),
+    ] {
+        let path = root.path().join(file);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(path, text).unwrap();
+    }
+    let files: Vec<String> = ["src/main.ts", "src/literal.ts", "src/main.spec.ts"].map(str::to_owned).into();
+    let needs = |inputs: Value| routes(root.path(), &files, &json!({"inputs": inputs}));
+    assert!(needs(json!({})).is_some());
+    assert!(needs(json!({"globalPrefix": "api"})).is_none());
+    assert!(needs(json!({"globalPrefix": ""})).is_none());
+    assert!(needs(json!({"sources": "src/literal.ts"})).is_none());
+    assert!(needs(json!({"sources": "src/main.ts"})).is_some());
+    assert!(needs(json!({"sources": "src"})).is_some());
+    assert!(needs(json!({"sources": "**/*.spec.ts"})).is_some());
+    let scoped = |scope: Value| routes(root.path(), &files, &json!({"extractor": ROUTES, "execution": {"scope": scope}}));
+    assert!(scoped(json!(["src/literal.ts"])).is_none());
+    assert!(scoped(json!(["src/main.ts"])).is_some());
+    assert!(scoped(json!(["other/**"])).is_none());
+    assert!(scoped(json!(["src/*.ts"])).is_some());
+    let mut many = vec!["src/literal.ts".to_owned(); MOST_READ];
+    many.push("src/main.ts".to_owned());
+    assert!(routes(root.path(), &many, &json!({"extractor": ROUTES})).is_none());
+    std::fs::remove_file(root.path().join("src/main.ts")).unwrap();
+    assert!(needs(json!({})).is_none());
+}
+
+#[test]
 fn an_application_in_a_workspace_package_is_found_with_its_own_typescript() {
     let root = tempfile::tempdir().unwrap();
     let write = |path: &str, text: &str| {
