@@ -10,7 +10,7 @@ import {isRecord, readableValue} from './contract-shapes.js'
  * contract fact named in the renderer's own terms (`parameter runtime · union member`). A value absent from one side
  * was added or removed. `details` instead lists the contract's fields that changed but can't be shown as values (`path`
  * is then `contract`), or the paths within any other field's two values too deep or long to write (the kit's
- * `changedDetails`), so they are named rather than drawn as JSON.
+ * `changedDetails`), so they are named rather than drawn as JSON. Scalars and lists of strings are always values.
  */
 export interface DataChange {
   path: string
@@ -48,8 +48,9 @@ export function dataChanges(before: Entity, after: Entity): DataChange[] {
       for (const key of [...new Set([...Object.keys(x), ...Object.keys(y)])].toSorted()) walk(`${path}.${key}`, x[key], y[key])
     } else if (field !== undefined && !(readableValue(a) && readableValue(b))) details.push(field)
     else {
-      // Two values too deep or long to write (a list of objects) name the paths that changed within them.
-      const within = changedDetails(a, b)
+      // Two values too deep or long to write (a list of objects) name the paths that changed within them. Lists of
+      // strings are always written, joined however long (a route's parameters), so a changed item shows its old and new value.
+      const within = readableValue(a) && readableValue(b) ? undefined : changedDetails(a, b)
       changes.push(within ? {path, before: a, after: b, details: within.paths, more: within.more} : {path, before: a, after: b})
     }
   }

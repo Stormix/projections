@@ -1638,6 +1638,25 @@ test("contract facts read as a parameter's optionality, passing, variadic flag a
   assert.ok(whole.every(change => change.path === 'parameter event · union member'))
 })
 
+test('a list of strings too long for a literal shows its old and new values, whichever of several items changed', async () => {
+  const route = parameters => ({
+    id: 'route:/api/v1/auth/me PATCH',
+    kind: 'route',
+    label: 'PATCH /api/v1/auth/me',
+    data: {signature: 'PATCH /api/v1/auth/me', parameters},
+  })
+  const was = ['@Request() request', '@Body() userDto: AuthUpdateDto']
+  const now = ['@Request() request: RequestWithUser<JwtPayloadType>', '@Body() userDto: AuthUpdateDto']
+  assert.deepEqual(dataChanges(route(was), route(now)), [{path: 'parameters', before: was, after: now}])
+  const row = rowsOf(render(props(await comparison(api([route(was)]), api([route(now)])), {diff: true})))[route(was).id]
+  const text = plain(row)
+  assert.doesNotMatch(text, /details changed/u, text)
+  const marks = [...row.matchAll(/<(del|ins) class="pk-value-mark".*?<\/\1>/gsu)].map(([mark]) =>
+    plain(mark).replaceAll('&lt;', '<').replaceAll('&gt;', '>'),
+  )
+  assert.deepEqual(marks, [`was ${was.join(', ')}`, `, now ${now.join(', ')}`])
+})
+
 test("a changed field's value is code in monospace, but for the fields that hold words", async () => {
   const session = (options, reason) => ({
     id: 'live_session:account',
