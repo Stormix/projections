@@ -1720,7 +1720,8 @@ test('unsafe paths and symlinks leaving the repository are rejected; symlinks in
   await symlink(path.join(outside.input.repository.root, 'secret.ts'), path.join(root, 'escape.ts'))
   await assert.rejects(collectTypeScript({...context, files: [...context.files, 'escape.ts']}), /symlinks that leave the repository/u)
 })
-test('a materialized revision reads installed dependencies from the checkout, and workspace packages from the revision', async t => {
+/** A materialized revision of an npm workspace, without `node_modules`, and the user's checkout of it, installed. */
+async function materializedWithCheckout(t: TestContext): Promise<{context: Fixture; checkout: string}> {
   const workspace = {
     'package.json': JSON.stringify({name: 'workspace', private: true, workspaces: ['packages/*']}),
     'packages/shapes/package.json': JSON.stringify({name: '@acme/shapes', type: 'module', exports: {'.': {types: './src/index.ts'}}}),
@@ -1736,7 +1737,7 @@ test('a materialized revision reads installed dependencies from the checkout, an
         include: ['src/**/*.ts'],
       }),
       'packages/client/src/index.ts':
-        'import type {Shape} from "@acme/shapes"; import type {Money} from "money"; export function price(shape: Shape, rate: Money, side: keyof Shape): Money { return {...rate, amount: rate.amount * shape[side]} }',
+        'import type {Shape} from "@acme/shapes"; import type {Money} from "@acme/money"; export function price(shape: Shape, rate: Money, side: keyof Shape): Money { return {...rate, amount: rate.amount * shape[side]} }',
       'packages/shapes/src/index.ts': 'export interface Shape { width: number; height: number }',
     },
     'typescript-public-api',
@@ -1749,14 +1750,17 @@ test('a materialized revision reads installed dependencies from the checkout, an
   for (const [file, text] of Object.entries({
     ...workspace,
     'packages/shapes/src/index.ts': 'export interface Shape { width: number }',
-    'node_modules/money/package.json': JSON.stringify({name: 'money', types: './index.d.ts'}),
-    'node_modules/money/index.d.ts': 'export interface Money { amount: number; currency: string }',
+    'node_modules/@acme/money/package.json': JSON.stringify({name: '@acme/money', types: './index.d.ts'}),
+    'node_modules/@acme/money/index.d.ts': 'export interface Money { amount: number; currency: string }',
   })) {
     await mkdir(path.dirname(path.join(checkout, file)), {recursive: true})
     await writeFile(path.join(checkout, file), text)
   }
-  await mkdir(path.join(checkout, 'node_modules/@acme'), {recursive: true})
   await symlink(path.join(checkout, 'packages/shapes'), path.join(checkout, 'node_modules/@acme/shapes'), 'dir')
+  return {context, checkout}
+}
+test('a materialized revision reads installed dependencies from the checkout, and workspace packages from the revision', async t => {
+  const {context, checkout} = await materializedWithCheckout(t)
   const state = await collectTypeScript({...context, checkout})
   const price = state.entities.find(node => node.label === 'price')
   // `Shape` is the revision's (with `height`), `Money` the installed package's declaration; each is spelled by name.
@@ -1766,10 +1770,35 @@ test('a materialized revision reads installed dependencies from the checkout, an
   const outside = path.join(fixtureDirectory, `.outside-${randomUUID()}`)
   t.after(() => rm(outside, {recursive: true, force: true}))
   await mkdir(outside, {recursive: true})
-  await writeFile(path.join(outside, 'package.json'), JSON.stringify({name: 'money', types: './index.d.ts'}))
-  await rm(path.join(checkout, 'node_modules/money'), {recursive: true})
-  await symlink(outside, path.join(checkout, 'node_modules/money'), 'dir')
+  await writeFile(path.join(outside, 'package.json'), JSON.stringify({name: '@acme/money', types: './index.d.ts'}))
+  await rm(path.join(checkout, 'node_modules/@acme/money'), {recursive: true})
+  await symlink(outside, path.join(checkout, 'node_modules/@acme/money'), 'dir')
   await assert.rejects(collectTypeScript({...context, checkout}), /symlinks that leave the repository/u)
+})
+test("a revision lent the checkout's installed packages reads them as the checkout's, and no other link that leaves it", async t => {
+  const {context, checkout} = await materializedWithCheckout(t)
+  const root = context.input.repository.root
+  // As the runner lends them: a `node_modules` and `@acme` of the revision's own, each installed entry a link to the
+  // checkout's at the same path, and the workspace package's to the revision's own source.
+  await mkdir(path.join(root, 'node_modules/@acme'), {recursive: true})
+  await symlink(path.join(checkout, 'node_modules/typescript'), path.join(root, 'node_modules/typescript'), 'dir')
+  await symlink(path.join(checkout, 'node_modules/@acme/money'), path.join(root, 'node_modules/@acme/money'), 'dir')
+  await symlink(path.join(root, 'packages/shapes'), path.join(root, 'node_modules/@acme/shapes'), 'dir')
+  const signature = async (from: Fixture) =>
+    (await collectTypeScript({...from, checkout})).entities.find(node => node.label === 'price')?.data?.signature
+  // As without them: `Shape` is the revision's (with `height`), `Money` the installed package's.
+  assert.equal(await signature(context), 'price(shape: Shape, rate: Money, side: "height" | "width"): Money')
+  // In a workspace whose commit tracks files in that `node_modules`, they're lent beside them.
+  await writeFile(path.join(root, 'node_modules/README.md'), 'Tracked.')
+  execFileSync('git', ['init', '--quiet', '--template='], {cwd: root})
+  execFileSync('git', ['add', 'node_modules/README.md'], {cwd: root})
+  await writeFile(path.join(root, '.gitignore'), 'node_modules/@acme/\nnode_modules/typescript\n')
+  const workspace = {...context, input: {...context.input, repository: {...context.input.repository, mode: 'workspace' as const}}}
+  assert.equal(await signature(workspace), 'price(shape: Shape, rate: Money, side: "height" | "width"): Money')
+  // A link that leaves the revision for anything but the checkout's own entry at that path is still refused.
+  await rm(path.join(root, 'node_modules/@acme/money'))
+  await symlink(path.join(checkout, 'node_modules/@acme'), path.join(root, 'node_modules/@acme/money'), 'dir')
+  await assert.rejects(signature(context), /symlinks that leave the repository/u)
 })
 test('a workspace reads installed packages from the checkout it names, never packages earlier installs left there', async t => {
   const context = await fixture(

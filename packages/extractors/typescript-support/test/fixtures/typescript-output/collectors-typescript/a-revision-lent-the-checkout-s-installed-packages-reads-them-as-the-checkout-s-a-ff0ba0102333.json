@@ -1,0 +1,227 @@
+{
+  "test": "a revision lent the checkout's installed packages reads them as the checkout's, and no other link that leaves it",
+  "runs": [
+    {
+      "status": 0,
+      "stdout": {
+        "protocolVersion": 0,
+        "schema": "api/v0",
+        "entities": [
+          {
+            "id": "ts-api:%40acme%2Fclient:.:price",
+            "kind": "export",
+            "label": "price",
+            "data": {
+              "signature": "price(shape: Shape, rate: Money, side: \"height\" | \"width\"): Money",
+              "package": "@acme/client",
+              "subpath": ".",
+              "contract": {
+                "declaration": "function",
+                "term": "function",
+                "visibility": "public",
+                "signatures": [
+                  {
+                    "parameters": [
+                      {
+                        "name": "shape",
+                        "type": {
+                          "text": "Shape",
+                          "union": [
+                            {
+                              "text": "Shape"
+                            }
+                          ]
+                        },
+                        "optional": false,
+                        "variadic": false,
+                        "passing": "value"
+                      },
+                      {
+                        "name": "rate",
+                        "type": {
+                          "text": "Money",
+                          "union": [
+                            {
+                              "text": "Money"
+                            }
+                          ]
+                        },
+                        "optional": false,
+                        "variadic": false,
+                        "passing": "value"
+                      },
+                      {
+                        "name": "side",
+                        "type": {
+                          "text": "\"height\" | \"width\"",
+                          "union": [
+                            {
+                              "text": "\"height\"",
+                              "primitive": "string"
+                            },
+                            {
+                              "text": "\"width\"",
+                              "primitive": "string"
+                            }
+                          ]
+                        },
+                        "optional": false,
+                        "variadic": false,
+                        "passing": "value"
+                      }
+                    ],
+                    "returns": {
+                      "text": "Money",
+                      "union": [
+                        {
+                          "text": "Money"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            "evidence": [
+              {
+                "kind": "typescript",
+                "source": "packages/client/src/index.ts",
+                "location": {
+                  "line": 1,
+                  "column": 82
+                }
+              }
+            ],
+            "confidence": "authoritative"
+          }
+        ],
+        "relationships": [],
+        "metadata": {
+          "ecosystem": "typescript",
+          "analysis": "TypeScript checker public exports; implementation bodies and private members excluded",
+          "limitations": [
+            "Format conditions (`import`, `require`) are combined; conflicting surfaces require explicit subpath entrypoints. Other conditions reaching different sources are their own entries.",
+            "Declaration merging and structural types use checker-visible public shape."
+          ]
+        }
+      },
+      "stderr": ""
+    },
+    {
+      "status": 0,
+      "stdout": {
+        "protocolVersion": 0,
+        "schema": "api/v0",
+        "entities": [
+          {
+            "id": "ts-api:%40acme%2Fclient:.:price",
+            "kind": "export",
+            "label": "price",
+            "data": {
+              "signature": "price(shape: Shape, rate: Money, side: \"height\" | \"width\"): Money",
+              "package": "@acme/client",
+              "subpath": ".",
+              "contract": {
+                "declaration": "function",
+                "term": "function",
+                "visibility": "public",
+                "signatures": [
+                  {
+                    "parameters": [
+                      {
+                        "name": "shape",
+                        "type": {
+                          "text": "Shape",
+                          "union": [
+                            {
+                              "text": "Shape"
+                            }
+                          ]
+                        },
+                        "optional": false,
+                        "variadic": false,
+                        "passing": "value"
+                      },
+                      {
+                        "name": "rate",
+                        "type": {
+                          "text": "Money",
+                          "union": [
+                            {
+                              "text": "Money"
+                            }
+                          ]
+                        },
+                        "optional": false,
+                        "variadic": false,
+                        "passing": "value"
+                      },
+                      {
+                        "name": "side",
+                        "type": {
+                          "text": "\"height\" | \"width\"",
+                          "union": [
+                            {
+                              "text": "\"height\"",
+                              "primitive": "string"
+                            },
+                            {
+                              "text": "\"width\"",
+                              "primitive": "string"
+                            }
+                          ]
+                        },
+                        "optional": false,
+                        "variadic": false,
+                        "passing": "value"
+                      }
+                    ],
+                    "returns": {
+                      "text": "Money",
+                      "union": [
+                        {
+                          "text": "Money"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            "evidence": [
+              {
+                "kind": "typescript",
+                "source": "packages/client/src/index.ts",
+                "location": {
+                  "line": 1,
+                  "column": 82
+                }
+              }
+            ],
+            "confidence": "authoritative"
+          }
+        ],
+        "relationships": [],
+        "metadata": {
+          "ecosystem": "typescript",
+          "analysis": "TypeScript checker public exports; implementation bodies and private members excluded",
+          "limitations": [
+            "Format conditions (`import`, `require`) are combined; conflicting surfaces require explicit subpath entrypoints. Other conditions reaching different sources are their own entries.",
+            "Declaration merging and structural types use checker-visible public shape."
+          ]
+        }
+      },
+      "stderr": ""
+    },
+    {
+      "status": 1,
+      "stdout": {
+        "protocolVersion": 0,
+        "failure": {
+          "summary": "Extractor input may not traverse symlinks that leave the repository: node_modules/@acme/money/package.json"
+        }
+      },
+      "stderr": "Extractor input may not traverse symlinks that leave the repository: node_modules/@acme/money/package.json\n"
+    }
+  ]
+}

@@ -395,3 +395,97 @@ fn every_built_in_extractor_runs_identically_as_a_custom_extractor_command() {
         assert_eq!(builtin["provenance"]["extractor"]["id"], *id);
     }
 }
+
+/// A commit that isn't checked out is extracted from a copy that borrows the working tree's installed packages
+/// (`node_modules`, which Git ignores) as links into it. The TypeScript helper reads a dependency's declarations through
+/// those links as it reads them in place, rather than refusing them as links that leave the repository.
+#[test]
+fn typescript_public_api_compares_a_copy_that_borrows_installed_packages() {
+    if !node_toolchain() {
+        eprintln!("typescript-public-api is not compared: it needs Node.js and the built Node helper (npm run build)");
+        return;
+    }
+    let scratch = tempfile::tempdir().unwrap();
+    let root = scratch.path().join("repository");
+    let opensource = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    copy(&opensource.join("node_modules/typescript"), &root.join("node_modules/typescript"));
+    for (file, text) in [
+        (".gitignore", "node_modules\n"),
+        ("package.json", r#"{"name":"ledger","types":"./index.ts"}"#),
+        (
+            "tsconfig.json",
+            // No `types`, so the compiler reads every package under `node_modules/@types`, as most projects do.
+            r#"{"compilerOptions":{"target":"ES2022","module":"NodeNext","moduleResolution":"NodeNext","strict":true,"noEmit":true},"include":["index.ts"]}"#,
+        ),
+        (
+            "index.ts",
+            "import type {Money} from 'money'\nexport function total(rate: Money): number { return rate.amount }\n",
+        ),
+        ("node_modules/money/package.json", r#"{"name":"money","types":"./index.d.ts"}"#),
+        (
+            "node_modules/money/index.d.ts",
+            "export interface Money { amount: number; currency: string }\n",
+        ),
+        (
+            "node_modules/@types/ledger-env/package.json",
+            r#"{"name":"@types/ledger-env","types":"./index.d.ts"}"#,
+        ),
+        (
+            "node_modules/@types/ledger-env/index.d.ts",
+            "declare interface LedgerEnvironment { region: string }\n",
+        ),
+        (
+            ".projections/api/projection.json",
+            r#"{"id":"api","extractor":"typescript-public-api","renderer":"graph","inputs":{"tsconfig":"tsconfig.json"},"execution":{"timeoutMs":120000}}"#,
+        ),
+    ] {
+        fs::create_dir_all(root.join(file).parent().unwrap()).unwrap();
+        fs::write(root.join(file), text).unwrap();
+    }
+    let commit = |root: &Path| {
+        git(root, &["add", "--all"]);
+        git(
+            root,
+            &[
+                "-c",
+                "user.name=Test",
+                "-c",
+                "user.email=test@example.invalid",
+                "commit",
+                "-qm",
+                "fixture",
+            ],
+        );
+    };
+    git(&root, &["init", "-q"]);
+    commit(&root);
+    fs::write(
+        root.join("index.ts"),
+        "import type {Money} from 'money'\nexport function total(rate: Money): number { return rate.amount }\nexport function currency(rate: Money): string { return rate.currency }\n",
+    )
+    .unwrap();
+    commit(&root);
+
+    let output = Command::new(EXECUTABLE)
+        .args(["compare", "HEAD~1..HEAD", "-p", "api", "--trust", "--no-cache", "--json"])
+        .args(["--workspace", "fresh"])
+        .current_dir(&root)
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}\n{}",
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let document: Value = serde_json::from_slice(&output.stdout).unwrap();
+    // The base side was extracted from a copy, borrowing the working tree's packages.
+    assert_eq!(document["before"]["provenance"]["execution"]["strategy"], "fresh", "{document}");
+    let changes = document["comparison"]["changes"].as_array().unwrap();
+    assert!(
+        changes
+            .iter()
+            .any(|change| change["id"].as_str().is_some_and(|id| id.contains("currency"))),
+        "{document}"
+    );
+}

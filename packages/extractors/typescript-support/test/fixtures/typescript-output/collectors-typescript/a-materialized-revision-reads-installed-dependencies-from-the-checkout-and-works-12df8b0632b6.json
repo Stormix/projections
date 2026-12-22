@@ -88,7 +88,7 @@
                 "source": "packages/client/src/index.ts",
                 "location": {
                   "line": 1,
-                  "column": 76
+                  "column": 82
                 }
               }
             ],
@@ -112,10 +112,10 @@
       "stdout": {
         "protocolVersion": 0,
         "failure": {
-          "summary": "Extractor input may not traverse symlinks that leave the repository: node_modules/money/package.json"
+          "summary": "Extractor input may not traverse symlinks that leave the repository: node_modules/@acme/money/package.json"
         }
       },
-      "stderr": "Extractor input may not traverse symlinks that leave the repository: node_modules/money/package.json\n"
+      "stderr": "Extractor input may not traverse symlinks that leave the repository: node_modules/@acme/money/package.json\n"
     }
   ]
 }

@@ -123,7 +123,11 @@ package (unless the npm lockfile shows none does), since Node resolves that
 import from your working tree, where the installed package is, and for
 executables run through `node_modules/.bin`, which are your working tree's. A
 copy of the definition's own files from another revision, and a copy for
-`extractor.access: "files"`, get the same links.
+`extractor.access: "files"`, get the same links. The built-in TypeScript
+extractors read an installed package's declarations through these links as they
+read them in place. A link counts as lent only when it resolves to the same real
+path as your working tree's entry at that path; any other link that leaves the
+copy is still refused.
 
 What such a run loads from your packages is nothing its cache key holds, so a
 run that borrows them is never read from or written to the extraction cache,

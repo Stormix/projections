@@ -247,11 +247,6 @@
       "count": 2
     }
   },
-  "packages/extractors/typescript-support/src/typescript/files.ts": {
-    "@typescript-eslint/no-non-null-assertion": {
-      "count": 1
-    }
-  },
   "packages/extractors/typescript-support/src/typescript/implicit.ts": {
     "ternaries/no-returned-after-if": {
       "count": 1
