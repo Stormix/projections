@@ -203,7 +203,7 @@
       "evidence": [
         {
           "kind": "lockfile",
-          "source": "requirements.txt"
+          "source": "requirements-dev.txt"
         }
       ],
       "id": "package:pytest",

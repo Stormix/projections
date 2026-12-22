@@ -199,6 +199,43 @@ fn requirements_files_pin_direct_dependencies_and_via_annotations_add_the_graph(
 }
 
 #[test]
+fn a_pinned_package_s_evidence_names_the_requirements_files_pinning_it() {
+    let root = scratch(
+        "pinned-evidence",
+        &[
+            ("requirements.txt", "-e git+https://git.example.test/core.git#egg=core\n"),
+            (
+                "requirements-docs-lock.txt",
+                "packaging==24.1\n    # via sphinx\nsphinx==7.4.7\n    # via -r requirements-docs.in\n",
+            ),
+            (
+                "requirements-dev-lock.txt",
+                "packaging==24.1\n    # via pytest\npytest==8.3.3\n    # via -r requirements-dev.in\n",
+            ),
+        ],
+    );
+    let extraction = extract(&root, json!({})).unwrap();
+    let lockfile = |file: &str| json!({"kind":"lockfile","source":file});
+    assert_eq!(
+        entity(&extraction, "package:sphinx")["evidence"],
+        json!([lockfile("requirements-docs-lock.txt")])
+    );
+    assert_eq!(
+        entity(&extraction, "package:pytest")["evidence"],
+        json!([lockfile("requirements-dev-lock.txt")])
+    );
+    assert_eq!(
+        entity(&extraction, "package:packaging")["evidence"],
+        json!([lockfile("requirements-dev-lock.txt"), lockfile("requirements-docs-lock.txt")])
+    );
+    // A `# via` dependency comes from the files pinning the package that pulls it in.
+    assert_eq!(
+        edge(&extraction, "package:sphinx", "dependencies", "package:packaging")["evidence"],
+        json!([lockfile("requirements-docs-lock.txt")])
+    );
+}
+
+#[test]
 fn a_revision_without_a_python_project_has_no_packages() {
     let root = scratch("empty", &[("README.md", "nothing here\n")]);
     let extraction = extract(&root, json!({})).unwrap();

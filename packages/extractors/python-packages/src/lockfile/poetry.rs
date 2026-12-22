@@ -66,6 +66,7 @@ pub fn parse(path: &str, text: &str) -> Result<Lockfile> {
             lockfile_source: None,
             dependencies,
             extras,
+            files: vec![],
         });
     }
     Ok(lockfile)

@@ -58,6 +58,7 @@ pub fn parse(path: &str, text: &str) -> Result<Lockfile> {
             lockfile_source: None,
             dependencies,
             extras: BTreeMap::new(),
+            files: vec![],
         });
     }
     for (name, version, label, extras, dependencies) in variants {

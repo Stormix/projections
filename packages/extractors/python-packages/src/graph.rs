@@ -199,7 +199,10 @@ pub fn graph(projects: &[Project], lockfile: Option<&Lockfile>) -> Result<Graph>
         }
         entities.insert(id.clone(), entity);
     }
-    let lockfile_evidence = json!([{"kind":"lockfile","source":lockfile.map(|l| &l.path)}]);
+    let evidence: BTreeMap<usize, Value> = reached
+        .keys()
+        .map(|index| (*index, package_evidence(&packages[*index], lockfile)))
+        .collect();
     for index in reached.keys() {
         let package = &packages[*index];
         let id = &package_ids[index];
@@ -214,7 +217,7 @@ pub fn graph(projects: &[Project], lockfile: Option<&Lockfile>) -> Result<Graph>
         }
         entities.insert(
             id.clone(),
-            json!({"id":id,"kind":"package","label":package.label,"data":data,"confidence":"authoritative","evidence":lockfile_evidence}),
+            json!({"id":id,"kind":"package","label":package.label,"data":data,"confidence":"authoritative","evidence":evidence[index]}),
         );
     }
 
@@ -301,7 +304,7 @@ pub fn graph(projects: &[Project], lockfile: Option<&Lockfile>) -> Result<Graph>
                     target_id(target),
                     data.clone(),
                     dependency.specifier.as_ref(),
-                    &lockfile_evidence,
+                    &evidence[index],
                 );
             }
         }
@@ -353,6 +356,15 @@ fn distinct(id: String, mut group: Vec<(Vec<String>, Value)>) -> Vec<(String, Va
         ids.push((id, relationship));
     }
     ids
+}
+
+/// Where a locked package comes from: the requirements files pinning it, else the lockfile.
+fn package_evidence(package: &Locked, lockfile: Option<&Lockfile>) -> Value {
+    if package.files.is_empty() {
+        json!([{"kind":"lockfile","source":lockfile.map(|l| &l.path)}])
+    } else {
+        package.files.iter().map(|file| json!({"kind":"lockfile","source":file})).collect()
+    }
 }
 
 /// A relationship's data: its kind, the requested specifier, the extras it requests and its marker.

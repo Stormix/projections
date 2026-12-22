@@ -73,6 +73,7 @@ pub fn parse(path: &str, text: &str) -> Result<Lockfile> {
             lockfile_source: source,
             dependencies,
             extras,
+            files: vec![],
         });
     }
     // A virtual workspace root, which has no package of its own, records its requirements in the manifest.

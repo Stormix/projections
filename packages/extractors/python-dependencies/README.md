@@ -145,7 +145,10 @@ Each lockfile is parsed, not resolved by running the manager:
   (`# via -r requirements.in`, `# via app (pyproject.toml)`) or nothing
   annotates are direct. Lines that don't pin one version (ranges, URLs, VCS
   references and `-e` editable installs) are listed in `metadata.skipped`;
-  constraints (`-c`) and index options aren't requirements and are ignored.
+  constraints (`-c`) and index options aren't requirements and are ignored. A
+  pinned package's evidence is the files that pin it, in the order they were
+  read, rather than a lockfile, and so is the evidence of the dependencies a
+  `# via` annotation gives it.
 
 The packages in the graph are those a project reaches. A package's extras are
 followed only where a dependency in the graph requests them (`httpx[http2]` adds
@@ -189,12 +192,12 @@ is the project's normalized name, `.` for `project-root`, `./<path>` for an
 unnamed member), labelled with the declared specifier. Each reached package's
 dependencies are `dependencies` relationships, and those its activated extras
 add are `optionalDependencies`, with ID
-`dependency:["<package ID>","<kind>",("<extra>",)"<name>"]` and the lockfile as
-evidence. Where one ID would name several relationships (a dependency on every
-copy of a name, or one name listed twice for different environments), identical
-ones are one, the one to the copy with the plain ID keeps it, the others add
-their target's ID, and those to one target under different conditions add their
-marker too.
+`dependency:["<package ID>","<kind>",("<extra>",)"<name>"]` and the package's
+own evidence (the lockfile, or the requirements files pinning it). Where one ID
+would name several relationships (a dependency on every copy of a name, or one
+name listed twice for different environments), identical ones are one, the one
+to the copy with the plain ID keeps it, the others add their target's ID, and
+those to one target under different conditions add their marker too.
 
 <!-- prettier-ignore -->
 | `data` field | Meaning |

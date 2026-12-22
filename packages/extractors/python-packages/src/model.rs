@@ -45,6 +45,9 @@ pub struct Locked {
     pub dependencies: Vec<Dependency>,
     /// The dependencies each of its extras adds.
     pub extras: BTreeMap<String, Vec<Dependency>>,
+    /// The requirements files pinning it, in the order they were read: its evidence, and its dependencies'. Empty for
+    /// a lockfile's package, whose evidence is the lockfile.
+    pub files: Vec<String>,
 }
 
 impl Locked {

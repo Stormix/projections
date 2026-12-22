@@ -63,6 +63,10 @@ pub fn parse(files: &[String], read: &dyn Fn(&str) -> Result<Option<String>>) ->
                 });
                 lockfile.packages.len() - 1
             });
+            let files = &mut lockfile.packages[package].files;
+            if !files.contains(&file) {
+                files.push(file.clone());
+            }
             at.push(package);
             let copies = here.entry(&pin.name).or_default();
             if !copies.contains(&package) {
