@@ -285,3 +285,50 @@ fn setup_cfg_values_continue_only_deeper_than_their_option_past_comments() {
         ["dependencies - numpy - - @setup.cfg:3", "dependencies - pandas - - @setup.cfg:7"]
     );
 }
+
+/// The name and `requires-python` setuptools gives the project in `files`, beside the `pyproject.toml` `manifest`.
+fn metadata_of(manifest: Option<&str>, files: &[(&str, &str)]) -> (Option<String>, Option<String>) {
+    let files: BTreeMap<String, String> = files.iter().map(|(path, text)| (path.to_string(), text.to_string())).collect();
+    let manifest = manifest.map(|text| Manifest {
+        path: "pyproject.toml".into(),
+        document: toml::from_str(text).unwrap(),
+    });
+    let read = |path: &str| Ok(files.get(path).cloned());
+    let setuptools = read_setuptools(manifest.as_ref(), &read);
+    (setuptools.name, setuptools.requires_python)
+}
+
+#[test]
+fn a_literal_name_and_python_requires_are_read_from_setup_py_or_setup_cfg() {
+    let both = |name: &str, requires: &str| (Some(name.to_owned()), Some(requires.to_owned()));
+    let setup = "from setuptools import setup\nsetup(\n    name='Demo_Lib',\n    python_requires=\">=3.9\",\n)\n";
+    assert_eq!(metadata_of(Some(BUILD_SYSTEM), &[("setup.py", setup)]), both("Demo_Lib", ">=3.9"));
+    let cfg = "[metadata]\nname = demo\n\n[options]\npython-requires = >=3.8\n";
+    assert_eq!(metadata_of(None, &[("setup.cfg", cfg)]), both("demo", ">=3.8"));
+    // A keyword setup.py passes overrides setup.cfg's, unless it is empty, which setuptools fills from setup.cfg.
+    let setup = "from setuptools import setup\nsetup(name='from-py', python_requires='')\n";
+    assert_eq!(
+        metadata_of(None, &[("setup.py", setup), ("setup.cfg", cfg)]),
+        both("from-py", ">=3.8")
+    );
+}
+
+#[test]
+fn a_computed_name_or_python_requires_is_not_read() {
+    let cfg = "[metadata]\nname = demo\n\n[options]\npython_requires = >=3.8\n";
+    let setup = "from setuptools import setup\nNAME = 'demo'\nsetup(name=NAME, python_requires=f'>={MINIMUM}')\n";
+    assert_eq!(metadata_of(None, &[("setup.py", setup), ("setup.cfg", cfg)]), (None, None));
+    let setup = "from setuptools import setup\nsetup(name=['demo'], python_requires='>=' + '3.9')\n";
+    assert_eq!(metadata_of(None, &[("setup.py", setup)]), (None, None));
+}
+
+#[test]
+fn project_names_the_project_and_its_requires_python_unless_dynamic() {
+    let setup = "from setuptools import setup\nsetup(name='other', python_requires='>=3.9')\n";
+    let project = "[project]\nname = \"demo\"\nrequires-python = \">=3.10\"\n";
+    assert_eq!(metadata_of(Some(project), &[("setup.py", setup)]), (None, None));
+    let dynamic = "[project]\nname = \"demo\"\ndynamic = [\"requires-python\"]\n";
+    assert_eq!(metadata_of(Some(dynamic), &[("setup.py", setup)]), (None, Some(">=3.9".to_owned())));
+    let poetry = "[tool.poetry]\nname = \"demo\"\n";
+    assert_eq!(metadata_of(Some(poetry), &[("setup.py", setup)]), (None, None));
+}

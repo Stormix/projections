@@ -13,6 +13,8 @@ pub(super) struct Argument {
 /// What `setup.py` passes to `setup()`.
 #[derive(Debug, Default)]
 pub(super) struct SetupPy {
+    pub(super) name: Option<Argument>,
+    pub(super) python_requires: Option<Argument>,
     pub(super) install_requires: Option<Argument>,
     pub(super) extras_require: Option<Argument>,
     /// The line of a `**` argument, which can pass either.
@@ -21,8 +23,8 @@ pub(super) struct SetupPy {
     pub(super) called: bool,
 }
 
-/// Reads the first call of `setup` (or `<module>.setup`) in `setup.py`'s tokens, never running it: its
-/// `install_requires` and `extras_require` keyword arguments, and whether it passes others with `**`.
+/// Reads the first call of `setup` (or `<module>.setup`) in `setup.py`'s tokens, never running it: its `name`,
+/// `python_requires`, `install_requires` and `extras_require` keyword arguments, and whether it passes others with `**`.
 pub(super) fn setup_py(text: &str) -> SetupPy {
     let tokens = tokenize(text);
     let mut py = SetupPy::default();
@@ -39,9 +41,14 @@ pub(super) fn setup_py(text: &str) -> SetupPy {
         match argument {
             [first, ..] if first.token == Token::op("**") => py.splat = py.splat.or(Some(first.line)),
             [name, equals, value @ ..] if equals.token == Token::op("=") => {
-                let slot = match &name.token {
-                    Token::Name(name) if name == "install_requires" => &mut py.install_requires,
-                    Token::Name(name) if name == "extras_require" => &mut py.extras_require,
+                let Token::Name(keyword) = &name.token else {
+                    continue;
+                };
+                let slot = match keyword.as_str() {
+                    "name" => &mut py.name,
+                    "python_requires" => &mut py.python_requires,
+                    "install_requires" => &mut py.install_requires,
+                    "extras_require" => &mut py.extras_require,
                     _ => continue,
                 };
                 *slot = Some(Argument {
@@ -184,6 +191,14 @@ pub(super) fn strings(literal: &Literal) -> Option<Lines> {
             Some(all)
         }
         Literal::Dict(_) => None,
+    }
+}
+
+/// A metadata value passed as one string literal (adjacent strings joined).
+pub(super) fn text(literal: &Literal) -> Option<&str> {
+    match literal {
+        Literal::String { text, .. } => Some(text),
+        _ => None,
     }
 }
 

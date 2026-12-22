@@ -12,9 +12,22 @@ pub(super) struct CfgValue {
     pub(super) multiline: bool,
 }
 
-/// What `setup.cfg` declares: `[options] install_requires` and each extra of `[options.extras_require]`.
+impl CfgValue {
+    /// The value as one line of text, when it is one and isn't empty: a metadata value such as `name`.
+    pub(super) fn text(&self) -> Option<&str> {
+        match self.lines.as_slice() {
+            [(_, text)] if !self.multiline && !text.is_empty() => Some(text),
+            _ => None,
+        }
+    }
+}
+
+/// What `setup.cfg` declares: `[metadata] name`, `[options] python_requires` and `install_requires`, and each extra of
+/// `[options.extras_require]`.
 #[derive(Debug, Default)]
 pub(super) struct SetupCfg {
+    pub(super) name: Option<CfgValue>,
+    pub(super) python_requires: Option<CfgValue>,
     pub(super) install_requires: Option<CfgValue>,
     pub(super) extras_require: Vec<(String, CfgValue)>,
 }
@@ -26,6 +39,8 @@ impl SetupCfg {
         };
         value.lines.retain(|(_, text)| !text.is_empty());
         match section {
+            "metadata" if key == "name" => self.name = Some(value),
+            "options" if key == "python_requires" => self.python_requires = Some(value),
             "options" if key == "install_requires" => self.install_requires = Some(value),
             "options.extras_require" => {
                 self.extras_require.retain(|(extra, _)| *extra != key);

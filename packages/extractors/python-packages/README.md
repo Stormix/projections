@@ -43,9 +43,11 @@ serde_json = "1"
   `projects(cx, files, base, manifest)` the root and a uv workspace's members.
 - `setuptools::read(manifest, base, read)` reads what a setuptools project
   declares outside `pyproject.toml` (`[tool.setuptools.dynamic]` files,
-  `setup.cfg`, and literal `install_requires` and `extras_require` in
-  `setup.py`, which is tokenized, never run) into a `Setuptools`: its
-  declarations, whether it declares any, and what it declares but can't be read.
+  `setup.cfg`, and literal `name`, `python_requires`, `install_requires` and
+  `extras_require` in `setup.py`, which is tokenized, never run) into a
+  `Setuptools`: its name and `requires_python` where `[project]` doesn't set
+  them, its declarations, whether it declares any, and what it declares but
+  can't be read. `apply` puts them in the root project.
 - `parse_uv`, `parse_poetry`, `parse_pdm` and `parse_requirements` read a
   lockfile, or pinned requirements files, into one `Lockfile` shape: its
   `Locked` packages (name, version, source, dependencies and each extra's), what

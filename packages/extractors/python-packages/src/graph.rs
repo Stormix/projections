@@ -14,7 +14,8 @@ mod identity;
 /// A project: the root, or a uv workspace member.
 #[derive(Clone, Debug, Default)]
 pub struct Project {
-    /// The normalized name; `None` for a project without one (requirements files alone, or a virtual workspace root).
+    /// The normalized name (from its manifest, or setuptools' literal `name`); `None` for a project without one
+    /// (requirements files alone, or a virtual workspace root).
     pub name: Option<String>,
     /// The name as written.
     pub label: Option<String>,
@@ -26,7 +27,7 @@ pub struct Project {
     pub document: Option<Value>,
     /// Its `version`.
     pub version: Option<String>,
-    /// `requires-python` (or Poetry's `python` constraint).
+    /// `requires-python` (or Poetry's `python` constraint, or setuptools' `python_requires`).
     pub requires_python: Option<String>,
     /// `[build-system] build-backend`.
     pub build_backend: Option<String>,

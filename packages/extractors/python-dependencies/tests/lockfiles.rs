@@ -1009,7 +1009,7 @@ fn a_setuptools_project_s_install_requires_is_read_from_setup_py_without_running
     );
     let extraction = extract(&root, json!({})).unwrap();
     for package in ["numpy", "pandas"] {
-        let dependency = edge(&extraction, "project-root", "dependencies", &format!("package:{package}"));
+        let dependency = edge(&extraction, "project:demo", "dependencies", &format!("package:{package}"));
         assert_eq!(dependency["evidence"][0]["source"], "setup.py");
         assert_eq!(dependency["evidence"][0]["location"]["line"], 2);
     }
@@ -1029,11 +1029,11 @@ fn a_setuptools_project_without_a_pyproject_is_read_from_setup_cfg() {
     let extraction = extract(&root, json!({"root": "lib"})).unwrap();
     assert_eq!(extraction["presence"], "present");
     assert_eq!(
-        edge(&extraction, "project-root", "dependencies", "package:numpy")["label"],
+        edge(&extraction, "project:demo", "dependencies", "package:numpy")["label"],
         ">=1.20"
     );
-    edge(&extraction, "project-root", "dependencies", "package:pandas");
-    let plot = edge(&extraction, "project-root", "optionalDependencies", "package:matplotlib");
+    edge(&extraction, "project:demo", "dependencies", "package:pandas");
+    let plot = edge(&extraction, "project:demo", "optionalDependencies", "package:matplotlib");
     assert_eq!(plot["data"]["extra"], "plot");
     assert_eq!(plot["evidence"][0]["source"], "lib/setup.cfg");
     let _ = fs::remove_dir_all(&root);
@@ -1099,10 +1099,16 @@ fn a_project_nothing_declares_dependencies_for_says_so() {
 fn an_install_requires_change_in_setup_py_or_setup_cfg_compares_as_an_added_dependency() {
     let setup_py = |requires: &str| format!("from setuptools import setup\nsetup(name='demo', install_requires=[{requires}])\n");
     let setup_cfg = |requires: &str| format!("[options]\ninstall_requires =\n{requires}");
-    for (file, before, after) in [
-        ("setup.py", setup_py("'numpy', 'pandas'"), setup_py("'numpy', 'pandas', 'requests'")),
+    for (file, owner, before, after) in [
+        (
+            "setup.py",
+            "demo",
+            setup_py("'numpy', 'pandas'"),
+            setup_py("'numpy', 'pandas', 'requests'"),
+        ),
         (
             "setup.cfg",
+            ".",
             setup_cfg("    numpy\n    pandas\n"),
             setup_cfg("    numpy\n    pandas\n    requests\n"),
         ),
@@ -1121,10 +1127,50 @@ fn an_install_requires_change_in_setup_py_or_setup_cfg_compares_as_an_added_depe
             .filter(|change| change["status"] == "added")
             .map(|change| change["id"].as_str().unwrap())
             .collect();
-        assert_eq!(
-            added,
-            ["package:requests", "dependency:[\".\",\"dependencies\",\"requests\"]"],
-            "{file}: {comparison:#}"
-        );
+        let dependency = format!("dependency:[\"{owner}\",\"dependencies\",\"requests\"]");
+        assert_eq!(added, ["package:requests", dependency.as_str()], "{file}: {comparison:#}");
     }
+}
+
+#[test]
+fn moving_a_setuptools_project_s_metadata_to_pyproject_toml_compares_as_no_change() {
+    // The project's name, python_requires and dependencies, declared by setup.py or setup.cfg and then by [project].
+    let setup_py = "from setuptools import setup\n\nsetup(\n    name='Demo_Lib',\n    version=get_version(),\n    python_requires=\">=3.9\",\n    install_requires=[\"django>=4.2\"],\n    extras_require={'yaml': ['pyyaml']},\n)\n";
+    let setup_cfg = "[metadata]\nname = Demo_Lib\n\n[options]\npython_requires = >=3.9\ninstall_requires =\n    django>=4.2\n\n[options.extras_require]\nyaml = pyyaml\n";
+    let pyproject = format!(
+        "{SETUPTOOLS_BUILD}\n[project]\nname = \"Demo_Lib\"\ndynamic = [\"version\"]\nrequires-python = \">=3.9\"\ndependencies = [\"django>=4.2\"]\n\n[project.optional-dependencies]\nyaml = [\"pyyaml\"]\n"
+    );
+    let before_files =
+        [("setup.py", setup_py), ("setup.cfg", setup_cfg)].map(|(file, text)| (file, text, "pyproject.toml", SETUPTOOLS_BUILD));
+    for (file, before, manifest, build) in before_files {
+        let base_root = scratch(&format!("migrate-{file}-before"), &[("pyproject.toml", build), (file, before)]);
+        let head_root = scratch(&format!("migrate-{file}-after"), &[(manifest, &pyproject)]);
+        let base = extract(&base_root, json!({})).unwrap();
+        let head = extract(&head_root, json!({})).unwrap();
+        let _ = fs::remove_dir_all(&base_root);
+        let _ = fs::remove_dir_all(&head_root);
+        let project = entity(&base, "project:demo-lib");
+        assert_eq!(
+            (&project["label"], &project["data"]["requiresPython"]),
+            (&json!("Demo_Lib"), &json!(">=3.9"))
+        );
+        edge(&base, "project:demo-lib", "dependencies", "package:django");
+        let comparison = projections_comparator_default::compare(&base, &head, &json!({})).unwrap();
+        assert_eq!(comparison["changes"], json!([]), "{file}: {comparison:#}");
+    }
+    // Without a pyproject.toml before, adding its [build-system] modifies the project, which keeps its ID and edges.
+    let base_root = scratch("migrate-setup-py-alone", &[("setup.py", setup_py)]);
+    let head_root = scratch("migrate-setup-py-alone-after", &[("pyproject.toml", &pyproject)]);
+    let base = extract(&base_root, json!({})).unwrap();
+    let head = extract(&head_root, json!({})).unwrap();
+    let _ = fs::remove_dir_all(&base_root);
+    let _ = fs::remove_dir_all(&head_root);
+    let comparison = projections_comparator_default::compare(&base, &head, &json!({})).unwrap();
+    let changes: Vec<(&str, &str)> = comparison["changes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|change| (change["id"].as_str().unwrap(), change["status"].as_str().unwrap()))
+        .collect();
+    assert_eq!(changes, [("project:demo-lib", "modified")], "{comparison:#}");
 }

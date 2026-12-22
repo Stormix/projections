@@ -47,8 +47,11 @@ It covers Python packages only. For Node use
 - A setuptools project's `install_requires` and `extras_require`: from
   `setup.cfg`'s `[options]`, from `setup.py` where `setup()` is passed literal
   lists of strings, and from the files a `file:` directive or
-  `[tool.setuptools.dynamic]` names. `setup.py` is read as text, never run, so a
-  value it computes isn't read, and the extraction says so.
+  `[tool.setuptools.dynamic]` names. Without `[project]`, its name and
+  `python_requires` too, where `setup()` passes them as string literals or
+  `setup.cfg` sets them, so moving them to `[project]` later compares as no
+  change. `setup.py` is read as text, never run, so a value it computes isn't
+  read, and the extraction says so.
 - One lockfile: `uv.lock` (version 1), `poetry.lock` (lock-version 1.x or 2.x)
   or `pdm.lock` (lock_version 4.x).
 - Without a lockfile, pinned requirements files: `requirements*.txt` and

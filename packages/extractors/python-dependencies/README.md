@@ -56,11 +56,14 @@ lockfile is.
 ## Projects
 
 The root `pyproject.toml` names the project: `[project] name`, else
-`[tool.poetry] name`. A uv workspace's members are the directories holding a
-`pyproject.toml` that a `[tool.uv.workspace]` `members` glob matches and no
-`exclude` glob does. A virtual workspace root (no name and nothing declared) is
-not a project; requirements files without a `pyproject.toml` belong to an
-unnamed root project.
+`[tool.poetry] name`, else, for a setuptools project without either, the `name`
+`setup.py` passes to `setup()` as a string literal or `setup.cfg`'s
+`[metadata] name`. That gives it the ID `[project] name` would, so moving the
+name to `pyproject.toml` later keeps the project's ID. A uv workspace's members
+are the directories holding a `pyproject.toml` that a `[tool.uv.workspace]`
+`members` glob matches and no `exclude` glob does. A virtual workspace root (no
+name and nothing declared) is not a project; requirements files without a
+`pyproject.toml` belong to an unnamed root project.
 
 A project declares:
 
@@ -98,16 +101,18 @@ They are the root project's `dependencies` and `optionalDependencies`, with the
 file and line declaring each as evidence.
 
 Each project also records what it needs to run and build, from its own
-`pyproject.toml`: `requires-python` (else Poetry's `python` constraint) as
-`requiresPython`, and the PEP 517 and 518 `[build-system]` table's
-`build-backend` as `buildBackend` and `requires` as `buildRequires` (sorted,
-since their order means nothing). They are fields of the project rather than
-relationships: nothing locks build requirements, and they aren't installed with
-the project, so they aren't packages in the graph. A field the manifest doesn't
-set is absent; a `[build-system]` table without `requires` (which PEP 518 makes
-mandatory), or any of these of the wrong type, is an error. Raising
-`requires-python` from `>=3.11` to `>=3.11.5`, switching the build backend or
-adding a build requirement therefore modifies the project.
+`pyproject.toml`: `requires-python` (else Poetry's `python` constraint, else,
+without `[project] requires-python` or with it listed in `dynamic`, the
+`python_requires` that `setup.py` passes as a string literal or that
+`setup.cfg`'s `[options]` sets) as `requiresPython`, and the PEP 517 and 518
+`[build-system]` table's `build-backend` as `buildBackend` and `requires` as
+`buildRequires` (sorted, since their order means nothing). They are fields of
+the project rather than relationships: nothing locks build requirements, and
+they aren't installed with the project, so they aren't packages in the graph. A
+field the manifest doesn't set is absent; a `[build-system]` table without
+`requires` (which PEP 518 makes mandatory), or any of these of the wrong type,
+is an error. Raising `requires-python` from `>=3.11` to `>=3.11.5`, switching
+the build backend or adding a build requirement therefore modifies the project.
 
 uv locks each member's requirements itself, so a member's declarations come from
 `uv.lock` (its `dependencies`, `optional-dependencies` and `dev-dependencies`,
@@ -298,5 +303,7 @@ a manager named or invalid, several lockfiles, a project without a lockfile or a
 manifest, files a manager can't have written, and an absent revision.
 `tests/lockfiles.rs` also covers setuptools projects: `install_requires` in
 `setup.py` and `setup.cfg`, one `setup.py` computes, a project nothing declares
-dependencies for, and a comparison of an `install_requires` change. The
-`python-packages` library's unit tests cover reading the setuptools files.
+dependencies for, a comparison of an `install_requires` change, and moving a
+project's name, `python_requires` and dependencies from `setup.py` or
+`setup.cfg` to `[project]`, which compares as no change. The `python-packages`
+library's unit tests cover reading the setuptools files.

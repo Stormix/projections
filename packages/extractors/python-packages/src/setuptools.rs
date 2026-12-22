@@ -1,6 +1,7 @@
-//! What setuptools declares outside `pyproject.toml`, read without running anything: `setup.cfg`'s `[options]
-//! install_requires` and `[options.extras_require]`, `install_requires` and `extras_require` passed to `setup()` in
-//! `setup.py` as literals, and the files a `file:` directive names (in `setup.cfg`, or `[tool.setuptools.dynamic]`).
+//! What setuptools declares outside `pyproject.toml`, read without running anything: `setup.cfg`'s `[metadata] name`,
+//! `[options] python_requires` and `install_requires`, and `[options.extras_require]`, the same keywords passed to
+//! `setup()` in `setup.py` as literals, and the files a `file:` directive names (in `setup.cfg`, or
+//! `[tool.setuptools.dynamic]`).
 //! `setup.py` is tokenized, never run, so a value it computes isn't read: [`Setuptools::unread`] says where.
 
 use crate::graph::Project;
@@ -10,7 +11,7 @@ use crate::requirement::normalize;
 use anyhow::Result;
 use projections_extractor_sdk::Diagnostic;
 use serde_json::json;
-use setup_py::{extras_table, strings};
+use setup_py::{Argument, extras_table, strings, text};
 use sources::{Item, Sources, evidenced};
 
 mod setup_cfg;
@@ -28,6 +29,12 @@ pub const SETUP_PY: &str = "setup.py";
 /// What a project's setuptools configuration declares.
 #[derive(Debug, Default)]
 pub struct Setuptools {
+    /// The project's name, as written, where `[project]` doesn't name it and `setup.py` or `setup.cfg` passes it as a
+    /// literal, so the project has the ID `[project] name` would give it.
+    pub name: Option<String>,
+    /// The project's `python_requires`, where `[project]` doesn't declare `requires-python` (or lists it in `dynamic`)
+    /// and `setup.py` or `setup.cfg` passes it as a literal.
+    pub requires_python: Option<String>,
     /// The dependencies and extras it declares where they can be read without running anything.
     pub declarations: Vec<Declaration>,
     /// Whether it declares the project's dependencies or extras at all, read or not.
@@ -55,6 +62,36 @@ fn outside(manifest: Option<&Manifest>) -> Option<(bool, bool)> {
     Some((dynamic("dependencies"), dynamic("optional-dependencies")))
 }
 
+/// Which of the project's name and `requires-python` setuptools takes from outside `[project]`: both without a
+/// `[project]` table (and not for a Poetry project, which names itself in `[tool.poetry]`), else only `requires-python`,
+/// when `dynamic` lists it. `[project]` always names the project.
+fn metadata_outside(manifest: Option<&Manifest>) -> (bool, bool) {
+    let Some(document) = manifest.map(|manifest| &manifest.document) else {
+        return (true, true);
+    };
+    let Some(project) = document.get("project") else {
+        let outside = document["tool"].get("poetry").is_none();
+        return (outside, outside);
+    };
+    let dynamic = project["dynamic"]
+        .as_array()
+        .is_some_and(|keys| keys.iter().any(|item| item.as_str() == Some("requires-python")));
+    (false, dynamic)
+}
+
+/// The value setuptools takes for a metadata keyword: `setup.py`'s literal, unless it passes none or an empty one,
+/// which setuptools fills from `setup.cfg`'s. `None` when `setup.py` computes it, or neither passes it.
+fn metadata(py: Option<&Argument>, cfg: Option<&setup_cfg::CfgValue>) -> Option<String> {
+    let from_cfg = || cfg.and_then(setup_cfg::CfgValue::text).map(str::to_owned);
+    let Some(argument) = py else {
+        return from_cfg();
+    };
+    match argument.value.as_ref().and_then(text) {
+        Some(value) if value.trim().is_empty() => from_cfg(),
+        value => value.map(str::to_owned),
+    }
+}
+
 /// What the project in `base` (empty for the repository's root, else ending in `/`) declares through setuptools,
 /// beside its root `manifest`. `read` reads a repository file, `None` when the revision doesn't have it.
 pub fn read(manifest: Option<&Manifest>, base: &str, read: &dyn Fn(&str) -> Result<Option<String>>) -> Result<Setuptools> {
@@ -64,6 +101,13 @@ pub fn read(manifest: Option<&Manifest>, base: &str, read: &dyn Fn(&str) -> Resu
     };
     let sources = Sources::read(manifest, base, read)?;
     let py = sources.py.as_ref();
+    let (name, requires_python) = metadata_outside(manifest);
+    if name {
+        setuptools.name = metadata(py.and_then(|py| py.name.as_ref()), sources.cfg.name.as_ref());
+    }
+    if requires_python {
+        setuptools.requires_python = metadata(py.and_then(|py| py.python_requires.as_ref()), sources.cfg.python_requires.as_ref());
+    }
     let mut missing = vec![];
     if !dependencies {
         let ignored = py.and_then(|py| py.install_requires.as_ref()).map(|argument| argument.line);
@@ -189,16 +233,24 @@ impl Setuptools {
         }
     }
 
-    /// Puts its declarations in the root project of `projects`, adding one where a uv workspace's root declares
-    /// nothing in its manifest: setuptools declares dependencies for it.
+    /// Puts its declarations, name and `requires_python` in the root project of `projects`, adding one where a uv
+    /// workspace's root declares nothing in its manifest but setuptools names it or declares dependencies for it.
     pub fn apply(&mut self, projects: &mut Vec<Project>) {
-        if self.declarations.is_empty() {
+        let root = projects.first().is_some_and(|project| project.directory.is_empty());
+        if !root && (self.name.is_some() || !self.declarations.is_empty()) {
+            projects.insert(0, Project::default());
+        } else if !root {
             return;
         }
-        if projects.first().is_none_or(|project| !project.directory.is_empty()) {
-            projects.insert(0, Project::default());
+        let project = &mut projects[0];
+        if let Some(name) = self.name.take().filter(|_| project.name.is_none()) {
+            project.name = Some(normalize(&name));
+            project.label = Some(name);
         }
-        projects[0].declarations.append(&mut self.declarations);
+        if project.requires_python.is_none() {
+            project.requires_python = self.requires_python.take();
+        }
+        project.declarations.append(&mut self.declarations);
     }
 
     /// Whether anything declares the dependencies of `projects` where this extractor reads them, beside a lockfile or
