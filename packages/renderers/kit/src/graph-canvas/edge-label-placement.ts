@@ -5,6 +5,7 @@ import {edgeLabelMetrics, routeMiddle} from '../constants/react.js'
 import type {EdgeLabel} from './edge-labels.js'
 import {anywhereCentres, centres, hangPoints} from './edge-label-runs.js'
 import {pointAlong} from './route-share.js'
+import {lineCrosses} from './line-box.js'
 
 /** A box in layout units. */
 export interface LabelBox {
@@ -206,7 +207,7 @@ export function placeEdgeLabels(
     !obstacles.cards.some(card => near(box, card, gap)) &&
     !placed.some(other => near(box, other.box, gap)) &&
     outlines.every(outline => within(box, outline) || !near(box, outline, 0)) &&
-    !samples.some(line => !own.has(line.key) && line.points.some(point => inside(point, grown(box, clearance))))
+    !samples.some(line => !own.has(line.key) && lineCrosses(line.points, grown(box, clearance)))
   const pending: EdgeLabelRequest[] = []
   for (const request of order) {
     if (obstacles.hidden?.has(request.label.key)) continue

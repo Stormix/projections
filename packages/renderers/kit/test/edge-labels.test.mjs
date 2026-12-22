@@ -458,3 +458,25 @@ test("an arrow labelled with one kind beside its pair's other arrow is inspected
     'no list for an arrow that draws one relationship',
   )
 })
+
+test('a pill keeps clear of another line between the points it is sampled at, as where two arrows fork', () => {
+  const own = lineSpline({x: 0, y: 0}, {x: 0, y: 200})
+  const request = [{label: label('a', 'references · waits for'), route: own}]
+  const [first] = placeEdgeLabels(request, {cards: [], lines: new Map([['a', own]])}).placed
+  // Another line clipping that place's corner by a sliver shorter than the line's sampling.
+  const right = first.box.x + first.box.width
+  const [from, to] = [
+    {x: right - 40, y: first.box.y - 39.5},
+    {x: right + 40, y: first.box.y + 40.5},
+  ]
+  const lines = new Map([
+    ['a', own],
+    ['b', lineSpline(from, to)],
+  ])
+  const [{box}] = placeEdgeLabels(request, {cards: [], lines}).placed
+  for (let step = 0; step <= 2000; step++) {
+    const point = {x: from.x + ((to.x - from.x) * step) / 2000, y: from.y + ((to.y - from.y) * step) / 2000}
+    const within = point.x > box.x && point.x < box.x + box.width && point.y > box.y && point.y < box.y + box.height
+    assert.ok(!within, `the pill at ${JSON.stringify(box)} covers the other line at ${JSON.stringify(point)}`)
+  }
+})
