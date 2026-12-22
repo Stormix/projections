@@ -4,7 +4,7 @@ import {commentLimit, commitSha, htmlText, markdownCode, markdownText, projectio
 import {baseState, invalidBaseField} from './base-state.mjs'
 import {invalidPrArtifact} from './artifacts.mjs'
 import {picture} from './picture.mjs'
-import {animationName, htmlName, imageName, listsImages, maxChangeText, maxNoteText, maxNotes} from './lib.mjs'
+import {animationName, htmlName, imageName, listsImages, maxChangeText, maxNoteText, maxNotes, maxNotices, maxNoticeText} from './lib.mjs'
 
 /** Starts the sticky comment, so a later run finds and updates it. */
 export const comparisonMarker = '<!-- projections:pull-request-comparison -->'
@@ -111,6 +111,18 @@ const resultLines = {
   error: projection => `It couldn't be compared: ${markdownText(projection.message ?? 'see the workflow run')}`,
 }
 
+/**
+ * Notes as the comment quotes them, after a blank line: at most `count`, each escaped and at most `length` characters,
+ * after `label`. None for none.
+ */
+function quoted(notes, {label = '', count = maxNotes, length = maxNoteText} = {}) {
+  const lines = (notes ?? []).slice(0, count).map(note => `> ${label}${markdownText(String(note).slice(0, length))}`)
+  return lines.length ? ['', ...lines] : []
+}
+
+/** How the comment quotes a compared projection's notices: each whole, as the CLI's text says it (`Note: …`). */
+const noticeQuoting = {label: '**Note:** ', count: maxNotices, length: maxNoticeText}
+
 /** How the table of projections the comment doesn't show describes each. */
 const tableResult = {
   changed: 'changed',
@@ -178,13 +190,15 @@ export function comparisonComment(
       `#### ${title}`,
       '',
       resultLines[projection.status]?.(projection) ?? '',
+      // A compared projection's notices qualify every change it shows, such as a changed extractor configuration: they
+      // lead, under its result and before its images, each as the CLI's text says it (`Note: …`).
+      ...quoted(projection.notices, noticeQuoting),
       ...picture(projection, published ? images : undefined),
       ...(prArtifacts && Object.hasOwn(prArtifacts, projection.id)
         ? ['', `[Open in the Artifacts tab](${prArtifacts[projection.id]}) to explore it interactively.`]
         : []),
     ]
-    const notes = (projection.notes ?? []).slice(0, maxNotes).map(note => `> ${markdownText(String(note).slice(0, maxNoteText))}`)
-    if (notes.length) block.push('', ...notes)
+    block.push(...quoted(projection.notes))
     const details = projection.text
       ? ['', '<details><summary>Changes</summary>', '', ...fenced(String(projection.text).slice(0, maxChangeText)), '', '</details>']
       : []
@@ -203,14 +217,14 @@ export function comparisonComment(
       ]
     : []
   // Bounded, like everything outside the projections' sections, so the comment fits GitHub's limit.
-  const notes = (index.notes ?? []).slice(0, maxNotes).map(note => `> ${markdownText(String(note).slice(0, maxNoteText))}`)
+  const notes = quoted(index.notes)
   // In a stack, the pull request below's run projected the base commit's files: its merge commit has the same tree.
   const stackedBy =
     index.base.stacked && index.base.run
       ? ` (projected by pull request #${index.base.stacked}'s run, whose merge commit has its files)`
       : ''
   const tail = [
-    ...(notes.length ? ['', ...notes] : []),
+    ...notes,
     '',
     `<sub>Compared ${commit(index.base.revision)}${run(index.base.run)}, the base branch commit${stackedBy}, with ${commit(index.head.revision)}${run(index.head.run)}, the merge commit of head ${short(index.head.head)}${index.cli ? `, using Projections ${markdownText(String(index.cli).slice(0, maxVersionText))}` : ''}.${runUrl ? ` [Comparison run](${runUrl}).` : ''}</sub>`,
   ]

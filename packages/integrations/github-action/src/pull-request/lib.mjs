@@ -250,8 +250,28 @@ export function sameDefinition(a, b) {
 
 /** The most characters of one note, or of the reason the base is missing, the comment shows. */
 export const maxNoteText = 1000
-/** The most notes about the whole comparison the comment shows. */
+/** The most notes about the whole comparison, or about one projection, the comment shows. */
 export const maxNotes = 10
+
+/**
+ * The most notices a comparison carries, and the most characters of each: the CLI's limits, as the comparison
+ * document's schema states them (`notices` in `@githubnext/projections-schemas/schemas/comparison-document/v0.json`).
+ * The comment keeps every notice whole: a cut lead would drop what it says the changes may come from.
+ */
+export const maxNotices = 20
+export const maxNoticeText = 4096
+
+/**
+ * A saved comparison's notices, in the CLI's words and order: what qualifies its changes, such as a changed extractor
+ * configuration, which the CLI's attribution leads with (docs/contracts/comparisons.md), and anything else the
+ * comparison says besides its changes, with an unrecorded side's note last. Within the CLI's limits (`maxNotices`,
+ * `maxNoticeText`), so each is whole. Undefined when it has none, so the index leaves them out. The CLI that wrote the
+ * comparison holds each to a nonempty string; the comment escapes them.
+ */
+export function comparisonNotices(comparison) {
+  const notices = Array.isArray(comparison?.notices) ? comparison.notices.slice(0, maxNotices) : []
+  return notices.length ? notices.map(notice => String(notice).slice(0, maxNoticeText)) : undefined
+}
 
 /** Whether a comparison failed because the two sides were extracted with different definitions. */
 export const redefined = message => /different projection definitions/u.test(message ?? '')

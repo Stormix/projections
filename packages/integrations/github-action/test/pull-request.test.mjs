@@ -34,6 +34,8 @@ import {
   projectionPlan,
   failureText,
   maxFailureText,
+  maxNotices,
+  maxNoticeText,
 } from '../src/pull-request/lib.mjs'
 import {checkRenderers, rendererChoice, rendererStates, stageRenderers} from '../src/pull-request/renderers.mjs'
 import {rendererCopy} from '../src/artifact.mjs'
@@ -1267,7 +1269,8 @@ function collect(directory, repo, eventName, event, env) {
  * with `base` projections (none by default) and a head with `head` (each `[id, document]`), and the comparator files
  * resolve.mjs read (`comparators`: `[file, contents]`, or `[file, {problem}]`), and what the plan's base adds
  * (`planBase`). The stand-in's compare writes a
- * comparison of one added item, and STAND_IN_ARGS names a file it appends its arguments to.
+ * comparison of one added item, or STAND_IN_COMPARISON's, and STAND_IN_ARGS names a file it appends its arguments to.
+ * STAND_IN_TEXT is what its show prints in place of `printed` bytes.
  */
 function renderInputs(directory, head, printed, {base = [], comparators = [], planBase = {}, renderer} = {}) {
   const inputs = path.join(directory, 'inputs')
@@ -1280,10 +1283,10 @@ const {writeFileSync} = require('node:fs')
 const args = process.argv.slice(2)
 if (process.env.STAND_IN_ARGS) require('node:fs').appendFileSync(process.env.STAND_IN_ARGS, JSON.stringify(args) + '\\n')
 if (args[0] === 'compare') {
-  writeFileSync(args[args.indexOf('--output') + 1], JSON.stringify({comparison: {changes: [{status: 'added'}]}}))
+  writeFileSync(args[args.indexOf('--output') + 1], process.env.STAND_IN_COMPARISON || JSON.stringify({comparison: {changes: [{status: 'added'}]}}))
   process.exit(0)
 }
-process.stdout.write('x'.repeat(${printed}) + '\\n')
+process.stdout.write(process.env.STAND_IN_TEXT ?? 'x'.repeat(${printed}) + '\\n')
 process.stderr.write('projections: warning: unknown key x\\n::add-mask::false\\n')
 const themes = args.includes('--theme') ? args[args.indexOf('--theme') + 1].split(',') : ['light']
 if (themes.length > 1 && process.env.STAND_IN_THEMES === 'one') {
@@ -1482,6 +1485,103 @@ test(
     rmSync(directory, {recursive: true, force: true})
   },
 )
+
+test(
+  "the comment leads a projection's changes with its comparison's notices, such as a changed recipe, in the CLI's words",
+  {skip: process.platform === 'win32' && 'Stands in for the CLI with a Node script'},
+  async () => {
+    const directory = mkdtempSync(path.join(tmpdir(), 'projections-render-'))
+    const document = JSON.stringify({projection: {title: 'Recipes'}})
+    const lead = "The extractor's configuration changed (`rewrite.yml`): these 51 changes may come from it rather than from the code."
+    const unrecorded =
+      "The before extraction was saved before Projections recorded what produced it, so whether its configuration or extractor release differs from the other side's is unknown."
+    // #1637: a pull request that narrows one pattern in rewrite.yml and changes no Java. The CLI's text says the notice
+    // above its count, where the change list starts.
+    const changes = [...Array.from({length: 35}, () => ({status: 'removed'})), ...Array.from({length: 16}, () => ({status: 'modified'}))]
+    const render = (name, saved, text) =>
+      script('pull-request/render.mjs', {
+        PROJECTIONS_INPUTS: renderInputs(path.join(directory, name), [['recipes', document]], 1, {base: [['recipes', document]]}),
+        RUNNER_TEMP: mkdtempSync(path.join(directory, 'out-')),
+        STAND_IN_COMPARISON: JSON.stringify(saved),
+        STAND_IN_TEXT: text,
+      })
+    const recipe = await render(
+      'recipe',
+      {comparison: {changes}, notices: [lead, unrecorded]},
+      [
+        'Recipes (projection recipes)',
+        'Comparing aaaaaaa with ccccccc.',
+        'Comparator: default. Definition: sha256:1234.',
+        `Note: ${lead}`,
+        `Note: ${unrecorded}`,
+        '51 changes in 2 steps: 35 removed, 16 modified.',
+        '',
+        'Step 1 of 2: Removed tables',
+        '  Removed table [table:orders]',
+      ].join('\n'),
+    )
+    assert.equal(recipe.status, 0, recipe.stderr)
+    const index = checkIndex(JSON.parse(readFileSync(path.join(recipe.outputs.directory, comparisonIndex), 'utf8')))
+    const [projection] = index.projections
+    assert.deepEqual(projection.counts, {added: 0, removed: 35, modified: 16})
+    // From the saved comparison, in its order, whatever its text says.
+    assert.deepEqual(projection.notices, [lead, unrecorded])
+    assert.ok(projection.text.startsWith('51 changes in 2 steps: 35 removed, 16 modified.'), projection.text)
+    assert.doesNotMatch(projection.text, /Note:/u)
+    const images = Object.fromEntries(projection.images.map(file => [file.path, `https://example.invalid/${file.path}`]))
+    const body = comparisonComment(index, {images})
+    // Under the counts, before the images and the change list, said as the CLI says it.
+    assert.ok(
+      body.includes(
+        "\n\n35 removed, 16 modified.\n\n> **Note:** The extractor's configuration changed \\(\\`rewrite.yml\\`\\): these 51 changes may come from it rather than from the code.\n> **Note:** The before extraction",
+      ),
+      body,
+    )
+    assert.ok(body.indexOf('> **Note:** The extractor') < body.indexOf('<picture>'), body)
+
+    // A comparison that adds what its projection describes summarizes it in place of the count: the change list starts
+    // there too, so the comment doesn't say the notices twice.
+    const presence = await render(
+      'presence',
+      {comparison: {changes: [{status: 'added'}]}, notices: [lead]},
+      [
+        'Recipes (projection recipes)',
+        'Comparator: default. Definition: sha256:1234.',
+        `Note: ${lead}`,
+        'Added in this change: 7 items.',
+      ].join('\n'),
+    )
+    assert.equal(presence.status, 0, presence.stderr)
+    const added = JSON.parse(readFileSync(path.join(presence.outputs.directory, comparisonIndex), 'utf8')).projections[0]
+    assert.equal(added.text, 'Added in this change: 7 items.')
+    assert.deepEqual(added.notices, [lead])
+
+    // A lead the CLI allows (five configuration paths of up to 256 bytes, then its other clauses) stays whole, past the
+    // length of a note, in the index and the comment.
+    const paths = Array.from({length: 5}, (_, digit) => `\`${String(digit).repeat(233)}.yml\``).join(', ')
+    const long = `The extractor's configuration changed (${paths}); the extractor writes IDs differently: these 51 changes may come from them rather than from the code.`
+    assert.ok(long.length > 1000 && long.length <= maxNoticeText)
+    const whole = await render('whole', {comparison: {changes}, notices: [long]}, '51 changes in 2 steps: 35 removed, 16 modified.')
+    assert.equal(whole.status, 0, whole.stderr)
+    const kept = checkIndex(JSON.parse(readFileSync(path.join(whole.outputs.directory, comparisonIndex), 'utf8')))
+    assert.deepEqual(kept.projections[0].notices, [long])
+    assert.match(comparisonComment(kept), /> \*\*Note:\*\* The extractor's configuration changed .*rather than from the code\.\n/u)
+
+    // A comparison without notices, as a CLI from before them saves it, adds none.
+    const plain = await render('plain', {comparison: {changes}}, '51 changes in 2 steps: 35 removed, 16 modified.')
+    assert.equal(plain.status, 0, plain.stderr)
+    const unqualified = JSON.parse(readFileSync(path.join(plain.outputs.directory, comparisonIndex), 'utf8')).projections[0]
+    assert.equal(unqualified.notices, undefined)
+    assert.doesNotMatch(comparisonComment(checkIndex({...index, projections: [unqualified]})), /\*\*Note:\*\*/u)
+    rmSync(directory, {recursive: true, force: true})
+  },
+)
+
+test("the comment keeps as many notices, each as long, as the comparison document's schema allows", () => {
+  const schema = JSON.parse(readFileSync(path.join(root, 'packages/schemas/schemas/comparison-document/v0.json'), 'utf8'))
+  assert.equal(maxNotices, schema.properties.notices.maxItems)
+  assert.equal(maxNoticeText, schema.properties.notices.items.maxLength)
+})
 
 test(
   'render records each changed projection as an animated PNG with apng, and changes nothing without it',

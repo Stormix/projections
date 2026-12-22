@@ -447,13 +447,14 @@ unknown, never a difference. `status` is `differs` with any difference, else
 compared, since every extraction records one.
 
 When it differs, the comparison's first notice says so, and every viewer (the
-CLI's text output, the Inspector and VS Code) leads with it, apart from and
-before the other notices: "The extractor's configuration changed
-(`rewrite.yml`): these 52 changes may come from it rather than from the code."
-An unrecorded side gets a quieter note after the other notices. It names at most
-five configuration files, only those whose paths are at most 256 bytes, and
-counts the rest, so it fits a notice's 4,096 characters. Pictures (`--png`,
-snapshots) draw the stage and its summary alone, without any notices.
+CLI's text output, the Inspector, VS Code and the GitHub Action's pull request
+comment) leads with it, apart from and before the other notices: "The
+extractor's configuration changed (`rewrite.yml`): these 52 changes may come
+from it rather than from the code." An unrecorded side gets a quieter note after
+the other notices. It names at most five configuration files, only those whose
+paths are at most 256 bytes, and counts the rest, so it fits a notice's 4,096
+characters. Pictures (`--png`, snapshots) draw the stage and its summary alone,
+without any notices.
 [`attribution-notices.json`](../../packages/schemas/fixtures/attribution-notices.json)
 holds the CLI's and the hosts' wording to the same cases. It informs review and
 never fails a comparison. The definition and its extractor's and comparator's

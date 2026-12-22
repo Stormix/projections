@@ -20,6 +20,7 @@ import {
   keepNotes,
   changeCounts,
   comparisonIndex,
+  comparisonNotices,
   failureText,
   htmlName,
   imageName,
@@ -249,12 +250,19 @@ function exportPrArtifact(id, document) {
 }
 
 /**
+ * The first line of the CLI's account of a comparison's changes: its count (`3 changes in 1 step: …`), or, for a
+ * comparison that adds or removes what its projection describes, the summary that stands in for it.
+ */
+const changeListStart = /^(?:\d+ changes? in \d+ steps?|(?:Added|Removed) in this change: |Not in either revision\.)/u
+
+/**
  * The CLI's account of a comparison from its count of changes on (`3 changes in 1 step: …` and each step), without
- * the lines before it, which name the projection, the commits and the definition the comment already shows.
+ * the lines before it, which name the projection, the commits and the definition the comment already shows, and say
+ * its notices, which the comment shows from the comparison itself (`comparisonNotices`).
  */
 function changeList(text) {
   const lines = text.split(/\r?\n/u)
-  const start = lines.findIndex(line => /^\d+ changes? in \d+ steps?/u.test(line))
+  const start = lines.findIndex(line => changeListStart.test(line))
   return lines.slice(Math.max(start, 0)).join('\n').trim()
 }
 
@@ -321,9 +329,12 @@ for (const id of ids) {
       Object.assign(projection, redefined(message) ? {status: 'redefined', notable: true} : {status: 'error', notable: true, message})
       if (redefined(message)) drawing = headDocument
     } else {
-      const counts = changeCounts(JSON.parse(readFileSync(comparison, 'utf8')))
+      const compared = JSON.parse(readFileSync(comparison, 'utf8'))
+      const counts = changeCounts(compared)
       const changed = counts.added + counts.removed + counts.modified > 0
       Object.assign(projection, changed ? {status: 'changed', notable: true, counts} : {status: 'unchanged'})
+      // What qualifies the changes, such as a changed extractor configuration, leads them, as the CLI's text does.
+      projection.notices = comparisonNotices(compared)
       if (changed) drawing = comparison
       else rmSync(comparison)
     }

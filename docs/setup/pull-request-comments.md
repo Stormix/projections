@@ -28,8 +28,10 @@ jobs:
 ```
 
 The comment says what each projection the pull request changes and links the
-comparison artifact, which holds the images. Nothing in this workflow writes to
-the repository. To show the images in the comment itself, add the
+comparison artifact, which holds the images. A comparison's notices, such as
+"The extractor's configuration changed (`rewrite.yml`)", lead its projection's
+changes, in the CLI's words. Nothing in this workflow writes to the repository.
+To show the images in the comment itself, add the
 [images step](#images-in-the-comment). For an interactive view on the pull
 request that needs no storage in Git, use
 [pull request artifacts](pull-request-artifacts.md).
