@@ -133,3 +133,55 @@ test('the spacing check lets spacing beside text off whole pixels, and holds spa
   expect.soft(of('hidden-words')).toEqual(['div.hidden-words margin-top 2.75px'])
   expect.soft(of('trimmed-label')).toEqual(['span.trimmed-label padding-top 3px', 'span.trimmed-label padding-bottom 3px'])
 })
+
+/** Themes for the group meta test: the default, and one whose band gap (`space-3`) isn't three of its `space-1`. */
+const metaThemes = [
+  {name: 'the default theme', css: ''},
+  {name: 'a theme with an 11px space-3', css: ':root { --projections-space-3: 11px; }'},
+]
+
+for (const theme of metaThemes) {
+  test(`a group's meta starts under its title's text on the space scale, past the subject's icon or not, in ${theme.name}`, async ({
+    page: target,
+  }) => {
+    await target.setContent(await statusPage())
+    if (theme.css) await target.addStyleTag({content: theme.css})
+    await target.addScriptTag({path: probeScript})
+    await target.evaluate(() => globalThis.showGroupMeta())
+    await target.evaluate(() => document.fonts.ready)
+    const measured = await styles(target)
+    expect(measured.elements.filter(element => element.element.includes('pk-group-meta')).length).toBeGreaterThan(2)
+    expect(offScale(measured, element => element.includes('pk-group'))).toEqual([])
+    // Each line of the meta starts where the title's text does, a wrapped line included.
+    const starts = await target.evaluate(() =>
+      [...document.querySelectorAll('.pk-group-header')].map(header => {
+        const label = header.querySelector('.pk-group-label')
+        const meta = header.querySelector('.pk-group-meta')
+        if (!label || !meta) return undefined
+        // Where each line of its text starts: its leftmost box. A box within half a line of a line's top (an icon beside
+        // its words) is on that line.
+        const lineStarts = (element: Element) => {
+          const range = document.createRange()
+          range.selectNodeContents(element)
+          const half = Number.parseFloat(getComputedStyle(element).lineHeight) / 2
+          const lines: {top: number; left: number}[] = []
+          for (const rect of range.getClientRects()) {
+            if (rect.width === 0) continue
+            const line = lines.find(({top}) => Math.abs(top - rect.top) < half)
+            if (line) line.left = Math.min(line.left, rect.left)
+            else lines.push({top: rect.top, left: rect.left})
+          }
+          return lines.map(({left}) => left)
+        }
+        return {title: lineStarts(label)[0], meta: lineStarts(meta)}
+      }),
+    )
+    const aligned = (start: (typeof starts)[number]) => {
+      if (start?.title === undefined) return false
+      const {title, meta} = start
+      return meta.every(left => Math.abs(left - title) < 0.5)
+    }
+    expect(starts.every(aligned), JSON.stringify(starts)).toBe(true)
+    expect(starts[1]?.meta.length, 'the long meta wraps').toBeGreaterThan(1)
+  })
+}

@@ -211,8 +211,28 @@
   flex-basis: 100%;
   order: 1;
 }
+/*
+ * Past the subject's icon, the meta's line starts with a box the size of the icon's square (`::after`, on a line of its
+ * own after an empty one, `::before`, that ends the heading's line), a space either side of it as the icon has, and the
+ * meta takes back the band's gap after it. The square is a size and not spacing, and each space is a token, so the
+ * meta's offset holds to the space scale in any theme.
+ */
+.pk .pk-group-header:has(.pk-group-icon):has(> .pk-group-aside)::before {
+  content: '';
+  flex-basis: 100%;
+  order: 1;
+}
+.pk .pk-group-header:has(.pk-group-icon):has(> .pk-group-aside)::after {
+  content: '';
+  flex: none;
+  order: 1;
+  width: round(nearest, var(--projections-font-size-sm), 2px);
+  margin-inline: var(--projections-space-1);
+}
 .pk .pk-group-header:has(.pk-group-icon) > .pk-group-aside {
-  margin-inline-start: calc(round(nearest, var(--projections-font-size-sm), 2px) + 2 * var(--projections-space-1));
+  flex: 1 1 0;
+  order: 2;
+  margin-inline-start: calc(-1 * var(--projections-space-3));
 }
 /* The name keeps the icon and the title on one line: a title too long for it wraps beside the icon, never under it. */
 .pk .pk-group-name {
