@@ -5,6 +5,7 @@ import type {ResolvedPackage} from '../toolchain.js'
 import type {Format} from './loader.js'
 import {ExtractorFailure} from '../report.js'
 import {describe, slash, type Graph, type NestModule, type SerializedGraph} from './model.js'
+import {thrownAt, withRealPaths, type Place} from './thrown.js'
 
 const LIMITATIONS = 'https://github.com/githubnext/projections/blob/main/docs/builtins/extractors/nestjs-di.md#limitations'
 
@@ -21,6 +22,8 @@ interface NestCore {
 
 export interface Application {
   root: string
+  /** The repository checkout the application's packages are installed in. */
+  checkout: string
   core: ResolvedPackage
   moduleFile: string
   moduleName: string
@@ -80,21 +83,23 @@ function typeImport(error: unknown): string {
 /**
  * The failure `summary` names, where the application threw `error`: what the application said is the failure's first
  * error, which the run's log shows and shared diagnostics leave out, since it can quote what the application read from
- * its configuration. `explained` adds what else the log says, which the summary can't quote either.
+ * its configuration, located at `place`, where the repository threw it, when known. `explained` adds what else the log
+ * says, which the summary can't quote either.
  */
-function applicationFailure(summary: string, error: unknown, explained = ''): ExtractorFailure {
+function applicationFailure(summary: string, error: unknown, explained = '', place: Place = {}): ExtractorFailure {
   const said = describe(error)
-  return new ExtractorFailure(summary, {message: said}, `${summary}: ${said}${explained}`, {cause: error})
+  return new ExtractorFailure(summary, {message: said, ...place}, `${summary}: ${said}${explained}`, {cause: error})
 }
 
 /** Loads the root module, composes it in preview mode with the repository's `@nestjs/core`, and reads its container. */
 export async function composeApplication<T>(
-  {root, core, moduleFile, moduleName, entry, include, format, loaded}: Application,
+  {root, checkout, core, moduleFile, moduleName, entry, include, format, loaded}: Application,
   read: (container: Container) => T | Promise<T>,
 ): Promise<T> {
   const load = createRequire(path.join(core.directory, 'package.json'))
   const nest = load(core.directory) as NestCore
   const relative = slash(path.relative(root, moduleFile))
+  const repository = withRealPaths([root, checkout])
   let exported: unknown
   if (format.kind === 'module') {
     try {
@@ -103,6 +108,8 @@ export async function composeApplication<T>(
       throw applicationFailure(
         `Cannot load the root module ${relative} as a native ES module (${format.reason})${typeImport(error)}`,
         error,
+        '',
+        thrownAt(error, repository),
       )
     }
   } else {
@@ -116,7 +123,7 @@ export async function composeApplication<T>(
       const esModule = esModuleFailure(error)
         ? `. ${relative} runs as CommonJS, and Node loaded an ES module it requires as one: requiring an ES module package needs Node.js 20.19, 22.12 or newer, and one with top-level await can't be required at all; see ${LIMITATIONS}`
         : ''
-      throw applicationFailure(`Cannot load the root module ${relative}${unread}${esModule}`, error, problem)
+      throw applicationFailure(`Cannot load the root module ${relative}${unread}${esModule}`, error, problem, thrownAt(error, repository))
     }
   }
   const rootClass: unknown = typeof exported === 'object' && exported !== null ? Reflect.get(exported, moduleName) : undefined

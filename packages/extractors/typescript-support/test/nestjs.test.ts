@@ -643,6 +643,34 @@ test("a package.json that can't be read is named in the failure's summary, and w
   assert.ok(failed.stderr.includes('src/package.json cannot be read: '), failed.stderr)
 })
 
+test('a root module that throws while loading is located where it threw: a package by line, a source by file', async t => {
+  // A package the root module requires throws as it loads, as a CommonJS package reading an API Node removed does.
+  const installed = path.join(await checkout(), 'node_modules/throws-on-load')
+  t.after(() => rm(installed, {recursive: true, force: true}))
+  await mkdir(installed, {recursive: true})
+  await writeFile(path.join(installed, 'package.json'), JSON.stringify({name: 'throws-on-load', main: 'index.js'}))
+  await writeFile(path.join(installed, 'index.js'), `'use strict';\nconst removed = undefined;\nmodule.exports = removed.prototype;\n`)
+  const first = async (files: Record<string, string>): Promise<{summary: unknown; first: object}> => {
+    const failed = await runHelper('nestjs-di', request(await revision(t, {files})), await checkout())
+    assert.equal(failed.status, 1, failed.stderr)
+    const failure: unknown = Reflect.get(new Object(JSON.parse(failed.stdout)), 'failure')
+    return {summary: Reflect.get(new Object(failure), 'summary'), first: new Object(Reflect.get(new Object(failure), 'first'))}
+  }
+  const inPackage = await first({'src/app.module.ts': `import 'throws-on-load';\nexport class AppModule {}\n`})
+  assert.equal(inPackage.summary, 'Cannot load the root module src/app.module.ts')
+  assert.deepEqual(
+    ['path', 'line', 'column'].map((key): unknown => Reflect.get(inPackage.first, key)),
+    ['node_modules/throws-on-load/index.js', 3, 26],
+  )
+  // Node ran a TypeScript source compiled, without a source map, so its stack's line isn't the source's.
+  const inSource = await first({
+    'src/broken.ts': `const removed: {prototype: unknown} | undefined = undefined;\nexport const read = removed!.prototype;\n`,
+    'src/app.module.ts': `import './broken';\nexport class AppModule {}\n`,
+  })
+  assert.equal(Reflect.get(inSource.first, 'path'), 'src/broken.ts')
+  assert.ok(!('line' in inSource.first) && !('column' in inSource.first), JSON.stringify(inSource))
+})
+
 test("a package's own imports resolve as the revision's package.json maps them", async t => {
   const root = await revision(t, {
     files: {

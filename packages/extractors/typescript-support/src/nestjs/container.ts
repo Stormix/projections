@@ -80,7 +80,10 @@ export async function withContainer<T>(context: ExtractorContext, read: (contain
   process.chdir(project)
   try {
     return await quietly(() =>
-      composeApplication({root, core, moduleFile, moduleName, entry, include, format, loaded: hooks?.loaded ?? []}, read),
+      composeApplication(
+        {root, checkout: context.toolchain.checkout, core, moduleFile, moduleName, entry, include, format, loaded: hooks?.loaded ?? []},
+        read,
+      ),
     )
   } finally {
     process.chdir(workingDirectory)
