@@ -79,7 +79,7 @@ impl<T> Setting<T> {
 /// paths `RouterModule` gives its modules can all be told.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Application {
-    /// Its directory: its bootstrap file's, without a trailing `src` (empty at the project's root).
+    /// Its directory: its bootstrap file's `src` folder's parent, else the file's own (empty at the project's root).
     pub root: String,
     /// The files that call `NestFactory.create` in it; none for the one application of a project without any.
     pub bootstraps: Vec<String>,
@@ -111,13 +111,14 @@ impl Application {
     }
 }
 
-/// The directory of the application whose bootstrap file is `file`: the file's, without a trailing `src`.
+/// The directory of the application whose bootstrap file is `file`: the parent of the last `src` directory on its path
+/// (`server` for `server/src/workers/api.ts`), as a NestJS application keeps its sources in `src`; else the file's own.
 pub fn root(file: &str) -> String {
     let directory = file.rsplit_once('/').map_or("", |(directory, _)| directory);
-    match directory.strip_suffix("src") {
-        Some("") => String::new(),
-        Some(parent) if parent.ends_with('/') => parent.trim_end_matches('/').to_owned(),
-        _ => directory.to_owned(),
+    let directories: Vec<&str> = directory.split('/').collect();
+    match directories.iter().rposition(|directory| *directory == "src") {
+        Some(at) => directories[..at].join("/"),
+        None => directory.to_owned(),
     }
 }
 
@@ -274,12 +275,15 @@ mod tests {
     use super::{Exclusion, excluded, root};
 
     #[test]
-    fn applications_are_named_by_their_bootstrap_file_s_directory() {
+    fn applications_are_named_by_their_bootstrap_file_s_src_folder_s_parent() {
         assert_eq!(root("src/main.ts"), "");
         assert_eq!(root("main.ts"), "");
         assert_eq!(root("apps/api/src/main.ts"), "apps/api");
         assert_eq!(root("server/main.ts"), "server");
         assert_eq!(root("apps/resrc/main.ts"), "apps/resrc");
+        assert_eq!(root("server/src/workers/api.ts"), "server");
+        assert_eq!(root("src/bin/main.ts"), "");
+        assert_eq!(root("apps/api/src/nested/src/main.ts"), "apps/api/src/nested");
     }
 
     #[test]

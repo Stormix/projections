@@ -232,6 +232,38 @@ fn configuration_is_read_from_helpers_and_through_aliases() {
 }
 
 #[test]
+fn an_application_bootstrapped_below_its_src_folder_is_that_folder_s_parent() {
+    let worker = "import { NestFactory } from '@nestjs/core';\nimport { configure } from '../app.common';\nconst app = await NestFactory.create(ApiModule);\nconfigure(app);\n";
+    let common = |prefix: &str| format!("export function configure(app) {{\n  app.setGlobalPrefix({prefix});\n}}\n");
+    let files = |common: &str| -> Vec<(&'static str, String)> {
+        vec![
+            ("server/src/workers/api.ts", worker.to_owned()),
+            ("server/src/workers/microservices.ts", worker.to_owned()),
+            ("server/src/app.common.ts", common.to_owned()),
+            ("server/src/controllers/orders.controller.ts", CONTROLLER.to_owned()),
+        ]
+    };
+    let extract = |files: &[(&str, String)], inputs: Value| {
+        let files: Vec<(&str, &str)> = files.iter().map(|(path, text)| (*path, text.as_str())).collect();
+        extract_files(&files, inputs)
+    };
+    let extraction = extract(&files(&common("'api'")), json!({}));
+    assert_eq!(table(&extraction), ["GET /api/orders OrdersController.list"]);
+    assert_eq!(extraction["metadata"]["applications"][0]["root"], "server");
+    assert_eq!(
+        extraction["metadata"]["applications"][0]["bootstraps"],
+        json!(["server/src/workers/api.ts", "server/src/workers/microservices.ts"])
+    );
+    // A prefix from configuration is the input's, now that the controller is in the application.
+    let computed = files(&common("process.env.PREFIX"));
+    assert!(table(&extract(&computed, json!({}))).is_empty());
+    assert_eq!(
+        table(&extract(&computed, json!({"globalPrefix": "api"}))),
+        ["GET /api/orders OrdersController.list"]
+    );
+}
+
+#[test]
 fn options_a_spread_may_set_and_handlers_an_ancestor_overrides_are_unresolved() {
     let source = "import { Controller, Get } from '@nestjs/common';\n@Controller({ ...options })\nexport class A {\n  @Get()\n  a() {}\n}\n@Controller({ path: 'safe', ...options })\nexport class B {\n  @Get()\n  b() {}\n}\nabstract class Base {\n  @Get('x')\n  foo() {}\n  @Get('y')\n  bar() {}\n}\nclass Middle extends Base {\n  foo() {}\n}\n@Controller('c')\nexport class C extends Middle {}\n";
     let extraction = extract_files(&[("src/c.controller.ts", source)], json!({}));
