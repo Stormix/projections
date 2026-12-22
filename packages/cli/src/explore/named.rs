@@ -81,9 +81,9 @@ pub(super) fn adopted_among(authored: &[&Value], id: &str, extractor: &str, inpu
 }
 
 /// What a definition of the built-in extractor `id` with `inputs` reads, when it reads one file or project: its
-/// workflow, its .NET or Spring Boot project, its Rust crate, its Go module, or its TypeScript program (its
-/// configurations, the root `tsconfig.json` when unset, and entrypoints). `None` for an extractor that reads the whole
-/// project.
+/// workflow, its .NET or Spring Boot project, its Rust crate, its Go module, its TypeScript program (its
+/// configurations, the root `tsconfig.json` when unset, and entrypoints), or its Kubernetes manifests, Helm chart or
+/// rendered manifests. `None` for an extractor that reads the whole project.
 fn target(id: &str, inputs: &Value) -> Option<Value> {
     if id == super::typescript::EXTRACTOR {
         // Its program: the configurations, as the extractor selects them (`tsconfig`, else `tsconfigs`, else the
@@ -122,6 +122,9 @@ fn target(id: &str, inputs: &Value) -> Option<Value> {
             .and_then(|path| projections_extractor_sdk::project_path(".", path).ok());
         return Some(json!({input: path}));
     }
+    if id == super::kubernetes::EXTRACTOR {
+        return Some(super::kubernetes::target(inputs));
+    }
     if super::go::EXTRACTORS.contains(&id) {
         return Some(json!(super::go::module(inputs)));
     }
@@ -148,6 +151,25 @@ mod tests {
         recount(&mut candidates, &authored);
         assert_eq!(candidates[0]["adopted"], json!("api"));
         assert_eq!(candidates[1]["adopted"], Value::Null);
+    }
+
+    #[test]
+    fn a_definition_rendering_a_helm_chart_doesn_t_adopt_the_plain_manifests() {
+        let candidate =
+            || json!({"id": "kubernetes-resources", "extractor": "kubernetes-resources", "definition": {"inputs": {}}, "basis": {}});
+        let definition = |inputs: Value| json!({"id": "k8s", "extractor": "kubernetes-resources", "inputs": inputs});
+        for (inputs, adopted) in [
+            (json!({"helm": {"chart": "charts/alertmanager"}}), Value::Null),
+            (json!({"renderedManifestsPath": "build/rendered.yaml"}), Value::Null),
+            (json!({"paths": ["deploy/**/*.yaml"]}), json!("k8s")),
+            (json!({"helm": {"chart": "charts/app"}, "paths": ["crds/*.yaml"]}), json!("k8s")),
+            (json!({"helm": {"chart": "charts/app"}, "paths": null}), Value::Null),
+            (json!({"helm": null, "renderedManifestsPath": null}), json!("k8s")),
+        ] {
+            let mut candidates = [candidate()];
+            recount(&mut candidates, &[definition(inputs.clone())]);
+            assert_eq!(candidates[0]["adopted"], adopted, "{inputs}");
+        }
     }
 
     #[test]

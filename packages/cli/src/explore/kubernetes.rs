@@ -2,9 +2,25 @@
 //! candidate keeps only those that declare one, as the extractor reads them. A Helm chart's templates don't.
 
 use super::policies::Policy;
+use serde_json::{Value, json};
 use std::path::Path;
 
-const EXTRACTOR: &str = "kubernetes-resources";
+pub(super) const EXTRACTOR: &str = "kubernetes-resources";
+
+/// What a definition with `inputs` reads, as adoption compares it: a file of rendered manifests, which it reads
+/// instead of anything else; a Helm chart, unless `paths` is set too, which reads the plain manifests as well; else
+/// the plain manifests, whichever globs select them. Explore proposes only plain manifests, so a definition rendering
+/// a chart doesn't adopt them. An input set to null is unset, as the extractor reads it.
+pub(super) fn target(inputs: &Value) -> Value {
+    let given = |name: &str| inputs.get(name).filter(|value| !value.is_null());
+    if let Some(rendered) = given("renderedManifestsPath") {
+        return json!({"renderedManifestsPath": rendered});
+    }
+    match given("helm") {
+        Some(helm) if given("paths").is_none() => json!({"helm": helm["chart"]}),
+        _ => json!("manifests"),
+    }
+}
 
 /// The largest manifest read, as the extractor's own limit: one is parsed whole, so its start isn't enough.
 const MAX_MANIFEST: u64 = 32 * 1024 * 1024;
