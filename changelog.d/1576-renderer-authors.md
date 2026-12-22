@@ -1,5 +1,0 @@
----
-section: renderer-authors
----
-
-- **`still-controls` now fails, runs by default, and finds controls by what they do** (#1576). A still image (`--png`, `--apng`, `--frames`, a pull request comment's images) can't be pressed, so `projections check` and the Inspector's **Run checks** now fail a renderer that draws a control there. Besides buttons, links, form fields and elements marked `data-projections-control`, `data-projections-action`, `aria-expanded` or `aria-haspopup`, it reports an element with a pointer cursor of its own, or a click listener of its own outside an item. An item drawn as its own button, a part of an item whose click selects it, and an element that holds items still pass. To fix a finding, draw the control with the kit's new `Control`, or wrap it in the SDK's `Interactive`, each with a `still` form where what it says matters. The Playwright helpers (`checkScenario`, `expectScenarioToPass`), and so a scaffolded renderer's `npm test`, run it by default too. See [Still images](docs/guides/still-images.md).

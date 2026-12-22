@@ -1,6 +1,6 @@
 {
   "name": "@githubnext/projections-sdk",
-  "version": "0.11.0",
+  "version": "0.12.0",
   "description": "Write Projections renderers: the frame protocol client, the renderer kit (framework-free, React and CSS), the Vite build, renderer checks and the document types; and helpers for extractors",
   "license": "MIT",
   "repository": {
@@ -133,12 +133,12 @@
     }
   },
   "devDependencies": {
-    "@githubnext/projections-comparator-runtime": "0.11.0",
-    "@githubnext/projections-renderer-kit": "0.11.0",
-    "@githubnext/projections-renderer-sdk": "0.11.0",
-    "@githubnext/projections-renderer-testing": "0.11.0",
-    "@githubnext/projections-schemas": "0.11.0",
-    "@githubnext/projections-typescript-support": "0.11.0",
+    "@githubnext/projections-comparator-runtime": "0.12.0",
+    "@githubnext/projections-renderer-kit": "0.12.0",
+    "@githubnext/projections-renderer-sdk": "0.12.0",
+    "@githubnext/projections-renderer-testing": "0.12.0",
+    "@githubnext/projections-schemas": "0.12.0",
+    "@githubnext/projections-typescript-support": "0.12.0",
     "@playwright/test": "^1.55.0",
     "@types/react": "^19.1.0",
     "@types/react-dom": "^19.1.0",

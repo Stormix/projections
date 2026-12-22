@@ -1,7 +1,7 @@
 {
   "name": "projections-vscode",
   "displayName": "Projections",
-  "version": "0.11.0",
+  "version": "0.12.0",
   "private": true,
   "license": "MIT",
   "description": "See the systems in your codebase, and how a change reshapes them: the Projections Inspector, Explore, Adopt and Add to CI in VS Code, backed by the projections CLI",
@@ -1665,10 +1665,10 @@
     "screenshots:new-projection": "node scripts/screenshots/new-projection-screenshots.mjs"
   },
   "dependencies": {
-    "@githubnext/projections-host-vscode": "0.11.0",
-    "@githubnext/projections-inspector": "0.11.0",
-    "@githubnext/projections-machine": "0.11.0",
-    "@githubnext/projections-schemas": "0.11.0"
+    "@githubnext/projections-host-vscode": "0.12.0",
+    "@githubnext/projections-inspector": "0.12.0",
+    "@githubnext/projections-machine": "0.12.0",
+    "@githubnext/projections-schemas": "0.12.0"
   },
   "devDependencies": {
     "@playwright/test": "^1.55.0",

@@ -1,6 +1,6 @@
 {
   "name": "@githubnext/projections-renderer-harness",
-  "version": "0.11.0",
+  "version": "0.12.0",
   "private": true,
   "type": "module",
   "license": "MIT",
@@ -17,11 +17,11 @@
     "./package.json": "./package.json"
   },
   "devDependencies": {
-    "@githubnext/projections-comparator-runtime": "0.11.0",
-    "@githubnext/projections-engine": "0.11.0",
-    "@githubnext/projections-renderer-sdk": "0.11.0",
-    "@githubnext/projections-renderer-testing": "0.11.0",
-    "@githubnext/projections-schemas": "0.11.0",
+    "@githubnext/projections-comparator-runtime": "0.12.0",
+    "@githubnext/projections-engine": "0.12.0",
+    "@githubnext/projections-renderer-sdk": "0.12.0",
+    "@githubnext/projections-renderer-testing": "0.12.0",
+    "@githubnext/projections-schemas": "0.12.0",
     "@playwright/test": "^1.55.0"
   },
   "scripts": {

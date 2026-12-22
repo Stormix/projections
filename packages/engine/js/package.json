@@ -1,6 +1,6 @@
 {
   "name": "@githubnext/projections-engine",
-  "version": "0.11.0",
+  "version": "0.12.0",
   "private": true,
   "type": "module",
   "license": "MIT",
@@ -46,7 +46,7 @@
     "prepack": "npm run build"
   },
   "dependencies": {
-    "@githubnext/projections-schemas": "0.11.0"
+    "@githubnext/projections-schemas": "0.12.0"
   },
   "devDependencies": {
     "@exodus/schemasafe": "^1.3.0",
