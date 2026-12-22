@@ -3325,3 +3325,116 @@ test('readonly arrays of shadowed generic type parameters keep readonly and inne
   assert.equal(comparison.changed, true)
   assert.deepEqual(modifiedLabels(comparison, mutableState), new Set(['outerArray', 'outerItems', 'shadowArrays']))
 })
+test('type-only re-exports of merged interface or type alias and value exports drop the value side', async t => {
+  const inner = [
+    'export interface NumCompanion { a: string }',
+    'export const NumCompanion = 1;',
+    'export interface ObjCompanion { readonly id: string }',
+    'export const ObjCompanion = { create(id: string): ObjCompanion { return { id }; } };',
+    'export type AliasConst = { a: string };',
+    'export const AliasConst = 1;',
+    'export type AliasObj = { readonly id: string };',
+    'export const AliasObj = { make(id: string): AliasObj { return { id }; } };',
+    'export type AliasFn = { readonly id: string };',
+    'export function AliasFn(id: string): AliasFn { return { id }; }',
+    'export function run(x: string): string { return x; }',
+    'export namespace run { export const version = 1; }',
+    'export interface PureInterface { a: string }',
+    'export type PureAlias = { a: string };',
+  ].join('\n')
+  const runCase = async (index: string) =>
+    collectTypeScript(await fixture(t, {'inner.ts': inner, 'index.ts': index}, 'typescript-public-api'))
+
+  const runtime = await runCase(
+    'export { NumCompanion, ObjCompanion, AliasConst, AliasObj, AliasFn, run, PureInterface, PureAlias } from "./inner";\n',
+  )
+  const typeOnlyNamed = await runCase(
+    'export type { NumCompanion, ObjCompanion, AliasConst, AliasObj, AliasFn, run, PureInterface, PureAlias } from "./inner";\n',
+  )
+  const typeOnlyStar = await runCase('export type * from "./inner";\n')
+
+  // Runtime export preserves value sides for both interfaces and type aliases.
+  assert.equal(runtime.entities.find(node => node.label === 'NumCompanion')?.kind, 'export')
+  assert.equal(
+    stringData(
+      runtime.entities.find(node => node.id.endsWith(':NumCompanion:value')),
+      'signature',
+    ),
+    'static value: 1',
+  )
+  assert.equal(runtime.entities.find(node => node.label === 'ObjCompanion')?.kind, 'export')
+  assert.equal(
+    stringData(
+      runtime.entities.find(node => node.id.endsWith(':ObjCompanion:static:create')),
+      'signature',
+    ),
+    'static create(id: string): ObjCompanion',
+  )
+  assert.equal(runtime.entities.find(node => node.label === 'AliasConst')?.kind, 'export')
+  assert.equal(
+    stringData(
+      runtime.entities.find(node => node.id.endsWith(':AliasConst:value')),
+      'signature',
+    ),
+    'static value: 1',
+  )
+  assert.equal(runtime.entities.find(node => node.label === 'AliasObj')?.kind, 'export')
+  assert.equal(
+    stringData(
+      runtime.entities.find(node => node.id.endsWith(':AliasObj:static:make')),
+      'signature',
+    ),
+    'static make(id: string): AliasObj',
+  )
+  assert.equal(runtime.entities.find(node => node.label === 'AliasFn')?.kind, 'export')
+  assert.equal(
+    stringData(
+      runtime.entities.find(node => node.id.endsWith(':AliasFn:static-call')),
+      'signature',
+    ),
+    'static (id: string): AliasFn',
+  )
+  assert.equal(runtime.entities.find(node => node.label === 'run')?.kind, 'export')
+  assert.equal(
+    stringData(
+      runtime.entities.find(node => node.id.endsWith(':run:static:version')),
+      'signature',
+    ),
+    'static readonly version: 1',
+  )
+
+  // Both `export type { ... }` and `export type *` omit every companion value/static/call while keeping the type side.
+  for (const state of [typeOnlyNamed, typeOnlyStar]) {
+    for (const name of ['NumCompanion', 'ObjCompanion', 'AliasConst', 'AliasObj', 'AliasFn', 'run', 'PureInterface', 'PureAlias']) {
+      assert.equal(state.entities.find(node => node.label === name)?.kind, 'type', name)
+    }
+    assert.ok(state.entities.some(node => node.id.endsWith(':NumCompanion:instance:a')))
+    assert.ok(state.entities.some(node => node.id.endsWith(':ObjCompanion:instance:id')))
+    assert.ok(!state.entities.some(node => node.id.endsWith(':NumCompanion:value')))
+    assert.ok(!state.entities.some(node => node.id.endsWith(':ObjCompanion:static:create')))
+    assert.ok(!state.entities.some(node => node.id.endsWith(':AliasConst:value')))
+    assert.ok(!state.entities.some(node => node.id.endsWith(':AliasObj:static:make')))
+    assert.ok(!state.entities.some(node => node.id.endsWith(':AliasFn:static-call')))
+    assert.ok(!state.entities.some(node => node.id.endsWith(':run:static:version')))
+  }
+
+  // Switching from `export { ... }` to `export type { ... }` reports every removed value surface.
+  const comparison = await compareExtractions(runtime, typeOnlyNamed)
+  assert.equal(comparison.changed, true)
+  const removed = comparison.changes
+    .filter(change => change.collection === 'entities' && change.status === 'removed')
+    .flatMap(change => change.before)
+  for (const suffix of [
+    ':NumCompanion:value',
+    ':ObjCompanion:static:create',
+    ':AliasConst:value',
+    ':AliasObj:static:make',
+    ':AliasFn:static-call',
+    ':run:static:version',
+  ]) {
+    assert.ok(
+      removed.some(entityId => entityId.endsWith(suffix)),
+      `expected removed ${suffix}`,
+    )
+  }
+})

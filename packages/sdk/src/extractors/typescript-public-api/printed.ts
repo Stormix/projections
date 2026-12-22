@@ -139,9 +139,16 @@ class Printer {
     // Exported as a type only, a class has no value: its constructors and statics aren't the export's API.
     const kept = <T extends Node>(members: readonly T[]) =>
       members.filter(member => !removed.has(elementKey(ts, member) ?? '') && !(typeOnly && valueSide(ts, member)))
+    const hasTypeDeclaration = declarations.some(
+      declaration => ts.isInterfaceDeclaration(declaration) || ts.isTypeAliasDeclaration(declaration),
+    )
+    const printedDeclarations =
+      typeOnly && hasTypeDeclaration
+        ? declarations.filter(declaration => !ts.isVariableDeclaration(declaration) && !ts.isFunctionDeclaration(declaration))
+        : declarations
     const statements: string[] = []
     const seen = new Set<Node>()
-    for (const declaration of declarations) {
+    for (const declaration of printedDeclarations) {
       const {file, nodes} = this.#emitter.emittedFor(declaration)
       if (!file) continue
       for (const node of nodes.filter(each => !seen.has(each))) {

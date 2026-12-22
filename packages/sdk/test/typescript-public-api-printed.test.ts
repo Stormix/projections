@@ -173,3 +173,22 @@ test('the built-in leaves the stage out until readers know the fact', async t =>
   const extraction = await extract(t, {'src/impl.ts': impl, 'src/index.ts': 'export { Widget } from "./impl.js";\n'}, {printed: false})
   assert.ok([...texts(extraction).values()].every(text => text === undefined))
 })
+
+test('a merged interface or type alias exported only as a type leaves its value declarations out of printed text', async t => {
+  const merged = ['export interface X { a: string }', 'export const X = 1;', 'export type Y = { a: string };', 'export const Y = 1;'].join(
+    '\n',
+  )
+  const runtime = texts(await extract(t, {'src/merged.ts': merged, 'src/index.ts': 'export { X, Y } from "./merged.js";\n'}))
+  const typeOnly = texts(await extract(t, {'src/merged.ts': merged, 'src/index.ts': 'export type { X, Y } from "./merged.js";\n'}))
+  const textOf = (map: Map<string, unknown>, key: string): string => {
+    const value = map.get(key)
+    if (typeof value !== 'string') assert.fail(`expected printed text for ${key}`)
+    return value
+  }
+  assert.match(textOf(runtime, 'X'), /declare const X = 1/u)
+  assert.match(textOf(runtime, 'Y'), /declare const Y = 1/u)
+  assert.doesNotMatch(textOf(typeOnly, 'X'), /declare const X/u)
+  assert.doesNotMatch(textOf(typeOnly, 'Y'), /declare const Y/u)
+  assert.match(textOf(typeOnly, 'X'), /export interface X/u)
+  assert.match(textOf(typeOnly, 'Y'), /export type Y/u)
+})

@@ -149,7 +149,8 @@ export function describeExport(
     Boolean(symbol.flags & ts.SymbolFlags.ValueModule) &&
     calls.length > 0 &&
     declared.getProperties().length > 0
-  const structured = structuredType || mergedFunctionNamespace
+  const mergedAliasValue = isAlias && hasValue
+  const structured = structuredType || mergedFunctionNamespace || mergedAliasValue
   const abstract = genericDeclaration && declares(genericDeclaration, ts.SyntaxKind.AbstractKeyword)
   const form = exportForm(structuredType, isClass, isInterface || isAlias, calls.length)
   const structuredSignature = () => {
@@ -209,7 +210,7 @@ export function describeExport(
     },
   }
   const contract = contracts[form]()
-  const valueSide = !typeOnly && (isClass || (isInterface && hasValue))
+  const valueSide = !typeOnly && (isClass || ((isInterface || isAlias) && hasValue))
   const staticSurface = valueSide ? render.type(checker.getTypeOfSymbolAtLocation(symbol, declaration), new Set(), symbol) : ''
   const surface = structured
     ? `${signature}\n${JSON.stringify(branding)}\n${render.type(declared, new Set(), symbol)}\n${staticSurface}`

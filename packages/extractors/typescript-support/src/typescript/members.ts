@@ -27,6 +27,13 @@ function publicConstructors(constructor: ts.Type): readonly ts.Signature[] {
   })
 }
 
+/** Initial declared-type members before any merged value side is added. */
+function initialMembers(declared: ts.Type, structuredType: boolean, isAlias: boolean): Member[] {
+  if (isAlias) return []
+  if (structuredType) return declared.getProperties().map(member => ({symbol: member, static: false}))
+  return declared.getProperties().map(member => ({symbol: member, static: true}))
+}
+
 /** Where `MemberNodes` draws each member of an export: its entity, and the symbol it is, if it is one. */
 export type MemberSink = (exportId: string, member: Entity, symbol: ts.Symbol | undefined) => void
 
@@ -51,12 +58,11 @@ export class MemberNodes {
   add(exportId: string, symbol: ts.Symbol, declaration: ts.Declaration, declared: ts.Type, typeOnly = false): void {
     const isClass = Boolean(symbol.flags & ts.SymbolFlags.Class)
     const isInterface = Boolean(symbol.flags & ts.SymbolFlags.Interface)
+    const isAlias = Boolean(symbol.flags & ts.SymbolFlags.TypeAlias)
     const structuredType = isClass || isInterface
     if (!structuredType && typeOnly) return
-    const members: Member[] = structuredType
-      ? declared.getProperties().map(member => ({symbol: member, static: false}))
-      : declared.getProperties().map(member => ({symbol: member, static: true}))
-    if (!typeOnly && (isClass || (isInterface && Boolean(symbol.flags & ts.SymbolFlags.Value)))) {
+    const members = initialMembers(declared, structuredType, isAlias)
+    if (!typeOnly && (isClass || ((isInterface || isAlias) && Boolean(symbol.flags & ts.SymbolFlags.Value)))) {
       this.valueSide(exportId, symbol, declaration, isClass, members)
     }
     // Distinct unique symbols may share a name (`key` in two modules); the later ones are numbered in declaration order.
@@ -79,6 +85,7 @@ export class MemberNodes {
         evidence: evidence(this.project, at, declaration),
       })
     }
+    if (isAlias) return
     for (const index of this.checker.getIndexInfosOfType(declared)) this.index(exportId, declaration, index)
     const signatureGroups = structuredType
       ? ([
