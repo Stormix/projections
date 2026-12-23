@@ -30,6 +30,9 @@ pub use projections_extractor_php_support::laravel::applications as laravel_appl
 /// Whether a project's root `setup.py` or `setup.cfg` lists dependencies or extras `python-dependencies` reads, or
 /// names ones it can't read statically. Explore proposes it for one that does.
 pub use projections_extractor_python_dependencies::setuptools_lists_dependencies as python_setuptools_dependencies;
+/// The `packages` a project's `setup.py` passes to `setup()`, read without running it. `python-public-api` doesn't read
+/// them, so explore doesn't propose it for them, but says they are there.
+pub use projections_extractor_python_packages::setuptools::{Packages as SetupPyPackages, packages as setup_py_packages};
 /// Which interpreter `python-public-api` runs, never one inside the repository, so a caller asks the same one.
 pub use projections_extractor_python_public_api::interpreter as python_interpreter;
 /// How `python-public-api` finds the packages a project publishes from its `pyproject.toml`.

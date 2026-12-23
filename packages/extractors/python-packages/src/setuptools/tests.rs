@@ -393,3 +393,25 @@ fn project_names_the_project_and_its_requires_python_unless_dynamic() {
     let poetry = "[tool.poetry]\nname = \"demo\"\n";
     assert_eq!(metadata_of(Some(poetry), &[("setup.py", setup)]), (None, None));
 }
+
+#[test]
+fn the_packages_setup_py_passes_are_read_without_running_it() {
+    let passed = |arguments: &str| {
+        packages(&format!(
+            "from setuptools import setup\nsetup(\n    name='x',\n    {arguments},\n)\n"
+        ))
+    };
+    assert_eq!(
+        passed("packages=find_packages()"),
+        Some((4, Packages::Found("find_packages".into())))
+    );
+    assert_eq!(
+        passed("packages=setuptools.find_namespace_packages(where='src', exclude=['tests*'])"),
+        Some((4, Packages::Found("setuptools.find_namespace_packages".into())))
+    );
+    assert_eq!(passed("packages=['acme', 'acme.client']"), Some((4, Packages::Listed(2))));
+    assert_eq!(passed("packages=find_packages() + ['extra']"), Some((4, Packages::Computed)));
+    assert_eq!(passed("packages=PACKAGES"), Some((4, Packages::Computed)));
+    assert_eq!(passed("packages=[]"), None);
+    assert_eq!(passed("py_modules=['acme']"), None);
+}

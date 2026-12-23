@@ -49,6 +49,7 @@ projections-extractor-phoenix-routes = { path = "../phoenix-routes" }
 projections-extractor-php-support = { path = "../php-support" }
 projections-extractor-prisma-schema = { path = "../prisma-schema" }
 projections-extractor-python-dependencies = { path = "../python-dependencies" }
+projections-extractor-python-packages = { path = "../python-packages" }
 projections-extractor-php-public-api = { path = "../php-public-api" }
 projections-extractor-python-public-api = { path = "../python-public-api" }
 projections-extractor-rails-routes = { path = "../rails-routes" }

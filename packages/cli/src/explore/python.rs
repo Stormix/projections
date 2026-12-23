@@ -9,6 +9,7 @@ use projections_extractor_catalog::candidacy::python_public_api as layout;
 use serde_json::{Value, json};
 use std::path::Path;
 
+use super::constants::MAX_SETUP;
 use super::policies::{Outcome, Policy};
 use super::{candidate, rank, slug};
 
@@ -30,9 +31,6 @@ const LOCKFILES: [&str; 3] = ["uv.lock", "poetry.lock", "pdm.lock"];
 
 /// setuptools' files, detected at the root, which hold what the extractor reads only when they list dependencies.
 const SETUPTOOLS: [&str; 2] = ["setup.py", "setup.cfg"];
-
-/// The largest root manifest or setuptools file read: they are a few kilobytes, and each is read whole.
-const MAX_SETUP: u64 = 4 * 1024 * 1024;
 
 /// The detected files of `matched`, the root's `setup.py` and `setup.cfg` only when they list dependencies or extras,
 /// read or not (a value `setup.py` computes is proposed with its limitation), as the extractor reads them: never run.

@@ -1,5 +1,9 @@
 //! The limits and word lists explore's proposers share.
 
+/// The largest root manifest or setuptools file (`setup.py`, `setup.cfg`) read: they are a few kilobytes, and each is
+/// read whole.
+pub(super) const MAX_SETUP: u64 = 4 * 1024 * 1024;
+
 /// Libraries below the root an extractor that reads one library at a time proposes at most (`python-public-api`,
 /// `php-public-api`): a repository of many (a monorepo of plugins) lists the rest as not proposed, so a sweep doesn't
 /// try them all. Which ones are proposed is [`super::rank`]'s order, not path order.

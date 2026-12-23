@@ -9,12 +9,14 @@ use crate::model::{DEPENDENCIES, Declaration, OPTIONAL};
 use crate::pyproject::{Manifest, declares, dependency};
 use crate::requirement::normalize;
 use anyhow::Result;
+pub use packages::Packages;
 use projections_extractor_sdk::Diagnostic;
 use serde_json::json;
 use setup_py::{Argument, extras_table, strings, text};
 use sources::{Item, Sources, evidenced};
 
 mod bindings;
+mod packages;
 mod setup_cfg;
 mod setup_py;
 mod sources;
@@ -313,6 +315,12 @@ pub fn lists_dependencies(file: &dyn Fn(&str) -> Result<Option<String>>) -> Resu
         })
     });
     Ok(read(manifest.as_ref(), "", file)?.lists_dependencies())
+}
+
+/// The `packages` `setup.py`'s `text` passes to its `setup()` call, with the line of the keyword, read from its tokens
+/// without running it: `None` when it passes none (or an empty list), or calls no `setup()` this reader finds.
+pub fn packages(text: &str) -> Option<(usize, Packages)> {
+    setup_py::setup_py(text).packages
 }
 
 /// A requirement line without its comment: a `#` at its start, or after whitespace (a URL's `#egg=` fragment stays).

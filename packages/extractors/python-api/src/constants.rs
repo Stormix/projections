@@ -7,6 +7,10 @@ pub const PYPROJECT: &str = "pyproject.toml";
 pub const SETUP_CFG: &str = "setup.cfg";
 pub const SETUP_PY: &str = "setup.py";
 
+/// setuptools' build backend (`setuptools.build_meta`) and its legacy one (`setuptools.build_meta:__legacy__`) both
+/// start with this, and both run `setup.py`.
+pub const SETUPTOOLS_BACKEND: &str = "setuptools.build_meta";
+
 /// The directory a `src` layout keeps its importable packages in.
 pub const SOURCE_DIRECTORY: &str = "src";
 

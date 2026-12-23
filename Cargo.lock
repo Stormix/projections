@@ -1687,6 +1687,7 @@ dependencies = [
  "projections-extractor-php-support",
  "projections-extractor-prisma-schema",
  "projections-extractor-python-dependencies",
+ "projections-extractor-python-packages",
  "projections-extractor-python-public-api",
  "projections-extractor-rails-routes",
  "projections-extractor-rails-schema",

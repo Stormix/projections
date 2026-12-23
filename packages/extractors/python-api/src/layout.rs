@@ -3,7 +3,7 @@
 //! is a named function below. `projections explore` calls the same rules (through the catalog's `candidacy`) to tell a
 //! library, which has a package to import, from an application.
 
-use crate::constants::{PACKAGE_INIT, SOURCE_DIRECTORY, SOURCE_EXTENSION, STUB_EXTENSION};
+use crate::constants::{PACKAGE_INIT, SETUP_PY, SETUPTOOLS_BACKEND, SOURCE_DIRECTORY, SOURCE_EXTENSION, STUB_EXTENSION};
 use serde_json::Value;
 
 /// One importable package (or single-module distribution) of the project.
@@ -31,6 +31,19 @@ pub fn manifest(text: &str) -> anyhow::Result<Value> {
 /// Whether the manifest declares a distribution (PEP 621's `[project]` table) rather than only configuring tools.
 pub fn declares_project(manifest: &Value) -> bool {
     manifest.get("project").is_some_and(Value::is_object)
+}
+
+/// Whether setuptools builds the project, and so runs its `setup.py`: its `[build-system]` names setuptools' backend,
+/// or no backend, which pip builds with setuptools. [`locate`] doesn't read `setup.py`.
+pub fn built_by_setuptools(manifest: &Value) -> bool {
+    manifest["build-system"]["build-backend"]
+        .as_str()
+        .is_none_or(|backend| backend.trim().starts_with(SETUPTOOLS_BACKEND))
+}
+
+/// The `setup.py` beside the `pyproject.toml` of the project in `root` (relative to the project, empty for its root).
+pub fn setup_script(root: &str) -> String {
+    join(root, SETUP_PY)
 }
 
 /// The import name a distribution's name suggests: PEP 503's normalized name with `_` for its separators
