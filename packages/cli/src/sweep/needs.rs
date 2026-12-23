@@ -23,9 +23,21 @@ fn unmet(need: &Value) -> bool {
     need["blocking"] == true || need["kind"].as_str().is_some_and(|kind| UNMET_KINDS.contains(&kind))
 }
 
+/// Whether a need stops every extraction of the working tree until it's met: an [`unmet`] one, or one explore marks
+/// `fails`, which a sweep still tries on its own as older revisions may extract.
+fn stops(need: &Value) -> bool {
+    unmet(need) || need["fails"] == true
+}
+
+/// Whether meeting a need that [`stops`] extraction takes configuring the candidate's definition, so only adopting it
+/// meets it: one explore marks `fails` but not [`unmet`].
+fn configures(need: &Value) -> bool {
+    need["fails"] == true && !unmet(need)
+}
+
 /// Of `projections`, those a sweep extracts, and a `blocked` row for each one left out: a candidate (not adopted) with
-/// an [`unmet`] need, whose `error` says what it needs, each need's message naming what meets it, and whose `needs`
-/// lists them.
+/// an [`unmet`] need, whose `needs` lists every need explore reported for it and whose `error` says what it needs (each
+/// need that [`stops`] it, its message naming what meets it).
 pub fn split(candidates: &[Value], projections: Vec<String>) -> (Vec<String>, Vec<Value>) {
     let mut blocked = Vec::new();
     let swept = projections
@@ -34,38 +46,36 @@ pub fn split(candidates: &[Value], projections: Vec<String>) -> (Vec<String>, Ve
             let Some(needs) = candidates
                 .iter()
                 .find(|candidate| candidate["id"] == id.as_str() && candidate["adopted"].is_null())
-                .map(unmet_needs)
-                .filter(|needs| !needs.is_empty())
+                .and_then(|candidate| candidate["needs"].as_array())
+                .filter(|needs| needs.iter().any(unmet))
             else {
                 return true;
             };
-            blocked.push(row(id, &needs));
+            blocked.push(row(id, needs));
             false
         })
         .collect();
     (swept, blocked)
 }
 
-/// A candidate's [`unmet`] needs.
-fn unmet_needs(candidate: &Value) -> Vec<Value> {
-    candidate["needs"]
-        .as_array()
-        .into_iter()
-        .flatten()
-        .filter(|need| unmet(need))
-        .cloned()
-        .collect()
-}
-
-/// A candidate's `blocked` row for its unmet `needs`.
+/// A candidate's `blocked` row for every need explore reported (`needs`), at least one [`unmet`]. Its `error` says
+/// meeting them lets it run only when none [`configures`] its definition, which adopting it does instead.
 fn row(id: &str, needs: &[Value]) -> Value {
-    let messages: Vec<&str> = needs.iter().filter_map(|need| need["message"].as_str()).collect();
+    let messages: Vec<&str> = needs
+        .iter()
+        .filter(|need| stops(need))
+        .filter_map(|need| need["message"].as_str())
+        .collect();
+    let next = if needs.iter().any(configures) {
+        format!(
+            "Its definition needs configuring too, so meeting the others alone won't let it run: adopt it to configure it, or to sweep it anyway, name it: projections explore --sweep -p {id}"
+        )
+    } else {
+        format!("Once that's done, or to sweep it anyway, name it: projections explore --sweep -p {id}")
+    };
     json!({
         "projection": id, "status": STATUS, "needs": needs,
-        "error": format!(
-            "Not swept, as explore found it can't run yet: {}. Once that's done, or to sweep it anyway, name it: projections explore --sweep -p {id}",
-            messages.join("; ")
-        ),
+        "error": format!("Not swept, as explore found it can't run yet: {}. {next}", messages.join("; ")),
     })
 }
 
@@ -155,5 +165,22 @@ mod tests {
                 .get("needs")
                 .is_none()
         );
+    }
+
+    #[test]
+    fn a_blocked_row_lists_every_need_and_promises_nothing_installing_alone_wont_do() {
+        // nextcloud/server's: no package declares a public API, and its TypeScript isn't installed.
+        let configuration = json!({"kind": "configuration", "fails": true,
+            "message": "no package declares its public API: set inputs.tsconfig, or inputs.entrypoints"});
+        let install = json!({"kind": "install", "message": "the repository's own TypeScript isn't installed: run npm ci"});
+        let candidates = [json!({"id": "typescript-public-api", "adopted": null, "needs": [configuration, install]})];
+        let (swept, blocked) = split(&candidates, vec!["typescript-public-api".to_owned()]);
+        assert!(swept.is_empty());
+        assert_eq!(blocked[0]["needs"], json!([configuration, install]));
+        assert_eq!(
+            blocked[0]["error"],
+            "Not swept, as explore found it can't run yet: no package declares its public API: set inputs.tsconfig, or inputs.entrypoints; the repository's own TypeScript isn't installed: run npm ci. Its definition needs configuring too, so meeting the others alone won't let it run: adopt it to configure it, or to sweep it anyway, name it: projections explore --sweep -p typescript-public-api"
+        );
+        assert!(left_out(&blocked[0]));
     }
 }
