@@ -129,29 +129,15 @@ pub fn sqlc_config(files: &[String]) -> Option<&String> {
     configs.next().is_none().then_some(config)
 }
 
-/// The `schema.sql` files among `files` that the files stage can't choose between without inputs, so that it fails
-/// asking for `inputs.schema`: two or more outside test, fixture and vendored directories, where no sqlc configuration,
-/// SSDT project or migration directory is read instead. Empty when it can choose.
-pub fn unchosen_schemas(files: &[String]) -> Vec<&String> {
-    if sqlc_config(files).is_some() || ssdt_project(files).is_some() || !migration_directories(files).is_empty() {
-        return Vec::new();
-    }
-    let schemas = schema_files(files, &[]);
-    match schemas.len() {
-        0 | 1 => Vec::new(),
-        _ => schemas,
-    }
-}
-
 /// The one SSDT project among `files` outside ignored directories, whose files the files stage reads without inputs.
-fn ssdt_project(files: &[String]) -> Option<&String> {
+pub(crate) fn ssdt_project(files: &[String]) -> Option<&String> {
     let mut projects = files.iter().filter(|f| f.ends_with(SQLPROJ) && !ignored(f));
     let project = projects.next()?;
     projects.next().is_none().then_some(project)
 }
 
 /// The `schema.sql` files among `files` outside ignored directories and the migration directories `found`.
-fn schema_files<'f>(files: &'f [String], found: &[String]) -> Vec<&'f String> {
+pub(crate) fn schema_files<'f>(files: &'f [String], found: &[String]) -> Vec<&'f String> {
     files
         .iter()
         .filter(|f| name(f) == SCHEMA_FILE && !ignored(f) && !found.iter().any(|d| d == parent(f)))
@@ -210,7 +196,7 @@ fn migration_group(files: &[String], directory: &str) -> Vec<String> {
 
 /// The migration directories among `files`: each named as [`MIGRATION_DIRECTORIES`] are, with SQL files directly in it,
 /// outside ignored directories.
-fn migration_directories(files: &[String]) -> Vec<String> {
+pub(crate) fn migration_directories(files: &[String]) -> Vec<String> {
     let mut found: Vec<String> = files
         .iter()
         .filter(|file| file.ends_with(".sql") && !ignored(file) && MIGRATION_DIRECTORIES.contains(&name(parent(file))))
@@ -477,20 +463,6 @@ mod tests {
         assert!(bookkeeping("public.GOOSE_DB_VERSION"));
         assert!(bookkeeping("sqlite_sequence"));
         assert!(!bookkeeping("users"));
-    }
-
-    #[test]
-    fn several_schema_files_are_unchosen_only_when_nothing_else_is_read() {
-        let files = |paths: &[&str]| paths.iter().map(|path| (*path).to_owned()).collect::<Vec<_>>();
-        let dialects = ["db/h2/schema.sql", "db/mysql/schema.sql", "db/postgres/schema.sql"];
-        assert_eq!(unchosen_schemas(&files(&dialects)), dialects);
-        assert!(unchosen_schemas(&files(&["db/schema.sql"])).is_empty());
-        assert!(unchosen_schemas(&files(&["db/schema.sql", "tests/fixtures/schema.sql"])).is_empty());
-        for first in ["sqlc.yaml", "db/Db.sqlproj", "db/migrations/001_users.sql"] {
-            let mut listed = files(&dialects);
-            listed.push(first.to_owned());
-            assert!(unchosen_schemas(&listed).is_empty(), "{first}");
-        }
     }
 
     #[test]

@@ -6,14 +6,14 @@
 //! production one, an H2 in-memory database), leaves the extractor to detect the dialect as before. Manifests in test,
 //! fixture, example and vendored directories (named in any case) don't count.
 //!
-//! A repository with several `schema.sql` files the extractor would choose between (one per database, say) and nothing
-//! else it reads first is proposed with a blocking `configuration` need naming them, since every extraction fails until
-//! `inputs.schema` selects one.
+//! A repository with several migration directories, or several `schema.sql` files (one per database, say), that the
+//! extractor would choose between and nothing else it reads first is proposed with a blocking `configuration` need
+//! naming them, since every extraction fails until `inputs.migrations` or `inputs.schema` selects one.
 
 use super::committed::Committed;
 use super::policies::{Policy, configuration};
 use manifests::{OTHER, reader};
-use projections_extractor_catalog::candidacy::{sqlc_config, unchosen_schemas};
+use projections_extractor_catalog::candidacy::{sqlc_config, unchosen_migrations, unchosen_schemas};
 use serde_json::{Value, json};
 use std::collections::BTreeSet;
 
@@ -29,8 +29,9 @@ pub(super) const POLICIES: &[Policy] = &[Policy::template(EXTRACTOR).prepare(|de
 })];
 
 /// What a proposal of `definition` needs to read a schema: unless it (or the authored definition that adopts it,
-/// `adopted`) names its schema or migrations, the `schema.sql` files among `files` (every file, as the extractor lists
-/// them) that the extractor can't choose between, which every extraction fails on until `inputs.schema` names one.
+/// `adopted`) names its schema or migrations, the migration directories, or else the `schema.sql` files, among `files`
+/// (every file, as the extractor lists them) that the extractor can't choose between, which every extraction fails on
+/// until `inputs.migrations` or `inputs.schema` names one.
 fn schema_needs(definition: &Value, adopted: Option<&Value>, files: &[String]) -> Vec<Value> {
     let named = |definition: &Value| {
         ["schema", "migrations"]
@@ -40,15 +41,27 @@ fn schema_needs(definition: &Value, adopted: Option<&Value>, files: &[String]) -
     if named(definition) || adopted.is_some_and(named) {
         return Vec::new();
     }
+    let directories = unchosen_migrations(files);
+    if !directories.is_empty() {
+        return vec![blocking(format!(
+            "the repository has several migration directories ({}): set inputs.migrations to the one to read",
+            directories.join(", ")
+        ))];
+    }
     let unchosen = unchosen_schemas(files);
     if unchosen.is_empty() {
         return Vec::new();
     }
     let paths: Vec<&str> = unchosen.iter().map(|path| path.as_str()).collect();
-    vec![json!({"kind": "configuration", "blocking": true, "message": format!(
+    vec![blocking(format!(
         "the repository has several schema.sql files ({}): set inputs.schema to the one to read",
         paths.join(", ")
-    )})]
+    ))]
+}
+
+/// A configuration need that every extraction fails without.
+fn blocking(message: String) -> Value {
+    json!({"kind": "configuration", "blocking": true, "message": message})
 }
 
 /// Directories whose manifests describe something other than the application: tests, fixtures, examples, vendored code.
@@ -400,13 +413,37 @@ mod tests {
     }
 
     #[test]
+    fn several_migration_directories_need_inputs_migrations_naming_them() {
+        let directories = ["apps/ui-library/supabase/migrations", "supabase/migrations"];
+        let several = candidate(&[
+            "apps/ui-library/supabase/migrations/20250417083412_add_todos.sql",
+            "apps/www/schema.sql",
+            "supabase/migrations/20251117000000_docs_search.sql",
+        ]);
+        assert_eq!(
+            several["needs"],
+            json!([{"kind": "configuration", "blocking": true, "message": format!(
+                "the repository has several migration directories ({}): set inputs.migrations to the one to read",
+                directories.join(", ")
+            )}]),
+            "{several}"
+        );
+        // One migration directory is read as it is.
+        let one = candidate(&["supabase/migrations/20251117000000_docs_search.sql", "apps/www/schema.sql"]);
+        assert!(one["needs"].is_null(), "{one}");
+    }
+
+    #[test]
     fn a_definition_that_names_its_schema_needs_none() {
-        let files = ["db/h2/schema.sql".to_owned(), "db/mysql/schema.sql".to_owned()];
-        assert_eq!(schema_needs(&json!({}), None, &files).len(), 1);
-        for inputs in [json!({"schema": "db/h2/schema.sql"}), json!({"migrations": "db/migrations"})] {
-            let adopted = json!({"extractor": EXTRACTOR, "inputs": inputs});
-            assert!(schema_needs(&json!({}), Some(&adopted), &files).is_empty(), "{inputs}");
-            assert!(schema_needs(&json!({"inputs": inputs}), None, &files).is_empty(), "{inputs}");
+        let schemas = ["db/h2/schema.sql".to_owned(), "db/mysql/schema.sql".to_owned()];
+        let migrations = ["a/migrations/001.sql".to_owned(), "b/migrations/001.sql".to_owned()];
+        for files in [&schemas, &migrations] {
+            assert_eq!(schema_needs(&json!({}), None, files).len(), 1);
+            for inputs in [json!({"schema": "db/h2/schema.sql"}), json!({"migrations": "a/migrations"})] {
+                let adopted = json!({"extractor": EXTRACTOR, "inputs": inputs});
+                assert!(schema_needs(&json!({}), Some(&adopted), files).is_empty(), "{inputs}");
+                assert!(schema_needs(&json!({"inputs": inputs}), None, files).is_empty(), "{inputs}");
+            }
         }
     }
 

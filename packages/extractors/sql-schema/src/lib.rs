@@ -5,6 +5,9 @@ use anyhow::Result;
 use projections_extractor_sdk::{Context, Descriptor, Trust};
 /// The one sqlc configuration whose `engine` chooses the dialect when the definition sets none.
 pub use projections_extractor_sql_ddl::sqlc_config;
+/// The migration directories it can't choose between when the definition names no schema or migrations, so that every
+/// extraction fails asking for `inputs.migrations`.
+pub use projections_extractor_sql_ddl::unchosen_migrations;
 /// The `schema.sql` files it can't choose between when the definition names no schema or migrations, so that every
 /// extraction fails asking for `inputs.schema`.
 pub use projections_extractor_sql_ddl::unchosen_schemas;

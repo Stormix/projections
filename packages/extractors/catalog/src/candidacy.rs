@@ -30,6 +30,9 @@ pub use projections_extractor_python_public_api::layout as python_public_api;
 pub use projections_extractor_python_public_api::requires as python_requires;
 /// The one sqlc configuration `sql-schema` reads its schema and its dialect (`engine`) from, when inputs name none.
 pub use projections_extractor_sql_schema::sqlc_config;
+/// The migration directories `sql-schema` can't choose between without `inputs.migrations` or `inputs.schema`: with
+/// two or more, every extraction fails until one is named.
+pub use projections_extractor_sql_schema::unchosen_migrations;
 /// The `schema.sql` files `sql-schema` can't choose between without `inputs.schema` or `inputs.migrations`: with two
 /// or more, every extraction fails until one is named.
 pub use projections_extractor_sql_schema::unchosen_schemas;
