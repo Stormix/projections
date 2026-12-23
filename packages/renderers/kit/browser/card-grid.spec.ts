@@ -74,6 +74,40 @@ for (const mode of [
   })
 }
 
+for (const width of [1280, 390]) {
+  test(`a card grid's fold card is inset as far above its status band as below its top (${width}px)`, async ({page: target}) => {
+    // Measured as the `card-insets` check measures every kit card in the diff.
+    await target.setViewportSize({width, height: 900})
+    await target.setContent(await gridPage())
+    await target.evaluate(shown => globalThis.showGrid(shown), {diff: true, emphasis: 1, rows: 'removed'} satisfies GridMode)
+    await expect(target.locator('.pk-mass-fold')).toHaveCount(1)
+    const insets = await target.evaluate(() => globalThis.cardInsets())
+    const fold = insets.find(({card}) => card.includes('data-entity-id="pk-mass:'))
+    expect(fold, 'the fold card is measured').toBeDefined()
+    expect(Math.abs((fold?.top ?? 0) - (fold?.bottom ?? 0)), `${fold?.top}px above, ${fold?.bottom}px below`).toBeLessThanOrEqual(2)
+  })
+}
+
+for (const scoped of [false, true]) {
+  test(`a card grid's fold card draws no control in a still image, only its count (${scoped ? 'Changes scope' : 'All'})`, async ({
+    page: target,
+  }) => {
+    // What the `still-controls` check looks for: nothing a person could only press, a pointer cursor included.
+    await target.setContent(await gridPage())
+    await target.evaluate(shown => globalThis.showGrid(shown), {
+      diff: true,
+      emphasis: 1,
+      rows: 'removed',
+      scoped,
+      still: true,
+    } satisfies GridMode)
+    const fold = target.locator('.pk-mass-fold')
+    await expect(fold).toHaveText(/job \(14\) removed/u)
+    await expect(fold.getByRole('button')).toHaveCount(0)
+    expect(await target.evaluate(() => globalThis.stillControls())).toEqual([])
+  })
+}
+
 test('a card grid folds a run of 14 unchanged jobs into a band across it, but not under the Changes scope', async ({page: target}) => {
   // No noun is declared for `job`: the band counts the kind as written, never a plural derived from it.
   await target.setContent(await gridPage())

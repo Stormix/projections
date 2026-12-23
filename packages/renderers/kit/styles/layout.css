@@ -369,11 +369,11 @@
 }
 /*
  * A fold of a dozen or more cards removed (or added) together (`GridFoldCard`): a card in their style whose button,
- * the fold's glyph beside its count, opens them in place.
+ * the fold's glyph beside its count, opens them in place. Its status footer ends it, keeping the card's inset above its
+ * band as any card's does, so the button adds none below its count.
  */
 .pk .pk-mass-fold .pk-mass-fold-button {
   align-self: stretch;
-  padding-bottom: var(--projections-space-2);
 }
 .pk .pk-mass-fold .pk-entity-card-top {
   align-items: center;
@@ -402,6 +402,9 @@
   color: inherit;
   font: inherit;
   text-align: start;
+}
+/* Only the button can be pressed: a still image's fold card (`data-still`) is its count as text, with no pointer. */
+.pk button.pk-entity-card-select {
   cursor: pointer;
 }
 .pk .pk-entity-card-label {

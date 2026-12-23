@@ -1,10 +1,13 @@
 // The card grid page's script (card-grid.spec.ts bundles it): a `CardGrid` of job cards in a `Group`, a workflow that
 // drops 14 jobs and keeps 2, or keeps 14 and adds 1, in the mode asked for, under the Changes scope or not, its
-// unchanged jobs holding changes or not.
+// unchanged jobs holding changes or not, drawn for a person or for a still image.
 import {createElement as h} from 'react'
 import {flushSync} from 'react-dom'
 import {createRoot} from 'react-dom/client'
+import {cardInsets, type CardInsets} from '@githubnext/projections-renderer-testing'
+import {stillControls} from '../../testing/src/measure/still-controls.js'
 import {CardGrid, ContentView, EntityCard, Group, RelationshipItem, RelationshipList} from '../src/react/layout-components.js'
+import {Medium} from '../src/react/shell/frame.js'
 import '../react.css'
 
 export interface GridMode {
@@ -27,11 +30,15 @@ export interface GridMode {
    * endpoint, doesn't. Left out, it is an unchanged comparison, in which nothing changes.
    */
   holding?: 'marked' | 'quiet'
+  /** Drawn for a still image (`Medium` `static`), where nothing can be pressed. */
+  still?: boolean
 }
 
 declare global {
   var showGrid: (mode: GridMode) => void
   var selected: string[]
+  var cardInsets: () => CardInsets[]
+  var stillControls: () => string[]
 }
 
 const job = (id: string) => ({id, kind: 'job', label: id})
@@ -47,7 +54,9 @@ const container = document.getElementById('root')
 if (!container) throw new Error('The page has no #root')
 const root = createRoot(container)
 globalThis.selected = []
-globalThis.showGrid = ({diff, emphasis, rows, scoped = false, staggered = false, touched = false, holding}) => {
+globalThis.cardInsets = cardInsets
+globalThis.stillControls = stillControls
+globalThis.showGrid = ({diff, emphasis, rows, scoped = false, staggered = false, touched = false, holding, still = false}) => {
   const holds = (id: string) => holding !== undefined && /^step-1[34]$/u.test(id)
   const cards = sets[rows].map(row =>
     h(EntityCard, {
@@ -83,7 +92,10 @@ globalThis.showGrid = ({diff, emphasis, rows, scoped = false, staggered = false,
       h(
         'div',
         {className: 'pk', 'data-mode': 'comparison', ...(scoped ? {'data-scope': 'changes'} : {})},
-        h(ContentView, {children: h(Group, {title: 'Jobs', children: h(CardGrid, {label: 'Jobs', children: cards})})}),
+        h(Medium, {
+          value: still ? 'static' : 'interactive',
+          children: h(ContentView, {children: h(Group, {title: 'Jobs', children: h(CardGrid, {label: 'Jobs', children: cards})})}),
+        }),
       ),
     )
   })
