@@ -65,6 +65,7 @@ pub mod unknown;
 mod vendored;
 
 use authored::authored;
+use constants::FIXTURE_DIRECTORIES;
 
 /// Files listed at most, so discovery stays bounded in very large checkouts.
 const MAX_FILES: usize = 200_000;
@@ -72,18 +73,15 @@ const MAX_FILES: usize = 200_000;
 const EXAMPLES: usize = 3;
 /// Per-file candidates of one extractor the text lists before summarizing the rest.
 const PER_FILE_SHOWN: usize = 5;
-/// Directories whose files never propose a projection: tests, fixtures,
+/// Directories whose files never propose a projection, named exactly: tests,
 /// examples and vendored code describe other systems, and Projections' own
-/// files describe projections.
-const IGNORED: [&str; 13] = [
+/// files describe projections. Test fixtures are [`FIXTURE_DIRECTORIES`],
+/// named in any case; these aren't, since a `Test` directory can be source (a
+/// .NET project's).
+const IGNORED: [&str; 8] = [
     "test",
     "tests",
     "__tests__",
-    "testdata",
-    "fixtures",
-    "__fixtures__",
-    "test-fixtures",
-    "test_fixtures",
     "examples",
     "vendor",
     "node_modules",
@@ -95,6 +93,15 @@ pub(super) fn ignored(path: &str) -> bool {
     IGNORED
         .iter()
         .any(|directory| path.starts_with(&format!("{directory}/")) || path.contains(&format!("/{directory}/")))
+        || in_fixtures(path)
+}
+
+/// Whether `path` is below a directory of test fixtures or test data ([`FIXTURE_DIRECTORIES`]) in any ASCII case:
+/// `testData/`, `Fixtures/`.
+fn in_fixtures(path: &str) -> bool {
+    path.rsplit('/')
+        .skip(1)
+        .any(|directory| FIXTURE_DIRECTORIES.iter().any(|name| directory.eq_ignore_ascii_case(name)))
 }
 
 /// A glob over repository-relative `/` paths: `**/` any directories (or
@@ -516,6 +523,19 @@ mod tests {
         assert!(ignored("src/__fixtures__/swagger.yaml"));
         assert!(!ignored("internal/service/apigateway/openapi.yaml"));
         assert!(!ignored("latest-fixtures-report/openapi.yaml"));
+    }
+
+    #[test]
+    fn test_fixture_directories_are_ignored_in_any_case() {
+        // Kotlin's and IntelliJ's golden files, and a capitalized fixtures directory.
+        assert!(ignored("ktor-compiler-plugin/testData/openapi/basic.expected.json"));
+        assert!(ignored("src/TestData/openapi.yaml"));
+        assert!(ignored("Fixtures/swagger.json"));
+        assert!(ignored("pkg/Test-Fixtures/openapi.json"));
+        assert!(!ignored("api/testData.yaml"));
+        // Other directories are named exactly: a .NET `Test` project's directory can be source.
+        assert!(!ignored("src/Test/openapi.yaml"));
+        assert!(!ignored("Examples/openapi.yaml"));
     }
 
     #[test]

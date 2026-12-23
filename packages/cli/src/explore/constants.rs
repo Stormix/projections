@@ -15,6 +15,10 @@ pub(super) const LIBRARIES_PROPOSED_AT_MOST: usize = 8;
 /// proposed is [`super::rank`]'s order, not path order.
 pub(super) const PROJECTS_PROPOSED_AT_MOST: usize = 8;
 
+/// Directories of test fixtures and test data whose files never propose a projection, named in any ASCII case:
+/// `testdata`, the `testData` Kotlin and IntelliJ projects keep golden files in, and `Fixtures`.
+pub(super) const FIXTURE_DIRECTORIES: &[&str] = &["testdata", "fixtures", "__fixtures__", "test-fixtures", "test_fixtures"];
+
 /// Words that name a directory of projects nobody publishes: tests, fixtures, examples, demos, documentation (a docs
 /// site's frozen snippets, `versioned_docs`), benchmarks and vendored code. A library under one ranks after every other
 /// ([`super::rank`]). A directory matches when its name, or one of the words `-`, `_` or `.` separate in it, is one of
