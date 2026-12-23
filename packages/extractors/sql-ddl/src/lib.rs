@@ -61,7 +61,7 @@ pub mod values;
 
 pub use apply::{Rules, apply, ignorable, is_data};
 pub use dialect::{Detection, Dialect};
-pub use files::{BOOKKEEPING, Kind, SqlFile, bookkeeping, sqlc_config};
+pub use files::{BOOKKEEPING, Kind, SqlFile, bookkeeping, sqlc_config, unchosen_schemas};
 pub use layout::{Layout, Migration, Ordered};
 pub use options::{Options, options};
 pub use pipeline::{

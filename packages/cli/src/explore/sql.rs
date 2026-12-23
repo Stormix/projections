@@ -5,11 +5,15 @@
 //! not check them. Only exactly one database family sets it: none, or several (a SQLite test database beside the
 //! production one, an H2 in-memory database), leaves the extractor to detect the dialect as before. Manifests in test,
 //! fixture, example and vendored directories (named in any case) don't count.
+//!
+//! A repository with several `schema.sql` files the extractor would choose between (one per database, say) and nothing
+//! else it reads first is proposed with a blocking `configuration` need naming them, since every extraction fails until
+//! `inputs.schema` selects one.
 
 use super::committed::Committed;
-use super::policies::Policy;
+use super::policies::{Policy, configuration};
 use manifests::{OTHER, reader};
-use projections_extractor_catalog::candidacy::sqlc_config;
+use projections_extractor_catalog::candidacy::{sqlc_config, unchosen_schemas};
 use serde_json::{Value, json};
 use std::collections::BTreeSet;
 
@@ -21,8 +25,31 @@ pub(super) const POLICIES: &[Policy] = &[Policy::template(EXTRACTOR).prepare(|de
     if let Some(dialect) = proposed_dialect(definition, adopted, scan.listing.files, scan.committed) {
         definition["inputs"]["dialect"] = json!(dialect);
     }
-    None
+    configuration(schema_needs(definition, adopted, scan.listing.every))
 })];
+
+/// What a proposal of `definition` needs to read a schema: unless it (or the authored definition that adopts it,
+/// `adopted`) names its schema or migrations, the `schema.sql` files among `files` (every file, as the extractor lists
+/// them) that the extractor can't choose between, which every extraction fails on until `inputs.schema` names one.
+fn schema_needs(definition: &Value, adopted: Option<&Value>, files: &[String]) -> Vec<Value> {
+    let named = |definition: &Value| {
+        ["schema", "migrations"]
+            .iter()
+            .any(|input| definition["inputs"].get(input).is_some())
+    };
+    if named(definition) || adopted.is_some_and(named) {
+        return Vec::new();
+    }
+    let unchosen = unchosen_schemas(files);
+    if unchosen.is_empty() {
+        return Vec::new();
+    }
+    let paths: Vec<&str> = unchosen.iter().map(|path| path.as_str()).collect();
+    vec![json!({"kind": "configuration", "blocking": true, "message": format!(
+        "the repository has several schema.sql files ({}): set inputs.schema to the one to read",
+        paths.join(", ")
+    )})]
+}
 
 /// Directories whose manifests describe something other than the application: tests, fixtures, examples, vendored code.
 const IGNORED: &[&str] = &[
@@ -322,6 +349,64 @@ mod tests {
         for counted in ["requirements-prod.txt", "requirements/base.txt"] {
             assert_eq!(proposed(&[SQL, (counted, "psycopg==3.1.18\n")]), Some("postgresql"), "{counted}");
             assert_eq!(proposed(&[SQL, runtime, (counted, "aiosqlite\n")]), None, "{counted}");
+        }
+    }
+
+    /// The `sql-schema` candidate explore proposes for a new Git repository of `files`, each holding one table.
+    fn candidate(files: &[&str]) -> Value {
+        let root = tempfile::tempdir().unwrap();
+        let root = std::fs::canonicalize(root.path()).unwrap();
+        let initialized = std::process::Command::new("git")
+            .args(["init", "-q", "--template="])
+            .current_dir(&root)
+            .env("GIT_CONFIG_GLOBAL", "/dev/null")
+            .env("GIT_CONFIG_NOSYSTEM", "1")
+            .output()
+            .unwrap();
+        assert!(initialized.status.success(), "{initialized:?}");
+        for file in files {
+            let path = root.join(file);
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(path, "CREATE TABLE owners (id integer PRIMARY KEY);").unwrap();
+        }
+        let candidates = crate::explore::candidates(&crate::runtime::Runner::new(root.clone(), false), &root).unwrap();
+        candidates
+            .into_iter()
+            .find(|candidate| candidate["extractor"] == EXTRACTOR)
+            .unwrap()
+    }
+
+    #[test]
+    fn several_schema_files_need_inputs_schema_naming_them() {
+        let schemas = [
+            "src/main/resources/db/h2/schema.sql",
+            "src/main/resources/db/mysql/schema.sql",
+            "src/main/resources/db/postgres/schema.sql",
+        ];
+        let several = candidate(&schemas);
+        assert_eq!(
+            several["needs"],
+            json!([{"kind": "configuration", "blocking": true, "message": format!(
+                "the repository has several schema.sql files ({}): set inputs.schema to the one to read",
+                schemas.join(", ")
+            )}]),
+            "{several}"
+        );
+        // One schema.sql is read as it is, as are several beside the one migration directory read first.
+        let one = candidate(&schemas[..1]);
+        assert!(one["needs"].is_null(), "{one}");
+        let migrations = candidate(&[schemas[0], schemas[1], "db/migrations/001_owners.sql"]);
+        assert!(migrations["needs"].is_null(), "{migrations}");
+    }
+
+    #[test]
+    fn a_definition_that_names_its_schema_needs_none() {
+        let files = ["db/h2/schema.sql".to_owned(), "db/mysql/schema.sql".to_owned()];
+        assert_eq!(schema_needs(&json!({}), None, &files).len(), 1);
+        for inputs in [json!({"schema": "db/h2/schema.sql"}), json!({"migrations": "db/migrations"})] {
+            let adopted = json!({"extractor": EXTRACTOR, "inputs": inputs});
+            assert!(schema_needs(&json!({}), Some(&adopted), &files).is_empty(), "{inputs}");
+            assert!(schema_needs(&json!({"inputs": inputs}), None, &files).is_empty(), "{inputs}");
         }
     }
 

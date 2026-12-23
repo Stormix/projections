@@ -129,6 +129,35 @@ pub fn sqlc_config(files: &[String]) -> Option<&String> {
     configs.next().is_none().then_some(config)
 }
 
+/// The `schema.sql` files among `files` that the files stage can't choose between without inputs, so that it fails
+/// asking for `inputs.schema`: two or more outside test, fixture and vendored directories, where no sqlc configuration,
+/// SSDT project or migration directory is read instead. Empty when it can choose.
+pub fn unchosen_schemas(files: &[String]) -> Vec<&String> {
+    if sqlc_config(files).is_some() || ssdt_project(files).is_some() || !migration_directories(files).is_empty() {
+        return Vec::new();
+    }
+    let schemas = schema_files(files, &[]);
+    match schemas.len() {
+        0 | 1 => Vec::new(),
+        _ => schemas,
+    }
+}
+
+/// The one SSDT project among `files` outside ignored directories, whose files the files stage reads without inputs.
+fn ssdt_project(files: &[String]) -> Option<&String> {
+    let mut projects = files.iter().filter(|f| f.ends_with(SQLPROJ) && !ignored(f));
+    let project = projects.next()?;
+    projects.next().is_none().then_some(project)
+}
+
+/// The `schema.sql` files among `files` outside ignored directories and the migration directories `found`.
+fn schema_files<'f>(files: &'f [String], found: &[String]) -> Vec<&'f String> {
+    files
+        .iter()
+        .filter(|f| name(f) == SCHEMA_FILE && !ignored(f) && !found.iter().any(|d| d == parent(f)))
+        .collect()
+}
+
 fn ignored(path: &str) -> bool {
     path.split('/').rev().skip(1).any(|segment| IGNORED.contains(&segment))
 }
@@ -370,17 +399,13 @@ impl Database<'_> {
             groups.extend(reylo_by_lock(named, layout));
             return Ok(false);
         }
-        let projects: Vec<&String> = files.iter().filter(|f| f.ends_with(SQLPROJ) && !ignored(f)).collect();
-        if let [project] = projects.as_slice() {
+        if let Some(project) = ssdt_project(files) {
             cx.subject_found(project, true);
             schemas.extend(ssdt(files, parent(project)));
             return Ok(true);
         }
         let found = migration_directories(files);
-        let schema_files: Vec<&String> = files
-            .iter()
-            .filter(|f| name(f) == SCHEMA_FILE && !ignored(f) && !found.iter().any(|d| d == parent(f)))
-            .collect();
+        let schema_files = schema_files(files, &found);
         let listed: Vec<String> = files
             .iter()
             .filter(|f| schema_files.contains(f) || f.ends_with(".sql") && found.iter().any(|d| d == parent(f)))
@@ -452,6 +477,20 @@ mod tests {
         assert!(bookkeeping("public.GOOSE_DB_VERSION"));
         assert!(bookkeeping("sqlite_sequence"));
         assert!(!bookkeeping("users"));
+    }
+
+    #[test]
+    fn several_schema_files_are_unchosen_only_when_nothing_else_is_read() {
+        let files = |paths: &[&str]| paths.iter().map(|path| (*path).to_owned()).collect::<Vec<_>>();
+        let dialects = ["db/h2/schema.sql", "db/mysql/schema.sql", "db/postgres/schema.sql"];
+        assert_eq!(unchosen_schemas(&files(&dialects)), dialects);
+        assert!(unchosen_schemas(&files(&["db/schema.sql"])).is_empty());
+        assert!(unchosen_schemas(&files(&["db/schema.sql", "tests/fixtures/schema.sql"])).is_empty());
+        for first in ["sqlc.yaml", "db/Db.sqlproj", "db/migrations/001_users.sql"] {
+            let mut listed = files(&dialects);
+            listed.push(first.to_owned());
+            assert!(unchosen_schemas(&listed).is_empty(), "{first}");
+        }
     }
 
     #[test]

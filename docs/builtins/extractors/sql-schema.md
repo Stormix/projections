@@ -43,11 +43,13 @@ Without inputs, it reads what the repository's one sqlc configuration names as
 its schema; otherwise its one `migrations` or `migration` directory with SQL
 files in it (Flyway's `db/migration` included); otherwise its one `schema.sql`.
 Test, fixture and vendored directories are skipped. When there's more than one,
-it asks you to choose one with `schema` or `migrations`. A Reylo Migrate project
-keeps `reylo.lock` beside its migrations directory. When every `.sql` file there
-is a Reylo migration and `layout` is unset or `reylo`, it reads the declared
-`schema.sql` beside the lock, or replays the migrations if there is no
-`schema.sql`.
+it asks you to choose one with `schema` or `migrations`. For several
+`schema.sql` files (one per database, say), `projections explore` proposes it
+with a blocking need that names them, so you set `schema` before adopting it. A
+Reylo Migrate project keeps `reylo.lock` beside its migrations directory. When
+every `.sql` file there is a Reylo migration and `layout` is unset or `reylo`,
+it reads the declared `schema.sql` beside the lock, or replays the migrations if
+there is no `schema.sql`.
 
 Migrations run in their tool's order, which it detects from the file names (set
 `layout` to choose):
