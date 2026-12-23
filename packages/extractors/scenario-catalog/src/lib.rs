@@ -32,7 +32,9 @@ mod failure;
 mod options;
 mod pipeline;
 
-pub use documents::{Source, is_comparator_file, is_renderer_identifier, is_renderer_name, is_scenario_id, optional_text, read_document};
+pub use documents::{
+    Source, declares_document, is_comparator_file, is_renderer_identifier, is_renderer_name, is_scenario_id, optional_text, read_document,
+};
 pub use options::{Options, options};
 pub use pipeline::{Catalogs, Pipeline, STAGE_DOCUMENTS, STAGE_ENTITIES, STAGE_FILES, Stage, defaults, documents, entities, files};
 

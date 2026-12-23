@@ -31,7 +31,7 @@ pub fn read_document(cx: &Context, path: &str) -> Result<Option<Value>> {
                 error,
             )
         })?;
-    if document.get("format").and_then(Value::as_str) != Some(FORMAT) {
+    if !is_document(&document) {
         cx.diagnose(&format!("{path} is not a {FORMAT} document; left out"));
         return Ok(None);
     }
@@ -42,6 +42,18 @@ pub fn read_document(cx: &Context, path: &str) -> Result<Option<Value>> {
         ));
     }
     Ok(Some(document))
+}
+
+/// Whether `text` is a `projections.scenarios` document, which [`read_document`] reads rather than leaving out: JSON
+/// whose `format` is [`FORMAT`]. A file of another format with the same name (a test suite's own `scenarios.json`)
+/// isn't, so callers that propose definitions without running the extractor (`projections explore`) leave it out too.
+pub fn declares_document(text: &str) -> bool {
+    projections_extractor_sdk::parse_json(text).is_ok_and(|document| is_document(&document))
+}
+
+/// Whether a parsed `document` declares the `projections.scenarios` format.
+fn is_document(document: &Value) -> bool {
+    document.get("format").and_then(Value::as_str) == Some(FORMAT)
 }
 
 /// A document being read: what it names is resolved relative to it, and read from the revision `cx` examines.

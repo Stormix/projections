@@ -36,6 +36,9 @@ pub use projections_extractor_python_public_api::layout as python_public_api;
 pub use projections_extractor_python_public_api::modules::modules as python_public_api_modules;
 /// The Python a project requires, which `python-public-api`'s interpreter must be at least to parse it.
 pub use projections_extractor_python_public_api::requires as python_requires;
+/// Whether a file's text is a `projections.scenarios` document, which `renderer-scenarios` reads: another file named
+/// `scenarios.json` (a test suite's own) it leaves out, extracting nothing from it.
+pub use projections_extractor_renderer_scenarios::declares_document as declares_renderer_scenarios;
 /// The one `schema.sql` `sql-schema` reads when inputs name no schema or migrations and it finds nothing else to read.
 pub use projections_extractor_sql_schema::discovered_schema;
 /// The one sqlc configuration `sql-schema` reads its schema and its dialect (`engine`) from, when inputs name none.

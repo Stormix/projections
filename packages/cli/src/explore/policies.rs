@@ -162,7 +162,6 @@ const PLAIN: &[Policy] = &[
     Policy::undiscoverable("code-statistics"),
     Policy::template("rails-schema"),
     Policy::template("rails-routes"),
-    Policy::template("renderer-scenarios"),
     Policy::undiscoverable("command-output"),
 ];
 
@@ -194,6 +193,7 @@ const FAMILIES: &[&[Policy]] = &[
     super::python::POLICIES,
     super::python_api::POLICIES,
     super::rust::POLICIES,
+    super::scenarios::POLICIES,
     super::scip::POLICIES,
     super::spring::POLICIES,
     super::sql::POLICIES,

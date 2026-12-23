@@ -2,6 +2,8 @@
 //! a team composes its own conventions on top of (see that library).
 
 use anyhow::Result;
+/// Whether a file's text is a document it reads, rather than leaves out: a `projections.scenarios` document.
+pub use projections_extractor_scenario_catalog::declares_document;
 use projections_extractor_scenario_catalog::{DEFAULT_INCLUDE, defaults, extract};
 use projections_extractor_sdk::{Context, Descriptor, Trust};
 use serde_json::{Value, json};

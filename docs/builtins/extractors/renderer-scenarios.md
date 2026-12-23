@@ -30,7 +30,10 @@ updated scenario redrawn directly by its renderer.
 
 The extractor finds every document matching `include` (`**/scenarios.json` by
 default), skips anything matching `exclude`, and loads the extraction and
-comparator files each scenario references.
+comparator files each scenario references. A matching file whose `format` isn't
+`projections.scenarios` (a test suite's own `scenarios.json`) is left out with a
+diagnostic, and `projections explore` suggests this extractor only for the files
+that are scenarios documents.
 
 Each document becomes a `scenarios` entity that `contains` its `scenario`
 entities, labeled by title. Every scenario records which renderer draws it along
