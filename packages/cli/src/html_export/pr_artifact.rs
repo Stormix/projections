@@ -81,10 +81,12 @@ const HOMEPAGE: &str = "https://github.com/githubnext/projections";
 /// Inflates the page script and the viewer's stylesheet, gzipped in base64 in `#projections-page` and
 /// `#projections-style`, adds the stylesheet and runs the script as an inline module, which GitHub's policy allows
 /// (`script-src 'unsafe-inline'`). A classic script, so it runs where the loader copies it as well as where the page
-/// opens from a file.
+/// opens from a file. It decodes the base64 in a plain loop: `Uint8Array.from` with a function calls it once a byte,
+/// which is slower by tens of milliseconds for the page script.
 const PR_ARTIFACT_BOOT: &str = concat!(
-    "(()=>{const t=i=>new Response(new Blob([Uint8Array.from(atob(document.getElementById(i).textContent),",
-    "c=>c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip'))).text();",
+    "(()=>{const b=i=>{const s=atob(document.getElementById(i).textContent),u=new Uint8Array(s.length);",
+    "for(let k=s.length;k--;)u[k]=s.charCodeAt(k);return u};",
+    "const t=i=>new Response(new Blob([b(i)]).stream().pipeThrough(new DecompressionStream('gzip'))).text();",
     "Promise.all([t('projections-page'),t('projections-style')]).then(([p,c])=>{const s=document.createElement('style');",
     "s.textContent=c;document.head.append(s);const m=document.createElement('script');m.type='module';m.textContent=p;",
     "document.body.append(m)})})()",

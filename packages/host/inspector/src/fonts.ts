@@ -1,6 +1,7 @@
 // The renderer SDK's fonts for the page that mounts the bundle: the default UI's type stacks (`ui.css`) start with them.
 import sans from '@githubnext/projections-renderer-sdk/fonts/projector-sans.woff2?inline'
 import mono from '@githubnext/projections-renderer-sdk/fonts/projector-mono.woff2?inline'
+import {bytesFromBase64} from './base64.js'
 
 /** The bundled fonts as `data:` URLs, which an exported page's renderer documents name by placeholder (`export/fonts.ts`). */
 export const bundledFontUrls: readonly string[] = [sans, mono]
@@ -16,7 +17,7 @@ export function addBundledFonts(document: Document): void {
     ['Projector Sans', sans],
     ['Projector Mono', mono],
   ] as const) {
-    const bytes = Uint8Array.from(atob(url.slice(url.indexOf(',') + 1)), character => character.charCodeAt(0))
+    const bytes = bytesFromBase64(url.slice(url.indexOf(',') + 1))
     document.fonts.add(new FontFace(family, bytes, {weight: '400 700', display: 'block'}))
   }
 }

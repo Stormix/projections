@@ -3,6 +3,7 @@
 // The document, the engine's Worker and Wasm modules and the renderer documents are gzipped, in base64 (`Packed`), which
 // `unpackExport` inflates in the browser.
 import type {ComparisonDocument, ExtractionDocument} from '@githubnext/projections-schemas'
+import {bytesFromBase64} from '../base64.js'
 
 /** Bytes gzipped, in base64. */
 type Packed = string
@@ -117,8 +118,7 @@ export function readExport(document: Document): ExportFile {
 
 /** The bytes `packed` holds, inflated. */
 async function inflate(packed: Packed): Promise<Uint8Array<ArrayBuffer>> {
-  const bytes = Uint8Array.from(atob(packed), character => character.charCodeAt(0))
-  const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))
+  const stream = new Blob([bytesFromBase64(packed)]).stream().pipeThrough(new DecompressionStream('gzip'))
   return new Uint8Array(await new Response(stream).arrayBuffer())
 }
 
