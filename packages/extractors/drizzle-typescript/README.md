@@ -12,12 +12,19 @@ generated migrations. To see PostgreSQL edits before anyone runs
 ## Try it locally
 
 The package is unpublished. From a Projections checkout with dependencies
-installed, build it and open the
-[library example](../../../.github/projections/drizzle-ts/projection.json).
+installed, run `npm run tools -- build packages/extractors/drizzle-typescript`.
+Save the example below as `.github/projections/schema/projection.json` and run
+`projections show -p schema --trust` to see the library fixture.
 
-```sh
-npm run tools -- build packages/extractors/drizzle-typescript
-projections show -p drizzle-ts --trust
+```json
+{
+  "id": "schema",
+  "title": "Library database",
+  "extractor": {"command": ["node", "node_modules/@githubnext/projections-drizzle/dist/run.js"]},
+  "renderer": "database",
+  "inputs": {"out": "packages/extractors/drizzle-schema/tests/fixtures/library/postgresql/1.0/drizzle"},
+  "execution": {"scope": ["packages/extractors/drizzle-schema/tests/fixtures/library/postgresql/1.0/drizzle"]}
+}
 ```
 
 To try it in another repository, pack the workspace with
@@ -28,15 +35,11 @@ Use Node 22.18 or later.
 
 ## Read migrations
 
-In `.github/projections/schema/projection.json`, point `out` and the execution
-scope at the migrations directory.
+For your own project, replace the example's `inputs` and `execution` with the
+path to your migrations.
 
 ```json
 {
-  "id": "schema",
-  "title": "Database schema",
-  "extractor": {"command": ["node", "node_modules/@githubnext/projections-drizzle/dist/run.js"]},
-  "renderer": "database",
   "inputs": {"out": "drizzle"},
   "execution": {"scope": ["drizzle"]}
 }
@@ -45,7 +48,8 @@ scope at the migrations directory.
 Omit `out` to discover a single migrations directory. If there are several,
 choose one with `out` or set `config` to a Drizzle config with a literal `out`.
 Include the config and migrations in the scope. The reader never runs the config
-or imports the schema.
+or imports the schema. If the config computes its output path, set `out`
+directly.
 
 The reader follows the last journal entry in Drizzle Kit 0.x. For 1.0 RC it
 reads each migration's `snapshot.json` beside `migration.sql`. PostgreSQL uses
@@ -57,7 +61,7 @@ them first. The Rust built-in can also combine compatible PostgreSQL branches.
 
 ## Read a PostgreSQL module
 
-Replace the command, inputs and scope in the definition above with these fields.
+Replace the command, inputs and scope in the library example with these fields.
 
 ```json
 {
@@ -69,9 +73,14 @@ Replace the command, inputs and scope in the definition above with these fields.
 
 This command **executes the module and its imports**. Use `--trust` only with
 code you trust. Export tables by name and include the files they import in the
-scope. Node must be able to load the module directly. For drizzle-orm 0.x,
-install the matching drizzle-kit 0.x in the app as well. Drizzle returns no
-declaration lines, so the diagram links to the entry module.
+scope. If the project needs a TypeScript loader, pass it to Node (for example,
+`node --import tsx`). Drizzle returns no declaration lines, so the diagram links
+to the entry module.
+
+For drizzle-orm 0.x, install the matching drizzle-kit 0.x in the app. If your
+Drizzle config sets `casing`, set `inputs.casing` to the same value
+(`snake_case` or `camelCase`). This affects only columns without an explicit
+database name. Omit `casing` for 1.0 RC.
 
 ## Add a convention
 

@@ -14,22 +14,22 @@ export const RESERVED = ['table', 'column', 'constraint', 'enum', 'view'] as con
 /** A stage can enrich the model before emission or add its own items afterwards. */
 export type DrizzleStage = Stage<Model>
 
-/** Emit the tables, columns, constraints, enums and views in the model. */
+/** Insert stages that change a table's facts before this stage. */
 export function entitiesStage(): DrizzleStage {
   return {name: DRIZZLE.ENTITIES, run: ({graph, analysis}) => emitEntities(graph, analysis)}
 }
 
-/** Connect the emitted items, including both ends of each foreign key. */
+/** Link constraints to their columns and foreign keys to the referenced table and columns. */
 export function relationshipsStage(): DrizzleStage {
   return {name: DRIZZLE.RELATIONSHIPS, run: ({graph, analysis}) => emitRelationships(graph, analysis)}
 }
 
-/** Both readers build the same graph from a normalized schema. */
+/** Create a fresh pipeline for a revision. Entity IDs must exist before relationships can use them. */
 export function defaults(): Pipeline<Model> {
   return new Pipeline([entitiesStage(), relationshipsStage()])
 }
 
-/** Run a pipeline on a schema, keeping source information alongside the graph. */
+/** Stages can override the supplied metadata through their context. */
 export async function build(analysis: Model, pipeline: Pipeline<Model> = defaults(), metadata: Data = {}): Promise<Extraction> {
   const context = new Context(analysis, RESERVED)
   await pipeline.run(context)

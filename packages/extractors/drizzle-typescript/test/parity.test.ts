@@ -5,6 +5,7 @@ import {test} from 'node:test'
 import type {Extraction} from '@githubnext/projections-sdk/extractor'
 import {fixtureRequest, isolated} from '@githubnext/projections-sdk/extractor/testing'
 import {extract} from '../src/index.ts'
+import {isObject} from '../src/json.ts'
 import {fixtures, revision} from './fixtures.ts'
 
 function run(root: string) {
@@ -17,7 +18,7 @@ function compareItems(actual: Extraction['entities'] | Extraction['relationships
   const byId = new Map(actual.map(item => [item.id, item] as const))
   assert.equal(byId.size, items.length)
   for (const item of items) {
-    assert.ok(typeof item === 'object' && item !== null && 'id' in item && typeof item.id === 'string')
+    assert.ok(isObject(item) && typeof item.id === 'string')
     assert.deepEqual(byId.get(item.id), item, item.id)
   }
 }
@@ -26,13 +27,13 @@ for (const [dialect, steps] of Object.entries({postgresql: 3, mysql: 2, sqlite: 
   for (const format of ['0.x', '1.0']) {
     for (let step = 1; step <= steps; step++) {
       const name = `${dialect}-${format}-step-${step}`
-      test(`${name} matches the Rust graph and source locations`, async t => {
+      test(`${name} matches the Rust graph, source locations and metadata`, async t => {
         const actual = await run(await revision(t, dialect, format, step))
         const expected: unknown = JSON.parse(await readFile(join(fixtures, 'expected', `${name}.json`), 'utf8'))
-        assert.ok(typeof expected === 'object' && expected !== null && 'entities' in expected && 'relationships' in expected)
+        assert.ok(isObject(expected))
         assert.equal(actual.presence, 'present')
         assert.equal(actual.schema, 'database/v0')
-        assert.equal(actual.metadata?.dialect, dialect)
+        assert.deepEqual(actual.metadata, expected.metadata)
         compareItems(actual.entities, expected.entities)
         compareItems(actual.relationships, expected.relationships)
       })

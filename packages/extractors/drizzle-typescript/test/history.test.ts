@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict'
-import {mkdir, mkdtemp, rm, writeFile} from 'node:fs/promises'
+import {mkdir, mkdtemp, readFile, rm, writeFile} from 'node:fs/promises'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {test, type TestContext} from 'node:test'
-import {fixtureRequest, isolated, matchGolden} from '@githubnext/projections-sdk/extractor/testing'
+import type {Extraction} from '@githubnext/projections-sdk/extractor'
+import {fixtureRequest, isolated} from '@githubnext/projections-sdk/extractor/testing'
 import {extract} from '../src/index.ts'
-import {revision} from './fixtures.ts'
+import {isObject} from '../src/json.ts'
+import {fixtures, revision} from './fixtures.ts'
 
 async function project(t: TestContext) {
   const root = await mkdtemp(join(tmpdir(), 'drizzle-history-'))
@@ -17,10 +19,10 @@ function run(root: string) {
   return isolated(() => extract(fixtureRequest(root)))
 }
 
-const id = (n: number) => `00000000-0000-0000-0000-${String(n).padStart(12, '0')}`
+const id = (n: number | string) => (typeof n === 'string' ? n : `00000000-0000-0000-0000-${String(n).padStart(12, '0')}`)
 const create = (name: string) => ({op: 'create', row: {entityType: 'tables', schema: 'public', name, isRlsEnabled: false}})
 
-async function migration(root: string, n: number, name: string, parents: number[], deltas: unknown[]) {
+async function migration(root: string, n: number, name: string, parents: (number | string)[], deltas: unknown[]) {
   const folder = join(root, 'drizzle', `2026121700000${n}_${name}`)
   await mkdir(folder, {recursive: true})
   const body = n === 1 ? {type: 'base', ddl: [create('books').row]} : {type: 'diff', deltas}
@@ -43,6 +45,64 @@ test('open tips are named, then a completed merge includes both branches and its
   )
 })
 
+test('a column edited between table renames links to the edit', async t => {
+  const root = await project(t)
+  await migration(root, 1, 'base', [0], [])
+  const column = {
+    entityType: 'columns',
+    schema: 'public',
+    table: 'books',
+    name: 'title',
+    type: 'text',
+    typeSchema: null,
+    notNull: false,
+    dimensions: 0,
+    default: null,
+    generated: null,
+    identity: null,
+  }
+  await migration(root, 2, 'column', [1], [{op: 'create', row: column}])
+  await migration(root, 3, 'rename', [2], [{op: 'rename', key: 'tables\0["public","books"]', set: {name: 'titles'}}])
+  await migration(root, 4, 'edit', [3], [{op: 'alter', key: 'columns\0["public","titles","title"]', set: {notNull: true}}])
+  await migration(root, 5, 'rename_again', [4], [{op: 'rename', key: 'tables\0["public","titles"]', set: {name: 'volumes'}}])
+
+  const title = (await run(root)).entities.find(item => item.kind === 'column')
+  assert.equal(title?.data?.table, 'table:public/volumes')
+  assert.equal(title.data.nullable, false)
+  assert.match(title.evidence?.[0]?.source ?? '', /_edit\/snapshot\.json$/u)
+})
+
+test('a schema rename and table move preserve the last edit of each column and index', async t => {
+  const root = await revision(t, 'postgresql', '1.0', 1)
+  const original = (await run(root)).entities
+  const table = original.find(item => item.id === 'table:lending/loans')
+  assert.ok(table)
+  const source = table.evidence?.[0]?.source
+  assert.ok(source)
+  const base: unknown = JSON.parse(await readFile(join(root, source), 'utf8'))
+  assert.ok(isObject(base) && typeof base.id === 'string')
+
+  await migration(root, 2, 'rename', [base.id], [{op: 'rename', key: 'schemas\0["lending"]', set: {name: 'catalog'}}])
+  const renamed = (await run(root)).entities.find(item => item.id === 'table:catalog/loans')
+  assert.deepEqual(renamed?.evidence, table.evidence)
+
+  await migration(root, 3, 'move', [2], [{op: 'rename', key: 'tables\0["catalog","loans"]', set: {schema: 'public', name: 'loans_log'}}])
+  await migration(root, 4, 'unrelated', [3], [create('publishers')])
+  const {entities} = await run(root)
+  const moved = entities.find(item => item.id === 'table:public/loans_log')
+  assert.ok(moved)
+  assert.match(moved.evidence?.[0]?.source ?? '', /_move\/snapshot\.json$/u)
+  function memberSource(items: Extraction['entities'], tableId: string, label: string) {
+    const member = items.find(item => item.label === label && item.data?.table === tableId)
+    const evidence = member?.evidence?.[0]
+    assert.ok(evidence?.location)
+    return evidence
+  }
+  for (const label of ['book_id', 'loans_book_member_idx']) {
+    assert.deepEqual(memberSource(entities, moved.id, label), memberSource(original, table.id, label))
+  }
+})
+
 test('conflicting tips cannot silently overwrite one another', async t => {
   const root = await project(t)
   await migration(root, 1, 'base', [0], [])
@@ -62,7 +122,8 @@ test('a missing parent reports the affected revision', async t => {
 test('an absent subject and a present empty journal are different', async t => {
   const root = await project(t)
   await writeFile(join(root, 'drizzle.config.ts'), 'export default {}')
-  matchGolden(join(import.meta.dirname, 'fixtures/absent/expected.json'), await run(root))
+  const absent: unknown = JSON.parse(await readFile(join(fixtures, 'expected/no-migrations.json'), 'utf8'))
+  assert.deepEqual(await run(root), absent)
   const meta = join(root, 'drizzle/meta')
   await mkdir(meta, {recursive: true})
   await writeFile(join(meta, '_journal.json'), '{"entries":[]}')

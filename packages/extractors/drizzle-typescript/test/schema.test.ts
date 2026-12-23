@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {copyFile, mkdtemp, rm, writeFile} from 'node:fs/promises'
+import {copyFile, mkdir, mkdtemp, rm, writeFile} from 'node:fs/promises'
 import {join} from 'node:path'
 import {test, type TestContext} from 'node:test'
 import type {Extraction} from '@githubnext/projections-sdk/extractor'
@@ -40,6 +40,68 @@ test('schema edits appear before generation and match all three generated Postgr
     const unmigrated = await isolated(() => extract(fixtureRequest(root)))
     assert.equal(unmigrated.presence, 'absent')
   }
+})
+
+test('imported custom columns use the database type and omit application-only defaults', async t => {
+  const root = await project(t)
+  await writeFile(
+    join(root, 'columns.ts'),
+    `
+    import {customType} from 'drizzle-orm/pg-core'
+    const vector = customType({
+      dataType: () => 'vector(1536)',
+      toDriver: () => { throw new Error('unexpected write') },
+      fromDriver: () => { throw new Error('unexpected read') },
+    })
+    export const embedding = () => vector().notNull().$defaultFn(() => [])
+  `,
+  )
+  await writeFile(
+    join(root, inputs.schema),
+    `
+    import {pgTable} from 'drizzle-orm/pg-core'
+    import {embedding} from './columns.ts'
+    export const books = pgTable('books', {embedding: embedding()})
+  `,
+  )
+  const result = await schema(root)
+  const column = result.entities.find(item => item.kind === 'column' && item.label === 'embedding')
+  assert.equal(column?.data?.type, 'vector(1536)')
+  assert.equal(column.data.nullable, false)
+  assert.equal(column.data.hasDefault, false)
+})
+
+test('the 0.x reader passes casing to the project’s own generator', async t => {
+  const root = await project(t)
+  const orm = join(root, 'node_modules/drizzle-orm')
+  const kit = join(root, 'node_modules/drizzle-kit')
+  await mkdir(orm, {recursive: true})
+  await mkdir(kit, {recursive: true})
+  await writeFile(join(orm, 'version.js'), "exports.npmVersion = '0.45.4'")
+  await writeFile(join(root, inputs.schema), 'export const books = {}')
+  await copyFile(join(fixtures, 'library/postgresql/0.x/drizzle/meta/0000_snapshot.json'), join(kit, 'snapshot.json'))
+  await writeFile(
+    join(kit, 'api.js'),
+    `
+    exports.generateDrizzleJson = (schema, prevId, filters, casing) => {
+      require('node:assert/strict').equal(casing, 'snake_case')
+      return require('./snapshot.json')
+    }
+  `,
+  )
+  const request = fixtureRequest(root, {trusted: true, inputs: {...inputs, casing: 'snake_case'}})
+  const result = await isolated(() => extractSchema(request))
+  assert.ok(result.entities.some(item => item.id === 'table:public/books'))
+})
+
+test('the RC reader rejects a casing override instead of silently ignoring it', async t => {
+  const root = await project(t)
+  await writeFile(join(root, inputs.schema), 'export default {}')
+  const request = fixtureRequest(root, {trusted: true, inputs: {...inputs, casing: 'snake_case'}})
+  await assert.rejects(
+    isolated(() => extractSchema(request)),
+    /Cannot set casing/u,
+  )
 })
 
 test('only an explicitly selected, trusted module in the revision can be imported', async t => {
