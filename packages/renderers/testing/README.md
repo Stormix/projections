@@ -181,12 +181,12 @@ Build the bundle before the tests. The checks:
   tables, text), which have no zoomable canvas and scroll naturally.
 - `relationships`: When the extraction has relationships between entities the
   renderer draws, it draws at least one, marked with the relationship's ID in
-  `data-entity-id`, unless it declares `drawsRelationships: false` (it
-  deliberately draws none, or shows them only as structure such as nesting).
-  Only the relationships the presentation draws count: a `relationships`
-  renderer option naming one kind (as the built-in graph renderers'
-  **Relationships** takes) expects that kind alone, and
-  `showRelationships: false` expects none.
+  `data-entity-id` or presented by a card in `data-entity-aliases`, unless it
+  declares `drawsRelationships: false` (it deliberately draws none, or shows
+  them only as structure such as nesting). Only the relationships the
+  presentation draws count: a `relationships` renderer option naming one kind
+  (as the built-in graph renderers' **Relationships** takes) expects that kind
+  alone, and `showRelationships: false` expects none.
 - `identifiers`: Every visible element marked `data-projections-identifier`
   (code identifiers and symbols: names, paths, routes, event names, IDs)
   computes a monospace font, at full and phone width; skipped when none is

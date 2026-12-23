@@ -1,6 +1,6 @@
 // The checks of what a renderer draws in its frame: legend, overflow, relationships, content top and identifiers.
 import type {ComparisonMode} from '@githubnext/projections-renderer-sdk/protocol'
-import type {ContentTop, IdentifierMeasurement, OverflowMeasurement, StageSubject} from '../../types.js'
+import type {ContentTop, EntitySample, IdentifierMeasurement, OverflowMeasurement, StageSubject} from '../../types.js'
 import type {CheckDriver} from '../catalog.js'
 import {Skip, progressModes, primaryMode, limit, label, type Checks} from '../support.js'
 import {besideAcknowledgementMs, contentTopSlack, midProgress} from '../../constants.js'
@@ -70,8 +70,12 @@ export const contentChecks: Pick<Checks, ContentCheck> = {
       )
     }
     if (expected.some(link => drawn.has(link.id))) return []
+    // A card may present a relationship it stands for rather than draw it apart (the kit's `EntityCard` `aliases`), such as
+    // the containment that puts it in its group: that draws it too. Read only here, as most renderers pass above.
+    const presented = new Set((await driver.measure<EntitySample[]>('samples')).flatMap(sample => sample.aliases ?? []))
+    if (expected.some(link => presented.has(link.id))) return []
     return [
-      `The extraction has ${expected.length} ${expected.length === 1 ? 'relationship' : 'relationships'} between drawn entities (for example "${expected[0]!.id}"), but no element is marked as one: put the relationship's ID in data-entity-id on what draws it, or declare capabilities.drawsRelationships: false if the renderer deliberately draws none.`,
+      `The extraction has ${expected.length} ${expected.length === 1 ? 'relationship' : 'relationships'} between drawn entities (for example "${expected[0]!.id}"), but no element is marked as one: put the relationship's ID in data-entity-id on what draws it (or in data-entity-aliases on a card presenting it), or declare capabilities.drawsRelationships: false if it deliberately draws none.`,
     ]
   },
 

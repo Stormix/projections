@@ -63,6 +63,7 @@ function fakeDriver(
   {
     clipped = [],
     drawn = [],
+    presents = {},
     capabilities = {},
     opening = () => ({viewport: {width: 1280, height: 650}, canvases: []}),
     overflow = () => ({scrollWidth: 300, clientWidth: 300, offenders: []}),
@@ -70,7 +71,17 @@ function fakeDriver(
 ) {
   const loads = []
   let mode
-  const sample = (id, paint) => ({key: id, id, box: [0, 0, 10, 10], opacity: 1, paint, text: id, parts: [], categories: {}})
+  const sample = (id, paint) => ({
+    key: id,
+    id,
+    box: [0, 0, 10, 10],
+    opacity: 1,
+    paint,
+    text: id,
+    parts: [],
+    categories: {},
+    ...(presents[id] ? {aliases: presents[id]} : {}),
+  })
   return {
     loads,
     driver: {
@@ -682,6 +693,17 @@ test('the relationships check expects a drawn relationship between drawn entitie
   // Nothing to expect when an endpoint isn't drawn, or when the renderer declares it draws none.
   assert.equal((await run({drawn: ['a', 'c']})).status, 'skip')
   assert.equal((await run({drawn: ['a', 'b'], capabilities: {drawsRelationships: false}})).status, 'skip')
+})
+
+test('the relationships check counts a relationship a drawn card presents in its aliases, as in an unchanged comparison', async () => {
+  // Nothing changed: a card presents the relationship that puts it in its group, and draws nothing of its own for it.
+  const linked = {...extraction(['a', 'b']), relationships: [{id: 'contains:a->b', kind: 'contains', from: 'a', to: 'b'}]}
+  const unchanged = {mode: 'comparison', before: linked, after: linked, comparison: {protocolVersion: 0, changes: [], steps: []}}
+  const run = async options => (await runChecks(fakeDriver(['diff'], options).driver, unchanged, {checks: ['relationships']}))[0]
+  assert.equal((await run({drawn: ['a', 'b'], presents: {b: ['contains:a->b']}})).status, 'pass')
+  const missing = await run({drawn: ['a', 'b']})
+  assert.equal(missing.status, 'fail')
+  assert.match(missing.details[0], /data-entity-aliases/u)
 })
 
 test('the relationships check expects only the relationships the presentation draws', async () => {
