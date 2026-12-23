@@ -19,6 +19,12 @@ pub(super) fn split(found: Vec<Value>) -> (Vec<Value>, Vec<Value>) {
     (candidates, not_proposed)
 }
 
+/// The project at `project` that `extractor` would read as `id`, found but not proposed for `reason`, marked for
+/// explore to list apart ([`MARK`]).
+pub(super) fn entry(id: &str, extractor: &str, project: &str, reason: &str) -> Value {
+    serde_json::json!({MARK: true, "projection": id, "extractor": extractor, "project": project, "reason": reason})
+}
+
 /// What explore found but didn't propose, as text: each with the reason.
 pub fn text(not_proposed: &[Value]) -> String {
     if not_proposed.is_empty() {

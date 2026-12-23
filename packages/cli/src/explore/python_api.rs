@@ -7,7 +7,8 @@
 //! no project and is passed over.
 //!
 //! The root project's proposal is the extractor's own (`python-public-api`, reading the root); each library below the
-//! root gets one with `inputs.root`, at most [`LIBRARIES_PROPOSED_AT_MOST`], those most likely published first
+//! root gets one with `inputs.root`, at most
+//! [`LIBRARIES_PROPOSED_AT_MOST`](super::constants::LIBRARIES_PROPOSED_AT_MOST), those most likely published first
 //! ([`rank`]), the rest listed as not proposed with where they ranked. Each proposal says why it is a library in
 //! `basis.reason`.
 
@@ -15,7 +16,6 @@ use projections_extractor_catalog::candidacy::{python_public_api as layout, pyth
 use serde_json::{Value, json};
 use std::path::Path;
 
-use super::constants::LIBRARIES_PROPOSED_AT_MOST;
 use super::policies::{Outcome, Policy};
 use super::{candidate, rank, slug};
 
@@ -97,21 +97,20 @@ pub(super) fn candidates(
             nested.push(library);
         }
     }
-    let ranked: Vec<rank::Library> = nested
+    let ranked: Vec<rank::Project> = nested
         .iter()
-        .map(|library| rank::Library {
+        .map(|library| rank::Project {
             directory: library.directory,
             name: library.name.clone(),
-            files: source_files(&library.packages, files),
+            size: rank::Size::SourceFiles(source_files(&library.packages, files)),
+            input: library.directory,
         })
         .collect();
-    for (place, index) in rank::order(&ranked).into_iter().enumerate() {
+    for (index, past_the_cap) in rank::capped(&ranked, &rank::LIBRARIES) {
         let library = &nested[index];
-        if place < LIBRARIES_PROPOSED_AT_MOST {
-            found.push(library.propose(descriptor, authored));
-        } else {
-            let reason = rank::past_the_cap(&ranked[index], place, ranked.len());
-            found.push(not_proposed(&id_for(library.directory), library.directory, &reason));
+        match past_the_cap {
+            None => found.push(library.propose(descriptor, authored)),
+            Some(reason) => found.push(not_proposed(&id_for(library.directory), library.directory, &reason)),
         }
     }
     Some(found)
@@ -208,6 +207,7 @@ fn not_proposed(id: &str, directory: &str, reason: &str) -> Value {
 
 #[cfg(test)]
 mod tests {
+    use super::super::constants::LIBRARIES_PROPOSED_AT_MOST;
     use super::*;
 
     fn descriptor() -> Value {

@@ -103,6 +103,10 @@ propose the libraries most likely to be published first: those outside test,
 fixture, example, docs and vendored directories, then those whose manifest names
 them, then shallower ones, then those with more source files, then by path.
 Explore lists the rest as not proposed, each with where it ranked and why.
+Extractors that read one project's dependencies at a time
+(`python-dependencies`, `bundler-dependencies`, `mix-dependencies`) are proposed
+for at most eight projects below the root the same way, ranking those that track
+a lockfile before those that don't instead of by source files.
 
 Each projection is tried only on changes that touch the files it reads: one that
 declares `execution.scope` the changes to the paths it names, and any other the

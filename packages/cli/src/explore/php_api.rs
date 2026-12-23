@@ -5,7 +5,8 @@
 //! with no `autoload` (one that only configures tools, or a metapackage) is passed over.
 //!
 //! The root package's proposal is the extractor's own (`php-public-api`, reading the root); each library below the
-//! root gets one with `inputs.root`, at most [`LIBRARIES_PROPOSED_AT_MOST`], those most likely published first
+//! root gets one with `inputs.root`, at most
+//! [`LIBRARIES_PROPOSED_AT_MOST`](super::constants::LIBRARIES_PROPOSED_AT_MOST), those most likely published first
 //! ([`rank`]), the rest listed as not proposed with where they ranked. A package whose sources an outer library already
 //! reads (a framework's split packages, `src/Illuminate/Support/composer.json`) is already part of its API, so it isn't
 //! proposed again; the library's reason counts them. Each proposal says why it is a library in `basis.reason`.
@@ -14,7 +15,6 @@ use projections_extractor_catalog::candidacy::php_public_api as composer;
 use serde_json::{Value, json};
 use std::path::Path;
 
-use super::constants::LIBRARIES_PROPOSED_AT_MOST;
 use super::policies::{Outcome, Policy};
 use super::{candidate, rank, slug};
 
@@ -132,21 +132,20 @@ pub(super) fn candidates(
     }
     let (root, nested): (Vec<Found>, Vec<Found>) = libraries.into_iter().partition(|library| library.directory.is_empty());
     found.splice(0..0, root.iter().map(|library| library.propose(descriptor, authored)));
-    let ranked: Vec<rank::Library> = nested
+    let ranked: Vec<rank::Project> = nested
         .iter()
-        .map(|library| rank::Library {
+        .map(|library| rank::Project {
             directory: library.directory,
             name: name(&library.manifest),
-            files: library.sources.len(),
+            size: rank::Size::SourceFiles(library.sources.len()),
+            input: library.directory,
         })
         .collect();
-    for (place, index) in rank::order(&ranked).into_iter().enumerate() {
+    for (index, past_the_cap) in rank::capped(&ranked, &rank::LIBRARIES) {
         let library = &nested[index];
-        if place < LIBRARIES_PROPOSED_AT_MOST {
-            found.push(library.propose(descriptor, authored));
-        } else {
-            let reason = rank::past_the_cap(&ranked[index], place, ranked.len());
-            found.push(not_proposed(&id_for(library.directory), library.directory, &reason));
+        match past_the_cap {
+            None => found.push(library.propose(descriptor, authored)),
+            Some(reason) => found.push(not_proposed(&id_for(library.directory), library.directory, &reason)),
         }
     }
     Some(found)
@@ -195,6 +194,7 @@ fn not_proposed(id: &str, directory: &str, reason: &str) -> Value {
 
 #[cfg(test)]
 mod tests {
+    use super::super::constants::LIBRARIES_PROPOSED_AT_MOST;
     use super::*;
 
     fn descriptor() -> Value {

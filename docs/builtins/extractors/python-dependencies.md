@@ -37,6 +37,15 @@ extras (`install_requires` or `extras_require`). A value `setup.py` computes
 counts too, and the extraction's limitations say it isn't read. A `setup.py`
 that lists none, or passes them only through `**`, isn't suggested.
 
+When the root isn't a Python project, `projections explore` proposes it for each
+top-most directory holding a `pyproject.toml` or a lockfile, with `inputs.root`,
+at most eight of them. It proposes first those most likely to be published:
+outside test, fixture, example, docs and vendored directories, then those whose
+`pyproject.toml` names the project (`[project] name`, or Poetry's
+`[tool.poetry] name`), then shallower ones, then those that track a lockfile,
+then by path. It lists the rest under `notProposed`, each with where it ranked:
+to read one, write its definition with `inputs.root`.
+
 It covers Python packages only. For Node use
 [`workspace-dependencies`](workspace-dependencies.md), for Rust use
 [`cargo-dependencies`](cargo-dependencies.md), and for .NET use

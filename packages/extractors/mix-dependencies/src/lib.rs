@@ -14,6 +14,13 @@ use serde_json::{Value, json};
 
 pub const ID: &str = "mix-dependencies";
 
+/// The application a project's `mix.exs` names (`app: :notifier`, or a quoted `app: :"acme-client"`), as the extractor
+/// reads it: `None` for an umbrella's, which names none. `projections explore` ranks a nested project whose manifest
+/// names it before one whose doesn't.
+pub fn application(text: &str) -> Option<String> {
+    projections_extractor_mix::parse_manifest(text).app
+}
+
 pub fn descriptor() -> Descriptor {
     Descriptor {
         id: ID,

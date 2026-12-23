@@ -15,6 +15,8 @@ pub use projections_extractor_mcp::detect as mcp_server;
 pub mod nestjs_routes {
     pub use projections_extractor_nestjs_routes::{computed_global_prefix, discovered_source, source_file};
 }
+/// The application a `mix.exs` names, as `mix-dependencies` reads it: `None` for an umbrella's.
+pub use projections_extractor_mix_dependencies::application as mix_application;
 /// How `php-public-api` reads a Composer package's sources from `composer.json`, and tells a library from an
 /// application.
 pub use projections_extractor_php_public_api::composer as php_public_api;

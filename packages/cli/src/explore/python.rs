@@ -1,26 +1,32 @@
 //! `python-dependencies` proposals. A project whose root holds a `pyproject.toml`, a lockfile or requirements files, or a
 //! `setup.py` or `setup.cfg` that lists dependencies, gets the extractor's one proposal, which reads the root. Otherwise
 //! each top-most directory holding a `pyproject.toml` or a lockfile (a workspace's members are under it) is proposed
-//! with `inputs.root`, at most [`MOST`] of them, by path.
+//! with `inputs.root`, at most [`PROJECTS_PROPOSED_AT_MOST`](super::constants::PROJECTS_PROPOSED_AT_MOST), those
+//! most likely published first ([`rank`]: outside test, fixture, example, docs and vendored directories, named by their
+//! `pyproject.toml`, shallower, tracking a lockfile), the rest listed as not proposed with where they ranked.
 
+use projections_extractor_catalog::candidacy::python_public_api as layout;
 use serde_json::{Value, json};
 use std::path::Path;
 
 use super::policies::{Outcome, Policy};
-use super::{candidate, slug};
+use super::{candidate, rank, slug};
 
 pub(super) const EXTRACTOR: &str = "python-dependencies";
 
 /// Proposed per nested project ([`candidates`]), or the template's for the root's.
 pub(super) const POLICIES: &[Policy] = &[Policy::template(EXTRACTOR)
     .detect(|scan, matched| setuptools(scan.root, matched))
-    .propose(|scan, matched| Outcome::or_template(candidates(scan.descriptor, &matched, scan.authored), matched))];
+    .propose(|scan, matched| Outcome::or_template(candidates(scan.root, scan.descriptor, &matched, scan.authored), matched))];
 
-/// Nested Python projects proposed at most.
-const MOST: usize = 8;
+/// The nested projects proposed, each with `inputs.root`.
+const CAP: rank::Cap = rank::projects("project", "root");
 
-/// Files that make their directory a Python project root.
-const ROOTS: [&str; 4] = ["pyproject.toml", "uv.lock", "poetry.lock", "pdm.lock"];
+/// The manifest that makes its directory a Python project root, and names the project.
+const MANIFEST: &str = "pyproject.toml";
+
+/// The lockfiles that make their directory a Python project root.
+const LOCKFILES: [&str; 3] = ["uv.lock", "poetry.lock", "pdm.lock"];
 
 /// setuptools' files, detected at the root, which hold what the extractor reads only when they list dependencies.
 const SETUPTOOLS: [&str; 2] = ["setup.py", "setup.cfg"];
@@ -43,9 +49,19 @@ fn setuptools<'a>(root: &Path, matched: Vec<(&'a str, &'a String)>) -> Vec<(&'a 
         .collect()
 }
 
-/// The proposals from the detected files `matched` (pattern, file); `None` for another extractor, or when the root is a
-/// Python project, which the extractor's own proposal reads.
-pub(super) fn candidates(descriptor: &Value, matched: &[(&str, &String)], authored: &[&Value]) -> Option<Vec<Value>> {
+/// A nested Python project [`candidates`] found: its directory, the pattern and file that found it (its first project
+/// file by path), and whether it has a lockfile.
+struct Found<'a> {
+    directory: &'a str,
+    pattern: &'a str,
+    file: &'a String,
+    locked: bool,
+}
+
+/// The proposals from the detected files `matched` (pattern, file) in the repository at `root`, and the nested
+/// projects past the cap marked not proposed; `None` for another extractor, or when the root is a Python project,
+/// which the extractor's own proposal reads.
+pub(super) fn candidates(root: &Path, descriptor: &Value, matched: &[(&str, &String)], authored: &[&Value]) -> Option<Vec<Value>> {
     if descriptor["id"] != EXTRACTOR
         || matched
             .iter()
@@ -53,52 +69,98 @@ pub(super) fn candidates(descriptor: &Value, matched: &[(&str, &String)], author
     {
         return None;
     }
-    let mut directories: Vec<(&str, &str, &String)> = matched
+    let mut files: Vec<(&str, &str, &str, &String)> = matched
         .iter()
         .filter_map(|(pattern, file)| {
             let (directory, name) = file.rsplit_once('/')?;
-            ROOTS.contains(&name).then_some((directory, *pattern, *file))
+            (name == MANIFEST || LOCKFILES.contains(&name)).then_some((directory, name, *pattern, *file))
         })
         .collect();
-    directories.sort_by(|a, b| a.0.cmp(b.0));
-    directories.dedup_by(|later, earlier| later.0 == earlier.0);
-    let top: Vec<(&str, &str, &String)> = directories
+    files.sort_by(|a, b| a.0.cmp(b.0).then(a.3.cmp(b.3)));
+    let mut directories: Vec<Found> = Vec::new();
+    for (directory, name, pattern, file) in files {
+        if directories.last().is_none_or(|found| found.directory != directory) {
+            directories.push(Found {
+                directory,
+                pattern,
+                file,
+                locked: false,
+            });
+        }
+        if let Some(found) = directories.last_mut() {
+            found.locked |= name != MANIFEST;
+        }
+    }
+    let top: Vec<&Found> = directories
         .iter()
-        .filter(|(directory, ..)| {
+        .filter(|found| {
             !directories
                 .iter()
-                .any(|(other, ..)| other != directory && directory.starts_with(&format!("{other}/")))
+                .any(|other| other.directory != found.directory && found.directory.starts_with(&format!("{}/", other.directory)))
         })
-        .copied()
         .collect();
+    // IDs in path order, before ranking, so a project's ID doesn't depend on which others are proposed.
     let mut seen = std::collections::BTreeSet::new();
-    Some(
-        top.iter()
-            .take(MOST)
-            .map(|(directory, pattern, file)| {
-                let id = [slug(directory)]
-                    .into_iter()
-                    .chain((2..).map(|number| format!("{}-{number}", slug(directory))))
-                    .map(|suffix| format!("{EXTRACTOR}-{suffix}"))
-                    .find(|id| seen.insert(id.clone()))
-                    .unwrap_or_default();
-                let mut definition = descriptor["template"].clone();
-                definition["id"] = json!(id);
-                definition["title"] = json!(format!("{}: {directory}", descriptor["title"].as_str().unwrap_or(EXTRACTOR)));
-                definition["inputs"] = json!({"root": directory});
-                let adopted = authored
-                    .iter()
-                    .find(|item| item["id"] == id.as_str() || (item["extractor"] == EXTRACTOR && item["inputs"]["root"] == *directory))
-                    .and_then(|item| item["id"].as_str());
-                let basis = json!({"pattern": pattern, "count": 1, "examples": [file], "file": file, "projects": top.len()});
-                candidate(descriptor, &id, basis, adopted, definition)
-            })
-            .collect(),
-    )
+    let ids: Vec<String> = top
+        .iter()
+        .map(|found| {
+            [slug(found.directory)]
+                .into_iter()
+                .chain((2..).map(|number| format!("{}-{number}", slug(found.directory))))
+                .map(|suffix| format!("{EXTRACTOR}-{suffix}"))
+                .find(|id| seen.insert(id.clone()))
+                .unwrap_or_default()
+        })
+        .collect();
+    let project = crate::project::directory(root);
+    let ranked: Vec<rank::Project> = top
+        .iter()
+        .map(|found| rank::Project {
+            directory: found.directory,
+            name: name(&project, found.directory),
+            size: rank::Size::Lockfile(found.locked),
+            input: found.directory,
+        })
+        .collect();
+    let proposals = rank::capped(&ranked, &CAP).into_iter().map(|(index, past_the_cap)| {
+        let (found, id) = (top[index], &ids[index]);
+        if let Some(reason) = past_the_cap {
+            return super::not_proposed::entry(id, EXTRACTOR, found.directory, &reason);
+        }
+        let mut definition = descriptor["template"].clone();
+        definition["id"] = json!(id);
+        definition["title"] = json!(format!(
+            "{}: {}",
+            descriptor["title"].as_str().unwrap_or(EXTRACTOR),
+            found.directory
+        ));
+        definition["inputs"] = json!({"root": found.directory});
+        let adopted = authored
+            .iter()
+            .find(|item| item["id"] == id.as_str() || (item["extractor"] == EXTRACTOR && item["inputs"]["root"] == found.directory))
+            .and_then(|item| item["id"].as_str());
+        let basis = json!({"pattern": found.pattern, "count": 1, "examples": [found.file], "file": found.file, "projects": top.len()});
+        candidate(descriptor, id, basis, adopted, definition)
+    });
+    Some(proposals.collect())
+}
+
+/// The project its `pyproject.toml` in `directory` names (`[project] name`, else Poetry's `[tool.poetry] name`), if
+/// it names one.
+fn name(project: &Path, directory: &str) -> Option<String> {
+    let text = super::files::whole(project, &format!("{directory}/{MANIFEST}"), MAX_SETUP)?;
+    let manifest = layout::manifest(&text).ok()?;
+    [&manifest["project"]["name"], &manifest["tool"]["poetry"]["name"]]
+        .into_iter()
+        .filter_map(Value::as_str)
+        .map(str::trim)
+        .find(|name| !name.is_empty())
+        .map(str::to_owned)
 }
 
 #[cfg(test)]
 mod tests {
+    use super::super::constants::PROJECTS_PROPOSED_AT_MOST;
     use super::*;
 
     fn descriptor() -> Value {
@@ -120,10 +182,10 @@ mod tests {
         let files: Vec<String> = ["pyproject.toml", "uv.lock", "packages/api/pyproject.toml"]
             .map(str::to_owned)
             .into();
-        assert!(candidates(&descriptor(), &matched(&files), &[]).is_none());
+        assert!(candidates(Path::new("."), &descriptor(), &matched(&files), &[]).is_none());
         let files: Vec<String> = ["requirements.txt"].map(str::to_owned).into();
-        assert!(candidates(&descriptor(), &matched(&files), &[]).is_none());
-        assert!(candidates(&json!({"id": "cargo-dependencies"}), &[], &[]).is_none());
+        assert!(candidates(Path::new("."), &descriptor(), &matched(&files), &[]).is_none());
+        assert!(candidates(Path::new("."), &json!({"id": "cargo-dependencies"}), &[], &[]).is_none());
     }
 
     #[test]
@@ -193,7 +255,7 @@ mod tests {
         .map(str::to_owned)
         .into();
         let adopted = json!({"id": "worker-deps", "extractor": EXTRACTOR, "inputs": {"root": "services/worker"}});
-        let found = candidates(&descriptor(), &matched(&files), &[&adopted]).unwrap();
+        let found = candidates(Path::new("."), &descriptor(), &matched(&files), &[&adopted]).unwrap();
         let summary: Vec<(&str, &Value, &Value)> = found
             .iter()
             .map(|c| (c["id"].as_str().unwrap(), &c["definition"]["inputs"]["root"], &c["adopted"]))
@@ -211,5 +273,52 @@ mod tests {
         );
         assert_eq!(found[0]["definition"]["title"], "Python dependencies: backend");
         assert_eq!(found[0]["requiresTrust"], false);
+    }
+
+    #[test]
+    fn nested_projects_past_the_cap_are_ranked_and_listed_as_not_proposed() {
+        // Eight projects that sort before the published SDK, which tracks a lockfile: the SDK is proposed, and the
+        // project ranked past the cap is listed as not proposed, never dropped.
+        let root = tempfile::tempdir().unwrap();
+        let mut files: Vec<String> = Vec::new();
+        for index in 1..=PROJECTS_PROPOSED_AT_MOST {
+            let directory = format!("aa/a{index}");
+            std::fs::create_dir_all(root.path().join(&directory)).unwrap();
+            std::fs::write(
+                root.path().join(&directory).join(MANIFEST),
+                format!("[project]\nname = \"a{index}\"\n"),
+            )
+            .unwrap();
+            files.push(format!("{directory}/{MANIFEST}"));
+        }
+        std::fs::create_dir_all(root.path().join("sdk/python")).unwrap();
+        std::fs::write(root.path().join("sdk/python").join(MANIFEST), "[project]\nname = \"acme\"\n").unwrap();
+        std::fs::write(root.path().join("sdk/python/uv.lock"), "version = 1\n").unwrap();
+        files.extend(["sdk/python/pyproject.toml".to_owned(), "sdk/python/uv.lock".to_owned()]);
+        let found = candidates(root.path(), &descriptor(), &matched(&files), &[]).unwrap();
+        let (proposed, left) = super::super::not_proposed::split(found);
+        let ids: Vec<&str> = proposed.iter().map(|c| c["id"].as_str().unwrap()).collect();
+        assert_eq!(ids.len(), PROJECTS_PROPOSED_AT_MOST);
+        assert_eq!(ids[0], "python-dependencies-sdk-python");
+        assert_eq!(proposed[0]["definition"]["inputs"], json!({"root": "sdk/python"}));
+        let last = format!("aa/a{PROJECTS_PROPOSED_AT_MOST}");
+        assert_eq!(left.len(), 1, "{left:?}");
+        assert_eq!(
+            left[0]["projection"],
+            format!("python-dependencies-aa-a{PROJECTS_PROPOSED_AT_MOST}")
+        );
+        assert_eq!(left[0]["extractor"], EXTRACTOR);
+        assert_eq!(left[0]["project"], last.as_str());
+        let reason = left[0]["reason"].as_str().unwrap();
+        assert!(
+            reason.starts_with(&format!(
+                "a project past the {PROJECTS_PROPOSED_AT_MOST} below the root explore proposes, ranked 9 of 9 (named \"a{PROJECTS_PROPOSED_AT_MOST}\", 2 directories deep, tracks no lockfile)"
+            )),
+            "{reason}"
+        );
+        assert!(
+            reason.ends_with(&format!("write its definition by hand, with inputs.root {last:?}")),
+            "{reason}"
+        );
     }
 }

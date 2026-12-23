@@ -36,7 +36,8 @@ the one `gemspec` names) the same way, statically: each gem an `add_dependency`,
 `add_runtime_dependency` or `add_development_dependency` call declares, with its
 requirement (`>= 3.2.0`), and the gem's `required_ruby_version`.
 `projections explore` proposes it for each tracked gemspec outside a lockfile's
-project.
+project, at most eight of them, ranked as lockfiles are (below): to read one
+left out, write its definition with `inputs.gemspec`.
 
 It covers Bundler only. For Node use
 [`workspace-dependencies`](workspace-dependencies.md), for Rust
@@ -139,7 +140,11 @@ toggle **All packages** to expand them.
 
 For a lockfile outside the repository root, set `lockfile`;
 `projections explore` proposes one definition per top-most lockfile when the
-root has none.
+root has none, at most eight of them. It proposes first those most likely to be
+published: outside test, fixture, example, docs and vendored directories, then
+those a gemspec beside the lockfile names, then shallower ones, then by path. It
+lists the rest under `notProposed`, each with where it ranked: to read one,
+write its definition with `inputs.lockfile`.
 
 ## Limitations
 

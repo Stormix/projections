@@ -103,7 +103,12 @@ toggle **All packages** to expand them.
 
 For a project outside the repository root, set `root` to its directory;
 `projections explore` proposes one definition per top-most `mix.lock` when the
-root has none.
+root has none, at most eight of them. It proposes first those most likely to be
+published: outside test, fixture, example, docs and vendored directories, then
+those whose `mix.exs` names an application (`app:`, which an umbrella's
+doesn't), then shallower ones, then by path. It lists the rest under
+`notProposed`, each with where it ranked: to read one, write its definition with
+`inputs.root`.
 
 ## Limitations
 
