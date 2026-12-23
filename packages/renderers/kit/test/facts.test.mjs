@@ -10,7 +10,9 @@ import {
   Facts,
   Field,
   Fields,
+  Group,
   HeldPane,
+  MatrixGrid,
   RelationshipItem,
   Tag,
   ValueChange,
@@ -21,6 +23,7 @@ import {DiffEmphasis} from '../dist/react/shell/frame.js'
 import {plain} from './markup.mjs'
 
 const html = element => renderToStaticMarkup(element)
+const noop = () => undefined
 
 test('facts are human labels in the UI font, each with its value and an optional note beside it', () => {
   const markup = html(createElement(Facts, null, createElement(Fact, {label: 'Steps', meta: 'and 8 run steps'}, 'actions/checkout@v5')))
@@ -33,6 +36,62 @@ test('facts are human labels in the UI font, each with its value and an optional
     html(createElement(Fields, null, createElement(Field, {name: 'timeoutMinutes'}, '40'))),
     /class="pk-fields pk-facts" data-label-font="code"/u,
   )
+})
+
+test("a font the caller gives is declared on the text it sets, and the default font isn't", () => {
+  // Declared, the code-font check takes the text at its word; left to its default, the check still reads it.
+  const fonts = markup => [...markup.matchAll(/data-projections-font="(\w+)"/gu)].map(match => match[1])
+  const item = font => html(createElement(RelationshipItem, {id: 'r', selected: false, onSelect: noop, ...font}, 'auth:api'))
+  assert.deepEqual(fonts(item({})), [])
+  assert.deepEqual(fonts(item({font: 'text'})), ['text'])
+  assert.deepEqual(fonts(item({font: 'code'})), ['code'])
+  const card = given =>
+    html(
+      createElement(EntityCard, {
+        id: 'c',
+        label: 'GraphQL API',
+        subtitle: 'audience: String',
+        selected: false,
+        onSelect: noop,
+        ...given,
+      }),
+    )
+  assert.deepEqual(fonts(card({})), [])
+  assert.deepEqual(fonts(card({titleFont: 'text', subtitleFont: 'code'})), ['text', 'code'])
+  const group = font => html(createElement(Group, {title: 'Settings', ...font}))
+  assert.deepEqual(fonts(group({})), [])
+  assert.deepEqual(fonts(group({titleFont: 'text'})), ['text'])
+  // A changed value declares each value it draws, in pills, as text and as a list's members; the older `code` too.
+  const change = props => html(createElement(ValueChange, {before: 'Pinned to v4', after: 'Pinned to v5', ...props}))
+  assert.deepEqual(fonts(change({})), [])
+  assert.deepEqual(fonts(change({font: 'text'})), ['text', 'text'])
+  assert.deepEqual(fonts(change({font: 'code', variant: 'text'})), ['code', 'code'])
+  assert.deepEqual(fonts(change({code: true})), ['code', 'code'])
+  assert.deepEqual(fonts(change({before: ['region'], after: ['region', 'group'], font: 'code'})), ['code'])
+  // Code drawn as text declares itself, staying the strike's own child so the strike keeps the code's height.
+  assert.match(
+    change({font: 'code', variant: 'text'}),
+    /<del class="pk-value-mark"[^>]*>(?:<span class="sr-only">[^<]*<\/span>)?(?:<span class="pk-value-sign"[^>]*><\/span>)?<span class="pk-code-value"[^>]*data-projections-font="code"/u,
+  )
+  // A list's modified chip declares only a font the list was given.
+  const modified = font =>
+    html(
+      createElement(ValueList, {
+        label: 'x',
+        display: 'chips',
+        items: [{key: 'a', label: 'new_name', was: 'old_name', change: 'modified'}],
+        ...font,
+      }),
+    )
+  assert.deepEqual(fonts(modified({})), [])
+  assert.ok(fonts(modified({font: 'code'})).length > 0)
+  assert.ok(fonts(modified({font: 'code'})).every(font => font === 'code'))
+  // A matrix axis's values, by their axis.
+  const grid = axis =>
+    html(createElement(MatrixGrid, {label: 'runs', rows: {name: 'os', values: [{key: 'linux'}], ...axis}, cell: () => ({title: 'linux'})}))
+  assert.deepEqual(fonts(grid({})), [])
+  assert.deepEqual(fonts(grid({font: 'code'})), ['code'])
+  assert.deepEqual(fonts(grid({code: true})), ['code'])
 })
 
 test("each value's font is the caller's to choose: words by default, code with font, raw data as code", () => {
@@ -94,7 +153,7 @@ test("each value's font is the caller's to choose: words by default, code with f
   assert.doesNotMatch(item({}), identifier)
   assert.match(
     item({font: 'code'}),
-    /<span class="pk-label" data-projections-identifier=""><span class="pk-breakable">auth:<span class="pk-wbr"><\/span>api<\/span><\/span>/u,
+    /<span class="pk-label" data-projections-identifier="" data-projections-font="code"><span class="pk-breakable">auth:<span class="pk-wbr"><\/span>api<\/span><\/span>/u,
   )
   const card = props =>
     html(
@@ -110,7 +169,7 @@ test("each value's font is the caller's to choose: words by default, code with f
   assert.match(card({}), /<span class="pk-entity-card-subtitle pk-type-meta">GET \/api\/embeds<\/span>/u)
   assert.match(
     card({subtitleFont: 'code'}),
-    /<span class="pk-entity-card-subtitle pk-type-meta" data-projections-identifier=""><span class="pk-breakable">GET <span class="pk-wbr"><\/span><span class="pk-token">\/<span class="pk-wbr"><\/span>api\/<span class="pk-wbr"><\/span>embeds<\/span><\/span><\/span>/u,
+    /<span class="pk-entity-card-subtitle pk-type-meta" data-projections-identifier="" data-projections-font="code"><span class="pk-breakable">GET <span class="pk-wbr"><\/span><span class="pk-token">\/<span class="pk-wbr"><\/span>api\/<span class="pk-wbr"><\/span>embeds<\/span><\/span><\/span>/u,
   )
 })
 

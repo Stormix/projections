@@ -29,7 +29,7 @@ test('a matrix names its axes once and marks each cell without repeating its hea
   // The row that arrives is a change region, said in words; the excluded combination is vacant.
   assert.match(
     markup,
-    /<span class="pk-matrix-value pk-region" data-change="added" data-projections-changed-value=""><span class="pk-label pk-diff-text" data-projections-identifier=""><span class="sr-only">Added: <\/span>macos/u,
+    /<span class="pk-matrix-value pk-region" data-change="added" data-projections-changed-value=""><span class="pk-label pk-diff-text" data-projections-identifier="" data-projections-font="code"><span class="sr-only">Added: <\/span>macos/u,
   )
   assert.match(markup, /<span class="pk-matrix-cell" data-vacant=""><span class="sr-only">None<\/span><\/span>/u)
   // On screen the cells say nothing their headings say.

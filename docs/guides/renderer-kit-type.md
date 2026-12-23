@@ -131,9 +131,12 @@ in `Code` (or `Identifier` for a name). The older `code` prop of `ValueChange`,
 
 The `code-font` check reports code set in sans and prose set in monospace
 ([renderer checks](../../packages/renderers/testing/README.md#craft-notes)). A
-font you give (`font`, or a list's `valueFont`) is declared: the check takes it
-at its word, so a `Field` set to `font="text"` for a message that quotes a
-version or a module path isn't flagged.
+font you give for a value or a name is declared, marked `data-projections-font`
+on the text it sets: a `font` (or the older `code`), a list's `valueFont`, and
+`titleFont` and `subtitleFont`. The check takes it at its word, so a `Field` set
+to `font="text"` for a message that quotes a version or a module path isn't
+flagged. A font left to its default is not declared, so the check still reads
+that text.
 
 ### Labels in their declared format
 

@@ -1,5 +1,5 @@
 import type {ReactNode} from 'react'
-import {changedValue, identifier as identifierAttributes} from '@githubnext/projections-renderer-sdk/presentation'
+import {changedValue, declaredFont, identifier as identifierAttributes} from '@githubnext/projections-renderer-sdk/presentation'
 import {statusLabels} from '../emphasis.js'
 import {formatValue, listMembers, valueLiteral, type ListMembers} from '../diff/lines.js'
 import {sameValue} from '../diff/fields.js'
@@ -11,6 +11,7 @@ import {Replacement} from './replacement.js'
 import {paneValue, present} from './pane-value.js'
 import {ValueText} from './value-text.js'
 import {CodeValue} from './code-value.js'
+import {declaredFontOf} from './value-font.js'
 import {Chip} from './chip.js'
 import {Chips} from './chips.js'
 import {useHeldPane} from './shell/frame.js'
@@ -61,7 +62,10 @@ export function ValueChange({
   /** The new value: text or any node, or a list of strings, numbers or booleans. */
   after?: ReactNode | readonly Scalar[]
   layout?: 'stacked' | 'inline'
-  /** `text` (the default) for values in words; `code` for code (a type, a version, a path), in the monospace font. */
+  /**
+   * `text` (the default) for values in words; `code` for code (a type, a version, a path), in the monospace font.
+   * Given (or `code`), it is declared (`declaredFont`): the `code-font` check takes the values at their word.
+   */
   font?: TextFont
   /** The older spelling of `font="code"`, kept for renderers written before `font`. */
   code?: boolean
@@ -81,9 +85,13 @@ export function ValueChange({
 }) {
   const pane = useHeldPane()
   const isCode = (font ?? (code ? 'code' : 'text')) === 'code'
+  // A font the renderer gave is declared on each value it draws (`declaredFont`), for the `code-font` check.
+  const declared = declaredFontOf(font, code)
   const lists = scalarList(before) && scalarList(after)
   const members = pane ? undefined : (given ?? (lists ? listMembers(before, after) : undefined))
-  if (members) return <MemberChange members={members} variant={variant} code={isCode} limit={limit} className={className} />
+  if (members) {
+    return <MemberChange members={members} variant={variant} code={isCode} declared={declared} limit={limit} className={className} />
+  }
   // Lists read as their members, comma-separated; where that would read the same for different members (`1`, `'1'`),
   // with every string quoted, so a member's type still shows however long the list is (`[1]`, `["1"]` as `valueLiteral`
   // writes them where they fit).
@@ -98,7 +106,7 @@ export function ValueChange({
   const [read, reread] = [asRead(before), asRead(after)]
   const [was, now] = limit === false ? wholeChange(read, reread) : cutBoth(read, reread, limit)
   const has = present
-  const label = isCode ? identifierAttributes : {}
+  const label = {...(isCode ? identifierAttributes : {}), ...declaredFont(declared)}
   if (pane && variant === 'pills') {
     const shown = paneValue(was.shown, now.shown, pane)
     if (!shown) return null
@@ -120,12 +128,17 @@ export function ValueChange({
       const {shown, whole, excerpt} = side
       if (!has(shown)) return undefined
       const mark = excerptMark(side)
+      // Code declares itself (`CodeValue`), so it stays the strike's own child (facts.css, "One straight strike over code").
       if (isCode) {
-        const value = <CodeValue title={whole}>{breakable(shown, {title: whole})}</CodeValue>
+        const value = (
+          <CodeValue title={whole} declared={declared !== undefined}>
+            {breakable(shown, {title: whole})}
+          </CodeValue>
+        )
         return excerpt ? <span {...mark}>{value}</span> : value
       }
       return (
-        <span title={whole} {...mark}>
+        <span title={whole} {...mark} {...declaredFont(declared)}>
           {breakable(shown, {title: whole})}
         </span>
       )

@@ -1886,7 +1886,7 @@ test('a card titled with a long code name breaks it only between its words, as I
   )
   assert.match(
     card,
-    /<span class="pk-entity-card-label pk-type-title pk-label" data-projections-identifier=""><span class="pk-breakable">Order<span class="pk-wbr"><\/span>Pending<span class="pk-wbr"><\/span>Review_<span class="pk-wbr"><\/span>Delete<span class="pk-wbr"><\/span>By<span class="pk-wbr"><\/span>Collection<span class="pk-wbr"><\/span>Id<\/span><\/span>/u,
+    /<span class="pk-entity-card-label pk-type-title pk-label" data-projections-identifier="" data-projections-font="code"><span class="pk-breakable">Order<span class="pk-wbr"><\/span>Pending<span class="pk-wbr"><\/span>Review_<span class="pk-wbr"><\/span>Delete<span class="pk-wbr"><\/span>By<span class="pk-wbr"><\/span>Collection<span class="pk-wbr"><\/span>Id<\/span><\/span>/u,
   )
 })
 
@@ -1906,7 +1906,7 @@ test('a card leads with its title, its kind above it, a subtitle under it and an
   )
   assert.match(
     card,
-    /<span class="pk-entity-card-top"><span class="pk-entity-card-kind pk-type-kind">Matrix job<\/span><span class="pk-entity-card-aside pk-type-meta">40 min<\/span><\/span><span class="pk-name-line"><span class="pk-name"><span class="pk-entity-card-label pk-type-title pk-label" data-projections-identifier=""><span class="pk-breakable">build<\/span><\/span><\/span><\/span><span class="pk-entity-card-subtitle pk-type-meta">6 runs<\/span>/u,
+    /<span class="pk-entity-card-top"><span class="pk-entity-card-kind pk-type-kind">Matrix job<\/span><span class="pk-entity-card-aside pk-type-meta">40 min<\/span><\/span><span class="pk-name-line"><span class="pk-name"><span class="pk-entity-card-label pk-type-title pk-label" data-projections-identifier="" data-projections-font="code"><span class="pk-breakable">build<\/span><\/span><\/span><\/span><span class="pk-entity-card-subtitle pk-type-meta">6 runs<\/span>/u,
   )
   // Given a change, it shows status in a band at its foot, framed; renamed and changed, it is drawn neutral (a region
   // whose hues `pk-mixed-change` drains).

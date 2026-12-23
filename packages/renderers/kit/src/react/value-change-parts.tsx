@@ -1,6 +1,6 @@
 // The parts of `ValueChange`: a value cut to its limit, and a list's change as the members it gained and lost.
 import type {ReactNode} from 'react'
-import {changedValue, identifier as identifierAttributes} from '@githubnext/projections-renderer-sdk/presentation'
+import {changedValue, declaredFont, identifier as identifierAttributes} from '@githubnext/projections-renderer-sdk/presentation'
 import type {ListMembers} from '../diff/lines.js'
 import {ChangeSign} from './change-sign.js'
 import {excerptAttribute} from '../cut.js'
@@ -26,16 +26,19 @@ export function MemberChange({
   members,
   variant,
   code,
+  declared,
   limit,
   className,
 }: {
   members: ListMembers
   variant: 'pills' | 'text'
   code: boolean
+  /** The font the renderer declared for the values (`declaredFont`), when it gave one. */
+  declared?: 'text' | 'code' | undefined
   limit: number | false
   className?: string | undefined
 }) {
-  const label = code ? identifierAttributes : {}
+  const label = {...(code ? identifierAttributes : {}), ...declaredFont(declared)}
   const pill = variant === 'pills'
   const cuts = memberCuts([...members.removed, ...members.added], limit)
   const member = (text: string, change: 'added' | 'removed', key: string) => {

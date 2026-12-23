@@ -446,7 +446,7 @@ test('a matrix diff says in words which runs and values leave', async () => {
   const markup = renderToStaticMarkup(createElement(JobCard, {row: model.entities.find(item => item.id === 'job:build'), frame}))
   assert.match(
     markup,
-    /<th scope="col"><span class="pk-matrix-value pk-region" data-change="removed" data-projections-changed-value=""><span class="pk-matrix-heading" data-projections-identifier=""><span class="sr-only">Removed: <\/span>/u,
+    /<th scope="col"><span class="pk-matrix-value pk-region" data-change="removed" data-projections-changed-value=""><span class="pk-matrix-heading" data-projections-identifier="" data-projections-font="code"><span class="sr-only">Removed: <\/span>/u,
   )
   assert.match(
     markup,

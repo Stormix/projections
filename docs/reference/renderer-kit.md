@@ -8212,8 +8212,8 @@ Props of `EntityCard`: one entity's card, its selection and its change.
 | `presence` | `presence?: number` | Presence 0..1 while an entity is added or removed by the playing step (`timeline.presence`); 1 by default. |
 | `selected` | `selected: boolean` | Whether the entity is the host's selection (`props.selectedId === id`): the card's button is pressed. |
 | `subtitle` | `subtitle?: ReactNode` | One muted line under the name (the `meta` role): its most telling secondary facts ("6 runs · fail-fast off"). |
-| `subtitleFont` | `subtitleFont?: TextFont` | The subtitle's font: `code` for a subtitle that is code (a route such as `GET /orders/{id}`, a handler, a path), in monospace, its text breaking only between its words (`inFont`); `text` (the default) for secondary facts in words. |
-| `titleFont` | `titleFont?: TextFont` | The name's font: `code` for a name that is an identifier (a job, a function), in monospace; `text` by default. |
+| `subtitleFont` | `subtitleFont?: TextFont` | The subtitle's font: `code` for a subtitle that is code (a route such as `GET /orders/{id}`, a handler, a path), in monospace, its text breaking only between its words (`inFont`); `text` (the default) for secondary facts in words. Given, it is declared (`declaredFont`): the `code-font` check takes the subtitle at its word. |
+| `titleFont` | `titleFont?: TextFont` | The name's font: `code` for a name that is an identifier (a job, a function), in monospace; `text` by default. Given, it is declared (`declaredFont`): the `code-font` check takes the name at its word. |
 
 ### `Fact`
 
@@ -8538,7 +8538,7 @@ Props of `Group`: only `title` and `children` are required.
 | `selected` | `selected?: boolean` | Whether the item is the host's selection: its title is pressed. |
 | `style` | `style?: CSSProperties` | Inline style, such as custom properties the body reads. |
 | `title` | `title: ReactNode` | What the group holds, in a few words or as a code name. |
-| `titleFont` | `titleFont?: TextFont` | The title's font: `code` for a title that is code (a command, a kind, a path or another identifier), drawn in the monospace font and marked as an identifier; `text` (the default) for a title in human words, in the UI font. |
+| `titleFont` | `titleFont?: TextFont` | The title's font: `code` for a title that is code (a command, a kind, a path or another identifier), drawn in the monospace font and marked as an identifier; `text` (the default) for a title in human words, in the UI font. Given, it is declared (`declaredFont`): the `code-font` check takes the title at its word. |
 
 ### `HeldPane`
 
@@ -8795,7 +8795,7 @@ One axis of a `MatrixGrid`: its name, in words, and its values.
 | Member | Signature | Description |
 |---|---|---|
 | `code` | `code?: boolean` | The older spelling of `font: 'code'`, kept for renderers written before `font`. |
-| `font` | `font?: TextFont` | `text` (the default) for values in words; `code` for values that are code (identifiers, versions), in monospace. |
+| `font` | `font?: TextFont` | `text` (the default) for values in words; `code` for values that are code (identifiers, versions), in monospace. Given (or `code`), it is declared (`declaredFont`): the `code-font` check takes the values at their word. |
 | `name` | `name: ReactNode` | What the axis is ("os", "compiler"), in the label role. |
 | `values` | `values: ReadonlyArray<MatrixValue>` | The axis's values, in the order their headings run. |
 

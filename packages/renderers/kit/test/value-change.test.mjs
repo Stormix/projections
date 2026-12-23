@@ -390,7 +390,7 @@ test("a card named by a change in code keeps its name's lines whole, so its pill
   // The change is inside the name label, which the stylesheet's exemption from trimming matches.
   assert.match(
     card,
-    /<span class="pk-entity-card-label pk-type-title pk-label pk-diff-text" data-projections-identifier=""><span class="pk-replacement pk-value-change"/u,
+    /<span class="pk-entity-card-label pk-type-title pk-label pk-diff-text" data-projections-identifier="" data-projections-font="code"><span class="pk-replacement pk-value-change"/u,
   )
   // Trimmed to its capitals, a label holding a change would end at its first pill's first baseline (status.css).
   const css = readFileSync(new URL('../styles/status.css', import.meta.url), 'utf8')

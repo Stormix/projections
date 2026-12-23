@@ -147,7 +147,8 @@ export function ValueList({
       const side = (value: ReactNode) => (code ? <CodeValue>{breakable(value)}</CodeValue> : breakable(value))
       return <ValueText before={side(item.was)} after={side(item.label)} paint={false} />
     }
-    return <ValueChange layout="inline" font={code ? 'code' : 'text'} before={item.was} after={item.label} />
+    // Only a font the renderer gave is passed on, so the change declares none it didn't (`declaredFont`).
+    return <ValueChange layout="inline" {...(declaredOwn === undefined ? {} : {font: declaredOwn})} before={item.was} after={item.label} />
   }
   if (display === 'chips') {
     // Chips wrap in a row, so `layout` and `separator` don't apply; everything else does.

@@ -33,6 +33,9 @@ export function codeValue(content: ReactNode): ReactNode {
   return <span {...identifierAttributes}>{typeof content === 'string' ? <BreakableText text={content} /> : content}</span>
 }
 
+/** The font a component sets: the one its caller gave, else the UI font (`text`). */
+export const fontOr = (font: TextFont | undefined): TextFont => font ?? 'text'
+
 /**
  * The font a component's caller declared: its `font`, or `code` from the older `code` prop; none when it gave neither,
  * so the component's default isn't taken for a declaration (see `declaredFont`).
