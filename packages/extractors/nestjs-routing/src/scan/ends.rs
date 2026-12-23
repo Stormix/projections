@@ -29,7 +29,7 @@ pub(super) fn body_start(tokens: &[Token], from: usize) -> usize {
 }
 
 /// Tokens that end an expression, so a line break after one ends the statement unless the next line continues it.
-fn ends_expression(token: &Token) -> bool {
+pub(super) fn ends_expression(token: &Token) -> bool {
     match token.kind {
         Kind::Ident | Kind::Str | Kind::Template | Kind::Number | Kind::Regex => true,
         Kind::Punct => matches!(token.text.as_str(), ")" | "]" | "}" | "++" | "--" | "!"),
@@ -37,7 +37,7 @@ fn ends_expression(token: &Token) -> bool {
 }
 
 /// Tokens that continue the statement on the line before.
-fn continues(token: &Token) -> bool {
+pub(super) fn continues(token: &Token) -> bool {
     match token.kind {
         Kind::Punct => !matches!(token.text.as_str(), "@" | "*" | "#" | "{" | "}" | "++" | "--" | "!" | "~"),
         Kind::Ident => matches!(token.text.as_str(), "as" | "satisfies" | "instanceof" | "in"),

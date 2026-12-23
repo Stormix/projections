@@ -222,3 +222,48 @@ fn const_in_and_out_type_parameters_are_a_class_s_header() {
     assert_eq!(methods, [("C", "list"), ("D", "one")]);
     assert_eq!(scanned.classes[1].base(), Some("Base"));
 }
+
+#[test]
+fn functions_declared_by_name_and_their_bodies() {
+    let source = "export function configure(app: INestApplication): void {\n  app.use(x);\n}\nconst versions = async (application) => application.enableVersioning();\nexport const swagger = app => SwaggerModule.setup('docs', app, document);\nclass NestApplication {\n  constructor(private readonly config: ApplicationConfig) {}\n  public setGlobalPrefix(prefix: string, options?: GlobalPrefixOptions): this {\n    this.config.setGlobalPrefix(prefix);\n    return this;\n  }\n}\nconst plain = function (app) {};\nif (ready(app)) {\n  run(app);\n}\n[1].map((x) => x);\n";
+    let scanned = scan(source).unwrap();
+    let names: Vec<&str> = scanned.functions.iter().map(|function| function.name.as_str()).collect();
+    assert_eq!(
+        names,
+        ["configure", "versions", "swagger", "constructor", "setGlobalPrefix", "plain"]
+    );
+    // A call inside a method of its own name is inside that method's body.
+    let forwarded = scanned
+        .calls
+        .iter()
+        .find(|call| call.callee == "this.config.setGlobalPrefix")
+        .unwrap();
+    assert!(scanned.functions[4].body.contains(&forwarded.at));
+    let enable = scanned.calls.iter().find(|call| call.method() == "enableVersioning").unwrap();
+    assert!(scanned.functions[1].body.contains(&enable.at));
+    assert!(!scanned.functions[2].body.contains(&enable.at));
+}
+
+#[test]
+fn generic_functions_and_arrows_without_semicolons() {
+    let source = "function configure<T extends Map<string, number>>(app: T) {}\nconfigure<INestApplication>(app);\nconst cors = app => app.enableCors()\nfunction unused(app) {\n  app.setGlobalPrefix(prefix)\n}\nconst versions = (app) =>\n  app\n    .enableVersioning()\n";
+    let scanned = scan(source).unwrap();
+    let names: Vec<&str> = scanned.functions.iter().map(|function| function.name.as_str()).collect();
+    assert_eq!(names, ["configure", "cors", "unused", "versions"]);
+    // A line break ends an arrow's expression body where the statement can't go on, and nowhere else.
+    let (cors, unused, versions) = (&scanned.functions[1], &scanned.functions[2], &scanned.functions[3]);
+    assert!(cors.body.end <= unused.body.start, "{cors:?} {unused:?}");
+    let enable = scanned.calls.iter().find(|call| call.method() == "enableVersioning").unwrap();
+    assert!(versions.body.contains(&enable.at), "{versions:?}");
+}
+
+#[test]
+fn bindings_name_function_expressions_and_object_return_types_are_not_bodies() {
+    let source = "const configure = function apply(app) {};\nconst typed: Configure = async (app) => {};\nfunction ready(app): { ready: boolean } { app.setGlobalPrefix('api'); }\nclass Wrapper {\n  setGlobalPrefix = (prefix: string) => this.app.setGlobalPrefix(prefix);\n}\n";
+    let scanned = scan(source).unwrap();
+    let names: Vec<&str> = scanned.functions.iter().map(|function| function.name.as_str()).collect();
+    assert_eq!(names, ["configure", "typed", "ready", "setGlobalPrefix"]);
+    // An object return type isn't the function's body.
+    assert!(scanned.functions[2].body.contains(&scanned.calls[0].at));
+    assert!(scanned.functions[3].body.contains(&scanned.calls[1].at));
+}

@@ -89,7 +89,10 @@ drift in a pull request that changes one without the other.
   `setGlobalPrefix(prefix, {exclude})` and
   `enableVersioning({type, prefix, defaultVersion})` calls, in its directory,
   give its controllers' routes their prefix and versions, whichever file makes
-  them (a `configure(app)` helper needn't import NestJS). `NestFactory` and
+  them (a `configure(app)` helper needn't import NestJS), except a call that
+  forwards the method from its own implementation (NestJS's own
+  `setGlobalPrefix(prefix)`, which calls `this.config.setGlobalPrefix(prefix)`):
+  inside a method of the same name, on `this` or `super`. `NestFactory` and
   `RouterModule` are resolved through each file's imports, so
   `import {NestFactory as Factory}` and `core.RouterModule.register` read too.
 - `RouterModule.register([...])` gives each module it names a path (its

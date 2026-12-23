@@ -7,7 +7,7 @@
 //! describes it.
 
 use anyhow::Result;
-use projections_extractor_nestjs_routing::{defaults, extract};
+use projections_extractor_nestjs_routing::{application, defaults, extract};
 use projections_extractor_sdk::{Context, Descriptor, Trust};
 use serde_json::{Value, json};
 
@@ -15,13 +15,16 @@ pub use projections_extractor_nestjs_routing::sources::{discovered as discovered
 
 pub const ID: &str = "nestjs-routes";
 
-/// Whether a TypeScript source contains a global prefix whose value the route reader cannot infer.
+/// Whether a TypeScript source contains a global prefix whose value the route reader cannot infer: a computed
+/// `setGlobalPrefix` argument, unless the call is proven to configure no application (NestJS's own
+/// `this.config.setGlobalPrefix(prefix)` inside its `setGlobalPrefix`).
 pub fn computed_global_prefix(source: &str) -> Result<bool> {
     let scanned = projections_extractor_nestjs_routing::scan(source)?;
-    Ok(scanned
-        .calls
-        .iter()
-        .any(|call| call.method() == "setGlobalPrefix" && projections_extractor_nestjs_routing::application::global_prefix(call).is_err()))
+    Ok(scanned.calls.iter().any(|call| {
+        call.method() == "setGlobalPrefix"
+            && application::global_prefix(call).is_err()
+            && !application::not_on_an_application(&scanned, call)
+    }))
 }
 
 pub fn descriptor() -> Descriptor {
@@ -90,6 +93,20 @@ mod tests {
             ),
         ] {
             assert_eq!(computed_global_prefix(source).unwrap(), computed, "{source}");
+        }
+    }
+
+    #[test]
+    fn a_computed_prefix_proven_on_no_application_is_not_one_to_configure() {
+        // NestJS's own implementation of the method forwards it to its configuration.
+        let framework = "export class NestApplication {\n  setGlobalPrefix(prefix: string): this {\n    this.config.setGlobalPrefix(prefix);\n    return this;\n  }\n}\n";
+        assert!(!computed_global_prefix(framework).unwrap());
+        // An application a factory returns, or a helper named as the method, may be the deployed one.
+        for source in [
+            "const app = await createApp();\napp.setGlobalPrefix(prefix);\n",
+            "export function setGlobalPrefix(app) {\n  app.setGlobalPrefix(prefix);\n}\n",
+        ] {
+            assert!(computed_global_prefix(source).unwrap(), "{source}");
         }
     }
 }

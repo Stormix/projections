@@ -1,9 +1,11 @@
 //! The applications a repository bootstraps and what configures their routes: each file that calls
 //! `NestFactory.create` is an application's bootstrap file, and the `setGlobalPrefix` and `enableVersioning` calls in
-//! its directory give every route of its controllers its global prefix and versioning.
+//! its directory give every route of its controllers its global prefix and versioning, except the calls
+//! [`not_on_an_application`] proves configure none.
 
+use crate::constants::CONFIGURES;
 use crate::controllers::{Nest, Versions};
-use crate::scan::Call;
+use crate::scan::{Call, Scanned};
 use crate::syntax::Expr;
 
 /// A global prefix: the prefix, the routes it leaves out and the exclusions that couldn't be read, as written.
@@ -136,6 +138,23 @@ pub fn owner(applications: &[Application], file: &str) -> Option<usize> {
 /// says is `NestFactory`.
 pub fn bootstraps(call: &Call, core: &Nest) -> bool {
     call.method() == "create" && core.export(call.receiver()) == Some("NestFactory")
+}
+
+/// Whether `call`, one of `file`'s, is a `setGlobalPrefix` or `enableVersioning` call proven to configure no
+/// application: inside an implementation of the method it calls, on that implementation's own object (`this.…` or
+/// `super`), forwarding it, as NestJS's own `setGlobalPrefix(prefix) { this.config.setGlobalPrefix(prefix) }` does. A
+/// same-named helper's call on anything else (`function setGlobalPrefix(app) { app.setGlobalPrefix('api') }`) may be
+/// on an application.
+pub fn not_on_an_application(file: &Scanned, call: &Call) -> bool {
+    let receiver = call.receiver();
+    let own = ["this", "super"]
+        .iter()
+        .any(|object| receiver == *object || receiver.strip_prefix(object).is_some_and(|rest| rest.starts_with('.')));
+    own && CONFIGURES.contains(&call.method())
+        && file
+            .functions
+            .iter()
+            .any(|function| function.name == call.method() && function.body.contains(&call.at))
 }
 
 /// The last name of a member written as `VersioningType.URI` or `RequestMethod.GET`.

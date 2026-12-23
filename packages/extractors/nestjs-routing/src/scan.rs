@@ -1,16 +1,22 @@
-//! What a source file declares that routes come from: its imports, its decorated classes and their methods, and the
+//! What a source file declares that routes come from: its imports, its decorated classes and their methods, the
 //! calls that configure an application (`NestFactory.create`, `setGlobalPrefix`, `enableVersioning`,
-//! `RouterModule.register`). The facts are as written; deciding what they mean to NestJS is
+//! `RouterModule.register`), and the functions it declares, which tell an implementation of a method from a use of
+//! it. The facts are as written; deciding what they mean to NestJS is
 //! [`crate::controllers`]' and [`crate::application`]'s.
 
+mod assigned;
 mod ends;
+mod functions;
+mod headers;
 mod imports;
 mod members;
 
 use crate::lexer::{Token, tokenize};
 use crate::syntax::{Expr, arguments, closing, written};
 use anyhow::Result;
+use std::ops::Range;
 
+pub use functions::functions;
 pub use imports::{CALLS, calls, imports};
 
 /// A decorator: `@Get(':id')`.
@@ -100,6 +106,17 @@ pub struct Call {
     /// It as written.
     pub text: String,
     pub line: usize,
+    /// The index of its method's name among the file's tokens.
+    pub at: usize,
+}
+
+/// A function a file declares by name: `function setGlobalPrefix(prefix) {…}`, a method, or a function expression or
+/// arrow function assigned to a name or property (`const configure = (app) => …`).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Function {
+    pub name: String,
+    /// The indexes of its body's tokens among the file's.
+    pub body: Range<usize>,
 }
 
 impl Call {
@@ -127,6 +144,8 @@ pub struct Scanned {
     pub imports: Vec<Import>,
     pub classes: Vec<Class>,
     pub calls: Vec<Call>,
+    /// The functions it declares by name, which tell an implementation of a method from a use of it.
+    pub functions: Vec<Function>,
     pub problems: Vec<Problem>,
 }
 
@@ -138,6 +157,7 @@ pub fn scan(source: &str) -> Result<Scanned> {
         imports,
         classes: classes(&tokens),
         calls: calls(&tokens),
+        functions: functions(&tokens),
         problems,
     })
 }

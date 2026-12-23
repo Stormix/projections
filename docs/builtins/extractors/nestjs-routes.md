@@ -86,9 +86,11 @@ Each handler's routes are built the way NestJS's router builds them, joining:
 An application is a file that calls `NestFactory.create`; the `setGlobalPrefix`
 and `enableVersioning` calls in its directory (its `src` folder's parent)
 configure its controllers, including calls in a helper such as `configure(app)`.
-`NestFactory` and `RouterModule` are found through each file's imports, under
-any name. In a monorepo with several applications, each route's ID names its
-application's directory.
+NestJS's own implementation of `setGlobalPrefix`, which forwards it with
+`this.config.setGlobalPrefix(prefix)`, configures no application. `NestFactory`
+and `RouterModule` are found through each file's imports, under any name. In a
+monorepo with several applications, each route's ID names its application's
+directory.
 
 Each route becomes a `route` entity labeled with its method and path
 (`GET /api/orders/:id`). Its signature names the controller and handler, then
