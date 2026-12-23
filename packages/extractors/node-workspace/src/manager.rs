@@ -76,6 +76,12 @@ pub(crate) fn detect(
     lockfiles: &[&str],
     read_text: &dyn Fn(&str) -> Result<Option<String>>,
 ) -> Result<Manager> {
+    if ambiguous(requested, manifest, lockfiles) {
+        return Err(fail(
+            "Lockfiles for several package managers are present: set packageManager in package.json, or inputs.packageManager",
+            Some(Diagnostic::new(format!("The lockfiles present are {}", lockfiles.join(", ")))),
+        ));
+    }
     let named = |name: &str, version: Option<&str>| named(name, version, lockfiles, read_text);
     if let Some(requested) = requested {
         return named(requested, None);
@@ -90,7 +96,21 @@ pub(crate) fn detect(
         let (name, version) = field.split_once('@').unwrap_or((field, ""));
         return named(name, Some(version).filter(|v| !v.is_empty()));
     }
-    let managers: BTreeSet<&str> = lockfiles
+    let managers = managers(lockfiles);
+    match managers.first() {
+        Some(name) => named(name, None),
+        None if read_text("pnpm-workspace.yaml")?.is_some() => Ok(Manager::Pnpm),
+        None => Ok(Manager::Npm),
+    }
+}
+
+/// Whether selection needs a package manager because lockfiles name more than one and neither input names one.
+pub(crate) fn ambiguous(requested: Option<&str>, manifest: &Value, lockfiles: &[&str]) -> bool {
+    requested.is_none() && manifest.get("packageManager").is_none_or(Value::is_null) && managers(lockfiles).len() > 1
+}
+
+fn managers<'a>(lockfiles: &[&'a str]) -> BTreeSet<&'a str> {
+    lockfiles
         .iter()
         .map(|name| match *name {
             "pnpm-lock.yaml" => "pnpm",
@@ -98,18 +118,7 @@ pub(crate) fn detect(
             "bun.lock" | "bun.lockb" => "bun",
             _ => "npm",
         })
-        .collect();
-    if managers.len() > 1 {
-        return Err(fail(
-            "Lockfiles for several package managers are present: set packageManager in package.json, or inputs.packageManager",
-            Some(Diagnostic::new(format!("The lockfiles present are {}", lockfiles.join(", ")))),
-        ));
-    }
-    match managers.first() {
-        Some(name) => named(name, None),
-        None if read_text("pnpm-workspace.yaml")?.is_some() => Ok(Manager::Pnpm),
-        None => Ok(Manager::Npm),
-    }
+        .collect()
 }
 
 fn named(name: &str, version: Option<&str>, lockfiles: &[&str], read_text: &dyn Fn(&str) -> Result<Option<String>>) -> Result<Manager> {

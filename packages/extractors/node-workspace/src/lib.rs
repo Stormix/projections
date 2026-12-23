@@ -293,6 +293,22 @@ pub fn main(compose: impl FnOnce(&Options) -> Pipeline) -> ExitCode {
     projections_extractor_sdk::main(EXTRACTOR, |cx| extract(cx, compose))
 }
 
+/// The workspace lockfiles that need `inputs.packageManager` to select one, as extraction selects them.
+/// `files` are the revision's project-relative files; `read` reads the root manifest from that revision.
+pub fn unchosen_package_manager(definition: &Value, files: &[String], read: &dyn Fn(&str) -> Option<String>) -> Option<Vec<String>> {
+    let options = options(definition).ok()?;
+    let prefix = options::workspace_root(&options.root).ok()?;
+    let base = if prefix.is_empty() { String::new() } else { format!("{prefix}/") };
+    let manifest = projections_extractor_sdk::parse_json(without_bom(&read(&format!("{base}package.json"))?)).ok()?;
+    manifest.as_object()?;
+    let lockfiles: Vec<&str> = manager::LOCKFILES
+        .into_iter()
+        .filter(|name| files.iter().any(|file| file == &format!("{base}{name}")))
+        .collect();
+    manager::ambiguous(options.package_manager.as_deref(), &manifest, &lockfiles)
+        .then(|| lockfiles.iter().map(|name| format!("{base}{name}")).collect())
+}
+
 /// Why the lockfile `definition` reads can't be read because of its version
 /// (a newer `bun.lock` than this extractor reads, say), as extracting would fail
 /// with it, for `projections doctor` and `projections explore` to say before it

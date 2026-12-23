@@ -6,7 +6,7 @@ use projections_extractor_node_workspace::{defaults, extract};
 use projections_extractor_sdk::{Context, Descriptor, Trust};
 use serde_json::{Value, json};
 
-pub use projections_extractor_node_workspace::{Manager, unsupported_lockfile};
+pub use projections_extractor_node_workspace::{Manager, unchosen_package_manager, unsupported_lockfile};
 
 pub const ID: &str = "workspace-dependencies";
 

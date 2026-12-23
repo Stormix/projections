@@ -4,7 +4,8 @@
 //!
 //! - [`toolchains`]: a toolchain or program this machine lacks (`install`).
 //! - [`network`]: a download the extraction makes, which fails offline (`network`).
-//! - [`lockfiles`]: a lockfile newer than its extractor reads, which a newer Projections may read (`install`).
+//! - [`lockfiles`]: a lockfile newer than its extractor reads (`install`), or an ambiguous package manager
+//!   (`configuration`).
 
 use serde_json::{Value, json};
 use std::path::Path;
@@ -16,6 +17,8 @@ mod toolchains;
 /// What a need asks for, as `cli/explore`'s `need` names it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Kind {
+    /// A choice to set in the definition or its project.
+    Configuration,
     /// A program to install on this machine.
     Install,
     /// Network access while it extracts: offline, it fails.
@@ -25,6 +28,7 @@ pub(super) enum Kind {
 impl Kind {
     fn name(self) -> &'static str {
         match self {
+            Kind::Configuration => "configuration",
             Kind::Install => "install",
             Kind::Network => "network",
         }
@@ -36,6 +40,7 @@ impl Kind {
 pub(super) struct Need {
     pub kind: Kind,
     pub message: String,
+    pub blocking: bool,
 }
 
 impl Need {
@@ -43,11 +48,16 @@ impl Need {
         Self {
             kind,
             message: message.into(),
+            blocking: false,
         }
     }
 
     fn json(&self) -> Value {
-        json!({"kind": self.kind.name(), "message": self.message})
+        let mut need = json!({"kind": self.kind.name(), "message": self.message});
+        if self.blocking {
+            need["blocking"] = json!(true);
+        }
+        need
     }
 }
 

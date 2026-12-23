@@ -54,3 +54,5 @@ pub use projections_extractor_sql_schema::unchosen_migrations;
 pub use projections_extractor_sql_schema::unchosen_schemas;
 /// How `typescript-public-api` reads a package's public API from `package.json`.
 pub use projections_extractor_typescript_public_api::manifest as typescript_public_api;
+/// The workspace lockfiles that require an explicit package manager before extraction can select one.
+pub use projections_extractor_workspace_dependencies::unchosen_package_manager as workspace_unchosen_package_manager;
