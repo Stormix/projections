@@ -29,6 +29,15 @@ export function keyColumnNames(entity: Entity): string[] {
 }
 
 /**
+ * What a key that names no columns is on: an expression index's or a check's `data.expression`
+ * (`lower((name)::text)`, `total_cents >= 0`), as the extractor read it.
+ */
+export function keyExpression(entity: Entity): string | undefined {
+  const expression = entity.data?.expression
+  return typeof expression === 'string' && expression.trim() ? expression : undefined
+}
+
+/**
  * A column's sort direction in a key or index, as each extractor declares it: Rails' `order` (one direction for every
  * column, or one per column by name), Prisma's `sortOrder` on each of its `fields`, or Django's `orders` (one per
  * column, in order). Ascending is every database's default, so it is left unsaid.

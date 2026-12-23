@@ -876,6 +876,473 @@
       }
     },
     {
+      "id": "expression-index",
+      "title": "Rails: indexes on expressions",
+      "description": "Rails schema.rb indexes and a check on expressions rather than columns, as rails-schema reads them (t.index \"lower((name)::text)\", name: \"index_entries_on_lower_name\"): each draws its expression where an index's columns go, in the code font and wrapping, with its own name beside it. A case-insensitive index on name and a check that names are present arrive, and the account and day index's expression changes from month to day.",
+      "before": {
+        "protocolVersion": 0,
+        "schema": "database/v0",
+        "entities": [
+          {
+            "id": "table:/accounts",
+            "kind": "table",
+            "label": "accounts"
+          },
+          {
+            "id": "column:table%3A%2Faccounts/id",
+            "kind": "column",
+            "label": "id",
+            "data": {
+              "type": "uuid",
+              "nullable": false,
+              "primaryKey": true,
+              "table": "table:/accounts"
+            }
+          },
+          {
+            "id": "column:table%3A%2Faccounts/name",
+            "kind": "column",
+            "label": "name",
+            "data": {
+              "type": "varchar",
+              "nullable": false,
+              "primaryKey": false,
+              "table": "table:/accounts"
+            }
+          },
+          {
+            "id": "constraint:table%3A%2Faccounts/primary-key/%5B%22id%22%5D",
+            "kind": "constraint",
+            "label": "primary-key (id)",
+            "data": {
+              "columns": ["id"],
+              "databaseName": null,
+              "table": "table:/accounts",
+              "type": "primary-key"
+            }
+          },
+          {
+            "id": "table:/entries",
+            "kind": "table",
+            "label": "entries"
+          },
+          {
+            "id": "column:table%3A%2Fentries/id",
+            "kind": "column",
+            "label": "id",
+            "data": {
+              "type": "uuid",
+              "nullable": false,
+              "primaryKey": true,
+              "table": "table:/entries"
+            }
+          },
+          {
+            "id": "column:table%3A%2Fentries/account_id",
+            "kind": "column",
+            "label": "account_id",
+            "data": {
+              "type": "uuid",
+              "nullable": false,
+              "primaryKey": false,
+              "table": "table:/entries"
+            }
+          },
+          {
+            "id": "column:table%3A%2Fentries/name",
+            "kind": "column",
+            "label": "name",
+            "data": {
+              "type": "varchar",
+              "nullable": false,
+              "primaryKey": false,
+              "table": "table:/entries"
+            }
+          },
+          {
+            "id": "column:table%3A%2Fentries/created_at",
+            "kind": "column",
+            "label": "created_at",
+            "data": {
+              "type": "datetime(6)",
+              "nullable": false,
+              "primaryKey": false,
+              "table": "table:/entries"
+            }
+          },
+          {
+            "id": "constraint:table%3A%2Fentries/primary-key/%5B%22id%22%5D",
+            "kind": "constraint",
+            "label": "primary-key (id)",
+            "data": {
+              "columns": ["id"],
+              "databaseName": null,
+              "table": "table:/entries",
+              "type": "primary-key"
+            }
+          },
+          {
+            "id": "constraint:table%3A%2Fentries/foreign-key/%5B%22account_id%22%5D/table%3A%2Faccounts",
+            "kind": "constraint",
+            "label": "foreign-key (account_id)",
+            "data": {
+              "columns": ["account_id"],
+              "references": ["id"],
+              "table": "table:/entries",
+              "target": "table:/accounts",
+              "type": "foreign-key"
+            }
+          },
+          {
+            "id": "constraint:table%3A%2Fentries/index/index_entries_on_account_id",
+            "kind": "constraint",
+            "label": "index_entries_on_account_id",
+            "data": {
+              "columns": ["account_id"],
+              "databaseName": "index_entries_on_account_id",
+              "table": "table:/entries",
+              "type": "index"
+            }
+          },
+          {
+            "id": "constraint:table%3A%2Fentries/index/index_entries_on_account_id_and_day",
+            "kind": "constraint",
+            "label": "index_entries_on_account_id_and_day",
+            "data": {
+              "columns": [],
+              "databaseName": "index_entries_on_account_id_and_day",
+              "table": "table:/entries",
+              "type": "index",
+              "expression": "account_id, date_trunc('month'::text, created_at)"
+            }
+          }
+        ],
+        "relationships": [
+          {
+            "id": "contains:table%3A%2Faccounts/column%3Atable%253A%252Faccounts%2Fid/",
+            "kind": "contains",
+            "from": "table:/accounts",
+            "to": "column:table%3A%2Faccounts/id"
+          },
+          {
+            "id": "contains:table%3A%2Faccounts/column%3Atable%253A%252Faccounts%2Fname/",
+            "kind": "contains",
+            "from": "table:/accounts",
+            "to": "column:table%3A%2Faccounts/name"
+          },
+          {
+            "id": "contains:table%3A%2Faccounts/constraint%3Atable%253A%252Faccounts%2Fprimary-key%2F%255B%2522id%2522%255D/",
+            "kind": "contains",
+            "from": "table:/accounts",
+            "to": "constraint:table%3A%2Faccounts/primary-key/%5B%22id%22%5D"
+          },
+          {
+            "id": "contains:table%3A%2Fentries/column%3Atable%253A%252Fentries%2Fid/",
+            "kind": "contains",
+            "from": "table:/entries",
+            "to": "column:table%3A%2Fentries/id"
+          },
+          {
+            "id": "contains:table%3A%2Fentries/column%3Atable%253A%252Fentries%2Faccount_id/",
+            "kind": "contains",
+            "from": "table:/entries",
+            "to": "column:table%3A%2Fentries/account_id"
+          },
+          {
+            "id": "contains:table%3A%2Fentries/column%3Atable%253A%252Fentries%2Fname/",
+            "kind": "contains",
+            "from": "table:/entries",
+            "to": "column:table%3A%2Fentries/name"
+          },
+          {
+            "id": "contains:table%3A%2Fentries/column%3Atable%253A%252Fentries%2Fcreated_at/",
+            "kind": "contains",
+            "from": "table:/entries",
+            "to": "column:table%3A%2Fentries/created_at"
+          },
+          {
+            "id": "contains:table%3A%2Fentries/constraint%3Atable%253A%252Fentries%2Fprimary-key%2F%255B%2522id%2522%255D/",
+            "kind": "contains",
+            "from": "table:/entries",
+            "to": "constraint:table%3A%2Fentries/primary-key/%5B%22id%22%5D"
+          },
+          {
+            "id": "contains:table%3A%2Fentries/constraint%3Atable%253A%252Fentries%2Fforeign-key%2F%255B%2522account_id%2522%255D%2Ftable%253A%252Faccounts/",
+            "kind": "contains",
+            "from": "table:/entries",
+            "to": "constraint:table%3A%2Fentries/foreign-key/%5B%22account_id%22%5D/table%3A%2Faccounts"
+          },
+          {
+            "id": "contains:table%3A%2Fentries/constraint%3Atable%253A%252Fentries%2Findex%2Findex_entries_on_account_id/",
+            "kind": "contains",
+            "from": "table:/entries",
+            "to": "constraint:table%3A%2Fentries/index/index_entries_on_account_id"
+          },
+          {
+            "id": "contains:table%3A%2Fentries/constraint%3Atable%253A%252Fentries%2Findex%2Findex_entries_on_account_id_and_day/",
+            "kind": "contains",
+            "from": "table:/entries",
+            "to": "constraint:table%3A%2Fentries/index/index_entries_on_account_id_and_day"
+          },
+          {
+            "id": "foreign-key:column%3Atable%253A%252Fentries%2Faccount_id/column%3Atable%253A%252Faccounts%2Fid/constraint%3Atable%253A%252Fentries%2Fforeign-key%2F%255B%2522account_id%2522%255D%2Ftable%253A%252Faccounts",
+            "kind": "foreign-key",
+            "from": "column:table%3A%2Fentries/account_id",
+            "to": "column:table%3A%2Faccounts/id"
+          }
+        ]
+      },
+      "after": {
+        "protocolVersion": 0,
+        "schema": "database/v0",
+        "entities": [
+          {
+            "id": "table:/accounts",
+            "kind": "table",
+            "label": "accounts"
+          },
+          {
+            "id": "column:table%3A%2Faccounts/id",
+            "kind": "column",
+            "label": "id",
+            "data": {
+              "type": "uuid",
+              "nullable": false,
+              "primaryKey": true,
+              "table": "table:/accounts"
+            }
+          },
+          {
+            "id": "column:table%3A%2Faccounts/name",
+            "kind": "column",
+            "label": "name",
+            "data": {
+              "type": "varchar",
+              "nullable": false,
+              "primaryKey": false,
+              "table": "table:/accounts"
+            }
+          },
+          {
+            "id": "constraint:table%3A%2Faccounts/primary-key/%5B%22id%22%5D",
+            "kind": "constraint",
+            "label": "primary-key (id)",
+            "data": {
+              "columns": ["id"],
+              "databaseName": null,
+              "table": "table:/accounts",
+              "type": "primary-key"
+            }
+          },
+          {
+            "id": "table:/entries",
+            "kind": "table",
+            "label": "entries"
+          },
+          {
+            "id": "column:table%3A%2Fentries/id",
+            "kind": "column",
+            "label": "id",
+            "data": {
+              "type": "uuid",
+              "nullable": false,
+              "primaryKey": true,
+              "table": "table:/entries"
+            }
+          },
+          {
+            "id": "column:table%3A%2Fentries/account_id",
+            "kind": "column",
+            "label": "account_id",
+            "data": {
+              "type": "uuid",
+              "nullable": false,
+              "primaryKey": false,
+              "table": "table:/entries"
+            }
+          },
+          {
+            "id": "column:table%3A%2Fentries/name",
+            "kind": "column",
+            "label": "name",
+            "data": {
+              "type": "varchar",
+              "nullable": false,
+              "primaryKey": false,
+              "table": "table:/entries"
+            }
+          },
+          {
+            "id": "column:table%3A%2Fentries/created_at",
+            "kind": "column",
+            "label": "created_at",
+            "data": {
+              "type": "datetime(6)",
+              "nullable": false,
+              "primaryKey": false,
+              "table": "table:/entries"
+            }
+          },
+          {
+            "id": "constraint:table%3A%2Fentries/primary-key/%5B%22id%22%5D",
+            "kind": "constraint",
+            "label": "primary-key (id)",
+            "data": {
+              "columns": ["id"],
+              "databaseName": null,
+              "table": "table:/entries",
+              "type": "primary-key"
+            }
+          },
+          {
+            "id": "constraint:table%3A%2Fentries/foreign-key/%5B%22account_id%22%5D/table%3A%2Faccounts",
+            "kind": "constraint",
+            "label": "foreign-key (account_id)",
+            "data": {
+              "columns": ["account_id"],
+              "references": ["id"],
+              "table": "table:/entries",
+              "target": "table:/accounts",
+              "type": "foreign-key"
+            }
+          },
+          {
+            "id": "constraint:table%3A%2Fentries/index/index_entries_on_account_id",
+            "kind": "constraint",
+            "label": "index_entries_on_account_id",
+            "data": {
+              "columns": ["account_id"],
+              "databaseName": "index_entries_on_account_id",
+              "table": "table:/entries",
+              "type": "index"
+            }
+          },
+          {
+            "id": "constraint:table%3A%2Fentries/index/index_entries_on_account_id_and_day",
+            "kind": "constraint",
+            "label": "index_entries_on_account_id_and_day",
+            "data": {
+              "columns": [],
+              "databaseName": "index_entries_on_account_id_and_day",
+              "table": "table:/entries",
+              "type": "index",
+              "expression": "account_id, date_trunc('day'::text, created_at)"
+            }
+          },
+          {
+            "id": "constraint:table%3A%2Fentries/index/index_entries_on_lower_name",
+            "kind": "constraint",
+            "label": "index_entries_on_lower_name",
+            "data": {
+              "columns": [],
+              "databaseName": "index_entries_on_lower_name",
+              "table": "table:/entries",
+              "type": "index",
+              "expression": "lower((name)::text)"
+            }
+          },
+          {
+            "id": "constraint:table%3A%2Fentries/check/entries_name_present",
+            "kind": "constraint",
+            "label": "entries_name_present",
+            "data": {
+              "columns": [],
+              "databaseName": "entries_name_present",
+              "table": "table:/entries",
+              "type": "check",
+              "expression": "char_length((name)::text) > 0"
+            }
+          }
+        ],
+        "relationships": [
+          {
+            "id": "contains:table%3A%2Faccounts/column%3Atable%253A%252Faccounts%2Fid/",
+            "kind": "contains",
+            "from": "table:/accounts",
+            "to": "column:table%3A%2Faccounts/id"
+          },
+          {
+            "id": "contains:table%3A%2Faccounts/column%3Atable%253A%252Faccounts%2Fname/",
+            "kind": "contains",
+            "from": "table:/accounts",
+            "to": "column:table%3A%2Faccounts/name"
+          },
+          {
+            "id": "contains:table%3A%2Faccounts/constraint%3Atable%253A%252Faccounts%2Fprimary-key%2F%255B%2522id%2522%255D/",
+            "kind": "contains",
+            "from": "table:/accounts",
+            "to": "constraint:table%3A%2Faccounts/primary-key/%5B%22id%22%5D"
+          },
+          {
+            "id": "contains:table%3A%2Fentries/column%3Atable%253A%252Fentries%2Fid/",
+            "kind": "contains",
+            "from": "table:/entries",
+            "to": "column:table%3A%2Fentries/id"
+          },
+          {
+            "id": "contains:table%3A%2Fentries/column%3Atable%253A%252Fentries%2Faccount_id/",
+            "kind": "contains",
+            "from": "table:/entries",
+            "to": "column:table%3A%2Fentries/account_id"
+          },
+          {
+            "id": "contains:table%3A%2Fentries/column%3Atable%253A%252Fentries%2Fname/",
+            "kind": "contains",
+            "from": "table:/entries",
+            "to": "column:table%3A%2Fentries/name"
+          },
+          {
+            "id": "contains:table%3A%2Fentries/column%3Atable%253A%252Fentries%2Fcreated_at/",
+            "kind": "contains",
+            "from": "table:/entries",
+            "to": "column:table%3A%2Fentries/created_at"
+          },
+          {
+            "id": "contains:table%3A%2Fentries/constraint%3Atable%253A%252Fentries%2Fprimary-key%2F%255B%2522id%2522%255D/",
+            "kind": "contains",
+            "from": "table:/entries",
+            "to": "constraint:table%3A%2Fentries/primary-key/%5B%22id%22%5D"
+          },
+          {
+            "id": "contains:table%3A%2Fentries/constraint%3Atable%253A%252Fentries%2Fforeign-key%2F%255B%2522account_id%2522%255D%2Ftable%253A%252Faccounts/",
+            "kind": "contains",
+            "from": "table:/entries",
+            "to": "constraint:table%3A%2Fentries/foreign-key/%5B%22account_id%22%5D/table%3A%2Faccounts"
+          },
+          {
+            "id": "contains:table%3A%2Fentries/constraint%3Atable%253A%252Fentries%2Findex%2Findex_entries_on_account_id/",
+            "kind": "contains",
+            "from": "table:/entries",
+            "to": "constraint:table%3A%2Fentries/index/index_entries_on_account_id"
+          },
+          {
+            "id": "contains:table%3A%2Fentries/constraint%3Atable%253A%252Fentries%2Findex%2Findex_entries_on_account_id_and_day/",
+            "kind": "contains",
+            "from": "table:/entries",
+            "to": "constraint:table%3A%2Fentries/index/index_entries_on_account_id_and_day"
+          },
+          {
+            "id": "contains:table%3A%2Fentries/constraint%3Atable%253A%252Fentries%2Findex%2Findex_entries_on_lower_name/",
+            "kind": "contains",
+            "from": "table:/entries",
+            "to": "constraint:table%3A%2Fentries/index/index_entries_on_lower_name"
+          },
+          {
+            "id": "contains:table%3A%2Fentries/constraint%3Atable%253A%252Fentries%2Fcheck%2Fentries_name_present/",
+            "kind": "contains",
+            "from": "table:/entries",
+            "to": "constraint:table%3A%2Fentries/check/entries_name_present"
+          },
+          {
+            "id": "foreign-key:column%3Atable%253A%252Fentries%2Faccount_id/column%3Atable%253A%252Faccounts%2Fid/constraint%3Atable%253A%252Fentries%2Fforeign-key%2F%255B%2522account_id%2522%255D%2Ftable%253A%252Faccounts",
+            "kind": "foreign-key",
+            "from": "column:table%3A%2Fentries/account_id",
+            "to": "column:table%3A%2Faccounts/id"
+          }
+        ]
+      }
+    },
+    {
       "id": "invoicing",
       "title": "Invoicing schema",
       "description": "One revision: ranked cards from principal to dependent tables, foreign keys between key rows, and keys and indexes as tags.",

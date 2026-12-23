@@ -51,7 +51,10 @@ export interface SchemaKeyRow {
   marker: string
   /** The marker in words: `Primary key`, `Unique`, `Index`… */
   title: string
-  /** The covered columns, as the data names them, or the key's label when it names none. */
+  /**
+   * The covered columns, as the data names them; else the expression it is on (`lower((name)::text)`); else the
+   * key's label.
+   */
   text: string
   /** The key's own name, when it isn't just its kind and columns. */
   name?: string

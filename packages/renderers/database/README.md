@@ -17,7 +17,7 @@ renderer names `database` and `schema` (the prototype's name).
 | `view` | A card with a dashed border, labeled *view*, its name led by the `table` icon (a view is queried as one) | |
 | `column` | A row of the table that `contains` it (any relationship from a table to a column) | `type` (required), `databaseType`, `nullable`, `list` |
 | `enum` | A card, labeled *enum*, its name led by the `symbol` icon (an enum is a type), with a row per value; a column typed by it (any relationship from the column to the enum) links to it with a dotted line | `values` (strings or `{name}`) |
-| `primary-key`, `index`, EF Core's `unique-key` and `check-constraint`, or `constraint` with `data.type` (`primary-key`, `foreign-key`, `unique`, `index`, `check`) | Part of its table (below) | `columns` or Prisma's `fields` (column names), optional `table` |
+| `primary-key`, `index`, EF Core's `unique-key` and `check-constraint`, or `constraint` with `data.type` (`primary-key`, `foreign-key`, `unique`, `index`, `check`) | Part of its table (below) | `columns` or Prisma's `fields` (column names), else `expression`; optional `table` |
 | anything else | A tag under the cards | |
 
 Keys and indexes belong to their table: the table that holds them (a
@@ -29,10 +29,13 @@ change, whose fill shows it, and reads at the row's text strength. Every other
 key (a composite primary key, a unique, an index, a check) is a row of its
 table's card, under the columns and ruled off from them: its kind (`PK`, `FK`,
 `UK`, `IX`, `CK`), the columns it covers, and its own name when it isn't just
-its kind and columns (`loan_member_due`, `IX_Users_Email`). A column in a
-composite primary key that is also a foreign key is marked `FK`; the composite
-key has its own row. Only keys of no table, and kinds the renderer doesn't know,
-are tags: centered, in balanced lines.
+its kind and columns (`loan_member_due`, `IX_Users_Email`). One on an expression
+rather than columns (an expression index, a check) draws its `expression` where
+the columns go, in the code font and wrapping like them (`lower((name)::text)`
+beside `index_entries_on_lower_name`). A column in a composite primary key that
+is also a foreign key is marked `FK`; the composite key has its own row. Only
+keys of no table, and kinds the renderer doesn't know, are tags: centered, in
+balanced lines.
 
 A column shows the most specific type it states: its native database type
 (`databaseType`, such as `varchar(200)`) when the extractor knows it, otherwise

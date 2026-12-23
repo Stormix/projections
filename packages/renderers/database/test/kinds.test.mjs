@@ -68,6 +68,43 @@ test("EF Core's unique keys and check constraints are key rows of their table, m
   ])
 })
 
+/**
+ * One table with keys on expressions rather than columns, as `rails-schema` and `sql-schema` write them: an expression
+ * index (`t.index "lower((name)::text)"`, `CREATE INDEX … ON entries (lower(name))`) and checks, named and unnamed.
+ */
+function expressionKeys() {
+  const table = 'table:/entries'
+  const constraint = (name, data, label = name) => ({
+    id: `constraint:${table}/${data.type}/${encodeURIComponent(label)}`,
+    kind: 'constraint',
+    label,
+    data: {table, columns: [], databaseName: name, ...data},
+  })
+  const entities = [
+    {id: table, kind: 'table', label: 'entries'},
+    {id: `column:${table}/name`, kind: 'column', label: 'name', data: {type: 'string'}},
+    constraint('index_entries_on_lower_name', {type: 'index', expression: 'lower((name)::text)'}),
+    constraint('entries_name_present', {type: 'check', expression: 'char_length((name)::text) > 0'}),
+    constraint(null, {type: 'check', expression: 'amount > 0'}, 'check (amount > 0)'),
+  ]
+  const relationships = [{id: 'contains:name', kind: 'contains', from: table, to: `column:${table}/name`}]
+  return extraction(entities, relationships)
+}
+
+test('a key on an expression draws the expression where the columns go, and keeps its own name', () => {
+  const frame = frameOf(expressionKeys())
+  assert.deepEqual(frame.tags, [], 'nothing floats free')
+  const [entries] = frame.tables
+  const keys = entries.columns.filter(row => row.kind === 'key').map(row => [row.key.marker, row.key.text, row.key.name])
+  assert.deepEqual(keys, [
+    ['IX', 'lower((name)::text)', 'index_entries_on_lower_name'],
+    ['CK', 'amount > 0', undefined],
+    ['CK', 'char_length((name)::text) > 0', 'entries_name_present'],
+  ])
+  const markup = markupOf(expressionKeys())
+  assert.match(markup, /lower\(\(name\)::text\)/u)
+})
+
 /** Prisma's implicit many-to-many relations: tags on posts, and users following users. */
 function prisma() {
   const table = name => ({id: `table:/${name}`, kind: 'table', label: name})
