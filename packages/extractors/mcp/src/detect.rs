@@ -1,8 +1,8 @@
 //! Which servers a repository can be projected for without asking anyone: what `projections explore` proposes. A
 //! project is an MCP server when it depends on an MCP SDK or publishes a server manifest (`server.json`), and it is
 //! proposed only where a stdio entry point that runs the repository's own code can be identified: a server its MCP
-//! client configuration starts from the repository, a Node package's committed `bin`, or a Python package's script run
-//! with uv.
+//! client configuration starts from the repository, the committed `bin` of a Node package whose own sources start a
+//! stdio server, or a Python package's script run with uv.
 
 mod commands;
 mod packages;
@@ -139,8 +139,9 @@ pub fn signals(files: &[String], read: &dyn Fn(&str) -> Option<String>) -> Vec<S
 }
 
 /// The stdio servers among `files` that run the repository's own code: those the project's MCP client configurations
-/// start from it, else each Node package's committed `bin` and each uv-managed Python package's script, of a package
-/// that depends on an MCP SDK. Nothing when the project has no [`signals`].
+/// start from it, else each Node package's committed `bin` (where the package's own sources start a stdio server) and
+/// each uv-managed Python package's script, of a package that depends on an MCP SDK. Nothing when the project has no
+/// [`signals`].
 pub fn entry_points(files: &[String], read: &dyn Fn(&str) -> Option<String>) -> Vec<EntryPoint> {
     if signals(files, read).is_empty() {
         return vec![];
@@ -199,6 +200,9 @@ fn configured(files: &[String], read: &dyn Fn(&str) -> Option<String>) -> Vec<En
 mod tests {
     use super::*;
     use std::collections::BTreeMap;
+
+    /// A source that starts a stdio server with the TypeScript SDK.
+    const STDIO: &str = "import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';\n";
 
     fn project(files: &[(&str, &str)]) -> (Vec<String>, BTreeMap<String, String>) {
         let texts: BTreeMap<String, String> = files.iter().map(|(file, text)| ((*file).to_owned(), (*text).to_owned())).collect();
@@ -279,7 +283,7 @@ mod tests {
                 r#"{"name": "@acme/notes", "dependencies": {"@modelcontextprotocol/sdk": "^1"},
                 "bin": {"notes-cli": "./cli.js", "notes": "./server.js"}}"#,
             ),
-            ("servers/notes/server.js", ""),
+            ("servers/notes/server.js", STDIO),
             ("servers/notes/cli.js", ""),
             ("web/package.json", r#"{"dependencies": {"react": "^19"}, "bin": "x.js"}"#),
             ("web/x.js", ""),
@@ -297,6 +301,98 @@ mod tests {
             ("uv.lock", ""),
         ]);
         assert_eq!(python[0].inputs, json!({"command": ["uv", "run", "notes-server"]}));
+    }
+
+    #[test]
+    fn a_bin_is_proposed_only_where_its_own_package_starts_a_stdio_server() {
+        let sdk = r#"{"dependencies": {"@modelcontextprotocol/sdk": "^1"}, "bin": "./bin/app"}"#;
+        let bins = |files: &[(&str, &str)]| -> Vec<String> {
+            found(files)
+                .into_iter()
+                .map(|entry| entry.inputs["directory"].as_str().unwrap_or_default().to_owned())
+                .collect()
+        };
+        // An application that serves MCP over HTTP, and a package that only connects to servers (its tests start a
+        // stdio one), as in n8n: neither bin is a stdio server.
+        let http = "import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';\n\
+            import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';\n";
+        let client = "import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';\n";
+        let application = [
+            ("packages/cli/package.json", sdk),
+            ("packages/cli/bin/app", "require('../dist/index');\n"),
+            ("packages/cli/src/mcp/mcp.controller.ts", http),
+            ("packages/cli/src/__tests__/fixtures/server.mjs", STDIO),
+            ("packages/cli/src/stdio.test.ts", STDIO),
+            ("packages/cli/plugins/stdio/package.json", r#"{"name": "plugin"}"#),
+            ("packages/cli/plugins/stdio/index.ts", STDIO),
+            ("packages/agents/package.json", sdk),
+            ("packages/agents/bin/app", ""),
+            ("packages/agents/src/client.ts", client),
+            ("packages/agents/test/fixtures/server.mjs", STDIO),
+            ("packages/agents/test.js", STDIO),
+            // FastMCP and mcp-framework servers given an HTTP transport.
+            ("packages/stream/package.json", sdk),
+            ("packages/stream/bin/app", ""),
+            (
+                "packages/stream/src/index.ts",
+                "import { FastMCP } from \"fastmcp\";\nserver.start({ transportType: \"httpStream\", httpStream: { port: 8080 } });\n",
+            ),
+            ("packages/sse/package.json", sdk),
+            ("packages/sse/bin/app", ""),
+            (
+                "packages/sse/src/index.ts",
+                "import { FastMCP } from 'fastmcp';\nserver.start({ transportType: 'sse' });\n",
+            ),
+            ("packages/http/package.json", sdk),
+            ("packages/http/bin/app", ""),
+            (
+                "packages/http/src/index.ts",
+                "import { MCPServer } from \"mcp-framework\";\nnew MCPServer({ transport: { type: \"http-stream\" } }).start();\n",
+            ),
+        ];
+        assert!(bins(&application).is_empty());
+        // A package whose own sources, or whose bin, start one is proposed.
+        let mut servers = application.to_vec();
+        servers.extend([
+            ("packages/browser/package.json", sdk),
+            ("packages/browser/bin/app", ""),
+            ("packages/browser/src/server.ts", STDIO),
+            ("packages/notes/package.json", sdk),
+            ("packages/notes/bin/app", STDIO),
+            ("packages/fast/package.json", sdk),
+            ("packages/fast/bin/app", ""),
+            ("packages/fast/src/index.ts", "server.start({ transportType: \"stdio\" });\n"),
+            // FastMCP started with no options, or with options that name no transport, serves stdio.
+            ("packages/bare/package.json", sdk),
+            ("packages/bare/bin/app", ""),
+            (
+                "packages/bare/src/index.ts",
+                "import { FastMCP } from \"fastmcp\";\nconst server = new FastMCP({ name: \"bare\" });\nserver.start();\n",
+            ),
+            ("packages/options/package.json", sdk),
+            ("packages/options/bin/app", ""),
+            (
+                "packages/options/src/index.ts",
+                "import { FastMCP } from \"fastmcp\";\nserver.start({ ping: { enabled: false } });\n",
+            ),
+            ("packages/framework/package.json", sdk),
+            ("packages/framework/bin/app", ""),
+            (
+                "packages/framework/src/index.ts",
+                "import { MCPServer } from \"mcp-framework\";\nnew MCPServer().start();\n",
+            ),
+        ]);
+        assert_eq!(
+            bins(&servers),
+            [
+                "packages/bare",
+                "packages/browser",
+                "packages/fast",
+                "packages/framework",
+                "packages/notes",
+                "packages/options"
+            ]
+        );
     }
 
     #[test]

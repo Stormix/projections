@@ -40,7 +40,9 @@ stdio entry point that runs the repository's own code: a server the project's
 `.vscode/mcp.json`, `.mcp.json` or `.cursor/mcp.json` starts from the repository
 (its command, a script it runs, or a directory `go run` or `dotnet run` builds;
 not a configuration file or directory it's given to read), else a Node package's
-committed `bin` or a uv-managed Python package's script.
+committed `bin`, when the package's own sources (not its tests) start a stdio
+server, or a uv-managed Python package's script. A package that uses the SDK
+only as a client, or serves MCP over HTTP, isn't proposed.
 
 ## What it reads
 
