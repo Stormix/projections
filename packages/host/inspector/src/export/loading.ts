@@ -1,7 +1,7 @@
 // A pull request artifact's loading indicator (the CLI's `--pr-artifact`, `.projections-loading`): in the page's HTML
-// from its first paint, before any script runs, and covering the stage until the renderer has drawn. This lets it go
-// once (`loadingMachine`), so the view's own later loading states (another renderer, another mode) never bring it back,
-// and puts the reason in it when the page couldn't start.
+// from its first paint, before any script runs, and covering the whole view, toolbar included, until the renderer has
+// drawn. This lets it go once (`loadingMachine`), so the view's own later loading states (another renderer, another
+// mode) never bring it back, and puts the reason in it when the page couldn't start.
 import {createActor} from '@githubnext/projections-machine'
 import {loadingMachine} from './loading-lifecycle.js'
 

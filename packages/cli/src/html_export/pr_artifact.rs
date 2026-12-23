@@ -9,9 +9,6 @@ mod constants;
 
 use constants::MARK;
 
-/// The height of the view's toolbar, CSS px: the band above the stage the loading indicator leaves for it, so the
-/// toolbar takes its place there without moving anything.
-const TOOLBAR_HEIGHT: u32 = 41;
 /// The indicator's layer: over the view's stage and chrome (none above 30), under its menus and tooltips (50).
 const LOADING_LAYER: u32 = 40;
 
@@ -193,7 +190,7 @@ html, body {{ margin: 0; min-height: 100%; }}
 .projections-fallback {{ display: flex; flex-direction: column; gap: 16px; margin: 0; padding: 16px; font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif; animation: projections-reveal 0s {FALLBACK_DELAY} both; }}
 .projections-fallback p {{ margin: 0; }}
 .projections-fallback pre {{ margin: 0; white-space: pre-wrap; font: 12px/1.5 ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace; }}
-.projections-loading {{ position: fixed; inset: {TOOLBAR_HEIGHT}px 0 0 0; z-index: {LOADING_LAYER}; display: flex; align-items: center; justify-content: center; box-sizing: border-box; padding: 16px; pointer-events: none; transition: opacity {LOADING_FADE}; }}
+.projections-loading {{ position: fixed; inset: 0; z-index: {LOADING_LAYER}; display: flex; align-items: center; justify-content: center; box-sizing: border-box; padding: 16px; pointer-events: none; transition: opacity {LOADING_FADE}; }}
 .projections-loading {{ background: {CANVAS_LIGHT}; color: {MUTED_LIGHT}; font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif; text-align: center; }}
 @media (prefers-color-scheme: dark) {{ .projections-loading {{ background: {CANVAS_DARK}; color: {MUTED_DARK}; }} }}
 .projections-loading[data-leaving] {{ opacity: 0; }}
@@ -206,7 +203,7 @@ body:has(> #root > .projections-fallback) > .projections-loading {{ animation: p
 .projections-loading-failure strong {{ color: {TEXT_LIGHT}; font-weight: 600; }}
 @media (prefers-color-scheme: dark) {{ .projections-loading-failure strong {{ color: {TEXT_DARK}; }} }}
 .projections-loading-reason {{ font-size: 0.875em; overflow-wrap: anywhere; }}
-.projections-loading[data-failed] {{ inset: 0; pointer-events: auto; }}
+.projections-loading[data-failed] {{ pointer-events: auto; }}
 .projections-loading[data-failed] .projections-loading-content {{ display: none; }}
 .projections-loading[data-failed] .projections-loading-failure {{ display: flex; }}
 @media (prefers-reduced-motion: reduce) {{ .projections-loading {{ transition: none; }} .projections-loading-spinner {{ display: none; }} .projections-loading-hourglass {{ display: block; }} }}
@@ -297,8 +294,8 @@ mod tests {
         assert!(indicator < html.find("<script").unwrap());
         assert!(html.contains(r#"<span class="projections-loading-label">Loading projection…</span>"#));
         assert!(html.contains("This is taking longer than usual.") && html.contains("This projection couldn't load."));
-        // Under the toolbar's band, so the toolbar takes its place without moving it; static under reduced motion.
-        assert!(html.contains("inset: 41px 0 0 0;"));
+        // Over the whole page, toolbar included, so the view's chrome never settles in sight; static under reduced motion.
+        assert!(html.contains(".projections-loading { position: fixed; inset: 0;"));
         assert!(html.contains("@media (prefers-reduced-motion: reduce) { .projections-loading { transition: none; } .projections-loading-spinner { display: none; }"));
         // Where scripts never run, it gives way to the summary in words; the page holds no picture.
         assert!(html.contains("<p>This projection needs JavaScript to draw.</p><pre>1 change</pre>"));

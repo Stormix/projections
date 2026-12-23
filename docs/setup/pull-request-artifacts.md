@@ -46,10 +46,11 @@ renderer as the base branch's push run packaged it, when that run had
 `trust: true`, and the built-in renderer for the schema otherwise. Its Renderer
 menu names the renderer that drew and switches to the built-in one, and **About
 this projection** says a custom one is this repository's renderer as merged on
-the base branch, and at which commit. It shows "Loading projection…" from its
-first paint, before any of its scripts run, until the view has drawn, then the
-view, which nothing moves. If the page can't start, the indicator says why.
-Where the page's scripts can't run, the list of changes shows instead.
+the base branch, and at which commit. It shows "Loading projection…" over the
+whole view, toolbar included, from its first paint, before any of its scripts
+run, until the view has drawn, then fades once into the drawn view, which
+nothing moves. If the page can't start, the indicator says why. Where the page's
+scripts can't run, the list of changes shows instead.
 
 The page presents the comparison as the workflow saved it, made with the
 projection's own comparator: the default one, a built-in one or its comparator
