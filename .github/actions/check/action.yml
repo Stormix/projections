@@ -73,7 +73,7 @@ runs:
         key: ${{ contains(inputs.part, 'rust') && 'rust' || 'build' }}
         save-if: ${{ github.ref == 'refs/heads/main' }}
     - if: contains(inputs.part, 'rust')
-      uses: taiki-e/install-action@v2.90.0
+      uses: taiki-e/install-action@v2.91.7
       with:
         tool: cargo-nextest@0.9.152
     # The native suites' .NET fixtures build with .NET 8, and the .NET built-ins' programs run on .NET 10, the SDK
