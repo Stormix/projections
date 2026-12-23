@@ -45,6 +45,9 @@ test('the development server accepts sandboxed frames and loopback pages only, a
 test('a renderer config takes a view or an entry, and capabilities only for a view', () => {
   const base = {name: 'flags', title: 'Flags'}
   assert.throws(() => rendererConfig(base), /needs a view/u)
+  // Without a renderer.json, the config gives the whole manifest: a missing title fails here, not in the bundle.
+  assert.throws(() => rendererConfig({name: 'flags', view: 'src/view.tsx'}), /needs a name and a title, or a renderer\.json/u)
+  assert.throws(() => rendererConfig({title: 'Flags', view: 'src/view.tsx'}), /needs a name and a title, or a renderer\.json/u)
   assert.throws(() => rendererConfig({...base, view: 'src/view.tsx', entry: 'src/main.tsx'}), /not both/u)
   assert.throws(
     () => rendererConfig({...base, entry: 'src/main.tsx', changeHighlighting: 'none'}),
@@ -360,6 +363,56 @@ test("a renderer's source renderer.json gives the manifest and where the output 
     })
   } finally {
     delete globalThis.drawn
+    rmSync(root, {recursive: true, force: true})
+  }
+})
+
+test("manifest fields given to rendererConfig join the package's renderer.json; one set differently in both fails", async () => {
+  const source = {
+    format: 'projections.renderer',
+    version: 0,
+    name: 'messages',
+    title: 'Messages',
+    handles: [],
+    comparisonModes: ['diff', 'side-by-side'],
+    build: {command: ['npm', 'run', 'build'], output: 'dist'},
+  }
+  const root = stubRenderer({'renderer.json': JSON.stringify(source), 'src/main.js': 'globalThis.drawn = true\n'})
+  const directory = process.cwd()
+  try {
+    // As `vite build` runs it, from the package: the default `renderer.json` is read even when code gives a name.
+    process.chdir(root)
+    const config = rendererConfig({entry: 'src/main.js', name: 'messages', title: 'Messages'})
+    await build({...config, root, configFile: false, logLevel: 'silent'})
+    assert.deepEqual(JSON.parse(readFileSync(join(root, 'dist/renderer.json'), 'utf8')), {
+      format: 'projections.renderer',
+      version: 0,
+      name: 'messages',
+      title: 'Messages',
+      handles: [],
+      comparisonModes: ['diff', 'side-by-side'],
+    })
+    // A name without a title takes the title from renderer.json.
+    await build({...rendererConfig({entry: 'src/main.js', name: 'messages', outDir: 'named'}), root, configFile: false, logLevel: 'silent'})
+    const named = JSON.parse(readFileSync(join(root, 'named/renderer.json'), 'utf8'))
+    assert.deepEqual([named.name, named.title, named.comparisonModes], ['messages', 'Messages', ['diff', 'side-by-side']])
+    assert.match(readFileSync(join(root, 'named/index.html'), 'utf8'), /<title>Messages<\/title>/u)
+    // A field only code gives joins the source's; one set in both must agree.
+    const nests = rendererSourceOptions(source, 'renderer.json', {entry: 'src/main.js', nests: ['graph']})
+    assert.deepEqual([nests.title, nests.comparisonModes, nests.nests], ['Messages', ['diff', 'side-by-side'], ['graph']])
+    // The same nouns in another order agree, even for keys a locale compares equal.
+    const accent = {singular: 'accent', plural: 'accents'}
+    const mark = {singular: 'mark', plural: 'marks'}
+    const nouns = {'\u00e9': accent, 'e\u0301': mark}
+    const reordered = {'e\u0301': mark, '\u00e9': accent}
+    assert.deepEqual(rendererSourceOptions({...source, nouns}, 'renderer.json', {entry: 'src/main.js', nouns: reordered}).nouns, nouns)
+    assert.throws(
+      () => rendererConfig({entry: 'src/main.js', name: 'messages', title: 'Kit messages'}),
+      /title differs: rendererConfig gives "Kit messages", renderer\.json gives "Messages"/u,
+    )
+    assert.throws(() => rendererConfig({entry: 'src/main.js', comparisonModes: ['side-by-side', 'diff']}), /comparisonModes differs/u)
+  } finally {
+    process.chdir(directory)
     rmSync(root, {recursive: true, force: true})
   }
 })

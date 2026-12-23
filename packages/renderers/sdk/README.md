@@ -368,9 +368,10 @@ both the generated entry and `renderer.json`, so the two can't disagree, and
 `changeHighlighting` (default `supported`) and `capabilities` (the rest, such as
 `drawsRelationships: false`) into the generated entry. A renderer package with
 its own source `renderer.json`, as `projections init --renderer custom` writes
-it, keeps `name`, `title`, `handles` and `comparisonModes` there instead and
-passes no `name`: `rendererConfig({view: 'src/view.tsx'})` reads them from it
-(see
+it, keeps `name`, `title`, `handles` and `comparisonModes` there instead:
+`rendererConfig({view: 'src/view.tsx'})` reads them from it. A manifest field
+given to `rendererConfig` as well joins the file's, and one set in both must be
+the same, or the build fails naming it (see
 [Say where a renderer's output comes from](../../../docs/guides/renderer-source.md)).
 The view module may also export `options` (the kit's `ViewOptions`: `nouns`,
 `facts`, `controls`, `steps`, `interactions`) for what only code can say.

@@ -65,6 +65,15 @@ The build writes to `build.output` (or a directory `output`), with a
 hosts read the same manifest as before. Pass `{source: 'path/renderer.json'}`
 when the file isn't in the current directory.
 
+Keep the manifest's fields (`name`, `title`, `handles`, `comparisonModes`,
+`accepts`, `nouns`, `nests`) in `renderer.json`. If you give `rendererConfig`
+one as well, the two join field by field: a field only one of them sets is taken
+from it, and a field both set must be the same, or the build fails naming the
+field and both values. A field never silently replaces the other's, so
+`rendererConfig({view, name, title})` keeps the file's `comparisonModes`. Only
+`outDir` overrides the file: given, it replaces `build.output` as the output
+directory.
+
 ## Name the package in the definition
 
 A definition names the package, and the CLI reads its `renderer.json`:

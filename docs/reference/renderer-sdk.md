@@ -4376,19 +4376,21 @@ serves the renderer with hot updates instead; see `rendererDevServerPlugin`.
 The capabilities are declared here once: `renderer.json` and, with `view`,
 the generated entry both take them from these options.
 
-With `{source}`, or without `name`, it reads the manifest's fields from the
-package's source `renderer.json` instead (see `RendererSource`), the file the
-CLI reads too, and takes the rest of the build from these options:
-`rendererConfig({view: 'src/view.tsx'})`. Its default output directory is the
-source's `build.output`.
+A package with a source `renderer.json` (see `RendererSource`), the file the
+CLI reads too, or one named by `{source}`, keeps the manifest's fields there:
+`rendererConfig({view: 'src/view.tsx'})` reads them, and takes the rest of the
+build from these options. Its default output directory is the source's
+`build.output`. A manifest field given here as well joins the source's, field
+by field: a field only one of them gives is taken from it, and one both give
+must be the same, or the build fails naming it. A package without one, as the
+built-in renderers are, gives its whole manifest here, `name` and `title`
+included.
 
 ```ts
-// vite.config.ts
+// vite.config.ts, beside the package's renderer.json
 import {defineConfig} from 'vite'
 import {rendererConfig} from '@githubnext/projections-sdk/vite'
-export default defineConfig(
-  rendererConfig({view: 'src/view.tsx', name: 'flags', title: 'Feature flags', comparisonModes: ['diff', 'side-by-side']}),
-)
+export default defineConfig(rendererConfig({view: 'src/view.tsx', capabilities: {drawsRelationships: false}}))
 ```
 
 ### `rendererDevContentSecurityPolicy`
@@ -4523,12 +4525,14 @@ The fields a source adds to the manifest; the build leaves them out of the manif
 ### `RendererSourceBuildOptions`
 
 ```ts
-type RendererSourceBuildOptions = Omit<RendererBuildOptions, "accepts" | "comparisonModes" | "handles" | "name" | "nests" | "nouns" | "outDir" | "title"> & { outDir?: string; source?: string }
+type RendererSourceBuildOptions = Omit<RendererBuildOptions, "accepts" | "comparisonModes" | "handles" | "name" | "nests" | "nouns" | "outDir" | "title"> & Partial<Pick<RendererBuildOptions, "accepts" | "comparisonModes" | "handles" | "name" | "nests" | "nouns" | "title">> & { outDir?: string; source?: string }
 ```
 
 A renderer build whose manifest comes from the package's source `renderer.json` (see `RendererSource`), and whose
 view or entry, JSX settings, stylesheets and capabilities come from code, in the team's Vite config, where its dev
-server reads them too.
+server reads them too. A manifest field given here as well joins the source's: a field only one of them gives is
+taken from it, and one both give must be the same, or the build fails naming it. So `{view, name}` is one: its
+`title` comes from the source, and without a source the build fails asking for it.
 
 ### `rendererSourceOptions`
 
@@ -4536,8 +4540,8 @@ server reads them too.
 rendererSourceOptions(source: RendererSource, file: string, options?: Omit<RendererSourceBuildOptions, "source">): RendererBuildOptions
 ```
 
-The build options for the renderer source read from `file`: its manifest's fields, with `options` (the view or
-entry, and the rest of the build) from code.
+The build options for the renderer source read from `file`: its manifest's fields, joined with any `options` gives
+(see `RendererSourceBuildOptions`), and the rest of the build (the view or entry) from code.
 
 ### `rendererStyleLintPlugin`
 

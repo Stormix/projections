@@ -500,8 +500,10 @@ compared and what you couldn't verify.
    from history pairs (step 4), and a custom renderer's `scenarios.json`
    comparisons, which `check` also runs. `projections doctor` says what is missing (a toolchain, an
    unbuilt bundle) without running anything.
-6. **Commit** the definition and every part's sources (and a custom
-   renderer's built `dist/`).
+6. **Commit** the definition and every part's sources, a custom renderer's
+   `renderer.json` included, but never its built `dist/`: the scaffold's
+   `.gitignore` leaves it out, and with `--trust` the CLI runs
+   `renderer.json`'s `build` command when the sources change.
 
 ## Extractor
 
@@ -812,16 +814,16 @@ package's `renderer.json` is its manifest: `name`, `title`, `handles` and
 `build`, the command that builds it. `vite.config.ts` calls
 `rendererConfig({view: 'src/view.tsx'})`, which reads those fields from
 `renderer.json`; `capabilities`, which the manifest doesn't hold, go in that
-call. Don't pass `name`, `title` or `comparisonModes` to `rendererConfig` as
-well: given a `name`, it ignores `renderer.json`. The build writes the manifest
-to `dist/renderer.json` and the capabilities into the entry it generates, and
-the host and the checks read them from there. `comparisonModes` lists the
-modes it draws, `'diff'` first. In `capabilities`, declare
-`drawsRelationships: false` when it deliberately draws no relationships, or
-shows them only as nesting or order; otherwise the `relationships` check
-expects every relationship drawn and marked. The other capabilities (`hover`,
-`filter`, `annotations`, …) are off unless declared, and the kit declares the
-ones it implements.
+call. A manifest field you give `rendererConfig` as well joins the file's, and
+one set in both must be the same, or the build fails naming it. The build
+writes the manifest to `dist/renderer.json` and the capabilities into the
+entry it generates, and the host and the checks read them from there.
+`comparisonModes` lists the modes it draws, `'diff'` first. In `capabilities`,
+declare `drawsRelationships: false` when it deliberately draws no
+relationships, or shows them only as nesting or order; otherwise the
+`relationships` check expects every relationship drawn and marked. The other
+capabilities (`hover`, `filter`, `annotations`, …) are off unless declared,
+and the kit declares the ones it implements.
 
 ```sh
 cd .github/projections/<id>/renderer
@@ -860,9 +862,9 @@ it, and it is the view people review changes in: one static picture of the
 union of both revisions, in the renderer's own form, with everything added,
 removed or changed marked where it is. Get it right, then add side by side and
 animated from the same view if time allows. The starter does this:
-`src/diff.tsx` is its diff, `src/view.tsx` its other modes, and
-`vite.config.ts` declares `comparisonModes: ['diff', 'side-by-side',
-'animated', 'swipe']` (diff first). In diff mode (`props.diff`):
+`src/diff.tsx` is its diff, `src/view.tsx` its other modes, and its
+`renderer.json` declares `comparisonModes: ["diff", "side-by-side",
+"animated", "swipe"]` (diff first). In diff mode (`props.diff`):
 
 - `diffModel(model)` lists every entity of either revision once (`entity`
   is After's version, or Before's for a removed one; `fields` says what
