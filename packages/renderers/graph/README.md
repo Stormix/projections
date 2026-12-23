@@ -294,7 +294,11 @@ the structure that explains a change and summarizes the rest:
   declaration changes its range, or one is added or removed, the package is
   modified with it: its card reads `^1.2 → ^1.3`, it is counted with the
   upgrades and downgrades (or as changed otherwise), and it changes in the first
-  step that changes one of its declarations (`src/dependencies/ranges.ts`).
+  step that changes one of its declarations (`src/dependencies/ranges.ts`). A
+  declaration moved to another group (an extra becoming a dependency group, say)
+  with the same dependent and range doesn't modify the package: its dependent
+  still declares the same ranges, and the edge shows the move, removed and
+  added.
 - **Aliases:** a package a dependency installs under another name (an npm alias,
   `"web-vitals-soft-navs": "npm:web-vitals@6.2.1"`, or a pnpm or Bun workspace
   alias), whose dependency records that name as `data.alias`, says it under its

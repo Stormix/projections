@@ -19,31 +19,44 @@ export interface DeclaredRanges {
  * ranges their dependents declare (`^1.2`, or `^1.2, ~1.4` when they differ), where a resolved package shows its
  * version. Without it, a declared range update (`^1.2` → `^1.3`) changes only the declaration, and the package's
  * card would look unchanged; with it, the package is modified, its card shows `^1.2 → ^1.3`, and it is counted and
- * stepped with its declaration. A package is modified when a declaration of it changes its range, or one with a
- * range is added or removed, even when the ranges it shows end up the same.
+ * stepped with its declaration. A package is modified when the ranges one of its dependents declares for it change: a
+ * declaration of it changes its range, or one with a range is added or removed, even when the ranges it shows end up
+ * the same. A declaration that only moves (to another group or dependency type, so its relationship's ID changes)
+ * with the same dependent and range leaves the package as it is: the dependent still declares the same ranges, and
+ * the move shows on the edge, removed and added.
  *
  * The ranges come from `source`, the whole comparison, so a scope that leaves some dependents out (the Changes scope)
  * shows the same ranges as the whole graph; they are applied to `model`'s rows.
  */
 export function withDeclaredRanges(model: ComparisonModel, source: ComparisonModel = model): DeclaredRanges {
   const ranges = {before: new Map<string, Set<string>>(), after: new Map<string, Set<string>>()}
-  // Each package's declarations that change one of its ranges.
-  const updates = new Map<string, Set<string>>()
+  // Each dependent's declarations of each package: the ranges they declare, and those that change one.
+  const declarers = new Map<string, DependentRanges>()
   for (const row of source.relationships) {
     if (membershipKinds.has(sideOf(row).kind)) continue
-    const targets = new Set<string>()
     const declared = {before: rangeOf(row.before), after: rangeOf(row.after)}
+    const changes = isChanged(row) && declared.before !== declared.after
     for (const side of ['before', 'after'] as const) {
       const relationship = row[side],
         range = declared[side]
       const to = relationship && source.entityRow[side].get(relationship.to)
-      if (to === undefined || range === undefined) continue
+      if (relationship === undefined || to === undefined || range === undefined) continue
       ranges[side].set(to, (ranges[side].get(to) ?? new Set()).add(range))
-      targets.add(to)
+      const from = source.entityRow[side].get(relationship.from) ?? relationship.from
+      const key = JSON.stringify([to, from])
+      const declarer = declarers.get(key) ?? {to, before: new Set(), after: new Set(), changes: new Set()}
+      declarer[side].add(range)
+      if (changes) declarer.changes.add(row.id)
+      declarers.set(key, declarer)
     }
-    if (isChanged(row) && declared.before !== declared.after) {
-      for (const to of targets) updates.set(to, (updates.get(to) ?? new Set()).add(row.id))
-    }
+  }
+  // Each package's declarations that change the ranges one of its dependents declares.
+  const updates = new Map<string, Set<string>>()
+  for (const {to, before, after, changes} of declarers.values()) {
+    if (changes.size === 0 || sameRanges(before, after)) continue
+    const declarations = updates.get(to) ?? new Set()
+    for (const id of changes) declarations.add(id)
+    updates.set(to, declarations)
   }
   const shown = (side: 'before' | 'after', id: string) => {
     const set = ranges[side].get(id)
@@ -91,6 +104,19 @@ export function withDeclaredRanges(model: ComparisonModel, source: ComparisonMod
       : {...model, entities},
     inSteps,
   }
+}
+
+/** The ranges one dependent declares for one package in each revision, and its declarations that change one. */
+interface DependentRanges {
+  to: string
+  before: Set<string>
+  after: Set<string>
+  changes: Set<string>
+}
+
+/** Whether a dependent declares the same ranges in both revisions. */
+function sameRanges(before: ReadonlySet<string>, after: ReadonlySet<string>): boolean {
+  return before.size === after.size && [...before].every(range => after.has(range))
 }
 
 /** The range a declaration names: its `data.version` (`^1.2.0`). */

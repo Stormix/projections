@@ -662,6 +662,70 @@ test('without a lockfile, a package shows its declared range, and a range update
   assert.equal(shownVersionOf(viewRow(scopedView, 'package:ms').after), '^1.2, ^1.3')
 })
 
+test('a declaration moved to another group with the same range leaves its version-less package unchanged', () => {
+  // A Python project's `test` extra becomes a `[dependency-groups]` group: each declaration's relationship is re-keyed,
+  // removed and added, with the same dependent and range.
+  const root = {id: 'project:app', kind: 'project', label: 'app', data: {workspaceMember: true}}
+  const pkg = name => ({id: `package:${name}`, kind: 'package', label: name})
+  const declare = (type, name, data) => ({
+    id: `dependency:["app","${type}","test","${name}"]`,
+    kind: type,
+    from: root.id,
+    to: `package:${name}`,
+    data,
+  })
+  const same = item => ({id: item.id, before: item, after: item, status: 'unchanged', correspondence: 'exact'})
+  const removed = before => ({id: before.id, before, status: 'removed', correspondence: 'exact'})
+  const added = after => ({id: after.id, after, status: 'added', correspondence: 'exact'})
+  const moved = (name, version) => {
+    const range = version ? {version} : {}
+    return [
+      removed(declare('optionalDependencies', name, {extra: 'test', ...range})),
+      added(declare('devDependencies', name, {group: 'test', ...range})),
+    ]
+  }
+  const entities = [same(root), ...['pytest', 'pytest-cov', 'trustme'].map(name => same(pkg(name)))]
+  const relationships = [
+    ...moved('pytest', '>=3'),
+    // Without a range, as before.
+    ...moved('pytest-cov'),
+    // A move that also changes the range still modifies the package.
+    removed(declare('optionalDependencies', 'trustme', {extra: 'test', version: '>=1'})),
+    added(declare('devDependencies', 'trustme', {group: 'test', version: '>=2'})),
+  ]
+  const rowsOf = new Map(entities.map(row => [row.id, row.id]))
+  const model = {
+    mode: 'comparison',
+    schema: 'graph/v0',
+    before: {},
+    after: {},
+    entities,
+    relationships,
+    entityRow: {before: rowsOf, after: rowsOf},
+    steps: [{index: 0, kind: 'restructure', entities: [], relationships: relationships.map(row => row.id)}],
+    reverse: 'mirror',
+  }
+  const view = dependencyView(model, model.steps, new Set())
+  const shown = id => {
+    const row = viewRow(view, id)
+    return [row.status, shownVersionOf(row.before), shownVersionOf(row.after)]
+  }
+  assert.deepEqual(shown('package:pytest'), ['unchanged', '>=3', '>=3'])
+  assert.deepEqual(shown('package:pytest-cov'), ['unchanged', undefined, undefined])
+  assert.deepEqual(shown('package:trustme'), ['modified', '>=1', '>=2'])
+  assert.deepEqual(
+    view.schedule.map(step => step.entities),
+    [['package:trustme']],
+  )
+  assert.deepEqual(
+    dependencyFacts(model).map(fact => [fact.id, fact.ids]),
+    [
+      ['major-upgraded', ['package:trustme']],
+      ['direct', ['package:trustme']],
+    ],
+  )
+})
+
 test('a package installed under an npm alias says the name it is imported as under its own', async () => {
   // `"web-vitals": "^6.2.1"` beside `"web-vitals-soft-navs": "npm:web-vitals@6.2.1"`, as workspace-dependencies reads
   // it: two copies of web-vitals, the alias's key on its dependency.
