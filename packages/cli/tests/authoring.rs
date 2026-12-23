@@ -2139,6 +2139,76 @@ fn explore_sweeps_recent_merges_with_each_projection() {
     assert_eq!(swept["cells"][0]["status"], "changed");
 }
 
+#[test]
+fn explore_sweep_counts_only_the_changes_its_projections_sampled_not_those_of_one_it_skipped() {
+    let repo = repository(None);
+    let root = repo.path();
+    fs::create_dir_all(root.join("prisma")).unwrap();
+    let schema = "model User {\n  id Int @id\n}\n";
+    fs::write(root.join("prisma/schema.prisma"), schema).unwrap();
+    git(root, &["add", "-A"]);
+    git(root, &["commit", "--quiet", "-m", "Start"]);
+    fs::write(
+        root.join("prisma/schema.prisma"),
+        format!("{schema}model Post {{\n  id Int @id\n}}\n"),
+    )
+    .unwrap();
+    git(root, &["commit", "--quiet", "-am", "Add posts (#7)"]);
+    for (file, title) in [("README.md", "Write docs (#8)"), ("GUIDE.md", "Write a guide (#9)")] {
+        fs::write(root.join(file), "# Docs\n").unwrap();
+        git(root, &["add", "-A"]);
+        git(root, &["commit", "--quiet", "-m", title]);
+    }
+    fs::write(root.join("versions.txt"), "b 2.1.0\n").unwrap();
+    git(root, &["add", "-A"]);
+    let renovate = "--author=renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>";
+    git(root, &["commit", "--quiet", "-m", "Bump b to 2.1.0 (#10)", renovate]);
+    // A projection that may read any file samples every change, but without --trust it is skipped.
+    succeed(cli(root, &["init", "tool", "--language", "node"]));
+
+    let swept: Value = serde_json::from_str(&succeed(cli(
+        root,
+        &["explore", "--sweep", "--json", "-p", "tool", "-p", "prisma-schema"],
+    )))
+    .unwrap();
+    let rows = swept["projections"].as_array().unwrap();
+    let tool = rows.iter().find(|row| row["projection"] == "tool").unwrap();
+    assert_eq!(tool["status"], "trust", "{tool}");
+    assert!(tool.get("sampled").is_none() && tool.get("touching").is_none(), "{tool}");
+    // prisma-schema sampled #7, which touched its schema, and one of the people's changes outside its hints: those are
+    // the changes swept, every one with its cell, and none of them a bot's.
+    let changes: std::collections::BTreeSet<&str> = swept["changes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|change| change["after"].as_str().unwrap())
+        .collect();
+    let cells: std::collections::BTreeSet<&str> = swept["cells"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|cell| cell["after"].as_str().unwrap())
+        .collect();
+    assert_eq!(changes.len(), 2, "{swept}");
+    assert_eq!(changes, cells, "{swept}");
+    assert_eq!(swept["botChanges"], 0, "{swept}");
+    let text = succeed(cli(
+        root,
+        &["explore", "--sweep", "--last", "4", "-p", "tool", "-p", "prisma-schema"],
+    ));
+    assert!(text.contains("Swept 2 recent changes:\n"), "{text}");
+    assert!(!text.contains("bot updates"), "{text}");
+
+    // A sweep that ran no projection records no range, so adopt still reads the one before it.
+    succeed(cli(root, &["explore", "--sweep", "--json", "--last", "1", "-p", "tool"]));
+    let adopted: Value = serde_json::from_str(&succeed(cli(root, &["adopt", "prisma-schema", "--dry-run", "--json"]))).unwrap();
+    let notes = adopted["notes"].to_string();
+    assert!(
+        notes.contains("Bookmarks are from the 2 changes the latest sweep swept (--last 4)"),
+        "{notes}"
+    );
+}
+
 /// Two merges into a prisma schema's repository: #7 changes the schema, #8 only the docs.
 fn swept_repository() -> tempfile::TempDir {
     let repo = repository(None);

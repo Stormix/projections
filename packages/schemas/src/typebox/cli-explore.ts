@@ -246,13 +246,15 @@ export const SweepProjectionSchema = define(
         annotated(Count, {
           description:
             "The window's changes that touched the files it reads: the paths its `execution.scope` names; else its relevance hints, its definition's `relevance` or, without it, its built-in extractor's default for its inputs; else, for a projection that may read any file, all of them. " +
-            'It sampled its changes from these, and its signal weighs how often it changed on them by how often changes touch it.',
+            'It sampled its changes from these, and its signal weighs how often it changed on them by how often changes touch it.' +
+            " Absent for a projection the sweep doesn't run (one that needs `--trust`, failed to prepare or can't run yet), which samples none.",
         }),
       ),
       sampled: Type.Optional(
         annotated(Count, {
           description:
-            "The changes it sampled from those `touching` it: people's first, spread across them, and bots' only in the slots left (all of them when fewer than `--last`), none when no change touched it.",
+            "The changes it sampled from those `touching` it: people's first, spread across them, and bots' only in the slots left (all of them when fewer than `--last`), none when no change touched it." +
+            " Absent for a projection the sweep doesn't run (one that needs `--trust`, failed to prepare or can't run yet), which samples none.",
         }),
       ),
       outsideHints: Type.Optional(
@@ -377,6 +379,12 @@ export const SweepNotSweptSchema = define(
 /** Something about the sweep as a whole, such as a shallow clone's missing history. */
 export const SweepNoteSchema = define('cli/sweep', 'note', Type.String())
 
+/** The changes a sweep swept: those the projections it runs sampled. */
+const SweptChangesSchema = Type.Array(SweepChangeSchema, {
+  description:
+    "The changes swept: those the projections the sweep runs sampled. One it doesn't run (it needs `--trust`, failed to prepare or can't run yet) samples none, so its changes count neither here nor in `botChanges`.",
+})
+
 /** The JSON Schema of `projections.sweep`, what `projections explore --sweep --json` prints. */
 export const CliSweepSchema = define(
   'cli/sweep',
@@ -384,7 +392,7 @@ export const CliSweepSchema = define(
   Document(
     'projections.sweep',
     {
-      changes: Type.Array(SweepChangeSchema),
+      changes: SweptChangesSchema,
       window: Type.Optional(
         annotated(Count, {
           description:
@@ -413,7 +421,7 @@ export const SweepStartLineSchema = define(
       type: Type.Literal('start'),
       format: Type.Literal('projections.sweep'),
       version: Type.Literal(0),
-      changes: Type.Array(SweepChangeSchema),
+      changes: SweptChangesSchema,
       window: Type.Optional(
         annotated(Count, {
           description:

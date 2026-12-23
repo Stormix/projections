@@ -396,6 +396,11 @@ fn explore_sweep(root: &Path, args: Explore, candidates: Vec<Value>, not_propose
         crate::explore::cap::select(&runnable, &pool.project_files())
     };
     projections.retain(|id| !capped.ids().contains(&id.as_str()));
+    // Prepared before sampling, so a projection the sweep skips (it needs --trust, or failed to prepare) samples no
+    // change: the changes swept, and the bots' share of them, are those a projection it runs sampled.
+    let prepared_rows = std::sync::Mutex::new(Vec::new());
+    let prepared = sweep::prepare(&runner, &projections, &|row| prepared_rows.lock().unwrap().push(row));
+    let projections: Vec<String> = prepared.iter().map(|(id, _)| id.clone()).collect();
     let touched = sweep::sample::touching(&pool, &projections, &candidates, &definitions);
     let sampling = sweep::sample::Sampling::new(&pool, &touched, last);
     let changes = sweep::sample::changes(&runner, root, &pool, &sampling)?;
@@ -423,8 +428,20 @@ fn explore_sweep(root: &Path, args: Explore, candidates: Vec<Value>, not_propose
         lines.row(&row);
         sweep::keep_row(&rows, row);
     }
-    let swept = sweep::run(
+    let on_row = |row: Value| {
+        let row = sweep::needs::annotate(&candidates, sampling.annotate(row));
+        // A row a shutdown request stopped preparing failed for that, not for anything about the projection.
+        if crate::signals::received_code().is_none() {
+            lines.row(&row);
+        }
+        sweep::keep_row(&rows, row);
+    };
+    for row in prepared_rows.into_inner().unwrap() {
+        on_row(row);
+    }
+    let swept = sweep::run_prepared(
         &runner,
+        prepared,
         sweep::Request {
             projections,
             changes: changes.clone(),
@@ -434,14 +451,7 @@ fn explore_sweep(root: &Path, args: Explore, candidates: Vec<Value>, not_propose
             stop_early: sweep::StopEarly::OnRepeatedFailuresOrTimeouts,
             sampling: Some(&sampling),
         },
-        &|row| {
-            let row = sweep::needs::annotate(&candidates, sampling.annotate(row));
-            // A row a shutdown request stopped preparing failed for that, not for anything about the projection.
-            if crate::signals::received_code().is_none() {
-                lines.row(&row);
-            }
-            sweep::keep_row(&rows, row);
-        },
+        &on_row,
         &|cell| {
             // A cell finished by stopping its extractor says nothing about the change.
             if runner.cancel.load(Ordering::SeqCst) {
@@ -464,7 +474,10 @@ fn explore_sweep(root: &Path, args: Explore, candidates: Vec<Value>, not_propose
     let swept = swept?;
     // A reader that went away stopped the sweep too: it records nothing for `adopt`.
     lines.written()?;
-    if let Err(error) = sweep::record(&runner, &range) {
+    // Nor does one that ran no projection: a range sampling none would stand for every projection.
+    if !sampling.samples.is_empty()
+        && let Err(error) = sweep::record(&runner, &range)
+    {
         eprintln!("projections: warning: {error:#}");
     }
     let (rows, cells) = (rows.into_inner().unwrap(), cells.into_inner().unwrap());

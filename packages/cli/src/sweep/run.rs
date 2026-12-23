@@ -44,6 +44,19 @@ use std::{
 /// [`CONSECUTIVE_TIMEOUTS`](super::CONSECUTIVE_TIMEOUTS) consecutive revisions has the rest skipped too, and its row
 /// reported again once the sweep ends: `{projection, status: "timedOut", timeouts, skipped, error}`.
 pub fn run(runner: &Runner, request: Request<'_>, on_row: &(dyn Fn(Value) + Sync), on_cell: &(dyn Fn(Cell) + Sync)) -> Result<Swept> {
+    let prepared = prepare(runner, &request.projections, on_row);
+    run_prepared(runner, prepared, request, on_row, on_cell)
+}
+
+/// [`run`] with `request.projections` already [`prepare`]d: `prepared`, without those the sweep skips. A sweep that
+/// samples each projection's changes prepares them first, so one it skips samples none.
+pub fn run_prepared(
+    runner: &Runner,
+    prepared: Vec<(String, Prepared)>,
+    request: Request<'_>,
+    on_row: &(dyn Fn(Value) + Sync),
+    on_cell: &(dyn Fn(Cell) + Sync),
+) -> Result<Swept> {
     let sampling = request.sampling;
     // Each cell says whether its change touched none of its projection's relevance hints, a kept one as this sweep sampled it.
     let marked = |mut cell: Cell| {
@@ -54,7 +67,6 @@ pub fn run(runner: &Runner, request: Request<'_>, on_row: &(dyn Fn(Value) + Sync
     };
     let on_cell: &(dyn Fn(Cell) + Sync) = &marked;
     let root = runner.repository_root()?;
-    let prepared = prepare(runner, &request.projections, on_row);
     let digests = prepared
         .iter()
         .filter(|(_, definition)| pure(definition))
@@ -165,8 +177,9 @@ pub(super) fn comparison_with(runner: &Runner, projection: &str, change: &Change
 }
 
 /// Each projection's working-tree definition, prepared once, reporting each
-/// projection's row.
-fn prepare(runner: &Runner, projections: &[String], on_row: &(dyn Fn(Value) + Sync)) -> Vec<(String, Prepared)> {
+/// projection's row. One that needs `--trust` or failed to prepare is left out:
+/// its row says why, and the sweep extracts nothing of it.
+pub fn prepare(runner: &Runner, projections: &[String], on_row: &(dyn Fn(Value) + Sync)) -> Vec<(String, Prepared)> {
     let mut prepared = Vec::new();
     for id in projections {
         match runner

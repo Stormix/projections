@@ -9,7 +9,11 @@
   "properties": {
     "format": {"type": "string", "const": "projections.sweep"},
     "version": {"type": "number", "const": 0},
-    "changes": {"type": "array", "items": {"$ref": "#/$defs/change"}},
+    "changes": {
+      "description": "The changes swept: those the projections the sweep runs sampled. One it doesn't run (it needs `--trust`, failed to prepare or can't run yet) samples none, so its changes count neither here nor in `botChanges`.",
+      "type": "array",
+      "items": {"$ref": "#/$defs/change"}
+    },
     "window": {
       "description": "The changes each projection sampled its own from (every change since `--since`, at most 5000 spread across them; else the last `--last`), those that touched its files.",
       "type": "integer",
@@ -156,13 +160,13 @@
           "maximum": 9007199254740991
         },
         "touching": {
-          "description": "The window's changes that touched the files it reads: the paths its `execution.scope` names; else its relevance hints, its definition's `relevance` or, without it, its built-in extractor's default for its inputs; else, for a projection that may read any file, all of them. It sampled its changes from these, and its signal weighs how often it changed on them by how often changes touch it.",
+          "description": "The window's changes that touched the files it reads: the paths its `execution.scope` names; else its relevance hints, its definition's `relevance` or, without it, its built-in extractor's default for its inputs; else, for a projection that may read any file, all of them. It sampled its changes from these, and its signal weighs how often it changed on them by how often changes touch it. Absent for a projection the sweep doesn't run (one that needs `--trust`, failed to prepare or can't run yet), which samples none.",
           "type": "integer",
           "minimum": 0,
           "maximum": 9007199254740991
         },
         "sampled": {
-          "description": "The changes it sampled from those `touching` it: people's first, spread across them, and bots' only in the slots left (all of them when fewer than `--last`), none when no change touched it.",
+          "description": "The changes it sampled from those `touching` it: people's first, spread across them, and bots' only in the slots left (all of them when fewer than `--last`), none when no change touched it. Absent for a projection the sweep doesn't run (one that needs `--trust`, failed to prepare or can't run yet), which samples none.",
           "type": "integer",
           "minimum": 0,
           "maximum": 9007199254740991
