@@ -53,7 +53,7 @@ export interface SchemaKeyRow {
   title: string
   /**
    * The covered columns, as the data names them; else the expression it is on (`lower((name)::text)`); else the
-   * key's label.
+   * key's label. A partial index's predicate follows them (`rubygem_id, position WHERE (latest = true)`).
    */
   text: string
   /** The key's own name, when it isn't just its kind and columns. */

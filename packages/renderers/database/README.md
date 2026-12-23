@@ -17,7 +17,7 @@ renderer names `database` and `schema` (the prototype's name).
 | `view` | A card with a dashed border, labeled *view*, its name led by the `table` icon (a view is queried as one) | |
 | `column` | A row of the table that `contains` it (any relationship from a table to a column) | `type` (required), `databaseType`, `nullable`, `list` |
 | `enum` | A card, labeled *enum*, its name led by the `symbol` icon (an enum is a type), with a row per value; a column typed by it (any relationship from the column to the enum) links to it with a dotted line | `values` (strings or `{name}`) |
-| `primary-key`, `index`, EF Core's `unique-key` and `check-constraint`, or `constraint` with `data.type` (`primary-key`, `foreign-key`, `unique`, `index`, `check`) | Part of its table (below) | `columns` or Prisma's `fields` (column names), else `expression`; optional `table` |
+| `primary-key`, `index`, EF Core's `unique-key` and `check-constraint`, or `constraint` with `data.type` (`primary-key`, `foreign-key`, `unique`, `index`, `check`) | Part of its table (below) | `columns` or Prisma's `fields` (column names), else `expression`; optional `table`, and a partial index's `where`, EF Core's `filter` or Django's `condition` |
 | anything else | A tag under the cards | |
 
 Keys and indexes belong to their table: the table that holds them (a
@@ -32,10 +32,14 @@ table's card, under the columns and ruled off from them: its kind (`PK`, `FK`,
 its kind and columns (`loan_member_due`, `IX_Users_Email`). One on an expression
 rather than columns (an expression index, a check) draws its `expression` where
 the columns go, in the code font and wrapping like them (`lower((name)::text)`
-beside `index_entries_on_lower_name`). A column in a composite primary key that
-is also a foreign key is marked `FK`; the composite key has its own row. Only
-keys of no table, and kinds the renderer doesn't know, are tags: centered, in
-balanced lines.
+beside `index_entries_on_lower_name`). A partial index or unique key draws its
+predicate after them, as its source writes it: `data.where` (Rails, SQL,
+Drizzle, Ecto), EF Core's `data.filter`, or Django's `condition` in Django's own
+syntax (`rubygem_id, position WHERE (latest = true)`,
+`record WHERE Q(archived=False)`), so it reads apart from an index on every row.
+A column in a composite primary key that is also a foreign key is marked `FK`;
+the composite key has its own row. Only keys of no table, and kinds the renderer
+doesn't know, are tags: centered, in balanced lines.
 
 A column shows the most specific type it states: its native database type
 (`databaseType`, such as `varchar(200)`) when the extractor knows it, otherwise

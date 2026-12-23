@@ -1343,6 +1343,523 @@
       }
     },
     {
+      "id": "partial-index",
+      "title": "Rails: partial indexes",
+      "description": "Rails schema.rb indexes with where: as rails-schema reads them (t.index [\"rubygem_id\", \"position\"], where: \"(latest = true)\"): each draws its predicate after the columns it covers, in the code font and wrapping like them, so a partial index reads apart from its sibling on every row. A partial index on the latest versions arrives beside the index on every version, and the indexed versions' predicate gains a condition on yanked_at.",
+      "before": {
+        "protocolVersion": 0,
+        "schema": "database/v0",
+        "entities": [
+          {
+            "id": "table:/rubygems",
+            "kind": "table",
+            "label": "rubygems"
+          },
+          {
+            "id": "column:table%3A%2Frubygems/id",
+            "kind": "column",
+            "label": "id",
+            "data": {
+              "type": "integer",
+              "nullable": false,
+              "primaryKey": true,
+              "table": "table:/rubygems"
+            }
+          },
+          {
+            "id": "column:table%3A%2Frubygems/name",
+            "kind": "column",
+            "label": "name",
+            "data": {
+              "type": "varchar",
+              "nullable": false,
+              "primaryKey": false,
+              "table": "table:/rubygems"
+            }
+          },
+          {
+            "id": "constraint:table%3A%2Frubygems/primary-key/%5B%22id%22%5D",
+            "kind": "constraint",
+            "label": "primary-key (id)",
+            "data": {
+              "columns": ["id"],
+              "databaseName": null,
+              "table": "table:/rubygems",
+              "type": "primary-key"
+            }
+          },
+          {
+            "id": "table:/versions",
+            "kind": "table",
+            "label": "versions"
+          },
+          {
+            "id": "column:table%3A%2Fversions/id",
+            "kind": "column",
+            "label": "id",
+            "data": {
+              "type": "integer",
+              "nullable": false,
+              "primaryKey": true,
+              "table": "table:/versions"
+            }
+          },
+          {
+            "id": "column:table%3A%2Fversions/rubygem_id",
+            "kind": "column",
+            "label": "rubygem_id",
+            "data": {
+              "type": "integer",
+              "nullable": false,
+              "primaryKey": false,
+              "table": "table:/versions"
+            }
+          },
+          {
+            "id": "column:table%3A%2Fversions/position",
+            "kind": "column",
+            "label": "position",
+            "data": {
+              "type": "integer",
+              "nullable": true,
+              "primaryKey": false,
+              "table": "table:/versions"
+            }
+          },
+          {
+            "id": "column:table%3A%2Fversions/latest",
+            "kind": "column",
+            "label": "latest",
+            "data": {
+              "type": "boolean",
+              "nullable": true,
+              "primaryKey": false,
+              "table": "table:/versions"
+            }
+          },
+          {
+            "id": "column:table%3A%2Fversions/indexed",
+            "kind": "column",
+            "label": "indexed",
+            "data": {
+              "type": "boolean",
+              "nullable": true,
+              "primaryKey": false,
+              "table": "table:/versions"
+            }
+          },
+          {
+            "id": "column:table%3A%2Fversions/yanked_at",
+            "kind": "column",
+            "label": "yanked_at",
+            "data": {
+              "type": "datetime",
+              "nullable": true,
+              "primaryKey": false,
+              "table": "table:/versions"
+            }
+          },
+          {
+            "id": "constraint:table%3A%2Fversions/primary-key/%5B%22id%22%5D",
+            "kind": "constraint",
+            "label": "primary-key (id)",
+            "data": {
+              "columns": ["id"],
+              "databaseName": null,
+              "table": "table:/versions",
+              "type": "primary-key"
+            }
+          },
+          {
+            "id": "constraint:table%3A%2Fversions/foreign-key/%5B%22rubygem_id%22%5D/table%3A%2Frubygems",
+            "kind": "constraint",
+            "label": "foreign-key (rubygem_id)",
+            "data": {
+              "columns": ["rubygem_id"],
+              "references": ["id"],
+              "table": "table:/versions",
+              "target": "table:/rubygems",
+              "type": "foreign-key"
+            }
+          },
+          {
+            "id": "constraint:table%3A%2Fversions/index/index_versions_on_rubygem_id_and_position",
+            "kind": "constraint",
+            "label": "index_versions_on_rubygem_id_and_position",
+            "data": {
+              "columns": ["rubygem_id", "position"],
+              "databaseName": "index_versions_on_rubygem_id_and_position",
+              "table": "table:/versions",
+              "type": "index"
+            }
+          },
+          {
+            "id": "constraint:table%3A%2Fversions/index/index_versions_on_indexed_and_yanked_at",
+            "kind": "constraint",
+            "label": "index_versions_on_indexed_and_yanked_at",
+            "data": {
+              "columns": ["indexed", "yanked_at"],
+              "databaseName": "index_versions_on_indexed_and_yanked_at",
+              "table": "table:/versions",
+              "type": "index",
+              "where": "(indexed = true)"
+            }
+          }
+        ],
+        "relationships": [
+          {
+            "id": "contains:table%3A%2Frubygems/column%3Atable%253A%252Frubygems%2Fid/",
+            "kind": "contains",
+            "from": "table:/rubygems",
+            "to": "column:table%3A%2Frubygems/id"
+          },
+          {
+            "id": "contains:table%3A%2Frubygems/column%3Atable%253A%252Frubygems%2Fname/",
+            "kind": "contains",
+            "from": "table:/rubygems",
+            "to": "column:table%3A%2Frubygems/name"
+          },
+          {
+            "id": "contains:table%3A%2Frubygems/constraint%3Atable%253A%252Frubygems%2Fprimary-key%2F%255B%2522id%2522%255D/",
+            "kind": "contains",
+            "from": "table:/rubygems",
+            "to": "constraint:table%3A%2Frubygems/primary-key/%5B%22id%22%5D"
+          },
+          {
+            "id": "contains:table%3A%2Fversions/column%3Atable%253A%252Fversions%2Fid/",
+            "kind": "contains",
+            "from": "table:/versions",
+            "to": "column:table%3A%2Fversions/id"
+          },
+          {
+            "id": "contains:table%3A%2Fversions/column%3Atable%253A%252Fversions%2Frubygem_id/",
+            "kind": "contains",
+            "from": "table:/versions",
+            "to": "column:table%3A%2Fversions/rubygem_id"
+          },
+          {
+            "id": "contains:table%3A%2Fversions/column%3Atable%253A%252Fversions%2Fposition/",
+            "kind": "contains",
+            "from": "table:/versions",
+            "to": "column:table%3A%2Fversions/position"
+          },
+          {
+            "id": "contains:table%3A%2Fversions/column%3Atable%253A%252Fversions%2Flatest/",
+            "kind": "contains",
+            "from": "table:/versions",
+            "to": "column:table%3A%2Fversions/latest"
+          },
+          {
+            "id": "contains:table%3A%2Fversions/column%3Atable%253A%252Fversions%2Findexed/",
+            "kind": "contains",
+            "from": "table:/versions",
+            "to": "column:table%3A%2Fversions/indexed"
+          },
+          {
+            "id": "contains:table%3A%2Fversions/column%3Atable%253A%252Fversions%2Fyanked_at/",
+            "kind": "contains",
+            "from": "table:/versions",
+            "to": "column:table%3A%2Fversions/yanked_at"
+          },
+          {
+            "id": "contains:table%3A%2Fversions/constraint%3Atable%253A%252Fversions%2Fprimary-key%2F%255B%2522id%2522%255D/",
+            "kind": "contains",
+            "from": "table:/versions",
+            "to": "constraint:table%3A%2Fversions/primary-key/%5B%22id%22%5D"
+          },
+          {
+            "id": "contains:table%3A%2Fversions/constraint%3Atable%253A%252Fversions%2Fforeign-key%2F%255B%2522rubygem_id%2522%255D%2Ftable%253A%252Frubygems/",
+            "kind": "contains",
+            "from": "table:/versions",
+            "to": "constraint:table%3A%2Fversions/foreign-key/%5B%22rubygem_id%22%5D/table%3A%2Frubygems"
+          },
+          {
+            "id": "contains:table%3A%2Fversions/constraint%3Atable%253A%252Fversions%2Findex%2Findex_versions_on_rubygem_id_and_position/",
+            "kind": "contains",
+            "from": "table:/versions",
+            "to": "constraint:table%3A%2Fversions/index/index_versions_on_rubygem_id_and_position"
+          },
+          {
+            "id": "contains:table%3A%2Fversions/constraint%3Atable%253A%252Fversions%2Findex%2Findex_versions_on_indexed_and_yanked_at/",
+            "kind": "contains",
+            "from": "table:/versions",
+            "to": "constraint:table%3A%2Fversions/index/index_versions_on_indexed_and_yanked_at"
+          },
+          {
+            "id": "foreign-key:column%3Atable%253A%252Fversions%2Frubygem_id/column%3Atable%253A%252Frubygems%2Fid/constraint%3Atable%253A%252Fversions%2Fforeign-key%2F%255B%2522rubygem_id%2522%255D%2Ftable%253A%252Frubygems",
+            "kind": "foreign-key",
+            "from": "column:table%3A%2Fversions/rubygem_id",
+            "to": "column:table%3A%2Frubygems/id"
+          }
+        ]
+      },
+      "after": {
+        "protocolVersion": 0,
+        "schema": "database/v0",
+        "entities": [
+          {
+            "id": "table:/rubygems",
+            "kind": "table",
+            "label": "rubygems"
+          },
+          {
+            "id": "column:table%3A%2Frubygems/id",
+            "kind": "column",
+            "label": "id",
+            "data": {
+              "type": "integer",
+              "nullable": false,
+              "primaryKey": true,
+              "table": "table:/rubygems"
+            }
+          },
+          {
+            "id": "column:table%3A%2Frubygems/name",
+            "kind": "column",
+            "label": "name",
+            "data": {
+              "type": "varchar",
+              "nullable": false,
+              "primaryKey": false,
+              "table": "table:/rubygems"
+            }
+          },
+          {
+            "id": "constraint:table%3A%2Frubygems/primary-key/%5B%22id%22%5D",
+            "kind": "constraint",
+            "label": "primary-key (id)",
+            "data": {
+              "columns": ["id"],
+              "databaseName": null,
+              "table": "table:/rubygems",
+              "type": "primary-key"
+            }
+          },
+          {
+            "id": "table:/versions",
+            "kind": "table",
+            "label": "versions"
+          },
+          {
+            "id": "column:table%3A%2Fversions/id",
+            "kind": "column",
+            "label": "id",
+            "data": {
+              "type": "integer",
+              "nullable": false,
+              "primaryKey": true,
+              "table": "table:/versions"
+            }
+          },
+          {
+            "id": "column:table%3A%2Fversions/rubygem_id",
+            "kind": "column",
+            "label": "rubygem_id",
+            "data": {
+              "type": "integer",
+              "nullable": false,
+              "primaryKey": false,
+              "table": "table:/versions"
+            }
+          },
+          {
+            "id": "column:table%3A%2Fversions/position",
+            "kind": "column",
+            "label": "position",
+            "data": {
+              "type": "integer",
+              "nullable": true,
+              "primaryKey": false,
+              "table": "table:/versions"
+            }
+          },
+          {
+            "id": "column:table%3A%2Fversions/latest",
+            "kind": "column",
+            "label": "latest",
+            "data": {
+              "type": "boolean",
+              "nullable": true,
+              "primaryKey": false,
+              "table": "table:/versions"
+            }
+          },
+          {
+            "id": "column:table%3A%2Fversions/indexed",
+            "kind": "column",
+            "label": "indexed",
+            "data": {
+              "type": "boolean",
+              "nullable": true,
+              "primaryKey": false,
+              "table": "table:/versions"
+            }
+          },
+          {
+            "id": "column:table%3A%2Fversions/yanked_at",
+            "kind": "column",
+            "label": "yanked_at",
+            "data": {
+              "type": "datetime",
+              "nullable": true,
+              "primaryKey": false,
+              "table": "table:/versions"
+            }
+          },
+          {
+            "id": "constraint:table%3A%2Fversions/primary-key/%5B%22id%22%5D",
+            "kind": "constraint",
+            "label": "primary-key (id)",
+            "data": {
+              "columns": ["id"],
+              "databaseName": null,
+              "table": "table:/versions",
+              "type": "primary-key"
+            }
+          },
+          {
+            "id": "constraint:table%3A%2Fversions/foreign-key/%5B%22rubygem_id%22%5D/table%3A%2Frubygems",
+            "kind": "constraint",
+            "label": "foreign-key (rubygem_id)",
+            "data": {
+              "columns": ["rubygem_id"],
+              "references": ["id"],
+              "table": "table:/versions",
+              "target": "table:/rubygems",
+              "type": "foreign-key"
+            }
+          },
+          {
+            "id": "constraint:table%3A%2Fversions/index/index_versions_on_rubygem_id_and_position",
+            "kind": "constraint",
+            "label": "index_versions_on_rubygem_id_and_position",
+            "data": {
+              "columns": ["rubygem_id", "position"],
+              "databaseName": "index_versions_on_rubygem_id_and_position",
+              "table": "table:/versions",
+              "type": "index"
+            }
+          },
+          {
+            "id": "constraint:table%3A%2Fversions/index/index_versions_on_rubygem_id_and_position_where_latest",
+            "kind": "constraint",
+            "label": "index_versions_on_rubygem_id_and_position_where_latest",
+            "data": {
+              "columns": ["rubygem_id", "position"],
+              "databaseName": "index_versions_on_rubygem_id_and_position_where_latest",
+              "table": "table:/versions",
+              "type": "index",
+              "where": "(latest = true)"
+            }
+          },
+          {
+            "id": "constraint:table%3A%2Fversions/index/index_versions_on_indexed_and_yanked_at",
+            "kind": "constraint",
+            "label": "index_versions_on_indexed_and_yanked_at",
+            "data": {
+              "columns": ["indexed", "yanked_at"],
+              "databaseName": "index_versions_on_indexed_and_yanked_at",
+              "table": "table:/versions",
+              "type": "index",
+              "where": "((indexed = true) AND (yanked_at IS NULL))"
+            }
+          }
+        ],
+        "relationships": [
+          {
+            "id": "contains:table%3A%2Frubygems/column%3Atable%253A%252Frubygems%2Fid/",
+            "kind": "contains",
+            "from": "table:/rubygems",
+            "to": "column:table%3A%2Frubygems/id"
+          },
+          {
+            "id": "contains:table%3A%2Frubygems/column%3Atable%253A%252Frubygems%2Fname/",
+            "kind": "contains",
+            "from": "table:/rubygems",
+            "to": "column:table%3A%2Frubygems/name"
+          },
+          {
+            "id": "contains:table%3A%2Frubygems/constraint%3Atable%253A%252Frubygems%2Fprimary-key%2F%255B%2522id%2522%255D/",
+            "kind": "contains",
+            "from": "table:/rubygems",
+            "to": "constraint:table%3A%2Frubygems/primary-key/%5B%22id%22%5D"
+          },
+          {
+            "id": "contains:table%3A%2Fversions/column%3Atable%253A%252Fversions%2Fid/",
+            "kind": "contains",
+            "from": "table:/versions",
+            "to": "column:table%3A%2Fversions/id"
+          },
+          {
+            "id": "contains:table%3A%2Fversions/column%3Atable%253A%252Fversions%2Frubygem_id/",
+            "kind": "contains",
+            "from": "table:/versions",
+            "to": "column:table%3A%2Fversions/rubygem_id"
+          },
+          {
+            "id": "contains:table%3A%2Fversions/column%3Atable%253A%252Fversions%2Fposition/",
+            "kind": "contains",
+            "from": "table:/versions",
+            "to": "column:table%3A%2Fversions/position"
+          },
+          {
+            "id": "contains:table%3A%2Fversions/column%3Atable%253A%252Fversions%2Flatest/",
+            "kind": "contains",
+            "from": "table:/versions",
+            "to": "column:table%3A%2Fversions/latest"
+          },
+          {
+            "id": "contains:table%3A%2Fversions/column%3Atable%253A%252Fversions%2Findexed/",
+            "kind": "contains",
+            "from": "table:/versions",
+            "to": "column:table%3A%2Fversions/indexed"
+          },
+          {
+            "id": "contains:table%3A%2Fversions/column%3Atable%253A%252Fversions%2Fyanked_at/",
+            "kind": "contains",
+            "from": "table:/versions",
+            "to": "column:table%3A%2Fversions/yanked_at"
+          },
+          {
+            "id": "contains:table%3A%2Fversions/constraint%3Atable%253A%252Fversions%2Fprimary-key%2F%255B%2522id%2522%255D/",
+            "kind": "contains",
+            "from": "table:/versions",
+            "to": "constraint:table%3A%2Fversions/primary-key/%5B%22id%22%5D"
+          },
+          {
+            "id": "contains:table%3A%2Fversions/constraint%3Atable%253A%252Fversions%2Fforeign-key%2F%255B%2522rubygem_id%2522%255D%2Ftable%253A%252Frubygems/",
+            "kind": "contains",
+            "from": "table:/versions",
+            "to": "constraint:table%3A%2Fversions/foreign-key/%5B%22rubygem_id%22%5D/table%3A%2Frubygems"
+          },
+          {
+            "id": "contains:table%3A%2Fversions/constraint%3Atable%253A%252Fversions%2Findex%2Findex_versions_on_rubygem_id_and_position/",
+            "kind": "contains",
+            "from": "table:/versions",
+            "to": "constraint:table%3A%2Fversions/index/index_versions_on_rubygem_id_and_position"
+          },
+          {
+            "id": "contains:table%3A%2Fversions/constraint%3Atable%253A%252Fversions%2Findex%2Findex_versions_on_rubygem_id_and_position_where_latest/",
+            "kind": "contains",
+            "from": "table:/versions",
+            "to": "constraint:table%3A%2Fversions/index/index_versions_on_rubygem_id_and_position_where_latest"
+          },
+          {
+            "id": "contains:table%3A%2Fversions/constraint%3Atable%253A%252Fversions%2Findex%2Findex_versions_on_indexed_and_yanked_at/",
+            "kind": "contains",
+            "from": "table:/versions",
+            "to": "constraint:table%3A%2Fversions/index/index_versions_on_indexed_and_yanked_at"
+          },
+          {
+            "id": "foreign-key:column%3Atable%253A%252Fversions%2Frubygem_id/column%3Atable%253A%252Frubygems%2Fid/constraint%3Atable%253A%252Fversions%2Fforeign-key%2F%255B%2522rubygem_id%2522%255D%2Ftable%253A%252Frubygems",
+            "kind": "foreign-key",
+            "from": "column:table%3A%2Fversions/rubygem_id",
+            "to": "column:table%3A%2Frubygems/id"
+          }
+        ]
+      }
+    },
+    {
       "id": "invoicing",
       "title": "Invoicing schema",
       "description": "One revision: ranked cards from principal to dependent tables, foreign keys between key rows, and keys and indexes as tags.",

@@ -139,7 +139,7 @@ const knownIssues: Record<string, Partial<Record<CheckId, string | ScopedIssue>>
     ]),
   ),
   ...Object.fromEntries(
-    ['column-defaults', 'enum-value'].map(id => [
+    ['column-defaults', 'enum-value', 'partial-index'].map(id => [
       `database/${id}`,
       {
         'link-shape': movingShape(

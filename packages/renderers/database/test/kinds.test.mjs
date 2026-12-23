@@ -105,6 +105,124 @@ test('a key on an expression draws the expression where the columns go, and keep
   assert.match(markup, /lower\(\(name\)::text\)/u)
 })
 
+/**
+ * One table with partial indexes, each as its extractor writes it: Rails' `where` (`rails-schema`, as rubygems.org's
+ * `index_versions_on_rubygem_id_and_position_where_latest` beside its sibling on every row), EF Core's `filter`, and
+ * Django's `condition`, deconstructed at run time (`django-schema`) and read from a migration (`django-migrations`).
+ */
+function partialIndexes() {
+  const table = 'table:/versions'
+  const columns = ['rubygem_id', 'position', 'latest', 'yanked_at']
+  const index = (name, data) => ({
+    id: `constraint:${table}/index/${name}`,
+    kind: 'constraint',
+    label: name,
+    data: {table, type: 'index', databaseName: name, columns: ['rubygem_id', 'position'], ...data},
+  })
+  const q = (shape, args, kwargs) => ({
+    definition: {
+      class: 'django.db.models.Index',
+      args: [],
+      options: {condition: {[shape]: 'django.db.models.Q', args, ...(kwargs ? {kwargs} : {})}},
+    },
+  })
+  const entities = [
+    {id: table, kind: 'table', label: 'versions'},
+    ...columns.map(name => ({id: `column:${table}/${name}`, kind: 'column', label: name, data: {type: 'integer'}})),
+    index('a_every_row', {}),
+    index('b_where_latest', {where: '(latest = true)'}),
+    index('c_filter', {filter: '[IsDeleted] = 0'}),
+    index('d_condition', q('expression', [['latest', true]], {})),
+    index('e_condition_migration', q('call', [['yanked_at__isnull', true]])),
+    index(
+      'f_condition_or',
+      q(
+        'expression',
+        [
+          ['latest', true],
+          ['position', 0],
+        ],
+        {_connector: 'OR', _negated: true},
+      ),
+    ),
+    index('g_condition_unread', q('expression', [['latest', {opaque: true}]], {})),
+    {
+      ...index('h_unique_where', {where: '(yanked_at IS NULL)'}),
+      data: {table, type: 'unique', databaseName: 'h_unique_where', columns: ['rubygem_id'], where: '(yanked_at IS NULL)'},
+    },
+    // A migration's source text it doesn't read is drawn as written, never as a call.
+    index('j_condition_source', {
+      definition: {class: 'django.db.models.Index', args: [], options: {condition: {expression: 'models.Q(a=1) | models.Q(b=2)'}}},
+    }),
+    // Nested expressions come before lookups, as Python's arguments go; a compound one joined with ^ is grouped.
+    index(
+      'k_condition_and_nested',
+      q(
+        'expression',
+        [
+          ['latest', true],
+          {
+            expression: 'django.db.models.Q',
+            args: [
+              ['position', 0],
+              ['position', 1],
+            ],
+            kwargs: {_connector: 'OR'},
+          },
+        ],
+        {},
+      ),
+    ),
+    index(
+      'l_condition_xor',
+      q(
+        'expression',
+        [
+          {
+            expression: 'django.db.models.Q',
+            args: [
+              ['latest', true],
+              ['position', 0],
+            ],
+            kwargs: {_connector: 'OR'},
+          },
+          ['yanked_at__isnull', true],
+        ],
+        {_connector: 'XOR'},
+      ),
+    ),
+    // A Django check's condition is what it checks, not a predicate.
+    {
+      ...index('i_check', {}),
+      data: {table, type: 'check', databaseName: 'i_check', columns: [], ...q('expression', [['position__gte', 0]], {})},
+    },
+  ]
+  const relationships = columns.map(name => ({id: `contains:${name}`, kind: 'contains', from: table, to: `column:${table}/${name}`}))
+  return extraction(entities, relationships)
+}
+
+test('a partial index draws its predicate after the columns it covers, apart from its sibling on every row', () => {
+  const frame = frameOf(partialIndexes())
+  const [versions] = frame.tables
+  const keys = new Map(versions.columns.filter(row => row.kind === 'key').map(row => [row.entity.label, row.key.text]))
+  assert.deepEqual(Object.fromEntries(keys), {
+    a_every_row: 'rubygem_id, position',
+    b_where_latest: 'rubygem_id, position WHERE (latest = true)',
+    c_filter: 'rubygem_id, position WHERE [IsDeleted] = 0',
+    d_condition: 'rubygem_id, position WHERE Q(latest=True)',
+    e_condition_migration: 'rubygem_id, position WHERE Q(yanked_at__isnull=True)',
+    f_condition_or: 'rubygem_id, position WHERE ~(Q(latest=True) | Q(position=0))',
+    // A condition it can't read is left out rather than drawn wrong.
+    g_condition_unread: 'rubygem_id, position',
+    h_unique_where: 'rubygem_id WHERE (yanked_at IS NULL)',
+    i_check: 'i_check',
+    j_condition_source: 'rubygem_id, position WHERE models.Q(a=1) | models.Q(b=2)',
+    k_condition_and_nested: 'rubygem_id, position WHERE Q(Q(position=0) | Q(position=1), latest=True)',
+    l_condition_xor: 'rubygem_id, position WHERE (Q(latest=True) | Q(position=0)) ^ Q(yanked_at__isnull=True)',
+  })
+  assert.match(markupOf(partialIndexes()), /WHERE \(latest = true\)/u)
+})
+
 /** Prisma's implicit many-to-many relations: tags on posts, and users following users. */
 function prisma() {
   const table = name => ({id: `table:/${name}`, kind: 'table', label: name})

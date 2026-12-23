@@ -3,6 +3,7 @@ import {compareIds} from '@githubnext/projections-renderer-kit'
 import type {SchemaKeyRow, SchemaMarker, SchemaState} from './schema.js'
 import {isCard, isColumn, isPrimaryKey, isTable, keyColumnNames, keyColumnsShown, keyExpression, keyKinds, keyType} from './vocabulary.js'
 import type {Cards} from './schema-model.js'
+import {keyPredicate, partialKinds, withPredicate} from './predicates.js'
 
 /** Keys and indexes: the table that holds each, and the columns it covers. */
 export function keysOf(state: SchemaState, {nodes, tables, tableSet, tableOf, columnNamed}: Cards) {
@@ -87,8 +88,12 @@ export function keyRowsOf(
     const expression = covered.length ? undefined : keyExpression(node)
     // The columns as the index orders them: a descending column says so (`created_at desc`).
     const shown = declared.length ? keyColumnsShown(node) : covered
-    const covers = expression ?? shown.join(', ')
-    const generated = [`${type} (${covered.join(', ')})`, `${type} (${covers})`]
+    const columnsOrExpression = expression ?? shown.join(', ')
+    // A partial index's predicate follows what it covers, the rows it covers (`WHERE (latest = true)`); a check's
+    // condition is what it checks, never a predicate.
+    const predicate = columnsOrExpression && partialKinds.has(type) ? keyPredicate(node) : undefined
+    const covers = predicate ? withPredicate(columnsOrExpression, predicate) : columnsOrExpression
+    const generated = [`${type} (${covered.join(', ')})`, `${type} (${columnsOrExpression})`]
     // Its name: the one the database knows it by, else its label where that isn't just the generated description.
     const labelName = generated.includes(node.label) ? undefined : node.label
     const name = typeof node.data?.databaseName === 'string' && node.data.databaseName ? node.data.databaseName : labelName
