@@ -9,6 +9,7 @@ import {glideGhostAttribute} from '../constants/glide-ghosts.js'
 import {heldWhole, pageBlocks, unmeasured} from './glide-blocks.js'
 import {drawGhosts, layerOf} from './scope-ghosts.js'
 import {dropReturning, glides, leaving, stopMoves} from './glide-stop.js'
+import {holdAnchor} from './glide-anchor.js'
 
 export {stopGlide} from './glide-stop.js'
 
@@ -121,7 +122,9 @@ function ghostLayer(root: Element, captured: GlideCapture): HTMLElement | SVGEle
  * Moves the page under `root` from the view `captured` measured to the one drawn now: each block both draw from its old
  * box to its new one, and each block only the new view draws fading in where it goes, or out of the fold that presented
  * it (`planGlide`), all on the view change clock. A block keeps its own translate, transform and opacity: the glide adds
- * its offset to its translate (before its transform, so the block's own scale doesn't scale it) and ends on its opacity. The animations carry `viewChangeAnimationId`, so a check can wait for them.
+ * its offset to its translate (before its transform, so the block's own scale doesn't scale it) and ends on its opacity.
+ * The animations carry `viewChangeAnimationId`, so a check can wait for them. While they play, the browser's scroll
+ * anchoring leaves the page where the glide measured it.
  */
 export function playGlide(root: Element, captured: GlideCapture): void {
   stopMoves(root)
@@ -206,6 +209,11 @@ export function playGlide(root: Element, captured: GlideCapture): void {
       )
     }
   }
+  if (!animations.length) return
+  // Until every animation it started, what it draws leaving included, has finished or been cancelled (stopped,
+  // replaced or dropped), so no hold outlives the glide.
+  const release = holdAnchor(root)
+  void Promise.allSettled(animations.map(animation => animation.finished)).then(release)
   playClocked(animations, duration)
 }
 

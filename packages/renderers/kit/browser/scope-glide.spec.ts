@@ -91,6 +91,73 @@ test('reduced motion stops a glide under way, and one still waiting never starts
   expect(await playing(page, 'block'), 'lands at once').toBe(0)
 })
 
+/** How many paragraphs, and how tall, CSS px, fill the page past a screen for the reader to scroll into. */
+const paragraphs = 25
+const paragraphHeight = 100
+/** How far down the reader scrolls, CSS px, and how tall the content loading above them is. */
+const readerScroll = 1000
+const loadedHeight = 80
+/** How far, CSS px, what the reader looks at may move as content loads above it: rounding only. */
+const anchoredSlack = 2
+
+/** The glide root's inline `overflow-anchor`, and whether it is important. */
+const anchorStyle = (page: Page) =>
+  page.evaluate(() => {
+    const root = document.querySelector<HTMLElement>('.page')
+    return {value: root?.style.getPropertyValue('overflow-anchor'), priority: root?.style.getPropertyPriority('overflow-anchor')}
+  })
+
+test('scroll anchoring is restored after a reversed glide stops', async ({page}) => {
+  await page.evaluate(() => document.querySelector<HTMLElement>('.page')?.style.setProperty('overflow-anchor', 'auto', 'important'))
+  await switchToChanges(page)
+  await page.evaluate(() => globalThis.scopeGlide.render({scoped: true, reducedMotion: false, pending: {a: false, b: false}}))
+  expect(await anchorStyle(page), 'the glide holds the page out of scroll anchoring').toEqual({value: 'none', priority: 'important'})
+  // Reversed mid-glide: what the first glide draws leaving fades on as the second glides back.
+  await page.evaluate(() => {
+    globalThis.scopeGlide.send({type: 'filter', query: '', changesOnly: false, ids: null, scope: null})
+    globalThis.scopeGlide.render({scoped: false, reducedMotion: false, pending: {a: false, b: false}})
+  })
+  expect(await anchorStyle(page), 'still held while either glide plays').toEqual({value: 'none', priority: 'important'})
+  await page.evaluate(() => globalThis.scopeGlide.render({scoped: false, reducedMotion: true, pending: {a: false, b: false}}))
+  await expect
+    .poll(() => anchorStyle(page), 'the page anchors as it did once both are stopped')
+    .toEqual({value: 'auto', priority: 'important'})
+})
+
+test('ordinary content loading anchors the reader once a glide finishes', async ({page}) => {
+  await switchToChanges(page)
+  await page.evaluate(() => globalThis.scopeGlide.render({scoped: true, reducedMotion: false, pending: {a: false, b: false}}))
+  expect(await anchorStyle(page), 'held while the glide plays').toEqual({value: 'none', priority: 'important'})
+  await expect.poll(() => anchorStyle(page), 'the hold is gone once the glide finishes').toEqual({value: '', priority: ''})
+  expect(await page.evaluate(() => getComputedStyle(document.querySelector('.page') ?? document.body).overflowAnchor)).toBe('auto')
+  const moved = await page.evaluate(
+    async ({count, height, scrolled, loaded}) => {
+      const root = document.querySelector('.page')
+      if (!root) return Number.NaN
+      const paragraph = (tall: number) => {
+        const added = document.createElement('p')
+        added.style.cssText = `height: ${tall}px; margin: 0`
+        return added
+      }
+      for (let index = 0; index < count; index++) root.append(paragraph(height))
+      const frame = () =>
+        new Promise(resolve => {
+          requestAnimationFrame(resolve)
+        })
+      document.scrollingElement?.scrollTo(0, scrolled)
+      await frame()
+      const read = [...root.querySelectorAll(':scope > p')].find(added => added.getBoundingClientRect().top >= 0)
+      const before = read?.getBoundingClientRect().top ?? Number.NaN
+      // Content loading above the reader, as an image or a late part does.
+      root.prepend(paragraph(loaded))
+      await frame()
+      return Math.abs((read?.getBoundingClientRect().top ?? Number.NaN) - before)
+    },
+    {count: paragraphs, height: paragraphHeight, scrolled: readerScroll, loaded: loadedHeight},
+  )
+  expect(moved, 'what the reader looks at stays where it was').toBeLessThan(anchoredSlack)
+})
+
 test("the glide leaves a drawing's own move playing", async ({page}) => {
   await switchToChanges(page)
   await page.evaluate(() => globalThis.scopeGlide.render({scoped: true, reducedMotion: false, pending: {a: false, b: false}}))
