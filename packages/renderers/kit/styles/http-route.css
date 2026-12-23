@@ -67,10 +67,11 @@
   flex: none;
 }
 /*
- * A card's name that is a route holds its pill on its line's own box, as a name holding a value change does
- * (status.css): trimmed to the capitals, the pill would stand out of the name by the trim.
+ * A card's name or relationship holding a route keeps its line's own box, as a name holding a value change does
+ * (status.css): trimming the label to its capitals can leave the route outside it, clipping its descenders in WebKit.
  */
-.pk .pk-entity-card-label.pk-label:has(.pk-http-route) {
+.pk .pk-entity-card-label.pk-label:has(.pk-http-route),
+.pk .pk-relationship > button > .pk-label.pk-label:has(.pk-http-route) {
   text-box: none;
   padding-block: 0;
 }
