@@ -323,3 +323,82 @@ fn a_route_whose_constraint_is_a_constant_or_computed_is_listed_once() {
         json!(["where(expression: config('routes.code  pattern'), name: 'code')"])
     );
 }
+
+#[test]
+fn a_route_whose_modifiers_are_computed_is_listed_once() {
+    let root = tempfile::tempdir().unwrap();
+    let write = |path: &str, text: &str| {
+        let full = root.path().join(path);
+        std::fs::create_dir_all(full.parent().unwrap()).unwrap();
+        std::fs::write(full, text).unwrap();
+    };
+    write("composer.json", r#"{"require": {"laravel/framework": "^11.0"}}"#);
+    // A loop over a literal list whose routes read their middleware from a variable it doesn't bind.
+    write(
+        "routes/web.php",
+        "<?php\n\
+         $endpoints = ['ping' => PingController::class, 'stream' => StreamController::class];\n\
+         foreach ($endpoints as $endpoint => $controller) {\n\
+         \x20   Route::get(\"rest/{$endpoint}\", $controller)->middleware(Arr::wrap($features[$endpoint] ?? []));\n\
+         }\n\
+         Route::get('/a', AController::class)->name(config('routes.a'))->withoutMiddleware($skipped);\n\
+         Route::get('/b', BController::class)->domain(env('DOMAIN'))->prefix($locale);\n\
+         Route::get('/c', CController::class)->can($ability)->defaults('page', now());\n",
+    );
+    let (extraction, diagnostics) = extract_diagnosed(root.path(), json!({}));
+    assert_eq!(
+        table(&extraction, "route"),
+        [
+            "GET|HEAD /a  AController middleware [web] computed name(config('routes.a')) computed withoutMiddleware($skipped)",
+            "GET|HEAD /b  BController middleware [web] computed domain(env('DOMAIN')) computed prefix($locale)",
+            "GET|HEAD /c  CController middleware [web] computed can($ability) computed defaults('page', now())",
+            "GET|HEAD /rest/ping  PingController middleware [web] computed middleware(Arr::wrap($features[$endpoint] ?? []))",
+            "GET|HEAD /rest/stream  StreamController middleware [web] computed middleware(Arr::wrap($features[$endpoint] ?? []))",
+        ]
+    );
+    // Nothing is listed apart from its route.
+    assert!(
+        table(&extraction, "unresolved").is_empty(),
+        "{:#?}",
+        table(&extraction, "unresolved")
+    );
+    assert!(!diagnostics.contains("weren't expanded"), "{diagnostics}");
+}
+
+#[test]
+fn a_route_whose_prefix_or_domain_is_computed_is_never_taken_for_another_at_its_path() {
+    let root = tempfile::tempdir().unwrap();
+    let write = |path: &str, text: &str| {
+        let full = root.path().join(path);
+        std::fs::create_dir_all(full.parent().unwrap()).unwrap();
+        std::fs::write(full, text).unwrap();
+    };
+    write("composer.json", r#"{"require": {"laravel/framework": "^11.0"}}"#);
+    write(
+        "bootstrap/app.php",
+        "<?php\nreturn Application::configure(basePath: dirname(__DIR__))\n    ->withRouting(using: function () {\n        Route::group([], base_path('routes/web.php'));\n    })\n    ->create();\n",
+    );
+    write(
+        "routes/web.php",
+        "<?php\n\
+         Route::get('/status', AController::class)->prefix(config('routes.prefix'));\n\
+         Route::get('/status', BController::class);\n\
+         Route::get('/health', CController::class)->domain(env('DOMAIN'));\n\
+         Route::get('/health', DController::class);\n\
+         Route::get('/ping', EController::class);\n\
+         Route::get('/ping', FController::class);\n",
+    );
+    let (extraction, _) = extract_diagnosed(root.path(), json!({}));
+    // Where a computed prefix or domain puts a route isn't known, so neither it nor the route at the path it shows
+    // replaces the other; a route registered again at the same place still replaces the earlier one.
+    assert_eq!(
+        table(&extraction, "route"),
+        [
+            "GET|HEAD /health  CController computed domain(env('DOMAIN'))",
+            "GET|HEAD /health  DController",
+            "GET|HEAD /ping  FController",
+            "GET|HEAD /status  AController computed prefix(config('routes.prefix'))",
+            "GET|HEAD /status  BController",
+        ]
+    );
+}

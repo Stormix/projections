@@ -63,7 +63,7 @@ pub const EXTRACTOR: &str = "laravel-routes";
 
 /// What the extraction says it doesn't show, in its metadata.
 pub const LIMITATIONS: [&str; 5] = [
-    "The routes the application's route files declare, read statically: routes a package registers (Auth::routes(), Fortify, Folio pages, broadcasting) and routes built from computed values are listed as unresolved, not expanded (a computed constraint is marked on its route); a foreach over a literal list and a class constant declared as a literal are read.",
+    "The routes the application's route files declare, read statically: routes a package registers (Auth::routes(), Fortify, Folio pages, broadcasting) and routes built from computed values are listed as unresolved, not expanded (a route's computed modifier is marked on it); a foreach over a literal list and a class constant declared as a literal are read.",
     "The route files read are those bootstrap/app.php's withRouting or a RouteServiceProvider registers, under their middleware group and prefix (Laravel's web and api defaults when neither is found); other files in routes/ (but console.php and channels.php) are read without a group's attributes and listed in metadata.applications as unregistered.",
     "Conditions such as `if (app()->environment('local'))` are recorded as written, not evaluated: a route under one is listed with it.",
     "Middleware is listed as declared (group names, aliases and classes), not expanded into the members of Laravel's default web and api groups; the changes bootstrap/app.php's withMiddleware or app/Http/Kernel.php makes to them are their own entities.",
@@ -103,10 +103,12 @@ pub fn read_application(root: &str, files: &[String], read: &dyn Fn(&str) -> Opt
 
 /// `routes` (in the order they were registered) as Laravel's route collection keeps them: a route registered again with
 /// the same verbs, domain and path replaces the earlier one. Only unconditional routes from registered files replace
-/// each other; a route under a condition, or in a file the registration doesn't reach, is an alternative of its own.
+/// each other; a route under a condition, in a file the registration doesn't reach, or whose prefix or domain is computed
+/// is an alternative of its own.
 fn registered_last(routes: Vec<Route>, files: &[(String, bool)]) -> Vec<Route> {
-    let replaceable =
-        |route: &Route| route.conditions.is_empty() && files.iter().any(|(file, registered)| *registered && *file == route.source);
+    let replaceable = |route: &Route| {
+        route.conditions.is_empty() && !route.unplaced && files.iter().any(|(file, registered)| *registered && *file == route.source)
+    };
     let mut last = std::collections::HashMap::new();
     for (index, route) in routes.iter().enumerate().filter(|(_, route)| replaceable(route)) {
         last.insert((&route.verbs, &route.domain, &route.path), index);

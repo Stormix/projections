@@ -1,5 +1,6 @@
-//! The modifiers chained after a route. A constraint that can't be read is kept on the route, as written, rather
-//! than listed apart from it: the route is still there, at the path it declares.
+//! The modifiers chained after a route. A modifier whose value can't be read (a constraint, middleware, a name, a
+//! domain, a prefix, an ability or a default) is kept on the route, as written, rather than listed apart from it: the
+//! route is still there, at the path it declares.
 
 use super::*;
 
@@ -88,15 +89,15 @@ impl Router<'_> {
             match method.as_str() {
                 "name" | "as" => match self.string(env, first) {
                     Some(name) => route.add_name(&name),
-                    None => self.unresolved(env, link.expr, "the route name is computed", group),
+                    None => route.computed.push(written(env, link)),
                 },
                 "middleware" => match self.strings(env, link) {
                     Some(middleware) => route.middleware.extend(middleware),
-                    None => self.unresolved(env, link.expr, "the middleware is computed", group),
+                    None => route.computed.push(written(env, link)),
                 },
                 "withoutmiddleware" => match self.strings(env, link) {
                     Some(middleware) => route.without_middleware.extend(middleware),
-                    None => self.unresolved(env, link.expr, "the middleware is computed", group),
+                    None => route.computed.push(written(env, link)),
                 },
                 "where" => match first.and_then(|f| self.literal(env, f)) {
                     Some(Literal::Array(items)) => {
@@ -116,11 +117,17 @@ impl Router<'_> {
                 },
                 "domain" => match self.string(env, first) {
                     Some(domain) => route.domain = Some(domain),
-                    None => self.unresolved(env, link.expr, "the domain is computed", group),
+                    None => {
+                        route.computed.push(written(env, link));
+                        route.unplaced = true;
+                    }
                 },
                 "prefix" => match self.string(env, first) {
                     Some(prefix) => route.path = format!("/{}", join_paths(&prefix, &route.path)),
-                    None => self.unresolved(env, link.expr, "the prefix is computed", group),
+                    None => {
+                        route.computed.push(written(env, link));
+                        route.unplaced = true;
+                    }
                 },
                 // `->can('update', 'post')` is the `can:update,post` middleware.
                 "can" => {
@@ -135,14 +142,14 @@ impl Router<'_> {
                             parts.extend(models);
                             route.middleware.push(format!("can:{}", parts.join(",")));
                         }
-                        _ => self.unresolved(env, link.expr, "the ability is computed", group),
+                        _ => route.computed.push(written(env, link)),
                     }
                 }
                 "defaults" => {
                     let value = second.and_then(|v| self.literal(env, v)).map(|v| v.display());
                     match (self.string(env, first), value) {
                         (Some(key), Some(value)) => route.options.push(format!("defaults({key}, {value})")),
-                        _ => self.unresolved(env, link.expr, "the default is computed", group),
+                        _ => route.computed.push(written(env, link)),
                     }
                 }
                 "scopebindings" | "withoutscopedbindings" | "withtrashed" | "block" | "fallback" | "missing" | "lock" => {

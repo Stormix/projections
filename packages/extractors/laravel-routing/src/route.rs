@@ -108,9 +108,12 @@ pub struct Route {
     pub middleware: Vec<String>,
     pub without_middleware: Vec<String>,
     pub wheres: BTreeMap<String, String>,
-    /// Its constraints that can't be read without running the application, each as written:
-    /// `where('song', config('routes.song'))`.
+    /// Its modifiers whose values can't be read without running the application, each as written:
+    /// `where('song', config('routes.song'))`, `middleware(Arr::wrap($features[$endpoint] ?? []))`.
     pub computed: Vec<String>,
+    /// Whether its prefix or domain is computed, so where it answers isn't known: it neither replaces a route registered
+    /// at the path it shows nor is replaced by one.
+    pub unplaced: bool,
     pub domain: Option<String>,
     /// Its other settings, as written: `defaults('status', 302)`, `withTrashed`, `scopeBindings`, `fallback`.
     pub options: Vec<String>,
@@ -138,6 +141,7 @@ impl Route {
             without_middleware: group.without_middleware.clone(),
             wheres: group.wheres.clone(),
             computed: Vec::new(),
+            unplaced: false,
             domain: group.domain.clone(),
             options,
             conditions: group.conditions.clone(),
