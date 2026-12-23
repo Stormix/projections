@@ -35,6 +35,16 @@ declarations out, are stages it adds in a small custom extractor; see
   extraction reads (on Linux SwiftPM can't emit one for the test modules it
   synthesizes), the extraction uses them and records the failure as a warning.
   Importing `symbolGraphPath` needs no trust.
+- A build that fails is reported by its compiler errors (`swift-api`'s
+  `build.rs`): how many distinct located errors the compiler wrote and where the
+  first is, at its file when that is in the project, read from all SwiftPM said,
+  colors and its progress on the same line removed. The first error is in the
+  extractor's words (decision 0034): `no such module <name>` with a hint for a
+  missing module whose name is a Swift identifier, else `a compiler error`; the
+  compiler's text stays in the log. SwiftPM writes each failed compiler command
+  line after the errors, longer than the end of a tool's output a failure keeps,
+  so that end is only `error: Build failed`. All it said goes to the run's log
+  whole.
 - Symbol graph format 0.x; another major version fails rather than being
   misread.
 

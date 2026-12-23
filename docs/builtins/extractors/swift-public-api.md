@@ -63,6 +63,19 @@ skipped because they aren't part of the revision. Nothing executes and no
 }
 ```
 
+### When the build fails
+
+When the package doesn't build, the failure says how many errors the compiler
+reported and where the first is, at its file, line and column in the project
+(`Source/Features/OfflineRetrier.swift:26:8`), rather than SwiftPM's last words
+(`error: Build failed`), which come after long compiler command lines. It says
+what the first error is only when it's a module the package imports that doesn't
+exist (`no such module Network`, an Apple framework on Linux), and adds what to
+do: guard the import with `#if canImport`, or extract where the module is
+available. Any other error is `a compiler error` there: the failure can be
+shared beyond the run, so the compiler's text stays in the run's log, with all
+that SwiftPM said, the file the failure names locally.
+
 ### Time and caching
 
 Compilation is the main cost. Here are reference timings from an Apple M-series

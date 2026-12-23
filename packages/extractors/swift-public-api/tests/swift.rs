@@ -292,3 +292,63 @@ fn declarations_sharing_a_path_are_one_valid_entity_that_tells_them_apart() {
     // One declaration keeps its contract as it was.
     assert_eq!(data("swift:Repro.Validation.isValid")["contract"]["native"], Value::Null);
 }
+
+/// The failure, and the diagnostics, of a dump whose stand-in `swift` fails after writing `stderr`.
+fn failed_dump(stderr: &str) -> (Failed, String) {
+    let definition = json!({"id": "api", "extractor": ID, "inputs": {"swiftPath": "swift"}});
+    let said = stderr.to_owned();
+    let cx = testing::trusted(&fixtures().join("after"), definition).with_tools(move |call| {
+        if call.argv.iter().any(|arg| arg == "dump-package") {
+            let stdout = json!({"name": "Ledger", "products": [{"name": "Ledger", "type": {"library": ["automatic"]}, "targets": ["Ledger"]}], "dependencies": [], "targets": []}).to_string();
+            return Ok(Output { stdout, stderr: String::new() });
+        }
+        Err(projections_extractor_sdk::Failure {
+            message: "swift exited with exit code 1".into(),
+            stdout: Vec::new(),
+            stderr: said.clone().into_bytes(),
+        }
+        .into())
+    });
+    let error = collect(&cx).unwrap_err();
+    (Failed::summarized(&error, Summaries::Sdk), cx.diagnostics())
+}
+
+#[test]
+fn a_failed_build_names_its_first_compiler_error_and_logs_all_it_said() {
+    let source = fixtures().join("after/Sources/Ledger/Ledger.swift");
+    // SwiftPM on Linux: the compiler's error after its progress, then the failed command line and more, then its own.
+    let stderr = format!(
+        "Building for debugging...\n[9 / 13] Ledger{}:3:8: error: no such module 'Network'\n 3 | import Network\n   |        `- error: no such module 'Network'\nFailed frontend command:\n/usr/bin/swift-frontend {}\n{}error: Build failed\nerror: fatalError\n",
+        source.display(),
+        "-Xcc -I/scratch/include ".repeat(400),
+        "[Compiling] Ledger.swift\n".repeat(100),
+    );
+    let (failed, diagnostics) = failed_dump(&stderr);
+    assert_eq!(
+        failed.summary,
+        "The package's build failed with 1 compiler error: a module it imports isn't available with this toolchain (an Apple framework on Linux, say): guard the import with #if canImport, or extract where the module is available"
+    );
+    // The first error in the extractor's words: the missing module, by its name.
+    let first = failed.first.unwrap();
+    assert_eq!(
+        (first.path.as_deref(), first.line, first.column, first.message.as_str()),
+        (Some("Sources/Ledger/Ledger.swift"), Some(3), Some(8), "no such module Network")
+    );
+    // The run's log holds all it said, the compiler's error and the noise after it included.
+    assert!(diagnostics.contains(stderr.trim_end()), "{diagnostics}");
+
+    // Any other error is only a compiler error, and one outside the project isn't located.
+    let stderr = "/scratch/checkouts/Dep/Sources/Dep/Dep.swift:1:5: error: cannot find 'token-s3cr3t' in scope\nerror: Build failed\n";
+    let (failed, diagnostics) = failed_dump(stderr);
+    assert_eq!(
+        failed.summary,
+        "The package's build failed with 1 compiler error: make it build with this swift where extraction runs"
+    );
+    let first = failed.first.unwrap();
+    assert_eq!(
+        (first.path.as_deref(), first.line, first.message.as_str()),
+        (None, None, "a compiler error")
+    );
+    assert!(!format!("{}{first:?}", failed.summary).contains("s3cr3t"));
+    assert!(diagnostics.contains("cannot find 'token-s3cr3t' in scope"), "{diagnostics}");
+}

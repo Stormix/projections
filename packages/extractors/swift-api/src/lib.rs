@@ -23,6 +23,7 @@
 //! }
 //! ```
 
+mod build;
 mod model;
 mod options;
 mod pipeline;
@@ -290,6 +291,8 @@ fn dumped(
     .purpose("Building the package's symbol graphs")
     .run()
     .map(|output| output.stdout);
+    // A failed build is reported by its compiler errors, which the end of what SwiftPM said can leave out.
+    let root = slashed(cx.root());
     // Only a private build directory is fresh, so only its graphs are this run's.
     let (output, failure) = match dumped {
         Ok(output) => (output, None),
@@ -297,7 +300,7 @@ fn dumped(
             Some(failure) => (String::from_utf8_lossy(&failure.stdout).into_owned(), Some(error)),
             None => return Err(error),
         },
-        Err(error) => return Err(error),
+        Err(error) => return Err(build::failed(cx, &root, error)),
     };
     let written = output
         .lines()
@@ -318,12 +321,12 @@ fn dumped(
         return Ok((graphs, libraries));
     };
     let Ok(graphs) = read else {
-        return Err(failure);
+        return Err(build::failed(cx, &root, failure));
     };
     let written: BTreeSet<&str> = graphs.iter().filter_map(|graph| graph["module"]["name"].as_str()).collect();
     let wanted = requested.unwrap_or(&libraries);
     if wanted.is_empty() || !wanted.iter().all(|module| written.contains(module.as_str())) {
-        return Err(failure);
+        return Err(build::failed(cx, &root, failure));
     }
     cx.diagnose(&format!(
         "warning: `swift package dump-symbol-graph` failed but wrote the symbol graphs of {}: {failure:#}",
