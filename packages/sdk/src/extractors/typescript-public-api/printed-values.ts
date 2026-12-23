@@ -1,7 +1,8 @@
 // What an export's `printed` text leaves out of the values merged into it: their statics drawn as members of their own,
-// which have their own text, and, exported only as a type, the values themselves.
+// which have their own text, and, exported only as a type, the values themselves, but for those its types name.
 import type * as TypeScript from 'typescript'
 import {STATIC_CALL, STATIC_VALUE} from './constants.ts'
+import {isNeeded} from './printed-dependencies.ts'
 import {
   isCompanion,
   literalMemberKey,
@@ -31,6 +32,8 @@ export interface Shown {
   readonly removed: ReadonlySet<MemberKey>
   /** Whether the export's merged values are left out (`hasTypeSide`, exported only as a type). */
   readonly typeSide: boolean
+  /** The values left out that its types name (`typeDependencies`), which it keeps. */
+  readonly needed: ReadonlySet<Node>
 }
 
 /**
@@ -38,9 +41,10 @@ export interface Shown {
  * their own have their own text, as a class's do.
  */
 export function shownStatement(ts: typeof TypeScript, declaration: Node, statement: Node, shown: Shown): Node | undefined {
-  const own = isCompanion(ts, declaration) ? withoutCompanionMembers(ts, statement, shown.removed) : withMembers(ts, statement, shown.kept)
-  if (!own || !shown.typeSide) return own
-  return typeSideOf(ts, own)
+  const side = shown.typeSide ? typeSideOf(ts, statement, shown.needed) : statement
+  if (!side) return undefined
+  if (isCompanion(ts, declaration)) return withoutCompanionMembers(ts, side, shown.removed)
+  return withMembers(ts, side, shown.kept)
 }
 
 /**
@@ -59,25 +63,27 @@ export function withoutCompanionMembers(ts: typeof TypeScript, statement: Node, 
 }
 
 /**
- * A namespace without its values, as a type-only export has it: its types are left, a class without its constructor and
- * statics; none when nothing is left. Any other statement as it is.
+ * A statement without its values, as a type-only export has it, but for those `needed`, which its types name: a
+ * variable statement's declarators and a function are left out, a namespace's values too, and a class's constructor
+ * and statics; none when nothing is left.
  */
-export function typeSideOf(ts: typeof TypeScript, statement: Node): Node | undefined {
-  if (!ts.isModuleDeclaration(statement)) return statement
-  return typeSideNamespace(ts, statement)
+export function typeSideOf(ts: typeof TypeScript, node: Node, needed: ReadonlySet<Node>): Node | undefined {
+  return ts.isStatement(node) ? typeSideStatement(ts, node, needed) : node
 }
 
-function typeSideNamespace(ts: typeof TypeScript, statement: TypeScript.ModuleDeclaration): TypeScript.ModuleDeclaration | undefined {
-  const kept = withNamespaceStatements(ts, statement, item => typeSideStatement(ts, item))
-  if (!namespaceStatements(ts, kept).length) return undefined
-  return kept
-}
-
-function typeSideStatement(ts: typeof TypeScript, statement: Statement): Statement | undefined {
-  if (ts.isVariableStatement(statement) || ts.isFunctionDeclaration(statement)) return undefined
-  if (ts.isModuleDeclaration(statement)) return typeSideNamespace(ts, statement)
+function typeSideStatement(ts: typeof TypeScript, statement: Statement, needed: ReadonlySet<Node>): Statement | undefined {
+  if (needed.has(statement)) return statement
+  if (ts.isVariableStatement(statement)) {
+    const declarators = statement.declarationList.declarations
+    const kept = declarators.filter(item => needed.has(item))
+    if (kept.length === declarators.length) return statement
+    else if (kept.length) return withDeclarators(ts, statement, kept)
+    else return undefined
+  }
+  if (ts.isFunctionDeclaration(statement)) return undefined
+  if (ts.isModuleDeclaration(statement)) return typeSideNamespace(ts, statement, needed)
   if (!ts.isClassDeclaration(statement)) return statement
-  const members = statement.members.filter(member => !valueSide(ts, member))
+  const members = statement.members.filter(member => !valueSide(ts, member) || isNeeded(ts, needed, member))
   return ts.factory.updateClassDeclaration(
     statement,
     statement.modifiers,
@@ -86,6 +92,16 @@ function typeSideStatement(ts: typeof TypeScript, statement: Statement): Stateme
     statement.heritageClauses,
     members,
   )
+}
+
+function typeSideNamespace(
+  ts: typeof TypeScript,
+  statement: TypeScript.ModuleDeclaration,
+  needed: ReadonlySet<Node>,
+): TypeScript.ModuleDeclaration | undefined {
+  const kept = withNamespaceStatements(ts, statement, item => typeSideStatement(ts, item, needed))
+  if (!namespaceStatements(ts, kept).length) return undefined
+  return kept
 }
 
 function keptDeclarator(

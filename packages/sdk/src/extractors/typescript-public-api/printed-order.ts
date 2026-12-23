@@ -1,7 +1,8 @@
 // The `printed` stage's normalization: unions, and members by name, in a canonical order, so a reordering that doesn't
 // change the API doesn't change the text.
 import type * as TypeScript from 'typescript'
-import {memberNameOf, resolvedName, withMembers} from './printed-syntax.ts'
+import {resolvedName} from './printed-names.ts'
+import {memberNameOf, withMembers} from './printed-syntax.ts'
 
 type Node = TypeScript.Node
 

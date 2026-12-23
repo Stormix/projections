@@ -4855,11 +4855,6 @@
       "count": 1
     }
   },
-  "packages/sdk/src/extractors/typescript-public-api/printed-syntax.ts": {
-    "ternaries/no-returned-after-if": {
-      "count": 1
-    }
-  },
   "packages/sdk/test/extractor.test.ts": {
     "@typescript-eslint/no-unsafe-type-assertion": {
       "count": 6

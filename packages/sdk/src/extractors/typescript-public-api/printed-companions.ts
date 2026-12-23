@@ -1,11 +1,12 @@
 // The value side merged into a type, as the `printed` stage reads it: a `const`, `function` or `namespace` sharing an
-// export's name. Its members are drawn as the export's statics (`static make`, `static call`, `constructor`, `value`),
+// export's name. Its members are drawn as the export's statics (`static make`, `static:call`, `constructor`, `value`),
 // and each is printed from the statement declaration emit writes for it, as a class's statics are from the class.
 import type * as TypeScript from 'typescript'
 import type {Api, Member} from './api.ts'
 import type {Emitter} from './printed-emit.ts'
 import {COMPANION_CONSTRUCTOR, STATIC_CALL, STATIC_VALUE} from './constants.ts'
-import {elementKey, memberKey, nameOf, resolvedName, type MemberKey} from './printed-syntax.ts'
+import {nameOf, resolvedName} from './printed-names.ts'
+import {elementKey, memberKey, type MemberKey} from './printed-syntax.ts'
 
 type Node = TypeScript.Node
 type Statement = TypeScript.Statement

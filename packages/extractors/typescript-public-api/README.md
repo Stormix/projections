@@ -287,12 +287,16 @@ top in a custom extractor, without forking or patching the built-in.
   intersections, keep their own printed text. Exported only as a type, it also
   leaves out what that doesn't export: a class's constructors and statics, and
   the `const`s, `function`s and namespace values merged into a class, an
-  interface or a type alias, so only a merged namespace's types are left. A
-  change no other fact shows, such as a re-export made `export type` or a merged
-  namespace's value side, changes it, and `api-compatibility` reports it as
-  `unknown` ([decision 0043](../../../.decisions/0043-public-api-fidelity.md)).
-  Its options `unions` and `members` (both on) order union members and members
-  by name, so a reordering doesn't change the text. `defaults(options)` doesn't
+  interface or a type alias, so only a merged namespace's types are left, and
+  the values those types reach (`typeof k`, a computed member name `[key]`,
+  through an alias such as `import A = Inner` or an import of the module itself
+  such as `typeof import("./impl.js")`), whose declarations stay as emit prints
+  them (`const k = 1;`) so a change to their type shows. A change no other fact
+  shows, such as a re-export made `export type` or a merged namespace's value
+  side, changes it, and `api-compatibility` reports it as `unknown`
+  ([decision 0043](../../../.decisions/0043-public-api-fidelity.md)). Its
+  options `unions` and `members` (both on) order union members and members by
+  name, so a reordering doesn't change the text. `defaults(options)` doesn't
   include it yet: a release that reads the fact comes first.
 - **Changing the API.** A stage after `exports` can filter `api.exports`: an
   export left out there is never read, so an unresolved type or an error in its
