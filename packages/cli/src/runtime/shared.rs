@@ -36,7 +36,13 @@ pub(super) fn shared_summary(failure: &super::ProcessFailure) -> String {
 impl super::ProcessFailure {
     /// Whether the runner stopped it, at its timeout or when the run was cancelled, rather than it failing.
     pub fn stopped(&self) -> bool {
-        self.timed_out || self.message == super::constants::CANCELLED
+        self.timed_out || self.cancelled()
+    }
+
+    /// Whether the runner stopped it because the run was cancelled (a shutdown request, or a bound the CLI enforces),
+    /// rather than it failing or running out of time.
+    pub fn cancelled(&self) -> bool {
+        !self.timed_out && self.message == super::constants::CANCELLED
     }
 
     /// The file the CLI wrote its whole error to, outside CI, as a failure names it
@@ -44,6 +50,15 @@ impl super::ProcessFailure {
     pub fn log(&self) -> Option<String> {
         self.log.as_deref().map(super::failure_log::shown)
     }
+}
+
+/// Whether `error` is the runner's cancellation: a process it stopped because the run was cancelled, or a step it
+/// didn't start for that reason ([`super::Runner::check_cancelled`]). Never a failure of what it ran.
+pub fn cancelled(error: &anyhow::Error) -> bool {
+    error.chain().any(|cause| match cause.downcast_ref::<super::ProcessFailure>() {
+        Some(failure) => failure.cancelled(),
+        None => cause.to_string() == super::constants::CANCELLED,
+    })
 }
 
 /// The sentence that ends every shared failure of `failure`, saying where its whole error is (`.decisions/0034`): the

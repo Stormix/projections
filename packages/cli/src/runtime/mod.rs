@@ -69,7 +69,7 @@ pub use partial::{CloneShape, Partial};
 pub use process::{ProcessFailure, which, which_in};
 pub use reasons::{Circumstance, error_line, located_line, process_reason, reported_failure, with_circumstances};
 pub use revision::read_regular;
-pub use shared::{shortened, with_log_file};
+pub use shared::{cancelled, shortened, with_log_file};
 pub use supplied::{Accepted, Edited, INVALID_INPUT_STATUS, InvalidInput};
 #[cfg(test)]
 pub(crate) use temporary::WINDOWS_USER_FOLDERS;

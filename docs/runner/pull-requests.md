@@ -43,7 +43,13 @@ Each acquisition subprocess has a 30-second limit and bounded output, with a
 60-second overall deadline. A 100 ms cache monitor and a final verification pass
 reject repositories over 256 MiB or 50,000 entries. Because the monitor is not a
 filesystem quota, a hostile transfer can briefly exceed the limit before being
-terminated. Large repositories fail rather than returning truncated extractions.
+terminated. Large repositories fail rather than returning truncated extractions:
+the base and head commits come with their history, so a repository whose history
+is larger than the cache fails however small the pull request is. The failure
+names the bound the fetch passed
+(`Stopped fetching pull request #42: its commits and their history take more than the 256 MiB its cache may hold`),
+and its hint says how to compare the pull request in a clone of the repository
+instead.
 
 Before running any extraction, the CLI verifies that the PR metadata matches the
 exact target and immutable commits, that fetched refs point to those commits,

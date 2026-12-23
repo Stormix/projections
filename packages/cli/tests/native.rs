@@ -758,6 +758,99 @@ fn acquires_pull_request(format: &str) {
     assert!(args.contains("credential.helper=!gh auth git-credential\0"));
 }
 
+/// A pull request whose fetch outgrows the cache `projections pr` bounds it to: the CLI stops the fetch itself, and
+/// says so, never that an extractor failed or that the cancellation came from elsewhere.
+#[test]
+#[cfg_attr(windows, ignore = "Uses /bin/sh gh and git stand-ins")]
+fn a_pull_request_too_large_for_its_cache_is_reported_as_such() {
+    let root = fixture();
+    fs::create_dir_all(root.path().join(".projections")).unwrap();
+    fs::write(
+        root.path().join(".projections/files.json"),
+        serde_json::to_vec(&json!({"id":"files","extractor":"repository-map","renderer":"file-packing"})).unwrap(),
+    )
+    .unwrap();
+    let base = commit(root.path());
+    fs::write(root.path().join("new.txt"), "a large pull request's change").unwrap();
+    let head = commit(root.path());
+    // The pull request's remote: a bare repository holding the head as GitHub does, under refs/pull/11/head.
+    let remote = tempfile::tempdir().unwrap();
+    let served = remote.path().join("tiny.git");
+    git(
+        remote.path(),
+        &[
+            "clone",
+            "--bare",
+            "--quiet",
+            root.path().to_str().unwrap(),
+            served.to_str().unwrap(),
+        ],
+    );
+    git(
+        remote.path(),
+        &["--git-dir", served.to_str().unwrap(), "update-ref", "refs/pull/11/head", &head],
+    );
+    let tools = tempfile::tempdir().unwrap();
+    let actual_git = std::env::split_paths(&std::env::var_os("PATH").unwrap())
+        .map(|root| root.join("git"))
+        .find(|file| file.is_file())
+        .unwrap()
+        .canonicalize()
+        .unwrap();
+    let git_core = String::from_utf8(Command::new(&actual_git).arg("--exec-path").output().unwrap().stdout).unwrap();
+    let metadata = json!({"html_url":"https://github.com/example/tiny/pull/11","base":{"sha":base,"repo":{"id":1,"full_name":"example/tiny"}},"head":{"sha":head,"repo":{"id":1,"full_name":"example/tiny"}}});
+    let gh_script = format!("#!/bin/sh\n[ \"$1\" = api ] || exit 2\nprintf '%s' '{metadata}'\n");
+    // A slow transfer whose incoming pack is already past the cache's bound (a sparse file: no disk is used), then
+    // the fetch from the served remote.
+    let git_script = format!(
+        "#!/bin/sh\nfor argument in \"$@\"; do\nif [ \"$argument\" = fetch ]; then\n/bin/dd if=/dev/zero of=\"$PWD/objects/pack/tmp_pack_incoming\" bs=1 count=0 seek=314572800 2>/dev/null\n/bin/sleep 20\nexec '{git}' --git-dir \"$PWD\" -c protocol.file.allow=always fetch --quiet --no-auto-maintenance '{served}' 'refs/pull/11/head:refs/projections/head' '{base}:refs/projections/base'\nfi\ndone\nexec '{git}' \"$@\"\n",
+        git = actual_git.display(),
+        served = served.display(),
+    );
+    for (file, script) in [(tools.path().join("gh"), &gh_script), (tools.path().join("git"), &git_script)] {
+        #[cfg(unix)]
+        test_support::write_executable(&file, script);
+        #[cfg(not(unix))]
+        fs::write(file, script).unwrap();
+    }
+    let cache = tempfile::tempdir().unwrap();
+    let start = Instant::now();
+    let output = crate::support::projections()
+        .args(["pr", "11", "-R", "example/tiny", "--json", "--id", "files"])
+        .arg("--cache")
+        .arg(cache.path())
+        .current_dir(root.path())
+        .env_clear()
+        .env("PATH", std::env::join_paths([tools.path(), Path::new(git_core.trim())]).unwrap())
+        .env("GH_TOKEN", "offline-native-pr-proof-not-a-credential")
+        .output()
+        .unwrap();
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(!output.status.success(), "{stderr}");
+    assert!(start.elapsed() < Duration::from_secs(15), "The fetch wasn't stopped: {stderr}");
+    let error = &first_document(&String::from_utf8_lossy(&output.stdout))["error"];
+    assert_eq!(error["code"], "ERROR", "{error}");
+    let message = error["message"].as_str().unwrap();
+    assert!(
+        message.contains("pull request #11") && message.contains("256 MiB") && !message.contains("cancelled"),
+        "{message}"
+    );
+    assert!(error.get("stderr").is_none(), "{error}");
+    let hint = error["hint"].as_str().unwrap();
+    assert!(!hint.contains("extractor"), "{error}");
+    // The comparison it suggests instead is of the projections the pull request's was.
+    assert!(
+        hint.contains(&format!("projections compare {base}...origin/pr/11 -p files")),
+        "{hint}"
+    );
+    assert!(!stderr.contains("extractor"), "{stderr}");
+    assert_eq!(
+        fs::read_dir(cache.path()).unwrap().count(),
+        0,
+        "The pull request's cache was left behind"
+    );
+}
+
 #[cfg(unix)]
 #[test]
 fn sigterm_cancels_the_native_cli_and_reaps_its_collector() {
@@ -806,10 +899,12 @@ fn sigterm_cancels_the_native_cli_and_reaps_its_collector() {
         unsafe { libc::kill(collector, libc::SIGKILL) };
     }
     assert!(!remaining, "Collector survived native CLI SIGTERM");
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(stderr.contains("cancelled"), "{stderr}");
+    // The CLI stopped the extractor; the extractor didn't fail.
     assert!(
-        String::from_utf8_lossy(&output.stderr).contains("cancelled"),
-        "{}",
-        String::from_utf8_lossy(&output.stderr)
+        stderr.contains("A shutdown request") && !stderr.contains("The extractor failed"),
+        "{stderr}"
     );
     assert!(!output.status.success());
 }
