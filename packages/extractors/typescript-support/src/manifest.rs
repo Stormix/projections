@@ -21,12 +21,14 @@
 mod alternatives;
 mod constants;
 mod exports;
+mod module;
 pub mod patterns;
 mod rules;
 pub mod types_versions;
 
 pub use alternatives::alternatives;
 pub use exports::{Branch, Ordered, Subpath, code_target, exports, label, labels, subpath_keys};
+pub use module::{certainly_not_module, has_types_condition};
 pub use rules::{Rules, rules};
 
 #[cfg(test)]

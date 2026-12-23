@@ -1,5 +1,8 @@
 //! The limits and word lists explore's proposers share.
 
+/// Maximum bytes read from an entry point when checking whether it is a module.
+pub(super) const MAX_ENTRY_SOURCE_BYTES: u64 = 256 * 1024;
+
 /// The largest root manifest or setuptools file (`setup.py`, `setup.cfg`) read: they are a few kilobytes, and each is
 /// read whole.
 pub(super) const MAX_SETUP: u64 = 4 * 1024 * 1024;

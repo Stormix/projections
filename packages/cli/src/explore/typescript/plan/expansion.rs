@@ -71,6 +71,14 @@ fn script(file: &str) -> bool {
 /// Keeps the subpaths, each with its file, whose file is a module.
 type ModuleFilter<'a> = dyn Fn(Vec<(String, String)>) -> Vec<(String, String)> + 'a;
 
+/// Source patterns the extractor tries for an output pattern, in order.
+pub(super) fn source_patterns(config: &Tsconfig, covered: &[&String], target: &str) -> Vec<String> {
+    tsconfig::with_source_extensions(target)
+        .into_iter()
+        .chain(config.sources_of(target, covered))
+        .collect()
+}
+
 fn expanded(config: &Tsconfig, covered: &[&String], listed: &BTreeSet<&str>, export: &Export, modules: &ModuleFilter) -> Expansion {
     for target in &export.targets {
         let subpaths = modules(entries::expand(&export.subpath, target, covered.iter().map(|file| file.as_str())));
@@ -86,11 +94,7 @@ fn expanded(config: &Tsconfig, covered: &[&String], listed: &BTreeSet<&str>, exp
     export
         .targets
         .iter()
-        .flat_map(|target| {
-            tsconfig::with_source_extensions(target)
-                .into_iter()
-                .chain(config.sources_of(target, covered))
-        })
+        .flat_map(|target| source_patterns(config, covered, target))
         .map(|pattern| (modules(entries::expand(&export.subpath, &pattern, listed.iter().copied())), pattern))
         .chain(export.targets.iter().map(|target| {
             // Committed declarations the target reaches itself (`./types/*` to `types/one.d.ts`) though the tsconfig's

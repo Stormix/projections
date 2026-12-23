@@ -17,6 +17,7 @@ use projections_extractor_catalog::candidacy::typescript_public_api::{
 
 mod adopted;
 mod expansion;
+mod non_module;
 pub(super) use adopted::adopted;
 use expansion::{Expansion, MODULE_SYNTAX, expansion, module};
 
@@ -33,6 +34,8 @@ pub(super) struct Plan {
     pub subpaths: Vec<(String, String)>,
     /// The repository's other packages its tsconfig's program needs built first.
     pub builds: Vec<Need>,
+    /// Every code export was confidently identified as a non-module.
+    pub non_modules_only: bool,
 }
 
 /// The package a plan is for.
@@ -197,7 +200,7 @@ fn planned(
     let name = package.manifest["name"].as_str().unwrap_or_default();
     // Every subpath key the manifest declares, and whether `null` excludes it: which key a pattern's match is Node's.
     let keys = manifest::subpath_keys(package.manifest);
-    let (fixed, patterns): (Vec<&Export>, Vec<&Export>) = package
+    let (mut fixed, mut patterns): (Vec<&Export>, Vec<&Export>) = package
         .exports
         .iter()
         .filter(|export| export.wildcard() || !super::bundle::undeclared(project, name, export, MODULE_SYNTAX.as_ref()))
@@ -254,13 +257,43 @@ fn planned(
         let nearest = choice::nearest_to(project, listed, package.directory, entry_sources, &known);
         ranked.extend(nearest.into_iter().map(evaluate));
     }
-    let (config, (found, mut expanded, covered, builds)) = choice::best(ranked)?;
+    let (config, (mut found, mut expanded, covered, builds)) = choice::best(ranked)?;
+    // Drop a subpath only if every one of its condition branches is certainly a non-module.
+    let mut program_sources = covered.clone();
+    program_sources.extend(config.covers_scripts(files));
+    let mut omitted = non_module::omitted(project, &config, &program_sources, listed, package, &fixed, &found);
+    omitted.extend(non_module::omitted_patterns(
+        project,
+        &config,
+        &covered,
+        &program_sources,
+        listed,
+        package,
+        &patterns,
+        &expanded,
+    ));
+    let non_modules_only = !omitted.is_empty() && fixed.iter().chain(&patterns).all(|export| omitted.contains(&export.subpath));
+    let (kept, sources): (Vec<_>, Vec<_>) = fixed
+        .into_iter()
+        .zip(found)
+        .filter(|(export, _)| !omitted.contains(&export.subpath))
+        .unzip();
+    fixed = kept;
+    found = sources;
+    let (kept, sources): (Vec<_>, Vec<_>) = patterns
+        .into_iter()
+        .zip(expanded)
+        .filter(|(export, _)| !omitted.contains(&export.subpath))
+        .unzip();
+    patterns = kept;
+    expanded = sources;
     let mut inputs = json!({"tsconfig": config.path});
     let mut needs = Vec::new();
     // A skipped data export (`./package.json`) is one more the extractor would try to read by itself, and a tsconfig
     // broader than the entry points would check its tests and scripts too, which may not compile on their own.
     // A subpath left out (`undeclared`) is one the extractor would otherwise read from the manifest by itself.
     let explicit = package.skipped
+        || !omitted.is_empty()
         || fixed.len() + patterns.len() != package.exports.len()
         || found.iter().any(|sources| !sources.alone)
         || expanded.iter().any(|expansion| !expansion.alone)
@@ -447,6 +480,7 @@ fn planned(
         entries,
         subpaths,
         builds,
+        non_modules_only,
     })
 }
 

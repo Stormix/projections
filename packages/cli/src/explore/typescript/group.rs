@@ -31,6 +31,10 @@ pub(super) struct Proposed {
 /// keeps its own proposal, and so does every package when
 /// together they are too large one program (more than [`MOST_GROUPED_SOURCES`] sources).
 pub(super) fn group(descriptor: &Value, proposed: Vec<Proposed>) -> Vec<Value> {
+    let (left, proposed): (Vec<_>, Vec<_>) = proposed
+        .into_iter()
+        .partition(|item| item.proposal[super::super::not_proposed::MARK] == true);
+    let left = left.into_iter().map(|item| item.proposal);
     let mut names = BTreeSet::new();
     let grouped: Vec<bool> = proposed
         .iter()
@@ -56,7 +60,7 @@ pub(super) fn group(descriptor: &Value, proposed: Vec<Proposed>) -> Vec<Value> {
         .map(|(item, _)| item.sources)
         .sum();
     if grouped.iter().filter(|grouped| **grouped).count() < 2 || sources > MOST_GROUPED_SOURCES {
-        return proposed.into_iter().map(|item| item.proposal).collect();
+        return proposed.into_iter().map(|item| item.proposal).chain(left).collect();
     }
     let (members, rest): (Vec<_>, Vec<_>) = proposed.into_iter().zip(grouped).partition(|(_, grouped)| *grouped);
     let members: Vec<Proposed> = members.into_iter().map(|(item, _)| item).collect();
@@ -113,6 +117,7 @@ pub(super) fn group(descriptor: &Value, proposed: Vec<Proposed>) -> Vec<Value> {
     proposal["needs"] = json!(needs);
     std::iter::once(proposal)
         .chain(rest.into_iter().map(|(item, _)| item.proposal))
+        .chain(left)
         .collect()
 }
 

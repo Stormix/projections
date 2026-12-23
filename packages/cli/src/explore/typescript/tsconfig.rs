@@ -25,6 +25,9 @@ pub(super) struct Tsconfig {
     /// JSDoc is.
     allow_js: Option<bool>,
     check_js: Option<bool>,
+    module: Option<String>,
+    module_detection: Option<String>,
+    unknown_base: bool,
     /// The tsconfig files it references.
     pub references: Vec<String>,
     /// The module specifiers its `compilerOptions.paths` maps (`@acme/core`, `@acme/core/*`).
@@ -132,14 +135,20 @@ impl Tsconfig {
             Value::String(base) => vec![base.clone()],
             other => strings(other).unwrap_or_default(),
         };
+        config.unknown_base = extends.iter().any(|base| !base.starts_with('.') || depth >= MAX_EXTENDS);
         // A base outside the repository (a package's shared tsconfig) selects no files of its own.
         for base in extends.iter().filter(|base| base.starts_with('.') && depth < MAX_EXTENDS) {
-            let Some(mut file) = join(directory, base) else { continue };
+            let Some(mut file) = join(directory, base) else {
+                config.unknown_base = true;
+                continue;
+            };
             if !file.ends_with(".json") {
                 file.push_str(".json");
             }
             if let Some(inherited) = Self::read_at(project, &file, depth + 1) {
                 config.inherit(inherited);
+            } else {
+                config.unknown_base = true;
             }
         }
         config.path = path.to_owned();
@@ -153,6 +162,14 @@ impl Tsconfig {
         config.composite = value["compilerOptions"]["composite"].as_bool().or(config.composite);
         config.allow_js = value["compilerOptions"]["allowJs"].as_bool().or(config.allow_js);
         config.check_js = value["compilerOptions"]["checkJs"].as_bool().or(config.check_js);
+        config.module = value["compilerOptions"]["module"]
+            .as_str()
+            .map(str::to_ascii_lowercase)
+            .or(config.module);
+        config.module_detection = value["compilerOptions"]["moduleDetection"]
+            .as_str()
+            .map(str::to_ascii_lowercase)
+            .or(config.module_detection);
         config.base_url = option("baseUrl").or(config.base_url);
         config.types = strings(&value["compilerOptions"]["types"])
             .map(|entries| Types {
@@ -199,6 +216,9 @@ impl Tsconfig {
         self.composite = base.composite.or(self.composite.take());
         self.allow_js = base.allow_js.or(self.allow_js.take());
         self.check_js = base.check_js.or(self.check_js.take());
+        self.module = base.module.or(self.module.take());
+        self.module_detection = base.module_detection.or(self.module_detection.take());
+        self.unknown_base |= base.unknown_base;
         self.base_url = base.base_url.or(self.base_url.take());
         self.types = base.types.or(self.types.take());
         self.type_roots = base.type_roots.or(self.type_roots.take());
@@ -206,6 +226,17 @@ impl Tsconfig {
             self.paths = base.paths;
             self.mappings = base.mappings;
         }
+    }
+
+    /// Whether a source file without module syntax stays a script under these compiler options.
+    pub(super) fn module_syntax_required(&self) -> bool {
+        !self.unknown_base
+            && matches!(self.module_detection.as_deref(), None | Some("legacy" | "auto"))
+            && (self.module_detection.as_deref() == Some("legacy")
+                || !matches!(
+                    self.module.as_deref(),
+                    Some("node16" | "node18" | "node20" | "nodenext" | "preserve")
+                ))
     }
 
     /// The files its `compilerOptions.paths` may resolve `specifier` to, in the order the compiler tries them: each
@@ -247,16 +278,21 @@ impl Tsconfig {
         self.covering(files, source)
     }
 
+    /// JavaScript files this configuration includes when it enables JavaScript.
+    pub(super) fn covers_scripts<'a>(&self, files: &'a [String]) -> Vec<&'a String> {
+        if self.allow_js == Some(true) || self.check_js == Some(true) {
+            self.covering(files, |file| {
+                [".js", ".jsx", ".mjs", ".cjs"].iter().any(|extension| file.ends_with(extension))
+            })
+        } else {
+            Vec::new()
+        }
+    }
+
     /// How many files its program reads as sources: those it covers, and the JavaScript it includes when it reads
     /// JavaScript (`allowJs`, `checkJs`), which a package typed by JSDoc is mostly made of.
     pub(super) fn program_size(&self, files: &[String]) -> usize {
-        let script = |file: &str| [".js", ".jsx", ".mjs", ".cjs"].iter().any(|extension| file.ends_with(extension));
-        let scripts = if self.allow_js == Some(true) || self.check_js == Some(true) {
-            self.covering(files, script).len()
-        } else {
-            0
-        };
-        self.covers(files).len() + scripts
+        self.covers(files).len() + self.covers_scripts(files).len()
     }
 
     /// The files among `files` that `include`, `files` and `exclude` select and `kind` accepts.
