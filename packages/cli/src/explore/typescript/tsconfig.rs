@@ -1,6 +1,7 @@
 //! What a package's tsconfig files select, read as the compiler reads them: JSON with comments and trailing commas,
-//! `extends` chains within the repository, `include`, `files` and `exclude` relative to the file that sets them, and
-//! the `outDir`, `declarationDir` and `rootDir` that say which source each output file is built from.
+//! `extends` chains within the repository, `include`, `files` and `exclude` relative to the file that sets them, the
+//! `outDir`, `declarationDir` and `rootDir` that say which source each output file is built from, and the type packages
+//! `types` and `typeRoots` include.
 
 use globset::{GlobBuilder, GlobSet, GlobSetBuilder};
 use serde_json::Value;
@@ -33,6 +34,19 @@ pub(super) struct Tsconfig {
     mappings: Vec<(String, Vec<String>)>,
     /// Its `compilerOptions.baseUrl`, project-relative.
     base_url: Option<String>,
+    /// Its `compilerOptions.types`, the type packages the compiler includes by name, with the tsconfig that sets them.
+    pub types: Option<Types>,
+    /// Its `compilerOptions.typeRoots`, project-relative: when set, the compiler looks up each of `types` only under them.
+    pub type_roots: Option<Vec<String>>,
+}
+
+/// A tsconfig's `compilerOptions.types`, from the last file of its `extends` chain that sets it.
+#[derive(Clone, Debug, Default)]
+pub(super) struct Types {
+    /// The tsconfig that sets them, project-relative.
+    pub tsconfig: String,
+    /// The entries, as written (`@acme/types/globals`).
+    pub entries: Vec<String>,
 }
 
 /// `text` without comments and trailing commas, parsed: tsconfig files are JSON with both.
@@ -140,6 +154,13 @@ impl Tsconfig {
         config.allow_js = value["compilerOptions"]["allowJs"].as_bool().or(config.allow_js);
         config.check_js = value["compilerOptions"]["checkJs"].as_bool().or(config.check_js);
         config.base_url = option("baseUrl").or(config.base_url);
+        config.types = strings(&value["compilerOptions"]["types"])
+            .map(|entries| Types {
+                tsconfig: path.to_owned(),
+                entries,
+            })
+            .or(config.types);
+        config.type_roots = strings(&value["compilerOptions"]["typeRoots"]).map(resolve).or(config.type_roots);
         if let Some(paths) = value["compilerOptions"]["paths"].as_object() {
             config.paths = paths.keys().cloned().collect();
             let base = config.base_url.clone().unwrap_or_else(|| directory.to_owned());
@@ -179,6 +200,8 @@ impl Tsconfig {
         self.allow_js = base.allow_js.or(self.allow_js.take());
         self.check_js = base.check_js.or(self.check_js.take());
         self.base_url = base.base_url.or(self.base_url.take());
+        self.types = base.types.or(self.types.take());
+        self.type_roots = base.type_roots.or(self.type_roots.take());
         if !base.paths.is_empty() {
             self.paths = base.paths;
             self.mappings = base.mappings;

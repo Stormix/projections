@@ -170,9 +170,12 @@ impl Runner {
         self.clone_shape().partial.map(|partial| partial.timeout_advice())
     }
 
-    /// What the runner knows about an extractor's failure that it doesn't: what the run `borrowed`, and, in a partial
-    /// clone, that Git couldn't fetch a file it read ([`Runner::lazy_fetch_failure`]).
-    pub(super) fn circumstance(&self, borrowed: Option<&str>, error: &anyhow::Error) -> Option<String> {
+    /// What the runner knows about an extractor's failure that it doesn't, run as `placement` says: that it needs a
+    /// package built, else what the run borrowed ([`super::unbuilt::or_borrowed`]), and, in a partial clone, that Git
+    /// couldn't fetch a file it read ([`Runner::lazy_fetch_failure`]).
+    pub(super) fn circumstance(&self, placement: &super::placement::Placement, error: &anyhow::Error) -> Option<String> {
+        let borrowed = super::unbuilt::or_borrowed(placement, error);
+        let borrowed = borrowed.as_deref();
         let fetching = self.lazy_fetch_failure(error);
         match (borrowed, fetching) {
             (Some(borrowed), Some(fetching)) => Some(format!("{borrowed} {fetching}")),

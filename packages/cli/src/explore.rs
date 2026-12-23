@@ -11,6 +11,7 @@ pub use named::adoptable;
 use serde_json::{Value, json};
 use std::path::Path;
 pub(crate) use typescript::tsconfig::jsonc;
+pub(crate) use typescript::{Missing, unbuilt_output};
 
 mod agentic_workflows;
 mod aspire;

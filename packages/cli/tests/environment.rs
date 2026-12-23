@@ -1113,6 +1113,52 @@ fn a_lockfile_that_cant_pin_what_an_extractor_reads_is_never_its_failures_reason
 }
 
 #[test]
+fn a_failure_for_a_packages_missing_build_output_says_it_needs_a_build_not_an_install() {
+    // The trial's repro (strapi): the compiler can't find a tsconfig's types entry, which only a package of the
+    // repository's build output declares, in a commit whose lockfile differs from the working tree's.
+    let repository = Repository::new(INSTALL, false);
+    let path = repository.path();
+    fs::create_dir_all(path.join("packages/types/src")).unwrap();
+    fs::write(
+        path.join("packages/types/package.json"),
+        r#"{"name": "@acme/types", "exports": {"./globals": {"types": "./dist/globals.d.ts", "source": "./src/globals.ts"}}}"#,
+    )
+    .unwrap();
+    fs::write(path.join("packages/types/src/globals.ts"), "export {};").unwrap();
+    let failing = |id: &str, entry: &str| {
+        fs::write(
+            path.join(format!(".projections/{id}.json")),
+            serde_json::to_vec(&json!({"id": id, "renderer": "graph", "extractor": {"command": ["/bin/sh", "-c",
+                format!("echo \"error TS2688: Cannot find type definition file for '{entry}'.\" >&2; exit 1")]}}))
+            .unwrap(),
+        )
+        .unwrap();
+    };
+    failing("unbuilt", "@acme/types/globals");
+    failing("uninstalled", "vitest/globals");
+    let first = commit(path);
+    fs::write(path.join("src.txt"), "second").unwrap();
+    commit(path);
+    fs::write(path.join("package-lock.json"), r#"{"v":2}"#).unwrap();
+    let runner = repository.runner(true).with_workspace(Some(Strategy::Worktree));
+    let error = format!("{:#}", runner.show("unbuilt", &first, None).unwrap_err());
+    assert!(
+        error.contains(
+            "packages/types/dist/globals.d.ts is build output of @acme/types, a package of this repository, and isn't built here: no install makes it, so declare a prepare step that builds packages/types in .github/projections/environment.json"
+        ),
+        "{error}"
+    );
+    assert!(!error.contains("lockfiles differ"), "{error}");
+    // One that isn't the repository's own is a dependency an install may bring.
+    let error = format!("{:#}", runner.show("uninstalled", &first, None).unwrap_err());
+    assert!(
+        error.contains("lockfiles differ from the working tree's (package-lock.json)"),
+        "{error}"
+    );
+    assert!(!error.contains("isn't built here"), "{error}");
+}
+
+#[test]
 fn a_run_borrowing_a_renderers_packages_is_keyed_by_the_working_trees_lockfiles() {
     // A Node command reading a custom renderer's directory, whose lockfile the commit has too: placement never installs
     // Projections' own packages, so the run borrows the working tree's, and its cached result is keyed by them.

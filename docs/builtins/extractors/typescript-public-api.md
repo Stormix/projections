@@ -82,15 +82,20 @@ other revision a sweep or comparison reads lacks the output too. Declare a
 prepare step that builds it in `.github/projections/environment.json` (see
 [Environments](../../runner/environments.md)), which runs in each revision's
 workspace with `--trust`, or map the package to its sources with
-`compilerOptions.paths`. Once a declared prepare step builds the package, the
-need is met for every revision and explore no longer lists it. A step builds it
-when its argument list runs `tsc` without `--noEmit`, or runs a `build` or
-`compile` task through npm, pnpm, Yarn, Bun, Turborepo, Nx or Lerna, either from
-the package's directory or above it, or for a selection (`--filter`,
-`--workspace`, `--scope`, `--projects`) that names the package or a pattern
-matching it. A selection by dependency (`pkg...`) or by change isn't resolved,
-and explore doesn't read a shell script (`sh -c`, `cmd /c`), so for those the
-need stays listed.
+`compilerOptions.paths`. The same goes for an entry of the tsconfig's
+`compilerOptions.types` (or one under its `typeRoots`) that names such a
+package, imported or not: the compiler fails the whole program when it can't
+find it (TS2688), and `compilerOptions.paths` doesn't map it, so only a build
+meets that need. When an extraction fails because it couldn't find a package's
+build output, its error says it needs a build rather than an install. Once a
+declared prepare step builds the package, the need is met for every revision and
+explore no longer lists it. A step builds it when its argument list runs `tsc`
+without `--noEmit`, or runs a `build` or `compile` task through npm, pnpm, Yarn,
+Bun, Turborepo, Nx or Lerna, either from the package's directory or above it, or
+for a selection (`--filter`, `--workspace`, `--scope`, `--projects`) that names
+the package or a pattern matching it. A selection by dependency (`pkg...`) or by
+change isn't resolved, and explore doesn't read a shell script (`sh -c`,
+`cmd /c`), so for those the need stays listed.
 
 Likewise, when a package's public API imports a file Git doesn't list, such as
 generated code that `.gitignore` leaves out (a Prisma client from

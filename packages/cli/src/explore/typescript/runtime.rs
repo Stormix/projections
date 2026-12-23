@@ -91,6 +91,18 @@ impl Runtime {
         }
     }
 
+    /// The files any of its entry points names for Node, in either module system: `main` without `exports`.
+    pub(super) fn entry_points(&self) -> Vec<String> {
+        match self {
+            Runtime::Exports(map, _) => map
+                .iter()
+                .flat_map(|(subpath, _)| [Mode::Require, Mode::Import].map(|mode| self.targets(subpath, mode)))
+                .flatten()
+                .collect(),
+            Runtime::Legacy { directory, main } => main.iter().filter_map(|main| join(directory, main)).collect(),
+        }
+    }
+
     /// The files Node may load for `subpath` (`.`, `./feature`) of the package in `mode`, the first the one it loads
     /// when it is there. With `exports`: the exact subpath's target, else the most specific pattern's with its `*`
     /// filled in, none when the package doesn't export it. Without: `main` (default `index.js`) for the package

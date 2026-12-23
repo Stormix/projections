@@ -47,3 +47,11 @@ pub(super) const INCIDENTAL_DIRECTORY_WORDS: &[&str] = &[
     "vendored",
     "third_party",
 ];
+
+/// The most package manifests of a revision read to tell whether what a failed extraction couldn't find is one of its
+/// packages' build output ([`super::typescript::unbuilt_output`]): a monorepo's packages, not every manifest of a
+/// vendored tree.
+pub(super) const MOST_MANIFESTS_READ: usize = 5_000;
+
+/// The largest package manifest read for that, in bytes: a manifest is a few kilobytes.
+pub(super) const MAX_MANIFEST_BYTES: u64 = 1024 * 1024;

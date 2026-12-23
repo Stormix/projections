@@ -26,6 +26,7 @@ mod plan;
 pub(super) mod prepare;
 mod reader;
 mod runtime;
+mod types_entries;
 
 pub(super) use prepare::steps as prepare_steps;
 pub(super) mod tsconfig;
@@ -33,6 +34,7 @@ pub(super) mod tsconfig;
 use super::policies::{Outcome, Policy};
 use super::steps::Toolchain;
 pub(super) use builds::unbuilt_package;
+pub(crate) use builds::{Missing, unbuilt_output};
 use group::{Proposed, group};
 pub(super) use imports::Reader;
 use imports::{placeholder_module, unbuilt, workspace_packages};

@@ -66,6 +66,10 @@ pub(super) const HOME_VARIABLES: &[&str] = &["HOME", "USERPROFILE"];
 /// What a failure's log says when the extractor wrote nothing to stderr, so the file the pointer names is honest.
 pub(super) const NOTHING_ON_STDERR: &str = "The extractor wrote nothing to stderr.";
 
+/// The most names and files a failed extraction says it couldn't find that are looked up for that: the first errors
+/// say why it failed.
+pub(super) const MOST_MISSING_READ: usize = 32;
+
 /// The most bytes of paths one Git command line carries after its `--` ([`super::Runner::git_paths`]); a longer list is
 /// split across several runs. Linux caps a command line and its environment together at a quarter of the stack limit
 /// (often 2 MiB, never less than 128 KiB), macOS at 1 MiB, and Windows at 32,767 characters, so a scope that matches

@@ -16,7 +16,7 @@ use super::tsconfig;
 /// A package of the repository: its directory, its public subpaths (patterns too), whether its manifest has an
 /// `exports` map, and the files `types`, `typings` and `main` name, project-relative.
 pub(super) struct Workspace {
-    directory: String,
+    pub(super) directory: String,
     exports: Vec<Export>,
     mapped: bool,
     legacy: Vec<String>,
@@ -59,6 +59,17 @@ impl Workspace {
             .flatten()
             .collect()
     }
+
+    /// The files its entry points name, project-relative: its exports' targets (a pattern's with its `*`), those
+    /// `types`, `typings` and `main` name, then those Node loads ([`Runtime::entry_points`]).
+    pub(super) fn entry_points(&self) -> impl Iterator<Item = String> {
+        self.exports
+            .iter()
+            .flat_map(|export| &export.targets)
+            .chain(&self.legacy)
+            .cloned()
+            .chain(self.runtime.entry_points())
+    }
 }
 
 /// Directories of samples, examples and test fixtures: the packages in them are demonstrations, often named after the
@@ -67,17 +78,21 @@ const DEMONSTRATIONS: [&str; 7] = ["sample", "samples", "example", "examples", "
 
 /// The repository's packages by name, outside samples, examples and fixtures.
 pub(super) fn workspace_packages(project: &Path, manifests: &[&String]) -> BTreeMap<String, Workspace> {
+    read_workspace(manifests, |manifest| super::json_text(&project.join(manifest)))
+}
+
+/// The repository's packages by name, as [`workspace_packages`] finds them, their manifests' text from `read`.
+pub(super) fn read_workspace(manifests: &[&String], read: impl Fn(&str) -> Option<String>) -> BTreeMap<String, Workspace> {
     manifests
         .iter()
         .filter(|manifest| !manifest.split('/').any(|directory| DEMONSTRATIONS.contains(&directory)))
-        .filter_map(|manifest| workspace(project, manifest))
+        .filter_map(|manifest| workspace(manifest, &read(manifest)?))
         .collect()
 }
 
-/// The package whose manifest is at `manifest`, and its name.
-fn workspace(project: &Path, manifest: &str) -> Option<(String, Workspace)> {
-    let text = super::json_text(&project.join(manifest))?;
-    let value: Value = serde_json::from_str(&text).ok()?;
+/// The package whose manifest, at `manifest`, is `text`, and its name.
+fn workspace(manifest: &str, text: &str) -> Option<(String, Workspace)> {
+    let value: Value = serde_json::from_str(text).ok()?;
     let name = value["name"].as_str()?.to_owned();
     let directory = manifest
         .strip_suffix("package.json")
@@ -143,7 +158,8 @@ impl<'a> Graph<'a> {
             project,
             listed,
             directory,
-            own: tsconfig::join(directory, "package.json").and_then(|manifest| workspace(project, &manifest)),
+            own: tsconfig::join(directory, "package.json")
+                .and_then(|manifest| workspace(&manifest, &super::json_text(&project.join(&manifest))?)),
             read: RefCell::default(),
         }
     }
@@ -289,7 +305,7 @@ fn masked(text: &str) -> String {
 }
 
 /// A bare specifier's package name and subpath: `@acme/core/feature` is `@acme/core` and `./feature`.
-fn split(specifier: &str) -> (&str, String) {
+pub(super) fn split(specifier: &str) -> (&str, String) {
     let segments = if specifier.starts_with('@') { 2 } else { 1 };
     let end = specifier
         .match_indices('/')
@@ -309,18 +325,29 @@ pub(super) fn unbuilt(needed: Vec<Need>, tsconfig: Option<&str>) -> Vec<Value> {
                 .native
                 .map(|toolchain| format!("; its build compiles native code, which needs {toolchain}"))
                 .unwrap_or_default();
-            let Need { name, directory, target, .. } = need;
-            json!({"kind": "build", "message": format!(
-                "its sources import {name}, a package of this repository whose entry point isn't committed ({target} is build output{built}{native}): every revision a sweep or comparison reads needs {} built first, so declare a prepare step that builds it in {}, which runs in each revision's workspace (with --trust), or map {name} to its sources with compilerOptions.paths in {}",
-                if directory.is_empty() { "it" } else { directory.as_str() },
-                environment_file(),
-                tsconfig.unwrap_or("its tsconfig"))})
+            let Need {
+                name,
+                directory,
+                target,
+                entry,
+                ..
+            } = need;
+            let package = if directory.is_empty() { "it" } else { directory.as_str() };
+            let message = match entry {
+                Some(entry) => super::types_entries::message(&entry, &name, &target, &format!("{built}{native}"), package),
+                None => format!(
+                    "its sources import {name}, a package of this repository whose entry point isn't committed ({target} is build output{built}{native}): every revision a sweep or comparison reads needs {package} built first, so declare a prepare step that builds it in {}, which runs in each revision's workspace (with --trust), or map {name} to its sources with compilerOptions.paths in {}",
+                    environment_file(),
+                    tsconfig.unwrap_or("its tsconfig")
+                ),
+            };
+            json!({"kind": "build", "message": message})
         })
         .collect()
 }
 
 /// A package of the repository a package needs built first: its name and directory, the first file an import of it
-/// reaches, and whether the working tree has that built.
+/// (or a `compilerOptions.types` entry naming it) reaches, and whether the working tree has that built.
 #[derive(Debug)]
 pub(super) struct Need {
     name: String,
@@ -329,6 +356,15 @@ pub(super) struct Need {
     local: bool,
     /// The toolchain building it needs, when it compiles native code.
     native: Option<&'static str>,
+    /// The `compilerOptions.types` entry that reaches it, when no import does.
+    entry: Option<TypesEntry>,
+}
+
+/// A `compilerOptions.types` entry and the tsconfig that sets it.
+#[derive(Clone, Debug)]
+pub(super) struct TypesEntry {
+    pub tsconfig: String,
+    pub entry: String,
 }
 
 impl Need {
@@ -338,11 +374,20 @@ impl Need {
     }
 }
 
+/// What makes a package needed built: the first file reached, whether the working tree has it built, and the
+/// `compilerOptions.types` entry that reaches it, if that's what does.
+pub(super) struct Reached {
+    pub target: String,
+    pub local: bool,
+    pub entry: Option<TypesEntry>,
+}
+
 /// The build need rule: which of the repository's packages (`workspace`) a package (its manifest `manifest`), read by
 /// `reader` with `config`, needs built before the `imported` specifiers of its program ([`super::choice::program`], or
 /// what the NestJS loader loads) resolve: each it depends on whose entry point, for one of them, isn't there at every
 /// revision because none of the files that import reaches, as `reader` resolves it, is committed (among `listed`: build
-/// output, though it may be built in the working tree). None is needed for an import that `config`'s
+/// output, though it may be built in the working tree). For the compiler, so is each a `compilerOptions.types` entry of
+/// `config` reaches that way ([`super::types_entries`]). None is needed for an import that `config`'s
 /// `compilerOptions.paths` map to a committed file (its sources), nor, for the compiler, for a package whose project
 /// `config` references (which the extractor reads from its sources), nor for one a declared prepare step builds in each
 /// revision's workspace.
@@ -374,7 +419,7 @@ pub(super) fn needed(
         return Vec::new();
     }
     // Each import's first target, and whether the working tree has it built.
-    let mut needed: BTreeMap<&str, (String, bool)> = BTreeMap::new();
+    let mut needed: BTreeMap<&str, Reached> = BTreeMap::new();
     for specifier in imported {
         let (name, subpath) = split(specifier);
         let Some((name, package)) = dependencies.get_key_value(name) else {
@@ -396,9 +441,21 @@ pub(super) fn needed(
             .filter(|_| !reached.iter().any(|file| listed.contains(file.as_str())))
         {
             let local = reached.iter().any(|file| project.join(file).is_file());
-            needed.insert(name, (first.clone(), local));
+            needed.insert(
+                name,
+                Reached {
+                    target: first.clone(),
+                    local,
+                    entry: None,
+                },
+            );
         }
     }
+    super::types_entries::unbuilt(project, listed, &dependencies, config, reader)
+        .into_iter()
+        .for_each(|(name, reached)| {
+            needed.entry(name).or_insert(reached);
+        });
     if needed.is_empty() {
         return Vec::new();
     }
@@ -411,12 +468,13 @@ pub(super) fn needed(
                 .iter()
                 .any(|step| super::prepare::builds(step, name, &dependencies[name].directory))
         })
-        .map(|(name, (target, local))| Need {
+        .map(|(name, Reached { target, local, entry })| Need {
             name: name.to_owned(),
             directory: dependencies[name].directory.clone(),
             target,
             local,
             native: dependencies[name].native,
+            entry,
         })
         .collect()
 }
