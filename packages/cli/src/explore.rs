@@ -12,6 +12,7 @@ use serde_json::{Value, json};
 use std::path::Path;
 pub(crate) use typescript::tsconfig::jsonc;
 
+mod agentic_workflows;
 mod aspire;
 mod authored;
 mod azure;

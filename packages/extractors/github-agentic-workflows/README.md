@@ -42,7 +42,11 @@ conventions on top of it (see [Extending](#extending)).
 - **Workflows**: every `.md` the `paths` globs select (default
   `.github/workflows/*.md`, gh-aw's own non-recursive discovery), minus
   `exclude` and `README.md`. A file whose front matter has no `on` is a shared
-  component (or a `redirect:` stub) and isn't a workflow of its own.
+  component (or a `redirect:` stub) and isn't a workflow of its own. Explore
+  proposes the built-in only where a file is a workflow by this rule
+  (`is_workflow`), so a `README.md` or other markdown beside a repository's
+  Actions workflows proposes nothing. A revision without one has no workflows
+  (`presence: absent`).
 - **Front matter**, read as gh-aw v1.3.0 reads it: `on` (triggers, and the
   activation settings gh-aw adds under it: roles, bots, reactions, skip
   conditions, manual approval), `engine` and `model`, `tools` (with

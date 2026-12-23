@@ -53,6 +53,12 @@ pub fn relevance(inputs: &Value) -> Vec<String> {
     paths
 }
 
+/// Whether the file at `path` with `content` is an agentic workflow this built-in reads as one: markdown other than a
+/// README, whose front matter has `on` (see [`projections_extractor_agentic_workflows::is_workflow`]).
+pub fn is_workflow(path: &str, content: &str) -> bool {
+    projections_extractor_agentic_workflows::is_workflow(path, content)
+}
+
 pub fn collect(cx: &Context) -> Result<Value> {
     extract(cx, defaults)
 }

@@ -520,6 +520,13 @@ pub fn configures_terraform_root(source: &str) -> bool {
     projections_extractor_terraform_modules::configures_root(source)
 }
 
+/// Whether a markdown file, named by `path`, is an agentic workflow `github-agentic-workflows` reads as one (not a
+/// README, a file without front matter or a shared component): explore proposes that extractor only where one is,
+/// though its detection pattern matches every markdown file beside the workflows.
+pub fn reads_agentic_workflow(path: &str, source: &str) -> bool {
+    projections_extractor_github_agentic_workflows::is_workflow(path, source)
+}
+
 /// Whether a Java or Kotlin source, named by `path`, is one `jpa-schema` discovers (outside test source sets) and
 /// declares a JPA `@Entity` class, read as `jpa-schema` reads it: explore proposes `jpa-schema` only where one does,
 /// though its detection patterns match every Java and Kotlin file.

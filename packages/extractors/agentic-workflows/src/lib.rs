@@ -69,7 +69,7 @@ pub use pipeline::{
 };
 pub use settings::{Budget, Engine, concurrency, custom, engine, limits, limits_data, secrets};
 pub use triggers::{Activation, DEFAULT_ROLES, Trigger, activation, triggers};
-pub use workflow::{Kind, Workflow, classify, stem};
+pub use workflow::{Kind, Workflow, classify, is_workflow, selectable, stem};
 
 use anyhow::Result;
 use projections_extractor_sdk::{Context, extraction, globs, relationship, unique_relationships};
@@ -251,8 +251,9 @@ pub fn reader(cx: &Context) -> impl Fn(&str) -> Option<String> + '_ {
 
 /// The workflow files `paths` (default [`DEFAULT_PATHS`]) select without those `exclude` matches ([`Options::paths`],
 /// [`Options::exclude`], each checked as its input is), in path order, README.md files left out. Its globs are the
-/// anchors of the extraction's subject: one that selects none of them is missing, and with every one missing (before
-/// the first workflow was added) the workflows are absent.
+/// anchors of the extraction's subject: one that selects no workflow ([`is_workflow`]) is missing, and with every one
+/// missing (before the first workflow was added, or beside documentation and shared components alone) the workflows
+/// are absent.
 pub fn workflow_files(cx: &Context, paths: Option<&[String]>, exclude: &[String]) -> Result<Vec<String>> {
     let patterns = match paths {
         Some(paths) => {
@@ -265,18 +266,26 @@ pub fn workflow_files(cx: &Context, paths: Option<&[String]>, exclude: &[String]
     let candidates: Vec<String> = cx
         .files()?
         .iter()
-        .filter(|file| file.ends_with(".md") && !stem(file).eq_ignore_ascii_case("readme"))
+        .filter(|file| selectable(file))
         .filter(|file| !exclude.iter().any(|glob| glob.is_match(file)))
         .cloned()
         .collect();
-    for pattern in &patterns {
-        cx.subject_matches(pattern, &candidates)?;
-    }
     let paths = globs(Some(&json!(patterns)), "inputs.paths").map_err(|error| options::invalid_paths(&error))?;
-    Ok(candidates
+    let selected: Vec<String> = candidates
         .into_iter()
         .filter(|file| paths.iter().any(|glob| glob.is_match(file)))
-        .collect())
+        .collect();
+    // The subject is the workflows: markdown that is none (documentation, shared components) leaves them absent. A
+    // file that can't be read counts, so reading it fails as it would without this check.
+    let workflows: Vec<String> = selected
+        .iter()
+        .filter(|file| cx.read_source(file).map_or(true, |content| is_workflow(file, &content)))
+        .cloned()
+        .collect();
+    for pattern in &patterns {
+        cx.subject_matches(pattern, &workflows)?;
+    }
+    Ok(selected)
 }
 
 /// The extraction `compose(options)` makes of the revision `cx` examines, the definition's inputs read into [`Options`]

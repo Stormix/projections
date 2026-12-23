@@ -21,6 +21,24 @@ pub fn stem(path: &str) -> &str {
     name.strip_suffix(".md").unwrap_or(name)
 }
 
+/// Whether workflow discovery reads the file at `path`: a markdown file other than a README.
+pub fn selectable(path: &str) -> bool {
+    path.ends_with(".md") && !stem(path).eq_ignore_ascii_case("readme")
+}
+
+/// Whether the file at `path` with `content` is read as a workflow of its own ([`Workflow::read`] gives one): a
+/// [`selectable`] file whose front matter has `on`, or can't be read (so the workflow shows why). A README, a file
+/// without front matter and a shared component aren't.
+pub fn is_workflow(path: &str, content: &str) -> bool {
+    if !selectable(path) {
+        return false;
+    }
+    match split(content) {
+        Ok(document) => !matches!(classify(&document), Kind::Other),
+        Err(_) => true,
+    }
+}
+
 /// What a markdown file under the workflow globs is.
 pub enum Kind {
     /// A workflow: it has triggers.
@@ -239,5 +257,27 @@ impl Workflow {
         names.sort();
         names.dedup();
         names
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::is_workflow;
+
+    #[test]
+    fn a_workflow_is_markdown_other_than_a_readme_whose_front_matter_has_on_or_cannot_be_read() {
+        let triggered = "---\non: issues\n---\nTriage the issue.\n";
+        assert!(is_workflow(".github/workflows/triage.md", triggered));
+        assert!(!is_workflow(".github/workflows/README.md", triggered));
+        assert!(!is_workflow(".github/workflows/readme.md", triggered));
+        assert!(!is_workflow(".github/workflows/triage.yml", triggered));
+        assert!(!is_workflow(".github/workflows/notes.md", "# Notes\n"));
+        assert!(!is_workflow(
+            ".github/workflows/shared.md",
+            "---\ntools:\n  github:\n---\nShared.\n"
+        ));
+        // gh-aw can't compile these, and the extractor shows each with why.
+        assert!(is_workflow(".github/workflows/broken.md", "---\non: [\n---\n"));
+        assert!(is_workflow(".github/workflows/unclosed.md", "---\non: issues\n"));
     }
 }

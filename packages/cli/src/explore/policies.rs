@@ -158,7 +158,6 @@ const PLAIN: &[Policy] = &[
     Policy::template("xcode-modules").toolchain(Toolchain::Swift),
     Policy::template("composer-dependencies"),
     Policy::each_file("github-actions-jobs"),
-    Policy::template("github-agentic-workflows"),
     Policy::template("openrewrite-data-tables"),
     Policy::undiscoverable("code-statistics"),
     Policy::template("rails-schema"),
@@ -170,6 +169,7 @@ const PLAIN: &[Policy] = &[
 /// Every policy, by the module that registers it.
 const FAMILIES: &[&[Policy]] = &[
     PLAIN,
+    super::agentic_workflows::POLICIES,
     super::aspire::POLICIES,
     super::azure::POLICIES,
     super::django::POLICIES,
