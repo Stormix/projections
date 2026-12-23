@@ -39,9 +39,10 @@ pub fn mark<'a>(row: &mut Value, tally: &Tally, cells: impl IntoIterator<Item = 
     let id = row["projection"].as_str().unwrap_or_default().to_owned();
     row["status"] = json!(STATUS);
     let error = first_error(&id, cells).unwrap_or_else(|| "every extraction failed".to_owned());
-    // The needs explore reported for it, which may be why ([`super::needs::failed_text`]).
+    // The needs explore reported for it, which may be why ([`super::needs::failed_text`]), after an error that may end
+    // its own sentence (the lockfile note does).
     row["error"] = json!(match super::needs::failed_text(row) {
-        Some(needs) => format!("{error}. And {needs}"),
+        Some(needs) => format!("{}. And {needs}", error.trim_end_matches('.')),
         None => error,
     });
     if let Some(object) = row.as_object_mut() {
@@ -115,4 +116,26 @@ pub fn text(id: &str, tally: &Tally, cells: &[Value]) -> String {
         }
     }
     text
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_blocked_rows_error_and_needs_join_with_one_period() {
+        // The lockfile note ends its own sentence, so the needs follow it with one period, not two.
+        let reason = "module lookup disabled by GOPROXY=off. This commit's lockfiles differ from the working tree's (go.sum), and it used the working tree's packages: declare prepare steps in .github/projections/environment.json so a workspace installs its own.";
+        let cells = [json!({"projection": "go-public-api", "status": "failed", "reason": reason})];
+        let mut row = json!({"projection": "go-public-api", "status": "ready", "signal": "failed",
+                             "needs": [{"kind": "network", "message": "downloads modules"}]});
+        mark(&mut row, &super::super::signal::tally("go-public-api", &cells, None), &cells);
+        assert_eq!(row["status"], STATUS);
+        let error = row["error"].as_str().unwrap();
+        assert!(
+            error.ends_with("installs its own. And explore reported it needs, which may be why: downloads modules"),
+            "{error}"
+        );
+        assert!(row.get("signal").is_none());
+    }
 }
