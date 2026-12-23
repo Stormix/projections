@@ -207,6 +207,10 @@
 .api-declaration-signature {
   min-width: 0;
 }
+/* Changed fields start at the signature text, after its change-marker gutter. */
+.pk .api-view .api-data-changes {
+  padding-inline-start: var(--projections-space-5);
+}
 .api-signature-change {
   min-width: 0;
 }

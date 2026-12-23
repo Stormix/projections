@@ -56,6 +56,25 @@ const paint = (row: Locator) =>
       .join(';'),
   )
 
+test('changed data fields align with signature text at desktop and narrow widths', async ({page}) => {
+  const document = (version: string) =>
+    extraction('api/v0', [{id: 'version', kind: 'constant', label: 'VERSION', data: {signature: 'VERSION', version}}])
+  for (const width of [1280, 390]) {
+    const renderer = await openRenderer(page, {
+      renderer: 'api',
+      before: document('"1.0.0"'),
+      after: document('"1.0.1"'),
+      comparisonMode: 'diff',
+      width,
+    })
+    const row = renderer.frame.locator('[data-entity-id="version"]')
+    const signature = await row.locator('.api-signature .pk-breakable').first().boundingBox()
+    const field = await row.locator('.api-data-changes dt').boundingBox()
+    if (!signature || !field) throw new Error('Signature or changed field is missing')
+    expect(Math.abs(signature.x - field.x)).toBeLessThanOrEqual(1)
+  }
+})
+
 test('the diff lists every declaration once, with its status as text and inline signature changes', async ({page}) => {
   const renderer = await openRenderer(page, {renderer: 'api', before, after, comparisonMode: 'diff'})
   const state = await renderer.state()

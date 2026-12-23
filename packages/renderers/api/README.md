@@ -109,8 +109,9 @@ pop rows in and out.
   - a relabelled declaration shows its previous label struck out before its
     current one, and a changed ID shows `old → new`;
   - anything else that changed is listed under the signature, each field's old
-    value struck out before its new one. When the signature text is the same but
-    its `data.contract` changed (an alias it names gains a union member, an
+    value struck out before its new one. Its labels align with the signature
+    text, after the change-marker gutter. When the signature text is the same
+    but its `data.contract` changed (an alias it names gains a union member, an
     unexported options type it names changes a property), the contract's
     structured facts are told apart in the renderer's own terms: a parameter's
     optionality, variadic flag, passing or default (`parameter a · optionality`
