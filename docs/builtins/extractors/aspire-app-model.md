@@ -34,9 +34,14 @@ handful of resources. `projections explore` proposes it when an `AppHost.cs`,
 an `execution.scope` of what it reads: each AppHost's project directory (a
 file-based AppHost's own file), the project files of the projects it adds as
 resources, and the directories of those it references for their code
-(`IsAspireProjectResource="false"`). A sweep then samples the changes that touch
-the AppHost rather than every change in the repository. An AppHost project at
-the repository's root is proposed without a scope.
+(`IsAspireProjectResource="false"`). The scope also names where Aspire puts an
+AppHost, as globs each revision resolves to its own paths (`**/*AppHost`
+directories, `**/AppHost.cs` and `**/apphost.cs`), so an AppHost that an older
+revision holds at another path, such as a project AppHost later converted to a
+file-based `apphost.cs`, is read there too, and a comparison shows it moved
+rather than added. A sweep then samples the changes that touch an AppHost rather
+than every change in the repository. An AppHost project at the repository's root
+is proposed without a scope.
 
 It shows the app model as the source declares it, not the one a running AppHost
 builds. Resources an integration adds by itself (such as a pgAdmin container
@@ -273,7 +278,9 @@ its resources and, in a large app model, collapses unchanged parts of it.
   project's own code declares is then unresolved; add that file to the scope. So
   is the project file of a project the AppHost adds only by its directory
   (`AddProject("api", "../Api")`) without referencing it, whose directory stands
-  for it in `data.project` instead.
+  for it in `data.project` instead. Of an AppHost that only another revision
+  holds, the scope reads only what its globs match: an AppHost project in a
+  directory not named `*AppHost` is read without its project file there.
 - Conditions and loops aren't evaluated: what they add is drawn and marked
   conditional, and resources whose names a loop computes are unresolved.
   Conditional compilation symbols the project doesn't define are unknown, not

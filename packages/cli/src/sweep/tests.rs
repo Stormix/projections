@@ -2713,14 +2713,90 @@ fn an_aspire_proposal_samples_only_the_changes_that_touch_its_app_host() {
         .iter()
         .find(|candidate| candidate["extractor"] == "aspire-app-model")
         .unwrap_or_else(|| panic!("{candidates:?}"));
-    // The AppHost project and its resource's project file, not the API's code or the rest of the repository.
-    assert_eq!(aspire["definition"]["execution"]["scope"], json!(["AppHost", "src/Api/Api.csproj"]));
+    // Wherever an AppHost may be and its resource's project file, not the API's code or the rest of the repository.
+    assert_eq!(
+        aspire["definition"]["execution"]["scope"],
+        json!(["**/*AppHost", "**/AppHost.cs", "**/apphost.cs", "src/Api/Api.csproj"])
+    );
     assert!(crate::artifact::validate_definition(&aspire["definition"]).is_ok());
     let pool = super::sample::pool(&runner, &root, 4, None).unwrap();
     let touched = super::sample::touching(&pool, &["aspire-app-model".to_owned()], &candidates, &[]);
     // Newest first: only the changes to the AppHost's project touch it.
     assert_eq!(touched["aspire-app-model"].hits, [false, true, false, true]);
     assert!(!touched["aspire-app-model"].hinted, "its scope is exact");
+}
+
+#[test]
+fn an_aspire_proposal_reads_an_app_host_an_older_revision_holds_elsewhere() {
+    let directory = tempfile::tempdir().unwrap();
+    let root = std::fs::canonicalize(directory.path()).unwrap();
+    let git = repository(&root);
+    let write = |file: &str, text: &str| {
+        let path = root.join(file);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(path, text).unwrap();
+    };
+    let commit = |message: &str| {
+        git(&["add", "-A"]);
+        git(&["commit", "-q", "-m", message]);
+    };
+    let output = |args: &[&str]| {
+        let output = std::process::Command::new("git").args(args).current_dir(&root).output().unwrap();
+        assert!(output.status.success(), "{output:?}");
+        String::from_utf8(output.stdout).unwrap()
+    };
+    write("samples/shop/Shop.Api/Shop.Api.csproj", "<Project Sdk=\"Microsoft.NET.Sdk.Web\" />");
+    write(
+        "samples/shop/Shop.Api/Program.cs",
+        "var builder = WebApplication.CreateBuilder(args);\n",
+    );
+    write(
+        "samples/shop/Shop.AppHost/Shop.AppHost.csproj",
+        r#"<Project Sdk="Aspire.AppHost.Sdk"><ItemGroup><ProjectReference Include="..\Shop.Api\Shop.Api.csproj" /></ItemGroup></Project>"#,
+    );
+    write(
+        "samples/shop/Shop.AppHost/AppHost.cs",
+        "var builder = DistributedApplication.CreateBuilder(args);\nvar cache = builder.AddRedis(\"cache\");\nbuilder.AddProject<Projects.Shop_Api>(\"api\").WithReference(cache);\nbuilder.Build().Run();\n",
+    );
+    commit("Add the shop");
+    // The project AppHost becomes a file-based one, a directory up.
+    git(&["rm", "-q", "-r", "samples/shop/Shop.AppHost"]);
+    write(
+        "samples/shop/apphost.cs",
+        "#:sdk Aspire.AppHost.Sdk\n#:project Shop.Api\nvar builder = DistributedApplication.CreateBuilder(args);\nvar cache = builder.AddRedis(\"cache\");\nbuilder.AddProject<Projects.Shop_Api>(\"api\").WithReference(cache);\nbuilder.Build().Run();\n",
+    );
+    commit("Convert the AppHost to a file-based app");
+    let runner = crate::runtime::Runner::new(root.clone(), false);
+    let candidates = crate::explore::candidates(&runner, &root).unwrap();
+    let definition = &candidates
+        .iter()
+        .find(|candidate| candidate["extractor"] == "aspire-app-model")
+        .unwrap_or_else(|| panic!("{candidates:?}"))["definition"];
+    // The revision before the conversion, read as the runner reads it: its Git objects, within the scope resolved
+    // against its own files.
+    let tree = output(&["rev-parse", "HEAD~1^{tree}"]).trim().to_owned();
+    let files: Vec<String> = output(&["ls-tree", "-r", "--name-only", &tree])
+        .lines()
+        .map(str::to_owned)
+        .collect();
+    let declared = crate::runtime::definition_scope(definition).expect("a scoped proposal");
+    let scope = crate::runtime::scope::expand(&declared, &files);
+    let request = json!({
+        "protocolVersion": 0,
+        "projection": {"id": definition["id"], "definition": definition},
+        "repository": {"mode": "git-objects", "git": {"directory": root.join(".git"), "tree": tree}, "scope": scope, "declaredScope": declared},
+    });
+    let cx = projections_extractor_sdk::Context::new("aspire-app-model", request).unwrap();
+    let extraction = projections_extractor_catalog::collect("aspire-app-model", &cx).unwrap();
+    let ids: Vec<&str> = extraction["entities"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|entity| entity["id"].as_str())
+        .filter(|id| id.starts_with("app-host:"))
+        .collect();
+    // The older revision's AppHost, at its own path, so a comparison draws it moved rather than only the new one added.
+    assert_eq!(ids, ["app-host:samples/shop/Shop.AppHost"], "{extraction}");
 }
 
 #[test]

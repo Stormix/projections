@@ -185,8 +185,10 @@ uses too). The proposal's `execution.scope` is what those AppHosts read
 (`scope`): each AppHost project's directory (a file-based AppHost's file), its
 resource projects' project files and the directories of the projects it
 references for their code, so a sweep samples only the changes that touch them.
-An AppHost project at the repository's root, or more than 100 paths, leaves it
-unscoped.
+It also names `APP_HOST_GLOBS` (`**/*AppHost`, `**/AppHost.cs`,
+`**/apphost.cs`), which each revision resolves to its own paths, so an AppHost
+another revision holds at another path is read there too. An AppHost project at
+the repository's root, or more than 100 paths, leaves it unscoped.
 
 ## Tests
 
