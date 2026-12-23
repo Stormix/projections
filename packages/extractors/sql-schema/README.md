@@ -196,11 +196,15 @@ sequences are listed in `metadata.sequences`. Anything else (functions,
 procedures, triggers, policies, rows changed by `INSERT` or `UPDATE`, and
 statements the parser can't read) is listed in `metadata.skipped` with its
 `source`, `line`, `kind` and first line, up to 500 (`metadata.skippedCount`
-counts them all). The first 20 are diagnostics, and one more sums up the rest. A
-file that can't be tokenized at all (an unclosed string) is a note, and the
-files after it are still applied. A change to something that doesn't exist
-(dropping a missing table, adding a column twice) is a note in `metadata.notes`
-and a diagnostic, never a failure.
+counts them all). A `CREATE TABLE` or `ALTER TABLE` it can't read leaves a table
+missing or wrong, so past 500 it takes the place of the last other statement
+listed, and it comes first among the 20 that are diagnostics (one more sums up
+the rest) and among the kinds the limitation counts. A statement's `kind` is
+named from its first word, past a stray character before it. A file that can't
+be tokenized at all (an unclosed string) is a note, and the files after it are
+still applied. A change to something that doesn't exist (dropping a missing
+table, adding a column twice) is a note in `metadata.notes` and a diagnostic,
+never a failure.
 
 **Unknown column types.** A column whose type the dialect doesn't have and
 nothing declares is a diagnostic, and is listed in `metadata.unknownTypes` with

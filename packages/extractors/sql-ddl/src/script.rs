@@ -56,9 +56,20 @@ impl<'s, 'a> Statement<'s, 'a> {
         self.tokens.words()
     }
 
-    /// Its kind, as a note names it: `CREATE FUNCTION`, `ALTER TABLE`.
+    /// Its kind, as a note names it: `CREATE FUNCTION`, `ALTER TABLE`, from its first word on, past anything before it
+    /// (a stray character such as a byte order mark), so a statement that isn't read is still named for what it is.
     pub fn kind(&self) -> String {
-        kind(&self.words())
+        let words: Vec<String> = self
+            .tokens
+            .tokens
+            .iter()
+            .skip_while(|token| !matches!(token.token, Token::Word(_)))
+            .map_while(|token| match &token.token {
+                Token::Word(word) => Some(word.value.to_ascii_uppercase()),
+                _ => None,
+            })
+            .collect();
+        kind(&words)
     }
 
     /// The start of its text, as a list of statements not read shows it: to the end of its first line or of the

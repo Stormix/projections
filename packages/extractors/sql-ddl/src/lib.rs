@@ -69,7 +69,9 @@ pub use pipeline::{
     Databases, Pipeline, STAGE_APPLY, STAGE_DIALECT, STAGE_FILES, STAGE_TABLES, STAGE_TYPES, Stage, apply_stage, defaults, dialect_stage,
     files, tables, types_stage,
 };
-pub use schema::{Column, Constraint, Default, ForeignKey, Generated, Identity, Named, Origin, Schema, Skipped, Table};
+pub use schema::{
+    Column, Constraint, Default, ForeignKey, Generated, Identity, Named, Origin, Schema, Skipped, TABLE_KINDS, Table, defines_table,
+};
 pub use script::{Comment, Script, Statement, SyntaxError};
 pub use sqlparser;
 pub use unchosen::{discovered_schema, unchosen_migrations, unchosen_schemas};
@@ -317,7 +319,9 @@ impl<'c> Database<'c> {
     fn extraction(self) -> Result<Value> {
         let cx = self.cx;
         let skipped = &self.schema.skipped;
-        for item in skipped.iter().take(MAX_DIAGNOSTICS) {
+        // Those that define a table first, so a missing table is reported however many procedures aren't read.
+        let (tables, others): (Vec<&Skipped>, Vec<&Skipped>) = skipped.iter().partition(|item| defines_table(&item.kind));
+        for item in tables.into_iter().chain(others).take(MAX_DIAGNOSTICS) {
             cx.diagnose(&format!(
                 "{}:{}: not a schema statement Projections reads ({}): {}",
                 item.origin.source, item.origin.line, item.kind, item.text

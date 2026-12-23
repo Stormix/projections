@@ -199,6 +199,15 @@ pub struct Skipped {
     pub kind: String,
 }
 
+/// The kinds of statement that define a table's shape: one of them not read leaves a table missing or wrong, so it's
+/// listed, and reported, before statements of other kinds.
+pub const TABLE_KINDS: [&str; 2] = ["CREATE TABLE", "ALTER TABLE"];
+
+/// Whether a statement of `kind` defines a table's shape ([`TABLE_KINDS`]).
+pub fn defines_table(kind: &str) -> bool {
+    TABLE_KINDS.contains(&kind)
+}
+
 #[derive(Debug, Default)]
 pub struct Schema {
     pub tables: Vec<Table>,
@@ -206,7 +215,8 @@ pub struct Schema {
     pub enums: Vec<Named>,
     pub extensions: Vec<Named>,
     pub sequences: Vec<Named>,
-    /// Statements not applied, in the order they were read, up to [`MAX_LISTED_SKIPPED`].
+    /// Statements not applied, in the order they were read, up to [`MAX_LISTED_SKIPPED`]; past it, one that
+    /// [`defines_table`] takes the place of the last listed that doesn't.
     pub skipped: Vec<Skipped>,
     /// How many statements weren't applied, listed or not, and of each kind.
     pub skipped_count: usize,
@@ -247,11 +257,17 @@ impl Schema {
         self.record(skipped, MAX_LISTED_SKIPPED);
     }
 
-    /// Counts `skipped`, and lists it while fewer than `limit` are listed.
+    /// Counts `skipped`, and lists it while fewer than `limit` are listed; past `limit`, one that [`defines_table`]
+    /// takes the place of the last listed that doesn't, so a missing table is never crowded out by procedures.
     pub fn record(&mut self, skipped: Skipped, limit: usize) {
         self.skipped_count += 1;
         *self.skipped_kinds.entry(skipped.kind.clone()).or_default() += 1;
         if self.skipped.len() < limit {
+            self.skipped.push(skipped);
+        } else if defines_table(&skipped.kind)
+            && let Some(other) = self.skipped.iter().rposition(|listed| !defines_table(&listed.kind))
+        {
+            self.skipped.remove(other);
             self.skipped.push(skipped);
         }
     }
@@ -315,13 +331,18 @@ impl Schema {
         }
     }
 
-    /// The note that says how many statements weren't applied, of which kinds: `3 statements aren't read (1 ALTER
-    /// TABLE, 2 CREATE FUNCTION); metadata.skipped lists each.`
+    /// The note that says how many statements weren't applied, of which kinds, those that [`defines_table`] first:
+    /// `3 statements aren't read (1 ALTER TABLE, 2 CREATE FUNCTION); metadata.skipped lists each.`
     pub fn unread(&self) -> Option<String> {
         if self.skipped_count == 0 {
             return None;
         }
-        let kinds: Vec<String> = self.skipped_kinds.iter().map(|(kind, count)| format!("{count} {kind}")).collect();
+        let (tables, others): (Vec<_>, Vec<_>) = self.skipped_kinds.iter().partition(|(kind, _)| defines_table(kind));
+        let kinds: Vec<String> = tables
+            .into_iter()
+            .chain(others)
+            .map(|(kind, count)| format!("{count} {kind}"))
+            .collect();
         let count = self.skipped_count;
         let statements = if count == 1 { "statement isn't" } else { "statements aren't" };
         Some(format!(
