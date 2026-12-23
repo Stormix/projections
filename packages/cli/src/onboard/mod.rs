@@ -7,6 +7,7 @@
 //! nothing here writes a workflow.
 
 pub mod bookmarks;
+pub mod constants;
 pub mod drawing;
 pub mod legibility;
 
@@ -116,7 +117,8 @@ fn definitions_directory(root: &Path) -> String {
 }
 
 /// Adopts `ids`, each one of `candidates` (see `explore::adoptable`): writes its definition to
-/// `<definitions>/<id>/projection.json` and merges `highlights` into the bookmarks file.
+/// `<definitions>/<id>/projection.json` and merges `highlights` into the bookmarks file. With no `ids`, it writes
+/// nothing (`written` is `false`): adopt names none when it left out every candidate it was named.
 /// Returns `{files: [{path, before, after, created, changed}], digest, written, adopted, bookmarked}`.
 pub fn adopt(
     root: &Path,
@@ -126,7 +128,6 @@ pub fn adopt(
     expected: Option<&str>,
     dry_run: bool,
 ) -> Result<Value> {
-    ensure!(!ids.is_empty(), "Name the projections to adopt");
     let directory = &definitions_directory(root);
     let mut changes = Vec::new();
     for id in ids {
@@ -138,10 +139,133 @@ pub fn adopt(
         bookmark_change(root, highlights)?
     };
     changes.extend(bookmarks);
-    let mut result = apply(root, changes, expected, dry_run)?;
+    let nothing = changes.is_empty();
+    let mut result = apply(root, changes, expected, dry_run || nothing)?;
     result["adopted"] = json!(ids);
     result["bookmarked"] = json!(bookmarked);
     Ok(result)
+}
+
+/// Why the candidate `id`, one of `candidates`, isn't adopted as explore proposes it: the needs it marks blocking, which
+/// leave it unable to extract, so writing it would only fail later. `None` for one that can be, and for one adopting
+/// refuses for another reason (an ID explore doesn't propose, or one already adopted).
+pub fn unmet(root: &Path, candidates: &[Value], id: &str) -> Option<String> {
+    let candidate = candidates.iter().find(|candidate| candidate["id"] == id)?;
+    if candidate["adopted"].is_string() {
+        return None;
+    }
+    unmet_needs(candidate, &definitions_directory(root))
+}
+
+/// What [`unmet`] says of `candidate`, whose definition would go to `directory`.
+fn unmet_needs(candidate: &Value, directory: &str) -> Option<String> {
+    let blocking: Vec<&str> = candidate["needs"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|need| need["blocking"] == true)
+        .filter_map(|need| need["message"].as_str())
+        .collect();
+    if blocking.is_empty() {
+        return None;
+    }
+    let id = candidate["id"].as_str().unwrap_or_default();
+    let path = crate::layout::folder_definition(directory, id);
+    let those = if blocking.len() == 1 { "that need" } else { "those needs" };
+    Some(format!(
+        "{id} isn't adopted: as explore proposes it, it can't extract, because {}. Meet {those} and adopt it again, or write {path} yourself",
+        blocking.join("; and ")
+    ))
+}
+
+/// Why adopt left out a candidate it was named.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Unadoptable {
+    /// Explore reports a need that blocks it ([`unmet`]).
+    Needs,
+    /// Every extraction of it failed ([`crate::sweep::blocked`]).
+    Blocked,
+}
+
+impl Unadoptable {
+    /// Its name in `projections adopt --json`'s `notAdopted`.
+    pub fn name(self) -> &'static str {
+        match self {
+            Unadoptable::Needs => constants::NOT_ADOPTED_NEEDS,
+            Unadoptable::Blocked => crate::sweep::blocked::STATUS,
+        }
+    }
+}
+
+/// A candidate adopt was named but left out: which, why, and what it says of it.
+#[derive(Clone, Debug)]
+pub struct NotAdopted {
+    pub projection: String,
+    pub reason: Unadoptable,
+    pub message: String,
+}
+
+impl NotAdopted {
+    /// It in `projections adopt --json`'s `notAdopted`.
+    pub fn json(&self) -> Value {
+        json!({"projection": self.projection, "reason": self.reason.name(), "message": self.message})
+    }
+}
+
+/// Of `ids`, those adopting can go on with and, apart, those explore reports a blocking need for, with what
+/// [`unmet`] says of each.
+pub fn set_aside_unmet(root: &Path, candidates: &[Value], ids: &[String]) -> (Vec<String>, Vec<(String, String)>) {
+    let mut adoptable = Vec::new();
+    let mut unmet_ones = Vec::new();
+    for id in ids {
+        match unmet(root, candidates, id) {
+            Some(message) => unmet_ones.push((id.clone(), message)),
+            None => adoptable.push(id.clone()),
+        }
+    }
+    (adoptable, unmet_ones)
+}
+
+/// The candidates of `named` adopt left out, in that order: those `unmet` set aside, and those `blocked` (with
+/// their first errors and whose extractions failed), each with what it says of them.
+pub fn not_adopted(
+    named: &[String],
+    unmet: &[(String, String)],
+    blocked: &[(String, String, crate::sweep::blocked::Swept)],
+    candidates: &[Value],
+) -> Vec<NotAdopted> {
+    named
+        .iter()
+        .filter_map(|id| {
+            if let Some((_, message)) = unmet.iter().find(|(unmet, _)| unmet == id) {
+                return Some(NotAdopted {
+                    projection: id.clone(),
+                    reason: Unadoptable::Needs,
+                    message: message.clone(),
+                });
+            }
+            let (_, error, swept) = blocked.iter().find(|(blocked, _, _)| blocked == id)?;
+            let candidate = candidates.iter().find(|candidate| candidate["id"] == id.as_str());
+            Some(NotAdopted {
+                projection: id.clone(),
+                reason: Unadoptable::Blocked,
+                message: crate::sweep::blocked::not_adopted(id, error, *swept, candidate),
+            })
+        })
+        .collect()
+}
+
+/// What adopt says when it left out the candidates `skipped` (by ID), having adopted `adopted` others, and written them
+/// unless `dry_run`.
+pub fn not_adopted_summary(skipped: &[&str], adopted: usize, dry_run: bool) -> String {
+    let names = skipped.join(", ");
+    if adopted == 0 {
+        format!("Nothing was adopted: {names} can't be adopted as proposed")
+    } else if dry_run {
+        format!("Not adopted: {names}, which can't be adopted as proposed; the others would be")
+    } else {
+        format!("Not adopted: {names}, which can't be adopted as proposed; the others were")
+    }
 }
 
 /// The new definition file for the candidate `id`, from its template.
@@ -162,21 +286,10 @@ fn definition_change(root: &Path, directory: &str, candidates: &[Value], id: &st
     if let Some(adopted) = candidate["adopted"].as_str() {
         bail!("{id} is already adopted: the repository defines it as {adopted}");
     }
+    if let Some(unmet) = unmet_needs(candidate, directory) {
+        bail!("{unmet}");
+    }
     let path = crate::layout::folder_definition(directory, id);
-    // A need that blocks leaves the definition unable to extract as proposed: writing it would only fail later.
-    let blocking: Vec<&str> = candidate["needs"]
-        .as_array()
-        .into_iter()
-        .flatten()
-        .filter(|need| need["blocking"] == true)
-        .filter_map(|need| need["message"].as_str())
-        .collect();
-    ensure!(
-        blocking.is_empty(),
-        "{id} isn't adopted: as explore proposes it, it can't extract, because {}. Meet {} and adopt it again, or write {path} yourself",
-        blocking.join("; and "),
-        if blocking.len() == 1 { "that need" } else { "those needs" }
-    );
     let definition = artifact::validate_definition(&candidate["definition"]).with_context(|| format!("{id}'s template is invalid"))?;
     ensure!(
         current(root, &path)?.is_none(),

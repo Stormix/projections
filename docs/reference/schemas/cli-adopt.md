@@ -13,10 +13,11 @@ definitions into [`packages/schemas/schemas/cli/adopt/v0.json`](../../../package
 | `version` | `0` | Yes |  |
 | `files` | array of object | Yes | The definitions and the bookmarks file it writes, or would write. |
 | `digest` | string | Yes | The files' contents before, which a write must still find. Pattern `^sha256:[0-9a-f]{64}$`. |
-| `written` | boolean | Yes | `false` for `--dry-run`. |
-| `adopted` | array of [`identifier`](definition.md#identifier) | Yes |  |
+| `written` | boolean | Yes | `false` for `--dry-run`, and when nothing was adopted. |
+| `adopted` | array of [`identifier`](definition.md#identifier) | Yes | The candidates adopted: those named, less `notAdopted`. |
 | `bookmarked` | array of object | Yes |  |
 | `skipped` | array of [`skipped`](#skipped) | Yes | Changes too large to read, which adopt did not bookmark. |
+| `notAdopted` | array of [`notAdopted`](#notadopted) |  | The candidates named that adopt left out, in the order they were named: empty when it adopted them all. Absent from documents older CLIs printed. |
 | `notes` | array of [`note`](#note) | Yes |  |
 
 No other properties are allowed.
@@ -50,5 +51,17 @@ No other properties are allowed.
 | `drawn` | [`drawn`](#drawn) |  |  |
 | `reason` | `"changes"` or `"steps"` or `"items"` | Yes | Which bound it exceeds: more changes than a readable picture draws (those its picture draws, `drawn`, else the items its comparison changed), more steps than `rendererLimits.steps`, or more items than `rendererLimits.filterIds`. |
 | `message` | string | Yes |  |
+
+No other properties are allowed.
+
+### `notAdopted`
+
+A named candidate adopt left out. Any makes adopt exit with status 1; the others are still adopted.
+
+| Property | Type | Required | Description |
+|---|---|---|---|
+| `projection` | [`identifier`](definition.md#identifier) | Yes |  |
+| `reason` | `"needs"` or `"blocked"` | Yes | Why: `needs`, explore reports a need that blocks it (such as a setting it can't choose), so it was neither swept nor written; `blocked`, every extraction of it failed, in adopt's sweep or the latest `explore --sweep`. |
+| `message` | string | Yes | What it needs, or the first error, and what to do about it. |
 
 No other properties are allowed.

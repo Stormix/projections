@@ -33,8 +33,9 @@
       "type": "string",
       "pattern": "^sha256:[0-9a-f]{64}$"
     },
-    "written": {"description": "`false` for `--dry-run`.", "type": "boolean"},
+    "written": {"description": "`false` for `--dry-run`, and when nothing was adopted.", "type": "boolean"},
     "adopted": {
+      "description": "The candidates adopted: those named, less `notAdopted`.",
       "type": "array",
       "items": {"$ref": "https://schemas.projections.githubnext.com/definition/v0.json#/$defs/identifier"}
     },
@@ -56,6 +57,11 @@
       "description": "Changes too large to read, which adopt did not bookmark.",
       "type": "array",
       "items": {"$ref": "#/$defs/skipped"}
+    },
+    "notAdopted": {
+      "description": "The candidates named that adopt left out, in the order they were named: empty when it adopted them all. Absent from documents older CLIs printed.",
+      "type": "array",
+      "items": {"$ref": "#/$defs/notAdopted"}
     },
     "notes": {"type": "array", "items": {"$ref": "#/$defs/note"}}
   },
@@ -98,6 +104,23 @@
           "enum": ["changes", "steps", "items"]
         },
         "message": {"type": "string"}
+      }
+    },
+    "notAdopted": {
+      "description": "A named candidate adopt left out. Any makes adopt exit with status 1; the others are still adopted.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["projection", "reason", "message"],
+      "properties": {
+        "projection": {"$ref": "https://schemas.projections.githubnext.com/definition/v0.json#/$defs/identifier"},
+        "reason": {
+          "description": "Why: `needs`, explore reports a need that blocks it (such as a setting it can't choose), so it was neither swept nor written; `blocked`, every extraction of it failed, in adopt's sweep or the latest `explore --sweep`.",
+          "enum": ["needs", "blocked"]
+        },
+        "message": {
+          "description": "What it needs, or the first error, and what to do about it.",
+          "type": "string"
+        }
       }
     }
   }

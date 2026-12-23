@@ -24,7 +24,7 @@ No other properties are allowed.
 |---|---|---|---|
 | `kind` | `"configuration"` or `"install"` or `"build"` or `"environment"` or `"network"` | Yes | What it needs: `configuration` (inputs or execution to set), `install` (a program on this machine), `build` or `environment` (a prepare step in the environment file), `network` (network access while it extracts, without which it fails). |
 | `message` | string | Yes |  |
-| `blocking` | boolean |  | Whether the definition can't extract as proposed until it is met; `projections adopt` refuses such a candidate. |
+| `blocking` | boolean |  | Whether the definition can't extract as proposed until it is met; `projections adopt` leaves such a candidate out, and adopts the others. |
 | `fails` | boolean |  | Whether every extraction of the working tree as proposed fails until it is met, though the definition can still be adopted to configure. Older revisions may still extract, so a sweep and `projections adopt` still try it. |
 | `prepare` | [`step`](environment.md#step) |  |  |
 | `steps` | array of [`step`](environment.md#step) |  | The prepare steps that meet it, in order, to add to the environment file's `prepare`; `prepare` holds the step when one is enough. |

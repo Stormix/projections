@@ -1,6 +1,6 @@
-// The documents `projections explore` and `projections adopt` print: candidates, sweeps and what adopt writes.
+// The documents `projections explore` prints: candidates and sweeps. What `projections adopt` prints is in cli-adopt.ts.
 import Type from 'typebox'
-import {Count, Document, Nullable, Sha256Digest} from './cli-common.js'
+import {Count, Document, Nullable} from './cli-common.js'
 import {DefinitionSchema, Identifier} from './definition.js'
 import {PrepareStepSchema} from './environment.js'
 import {annotated, Closed, define, Dictionary, MaxTimeoutMs} from './support.js'
@@ -19,7 +19,8 @@ export const CandidateNeedSchema = define(
     message: Type.String(),
     blocking: Type.Optional(
       Type.Boolean({
-        description: "Whether the definition can't extract as proposed until it is met; `projections adopt` refuses such a candidate.",
+        description:
+          "Whether the definition can't extract as proposed until it is met; `projections adopt` leaves such a candidate out, and adopts the others.",
       }),
     ),
     fails: Type.Optional(
@@ -471,82 +472,4 @@ export const CliSweepLineSchema = define(
   Type.Union([SweepStartLineSchema, SweepCellLineSchema, SweepProjectionLineSchema, SweepSummaryLineSchema], {
     description: 'One line of a streamed sweep (`projections explore --sweep --json-lines`).',
   }),
-)
-
-// Adopt ----------------------------------------------------------------------------------------------------------
-
-/** Something about how adopt chose bookmarks, what it reused from the latest sweep, or why a projection has none. */
-export const AdoptNoteSchema = define(
-  'cli/adopt',
-  'note',
-  Type.String({
-    description:
-      'How adopt chose bookmarks: the range it swept, the latest `explore --sweep` results it reused (and which projections it swept again, and why), or why a projection has no bookmarks.',
-  }),
-)
-
-/** What a change's picture draws, as its renderer reported it when adopt drew it (the renderer message `drawn`). */
-export const AdoptDrawnSchema = define(
-  'cli/adopt',
-  'drawn',
-  Closed(
-    {
-      items: annotated(Count, {
-        description:
-          'What the picture lays out to be read on its own (each card, row, group or band once, a fold counting as one), after its folds and the Changes scope.',
-      }),
-      changes: annotated(Count, {description: 'Of `items`, those drawn as a change.'}),
-    },
-    {
-      description:
-        'What the picture draws, as its renderer reported it when adopt drew the change to measure it. Absent when it was judged by its changed items instead: it changed few enough, its renderer does not say, or nothing could draw it.',
-    },
-  ),
-)
-
-/** A change adopt passed over for a bookmark because its picture is too large to read, and which bound it exceeds. */
-export const AdoptSkipSchema = define(
-  'cli/adopt',
-  'skipped',
-  Closed({
-    projection: Identifier,
-    change: SweepChangeSchema,
-    changes: Count,
-    drawn: Type.Optional(AdoptDrawnSchema),
-    reason: Type.Enum(['changes', 'steps', 'items'], {
-      description:
-        'Which bound it exceeds: more changes than a readable picture draws (those its picture draws, `drawn`, else the items its comparison changed), more steps than `rendererLimits.steps`, or more items than `rendererLimits.filterIds`.',
-    }),
-    message: Type.String(),
-  }),
-)
-
-/** The JSON Schema of `projections.adopt`, what `projections adopt --json` prints. */
-export const CliAdoptSchema = define(
-  'cli/adopt',
-  undefined,
-  Document(
-    'projections.adopt',
-    {
-      files: Type.Array(
-        Closed({
-          path: Type.String(),
-          before: Nullable(Type.String(), {description: 'Its current content; `null` when it is absent.'}),
-          after: Type.String(),
-          created: Type.Boolean(),
-          changed: Type.Boolean(),
-        }),
-        {description: 'The definitions and the bookmarks file it writes, or would write.'},
-      ),
-      digest: annotated(Sha256Digest, {description: "The files' contents before, which a write must still find."}),
-      written: Type.Boolean({description: '`false` for `--dry-run`.'}),
-      adopted: Type.Array(Identifier),
-      bookmarked: Type.Array(
-        Closed({id: Identifier, projection: Identifier, change: SweepChangeSchema, drawn: Type.Optional(AdoptDrawnSchema)}),
-      ),
-      skipped: Type.Array(AdoptSkipSchema, {description: 'Changes too large to read, which adopt did not bookmark.'}),
-      notes: Type.Array(AdoptNoteSchema),
-    },
-    {description: 'The definitions and bookmarks adopting projections writes (`projections adopt --json`).'},
-  ),
 )

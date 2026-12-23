@@ -24,7 +24,7 @@
         },
         "message": {"type": "string"},
         "blocking": {
-          "description": "Whether the definition can't extract as proposed until it is met; `projections adopt` refuses such a candidate.",
+          "description": "Whether the definition can't extract as proposed until it is met; `projections adopt` leaves such a candidate out, and adopts the others.",
           "type": "boolean"
         },
         "fails": {

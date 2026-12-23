@@ -10,7 +10,6 @@ import Type, {type Static} from 'typebox'
 import {CliDiagnosticSchema, type CliErrorReportSchema, CliErrorSchema, Count, Document, InvalidDefinitionSchema} from './cli-common.js'
 import {
   CandidateSchema,
-  CliAdoptSchema,
   CliExploreSchema,
   CliSweepLineSchema,
   CliSweepSchema,
@@ -19,6 +18,7 @@ import {
   type SweepChangeSchema,
   type SweepProjectionSchema,
 } from './cli-explore.js'
+import {CliAdoptSchema} from './cli-adopt.js'
 import {
   type CheckStepSchema,
   type RulesProblemSchema,
@@ -38,6 +38,7 @@ import {annotated, Closed, define, Dictionary, MaxTimeoutMs} from './support.js'
 import {RendererManifestSchema} from './renderer.js'
 import {VerificationSchema} from './verification.js'
 
+export * from './cli-adopt.js'
 export * from './cli-common.js'
 export * from './cli-environment.js'
 export * from './cli-explore.js'

@@ -145,9 +145,11 @@ Each projection gets one of these signals, listed best first:
 A projection whose every extraction failed, counting the changes outside its
 relevance hints, gets no signal: its status is `blocked`, with its first error.
 It can't run here as defined, whether or not explore predicted what it needs, so
-it is never `ready` and `quiet`, and `adopt` skips it. A projection that fails
-the same way on 3 consecutive revisions has the rest of its revisions skipped,
-by the sweep and by `adopt` alike, and each says so in a note.
+it is never `ready` and `quiet`, and `adopt` skips it, as it skips a candidate
+with a need explore marks blocking: it adopts the others, names each it skipped
+and why, and exits with status 1. A projection that fails the same way on 3
+consecutive revisions has the rest of its revisions skipped, by the sweep and by
+`adopt` alike, and each says so in a note.
 
 Explore also proposes a projection as `blocked`, without sweeping it, when it
 can tell the projection can't read what it should as proposed, and its blocking
