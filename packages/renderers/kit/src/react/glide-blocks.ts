@@ -11,6 +11,16 @@ export interface Block {
   parent: Element | undefined
 }
 
+/** A measured block kept in the DOM but hidden since its old attributes were captured. */
+export function becameHidden(element: Element, attributes: ReadonlyMap<Element, readonly (readonly [string, string])[]>): boolean {
+  return element.hasAttribute('hidden') && !(attributes.get(element) ?? []).some(([name]) => name === 'hidden')
+}
+
+/** A block whose container remains visible, rather than leaving with a hidden ancestor. */
+export function visibleHolder(holder: Element | undefined): boolean {
+  return holder?.isConnected === true && holder.closest('[hidden]') === null
+}
+
 /**
  * The page's blocks under `root`, in document order, each with the block it sits in: every element but what is inside
  * an SVG drawing, a subtree that moves itself (`ownViewChangeAttribute`) or a block `whole` takes as one, which moves

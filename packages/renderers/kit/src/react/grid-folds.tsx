@@ -1,7 +1,7 @@
 // A card grid's folds: a dozen or more of its cards removed (or added) together, of one kind, drawn as one card that
 // counts them and opens in place, as a graph canvas folds them (`foldMassChanges`); and a run of a dozen or more
 // unchanged cards drawn as one band across the grid, the Changes scope's `Fold`.
-import {createContext, use, useCallback, useLayoutEffect, useMemo, useRef, useState, type RefObject} from 'react'
+import {createContext, use, useCallback, useId, useLayoutEffect, useMemo, useRef, useState, type RefObject} from 'react'
 import type {SummaryNoun} from '@githubnext/projections-renderer-sdk/protocol'
 import {entityAliasesAttribute} from '@githubnext/projections-renderer-sdk/interactions'
 import {massFoldLabel, massFoldMinimum, massFoldPrefix, type MassStatus} from '../mass-fold.js'
@@ -14,32 +14,17 @@ import {ChangeFooter} from './components.js'
 import {bandWords, Fold, FoldGlyph, type FoldWords} from './fold.js'
 import {TouchedRows, useKindNoun} from './kind-nouns.js'
 import {cssPrecision} from '../constants.js'
-
-/**
- * A card's slot in its grid (`useGridSlot`): its ID, status, kind, presence and emphasis, on the card's element, which
- * stays in place (hidden) while a fold takes it, its parts with it.
- */
-const slotAttribute = 'data-pk-grid-card'
-const statusAttribute = 'data-pk-grid-status'
-const kindAttribute = 'data-pk-grid-kind'
-const presenceAttribute = 'data-pk-grid-presence'
-const emphasisAttribute = 'data-pk-grid-emphasis'
-/** The grid's own folds, which stand in a run rather than break it. */
-const ownFolds = '.pk-mass-fold, .pk-grid-band'
-
-/** A card in a grid, as drawn: what folds it, and what a fold of it presents and shows. */
-interface GridCard {
-  id: string
-  status: string
-  kind: string
-  presence: number
-  emphasis: number
-  /** Its ID and every item drawn in it (its parts, such as relationships), with their aliases. */
-  ids: string[]
-}
-
-/** One of a grid's children in order: a card, or anything else (a Changes scope fold, a note), which breaks a run. */
-type GridEntry = GridCard | null
+import {ScopeLandingContext} from './shell/scope-glide.js'
+import {
+  readGrid,
+  slotAttribute,
+  statusAttribute,
+  kindAttribute,
+  presenceAttribute,
+  emphasisAttribute,
+  type GridCard,
+  type GridEntry,
+} from './grid-folds-read.js'
 
 /** One fold of a grid's cards. */
 export interface GridFold {
@@ -76,57 +61,6 @@ const GridFoldsContext = createContext<GridFolds | undefined>(undefined)
 
 /** Provides a grid's folds to its cards. */
 export const GridFoldsProvider = GridFoldsContext
-
-const number = (value: string | null) => {
-  const parsed = Number(value)
-  return Number.isFinite(parsed) ? parsed : 1
-}
-
-/** The items drawn in a card, its own ID first, with the aliases of each. */
-function drawnIds(card: Element): string[] {
-  const ids: string[] = []
-  for (const element of [card, ...card.querySelectorAll('[data-entity-id]')]) {
-    const id = element.getAttribute('data-entity-id')
-    if (id !== null) ids.push(id)
-    try {
-      const aliases: unknown = JSON.parse(element.getAttribute(entityAliasesAttribute) ?? '[]')
-      if (Array.isArray(aliases)) ids.push(...aliases.filter((alias): alias is string => typeof alias === 'string'))
-    } catch {
-      // An unreadable alias list presents nothing more.
-    }
-  }
-  return [...new Set(ids)]
-}
-
-/**
- * What a grid's children say, in order (`GridEntry`), and whether the Changes scope is shown. A single revision (the
- * kit shell's `data-mode`) folds nothing: its cards have no change, however a renderer passes its rows. An unchanged
- * card that holds a change (`holdsChanges`, `pk-holds-changes`) or draws one inside it (`data-change`) is no unchanged
- * card: a band would hide that change, at an endpoint as much as during its step.
- */
-function readGrid(element: Element): {key: string; entries: readonly GridEntry[]; scoped: boolean} {
-  const scoped = element.closest('[data-scope="changes"]') !== null
-  const mode = element.closest('[data-mode]')?.getAttribute('data-mode')
-  const children = mode === undefined || mode === 'comparison' ? [...element.children] : []
-  const entries = children.flatMap((child): GridEntry[] => {
-    if (child.matches(ownFolds)) return []
-    const id = child.getAttribute(slotAttribute)
-    if (id === null) return [null]
-    const status = child.getAttribute(statusAttribute) ?? ''
-    const marked = status === 'unchanged' && (child.matches('.pk-holds-changes') || child.querySelector('[data-change]') !== null)
-    return [
-      {
-        id,
-        status: marked ? 'touched' : status,
-        kind: child.getAttribute(kindAttribute) ?? '',
-        presence: number(child.getAttribute(presenceAttribute)),
-        emphasis: number(child.getAttribute(emphasisAttribute)),
-        ids: drawnIds(child),
-      },
-    ]
-  })
-  return {key: JSON.stringify([scoped, entries]), entries, scoped}
-}
 
 /** Each card's fold: a dozen or more cards of one kind removed (or added), and runs of a dozen or more unchanged ones. */
 function gridFolds(
@@ -201,6 +135,8 @@ function gridFolds(
  */
 export function useGridFolds(): {folds: GridFolds; attach: RefObject<HTMLUListElement | null>} {
   const noun = useKindNoun()
+  const report = use(ScopeLandingContext)
+  const part = useId()
   const attach = useRef<HTMLUListElement>(null)
   const [read, setRead] = useState<{key: string; entries: readonly GridEntry[]; scoped: boolean}>({key: '', entries: [], scoped: false})
   const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set())
@@ -211,10 +147,13 @@ export function useGridFolds(): {folds: GridFolds; attach: RefObject<HTMLUListEl
     const element = attach.current
     if (!element) return
     const next = readGrid(element)
+    // A scope glide must measure the folds this read draws, not the previous scope's grid.
+    report?.(part, read.key !== next.key)
     // What the grid draws decides its folds: reading it before the paint draws the folds on the same frame.
     // eslint-disable-next-line react-hooks/set-state-in-effect -- the grid's own DOM is the input, read before paint
     setRead(previous => (previous.key === next.key ? previous : next))
   })
+  useLayoutEffect(() => () => report?.(part, false), [report, part])
   const toggle = useCallback(
     (fold: string) =>
       setOpen(previous => {
