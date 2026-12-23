@@ -221,17 +221,22 @@ the structure that explains a change and summarizes the rest:
   icon, "12 transitive packages" and an expander, like the Changes scope's
   neighbour groups (`isCompactSummary`, the kit's `GraphCanvasProps.compact`); a
   changed one (added, removed, or counting a change) keeps its full card, with
-  its "Transitive" kind line, "12 more packages" and its status band. Selecting
-  a summary expands its owner by one level, and the card stays in its place on
-  screen (the same ID and, compact, the same words and size, so it keeps focus
-  and stays put while the packages it counts fade in around it; a full card
-  reads "Collapse 12 packages"), which closes the group again and clears a
-  selection it hides. Packages expanded inside a collapsed group open again with
-  it. The host-drawn **All packages** toggle shows everything (up to the
-  canvas's entity limit) and no collapse cards. Summaries are presentation only:
-  they carry `data-graph-synthetic`, never a selection ID, and arrive and leave
-  in the step of the package that owns them, so they look changed at either
-  endpoint only when folded churn changes their count.
+  its "Transitive" kind line, "12 more packages" and its status band. An added
+  or removed card's band is about the packages that came or went with its owner,
+  so it counts those, and names apart the ones it holds that are in both
+  revisions: "11 more packages, 2 already installed" (or "still installed"), as
+  when the Changes scope leaves out the other packages that pull in a package a
+  new one requires (`summaryLabel`). Selecting a summary expands its owner by
+  one level, and the card stays in its place on screen (the same ID and,
+  compact, the same words and size, so it keeps focus and stays put while the
+  packages it counts fade in around it; a full card reads "Collapse 12
+  packages"), which closes the group again and clears a selection it hides.
+  Packages expanded inside a collapsed group open again with it. The host-drawn
+  **All packages** toggle shows everything (up to the canvas's entity limit) and
+  no collapse cards. Summaries are presentation only: they carry
+  `data-graph-synthetic`, never a selection ID, and arrive and leave in the step
+  of the package that owns them, so they look changed at either endpoint only
+  when folded churn changes their count.
 - **Edges:** a shared package (`debug`, required by five others) would pull an
   edge from each of its dependents across the graph, so in All each shown
   package keeps the edge from the package that first pulls it in (its primary

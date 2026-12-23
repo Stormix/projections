@@ -72,14 +72,14 @@ const quote = (before: string, after: string) => `${before.slice(-breakContext)}
 
 /**
  * Lines of one value an SVG drawing wraps itself (marked `data-projections-wrap`, the same key on each line in its
- * entity), each pair of lines read in document order.
+ * entity, or in its presentation-only card, `data-graph-synthetic`), each pair of lines read in document order.
  */
 function svgBreaks(root: Element): WordBreak[] {
   const groups = new Map<string, {holder: Element; lines: Element[]}>()
   const holders = new Map<Element, number>()
   for (const line of root.querySelectorAll(`[${wrapAttribute}]`)) {
     if (!visible(line)) continue
-    const holder = line.closest('[data-entity-id]') ?? root
+    const holder = line.closest('[data-entity-id], [data-graph-synthetic]') ?? root
     if (!holders.has(holder)) holders.set(holder, holders.size)
     const key = `${holders.get(holder)}\u0000${line.getAttribute(wrapAttribute)}`
     const group = groups.get(key) ?? {holder, lines: []}

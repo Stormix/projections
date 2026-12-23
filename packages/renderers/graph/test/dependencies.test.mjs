@@ -1428,6 +1428,53 @@ function sharedChildViews(before, after) {
   }
 }
 
+test('an added fold counts the packages that came with it, and names the ones already installed apart', async () => {
+  // As koel adding laravel/reverb: its new ratchet/rfc6455 requires symfony/polyfill-php80, which symfony/console already
+  // pulled in. The Changes scope leaves console out, so only reverb's fold reaches the polyfill, and that Added fold
+  // once counted it with the packages that came with reverb.
+  const project = {id: 'project:app', kind: 'project', label: 'app'}
+  const pkg = id => ({id: `pkg:${id}`, kind: 'external-package', label: id, data: {version: '1.0.0'}})
+  const requires = (from, to) => ({id: `${from}>${to}`, kind: 'depends-on', from, to})
+  const graph = (entities, relationships) => ({protocolVersion: 0, schema: 'graph/v0', entities, relationships})
+  const names = ['laravel/framework', 'symfony/console', 'symfony/polyfill-php80', 'laravel/reverb', 'ratchet/rfc6455', 'clue/redis-react']
+  const [framework, symfonyConsole, polyfill, reverb, ratchet, redis] = names.map(pkg)
+  const before = graph(
+    [project, framework, symfonyConsole, polyfill],
+    [requires(project.id, framework.id), requires(framework.id, symfonyConsole.id), requires(symfonyConsole.id, polyfill.id)],
+  )
+  const withReverb = (...relationships) =>
+    graph(
+      [...before.entities, reverb, ratchet, redis],
+      [...before.relationships, requires(project.id, reverb.id), requires(reverb.id, ratchet.id), ...relationships],
+    )
+  // The Changes scope, as the renderer draws it.
+  const changesView = async (from, to) => {
+    const all = await compare(from, to)
+    const scope = changesScope(all, {query: '', changesOnly: true, ids: null})
+    const {ids: context, groups} = subsetContext(all, scope, dependencyContext, 'dependencies', 'omit', true)
+    const scoped = scopedModel(all, new Set([...scope.shown, ...context]), 'omit', new Set(), groups).model
+    return viewRow(dependencyView(scoped, scheduleSteps(scoped), new Set(), 'primary', all), 'transitive:pkg:laravel/reverb')
+  }
+  const after = withReverb(requires(reverb.id, redis.id), requires(ratchet.id, polyfill.id))
+  const added = await changesView(before, after)
+  assert.equal(added.status, 'added')
+  assert.equal(added.after.label, '2 more packages, 1 already installed')
+  // It still counts everything it holds, which is what expanding it opens.
+  assert.equal(added.after.data.count, 3)
+  // Removed, it counts what left with it, and names what is still installed.
+  const removed = await changesView(after, before)
+  assert.equal(removed.status, 'removed')
+  assert.equal(removed.before.label, '2 more packages, 1 still installed')
+  // Holding nothing new, it says so.
+  const ratchetOnly = graph(
+    [...before.entities, reverb],
+    [...before.relationships, requires(project.id, reverb.id), requires(reverb.id, polyfill.id)],
+  )
+  assert.equal((await changesView(before, ratchetOnly)).after.label, '1 more package, already installed')
+  // With only new packages, it reads as it always has.
+  assert.equal((await changesView(before, withReverb(requires(reverb.id, redis.id)))).after.label, '2 more packages')
+})
+
 test('the Changes scope draws the edge from each drawn dependent of a shared package, and counts only those it leaves out', async () => {
   // As a Composer bump of brick/math that the framework, its database and its validation components each widen their
   // constraint for: each is drawn for its own change, and once drew no edge to math, which said `+2 dependents`.

@@ -108,6 +108,15 @@ test("a change's old and new values may break between them, and a side's list it
   }
 })
 
+test("a presentation-only card's wrapped label is read on its own, never run on into another card's", async ({page: target}) => {
+  await target.setContent(await textCutPage())
+  await target.evaluate(() => globalThis.showWrappedSummaries(true))
+  expect(await target.evaluate(() => globalThis.changeBreaks())).toEqual([])
+  // Lines no card holds are read as one text, so the same lines there break between `installed` and `2`.
+  await target.evaluate(() => globalThis.showWrappedSummaries(false))
+  expect((await target.evaluate(() => globalThis.changeBreaks())).map(found => found.text)).toEqual(['ll installed|2 more packa'])
+})
+
 test('a box cut on one line is reported by whether its first word fits it, whatever the stage zoom', async ({page: target}) => {
   await target.setContent(await textCutPage())
   for (const scale of [0.5, 1, 3]) {

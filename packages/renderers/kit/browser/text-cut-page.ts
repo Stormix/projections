@@ -31,6 +31,7 @@ declare global {
   var signatureLines: () => string[]
   var showChange: (width: number) => void
   var changeBreaks: () => ReturnType<typeof wordBreaks>
+  var showWrappedSummaries: (synthetic: boolean) => void
   var digestBox: () => {width: number; whole: number; shown: string; breaks: number}
   var showSignatureChange: (width: number) => void
   var showCutIdentifier: (width: number) => void
@@ -505,3 +506,19 @@ globalThis.showChange = width => {
 }
 
 globalThis.changeBreaks = () => wordBreaks()
+
+/**
+ * Two cards, each with its label wrapped onto two lines under the same wrap key, as the graph canvas draws a summary
+ * card that is presentation only (`data-graph-synthetic`) or, without `synthetic`, lines no card holds.
+ */
+globalThis.showWrappedSummaries = (synthetic: boolean) => {
+  const label = (id: string, lines: readonly string[], index: number) => {
+    const card = synthetic ? ` data-graph-synthetic="${id}"` : ''
+    const spans = lines.map((line, at) => `<tspan x="0" dy="${at ? 16 : 0}" data-projections-wrap="label">${line}</tspan>`)
+    return `<g${card} transform="translate(0 ${index * 60 + 20})"><text>${spans.join('')}</text></g>`
+  }
+  document.body.innerHTML = `<svg width="300" height="140">${[
+    label('transitive:a', ['2 more packages, 1 ', 'still installed'], 0),
+    label('transitive:b', ['2 more packages, 3 ', 'still installed'], 1),
+  ].join('')}</svg>`
+}

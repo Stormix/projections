@@ -5,6 +5,7 @@ import type {DependencyGraph} from './graph.js'
 import {isCompactSummary, transitiveEdgePrefix, transitivePrefix} from './kinds.js'
 import type {Expansion} from './model.js'
 import {churn} from './churn.js'
+import {keptPackages, summaryLabel} from './summary-label.js'
 import {presenceStatus} from '@githubnext/projections-renderer-kit/policy'
 
 /**
@@ -154,7 +155,8 @@ export function summaryCards(
     const entity = (side: 'before' | 'after'): Entity | undefined => {
       const count = counts[side]
       if (!count) return undefined
-      return {id, kind: 'transitive', label: summaryLabel(count, open, compact), data: open ? {count, expanded: true} : {count}}
+      const label = summaryLabel(count, open, compact, keptPackages(status, side, countedIn[side].get(by) ?? [], rows))
+      return {id, kind: 'transitive', label, data: open ? {count, expanded: true} : {count}}
     }
     const before = entity('before')
     const after = entity('after')
@@ -174,16 +176,4 @@ export function summaryCards(
     summaryOf.set(by, id)
   }
   return {summaries, summaryEdges, summaryOf}
-}
-
-/**
- * What a summary card says, in words: `31 transitive packages` on a compact one (`isCompactSummary`), open or closed,
- * which has no kind line to say they are transitive; else `12 more packages` under its kind line, or, open,
- * `Collapse 12 packages`.
- */
-function summaryLabel(count: number, open: boolean, compact: boolean): string {
-  const packages = count === 1 ? 'package' : 'packages'
-  if (compact) return `${count} transitive ${packages}`
-  if (open) return `Collapse ${count} ${packages}`
-  return `${count} more ${packages}`
 }
