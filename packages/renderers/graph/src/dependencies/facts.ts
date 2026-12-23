@@ -1,4 +1,5 @@
 import {isChanged, type ComparisonModel, type IconName, type SummaryFactItem} from '@githubnext/projections-renderer-kit'
+import {dependencyRelationshipNouns} from '../declared-nouns.js'
 import {drawnKindNouns} from './drawn-nouns.js'
 import {isIndirect, isRootEntity, membershipKinds, sideOf} from './kinds.js'
 import {withDeclaredRanges} from './ranges.js'
@@ -161,10 +162,8 @@ export function dependencyNouns(model: ComparisonModel): Record<string, {singula
     optionalDependencies: ['optional dependency', 'optional dependencies'],
   }
   for (const [kind, [singular, plural]] of Object.entries(dependencyKinds)) nouns[kind] = noun(singular, plural)
-  // A Swift product's targets.
-  nouns.includes = noun('product target', 'product targets')
-  // A Composer project standing in for another, which it `replace`s: a split monorepo's root.
-  nouns.replaces = noun('replaced project', 'replaced projects')
+  // A Swift product's targets, and a Composer project standing in for another (`declared-nouns.ts`).
+  Object.assign(nouns, dependencyRelationshipNouns)
   for (const kind of membershipKinds) nouns[kind] = false
   return nouns
 }

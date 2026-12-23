@@ -2,10 +2,10 @@ import type {DeclaredNouns} from '@githubnext/projections-renderer-sdk/protocol'
 
 /**
  * The graph renderers' words (graph, dag, architecture, infrastructure and dependencies) for every kind the built-in
- * extractors draw on the graph canvas. The summary bar counts them in these words, and so do the cards that count
- * cards (a fold of cards removed together, a sibling block's tray, a neighbour group), which say any other kind as
- * written (`kindCountText`). A projection's own `presentation.kinds.<kind>.noun` wins over them, and each renderer's
- * `nounsOf` refines them for one document (`graphNounsOf`).
+ * extractors draw on the graph canvas, but for `dependencyRelationshipNouns`. The summary bar counts them in these
+ * words, and so do the cards that count cards (a fold of cards removed together, a sibling block's tray, a neighbor
+ * group), which say any other kind as written (`kindCountText`). A projection's own `presentation.kinds.<kind>.noun`
+ * wins over them, and each renderer's `nounsOf` refines them for one document (`graphNounsOf`).
  */
 export const declaredNouns = {
   // go-request-flows: routes, the functions that serve them and the sinks their flows reach.
@@ -74,8 +74,6 @@ export const declaredNouns = {
   devDependencies: {singular: 'dev dependency', plural: 'dev dependencies'},
   peerDependencies: {singular: 'peer dependency', plural: 'peer dependencies'},
   optionalDependencies: {singular: 'optional dependency', plural: 'optional dependencies'},
-  includes: {singular: 'product target', plural: 'product targets'},
-  replaces: {singular: 'replaced project', plural: 'replaced projects'},
   // aspire-app-model's references and start-up waits, openrewrite-data-tables' uses and imports, and a resource's
   // link to its parent resource.
   references: {singular: 'reference', plural: 'references'},
@@ -87,4 +85,16 @@ export const declaredNouns = {
   // dependencies leave NuGet's target memberships out, which their `nounsOf` say.
   contains: {singular: 'containment link', plural: 'containment links'},
   resolved: {singular: 'target membership', plural: 'target memberships'},
+} as const satisfies DeclaredNouns
+
+/**
+ * The words of relationship kinds only a dependency manager's extraction gives a meaning to: a Swift product's
+ * `includes` are its targets, and a Composer project `replaces` another that it stands in for (a split monorepo's root).
+ * Only the dependency graph says them (`dependencyNouns`); any other graph counts a kind of the same name as written,
+ * `includes (13)`, as an extraction that names its own kinds expects. The manifest declares them with the rest, for the
+ * built-in extractors the dependencies renderer draws.
+ */
+export const dependencyRelationshipNouns = {
+  includes: {singular: 'product target', plural: 'product targets'},
+  replaces: {singular: 'replaced project', plural: 'replaced projects'},
 } as const satisfies DeclaredNouns

@@ -303,6 +303,31 @@ test("a DAG's summary bar counts its precedes relationships as dependencies, not
   assert.equal(summaryCountText(one[1].count, one[1].noun), '1 dependency')
 })
 
+test("a custom includes or replaces kind is counted as written: only the dependency graph says a dependency manager's words", async () => {
+  const template = id => ({id, kind: 'template', label: id})
+  const edge = (kind, from, to) => ({id: `${kind}:${from}>${to}`, kind, from, to})
+  const extraction = {
+    protocolVersion: 0,
+    schema: 'architecture/v0',
+    entities: [template('owners'), template('vets'), template('layout')],
+    relationships: [
+      edge('includes', 'owners', 'layout'),
+      edge('includes', 'vets', 'layout'),
+      edge('renders', 'owners', 'vets'),
+      edge('replaces', 'vets', 'owners'),
+    ],
+  }
+  const items = summaryItems({mode: 'extraction', extraction}, declaredNouns)
+  assert.deepEqual(
+    items.map(item => summaryCountText(item.count, item.noun, undefined, item.kind)),
+    ['template (3)', 'includes (2)', 'renders (1)', 'replaces (1)'],
+  )
+  // A Swift product's targets and a Composer project's replacements keep their words on the dependency graph.
+  const nouns = dependencyNouns(await compare(fixture('composer-storefront-2024'), fixture('composer-storefront-2025')))
+  assert.deepEqual(nouns.includes, {singular: 'product target', plural: 'product targets'})
+  assert.deepEqual(nouns.replaces, {singular: 'replaced project', plural: 'replaced projects'})
+})
+
 test('the graph and DAG count the containment and memberships they draw as edges', () => {
   const extraction = {
     protocolVersion: 0,

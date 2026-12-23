@@ -159,8 +159,12 @@ presentation draws a summary line over the graph:
 - `graph`, `dag` and `architecture`: the bar's counts are their summary (and
   architecture's component kinds, which no legend lists); a DAG's `precedes`
   relationships count as dependencies (`6 dependencies`), not as a verb. A
-  merged before/after graph suits DAGs and architecture because their layout is
-  their meaning: survivors stay in their layers and order.
+  relationship kind named like a dependency manager's, such as a template's
+  `includes`, counts as written (`includes (13)`): product targets and replaced
+  projects are only the `dependencies` view's words, for Swift's `includes` and
+  Composer's `replaces`. A merged before/after graph suits DAGs and architecture
+  because their layout is their meaning: survivors stay in their layers and
+  order.
 - `infrastructure`: the plan, each planned action with how many resources it
   touches and its icon, in Terraform's order
   (`2 to add · 3 to change · 1 to replace · 1 to destroy · 1 to move`; modules
