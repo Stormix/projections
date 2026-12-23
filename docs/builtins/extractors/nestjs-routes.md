@@ -55,7 +55,11 @@ By default, the extractor reads every `.ts`, `.mts` and `.cts` file outside
 `node_modules/`, build output (`dist/`, `build/`, `out/`), tests (`test/`,
 `*.spec.ts`, `*.e2e-spec.ts`) and the like. You can point it at specific files,
 folders or globs with `sources`. A controller in a `.tsx` or JavaScript file
-(`orders.controller.js`) isn't read; the extraction warns about each one.
+(`orders.controller.js`) isn't read; the extraction warns about each one. A
+`.ts` file that isn't UTF-8 text isn't TypeScript source (an MPEG transport
+stream video segment such as `public/videos/seg_000.ts`, say): it isn't read,
+and `metadata.skipped` lists it with why. One that isn't a video is a warning
+too, in case it is a controller saved in another encoding.
 
 A **controller** is a class decorated with `@Controller` imported from
 `@nestjs/common` (by name, under another name, or through a namespace import).

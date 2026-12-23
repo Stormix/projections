@@ -363,6 +363,47 @@ fn controllers_in_unsupported_languages_are_reported_and_the_supported_extension
     }
 }
 
+/// A `.ts` file that is an MPEG transport stream video segment (`seg_000.ts`): 188-byte packets, each starting with the
+/// sync byte `0x47`, and bytes that aren't UTF-8.
+fn video_segment() -> Vec<u8> {
+    let mut packet = [0xff_u8; 188];
+    packet[0] = 0x47;
+    packet.repeat(4)
+}
+
+#[test]
+fn a_ts_file_that_is_not_typescript_is_skipped_and_listed() {
+    let root = tempfile::tempdir().unwrap();
+    fs::create_dir_all(root.path().join("src")).unwrap();
+    fs::create_dir_all(root.path().join("apps/console/public/videos")).unwrap();
+    fs::write(root.path().join("src/orders.controller.ts"), CONTROLLER).unwrap();
+    fs::write(root.path().join("apps/console/public/videos/seg_000.ts"), video_segment()).unwrap();
+    fs::write(root.path().join("src/latin1.ts"), b"export const caf\xe9 = 1;\n").unwrap();
+    let definition = json!({"id": "routes", "extractor": "nestjs-routes", "inputs": {}});
+    let cx = testing::context(root.path(), definition).with_files(repository_files(root.path()).unwrap());
+    let extraction = testing::extract(&cx, collect).unwrap();
+    assert_eq!(table(&extraction), ["GET /orders OrdersController.list"]);
+    assert_eq!(
+        extraction["metadata"]["skipped"],
+        json!([
+            {"file": "apps/console/public/videos/seg_000.ts", "reason": "an MPEG transport stream (video), not TypeScript"},
+            {"file": "src/latin1.ts", "reason": "not UTF-8 text, so not TypeScript source"},
+        ])
+    );
+    assert!(
+        cx.diagnostics()
+            .contains("src/latin1.ts: skipped, as it isn't UTF-8 text: save it as UTF-8 if it is TypeScript source"),
+        "{}",
+        cx.diagnostics()
+    );
+    assert!(!cx.diagnostics().contains("seg_000.ts"), "{}", cx.diagnostics());
+    assert!(
+        extract(&fixtures().join("orders/v1"), json!({}))["metadata"]
+            .get("skipped")
+            .is_none()
+    );
+}
+
 #[test]
 fn the_descriptor_reads_files_only_and_detects_controllers() {
     let descriptor = descriptor();

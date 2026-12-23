@@ -23,7 +23,8 @@ host, guards, interceptors, pipes, filters and response decorators it has.
   every `.ts`, `.mts` and `.cts` file outside `node_modules/`, build output
   (`dist/`, `build/`, `out/`), tests (`test/`, `__tests__/`, `*.spec.ts`,
   `*.e2e-spec.ts`), fixtures and examples. A revision without a controller is
-  absent.
+  absent. A `.ts` file that isn't UTF-8 text (a video segment, `seg_000.ts`)
+  isn't read, and `metadata.skipped` lists it with why.
 - `inputs.globalPrefix`: the global prefix every route has (`"api"`), in place
   of what the applications' `setGlobalPrefix` calls set; `""` for none. Set it
   when the prefix comes from configuration the source doesn't show. The
