@@ -45,6 +45,10 @@ test("the pane-marks probe reads a card's edge and band, and a held pane's cards
       <div data-entity-id="fixture-said" style="width:240px;border:1px solid #888">
         <p style="margin:8px"><span style="position:absolute;width:1px;height:1px;overflow:hidden">Removed: </span>gone</p>
       </div>
+      <svg data-entity-id="fixture-clear" width="240" height="64" style="display:block">
+        <rect width="240" height="64" fill="#888" fill-opacity="0" stroke="#888"></rect>
+        <text x="8" y="40">Modified</text>
+      </svg>
       <div data-entity-id="fixture-faded" style="position:relative;width:240px;border:1px solid #888">
         <p style="margin:8px">faded</p>
         <span style="position:absolute;inset:0;border:1px solid var(--projections-color-removed);opacity:0"></span>
@@ -54,9 +58,11 @@ test("the pane-marks probe reads a card's edge and band, and a held pane's cards
   const fixtures = new Map(
     (await stage.measure<PaneMark[]>('paneMarks')).filter(mark => mark.id.startsWith('fixture-')).map(mark => [mark.id, mark]),
   )
-  expect(fixtures.get('fixture-stripe')).toMatchObject({card: true, shown: ['Added'], edge: [], band: ['added']})
+  expect(fixtures.get('fixture-stripe')).toMatchObject({card: true, shown: ['Added'], edge: [], band: ['added'], banded: true})
   expect(fixtures.get('fixture-region')).toMatchObject({shown: ['Added'], edge: ['added'], band: ['added']})
-  expect(fixtures.get('fixture-badge')).toMatchObject({shown: ['Modified'], edge: [], band: []})
+  expect(fixtures.get('fixture-badge')).toMatchObject({shown: ['Modified'], edge: [], band: [], banded: false})
+  // A shape whose fill is fully transparent is no band behind the words.
+  expect(fixtures.get('fixture-clear')).toMatchObject({shown: ['Modified'], banded: false})
   // A name that contains a status word isn't status; a word alone in its text is, though nothing else marks it.
   expect(fixtures.get('fixture-named')).toMatchObject({words: ['Removed'], shown: ['Removed']})
   // Status said only to assistive technology counts, but it shows nothing for a band to agree with.

@@ -120,7 +120,9 @@ Build the bundle before the tests. The checks:
   nothing in After removed), and a changed card's edge (anything taller than a
   chip or tag), all the way round, and the band behind its status words share
   one change hue: never a tinted band on a neutral edge, or a stripe beside the
-  edge for one.
+  edge for one. A modified item around its changes with no band of its own (a
+  `DataTable` row, its status in the Change column) keeps its amber edge over
+  its neutral body.
 - `card-insets` and `extraction-status`: In one extraction and the diff, at full
   and phone width, kit cards are inset alike top and bottom within 2 px (above
   any status band), and one extraction shows no `data-change-footer`.

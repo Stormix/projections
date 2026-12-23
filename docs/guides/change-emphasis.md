@@ -136,10 +136,11 @@ The kit does this from the held pane the shell provides (`HeldPane`, read with
 the value components show the pane's own value in its hue. Containers that hold
 changes never have a hue under them in any mode (the `nested-accents` rule): no
 fill, so what changed inside sits on a neutral body. A modified item keeps its
-amber edge and light amber status band; other containers holding changes have a
-neutral edge and band. Status words keep their change's hue, as every status
-word does. No sign is drawn in a held pane, a chip's included, whatever `sign`
-says.
+amber edge and light amber status band (a `DataTable` row, which says its status
+in the Change column, has no band, only its amber edge); other containers
+holding changes have a neutral edge and band. Status words keep their change's
+hue, as every status word does. No sign is drawn in a held pane, a chip's
+included, whatever `sign` says.
 
 ## Growing signs
 

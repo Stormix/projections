@@ -467,6 +467,11 @@ export interface PaneMark {
   edge: ChangeFamily[]
   /** The change hues of the surfaces behind its status words: its band, and its own tint. */
   band: ChangeFamily[]
+  /**
+   * Whether its shown words sit on a band of its own: a surface across it, other than its own, such as a card's footer
+   * band. A row whose status is in a Change column has none.
+   */
+  banded: boolean
 }
 
 /** One hued paint of an element (probe call `accents`): the element, its family, the property and its entity, if any. */

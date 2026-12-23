@@ -2,6 +2,8 @@ import {expect, test, type Page} from '@playwright/test'
 import {build} from 'vite'
 import {fileURLToPath} from 'node:url'
 import {defaultThemeTokens} from '@githubnext/projections-renderer-sdk/protocol'
+import type {PaneMark} from '../../testing/src/types.js'
+import {paneMarkFailures} from '../../testing/src/checks/comparison/panes.js'
 import type {TableMode} from './data-table-page.js'
 
 /**
@@ -118,6 +120,9 @@ function centresPills(mode: TableMode): boolean {
   if (mode.listed || mode.wide) return false
   return mode.diff || mode.emphasis > 0
 }
+
+/** Whether the probe's answer is one of `paneMarks`'s items. */
+const isPaneMark = (value: unknown): value is PaneMark => typeof value === 'object' && value !== null && 'banded' in value
 
 /** What the checks' probe answers to `call` on a top-level page, its own parent. */
 const probeOn = (target: Page, call: string) =>
@@ -353,6 +358,36 @@ test('text cut to its lines is cut again when the block it lays out in narrows, 
   await expect(text).toHaveAttribute('title', /^A paragraph of words/u)
   await resize(600)
   await expect(text).not.toHaveAttribute('title')
+})
+
+test("each held pane's rows pass pane-marks: a modified row around its changed cells keeps its hue on its edge, with no band to share it", async ({
+  page: target,
+}) => {
+  // A renderer of the kit's DataTable alone, its status in the Change column (react-router trial F-c575fa3f4556),
+  // whose changed summary wraps, so its row is as tall as a card.
+  await target.setContent(await tablePage())
+  await target.addScriptTag({path: probeScript})
+  for (const pane of ['before', 'after'] as const) {
+    // As a host holds a pane: at its endpoint, highlighted.
+    const mode: TableMode = {diff: false, progress: pane === 'before' ? 0 : 1, emphasis: 1, long: true}
+    await target.evaluate(shown => globalThis.showTable(shown), mode)
+    await expect(target.locator('[data-entity-id="linter"] .pk-change-pill').first()).toBeVisible()
+    await target.evaluate(() => document.fonts.ready)
+    const found = await probeOn(target, 'paneMarks')
+    const marks = Array.isArray(found) ? found.filter(isPaneMark) : []
+    const linter = marks.filter(mark => mark.id === 'linter')
+    expect(linter, pane).toHaveLength(1)
+    expect(linter[0], pane).toMatchObject({
+      card: true,
+      shown: ['Modified'],
+      edge: ['modified'],
+      band: [],
+      banded: false,
+    })
+    expect(marks.flatMap(mark => paneMarkFailures(mark, pane))).toEqual([])
+    // A card whose words sit on a band of its own still carries the edge's hue there.
+    for (const mark of linter) expect(paneMarkFailures({...mark, banded: true}, pane)).toHaveLength(1)
+  }
 })
 
 test("region-insets measures a row's lines against its own, a marked row's too", async ({page: target}) => {
