@@ -122,7 +122,7 @@ export function Row<T>({
           return rendered.get(version)
         }
         // A cell's own text is a label, centred on its capitals with whole line heights (table.css): its value, or the
-        // plain text (or nothing) its column's `render` returns for every version (`plainText`). Rendered content (a `ValueList`, a
+        // plain text, `BreakableText` or nothing its column's `render` returns for every version (`plainText`). Rendered content (a `ValueList`, a
         // link) keeps its own lines, which a label would set with none.
         const textLabel =
           column.render === undefined || [row.before, row.after].every(version => version === undefined || plainText(read(version)))

@@ -753,6 +753,48 @@ test('a fitted column narrower than its content wraps its code between words, no
   }
 })
 
+test("a cell drawn with BreakableText is the cell's own text: wrapped, its lines keep their room from the row's edges", async ({
+  page: target,
+}) => {
+  // A long code value a column draws with `render: item => <BreakableText text={...} />`, as the guide suggests, is the
+  // text a cell sets its own value in (`wrapping`). Drawn as rendered content, not a label, its lines were trimmed to the
+  // capitals but not given their room back, so a value wrapped onto two lines started 0.2px above the row's inner top
+  // edge (region-insets), at full width and at a phone's.
+  await target.setContent(await tablePage())
+  await target.addScriptTag({path: probeScript})
+  for (const width of [1280, 390]) {
+    await target.setViewportSize({width, height: 900})
+    for (const mode of [
+      {diff: true, progress: 1, emphasis: 1, breakable: true},
+      {diff: false, progress: 0.25, emphasis: 0.5, breakable: true},
+      {diff: false, progress: 1, emphasis: 0, breakable: true},
+      {diff: false, progress: 1, emphasis: 0, breakable: true, extraction: true},
+    ] satisfies TableMode[]) {
+      const label = `${width}px ${JSON.stringify(mode)}`
+      await target.evaluate(shown => globalThis.showTable(shown), mode)
+      await expect(target.locator('[data-entity-id="edges"]')).toBeVisible()
+      await target.evaluate(() => document.fonts.ready)
+      expect(await probeOn(target, 'insets'), label).toEqual([])
+      // The unchanged row's homepage wraps, a label in its cell.
+      const homepage = await target
+        .locator('[data-entity-id="edges"] > .pk-table-cell:nth-child(4) .pk-table-text')
+        .first()
+        .evaluate(text => {
+          const range = document.createRange()
+          range.selectNodeContents(text)
+          return {
+            lines: new Set([...range.getClientRects()].filter(rect => rect.width > 0).map(rect => Math.round(rect.top))).size,
+            label: text.classList.contains('pk-label'),
+          }
+        })
+      expect(homepage, label).toMatchObject({label: true})
+      expect(homepage.lines, label).toBeGreaterThan(1)
+      expect(await probeOn(target, 'labels'), label).toEqual([])
+      expect(await probeOn(target, 'clipping'), label).toEqual([])
+    }
+  }
+})
+
 test('a first column that wraps wraps a long change too, each pill inside its cell', async ({page: target}) => {
   await target.setContent(await tablePage())
   for (const width of [1280, 390]) {
