@@ -6,7 +6,7 @@ edition.workspace = true
 license.workspace = true
 repository.workspace = true
 # Workspace locks use std's file locks (Rust 1.89); the comparator runtime (wasmi 2) requires 1.86.
-rust-version = "1.89"
+rust-version.workspace = true
 
 [[bin]]
 name = "projections"
@@ -19,7 +19,6 @@ clap = { version = "4", features = ["derive"] }
 flate2 = "1"
 globset = "0.4"
 libc = "0.2"
-mime_guess = "2"
 # Writes --apng; tests also read images with it.
 png = "0.17"
 projections-comparator-runtime = { path = "../comparators/runtime" }

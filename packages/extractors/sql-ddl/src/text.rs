@@ -176,8 +176,8 @@ impl<'s, 'a> Tokens<'s, 'a> {
     pub fn top_level(&self, from: usize, to: usize) -> Vec<usize> {
         let mut depth = 0usize;
         let mut found = Vec::new();
-        for at in from..to.min(self.tokens.len()) {
-            match self.tokens[at].token {
+        for (at, token) in self.tokens.iter().enumerate().take(to).skip(from) {
+            match token.token {
                 Token::LParen => {
                     if depth == 0 {
                         found.push(at);

@@ -56,7 +56,7 @@ pub fn wave_sizes(layers: usize) -> (sizes: Vec<usize>)
     }
     let waves = if layers < MAX_WAVES { layers } else { MAX_WAVES };
     // ceil(layers / waves): `waves` waves of this size cover every layer.
-    let size = layers / waves + if layers % waves == 0 { 0 } else { 1 };
+    let size = layers / waves + if layers.is_multiple_of(waves) { 0 } else { 1 };
     assert(size >= 1 && size * waves >= layers && size <= layers) by (nonlinear_arith)
         requires 1 <= waves <= layers, size == layers / waves + if layers % waves == 0 { 0int } else { 1int };
     let mut left = layers;

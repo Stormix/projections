@@ -155,8 +155,7 @@ impl<'a> Writer<'a> {
             .ok_or_else(|| format!("The entry at {pointer} isn't a block sequence item; change it by hand"))?;
         let indent = indentation(self.lines[start]);
         let mut end = start;
-        for line in start + 1..self.lines.len() {
-            let text = self.lines[line];
+        for (line, &text) in self.lines.iter().enumerate().skip(start + 1) {
             let trimmed = text.trim_start();
             // A comment indented past the entry's `- ` is the entry's; another doesn't end it, nor belong to it.
             if trimmed.starts_with('#') {

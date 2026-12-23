@@ -70,7 +70,7 @@ impl std::error::Error for TooMuchOutput {}
 fn size_text(bytes: usize) -> String {
     const MIB: usize = 1024 * 1024;
     match bytes {
-        _ if bytes >= MIB && bytes % MIB == 0 => format!("{} MiB", bytes / MIB),
+        _ if bytes >= MIB && bytes.is_multiple_of(MIB) => format!("{} MiB", bytes / MIB),
         _ if bytes >= MIB => format!("{:.1} MiB", bytes as f64 / MIB as f64),
         _ if bytes >= 1024 => format!("{} KiB", bytes / 1024),
         _ => format!("{bytes} bytes"),

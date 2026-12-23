@@ -154,7 +154,7 @@ pub(crate) fn pattern_matches(pattern: &str, file: &str) -> bool {
         return false;
     }
     let extra = file.len() - fixed;
-    extra % (pieces.len() - 1) == 0
+    extra.is_multiple_of(pieces.len() - 1)
         && file
             .get(first.len()..first.len() + extra / (pieces.len() - 1))
             .is_some_and(|star| pieces.join(star) == file)

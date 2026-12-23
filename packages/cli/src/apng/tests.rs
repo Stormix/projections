@@ -15,7 +15,7 @@ fn image(paint: impl Fn(u32, u32) -> Option<[u8; 4]>) -> Vec<u8> {
 
 fn png_of(rgba: &[u8], color: ColorType, compression: Compression) -> Vec<u8> {
     let data: Vec<u8> = match color {
-        ColorType::Rgb => rgba.chunks_exact(4).flat_map(|pixel| pixel[..3].to_vec()).collect(),
+        ColorType::Rgb => rgba.as_chunks::<4>().0.iter().flat_map(|&[r, g, b, _]| [r, g, b]).collect(),
         _ => rgba.to_vec(),
     };
     let mut bytes = Vec::new();

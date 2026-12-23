@@ -43,32 +43,32 @@ impl Suite {
             }
         }
         for index in 1..order.len() {
-            if let (Some((_, last)), Some((first, _))) = (spans[index - 1], spans[index]) {
-                if last >= first {
-                    failures.push(Failure {
-                        expected: Some(json!(order)),
-                        actual: Some(json!(
-                            spans
-                                .iter()
-                                .map(|span| span.map(|(first, last)| if first == last {
-                                    json!(first + 1)
-                                } else {
-                                    json!([first + 1, last + 1])
-                                }))
-                                .collect::<Vec<_>>()
-                        )),
-                        ..self.failure(
-                            format!("{at}/{index}"),
-                            format!(
-                                "`{}` (step {}) is not in a step before `{}` (step {})",
-                                order[index - 1],
-                                last + 1,
-                                order[index],
-                                first + 1
-                            ),
-                        )
-                    });
-                }
+            if let (Some((_, last)), Some((first, _))) = (spans[index - 1], spans[index])
+                && last >= first
+            {
+                failures.push(Failure {
+                    expected: Some(json!(order)),
+                    actual: Some(json!(
+                        spans
+                            .iter()
+                            .map(|span| span.map(|(first, last)| if first == last {
+                                json!(first + 1)
+                            } else {
+                                json!([first + 1, last + 1])
+                            }))
+                            .collect::<Vec<_>>()
+                    )),
+                    ..self.failure(
+                        format!("{at}/{index}"),
+                        format!(
+                            "`{}` (step {}) is not in a step before `{}` (step {})",
+                            order[index - 1],
+                            last + 1,
+                            order[index],
+                            first + 1
+                        ),
+                    )
+                });
             }
         }
         failures
@@ -115,20 +115,20 @@ impl Suite {
         for (index, (wanted, step)) in expected.iter().zip(steps).enumerate() {
             let here = format!("{at}/{index}");
             for (key, value) in [("kind", &wanted.kind), ("summary", &wanted.summary)] {
-                if let Some(value) = value {
-                    if !matches(value, step.get(key)) {
-                        failures.push(self.mismatched(
-                            format!("{here}/{key}"),
-                            format!(
-                                "{singular} {}'s {key} is {}; expected {}",
-                                index + 1,
-                                shown(step.get(key)),
-                                shown(Some(value))
-                            ),
-                            value.clone(),
-                            step.get(key).cloned().unwrap_or(Value::Null),
-                        ));
-                    }
+                if let Some(value) = value
+                    && !matches(value, step.get(key))
+                {
+                    failures.push(self.mismatched(
+                        format!("{here}/{key}"),
+                        format!(
+                            "{singular} {}'s {key} is {}; expected {}",
+                            index + 1,
+                            shown(step.get(key)),
+                            shown(Some(value))
+                        ),
+                        value.clone(),
+                        step.get(key).cloned().unwrap_or(Value::Null),
+                    ));
                 }
             }
             if let Some(tokens) = &wanted.changes {

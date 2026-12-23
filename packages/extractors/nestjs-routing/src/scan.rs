@@ -206,12 +206,12 @@ fn classes(tokens: &[Token]) -> Vec<Class> {
     let mut at = 0;
     while at < tokens.len() {
         let token = &tokens[at];
-        if token.is("@") {
-            if let Some((decorator, next)) = decorator(tokens, at) {
-                pending.push(decorator);
-                at = next;
-                continue;
-            }
+        if token.is("@")
+            && let Some((decorator, next)) = decorator(tokens, at)
+        {
+            pending.push(decorator);
+            at = next;
+            continue;
         }
         let member = at > 0 && (tokens[at - 1].is(".") || tokens[at - 1].is("?."));
         if token.is_word("class") && !member {

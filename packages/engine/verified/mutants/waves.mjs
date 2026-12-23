@@ -3,7 +3,7 @@
 export default [
   {
     name: 'wave_sizes rounds the wave size down',
-    from: '    let size = layers / waves + if layers % waves == 0 { 0 } else { 1 };',
+    from: '    let size = layers / waves + if layers.is_multiple_of(waves) { 0 } else { 1 };',
     to: '    let size = layers / waves;',
     clause: 'sizes.len() <= MAX_WAVES,',
     step: 'requires 1 <= waves <= layers, size == layers / waves',

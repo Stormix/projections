@@ -243,16 +243,16 @@ impl<'c> Layout<'c> {
         self.entities.push(json!({"id":directory_id(ROOT),"kind":DIRECTORY,"label":ROOT}));
         let mut directories = BTreeSet::from([ROOT.to_owned()]);
         for (index, file) in self.files.iter().enumerate() {
-            if let Some(stopped) = self.lines_stopped {
-                if index >= stopped.files {
-                    return Err(fail(
-                        format!(
-                            "{STAGE_LINES} stopped counting lines at its entity limit ({}), but {STAGE_TREE} draws more files: make both stages with the same limit",
-                            stopped.limit
-                        ),
-                        None,
-                    ));
-                }
+            if let Some(stopped) = self.lines_stopped
+                && index >= stopped.files
+            {
+                return Err(fail(
+                    format!(
+                        "{STAGE_LINES} stopped counting lines at its entity limit ({}), but {STAGE_TREE} draws more files: make both stages with the same limit",
+                        stopped.limit
+                    ),
+                    None,
+                ));
             }
             let path = &file.path;
             let p = parent(path);

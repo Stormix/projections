@@ -131,6 +131,8 @@ pub open spec fn accepts(d: f64, m: f64, absolute: Option<f64>, relative: Option
 /// when one of the declared bounds holds, `|after − before| ≤ absolute`,
 /// `≤ relative × max(|before|, |after|)` or `≤ factor × scale` for every
 /// spread.
+// Verus rejects `let` in conditions, so these `if let`s can't become let chains.
+#[allow(clippy::collapsible_if)]
 pub fn within(before: f64, after: f64, absolute: Option<f64>, relative: Option<f64>, spreads: &[(f64, f64)]) -> (r: bool)
     ensures
         r == accepts(difference(before, after), magnitude(before, after), absolute, relative, spreads@),

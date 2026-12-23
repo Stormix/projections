@@ -110,22 +110,23 @@ impl Mapper<'_> {
             let option_path = route_options.name("path");
             let (action, path) = match path {
                 PathArg::Path(path) => {
-                    if !route_options.has("to") && !route_options.has("action") {
-                        if let Some(to) = to_from_path(&path) {
-                            let text = format!("{to:?}");
-                            let kind = Kind::Str {
-                                value: to,
-                                interpolated: false,
-                            };
-                            route_options.0.push((
-                                "to".into(),
-                                Expr {
-                                    kind,
-                                    line: expr.line,
-                                    text,
-                                },
-                            ));
-                        }
+                    if !route_options.has("to")
+                        && !route_options.has("action")
+                        && let Some(to) = to_from_path(&path)
+                    {
+                        let text = format!("{to:?}");
+                        let kind = Kind::Str {
+                            value: to,
+                            interpolated: false,
+                        };
+                        route_options.0.push((
+                            "to".into(),
+                            Expr {
+                                kind,
+                                line: expr.line,
+                                text,
+                            },
+                        ));
                     }
                     (path.clone(), Some(path))
                 }

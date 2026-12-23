@@ -15,7 +15,7 @@ pub fn pattern_match<'a>(pattern: &str, file: &'a str) -> Option<&'a str> {
         return None;
     }
     let extra = file.len() - fixed;
-    if extra % (pieces.len() - 1) != 0 {
+    if !extra.is_multiple_of(pieces.len() - 1) {
         return None;
     }
     let star = file.get(first.len()..first.len() + extra / (pieces.len() - 1))?;

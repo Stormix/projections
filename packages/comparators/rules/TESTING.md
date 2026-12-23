@@ -35,12 +35,14 @@ root.
 ## Coverage
 
 `npm run test:rust:coverage -- rules` runs the crate's tests with every feature
-(the editor's `editing` too) and holds `src/` to 98.5% of lines and 97.5% of
-regions. What stays uncovered is unreachable: guards for what an earlier stage
-rules out, such as a call with the wrong number of arguments (the checker
-rejects it), a map entry that isn't one, an item that isn't an object after
-validation, or an expression without a position. Don't add a test that only
-pretends to reach them.
+(the editor's `editing` too) and holds `src/` to 98.5% of lines and 96.5% of
+regions. The region threshold was 97.5% until Rust 1.100: the same code then
+measured 97.80% of 18,869 regions, but 1.100's coverage instrumentation counts
+11,665 regions and leaves 96.79% covered. What stays uncovered is unreachable:
+guards for what an earlier stage rules out, such as a call with the wrong number
+of arguments (the checker rejects it), a map entry that isn't one, an item that
+isn't an object after validation, or an expression without a position. Don't add
+a test that only pretends to reach them.
 
 ## Mutation testing
 

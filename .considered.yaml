@@ -285,7 +285,7 @@ variances:
     reason: *verus-proofs
     metrics:
       scc.complexity:
-        max: 83
+        max: 82
   packages/extractors/typescript-support/src/typescript/text.ts:
     kind: cohesion
     reason: "typeText is one closure: its renderers (type, body, reference, union, signature, member and the rest) recurse into one another and share its per-checker state (the unresolved types met, the declarations being rendered, the files named), so splitting it would thread that state through every call. It measured 60 only while a regular expression literal's quote made the line counter read the rest of the file as a string."

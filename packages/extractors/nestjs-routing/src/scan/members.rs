@@ -111,12 +111,12 @@ fn methods(tokens: &[Token]) -> Vec<Method> {
     let (mut at, mut is_static) = (0, false);
     while at < tokens.len() {
         let token = &tokens[at];
-        if token.is("@") {
-            if let Some((decorator, next)) = decorator(tokens, at) {
-                pending.push(decorator);
-                at = next;
-                continue;
-            }
+        if token.is("@")
+            && let Some((decorator, next)) = decorator(tokens, at)
+        {
+            pending.push(decorator);
+            at = next;
+            continue;
         }
         if token.is_word("static") && tokens.get(at + 1).is_some_and(|next| next.is("{")) {
             at = closing(tokens, at + 1).map_or(tokens.len(), |close| close + 1);

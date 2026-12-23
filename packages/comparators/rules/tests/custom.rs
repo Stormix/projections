@@ -300,10 +300,9 @@ fn mutate(random: &mut Random, extraction: &Value, pools: &Pools) -> Value {
                     .unwrap()
                     .iter_mut()
                     .find(|r| r["kind"] == "applies-to")
+                    && !subjects.is_empty()
                 {
-                    if !subjects.is_empty() {
-                        relationship["to"] = random.pick(&subjects).clone();
-                    }
+                    relationship["to"] = random.pick(&subjects).clone();
                 }
             }
             _ => {

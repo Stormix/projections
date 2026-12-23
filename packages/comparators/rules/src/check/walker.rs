@@ -87,22 +87,23 @@ impl Walker<'_> {
     /// A selection: `variables.<name>`, or a field of an operand.
     fn select(&mut self, id: u64, select: &SelectExpr, scope: &Scope) -> Ty {
         // `variables.name` and qualified names.
-        if let Expr::Ident(root) = &select.operand.expr {
-            if root == "variables" && self.local(root).is_none() {
-                let name = format!("variables.{}", select.field);
-                return match scope.names.get(&name) {
-                    Some(ty) if select.test => {
-                        let _ = ty;
-                        Ty::Bool
-                    }
-                    Some(ty) => ty.clone(),
-                    None => {
-                        let hint = suggestion(&name, scope.names.keys().filter(|n| n.starts_with("variables.")).cloned());
-                        self.error(id, &format!("Undeclared variable `{name}`{hint}"));
-                        Ty::Dyn
-                    }
-                };
-            }
+        if let Expr::Ident(root) = &select.operand.expr
+            && root == "variables"
+            && self.local(root).is_none()
+        {
+            let name = format!("variables.{}", select.field);
+            return match scope.names.get(&name) {
+                Some(ty) if select.test => {
+                    let _ = ty;
+                    Ty::Bool
+                }
+                Some(ty) => ty.clone(),
+                None => {
+                    let hint = suggestion(&name, scope.names.keys().filter(|n| n.starts_with("variables.")).cloned());
+                    self.error(id, &format!("Undeclared variable `{name}`{hint}"));
+                    Ty::Dyn
+                }
+            };
         }
         let operand = self.ty(&select.operand, scope);
         let ty = self.field(id, &operand, &select.field, select.test);

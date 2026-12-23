@@ -21,17 +21,17 @@ fn located(message: &str) -> Option<(usize, usize, &str)> {
 /// Where a diagnostic ends: the end of the expression token it starts at, or
 /// else of the word there.
 fn end(analysis: Option<&Analysis>, source: &str, line: usize, column: usize) -> usize {
-    if let Some((cel, offset)) = analysis.and_then(|analysis| analysis.at(line, column)) {
-        if let Some(lexeme) = cel.lexemes.iter().find(|lexeme| lexeme.start <= offset && offset < lexeme.end) {
-            let last = cel.places[offset..lexeme.end]
-                .iter()
-                .take_while(|place| place.is_some_and(|place| place.line == line))
-                .last()
-                .copied()
-                .flatten();
-            if let Some(place) = last {
-                return place.column + place.width;
-            }
+    if let Some((cel, offset)) = analysis.and_then(|analysis| analysis.at(line, column))
+        && let Some(lexeme) = cel.lexemes.iter().find(|lexeme| lexeme.start <= offset && offset < lexeme.end)
+    {
+        let last = cel.places[offset..lexeme.end]
+            .iter()
+            .take_while(|place| place.is_some_and(|place| place.line == line))
+            .last()
+            .copied()
+            .flatten();
+        if let Some(place) = last {
+            return place.column + place.width;
         }
     }
     let text = lines(source).into_iter().nth(line.saturating_sub(1)).unwrap_or_default();

@@ -32,7 +32,7 @@
         {
           "paths": ["packages/comparators/rules/src/**"],
           "lines": 98.5,
-          "regions": 97.5
+          "regions": 96.5
         }
       ]
     },

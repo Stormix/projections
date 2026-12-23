@@ -112,15 +112,15 @@ impl Reader {
         if fields.get("version").and_then(Value::as_i64) != Some(0) {
             self.error("/version", "`version` must be 0");
         }
-        if let Some(description) = fields.get("description") {
-            if !description.is_string() {
-                self.error("/description", "`description` must be a string");
-            }
+        if let Some(description) = fields.get("description")
+            && !description.is_string()
+        {
+            self.error("/description", "`description` must be a string");
         }
-        if let Some(schema) = fields.get("$schema") {
-            if !schema.is_string() {
-                self.error("/$schema", "`$schema` must be a string");
-            }
+        if let Some(schema) = fields.get("$schema")
+            && !schema.is_string()
+        {
+            self.error("/$schema", "`$schema` must be a string");
         }
         let options = fields.get("options").cloned();
         if options.as_ref().is_some_and(|options| !options.is_object()) {
@@ -139,13 +139,13 @@ impl Reader {
                                 format!("Duplicate case name `{}`; names are case IDs", case.name),
                             );
                         }
-                        if let Some(snapshot) = &case.snapshot {
-                            if !snapshots.insert(snapshot.clone()) {
-                                self.error(
-                                    &format!("/cases/{index}/snapshot"),
-                                    format!("Another case already writes the snapshot {snapshot}"),
-                                );
-                            }
+                        if let Some(snapshot) = &case.snapshot
+                            && !snapshots.insert(snapshot.clone())
+                        {
+                            self.error(
+                                &format!("/cases/{index}/snapshot"),
+                                format!("Another case already writes the snapshot {snapshot}"),
+                            );
                         }
                         cases.push(case);
                     }

@@ -227,11 +227,11 @@ fn default_rules_match_the_native_default_() {
             1 => json!({"order": {"by": "dependents"}}),
             _ => json!({"order": {"by": "data.weight"}}),
         };
-        if let Ok(comparison) = projections_comparator_default::compare(&before, &after, &options) {
-            if let Some(variation) = comparison.get("variation") {
-                seen[0] += variation["within"].as_u64().unwrap();
-                seen[1] += variation["beyond"].as_u64().unwrap();
-            }
+        if let Ok(comparison) = projections_comparator_default::compare(&before, &after, &options)
+            && let Some(variation) = comparison.get("variation")
+        {
+            seen[0] += variation["within"].as_u64().unwrap();
+            seen[1] += variation["beyond"].as_u64().unwrap();
         }
         run(
             &rules,

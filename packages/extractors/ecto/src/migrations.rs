@@ -209,10 +209,10 @@ impl Migrations {
             }
             ("execute", _) => self.skip(path, statement, "SQL the migration executes isn't read"),
             ("for" | "if" | "unless" | "case" | "cond", _) | ("with", _) => {
-                if let Some(block) = block {
-                    if contains_index(&block.body) {
-                        self.skip(path, statement, "indexes created conditionally or in a loop aren't read");
-                    }
+                if let Some(block) = block
+                    && contains_index(&block.body)
+                {
+                    self.skip(path, statement, "indexes created conditionally or in a loop aren't read");
                 }
             }
             _ => {}

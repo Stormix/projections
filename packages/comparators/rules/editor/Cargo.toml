@@ -4,7 +4,7 @@ description = "The comparator rules language for editors: semantic tokens, diagn
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-rust-version = "1.86"
+rust-version.workspace = true
 publish = false
 exclude = ["dist"]
 

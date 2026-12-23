@@ -65,10 +65,10 @@ fn size(value: &dyn Val) -> u64 {
     if let Some(text) = value.downcast_ref::<cel::common::types::CelString>() {
         return text.inner().len() as u64;
     }
-    if value.as_iterable().is_some() {
-        if let Some(sizer) = value.as_sizer() {
-            return u64::try_from(sizer.size().into_inner()).unwrap_or(0);
-        }
+    if value.as_iterable().is_some()
+        && let Some(sizer) = value.as_sizer()
+    {
+        return u64::try_from(sizer.size().into_inner()).unwrap_or(0);
     }
     0
 }

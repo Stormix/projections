@@ -38,11 +38,11 @@ fn members(items: &mut Items, ty: &Ty) {
         _ => {}
     }
     for doc in CEL_MACROS.iter().chain(BUILTINS) {
-        if let Form::Member(receiver) | Form::Both(receiver) = doc.form {
-            if applies(receiver, ty) {
-                let kind = if doc.binds { "macro" } else { "method" };
-                items.doc(doc, doc.name, kind);
-            }
+        if let Form::Member(receiver) | Form::Both(receiver) = doc.form
+            && applies(receiver, ty)
+        {
+            let kind = if doc.binds { "macro" } else { "method" };
+            items.doc(doc, doc.name, kind);
         }
     }
 }

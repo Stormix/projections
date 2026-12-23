@@ -4,7 +4,7 @@ description = "The YAML subset rules files and their tests are written in, and t
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-rust-version = "1.85"
+rust-version.workspace = true
 publish = false
 
 [dependencies]

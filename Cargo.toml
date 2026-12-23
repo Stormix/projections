@@ -22,7 +22,7 @@ edition = "2024"
 license = "MIT"
 # Where releases are published; dist builds installer download URLs from it.
 repository = "https://github.com/githubnext/projections"
-rust-version = "1.85"
+rust-version = "1.100"
 
 [profile.release]
 lto = true

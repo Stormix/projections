@@ -92,10 +92,12 @@ impl Walker<'_> {
                 let (then, otherwise) = (second(), args.get(2).cloned().unwrap_or(Ty::Dyn));
                 let joined = join(&then, &otherwise);
                 // A `match` or `cond` has one result type: its branches must agree.
-                if let Some(macro_name) = self.expression.branches.get(&id) {
-                    if concrete(&then) && concrete(&otherwise) && joined == Ty::Dyn {
-                        self.error(id, &format!("`{macro_name}` branches have different types: {then} and {otherwise}"));
-                    }
+                if let Some(macro_name) = self.expression.branches.get(&id)
+                    && concrete(&then)
+                    && concrete(&otherwise)
+                    && joined == Ty::Dyn
+                {
+                    self.error(id, &format!("`{macro_name}` branches have different types: {then} and {otherwise}"));
                 }
                 joined
             }

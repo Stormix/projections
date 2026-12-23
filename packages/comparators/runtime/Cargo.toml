@@ -6,7 +6,7 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 # wasmi 2 requires Rust 1.86.
-rust-version = "1.86"
+rust-version.workspace = true
 exclude = ["js"]
 
 [dependencies]

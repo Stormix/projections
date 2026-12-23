@@ -56,13 +56,17 @@ pub fn marked(runner: &Runner, root: &Path, files: &[String]) -> Result<Marked> 
 fn parse(output: &str) -> Marked {
     let fields: Vec<&str> = output.split('\0').collect();
     let mut marked = Marked::default();
-    for record in fields.chunks_exact(3).filter(|record| record[2] == "set" || record[2] == "true") {
-        let set = if record[1] == "linguist-vendored" {
+    let (records, _) = fields.as_chunks::<3>();
+    for &[path, attribute, value] in records {
+        if value != "set" && value != "true" {
+            continue;
+        }
+        let set = if attribute == "linguist-vendored" {
             &mut marked.vendored
         } else {
             &mut marked.generated
         };
-        set.insert(record[0].to_owned());
+        set.insert(path.to_owned());
     }
     marked
 }

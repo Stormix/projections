@@ -56,7 +56,7 @@ threshold's files, summed, to a line and a region percentage:
 | Gate                      | Files                                                     | Lines | Regions |
 | ------------------------- | --------------------------------------------------------- | ----- | ------- |
 | `engine`                  | `packages/engine/src`, `packages/comparators/default/src` | 98%   | 98%     |
-| `rules`                   | `packages/comparators/rules/src`                          | 98.5% | 97.5%   |
+| `rules`                   | `packages/comparators/rules/src`                          | 98.5% | 96.5%   |
 | `structural-verification` | `packages/cli/src/verification.rs`                        | 100%  | 100%    |
 
 Each threshold sits at or just below what the code meets, so a change that
