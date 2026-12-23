@@ -4,13 +4,17 @@
 //!
 //! - SQL Server: `CLUSTERED` and `NONCLUSTERED`; a table's or index's filegroup (`ON [PRIMARY]`, `TEXTIMAGE_ON`) and
 //!   storage options (`WITH (PAD_INDEX = OFF)`) after a closing parenthesis; `FOREIGN KEY` before a column's
-//!   `REFERENCES`; and `ADD a int, b int`, which adds each column.
+//!   `REFERENCES`; `ADD a int, b int`, which adds each column; and in `CREATE TABLE`'s list, a comma before its closing
+//!   parenthesis and a table constraint after a column without a comma, both of which SQL Server accepts
+//!   ([`lists`]).
 //! - Oracle: `ADD (a NUMBER, b DATE)` and `MODIFY (a NUMBER)`, which add or change each column; and `DROP TABLE`'s
 //!   `CASCADE CONSTRAINTS` and `PURGE`.
 
 use crate::dialect::Dialect;
 use sqlparser::keywords::Keyword;
 use sqlparser::tokenizer::{Span, Token, TokenWithSpan};
+
+mod lists;
 
 fn keyword(token: &TokenWithSpan, keyword: Keyword) -> bool {
     matches!(&token.token, Token::Word(word) if word.keyword == keyword && word.quote_style.is_none())
@@ -51,7 +55,7 @@ fn starts(tokens: &[TokenWithSpan], first: Keyword, second: Keyword) -> bool {
 /// `tokens`, rewritten as the parser reads them in `dialect`.
 pub fn normalize(tokens: Vec<TokenWithSpan>, dialect: Dialect) -> Vec<TokenWithSpan> {
     match dialect {
-        Dialect::MsSql => tsql(tokens),
+        Dialect::MsSql => tsql(lists::create_table(tokens)),
         Dialect::Oracle => oracle(tokens),
         _ => tokens,
     }

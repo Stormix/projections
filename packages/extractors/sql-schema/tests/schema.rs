@@ -140,8 +140,8 @@ fn a_table_it_cannot_read_is_listed_before_any_number_of_procedures() {
     let procedures: String = (0..600)
         .map(|n| format!("CREATE PROCEDURE [dbo].[P{n}] AS BEGIN SELECT {n} END\nGO\n"))
         .collect();
-    // A byte order mark inside a file, as concatenated files leave one, comes before the statement's first word.
-    let tables = "CREATE TABLE [dbo].[Read] ([Id] INT NOT NULL)\nGO\n\u{feff}CREATE TABLE [dbo].[Unread] ([Id] INT NOT NULL)\nGO\n";
+    // A zero-width space pasted before a statement, which no database reads, comes before its first word.
+    let tables = "CREATE TABLE [dbo].[Read] ([Id] INT NOT NULL)\nGO\n\u{200b}CREATE TABLE [dbo].[Unread] ([Id] INT NOT NULL)\nGO\n";
     let (extraction, diagnostics) = extract(
         &[("db/1_procedures.sql", procedures.as_str()), ("db/2_tables.sql", tables)],
         json!({"schema": ["db/1_procedures.sql", "db/2_tables.sql"], "dialect": "sqlserver"}),
@@ -151,7 +151,7 @@ fn a_table_it_cannot_read_is_listed_before_any_number_of_procedures() {
     assert_eq!(metadata["skippedCount"], 601);
     let listed = metadata["skipped"].as_array().unwrap();
     assert_eq!(listed.len(), 500);
-    let table = json!({"source": "db/2_tables.sql", "line": 3, "kind": "CREATE TABLE", "text": "\u{feff}CREATE TABLE [dbo].[Unread] ([Id] INT NOT NULL)"});
+    let table = json!({"source": "db/2_tables.sql", "line": 3, "kind": "CREATE TABLE", "text": "\u{200b}CREATE TABLE [dbo].[Unread] ([Id] INT NOT NULL)"});
     assert_eq!(listed.last(), Some(&table), "{}", metadata["skipped"]);
     let first = diagnostics.lines().find(|line| line.contains("not a schema statement")).unwrap();
     assert!(
@@ -619,6 +619,87 @@ fn keeps_two_keys_from_the_same_columns_to_one_table() {
         .filter(|e| e["data"]["type"] == "foreign-key")
         .count();
     assert_eq!(keys, 2);
+}
+
+#[test]
+fn reads_the_table_lists_sql_server_accepts_without_a_comma_or_with_one_too_many() {
+    let files = [
+        // No comma between the last column and a table constraint.
+        (
+            "Sql/dbo/Tables/T3.sql",
+            "CREATE TABLE [dbo].[T3] (\n    [Id] INT NOT NULL\n    CONSTRAINT [PK_T3] PRIMARY KEY CLUSTERED ([Id] ASC)\n);\n",
+        ),
+        // A comma after the last table constraint.
+        (
+            "Sql/dbo/Tables/T4.sql",
+            "CREATE TABLE [dbo].[T4] (\n    [Id] INT NOT NULL,\n    [T3Id] INT NOT NULL,\n    CONSTRAINT [PK_T4] PRIMARY KEY CLUSTERED ([Id] ASC),\n    CONSTRAINT [FK_T4_T3] FOREIGN KEY ([T3Id]) REFERENCES [dbo].[T3] ([Id]) ON DELETE CASCADE,\n);\n",
+        ),
+        (
+            "Sql/dbo/Tables/T5.sql",
+            "CREATE TABLE [dbo].[T5] (\n    [Id] INT NOT NULL,\n    [Flag] BIT NOT NULL CONSTRAINT [DF_T5_Flag] DEFAULT (0),\n    CONSTRAINT [PK_T5] PRIMARY KEY CLUSTERED ([Id] ASC)\n);\n",
+        ),
+        ("Sql/Sql.sqlproj", "<Project />\n"),
+    ];
+    let (extraction, _) = extract(&files, json!({}));
+    assert_eq!(extraction["metadata"]["skippedCount"], 0, "{}", extraction["metadata"]["skipped"]);
+    for (table, key) in [("T3", "PK_T3"), ("T4", "PK_T4"), ("T5", "PK_T5")] {
+        assert_eq!(columns(&extraction, table)[0], "Id", "{table}");
+        let primary = constraint(&extraction, table, key).unwrap_or_else(|| panic!("{table} has no {key}"));
+        assert_eq!(primary["data"]["columns"], json!(["Id"]), "{table}");
+    }
+    assert_eq!(columns(&extraction, "T3"), ["Id"]);
+    assert!(constraint(&extraction, "T4", "FK_T4_T3").is_some());
+    // Only SQL Server accepts them: PostgreSQL, MySQL, SQLite and Oracle don't.
+    for dialect in ["postgresql", "mysql", "sqlite", "oracle"] {
+        let (other, _) = extract(
+            &[(
+                "schema.sql",
+                "CREATE TABLE t (id INT,);\nCREATE TABLE u (id INT NOT NULL PRIMARY KEY (id));\n",
+            )],
+            json!({"dialect": dialect}),
+        );
+        assert_eq!(other["metadata"]["skippedCount"], 2, "{dialect}: {}", other["metadata"]["skipped"]);
+    }
+}
+
+#[test]
+fn a_byte_order_mark_that_starts_a_line_is_passed_over() {
+    // Files concatenated into one leave each one's byte order mark before its first statement.
+    for (dialect, sql) in [
+        (
+            "sqlserver",
+            "CREATE TABLE [dbo].[A] ([Id] INT NOT NULL)\nGO\n\u{feff}CREATE TABLE [dbo].[B] ([Id] INT NOT NULL, [Note] NVARCHAR(20) DEFAULT N'x')\nGO\n",
+        ),
+        (
+            "mysql",
+            "CREATE TABLE A (Id INT NOT NULL);\n\u{feff}CREATE TABLE B (Id INT NOT NULL, Note VARCHAR(20) DEFAULT 'x');\n",
+        ),
+    ] {
+        let (extraction, _) = extract(&[("schema.sql", sql)], json!({"dialect": dialect}));
+        assert_eq!(
+            extraction["metadata"]["skippedCount"], 0,
+            "{dialect}: {}",
+            extraction["metadata"]["skipped"]
+        );
+        assert_eq!(columns(&extraction, "B"), ["Id", "Note"], "{dialect}");
+        let note = &entities(&extraction)["column:table%3AB/Note"];
+        assert_eq!(
+            note["evidence"][0]["location"]["line"],
+            3 - u64::from(dialect == "mysql"),
+            "{dialect}"
+        );
+    }
+    // One inside a string or a quoted name is its text.
+    let (extraction, _) = extract(
+        &[(
+            "schema.sql",
+            "CREATE TABLE \"\n\u{feff}t\" (id int);\nCOMMENT ON TABLE \"\n\u{feff}t\" IS 'first\n\u{feff}second';\n",
+        )],
+        json!({"dialect": "postgresql"}),
+    );
+    let tables = entities(&extraction);
+    let table = &tables["table:%0A%EF%BB%BFt"];
+    assert_eq!(table["data"]["comment"], "first\n\u{feff}second");
 }
 
 #[test]

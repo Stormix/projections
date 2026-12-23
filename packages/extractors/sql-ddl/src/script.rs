@@ -2,7 +2,7 @@
 //! parser doesn't know is a statement without a tree rather than the end of the file.
 
 use crate::batches::{Separators, block, fold, leading_words, masked, separators, tsql_start};
-use crate::constants::MAX_PREVIEW_CHARS;
+use crate::constants::{BYTE_ORDER_MARK, MAX_PREVIEW_CHARS};
 use crate::dialect::Dialect;
 use crate::normalize::normalize;
 use crate::text::{Source, Tokens};
@@ -121,6 +121,30 @@ pub fn kind(words: &[String]) -> String {
     }
 }
 
+/// `tokens` without a byte order mark that starts a line, as files concatenated into one leave one before a statement:
+/// the tokenizer reads it as a character of its own, or as the start of the word after it. One in a string, a quoted
+/// name or a comment is part of its token's text, and stays.
+fn unmarked(tokens: Vec<TokenWithSpan>) -> Vec<TokenWithSpan> {
+    tokens
+        .into_iter()
+        .filter_map(|mut token| {
+            if token.span.start.column != 1 {
+                return Some(token);
+            }
+            match &token.token {
+                Token::Char(BYTE_ORDER_MARK) => None,
+                Token::Word(word) if word.quote_style.is_none() && word.value.starts_with(BYTE_ORDER_MARK) => {
+                    let value = &word.value[BYTE_ORDER_MARK.len_utf8()..];
+                    token.token = Token::make_word(value, None);
+                    token.span.start.column += 1;
+                    Some(token)
+                }
+                _ => Some(token),
+            }
+        })
+        .collect()
+}
+
 fn comment(token: &TokenWithSpan) -> Option<Comment> {
     let text = match &token.token {
         Token::Whitespace(Whitespace::SingleLineComment { comment, .. }) => comment.trim(),
@@ -176,6 +200,7 @@ impl<'a> Script<'a> {
         let text = masked(source, &separators.ranges);
         let tokens = Tokenizer::new(&*parser, &text)
             .tokenize_with_location()
+            .map(unmarked)
             .map_err(|error| SyntaxError {
                 path: path.to_owned(),
                 line: usize::try_from(error.location.line).unwrap_or_default(),
