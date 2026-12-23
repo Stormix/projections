@@ -5,7 +5,7 @@ import {harnessInspector} from '@githubnext/projections-renderer-harness/playwri
 
 /**
  * The craft probe behind `touching`, `repeated-headers`, `chip-density` and `mixed-treatments`: it counts boxed values
- * (not change marks), finds boxes that touch, tables whose cells repeat both headings in their visible text, and lines
+ * (not change marks or a route's method pills), finds boxes that touch, tables whose cells repeat both headings in their visible text, and lines
  * that add a decorative color to another emphasis.
  */
 test('the craft probe finds touching boxes, dense chips, repeated headings, mixed emphases and loose card status, and only those', async ({
@@ -32,6 +32,10 @@ test('the craft probe finds touching boxes, dense chips, repeated headings, mixe
       </div>
       <div class="changes" data-projections-unit="" style="width:400px">
         ${['+a', '+b', '+c', '+d', '+e', '+f', '+g'].map(text => `<span data-change="added" style="display:inline-block;margin:4px;border:1px solid #888;border-radius:3px">${text}</span>`).join('')}
+      </div>
+      <div class="routes" data-projections-unit="" style="width:400px">
+        ${['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'GET', 'POST'].map(method => `<p style="margin:0">${pill(method, 'margin:4px').replace('<span', '<span class="pk-http-verb"')} <code>/api/groups/{id}</code></p>`).join('')}
+        ${pill('beta')}
       </div>
       <div class="chip-changes" data-projections-unit="" style="width:400px">
         ${['+a', '+b', '+c', '+d', '+e', '+f', '+g'].map(text => `<span data-chip-change="added" style="display:inline-block;margin:4px;border:1px solid #888;border-radius:3px">${text}</span>`).join('')}
@@ -133,6 +137,8 @@ test('the craft probe finds touching boxes, dense chips, repeated headings, mixe
   expect(unit('dense').boxes).toBe(7)
   expect(unit('changes').boxes).toBe(0)
   expect(unit('chip-changes').boxes).toBe(0)
+  // A route's method pill is part of the route, not a chip: only the other pill counts.
+  expect(unit('routes').boxes).toBe(1)
   expect(unit('lines').mixed.map(line => line.line)).toEqual(['Build on os for label'])
   expect(report.tables.map(table => table.table)).toEqual(['table.grid', 'table.split'])
   // Status is in a kit band, status cell or chip by its marker: a card's own status fails wherever it sits, in a band of

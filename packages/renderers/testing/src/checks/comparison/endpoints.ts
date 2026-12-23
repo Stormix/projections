@@ -82,8 +82,9 @@ export const endpointChecks: Pick<Checks, 'neutral-endpoints' | 'quiet-endpoints
 /**
  * The status word an entity shows, if any: one in a part that states status (`EntitySample.status`), or else one in
  * its text that no name it draws holds, so a route `/Movies/Added`, a member `Removed` or a relationship drawn with its
- * target's name ("enqueues Send Recipient Removed Email") is a name. It draws its own name, its parts' and those of the
- * items it relates (see `ownText`).
+ * target's name ("enqueues Send Recipient Removed Email") is a name. A name holds the word as a word or as a segment of
+ * an identifier (`UseFileCreationTimeForDateAdded`, `AddedAt`), which a code cell breaks between its segments, so its
+ * text reads "…ForDate Added". It draws its own name, its parts' and those of the items it relates (see `ownText`).
  */
 function shownStatus(sample: EntitySample, named: (id: string) => readonly string[]): string | undefined {
   for (const text of sample.status ?? []) {
@@ -92,7 +93,8 @@ function shownStatus(sample: EntitySample, named: (id: string) => readonly strin
   }
   const drawn = [sample.id, ...sample.parts]
   for (const [word] of sample.text.matchAll(new RegExp(statusWords.source, 'gu'))) {
-    const whole = new RegExp(`\\b${word}\\b`, 'u')
+    // Capitalized, the word starts a word or an identifier's segment; a lowercase letter after it would continue it.
+    const whole = new RegExp(`${word}(?![a-z])`, 'u')
     if (!drawn.some(id => named(id).some(text => whole.test(text)))) return word
   }
   return undefined

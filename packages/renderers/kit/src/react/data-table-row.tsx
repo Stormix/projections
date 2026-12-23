@@ -1,7 +1,7 @@
 // One row of a `DataTable`: a selectable unit, its cells in the version the frame shows (both in the diff), its
 // changed cells as value changes and, in a comparison, its change in words.
 import type {ReactNode} from 'react'
-import {identifier as identifierAttributes, stripeAttribute} from '@githubnext/projections-renderer-sdk/presentation'
+import {declaredFont, identifier as identifierAttributes, stripeAttribute} from '@githubnext/projections-renderer-sdk/presentation'
 import {shownSide} from '@githubnext/projections-renderer-sdk/crossover'
 import {changeMark} from '../diff/model.js'
 import {isChanged} from '../emphasis.js'
@@ -11,7 +11,7 @@ import {toneAttributes, type Tone} from '../tone.js'
 import {ChangeGlyph, ChangeStatus} from './components.js'
 import {aliasesMark} from './aliases-mark.js'
 import type {DataTableColumn, TableAlign} from './data-table.js'
-import {codeCell, wrapping} from './data-table-font.js'
+import {codeCell, declaredCellFont, wrapping} from './data-table-font.js'
 import {absentAt, rowPresence} from './data-table-presence.js'
 import {CellChange, CellReserve, ValuePill, columnMarks, plainText, wrapMark} from './data-table-cell.js'
 
@@ -186,7 +186,12 @@ export function Row<T>({
           )
         }
         const align = column.align ?? (column.sort === 'number' ? 'end' : 'start')
-        const marks = {...wrapMark(column), ...columnMarks(column, index, framed && index === columns.length - 1)}
+        // A font the column gives is declared (`declaredFont`): the `code-font` check takes its cells at their word.
+        const marks = {
+          ...wrapMark(column),
+          ...columnMarks(column, index, framed && index === columns.length - 1),
+          ...declaredFont(declaredCellFont(column, row)),
+        }
         if (index === 0) {
           return (
             <HeadingCell
@@ -236,7 +241,7 @@ function HeadingCell<T>({
 }: {
   row: TableRow<T>
   align: TableAlign
-  /** The column's marks on its cells: `data-wrap`, `data-tint` and `data-divider`. */
+  /** The column's marks on its cells: `data-wrap`, `data-tint`, `data-divider` and its declared font. */
   marks: Record<string, string>
   status: boolean
   emphasis: number

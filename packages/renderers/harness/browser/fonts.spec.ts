@@ -11,7 +11,7 @@ import {scenarios} from './scenarios.js'
  * component's `font`) and text only assistive technology hears are not. Text cut short is judged by its whole text
  * (`data-projections-whole-text`): words that end in code aren't words, and words cut to a few are still words. A run
  * of an item's label (`data-projections-label-run`) is judged on its own, its finding naming the format its label
- * declares.
+ * declares. A name people say (`fonio.ai`, a version among words) and a list of names in monospace are not reported.
  */
 test('the craft probe finds code set in sans and words set in monospace, and only those', async ({page}, info) => {
   test.skip(info.project.name !== 'chromium-desktop', 'One engine shows the probe works; the check runs in every one.')
@@ -44,7 +44,12 @@ test('the craft probe finds code set in sans and words set in monospace, and onl
       <p class="label-code" data-projections-unit=""><span data-projections-label-run="code" style="${mono}">Handles the payload for embeds</span></p>
       <p class="cut-code" data-projections-unit="" data-projections-whole-text="Refresh upcoming and missing episodes (The MovieDb)"><span style="${mono}">Refresh upcoming and mi…</span></p>
       <p class="cut-inline" data-projections-unit=""><span data-projections-whole-text="Refresh upcoming and missing episodes (The MovieDb)" style="${mono}">Refresh upcoming and mi…</span> runs nightly</p>
-      <p class="cut-words" data-projections-unit="" data-projections-whole-text="Handles the payload for all embeds"><span style="${mono}">Handles the pay…</span></p>`
+      <p class="cut-words" data-projections-unit="" data-projections-whole-text="Handles the payload for all embeds"><span style="${mono}">Handles the pay…</span></p>
+      <p class="product" data-projections-unit="">fonio.ai</p>
+      <p class="mentioned" data-projections-unit="">Migrates to the Content Layer API introduced in v5.0.</p>
+      <p class="attributes" data-projections-unit=""><span style="${mono}">region, group, status, tenant, facility, description</span></p>
+      <p class="version" data-projections-unit="">v5.0</p>
+      <p class="dotted" data-projections-unit="">Reads user.currentLicenseId since v5.0</p>`
     fixture.style.cssText = 'position:absolute;top:0;left:0;z-index:10;background:#fff;font:13px var(--projections-font-family)'
     body.append(fixture)
   })
@@ -60,6 +65,10 @@ test('the craft probe finds code set in sans and words set in monospace, and onl
     {kind: 'code', unit: 'p.label-text', text: 'user.id', shape: 'identifier', declared: 'text'},
     {kind: 'prose', unit: 'p.label-code', text: 'Handles the payload for embeds', declared: 'code'},
     {kind: 'prose', unit: 'p.cut-words', text: 'Handles the payload for all embeds'},
+    // A name people say (a product named for its domain, a version among words) and a list of names are not reported;
+    // a version standing alone and an identifier among words still are.
+    {kind: 'code', unit: 'p.version', text: 'v5.0', shape: 'version'},
+    {kind: 'code', unit: 'p.dotted', text: 'user.currentLicenseId', shape: 'identifier'},
   ])
 })
 

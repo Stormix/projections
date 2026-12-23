@@ -355,8 +355,9 @@ separately from failures. They follow the visual craft rules in the authoring
 guide, though a renderer may have good reason to break them.
 
 - `chip-density`: Use chips sparingly. Reported when a unit has more than six
-  boxed values (excluding change marks), or at least four and one for every 15
-  characters of its text. A selectable chip counts as half.
+  boxed values (excluding change marks, and a route's method pill, the kit's
+  `HttpMethod`, which is part of the route), or at least four and one for every
+  15 characters of its text. A selectable chip counts as half.
 - `mixed-treatments`: One emphasis per line. Reported when a line adds a
   decorative color (a hue other than a change or category color, such as the
   accent) to code or bold, or uses all three. Muted text counts as plain, and
@@ -373,23 +374,28 @@ guide, though a renderer may have good reason to break them.
     lowercase word (`user.currentLicenseId`), a call (`getPayload()`),
     `Foo::bar`, `App\Http\Kernel` or `Order#total`;
   - an expression: `throttle:60,1,embeds`, `node:22`, `env=production`;
-  - a version: `1.2.3`, `^18.2.0`, `v4`.
+  - a version standing alone (`1.2.3`, `v4`), or a range (`^18.2.0`) anywhere.
 
-  Words joined by one slash (`and/or`), hyphenated words (`fail-fast`),
-  camelCase, acronyms and names such as `Node.js` are not code. A run in the
-  monospace font is reported when it reads as prose: a sentence of four or more
-  plain words (letters only, capitalized at most at the start, and no brackets
-  or `=`) with a word such as `the`, `of` or `for` among them, starting with a
-  capital or ending in a full stop, or six or more plain words. So a type
-  (`timestamp with time zone`), a command (`bundle exec rails server`) or an
-  expression (`name in (api, web)`) is not prose. A document's own text, quoted
-  as written (`pre`, or text that keeps its spaces, as a text diff's lines do),
-  is left out, as is text whose font its renderer declared (a kit component's
-  `font`, marked `data-projections-font`). Set code in monospace (`Code`,
-  `Identifier`, `Text variant="code"`, or a component's `font="code"`), and
-  labels, prose, counts and descriptions in the UI font. The rule is the SDK's
-  `codeIn` and `readsAsProse`. A definition naming a built-in renderer skips
-  `code-font` (`ownCraftChecks`); the built-in's harness runs it instead.
+  Code is what a person would type or search for as written; a name people say
+  is words, even with a dot or a number in it. So words joined by one slash
+  (`and/or`), hyphenated words (`fail-fast`), camelCase, acronyms, names such as
+  `Node.js`, a product named for its domain (`fonio.ai`, `cal.com`) and a
+  version mentioned among words ("introduced in v5.0") are not code. A run in
+  the monospace font is reported when it reads as prose: a sentence of four or
+  more plain words (letters only, capitalized at most at the start, and no
+  brackets or `=`) with a word such as `the`, `of` or `for` among them, starting
+  with a capital or ending in a full stop, or six or more plain words. So a type
+  (`timestamp with time zone`), a command (`bundle exec rails server`), an
+  expression (`name in (api, web)`) or a list of names between commas
+  (`region, group, status`, `email: String!, password: String!`) is not prose. A
+  document's own text, quoted as written (`pre`, or text that keeps its spaces,
+  as a text diff's lines do), is left out, as is text whose font its renderer
+  declared (a kit component's `font`, a `DataTable` column's included, marked
+  `data-projections-font`). Set code in monospace (`Code`, `Identifier`,
+  `Text variant="code"`, or a component's `font="code"`), and labels, prose,
+  counts and descriptions in the UI font. The rule is the SDK's `codeIn` and
+  `readsAsProse`. A definition naming a built-in renderer skips `code-font`
+  (`ownCraftChecks`); the built-in's harness runs it instead.
 
 The styling checks (`palette`, `type-scale`, `spacing`) measure the diff and,
 with a progress mode, progress 0.5, at full and phone width (`palette` in light

@@ -134,7 +134,7 @@ export const checkDescriptions: Record<CheckId, string> = {
   'extraction-status':
     "A single extraction, as a host shows a projection's current state, reserves no room for change status: nothing marked as status room (data-change-footer: the kit's card footer band, status cell or glyph) takes space, at full and phone width. Nothing has a status there, so reserved room is only a blank strip at the foot of each card. The kit's EntityCard and Group reserve it only in a comparison; DataTable takes comparing.",
   'quiet-endpoints':
-    "In animated mode, at both endpoints, with the host's default highlighting, no entity shows status text: no status word (Added, Removed, Modified, Renamed or Moved) in a part that states status (data-change-status, or the kit's badges, status lines and tabs), nor elsewhere in its text unless a name it draws holds the word: its own ID, label or data (a route /Movies/Added), its parts', or those of the items it relates (a relationship row drawn with its target's name, \"enqueues Send Recipient Removed Email\").",
+    "In animated mode, at both endpoints, with the host's default highlighting, no entity shows status text: no status word (Added, Removed, Modified, Renamed or Moved) in a part that states status (data-change-status, or the kit's badges, status lines and tabs), nor elsewhere in its text unless a name it draws holds the word, as a word or as a segment of an identifier (UseFileCreationTimeForDateAdded, which a code cell breaks before Added): its own ID, label or data (a route /Movies/Added), its parts', or those of the items it relates (a relationship row drawn with its target's name, \"enqueues Send Recipient Removed Email\").",
   'pane-marks':
     "In each held pane of side by side or swipe, with highlighting, the pane marks only its side's changes: Before its removals and changes, After its additions and changes, so nothing in Before is marked added and nothing in After removed (in status words shown or said to assistive technology, edge or band). " +
     'A status word counts as shown when it is a status mark\'s (data-change-status) or the whole of its run of text, so one inside a name ("Send Recipient Removed Email") is no mark.' +
@@ -262,7 +262,7 @@ export const checkDescriptions: Record<CheckId, string> = {
   'unchecked-surfaces':
     "Edges, bands and labels are drawn with the kit's marked primitives (data-projections-surface, data-projections-route), so the checks that read those markers see them. Fails for an SVG line or open path with a visible stroke at least 24px long outside a marked route or card (an edge), text on a surface at most 48px tall across its unit's top or bottom outside a marked primitive (a band), and text on any other such surface outside a marked primitive and `pk-label` (a label). A renderer declares reviewed exceptions in one place, the kit's `MountOptions.uncheckedSurfaces` (CSS selectors, each with its reason): what they match passes, listed with its reason. Checked at full width in the diff (or the extraction).",
   'chip-density':
-    "Advice: chips are rare. Reported for a unit with more than six boxed values that aren't change marks, or with at least four and one for every 15 characters of its text; a selectable chip counts half. Show values, settings and versions as text (the kit's `Facts` and `ValueList`) and keep chips for a few items a reader picks out or selects.",
+    "Advice: chips are rare. Reported for a unit with more than six boxed values that aren't change marks or a route's method pill (the kit's `HttpMethod`, part of the route), or with at least four and one for every 15 characters of its text; a selectable chip counts half. Show values, settings and versions as text (the kit's `Facts` and `ValueList`) and keep chips for a few items a reader picks out or selects.",
   'mixed-treatments':
     "Advice: one emphasis per line. Reported for a line of a unit (text on one baseline in one block) that adds a decorative color (a hue that isn't a change's or a category's, such as the accent) to code or bold, or that uses all three of code, bold and color. Muted text is plain, and change marks and status words are left out. Pick one emphasis, and keep color for changes, focus and categories.",
   'changes-shown':
@@ -278,13 +278,17 @@ export const checkDescriptions: Record<CheckId, string> = {
     '(`EmbedController@getPayload`, `actions/checkout@v5`), a flag (`--force`), an identifier (`snake_case`, ' +
     '`SCREAMING_CASE`, a dotted name starting with a lowercase word such as `user.currentLicenseId`, a call such as ' +
     '`getPayload()`, `Foo::bar`, `App\\Http\\Kernel`, `Order#total`), an expression (`throttle:60,1,embeds`, `node:22`, ' +
-    '`env=production`) or a version (`1.2.3`, `^18.2.0`, `v4`); and for text in the monospace font that reads as prose: ' +
-    'a sentence of four or more plain words (letters only, capitalized at most at the start, and no brackets or `=`) ' +
-    'with a word such as `the`, `of` or `for` among them, starting with a capital or ending in a full stop, or six or ' +
-    "more plain words. A run is the text laid out in one element in one font; a document's own text, quoted as written " +
-    "(`pre`, or text that keeps its spaces, as a text diff's lines do), is left out. Words joined by one slash " +
-    '(`and/or`), hyphenated words, camelCase and acronyms are not code. Set code in monospace (`Code`, `Identifier`, `Text variant="code"`, or a component\'s `font="code"`), and ' +
-    'labels, prose, counts and descriptions in the UI font. Checked at full width in the diff (or the extraction).',
+    '`env=production`), a version standing alone (`1.2.3`, `v4`) or a range (`^18.2.0`); and for text in the monospace ' +
+    'font that reads as prose: a sentence of four or more plain words (letters only, capitalized at most at the start, ' +
+    'and no brackets or `=`) with a word such as `the`, `of` or `for` among them, starting with a capital or ending in a ' +
+    'full stop, or six or more plain words, unless they are a list of names between commas (`region, group, status`, ' +
+    "`email: String!, password: String!`). A run is the text laid out in one element in one font; a document's own " +
+    "text, quoted as written (`pre`, or text that keeps its spaces, as a text diff's lines do), is left out, as is text " +
+    "whose font the renderer declared (a kit component's `font`, a `DataTable` column's included). Names people say are " +
+    'not code: words joined by one slash (`and/or`), hyphenated words, camelCase, acronyms, `Node.js`, a product named ' +
+    'for its domain (`fonio.ai`, `cal.com`) and a version mentioned among words ("introduced in v5.0"). Set code in ' +
+    'monospace (`Code`, `Identifier`, `Text variant="code"`, or a component\'s `font="code"`), and labels, prose, counts ' +
+    'and descriptions in the UI font. Checked at full width in the diff (or the extraction).',
 }
 
 /** The checks that advise rather than fail: what they find is a craft note to look at (`CheckResult.status` `advice`). */

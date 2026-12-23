@@ -1190,7 +1190,7 @@ width and in dark mode, and check:
 
 Fix what fails, redraw and check again before showing the person.
 `projections check` catches some of these: `touching`, `repeated-headers`,
-`status-bands`, `unchecked-surfaces`, `changes-shown`, `change-values` and `subject-icons` fail, and `chip-density`, `mixed-treatments` and `code-font` (code such as a path, `Class@method`, a `--flag`, a `snake_case` or dotted name, a `key:value` expression or a version in the sans font, or several words of prose in monospace) report craft notes as warnings (`code-font` only for a renderer of the definition's own, and never inside a font it declared with `font` or `valueFont`). Fix each note, or tell the person why you kept it.
+`status-bands`, `unchecked-surfaces`, `changes-shown`, `change-values` and `subject-icons` fail, and `chip-density`, `mixed-treatments` and `code-font` (code such as a path, `Class@method`, a `--flag`, a `snake_case` or dotted name, a `key:value` expression or a version standing alone in the sans font, or several words of prose in monospace; a product named for its domain such as `fonio.ai`, a version mentioned among words and a list of names between commas are not reported) report craft notes as warnings (`code-font` only for a renderer of the definition's own, and never inside a font it declared with `font` or `valueFont`, a `DataTable` column's `font` included). Fix each note, or tell the person why you kept it.
 
 ### Comparator
 

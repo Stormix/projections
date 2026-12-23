@@ -9,6 +9,11 @@ import {offSystem} from '../off-system.js'
 const notAValue = 'td, th, [role="cell"], [role="gridcell"], [role="columnheader"], [role="rowheader"], input, select, textarea'
 /** What holds no value boxes: status words, badges and icons. */
 const noValues = '.pk-status-tab, .pk-status-part, .badge, svg, [role="status"]'
+/**
+ * Boxes the kit draws as part of a value, not chips an author added: a route's method pill (`HttpMethod`, `[GET]
+ * /api/orders`). They are still boxes, which may not touch, but `chip-density` doesn't count them.
+ */
+export const valueParts = '.pk-http-verb'
 
 /** Whether a hue family is a change's: not the accent, and not a neutral. */
 const changeHue = (family: string | undefined) => family !== undefined && family !== 'accent'

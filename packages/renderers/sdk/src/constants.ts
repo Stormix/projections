@@ -128,6 +128,12 @@ export const openingFloorPx = 8
 export const proseMinimumWords = 4
 /** As many plain words as `readsAsProse` reads as prose without a sentence's capital, full stop or function word. */
 export const proseCertainWords = 6
+/**
+ * The last parts of a domain-style name `codeIn` reads as words, not as a dotted identifier: a site or product named for
+ * its domain (`fonio.ai`, `cal.com`) is a name people say. Only suffixes code rarely ends a dotted name with: no file
+ * extensions (`js`, `sh`, `md`, `cc`, `so`) or common members (`id`, `app`, `run`).
+ */
+export const domainNameSuffixes: readonly string[] = ['ai', 'co', 'com', 'dev', 'gg', 'io', 'me', 'net', 'org', 'xyz']
 
 // presentation/progress.ts
 

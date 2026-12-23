@@ -488,6 +488,33 @@ test('quiet-endpoints reads a status word in the name of what an item relates as
   assert.match(loose.details[0], /shows "Added"/u)
 })
 
+test('quiet-endpoints reads a status word that ends a segment of an identifier the item holds as its name', async () => {
+  const setting = 'setting:MetadataConfiguration.UseFileCreationTimeForDateAdded'
+  const settings = {
+    ...extraction([]),
+    entities: [
+      {id: setting, kind: 'setting', label: 'UseFileCreationTimeForDateAdded'},
+      {id: 'setting:Library.dateadded', kind: 'setting', label: 'dateadded'},
+    ],
+  }
+  const run = async drawn => {
+    const driver = fakeDriver(['animated']).driver
+    driver.measure = async call =>
+      call === 'samples'
+        ? drawn.map(sample => ({box: [0, 0, 10, 10], opacity: 1, paint: 'plain', parts: [], categories: {}, status: [], ...sample}))
+        : []
+    const compared = {mode: 'comparison', before: settings, after: settings, comparison: {protocolVersion: 0, changes: [], steps: []}}
+    return (await runChecks(driver, compared, {checks: ['quiet-endpoints']}))[0]
+  }
+  // A code cell breaks an identifier between its segments, so its text reads "…ForDate Added": the word is the name's.
+  const named = await run([{key: setting, id: setting, text: 'UseFileCreationTimeForDate Added'}])
+  assert.equal(named.status, 'pass', named.details.join('\n'))
+  // A name that holds the letters in another word, or in lowercase, doesn't hold the status word.
+  const loose = await run([{key: 'setting:Library.dateadded', id: 'setting:Library.dateadded', text: 'dateadded Added'}])
+  assert.equal(loose.status, 'fail')
+  assert.match(loose.details[0], /shows "Added"/u)
+})
+
 test('touching fails a boxed value against its card’s frame, as well as against another box', async () => {
   const unit = (edges, touching = []) => ({unit: 'li.card', text: 20, boxes: 1, examples: [], touching, edges, mixed: []})
   const run = async units => {

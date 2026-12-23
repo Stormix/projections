@@ -298,6 +298,24 @@ test('a column whose font differs between versions sets each side of a change in
   )
 })
 
+test("a column's font is declared on its cells, unless it gives none or a row's versions take different fonts", () => {
+  // Declared, the `code-font` check takes a cell at its word: a list of parameters in a code column is code, and a
+  // version mentioned in a text column's description is words.
+  const declared = [{...columns[0], font: 'code'}, columns[1], {...columns[2], font: 'text'}]
+  const markup = table({columns: declared})
+  assert.equal(markup.match(/role="rowheader"[^>]*data-projections-font="code"/gu)?.length, rows.length)
+  assert.equal(markup.match(/role="cell"[^>]*data-projections-font="text"/gu)?.length, rows.length)
+  assert.equal(markup.match(/data-projections-font=/gu)?.length, rows.length * 2)
+  // A font chosen per row is declared where the row's versions agree, and left to the check where they don't.
+  const chosen = [columns[0], {...columns[2], font: item => (item.owner === 'y' ? 'code' : 'text')}]
+  const mixed = {id: 'x', before: {name: 'x', owner: 'y'}, after: {name: 'x', owner: 'z'}, status: 'modified'}
+  const per = table({columns: chosen, rows: [unchanged('c', {name: 'c', owner: 'y'}), unchanged('t', {name: 't', owner: 'z'}), mixed]})
+  assert.match(per, /data-entity-id="c"(?:(?!role="row").)*data-projections-font="code"/u)
+  assert.match(per, /data-entity-id="t"(?:(?!role="row").)*data-projections-font="text"/u)
+  assert.doesNotMatch(per.slice(per.indexOf('data-entity-id="x"')), /data-projections-font/u)
+  assert.doesNotMatch(table(), /data-projections-font/u)
+})
+
 test('a code side of a mixed-font change breaks between its words, and a missing code side draws no pill', () => {
   const summary = [
     ...columns,

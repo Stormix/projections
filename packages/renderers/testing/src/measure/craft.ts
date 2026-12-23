@@ -4,7 +4,7 @@
 import type {CraftReport} from '../types.js'
 import {familyHues} from './accents/hues.js'
 import {describe} from './paint.js'
-import {boxesIn, edgeTouching, touching} from './craft/boxes.js'
+import {boxesIn, edgeTouching, touching, valueParts} from './craft/boxes.js'
 import {mixedLines} from './craft/lines.js'
 import {repeatedHeadings} from './craft/tables.js'
 import {looseStatuses} from './craft/bands.js'
@@ -42,14 +42,13 @@ export function craft(root: Element = document.body): CraftReport {
   return {
     units: units.map(unit => {
       const boxes = boxesIn(unit, hues)
+      // Chips are the boxes that aren't change marks or the kit's parts of a value (`valueParts`).
+      const chips = boxes.filter(box => !box.changed && !box.element.matches(valueParts))
       return {
         unit: describe(unit),
         text: textLength(unit),
-        boxes: boxes.filter(box => !box.changed).reduce((sum, box) => sum + (box.selectable ? selectableBoxWeight : 1), 0),
-        examples: boxes
-          .filter(box => !box.changed)
-          .slice(0, craftExamples)
-          .map(box => describe(box.element)),
+        boxes: chips.reduce((sum, box) => sum + (box.selectable ? selectableBoxWeight : 1), 0),
+        examples: chips.slice(0, craftExamples).map(box => describe(box.element)),
         touching: touching(boxes),
         edges: edgeTouching(unit, boxes),
         mixed: mixedLines(unit, hues),

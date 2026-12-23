@@ -620,7 +620,8 @@ What a Changes scope shows: the changes it is about and the unchanged items that
 codeIn(text: string): CodeMatch | undefined
 ```
 
-The first piece of `text` that looks like code, or nothing when it reads as words.
+The first piece of `text` that looks like code, or nothing when it reads as words. A version mentioned among words
+("introduced in v5.0", "Version 1.2.3") is part of them; alone, or as a range (`^18.2.0`), it is code.
 
 ### `CodeMatch`
 
@@ -1713,7 +1714,7 @@ Whether `text` reads as prose: a sentence of at least four plain words (letters 
 start, so no camelCase, acronyms, numbers or symbols) with a word such as "the" or "of" among them, starting with a
 capital or ending in a full stop; or at least six plain words. No code is among them, and no bracket, brace or `=`,
 so a command (`bundle exec rails server`), a type (`timestamp with time zone`), a query (`SELECT id FROM users`) or
-an expression (`name in (api, web)`) is not prose.
+an expression (`name in (api, web)`) is not prose; nor is a list of names between commas (`region, group, status`).
 
 ### `regenerated`
 
