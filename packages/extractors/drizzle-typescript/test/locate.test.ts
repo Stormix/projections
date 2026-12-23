@@ -44,7 +44,7 @@ test('out selects a folder, config paths are relative to the config, and neither
 
 test('only a journal or a snapshot next to migration.sql establishes presence', async t => {
   const root = await project(t, {
-    'drizzle.config.ts': 'export default {out: process.env.OUT}',
+    'drizzle.config.ts': 'export default {}',
     'tests/snapshot.json': '{}',
     'node_modules/example/meta/_journal.json': '{}',
     'drizzle/custom/migration.sql': '',
@@ -56,6 +56,29 @@ test('only a journal or a snapshot next to migration.sql establishes presence', 
   }
   const bare = await project(t, {'tests/snapshot.json': '{}'})
   assert.deepEqual(await locate(fixtureRequest(bare), {}), {missingInputs: ['**/meta/_journal.json', '**/snapshot.json']})
+})
+
+test('a computed out warns about the fallback without running the config', async t => {
+  const config = 'drizzle.config.ts'
+  const root = await project(t, {[config]: 'throw Error("do not import"); export default {out: process.env.OUT}'})
+  const messages: string[] = []
+  t.mock.method(process.stderr, 'write', (message: string) => messages.push(message))
+  const result = await isolated(() => locate(fixtureRequest(root), {config}))
+  assert.deepEqual(result, {missingInputs: ['drizzle']})
+  assert.match(messages.join(''), /drizzle.config.ts.*inputs\.out/u)
+})
+
+test('a discovered migration folder needs no fallback for a computed out', async t => {
+  const journal = 'db/migrations/meta/_journal.json'
+  const root = await project(t, {
+    'drizzle.config.ts': 'export default {out: process.env.OUT}',
+    [journal]: '{}',
+  })
+  const messages: string[] = []
+  t.mock.method(process.stderr, 'write', (message: string) => messages.push(message))
+  const result = await isolated(() => locate(fixtureRequest(root), {}))
+  assert.deepEqual(result, {out: 'db/migrations', journal, snapshots: []})
+  assert.deepEqual(messages, [])
 })
 
 test('RC snapshots win over a stale journal and stay in migration order', async t => {
@@ -95,4 +118,6 @@ test('a scope excluding an explicit input is a definition error', async t => {
   const scoped = new Request({...fixture, repository: {...fixture.repository, scope: ['other'], declaredScope: ['other']}})
   await assert.rejects(locate(scoped, {out: 'drizzle'}), /scope/u)
   await assert.rejects(locate(scoped, {config: 'drizzle.config.ts'}), /scope/u)
+  const config = 'other/drizzle.config.ts'
+  assert.deepEqual(await isolated(() => locate(scoped, {config})), {missingInputs: [config]})
 })

@@ -12,15 +12,21 @@ export function columnType(sql: string, declared: number) {
   return {type, dimensions}
 }
 
-// Keep strings, dollar-quoted bodies and comments opaque when removing 0.x table qualifiers.
-const tokens =
-  /'(?:''|\\.|[^'\\])*'|\$(\w*)\$.*?\$\1\$|\/\*.*?\*\/|--[^\n]*|"(?:[^"]|"")*"|\x60(?:[^\x60]|\x60\x60)*\x60|[\p{L}_][\p{L}\p{N}_$]*|\S/gsu
+function tokens(literals: RegExp) {
+  const rest = /\/\*.*?\*\/|--[^\n]*|"(?:[^"]|"")*"|\x60(?:[^\x60]|\x60\x60)*\x60|[\p{L}_][\p{L}\p{N}_$]*|[^\s\p{L}_]/su
+  return new RegExp(`${literals.source}|${rest.source}`, 'gsu')
+}
+
+// SQLite escapes a quote only by doubling it. A backslash is ordinary text.
+const sqliteTokens = tokens(/'(?:''|[^'])*'|\[[^\]]*\]/u)
+const escapedTokens = tokens(/'(?:''|\\.|[^'\\])*'|\$(\w*)\$.*?\$\1\$/su)
 
 export function unqualified(dialect: Dialect, table: string, sql: string): string {
   const quote = dialect === 'mysql' ? '`' : '"'
   const name = quote + table.replaceAll(quote, quote + quote) + quote
   if (!sql.includes(`${name}.`)) return sql
-  const words = [...sql.matchAll(tokens)].filter(([word]) => !word.startsWith('/*') && !word.startsWith('--'))
+  const pattern = dialect === 'sqlite' ? sqliteTokens : escapedTokens
+  const words = [...sql.matchAll(pattern)].filter(([word]) => !word.startsWith('/*') && !word.startsWith('--'))
   let start = 0
   let result = ''
   for (const [i, token] of words.entries()) {

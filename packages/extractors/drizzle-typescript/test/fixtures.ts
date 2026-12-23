@@ -3,6 +3,7 @@ import {cp, mkdtemp, readdir, readFile, rm, writeFile} from 'node:fs/promises'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import type {TestContext} from 'node:test'
+import {isObject} from '../src/json.ts'
 
 export const fixtures = join(import.meta.dirname, '../../drizzle-schema/tests/fixtures')
 
@@ -17,7 +18,7 @@ export async function revision(t: TestContext, dialect: string, format: string, 
     await copy('drizzle/meta')
     const path = join(root, 'drizzle/meta/_journal.json')
     const journal: unknown = JSON.parse(await readFile(path, 'utf8'))
-    assert.ok(typeof journal === 'object' && journal !== null && 'entries' in journal && Array.isArray(journal.entries))
+    assert.ok(isObject(journal) && Array.isArray(journal.entries))
     await writeFile(path, JSON.stringify({...journal, entries: journal.entries.slice(0, step)}))
   } else {
     const folders = await readdir(join(source, 'drizzle'))

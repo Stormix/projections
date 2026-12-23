@@ -1,9 +1,9 @@
-import {itemId} from './emit.ts'
-import {label, namedId, names, namespace, object} from './fields.ts'
+import {itemId, label, namedId, namespace} from './ids.ts'
+import {isObject, names, optionalString} from './json.ts'
 import type {Constraint, Dialect, Row, Table} from './model.ts'
 import {unqualified} from './sql.ts'
 
-export function constraint(
+function constraint(
   table: Table,
   row: Row,
   data: Constraint['data'],
@@ -18,6 +18,16 @@ export function constraint(
   }
 }
 
+export function primaryKey(table: Table, row: Row) {
+  return constraint(table, row, {type: 'primary-key', columns: names(row.columns)})
+}
+
+export function check(dialect: Dialect, table: Table, row: Row) {
+  if (typeof row.value !== 'string') throw new TypeError(`Missing expression for check ${row.name}`)
+  const expression = unqualified(dialect, table.name, row.value)
+  return constraint(table, row, {type: 'check', columns: [], expression}, row.name, row.name)
+}
+
 function databaseName(name: string, parts: string[], suffixes: string[]): string | null {
   const stem = parts.join('_')
   for (const suffix of suffixes) {
@@ -26,38 +36,45 @@ function databaseName(name: string, parts: string[], suffixes: string[]): string
   return name || null
 }
 
-export function unique(table: Table, row: Row, columns: string[]) {
+export function unique(table: Table, row: Row, columns = names(row.columns)) {
   const name = databaseName(row.name, [table.name, ...columns], ['_unique', '_key'])
   const data: Constraint['data'] = {type: 'unique', columns, databaseName: name}
   if (row.nullsNotDistinct === true) data.nullsNotDistinct = true
   return constraint(table, row, data, name)
 }
 
-export function index(dialect: Dialect, table: Table, row: Row) {
+function indexParts(row: Row) {
   if (!Array.isArray(row.columns)) throw new TypeError(`Missing columns for index ${row.name}`)
-  const parts = row.columns.map((part: unknown) => {
-    if (!object(part) || typeof part.value !== 'string') throw new TypeError(`Invalid index column in ${row.name}`)
+  return row.columns.map((part: unknown) => {
+    if (!isObject(part) || typeof part.value !== 'string') throw new TypeError(`Invalid index column in ${row.name}`)
     return {value: part.value, expression: part.isExpression === true, order: part.asc === false ? 'desc' : 'asc'}
   })
+}
+
+export function index(dialect: Dialect, table: Table, row: Row) {
+  const parts = indexParts(row)
   const columns = parts.map(part => part.value)
   const expressions = parts.filter(part => part.expression).map(part => part.value)
   const descending = parts.some(part => part.order === 'desc')
   const isUnique = row.isUnique === true
+  const predicate = optionalString(row.where)
+
   // MySQL and SQLite also write unique constraints as plain unique indexes.
-  if (dialect !== 'postgresql' && isUnique && typeof row.where !== 'string' && !descending && !expressions.length) {
+  if (dialect !== 'postgresql' && isUnique && predicate === null && !descending && !expressions.length) {
     return unique(table, row, columns)
   }
+
   const data: Constraint['data'] = {type: isUnique ? 'unique' : 'index', columns, databaseName: row.name}
   if (isUnique) data.index = true
   if (descending) data.orders = parts.map(part => part.order)
   if (expressions.length) data.expressions = expressions
-  if (typeof row.where === 'string') data.where = unqualified(dialect, table.name, row.where)
-  const method = row.method ?? row.using
-  if (typeof method === 'string' && method !== 'btree') data.method = method
+  if (predicate !== null) data.where = unqualified(dialect, table.name, predicate)
+  const method = optionalString(row.method ?? row.using)
+  if (method !== null && method !== 'btree') data.method = method
   return constraint(table, row, data, row.name, row.name)
 }
 
-export function foreignKey(dialect: Dialect, tables: Map<string, Table>, table: Table, row: Row) {
+export function foreignKey(dialect: Dialect, tables: ReadonlyMap<string, Table>, table: Table, row: Row) {
   if (typeof row.tableTo !== 'string') throw new TypeError(`Missing target table for ${row.name}`)
   const schema = namespace(dialect, row.schemaTo)
   const target = tables.get(namedId('table', schema, row.tableTo))?.id ?? null

@@ -1,3 +1,3 @@
-import {main} from './index.ts'
+import {run} from './index.ts'
 
-await main()
+await run()

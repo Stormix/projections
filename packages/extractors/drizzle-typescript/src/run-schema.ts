@@ -1,3 +1,3 @@
-import {mainSchema} from './schema.ts'
+import {runSchema} from './schema.ts'
 
-await mainSchema()
+await runSchema()

@@ -2,22 +2,23 @@ import assert from 'node:assert/strict'
 import {readdir, readFile, writeFile} from 'node:fs/promises'
 import {join} from 'node:path'
 import {test} from 'node:test'
-import type {Extraction} from '@githubnext/projections-sdk/extractor'
+import type {BuiltExtraction} from '@githubnext/projections-sdk/extractor'
 import {fixtureRequest, isolated} from '@githubnext/projections-sdk/extractor/testing'
 import {extract} from '../src/index.ts'
+import {isObject} from '../src/json.ts'
 import {fixtures, revision} from './fixtures.ts'
 
 function run(root: string) {
   return isolated(() => extract(fixtureRequest(root, {trusted: true})))
 }
 
-function compareItems(actual: Extraction['entities'] | Extraction['relationships'], expected: unknown) {
+function compareItems(actual: BuiltExtraction['entities'] | BuiltExtraction['relationships'], expected: unknown) {
   assert.ok(Array.isArray(expected))
   const items: unknown[] = expected
   const byId = new Map(actual.map(item => [item.id, item] as const))
   assert.equal(byId.size, items.length)
   for (const item of items) {
-    assert.ok(typeof item === 'object' && item !== null && 'id' in item && typeof item.id === 'string')
+    assert.ok(isObject(item) && typeof item.id === 'string')
     assert.deepEqual(byId.get(item.id), item, item.id)
   }
 }
@@ -26,19 +27,33 @@ for (const [dialect, steps] of Object.entries({postgresql: 3, mysql: 2, sqlite: 
   for (const format of ['0.x', '1.0']) {
     for (let step = 1; step <= steps; step++) {
       const name = `${dialect}-${format}-step-${step}`
-      test(`${name} matches the Rust graph and source locations`, async t => {
+      test(`${name} matches the Rust graph, source locations and metadata`, async t => {
         const actual = await run(await revision(t, dialect, format, step))
         const expected: unknown = JSON.parse(await readFile(join(fixtures, 'expected', `${name}.json`), 'utf8'))
-        assert.ok(typeof expected === 'object' && expected !== null && 'entities' in expected && 'relationships' in expected)
+        assert.ok(isObject(expected))
         assert.equal(actual.presence, 'present')
         assert.equal(actual.schema, 'database/v0')
-        assert.equal(actual.metadata?.dialect, dialect)
+        assert.deepEqual(actual.metadata, expected.metadata)
         compareItems(actual.entities, expected.entities)
         compareItems(actual.relationships, expected.relationships)
       })
     }
   }
 }
+
+test('PostgreSQL 0.x keeps source lines when a table key omits the public schema', async t => {
+  const root = await revision(t, 'postgresql', '0.x', 1)
+  const file = join(root, 'drizzle/meta/0000_snapshot.json')
+  const text = await readFile(file, 'utf8')
+  assert.match(text, /"public\.books":/u)
+  await writeFile(file, text.replace('"public.books":', '"books":'))
+
+  const expected: unknown = JSON.parse(await readFile(join(fixtures, 'expected/postgresql-0.x-step-1.json'), 'utf8'))
+  assert.ok(isObject(expected))
+  const actual = await run(root)
+  compareItems(actual.entities, expected.entities)
+  compareItems(actual.relationships, expected.relationships)
+})
 
 test('the loan column and its foreign key point to the altered keys even when lines shift', async t => {
   const root = await revision(t, 'postgresql', '1.0', 2)
@@ -49,8 +64,8 @@ test('the loan column and its foreign key point to the altered keys even when li
   const source = `\n\n${await readFile(join(root, path), 'utf8')}`
   await writeFile(join(root, path), source)
   const after = await run(root)
-  const member = (doc: Extraction) => doc.entities.find(item => item.id === 'column:table%3Alending%2Floans/member_id')
-  const key = (doc: Extraction) => doc.entities.find(item => item.label === 'loans_member_fk')
+  const member = (doc: BuiltExtraction) => doc.entities.find(item => item.id === 'column:table%3Alending%2Floans/member_id')
+  const key = (doc: BuiltExtraction) => doc.entities.find(item => item.label === 'loans_member_fk')
   assert.equal(member(before)?.data?.nullable, true)
   assert.equal(member(after)?.data?.nullable, false)
   assert.equal(key(before)?.data?.onDelete, 'set null')
