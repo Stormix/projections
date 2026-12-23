@@ -92,11 +92,14 @@ pub(crate) fn compare_versions(a: &str, b: &str) -> Ordering {
 /// another copy. Without a hoisted copy (pnpm and Yarn lockfiles record none),
 /// the copy the root or a workspace package depends on directly (`declared`,
 /// which leaves out peer dependencies) keeps it, so removing an installed
-/// package that depends on one copy never moves the ID either. When that doesn't
-/// decide it (several copies or none are declared directly), the copy of those
-/// most packages depend on (declared by the workspace or from other installed
-/// packages; the lowest version of those tied) keeps it, so the copy already
-/// there keeps its ID when another version appears beside it.
+/// package that depends on one copy never moves the ID either. When several
+/// copies are declared directly, the one of those most packages depend on
+/// (declared by the workspace or from other installed packages; the lowest
+/// version of those tied) keeps it, so the copy already there keeps its ID when
+/// another version appears beside it. When none is, the lowest version keeps
+/// it: only installed packages depend on those copies, and which of them depend
+/// on which copy changes with any unrelated update, so the ID depends only on
+/// which versions are installed and never moves while they stay the same.
 /// Each other copy is `package:<name>@<line>` by semver-compatible line, or by
 /// full version if two share a line.
 pub(crate) fn identities(
@@ -128,15 +131,14 @@ pub(crate) fn identities(
     let mut ids = BTreeMap::new();
     for (name, indexes) in by_name {
         let without_hoisting = || {
+            let lowest = |a: &usize, b: &usize| compare_versions(&shown(*a), &shown(*b));
             let declared_directly: Vec<usize> = indexes.iter().copied().filter(|index| direct.contains(index)).collect();
-            let candidates = if declared_directly.is_empty() {
-                &indexes
-            } else {
-                &declared_directly
-            };
-            candidates.iter().copied().min_by(|a, b| {
+            if declared_directly.is_empty() {
+                return indexes.iter().copied().min_by(lowest);
+            }
+            declared_directly.iter().copied().min_by(|a, b| {
                 let count = |index: &usize| dependents.get(index).copied().unwrap_or(0);
-                count(b).cmp(&count(a)).then_with(|| compare_versions(&shown(*a), &shown(*b)))
+                count(b).cmp(&count(a)).then_with(|| lowest(a, b))
             })
         };
         let primary = indexes
@@ -368,6 +370,32 @@ mod tests {
         let ids = ids(&installed, &[1, 2, 3, 4]);
         assert_eq!(ids[0], ("@babel/core@7.29.7".to_owned(), "package:@babel/core@7".to_owned()));
         assert_eq!(ids[1], ("@babel/core@8.1.0".to_owned(), "package:@babel/core".to_owned()));
+    }
+
+    #[test]
+    fn a_copy_the_workspace_doesn_t_declare_keeps_its_id_while_the_installed_versions_stay_the_same() {
+        // Neither copy of lightningcss is declared: tools depend on 1.33.0 or 1.32.0, and which do changes, but the
+        // two versions stay installed, so neither changes its ID.
+        for uses in [[1, 1, 0], [1, 0, 0], [0, 0, 1]] {
+            let installed = [
+                package("lightningcss", "1.32.0", &[]),
+                package("lightningcss", "1.33.0", &[]),
+                package("tool-a", "1.0.0", &[uses[0]]),
+                package("tool-b", "1.0.0", &[uses[1]]),
+                package("tool-c", "1.0.0", &[uses[2]]),
+            ];
+            let ids = ids(&installed, &[2, 3, 4]);
+            assert_eq!(
+                ids[0],
+                ("lightningcss@1.32.0".to_owned(), "package:lightningcss".to_owned()),
+                "{uses:?}"
+            );
+            assert_eq!(
+                ids[1],
+                ("lightningcss@1.33.0".to_owned(), "package:lightningcss@1.33.0".to_owned()),
+                "{uses:?}"
+            );
+        }
     }
 
     #[test]
