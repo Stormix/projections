@@ -4,7 +4,9 @@
 // All draws, which leaves as the page switches to Changes; and, only All draws them too, a block inside a wrapper that
 // draws no box, a block drawn at half size by its own transform, the second of a striped list's items (a fold between),
 // a block drawn half transparent, a block clipped by what it sits in, a block in one whose attribute is All's, a drawing
-// whose name runs along an arc it defines, and a block at half size by its own transform holding a block of its own.
+// whose name runs along an arc it defines, and a block at half size by its own transform holding a block of its own;
+// and, when crowded, more elements holding no item than a glide measures, then a list too long to look inside with the
+// room they leave, which only All gives an item, at its top.
 import {createElement as h, useLayoutEffect, useRef} from 'react'
 import {flushSync} from 'react-dom'
 import {createRoot} from 'react-dom/client'
@@ -20,6 +22,8 @@ interface Drawn {
   pending: {a: boolean; b: boolean}
   /** Whether All also draws more blocks than a change draws leaving, out of view, before one in view. */
   many?: boolean
+  /** Whether both scopes also draw, below the rest, more elements than a glide measures, holding no item. */
+  crowded?: boolean
 }
 
 declare global {
@@ -80,7 +84,7 @@ function Own({scoped}: {scoped: boolean}) {
 }
 
 /** A block 200 px further down in All than in Changes, so a switch moves it. */
-function View({scoped, reducedMotion, pending, many = false}: Drawn) {
+function View({scoped, reducedMotion, pending, many = false, crowded = false}: Drawn) {
   const page = useRef<HTMLDivElement>(null)
   const {reportLanding} = useScopeGlide(page, client, scoped ? {} : undefined, {reducedMotion})
   return h(
@@ -188,6 +192,23 @@ function View({scoped, reducedMotion, pending, many = false}: Drawn) {
             {'data-entity-id': 'halved', style: {width: 200, transform: 'scale(0.5)', transformOrigin: '0 0'}},
             h('div', {'data-entity-id': 'halved-part', style: {width: 200, height: 20}}),
           ),
+      ...(crowded
+        ? Array.from({length: 100}, (_, card) =>
+            h(
+              'div',
+              {key: `crowd${card}`, id: `crowd${card}`},
+              Array.from({length: 45}, (__, part) => h('span', {key: part}, 'Part')),
+            ),
+          )
+        : []),
+      crowded
+        ? h(
+            'ul',
+            {key: 'late', className: 'late', style: {margin: 0}},
+            scoped ? null : h('li', {key: 'late', 'data-entity-id': 'late'}, 'Late'),
+            Array.from({length: 50}, (_, row) => h('li', {key: row}, 'Row')),
+          )
+        : null,
     ),
   )
 }

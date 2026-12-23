@@ -396,11 +396,6 @@ export const cardsInViewSettleMs = 120
 export const glideLeastMovePx = 0.5
 /** How many frames a block's glide is written as, evenly spaced in time, for a player that interpolates between them. */
 export const glideKeyframes = 24
-/**
- * The most elements a page's view change measures: a page with more lands at once, as measuring every element of it
- * would hold up the frame the change starts in.
- */
-export const glideElementLimit = 4000
 
 // react/view-morph.ts
 

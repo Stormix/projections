@@ -1,7 +1,7 @@
 import {expect, expectScenarioToPass, openStage, scenarioKeys, test} from '@githubnext/projections-renderer-testing/playwright'
 import {readFileSync, writeFileSync} from 'node:fs'
 import {join} from 'node:path'
-import {record, renderer} from './starter.js'
+import {record, renderer, scenarioChecks} from './starter.js'
 import {checked, isRecord} from './support.js'
 
 // The package, whose running development server the Inspector prefers to its bundle.
@@ -15,7 +15,7 @@ const lateProbeMs = 1500
 
 for (const key of scenarioKeys(renderer)) {
   test(`starter renderer ${key} from its development server: built-in renderer checks`, async ({page, inspector}) => {
-    await expectScenarioToPass(page, inspector, key)
+    await expectScenarioToPass(page, inspector, key, scenarioChecks(key))
   })
 }
 

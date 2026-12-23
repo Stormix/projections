@@ -1,13 +1,13 @@
 import {expect, expectScenarioToPass, openStage, scenarioKeys, test} from '@githubnext/projections-renderer-testing/playwright'
 import {join} from 'node:path'
-import {renderer} from './starter.js'
+import {renderer, scenarioChecks} from './starter.js'
 
 // The built bundle (dist/), as viewers load it.
 test.use({projections: {fixtures: renderer, renderers: join(renderer, 'dist')}})
 
 for (const key of scenarioKeys(renderer)) {
   test(`starter renderer ${key}: built-in renderer checks`, async ({page, inspector}) => {
-    await expectScenarioToPass(page, inspector, key)
+    await expectScenarioToPass(page, inspector, key, scenarioChecks(key))
   })
 }
 

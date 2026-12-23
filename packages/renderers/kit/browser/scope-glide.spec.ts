@@ -250,6 +250,58 @@ test('past the limit of blocks drawn leaving, those in view are drawn first', as
   expect(near, 'the block in view, after 400 out of it, is drawn leaving').toBe(true)
 })
 
+test('a page with more elements than a glide measures still glides each item, both ways', async ({page}) => {
+  // 4,500 elements holding no item below the rest: past the limit, each such block is measured without what it holds.
+  const drawn = (scoped: boolean) => ({scoped, reducedMotion: false, pending: {a: false, b: false}, crowded: true})
+  await page.evaluate(all => globalThis.scopeGlide.render(all), drawn(false))
+  await switchToChanges(page)
+  const leaving = await page.evaluate(changes => {
+    globalThis.scopeGlide.render(changes)
+    return (document.querySelector('[data-projections-glide-ghosts] [data-entity-id="leaves"]')?.getAnimations().length ?? 0) > 0
+  }, drawn(true))
+  expect(await playing(page, 'block'), 'glides to Changes').toBe(1)
+  expect(leaving, 'what only All drew fades out').toBe(true)
+  // Landed, so the switch back starts from Changes: an engine that hasn't drawn a frame of the glide still draws the
+  // block where All had it, with nowhere to move.
+  await page.evaluate(() => {
+    for (const animation of document.getAnimations()) animation.finish()
+  })
+  await page.evaluate(() => globalThis.scopeGlide.send({type: 'filter', query: '', changesOnly: false, ids: null, scope: null}))
+  // The striped list held no item in Changes, so the glide measured it without what it holds, room allowing; in All it
+  // holds one again, which fades in, while what it held in both stays, the row below gliding down to make room.
+  const back = await page.evaluate(all => {
+    globalThis.scopeGlide.render(all)
+    const list = document.querySelector('.page .striped')
+    const plays = (element: Element | null | undefined, property: string) =>
+      element
+        ?.getAnimations()
+        .some(
+          animation => animation.effect instanceof KeyframeEffect && animation.effect.getKeyframes().some(frame => property in frame),
+        ) ?? false
+    const late = document.querySelector('.page .late')
+    return {
+      late: plays(late?.querySelector('[data-entity-id="late"]'), 'opacity'),
+      // Each row the late list held in Changes, pushed down a row by the item at its top: whether it moves or fades.
+      lateRows: [...(late?.querySelectorAll('li:not([data-entity-id])') ?? [])].filter(
+        item => plays(item, 'opacity') || plays(item, 'translate'),
+      ).length,
+      returning: plays(list?.querySelector('[data-entity-id="striped"]'), 'opacity'),
+      kept: [...(list?.querySelectorAll('li:not([data-entity-id])') ?? [])].map(item => [plays(item, 'opacity'), plays(item, 'translate')]),
+    }
+  }, drawn(false))
+  expect(await playing(page, 'block'), 'glides back to All').toBe(1)
+  expect(back.returning, 'what the list holds again fades in').toBe(true)
+  // The crowd left too little room to look inside the late list in Changes, so it was measured whole: the item All
+  // gives it fades in, and what it held moves with it, neither fading in nor moving on its own.
+  expect(back.late, 'the item the list measured whole gains fades in').toBe(true)
+  expect(back.lateRows, 'what that list held moves with it').toBe(0)
+  expect(back.kept, 'what the list held in both stays, the row below it gliding down').toEqual([
+    [false, false],
+    [false, false],
+    [false, true],
+  ])
+})
+
 test('a switch reversed mid-fade takes away the ghost of what comes back, and only that', async ({page}) => {
   await switchToChanges(page)
   const drawn = await page.evaluate(() => {

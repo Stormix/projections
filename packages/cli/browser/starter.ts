@@ -4,6 +4,7 @@ import {execFileSync, spawn} from 'node:child_process'
 import {existsSync, mkdtempSync, readFileSync, realpathSync, writeFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join, resolve} from 'node:path'
+import type {CheckId} from '@githubnext/projections-renderer-testing/playwright'
 import {checked, cliPath, isRecord} from './support.js'
 
 // `projections init --renderer custom` scaffolds the renderer package every
@@ -90,7 +91,90 @@ const fielded = (zone: string) => ({
   relationships: [],
 })
 scenarios.scenarios.push({id: 'fields', title: 'A card with many fields', before: fielded('east'), after: fielded('west')})
+// And a model as large as a real one, 98 entities and 230 relationships (an SDK's resources by service, and the
+// customizations injected into them), with one customization added: its cards hold more elements than the kit's scope
+// glide measures one by one, and switching between Changes and All must still move them.
+const resourceCounts = {
+  cloudformation: 4,
+  cloudwatch: 4,
+  dynamodb: 2,
+  ec2: 20,
+  glacier: 7,
+  iam: 16,
+  opsworks: 3,
+  s3: 14,
+  sns: 4,
+  sqs: 2,
+  lambda: 1,
+}
+const modelEntities: Record<string, unknown>[] = []
+const modelRelationships: Record<string, unknown>[] = []
+const resourceId = (service: string, index: number) => `resource:${service}.Resource${index}`
+for (const [service, count] of Object.entries(resourceCounts)) {
+  modelEntities.push({
+    id: `service:${service}`,
+    kind: 'service',
+    label: service,
+    data: {apiVersion: '2016-04-01', actions: ['Create', 'Delete']},
+  })
+  for (let index = 0; index < count; index += 1) {
+    const id = resourceId(service, index)
+    const actions = ['Load', 'Delete', 'Tag', 'Untag', 'Reboot', 'Stop', 'Start', 'Wait', 'Copy'].slice(0, 3 + (index % 7))
+    modelEntities.push({
+      id,
+      kind: 'resource',
+      label: `${service} resource ${index}`,
+      data: {identifiers: ['Id'], actions, shape: `Shape${index}`},
+    })
+    modelRelationships.push({id: `collection:${id}`, kind: 'collection', from: `service:${service}`, to: id})
+    modelRelationships.push({id: `has:${id}`, kind: 'has', from: `service:${service}`, to: id})
+    if (index > 0) modelRelationships.push({id: `sub-resource:${id}`, kind: 'sub-resource', from: resourceId(service, index - 1), to: id})
+  }
+}
+const customization = (name: string, into: string) =>
+  [
+    {id: `customization:${name}`, kind: 'customization', label: name, data: {event: `creating-resource-class.${into}`}},
+    {id: `injects:${name}`, kind: 'injects into', from: `customization:${name}`, to: into},
+  ] as const
+const customizations = [
+  ['inject_create_tags', resourceId('ec2', 1)],
+  ['inject_s3_transfer', resourceId('s3', 1)],
+  ['inject_bucket_methods', resourceId('s3', 2)],
+  ['inject_object_methods', resourceId('s3', 3)],
+  ['inject_object_summary', resourceId('s3', 4)],
+  ['inject_load_object', resourceId('s3', 5)],
+  ['inject_upload', resourceId('s3', 6)],
+  ['inject_conditions', resourceId('dynamodb', 0)],
+  ['inject_batch_writer', resourceId('dynamodb', 1)],
+] as const
+for (const [name, into] of customizations) {
+  const [entity, relationship] = customization(name, into)
+  modelEntities.push(entity)
+  modelRelationships.push(relationship)
+}
+const model = (entities: Record<string, unknown>[], relationships: Record<string, unknown>[]) => ({
+  protocolVersion: 0,
+  schema: 'graph/v0',
+  entities,
+  relationships,
+})
+const [added, injection] = customization('inject_delete_tags', resourceId('ec2', 0))
+const large = 'large'
+scenarios.scenarios.push({
+  id: large,
+  title: 'A customization added to a large model',
+  before: model(modelEntities, modelRelationships),
+  after: model([...modelEntities, added], [...modelRelationships, injection]),
+})
 writeFileSync(join(renderer, 'scenarios.json'), `${JSON.stringify(scenarios, null, 2)}\n`)
+
+/**
+ * The checks a scenario of the starter's runs: every one, but the large model's only switching scope, what it is here
+ * for, as every check on a page that large would take minutes.
+ */
+export function scenarioChecks(key: string): {checks?: CheckId[]} {
+  return key === `renderer/${large}` ? {checks: ['scope-switch']} : {}
+}
 npm(['install', '--no-audit', '--no-fund'], renderer, registry)
 npm(['run', 'build'], renderer)
 

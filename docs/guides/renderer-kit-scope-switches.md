@@ -23,6 +23,12 @@ runs on the graph canvas's clock: it takes longer the farther its farthest block
 travels (`viewChangeDuration`), and under the host's reduced motion the new view
 lands at once.
 
+On a large page, past 4,000 elements, the glide looks inside the blocks that are
+or hold an item (`data-entity-id`) or a fold (`data-entity-aliases`), and inside
+other blocks only as far as the rest of those 4,000 allows. What it doesn't look
+inside, such as a card's fields, moves with the block that holds it, so every
+item still glides, and an item that arrives in such a block fades in.
+
 ## A picture you lay out yourself
 
 The page glide can't see inside a picture you lay out yourself, such as an SVG

@@ -4,8 +4,9 @@
 import {ownViewChangeAttribute, viewChangeAnimationId} from '@githubnext/projections-renderer-sdk/presentation'
 import {entityAliasesAttribute} from '@githubnext/projections-renderer-sdk/interactions'
 import {glideFrames, planGlide, type GlideBox, type GlideItem} from '../scope-glide.js'
-import {glideElementLimit, viewMorphLeastFrames} from '../constants.js'
+import {viewMorphLeastFrames} from '../constants.js'
 import {glideGhostAttribute} from '../constants/glide-ghosts.js'
+import {heldWhole, pageBlocks, unmeasured} from './glide-blocks.js'
 import {drawGhosts, layerOf} from './scope-ghosts.js'
 import {dropReturning, glides, leaving, stopMoves} from './glide-stop.js'
 
@@ -34,32 +35,6 @@ export interface GlideCapture {
   opacities: ReadonlyMap<Element, number>
 }
 
-/** An element and the nearest of the page's blocks it sits in. */
-interface Block {
-  element: Element
-  parent: Element | undefined
-}
-
-/**
- * The page's blocks under `root`, in document order, each with the block it sits in: every element but what is inside
- * an SVG drawing or a subtree that moves itself (`ownViewChangeAttribute`). Undefined past `glideElementLimit`.
- */
-function blocks(root: Element): Block[] | undefined {
-  const found: Block[] = []
-  function visitChildren(element: Element, parent: Element | undefined): boolean {
-    return [...element.children].every(child => visit(child, parent))
-  }
-  function visit(element: Element, parent: Element | undefined): boolean {
-    if (found.length >= glideElementLimit) return false
-    // What a glide draws leaving is no block of the page.
-    if (element.hasAttribute(glideGhostAttribute)) return true
-    found.push({element, parent})
-    if (element instanceof SVGElement || element.hasAttribute(ownViewChangeAttribute)) return true
-    return visitChildren(element, element)
-  }
-  return visitChildren(root, undefined) ? found : undefined
-}
-
 const box = (element: Element): GlideBox | undefined => {
   const {x, y, width, height} = element.getBoundingClientRect()
   return width || height ? {x, y, width, height} : undefined
@@ -83,10 +58,21 @@ function drawnScale(element: Element | null): {x: number; y: number} {
   return {x: width / element.offsetWidth || 1, y: height / element.offsetHeight || 1}
 }
 
+/**
+ * Where a block the old view held unmeasured was: where it is, as far from it as the block that carries it (`carrier`)
+ * moves, with which it moved. Undefined when that block arrives, so it arrives with it.
+ */
+function movedWith(now: GlideBox, carrier: GlideItem<Element> | undefined): GlideBox | undefined {
+  if (!carrier) return now
+  if (!carrier.was) return undefined
+  return {...now, x: now.x + carrier.was.x - carrier.now.x, y: now.y + carrier.was.y - carrier.now.y}
+}
+
 /** Measures the page under `root` as drawn now, mid-glide included, for the glide to the next view (`playGlide`). */
 export function captureGlide(root: Element): GlideCapture | undefined {
-  const found = blocks(root)
-  if (!found) return undefined
+  const page = pageBlocks(root)
+  if (!page) return undefined
+  const {found} = page
   const boxes = new Map<Element, GlideBox>()
   const ids = new Map<Element, string | null>()
   const folds = new Map<string, GlideBox>()
@@ -118,7 +104,9 @@ export function captureGlide(root: Element): GlideCapture | undefined {
     root,
     [...root.attributes].map(({name, value}) => [name, value] as const),
   )
-  return {boxes, ids, folds, parents, children, attributes, clips, opacities}
+  const capture = {boxes, ids, folds, parents, children, attributes, clips, opacities}
+  heldWhole.set(capture, unmeasured(page.whole))
+  return capture
 }
 
 /** A layer under `root` to draw what leaves in, over the page, taking no room and no pointer. */
@@ -138,10 +126,12 @@ function ghostLayer(root: Element, captured: GlideCapture): HTMLElement | SVGEle
 export function playGlide(root: Element, captured: GlideCapture): void {
   stopMoves(root)
   dropReturning(root)
-  const found = blocks(root)
-  if (!found) return
+  const held = heldWhole.get(captured)
+  const page = pageBlocks(root, held && {whole: held.whole, opened: captured.children})
+  if (!page) return
+  const {found} = page
   const items: GlideItem<Element>[] = []
-  const drawn = new Set<Element>()
+  const drawn = new Map<Element, GlideItem<Element>>()
   // A block without a box (`display: contents`, an empty element) passes its parent on to what it holds.
   const parents = new Map<Element, Element | undefined>()
   for (const {element, parent} of found) {
@@ -149,18 +139,21 @@ export function playGlide(root: Element, captured: GlideCapture): void {
     parents.set(element, carrier)
     const now = box(element)
     if (!now) continue
-    drawn.add(element)
     const id = element.getAttribute('data-entity-id')
     const same = captured.ids.has(element) && captured.ids.get(element) === id
-    const was = same ? captured.boxes.get(element) : undefined
-    items.push({
+    let was = same ? captured.boxes.get(element) : undefined
+    // What a block the old view took whole held then, now that the block holds an item: only that item is new.
+    if (!same && id === null && held?.within.has(element)) was = movedWith(now, carrier && drawn.get(carrier))
+    const item: GlideItem<Element> = {
       key: element,
       parent: carrier,
       was,
       now,
       from: was || id === null ? undefined : captured.folds.get(id),
       own: element.hasAttribute(ownViewChangeAttribute),
-    })
+    }
+    drawn.set(element, item)
+    items.push(item)
   }
   const {steps, duration} = planGlide(items)
   // Each block the new view drops, drawn leaving: into the fold that now presents it, where one does.
