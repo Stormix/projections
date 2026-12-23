@@ -185,7 +185,7 @@ impl Runner {
     /// projection `id` and the working tree does. A bare repository has no
     /// working tree to fall back to: the usual diagnostic says what would work.
     pub(super) fn fallback_definition(&self, id: &str, revisions: &[&Revision]) -> Result<Option<Revision>> {
-        if self.git_text(&self.repository_root()?, &["rev-parse", "--is-bare-repository"])? == "true" {
+        if !self.has_working_tree()? {
             return Ok(None);
         }
         for revision in revisions {
@@ -267,9 +267,10 @@ impl Runner {
             DefinitionSource::Head => (after, before),
         };
         let sides = source.sides();
-        let definition = self
-            .definition(program, id)
-            .map_err(|error| error.context(self.undefined_advice(id, other, sides)))?;
+        let definition = self.definition(program, id).map_err(|error| {
+            let missing = error.is::<super::fallback::Undefined>();
+            error.context(self.undefined_advice(id, other, sides, missing))
+        })?;
         self.require_trust(&definition, super::TrustRequired::Both)?;
         let digest = self.definition_digest(&definition, program)?;
         let mut notices: Vec<String> = self.definition_notice(id, &definition, &digest, other, sides).into_iter().collect();
@@ -289,8 +290,10 @@ impl Runner {
 
     /// Why a comparison can't use the `sides.definition` revision's definition,
     /// and an option that would work: the other revision's definition when it
-    /// has one, else the working tree's or `HEAD`'s.
-    fn undefined_advice(&self, id: &str, other: &Revision, sides: Sides<'_>) -> String {
+    /// has one, else the working tree's or `HEAD`'s. It names only the places it
+    /// read: a bare repository has no working tree, and an empty one no `HEAD`.
+    /// `missing` is whether the revision's definition is [`super::fallback::Undefined`].
+    fn undefined_advice(&self, id: &str, other: &Revision, sides: Sides<'_>, missing: bool) -> String {
         let Sides {
             definition: side,
             other: other_side,
@@ -304,13 +307,14 @@ impl Runner {
             self.discover(reference)
                 .is_ok_and(|definitions| definitions.iter().any(|definition| definition["id"] == id))
         };
-        match [WORKING_TREE, "HEAD"].into_iter().find(|reference| defines(reference)) {
-            Some(reference) => format!(
+        let read = self.fallback_references();
+        if let Some((reference, _)) = read.iter().find(|(reference, _)| defines(reference)) {
+            return format!(
                 "Projection {id} is not defined at the base or the head revision; compare with --definition-revision {reference} to apply the {} definition to both",
                 definition_name(reference)
-            ),
-            None => format!("Projection {id} is not defined at the base or the head revision, the working tree or HEAD"),
+            );
         }
+        self.undefined_message(id, &read, missing)
     }
 
     /// Explains how `other` defines the projection differently, if it does.

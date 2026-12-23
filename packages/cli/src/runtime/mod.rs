@@ -24,6 +24,7 @@ mod executables;
 mod extract;
 mod extractor_output;
 mod failure_log;
+mod fallback;
 mod files_access;
 mod freshness;
 mod identity;
@@ -228,6 +229,9 @@ pub struct Runner {
     clone_shape: Arc<std::sync::OnceLock<CloneShape>>,
     /// What network use the person allowed ([`crate::network`]).
     network: crate::network::Policy,
+    /// Where the command reads definitions, said after a projection it found defined nowhere it looked: `pr` reads
+    /// only a pull request's commits, never a working tree.
+    pub undefined_note: Option<String>,
 }
 
 /// How a runner chooses where extractions come from, set by command-line flags
@@ -300,6 +304,7 @@ impl Runner {
             install_failures: Arc::new(Mutex::new(Vec::new())),
             clone_shape: Arc::new(std::sync::OnceLock::new()),
             network: crate::network::Policy::default(),
+            undefined_note: None,
         }
     }
 

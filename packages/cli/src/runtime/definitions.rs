@@ -225,7 +225,10 @@ impl Runner {
             .into_iter()
             .find(|definition| definition["id"] == id)
             .or_else(|| builtin_default(id))
-            .with_context(|| format!("Projection {id} is not defined in {}", revision.repository["ref"]))
+            .ok_or_else(|| {
+                let message = format!("Projection {id} is not defined in {}", revision.repository["ref"]);
+                anyhow::Error::new(super::fallback::Undefined(message))
+            })
     }
 
     /// Whether a revision defines projection `id`, validly or not; a built-in
