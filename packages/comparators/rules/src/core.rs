@@ -3,7 +3,8 @@
 
 use crate::eval::Vars;
 use crate::rules::{Match, Pass};
-use crate::value::{item_to_cel, list, object, string, to_json};
+use crate::value::{borrowed, borrowed_list, borrowed_object, item_to_cel, list, object, string, to_json};
+use cel::common::value::Val;
 use cel::{Context, Value as Cel};
 use projections_comparator_default::matching::{self, Answer, Pairs, Side};
 use projections_engine::volatility::Varied;
@@ -159,7 +160,7 @@ pub struct RulesPass<'a, 'p, 'v> {
     pub pass: &'a Pass,
     pub scope: &'a Context<'p, 'v>,
     /// `pairs` as the pass sees it, set when the pass starts.
-    pairs: RefCell<Vars>,
+    pairs: RefCell<Vars<'static>>,
 }
 
 impl<'a, 'p, 'v> RulesPass<'a, 'p, 'v> {
@@ -234,43 +235,41 @@ impl matching::Pass for RulesPass<'_, '_, '_> {
     }
 }
 
-/// Per side: entities and relationships by ID, and relationships by endpoint.
-pub fn lookup(before: &Value, after: &Value) -> Cel {
-    let side = |extraction: &Value| {
+/// Per side: entities and relationships by ID, and relationships by endpoint, borrowed from the normalized extractions
+/// as [`borrowed`] does.
+pub fn lookup<'v>(before: &'v Value, after: &'v Value) -> Box<dyn Val + 'v> {
+    let side = |extraction: &'v Value| {
         let index = |collection: &str| {
-            object(
+            borrowed_object(
                 extraction[collection]
                     .as_array()
                     .unwrap()
                     .iter()
-                    .map(|item| (item["id"].as_str().unwrap().to_owned(), item_to_cel(item))),
+                    .map(|item| (item["id"].as_str().unwrap(), borrowed(item))),
             )
         };
-        let mut incoming: BTreeMap<String, Vec<Cel>> = BTreeMap::new();
-        let mut outgoing: BTreeMap<String, Vec<Cel>> = BTreeMap::new();
+        let mut incoming: BTreeMap<&str, Vec<&Value>> = BTreeMap::new();
+        let mut outgoing: BTreeMap<&str, Vec<&Value>> = BTreeMap::new();
         for relationship in extraction["relationships"].as_array().unwrap() {
-            let cel = item_to_cel(relationship);
-            incoming
-                .entry(relationship["to"].as_str().unwrap().to_owned())
-                .or_default()
-                .push(cel.clone());
+            incoming.entry(relationship["to"].as_str().unwrap()).or_default().push(relationship);
             outgoing
-                .entry(relationship["from"].as_str().unwrap().to_owned())
+                .entry(relationship["from"].as_str().unwrap())
                 .or_default()
-                .push(cel);
+                .push(relationship);
         }
-        object([
-            ("entities".to_owned(), index("entities")),
-            ("relationships".to_owned(), index("relationships")),
-            (
-                "incoming".to_owned(),
-                object(incoming.into_iter().map(|(id, items)| (id, list(items)))),
-            ),
-            (
-                "outgoing".to_owned(),
-                object(outgoing.into_iter().map(|(id, items)| (id, list(items)))),
-            ),
+        let by_endpoint = |relationships: BTreeMap<&'v str, Vec<&'v Value>>| {
+            borrowed_object(
+                relationships
+                    .into_iter()
+                    .map(|(id, items)| (id, borrowed_list(items.into_iter().map(borrowed)))),
+            )
+        };
+        borrowed_object([
+            ("entities", index("entities")),
+            ("relationships", index("relationships")),
+            ("incoming", by_endpoint(incoming)),
+            ("outgoing", by_endpoint(outgoing)),
         ])
     };
-    object([("before".to_owned(), side(before)), ("after".to_owned(), side(after))])
+    borrowed_object([("before", side(before)), ("after", side(after))])
 }

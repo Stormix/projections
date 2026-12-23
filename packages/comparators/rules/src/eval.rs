@@ -18,11 +18,11 @@ use projections_engine::Failure;
 use std::collections::HashMap;
 use std::sync::Arc;
 
-/// Variables lent to expressions without copying.
+/// Variables lent to expressions without copying, which may borrow what they hold for `'v`.
 #[derive(Default)]
-pub struct Vars(HashMap<String, Box<dyn Val>>);
+pub struct Vars<'v>(HashMap<String, Box<dyn Val + 'v>>);
 
-impl Vars {
+impl<'v> Vars<'v> {
     pub fn new<'a>(values: impl IntoIterator<Item = (&'a str, Cel)>) -> Self {
         let mut vars = Vars::default();
         for (name, value) in values {
@@ -35,9 +35,14 @@ impl Vars {
         let value: Box<dyn Val> = value.try_into().expect("JSON values convert");
         self.0.insert(name.to_owned(), value);
     }
+
+    /// Lends `value`, ready to evaluate, as `name`, without converting it.
+    pub fn lend(&mut self, name: &str, value: Box<dyn Val + 'v>) {
+        self.0.insert(name.to_owned(), value);
+    }
 }
 
-impl VariableResolver for Vars {
+impl VariableResolver for Vars<'_> {
     fn resolve<'b>(&'b self, variable: &str) -> Option<CowVal<'b, 'b>> {
         self.0.get(variable).map(|value| CowVal::Borrowed(value.as_ref()))
     }

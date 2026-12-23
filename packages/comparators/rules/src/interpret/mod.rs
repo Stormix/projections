@@ -10,7 +10,7 @@ mod groups;
 
 use crate::core::{Change, RulesPass, lookup, pairs_value};
 use crate::eval::{Vars, bind, define, operator, run};
-use crate::value::{extraction_to_cel, to_cel};
+use crate::value::{borrowed, to_cel};
 use crate::{Comparator, cost, library, rules, steps};
 use cel::{Context, Value as Cel};
 use projections_comparator_default::matching::{self, DEFAULT_PASSES, Matched, Pass};
@@ -88,14 +88,14 @@ impl Comparator {
     /// The inputs the rules read, converted for CEL: `options` (the file's
     /// `defaults` with the given options over them) always, and
     /// `before`, `after`, `baseline` and `lookup` when used.
-    fn inputs(
+    fn inputs<'v>(
         &self,
         typed: [&Extraction; 2],
-        [before, after]: [&Value; 2],
+        [before, after]: [&'v Value; 2],
         options: &Value,
         base_matched: &Matched,
         base_steps: &[Step],
-    ) -> Vars {
+    ) -> Vars<'v> {
         let mut effective = self.rules.defaults.clone();
         effective.extend(
             options
@@ -107,7 +107,7 @@ impl Comparator {
         let mut inputs = Vars::new([("options", to_cel(&Value::Object(effective)))]);
         for (name, value) in [("before", before), ("after", after)] {
             if self.uses(name) {
-                inputs.insert(name, extraction_to_cel(value));
+                inputs.lend(name, borrowed(value));
             }
         }
         if self.uses("baseline") {
@@ -120,7 +120,7 @@ impl Comparator {
             inputs.insert("baseline", to_cel(&baseline));
         }
         if self.uses("lookup") {
-            inputs.insert("lookup", lookup(before, after));
+            inputs.lend("lookup", lookup(before, after));
         }
         inputs
     }

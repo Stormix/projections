@@ -129,3 +129,17 @@ fn a_change_has_at_most_a_thousand_context_ids_in_a_revision() {
         "context-limit at /context/0/after: A change has at most 1000 context IDs in each revision; a has more after (in `after.entities.map(e, e.id)`)"
     );
 }
+
+/// An item without `data` reads as one with an empty map, however the rules reach it: through `before` and `after`, or
+/// through `lookup`.
+#[test]
+fn an_items_data_is_a_map_however_it_is_read() {
+    let body = "metadata:\n  values:\n    sides: \"before.entities.all(e, e.data == {}) && after.entities.all(e, e.data == {})\"\n    \
+                lookup: \"lookup.after.entities['c'].data == {}\"\n";
+    let comparison = compare(body, json!({})).unwrap();
+    assert_eq!(
+        (&comparison["metadata"]["sides"], &comparison["metadata"]["lookup"]),
+        (&json!(true), &json!(true)),
+        "{comparison}"
+    );
+}
