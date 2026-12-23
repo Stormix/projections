@@ -28,6 +28,26 @@ test('a quick move drawn through a few frames moves', () => {
   assert.deepEqual(moved(path([100, ...glide(100, 300, 4), 300]), viewport), [])
 })
 
+test("an arrow whose end sweeps past its fixed start's side moves, though its box's near side gets there in a frame", () => {
+  // From a start fixed at (640, 437), its end sweeping from (610, 525) to (776, 533), a frame every 33 ms as a busy
+  // machine paints them: the box's left side is the nearer end, which crosses the start between two frames and stops
+  // there, while its right side follows the end the rest of the way (graph/storage-module's storage->db).
+  const arrow = ends =>
+    ends.map(([x, y], index) => ({
+      ms: index * 33,
+      items: {arrow: [Math.min(640, x), 437, Math.abs(x - 640), y - 437]},
+    }))
+  const sweep = [610, 610, 611, 645, 680, 715, 745, 765, 776, 776].map((x, index) => [x, 525 + index])
+  assert.deepEqual(moved(arrow(sweep)), [])
+  // Its end half its way a frame: the near side crosses in one step and the far side in the next, so the box never
+  // goes there whole in one.
+  const staggered = [610, 610, 640, 670, 670].map(x => [x, 525])
+  assert.deepEqual(moved(arrow(staggered)), [])
+  // Drawn at its new end at once, both sides cross together: it jumps.
+  const leap = [610, 610, 610, 776, 776].map((x, index) => [x, index < 3 ? 525 : 533])
+  assert.deepEqual(moved(arrow(leap)), [{item: 'arrow', px: 30, ms: 33}])
+})
+
 test('on a machine that paints few frames, a jump between close frames jumps; one between distant frames is not read', () => {
   assert.deepEqual(moved(path([100, 100, 300, 300], 150), viewport), [{item: 'row', px: 200, ms: 150}])
   assert.deepEqual(moved(path([100, 100, 300, 300], 400), viewport), [])

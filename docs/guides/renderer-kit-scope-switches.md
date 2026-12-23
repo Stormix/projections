@@ -3,7 +3,10 @@
 When the host switches between the Changes scope and All, a renderer moves its
 picture from the old view to the new one rather than jumping. The `scope-switch`
 check fails a renderer that declares the Changes scope (`changesScope`) when an
-item in view jumps to its new place in one frame.
+item in view jumps to its new place in one frame. It reads an item's place from
+its box: the item jumps when its box crosses to its new place in one frame, both
+its sides along the way it moves, so an arrow whose end sweeps past its start
+(which stops its box's near side there in a frame) still moves.
 
 ## The page glides by default
 

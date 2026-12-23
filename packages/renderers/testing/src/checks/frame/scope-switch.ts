@@ -32,35 +32,62 @@ export interface Jump {
 }
 
 /**
- * How one measure of `item` (a corner's place along an axis, or a side's length) crossed from `was` to `now` in a
- * recording (see `jumpMs`): how long it took, ms, if it jumped; undefined if it moved through the frames between.
+ * A step in which a measure of an item crossed from where it was to where it goes (`crossings`): how long it took, ms
+ * (0 when it was drawn where it goes before a later frame drew it back), and the recording's frame it was drawn across
+ * in, so two of an item's measures can be told to cross in the same step or in different ones.
  */
-function measureJump(
+interface Crossing {
+  ms: number
+  frame: number
+}
+
+/**
+ * How one measure of `item` (a corner's place along an axis, or a side's length) crossed from `was` to `now` in a
+ * recording: every step it crossed in (see `crossings`), none if it moved through the frames between.
+ */
+function measureCrossings(
   frames: readonly MotionFrame[],
   item: string,
   measure: (box: Box) => number,
   was: number,
   now: number,
-): number | undefined {
+): Crossing[] {
   const path = frames.flatMap((frame, index) => {
     const box = frame.items[item]
     const fading = frame.fading?.includes(item) ?? false
     return box ? [[frame.ms, (measure(box) - was) / (now - was), index, fading] as const] : []
   })
-  return jumpMs(path)
+  return crossings(path)
 }
+
+/** The crossing a measure is read by: drawn there and back if it ever was, else its first jump. */
+const firstCrossing = (found: readonly Crossing[]): Crossing | undefined => found.find(crossing => crossing.ms === 0) ?? found[0]
 
 /**
  * How `item`'s top left corner crossed its path from `was` to `now`, along the axis it moves farther on: how far it
  * went, CSS px, and how long it took, ms, if it jumped; undefined if it moved, or moved less than `motionLeastMovePx`.
+ *
+ * The box goes there at once only when its far side along that axis (its right, or its bottom) crosses in the same
+ * step, where that side moves at least `motionLeastMovePx`: a box whose sides move apart is changing shape, and its
+ * near side alone needn't be where the item is. An arrow from a fixed start whose other end sweeps past the start's
+ * side is drawn in a box whose near side is the nearer of its two ends: that side stops at the start as the end crosses
+ * it, a few px in a frame of a move that takes the whole view change, while the far side follows the end the rest of
+ * the way, crossing its own way in other steps if quickly.
  */
 function placeJump(frames: readonly MotionFrame[], item: string, was: Box, now: Box): {px: number; ms: number} | undefined {
   const [dx, dy] = [now[0] - was[0], now[1] - was[1]]
   if (Math.max(Math.abs(dx), Math.abs(dy)) < motionLeastMovePx) return undefined
   const axis = Math.abs(dx) >= Math.abs(dy) ? 0 : 1
-  const ms = measureJump(frames, item, box => box[axis], was[axis], now[axis])
-  if (ms === undefined) return undefined
-  return {px: Math.round(Math.hypot(dx, dy)), ms: Math.round(ms)}
+  const near = firstCrossing(measureCrossings(frames, item, box => box[axis], was[axis], now[axis]))
+  if (near === undefined) return undefined
+  const far = (box: Box) => box[axis] + box[boxSides[axis]]
+  if (Math.abs(far(now) - far(was)) >= motionLeastMovePx) {
+    const together = measureCrossings(frames, item, far, far(was), far(now)).some(
+      crossing => crossing.frame === near.frame && crossing.ms === near.ms,
+    )
+    if (!together) return undefined
+  }
+  return {px: Math.round(Math.hypot(dx, dy)), ms: Math.round(near.ms)}
 }
 
 /**
@@ -71,8 +98,8 @@ function placeJump(frames: readonly MotionFrame[], item: string, was: Box, now: 
 function sizeJump(frames: readonly MotionFrame[], item: string, was: Box, now: Box): {px: number; ms: number} | undefined {
   for (const side of boxSides) {
     if (Math.abs(now[side] - was[side]) < motionLeastMovePx) continue
-    const ms = measureJump(frames, item, box => box[side], was[side], now[side])
-    if (ms !== undefined) return {px: Math.round(Math.abs(now[side] - was[side])), ms: Math.round(ms)}
+    const crossing = firstCrossing(measureCrossings(frames, item, box => box[side], was[side], now[side]))
+    if (crossing !== undefined) return {px: Math.round(Math.abs(now[side] - was[side])), ms: Math.round(crossing.ms)}
   }
   return undefined
 }
@@ -82,17 +109,17 @@ const inView = (box: Box, viewport: {width: number; height: number}) =>
 
 /**
  * How an item crossed its path in a recording, as `[ms, share, frame, fading]` (its share of the way along its longer
- * axis, in the recording's frame `frame`, and whether it is drawn fading): in one step between two frames drawn within
+ * axis, in the recording's frame `frame`, and whether it is drawn fading): each step between two frames drawn within
  * `motionJumpMs` of each other (but for one drawn fading out where it was and fading back in where it goes, in no frame
  * between, which is drawn again, not moved), from where it was (`motionBetween.from` of
- * the way, or less) to where it goes (`motionBetween.to`, or more), the gap between them, ms; 0 when it is drawn where
- * it goes before a later frame draws it back where it was (the new view shown at rest for a frame before the move);
- * undefined when it moved through the frames between, or crossed only between frames too far apart to tell. A step
+ * the way, or less) to where it goes (`motionBetween.to`, or more), with the gap between them, ms; and, with 0 ms, each
+ * frame that draws it back where it was after it was drawn where it goes (the new view shown at rest for a frame before
+ * the move). None when it moved through the frames between, or crossed only between frames too far apart to tell. A step
  * across from one end to the other is a jump only when it is as much of the way it travels in all: one that overshoots
  * where it goes (an arrow's end swinging past its place and back) crosses between them at its usual pace.
  */
-function jumpMs(path: readonly (readonly [number, number, number, boolean])[]): number | undefined {
-  let jumped: number | undefined
+function crossings(path: readonly (readonly [number, number, number, boolean])[]): Crossing[] {
+  const found: Crossing[] = []
   let arrived = false
   // How far it travels in all, as shares of the way: more than once along a path that overshoots where it goes and
   // comes back, where a step between its ends is no more than its travel's pace.
@@ -104,13 +131,16 @@ function jumpMs(path: readonly (readonly [number, number, number, boolean])[]): 
     // got to on its old course (past where it goes, say) is no arrival its new one comes back from.
     const redrawn = previous !== undefined && frame - previous[2] > 1 && previous[3] && fading
     if (redrawn) arrived = false
-    if (arrived && share <= motionBetween.from) return 0
+    if (arrived && share <= motionBetween.from) {
+      found.push({ms: 0, frame})
+      continue
+    }
     if (share >= motionBetween.to) arrived = true
     if (!previous || redrawn || previous[1] > motionBetween.from || share < motionBetween.to || ms - previous[0] > motionJumpMs) continue
     if (share - previous[1] < least) continue
-    jumped ??= ms - previous[0]
+    found.push({ms: ms - previous[0], frame})
   }
-  return jumped
+  return found
 }
 
 /** The items a recording draws inside a picture the renderer moves itself (`MotionFrame.own`), in any frame. */
@@ -120,7 +150,7 @@ const ownItems = (frames: readonly MotionFrame[]): Set<string> => new Set(frames
  * The items a recorded view change (`frames`, its first drawn before the change and its last once it rests) moves
  * or resizes without moving through the frames between: each both ends draw, in `viewport` at either end, whose top
  * left corner moves at least `motionLeastMovePx` from where it was to where it goes from one frame to the next
- * (`jumpMs`), or is drawn where it goes before a later frame draws it back; and, in `resized`, each inside a picture
+ * (`crossings`), its far side with it (`placeJump`), or is drawn where it goes before a later frame draws it back; and, in `resized`, each inside a picture
  * the renderer moves itself whose width or height changes as much at once (the kit's page glide moves what it lays
  * out by where it is, not by how big). Frames too far apart to tell (a machine that paints few) don't count, so a
  * quick move drawn on a slow machine isn't read as a jump. Farthest first.
