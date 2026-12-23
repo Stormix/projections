@@ -1,4 +1,3 @@
-import path from 'node:path'
 import ts from 'typescript'
 import {memberName, modifiers, privateMember, uniqueSymbolName} from './symbols.js'
 import {declarationName, implicitInference, unresolvedIn, unresolvedType, type Unresolved} from './unresolved.js'
@@ -265,16 +264,11 @@ export function typeText(
     const members = [...parts.toSorted(), ...calls, ...constructs]
     return members.length ? `{ ${members.join('; ')} }` : '{}'
   }
-  // The compiler printer handles conditional/mapped/template-literal and primitive types, in canonical order (see
-  // `canonicalNode`); quoted import paths are normalized separately.
+  // The compiler printer handles conditional/mapped/template-literal and primitive types, in canonical order and with
+  // no host path in an import type (see `canonicalTypeText`).
   const printed = (value: ts.Type): string => {
     const {text, bare} = canonicalTypeText(checker, value)
-    const normalized = text.replaceAll(
-      /import\("([^"]+)"\)/gu,
-      (_match, module: string) =>
-        `import(${JSON.stringify(path.isAbsolute(module) ? path.basename(module).replace(/\.[cm]?[jt]sx?$/u, '') : module)})`,
-    )
-    return bare ? normalized : grouped(normalized)
+    return bare ? text : grouped(text)
   }
   /** An object type's members, or the checker's text for any other type (and for a mapped type, which it keeps whole). */
   const structure = (value: ts.Type, next: Trail): string =>

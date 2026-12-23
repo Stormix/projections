@@ -6,6 +6,7 @@ import {
   enclosingName,
   evidence,
   id,
+  serviceLabel,
   slash,
   type LayerBinding,
   type Provision,
@@ -97,7 +98,7 @@ function origin(file: string): string {
 export function service(context: EffectContext, checker: ts.TypeChecker, type: ts.Type, site: ts.Node, key?: string): string {
   const symbol = type.aliasSymbol ?? type.getSymbol()
   const declaration = symbol?.declarations?.[0]
-  const label = symbol?.getName() ?? checker.typeToString(type)
+  const label = serviceLabel(checker, type)
   const token = key ?? classKey(checker, type) ?? (symbol && state(context).keys.get(symbol))
   const file = declaration ? fileOf(context, declaration) : fileOf(context, site)
   const external = file.startsWith('../') || path.isAbsolute(file) || file.split('/').includes('node_modules')

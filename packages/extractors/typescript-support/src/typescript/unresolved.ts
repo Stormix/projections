@@ -1,7 +1,7 @@
-import path from 'node:path'
 import ts from 'typescript'
 import {implicitAny, implicitDeclaration, unresolvedType} from './implicit.js'
 import type {UntypedModule} from './untyped.js'
+import {importedModule} from './printing.js'
 
 /** A type the public API uses that didn't resolve: its name as the source writes it, and where (a compiler file name). */
 export interface Unresolved {
@@ -36,8 +36,7 @@ function written(node: ts.TypeNode, source: ts.SourceFile): string {
   if (ts.isExpressionWithTypeArguments(node)) return node.expression.getText(source)
   if (ts.isImportTypeNode(node)) {
     const argument = ts.isLiteralTypeNode(node.argument) && ts.isStringLiteral(node.argument.literal) ? node.argument.literal.text : ''
-    const module = path.isAbsolute(argument) ? path.basename(argument).replace(/\.[cm]?[jt]sx?$/u, '') : argument
-    return `${node.isTypeOf ? 'typeof ' : ''}import(${JSON.stringify(module)})${node.qualifier ? `.${node.qualifier.getText(source)}` : ''}`
+    return `${node.isTypeOf ? 'typeof ' : ''}import(${JSON.stringify(importedModule(argument))})${node.qualifier ? `.${node.qualifier.getText(source)}` : ''}`
   }
   return node.getText(source)
 }

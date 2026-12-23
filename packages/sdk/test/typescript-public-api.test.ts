@@ -22,6 +22,7 @@ import {
   type Warned,
 } from '@githubnext/projections-sdk/extractors/typescript-public-api'
 import {BETA, withConventions} from './typescript-public-api/conventions.ts'
+import {extractAt, scratch, writePackage} from './typescript-public-api/package.ts'
 
 const fixture = fileURLToPath(new URL('fixtures/ledger/', import.meta.url))
 // The repository's root, where the workspace installs `typescript`, as a project's checkout would.
@@ -273,4 +274,23 @@ await main()`,
   // Present, so read: the missing source then fails, as a composition doesn't leave it out as the built-in does.
   assert.ok(!('presence' in present.output), present.stderr)
   assert.ok('failure' in present.output, present.stderr)
+})
+
+test("a type the checker names by its file's host path is written by its module, nowhere by the path", async t => {
+  // Under `nodenext` the checker names the namespace `typeof import("<root>/src/schemas", { with: { "resolution-mode": "import" } })`.
+  const root = scratch(t, 'host-path-')
+  const written = writePackage(root, {
+    'src/schemas.ts': 'export interface Shape { id: string }\nexport const shape: Shape = {id: "a"}\n',
+    'src/index.ts': 'import * as schemas from "./schemas.js"\nexport const registry = {schemas}\nexport const namespace = schemas\n',
+  })
+  const extraction = await extractAt(root, written)
+  // Every field, `contract.printed` included, as the engine checks it: the root as TypeScript writes it (with `/`) and
+  // as written on Windows (with `\`, escaped in JSON).
+  const serialized = JSON.stringify(extraction)
+  for (const form of [root.replaceAll('\\', '/'), JSON.stringify(root).slice(1, -1)]) {
+    assert.ok(!serialized.includes(form), `no text names the host path ${form}`)
+  }
+  const signatures = new Map(extraction.entities.map(entity => [entity.label, entity.data?.signature]))
+  assert.equal(signatures.get('namespace'), 'namespace: typeof import("schemas")')
+  assert.equal(signatures.get('registry'), 'registry: { schemas: typeof import("schemas") }')
 })

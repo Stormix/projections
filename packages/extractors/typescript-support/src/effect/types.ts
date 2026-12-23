@@ -1,4 +1,5 @@
 import ts from 'typescript'
+import {canonicalTypeText} from '../typescript/printing.js'
 import {effectModule, releaseOf, type Release} from './release.js'
 
 /** Whether `node` is declared by Effect itself: its `module` (`Layer`, `Context`), or any module when none is given. */
@@ -127,6 +128,19 @@ export function classKey(checker: ts.TypeChecker, service: ts.Type): string | un
   if (!key?.declarations?.some(node => effectFile(node))) return undefined
   const type = checker.getTypeOfSymbolAtLocation(key, declaration)
   return type.isStringLiteral() ? type.value : undefined
+}
+
+/**
+ * A service type's name, as effect-di labels it: its alias's or symbol's name, else its text as the TypeScript API
+ * extractor writes it (`canonicalTypeText`). That covers a type without a symbol (a tuple, an intersection) and a
+ * module's namespace (`typeof import("schemas")`), whose symbol's name is its file's path, so a label never names a
+ * host path.
+ */
+export function serviceLabel(checker: ts.TypeChecker, service: ts.Type): string {
+  const symbol = service.aliasSymbol ?? service.getSymbol()
+  const file = symbol?.declarations?.some(ts.isSourceFile) ?? false
+  if (symbol && !file) return symbol.getName()
+  return canonicalTypeText(checker, service).text
 }
 
 /** A tag declared on its own, as a class or a value (`Context.GenericTag` in Effect 3, `Context.Service` in 4): the service type it stands for and its key. */

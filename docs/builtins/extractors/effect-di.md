@@ -61,7 +61,10 @@ registrations and implementations.
   service even when no Layer provides it, and two tags for one type are two
   services. Input types become dependency edges. An Effect 4 `Context.Reference`
   has a default value and never appears in a Layer's types, so it isn't a
-  service in the graph.
+  service in the graph. A service is labeled by its type's name; a type without
+  one, such as a tuple or a module's namespace, is labeled by its text as
+  `typescript-public-api` writes it (`typeof import("schemas")`), never by a
+  path on disk.
 - `Layer.merge`, `mergeAll`, `provide`, and `provideMerge` reveal the
   participating Layers and retain their individual requirements after
   composition. Layers held in variables and static class properties are

@@ -3,6 +3,7 @@ import {spawnSync} from 'node:child_process'
 import {realpathSync} from 'node:fs'
 import {cp, mkdir, mkdtemp, rm, writeFile} from 'node:fs/promises'
 import {createRequire} from 'node:module'
+import {tmpdir} from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
 import {fileURLToPath} from 'node:url'
@@ -284,4 +285,35 @@ module.exports = {
   const [first, second] = concurrent
   assert.ok(first && second)
   assert.notEqual(first.analysis.compiler, second.analysis.compiler)
+})
+
+test("a service type the checker names by its file's host path is labeled by its module, nowhere by the path", async t => {
+  const root = realpathSync(await mkdtemp(path.join(tmpdir(), 'effect-host-path-')))
+  t.after(() => rm(root, {recursive: true, force: true}))
+  const files: Record<string, string> = {
+    'tsconfig.json': JSON.stringify({
+      compilerOptions: {target: 'ES2022', module: 'NodeNext', strict: true, skipLibCheck: true},
+      include: ['*.ts'],
+    }),
+    'schemas.ts': 'export interface Shape { id: string }\n',
+    // A namespace's symbol is named by its file's path, and a tuple, which has no symbol, is written by the checker as
+    // `[typeof import("<root>/schemas", { with: { "resolution-mode": "import" } })]`.
+    'app.ts': `import {Context, Effect, Layer} from "effect"
+      import * as schemas from "./schemas.js"
+      const Whole = Context.GenericTag<typeof schemas, {run: () => number}>("whole")
+      const Pair = Context.GenericTag<[typeof schemas], {run: () => number}>("pair")
+      export const main = Effect.gen(function* () {
+        return (yield* Whole).run() + (yield* Pair).run()
+      }).pipe(Effect.provide(Layer.mergeAll(Layer.succeed(Whole, {run: () => 1}), Layer.succeed(Pair, {run: () => 2}))))`,
+  }
+  for (const [file, text] of Object.entries(files)) await writeFile(path.join(root, file), text)
+  const context: ExtractorContext = {...extractorContext(), files: Object.keys(files)}
+  context.input = {...context.input, repository: {...context.input.repository, root}}
+  const extraction = await run(await analyze(context), defaults())
+  const serialized = JSON.stringify(extraction)
+  for (const form of [root.replaceAll('\\', '/'), JSON.stringify(root).slice(1, -1)]) {
+    assert.ok(!serialized.includes(form), `no text names the host path ${form}`)
+  }
+  const labels = extraction.entities.filter(item => item.kind === 'service').map(item => item.label)
+  assert.deepEqual(labels.toSorted(), ['[typeof import("schemas")]', 'typeof import("schemas")'])
 })
