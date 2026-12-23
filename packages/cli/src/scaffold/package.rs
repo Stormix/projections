@@ -57,7 +57,11 @@ pub(super) fn checkout_for(executable: &Path, cli_directory: &Path) -> Option<Pa
 pub fn unreleased_sdk(version: &str, checkout: Option<&Path>, packages: bool) -> Option<String> {
     (version.contains("-dev.") && checkout.is_none() && !packages).then(|| {
         format!(
-            "This projections is a development build ({version}) outside the source checkout it was built from, and no release has the {RENDERER_PACKAGE} a custom renderer needs for it: in that checkout run npm pack --workspace packages/sdk and set {RENDERER_PACKAGES_VARIABLE} to the directory holding the tarball, or use a released projections"
+            "This projections executable is a development build ({version}) running outside the source checkout it was \
+             built from, and no release has the {RENDERER_PACKAGE} version a custom renderer needs for it. To give it \
+             one, pack the SDK in that checkout (npm run build --workspace packages/sdk && npm pack --workspace \
+             packages/sdk --pack-destination DIR) and set {RENDERER_PACKAGES_VARIABLE}=DIR, the directory holding the \
+             tarball. Or use a released projections"
         )
     })
 }

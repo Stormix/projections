@@ -326,11 +326,18 @@ fn a_development_build_outside_its_checkout_has_no_sdk_to_give_a_renderer() {
     let checkout = Path::new("/work/projections");
     let message = unreleased_sdk("0.3.4-dev.57230f1", None, false).unwrap();
     assert!(
-        message.contains("development build (0.3.4-dev.57230f1) outside the source checkout"),
+        message.starts_with("This projections executable is a development build (0.3.4-dev.57230f1) running outside the source checkout"),
         "{message}"
     );
-    assert!(message.contains("npm pack --workspace packages/sdk"), "{message}");
-    assert!(message.contains("PROJECTIONS_RENDERER_PACKAGES"), "{message}");
+    // What to do: pack the SDK into a directory, and point the variable at it.
+    assert!(
+        message.contains("npm run build --workspace packages/sdk && npm pack --workspace packages/sdk --pack-destination DIR"),
+        "{message}"
+    );
+    assert!(
+        message.contains("set PROJECTIONS_RENDERER_PACKAGES=DIR, the directory holding the tarball"),
+        "{message}"
+    );
     // Its checkout, a pack directory or a release each give it one.
     assert_eq!(unreleased_sdk("0.3.4-dev.57230f1", Some(checkout), false), None);
     assert_eq!(unreleased_sdk("0.3.4-dev.57230f1", None, true), None);
