@@ -175,9 +175,10 @@ export function declare(api: Api, item: Export, surfaces: Map<string, string>): 
     throw new Error(`Cannot resolve public export ${code(`${entry.pkg.name}:${item.name}`)}; fix module diagnostics`)
   }
   const render = api.renderer(entry)
+  const sources = new Set(api.analysis.project.sources.map(({source}) => native(source.fileName)))
   // An unresolved type met while rendering an export is looked for in its declaration.
   const described = render.within(declaration, () =>
-    describeExport(item.checker, render, symbol, item.name, declaration, Boolean(item.typeOnly)),
+    describeExport(item.checker, render, symbol, item.name, declaration, Boolean(item.typeOnly), sources),
   )
   const surface = surfaces.get(item.id)
   if (surface !== undefined && surface !== described.surface) {

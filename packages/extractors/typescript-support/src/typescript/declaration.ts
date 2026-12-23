@@ -1,10 +1,12 @@
 import ts from 'typescript'
 import type {Json} from '../types.js'
 import {apiKind, facts, literalValue, type Renderer} from './contracts.js'
-import {declares, privateMember} from './symbols.js'
+import {authoredValueMember, declares, privateMember} from './symbols.js'
 import {enumDeclaration} from './enums.js'
 import {textOrder} from './printing.js'
+import {native} from './model.js'
 import {unresolvedType} from './errors.js'
+import {signatureDeclaration} from './text.js'
 
 type GenericDeclaration = ts.ClassDeclaration | ts.InterfaceDeclaration | ts.TypeAliasDeclaration
 
@@ -58,7 +60,13 @@ function supertypes(checker: ts.TypeChecker, render: Renderer, declaration: Gene
  * augmentation elsewhere too) is the API's own, and its members' text is a contract fact, so changing one is a contract
  * change.
  */
-function describeNamespace(checker: ts.TypeChecker, render: Renderer, symbol: ts.Symbol, name: string): ExportDescription {
+function describeNamespace(
+  checker: ts.TypeChecker,
+  render: Renderer,
+  symbol: ts.Symbol,
+  name: string,
+  sources: ReadonlySet<string>,
+): ExportDescription {
   for (const declaration of symbol.declarations ?? []) render.named().add(declaration.getSourceFile().fileName)
   const members = checker
     .getExportsOfModule(symbol)
@@ -68,7 +76,9 @@ function describeNamespace(checker: ts.TypeChecker, render: Renderer, symbol: ts
       for (const item of resolved.declarations ?? []) render.named().add(item.getSourceFile().fileName)
       const declaration = resolved.valueDeclaration ?? resolved.declarations?.[0]
       if (!declaration) return member.name
-      const described = render.within(declaration, () => describeExport(checker, render, resolved, member.name, declaration))
+      const described = render.within(declaration, () =>
+        describeExport(checker, render, resolved, member.name, declaration, false, sources),
+      )
       return described.structured
         ? `${described.signature} ${render.within(declaration, () => render.type(described.declared, new Set(), resolved))}`
         : described.signature
@@ -126,7 +136,10 @@ function unresolvedWritten(symbol: ts.Symbol, declaration: ts.Declaration, decla
   else return undefined
 }
 
-/** What an exported symbol declares, as `name`: its signature, contract facts and the surface conflicting exports compare. */
+/**
+ * What an exported symbol declares, as `name`: its signature, contract facts and the surface conflicting exports compare.
+ * `sources` holds normalized filenames of the project's own sources, or just this declaration's file for standalone use.
+ */
 export function describeExport(
   checker: ts.TypeChecker,
   render: Renderer,
@@ -134,10 +147,11 @@ export function describeExport(
   name: string,
   declaration: ts.Declaration,
   typeOnly = false,
+  sources: ReadonlySet<string> = new Set([native(declaration.getSourceFile().fileName)]),
 ): ExportDescription {
   // A namespace merged with an interface, class or type alias is described by that declaration, as before.
   if (typesOnlyNamespace(symbol)) {
-    return describeNamespace(checker, render, symbol, name)
+    return describeNamespace(checker, render, symbol, name, sources)
   }
   const isClass = Boolean(symbol.flags & ts.SymbolFlags.Class)
   const isInterface = Boolean(symbol.flags & ts.SymbolFlags.Interface)
@@ -157,16 +171,20 @@ export function describeExport(
   const structuredType = isClass || isInterface
   const heritage = heritageText(checker, render, genericDeclaration)
   const calls = declared.getCallSignatures()
+  const properties = declared.getProperties()
   const mergedFunctionNamespace =
+    Boolean(symbol.flags & ts.SymbolFlags.Function) && Boolean(symbol.flags & ts.SymbolFlags.ValueModule) && properties.length > 0
+  const writtenProperties = properties.some(member => member.declarations?.some(at => authoredValueMember(at, sources)))
+  const writtenConstructors = declared.getConstructSignatures().some(call => authoredValueMember(signatureDeclaration(call), sources))
+  const writtenIndexes = checker.getIndexInfosOfType(declared).some(index => authoredValueMember(index.declaration, sources))
+  const callableValue =
     !typeOnly &&
     !structuredType &&
     !isAlias &&
-    Boolean(symbol.flags & ts.SymbolFlags.Function) &&
-    Boolean(symbol.flags & ts.SymbolFlags.ValueModule) &&
     calls.length > 0 &&
-    declared.getProperties().length > 0
+    (mergedFunctionNamespace || writtenProperties || writtenConstructors || writtenIndexes)
   const mergedAliasValue = isAlias && hasValue
-  const structured = structuredType || mergedFunctionNamespace || mergedAliasValue
+  const structured = structuredType || callableValue || mergedAliasValue
   const abstract = genericDeclaration && declares(genericDeclaration, ts.SyntaxKind.AbstractKeyword)
   const form = exportForm(structuredType, isClass, isInterface || isAlias, calls.length)
   const structuredSignature = () => {

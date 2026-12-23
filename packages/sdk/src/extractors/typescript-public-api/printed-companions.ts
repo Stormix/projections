@@ -37,7 +37,7 @@ export class Companions {
   /** A static member's declarations in the values merged into its export; none for any other member. */
   elements(member: Member, key: MemberKey): EmittedNode[] {
     const ts = this.#ts
-    if (!key.startsWith('static ') && key !== COMPANION_CONSTRUCTOR) return []
+    if (!key.startsWith('static ') && key !== STATIC_CALL && key !== STATIC_VALUE && key !== COMPANION_CONSTRUCTOR) return []
     const declarations = this.#api.declaration(member.parent)?.exported.symbol.declarations ?? []
     const found: EmittedNode[] = []
     const seen = new Set<Node>()
@@ -111,13 +111,26 @@ function variableElements(
   declarator: TypeScript.VariableDeclaration,
 ): CompanionElement[] {
   const type = declarator.type
-  if (type && ts.isTypeLiteralNode(type)) {
-    return type.members.flatMap(member => {
-      const key = literalMemberKey(ts, member)
-      return key === undefined ? [] : [{key, node: member}]
-    })
+  const value = {key: wholeKey(ts, type), node: bare(ts, withDeclarators(ts, statement, [declarator]))}
+  const literals = type ? typeLiterals(ts, type) : []
+  if (literals.length) {
+    const members = literals
+      .flatMap(literal => literal.members)
+      .flatMap(member => {
+        const key = literalMemberKey(ts, member)
+        return key === undefined ? [] : [{key, node: member}]
+      })
+    return [...members, value]
   }
-  return [{key: wholeKey(ts, type), node: bare(ts, withDeclarators(ts, statement, [declarator]))}]
+  return [value]
+}
+
+/** Literal types written directly in a value's type, including compound intersections, but not nested property types. */
+export function typeLiterals(ts: typeof TypeScript, type: TypeScript.TypeNode): TypeScript.TypeLiteralNode[] {
+  if (ts.isTypeLiteralNode(type)) return [type]
+  if (ts.isIntersectionTypeNode(type)) return type.types.flatMap(part => typeLiterals(ts, part))
+  if (ts.isParenthesizedTypeNode(type)) return typeLiterals(ts, type.type)
+  return []
 }
 
 /** How a variable with no type literal is drawn: a function type as its call, a constructor type as its constructor. */

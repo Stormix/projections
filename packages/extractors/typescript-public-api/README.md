@@ -122,6 +122,17 @@ Unsupported/unresolvable export targets need explicit entrypoints.
 
 Export IDs comprise package name, public subpath and exported name, not
 declaration filenames. Reexports and import aliases resolve through the checker.
+Callable values expose source-authored compound properties as static members
+(`Widget:static:Actions`), including components exported as
+`const Widget: typeof Impl & {Actions: typeof Action}` or inferred from
+`Object.assign(Impl, {Actions: Action})`. An annotation controls which
+properties consumers see; implementation-only properties are not exported. Only
+properties written in the project's source as type-literal members,
+object-literal properties or static assignments are added, not properties
+inherited from callable interfaces or installed libraries' declarations.
+Source-authored construct and index signatures on callable values are recorded
+even without named properties. Type-only re-exports omit these runtime members.
+
 Callable overloads, generic constraints/defaults, type predicates, type aliases,
 mapped types, interfaces, classes, public/protected instance members, static
 members, constructors, index signatures and interface call/construct signatures
@@ -269,15 +280,19 @@ top in a custom extractor, without forking or patching the built-in.
   class's or an interface's, and the statics of a `const`, `function` or
   `namespace` merged into it, each printed from that value's emitted declaration
   (`make(): Shape;`, `const v = 1;`), as a class's statics are from the class.
-  Exported only as a type, it also leaves out what that doesn't export: a
-  class's constructors and statics, and the `const`s, `function`s and namespace
-  values merged into a class, an interface or a type alias, so only a merged
-  namespace's types are left. A change no other fact shows, such as a re-export
-  made `export type` or a merged namespace's value side, changes it, and
-  `api-compatibility` reports it as `unknown`
-  ([decision 0043](../../../.decisions/0043-public-api-fidelity.md)). Its
-  options `unions` and `members` (both on) order union members and members by
-  name, so a reordering doesn't change the text. `defaults(options)` doesn't
+  Compound statics use the same path for literal members inside emitted
+  intersection types, including parenthesized annotations; their container
+  leaves those members out too, without adding empty-object constraints when the
+  last static is removed. Whole companion values, including branded
+  intersections, keep their own printed text. Exported only as a type, it also
+  leaves out what that doesn't export: a class's constructors and statics, and
+  the `const`s, `function`s and namespace values merged into a class, an
+  interface or a type alias, so only a merged namespace's types are left. A
+  change no other fact shows, such as a re-export made `export type` or a merged
+  namespace's value side, changes it, and `api-compatibility` reports it as
+  `unknown` ([decision 0043](../../../.decisions/0043-public-api-fidelity.md)).
+  Its options `unions` and `members` (both on) order union members and members
+  by name, so a reordering doesn't change the text. `defaults(options)` doesn't
   include it yet: a release that reads the fact comes first.
 - **Changing the API.** A stage after `exports` can filter `api.exports`: an
   export left out there is never read, so an unresolved type or an error in its

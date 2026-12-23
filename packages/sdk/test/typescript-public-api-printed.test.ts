@@ -25,6 +25,95 @@ const impl = `export class Widget {
 }
 `
 
+for (const annotated of [true, false]) {
+  test(`compound statics have their own printed text with ${annotated ? 'annotated' : 'inferred'} intersection types`, async t => {
+    const annotation = annotated ? ': (typeof Impl & {readonly Actions: typeof Action; Link?: typeof Action})' : ''
+    const extraction = await extract(t, {
+      'src/index.ts': `
+        function Impl(props: {title: string}): string {return props.title}
+        function Action(href: string): string {return href}
+        const Container${annotation} = Object.assign(Impl, {Actions: Action, Link: Action});
+        export {Container as Widget};
+      `,
+    })
+    const printed = texts(extraction)
+    assert.equal(printed.get('Widget:static:Actions'), `${annotated ? 'readonly ' : ''}Actions: typeof Action;`)
+    assert.equal(printed.get('Widget:static:Link'), `Link${annotated ? '?' : ''}: typeof Action;`)
+    const container = printed.get('Widget')
+    assert.ok(typeof container === 'string')
+    assert.doesNotMatch(container, /\b(?:Actions|Link)\??:/u)
+    assert.match(container, /typeof Impl/u)
+    assert.doesNotMatch(JSON.stringify(extraction.metadata?.limitations ?? []), /no \x60contract.printed\x60/u)
+    const baseline = await extract(t, {
+      'src/index.ts': `
+        function Impl(props: {title: string}): string {return props.title}
+        const Container${annotated ? ': typeof Impl' : ''} = Object.assign(Impl, {});
+        export {Container as Widget};
+      `,
+    })
+    assert.equal(container, texts(baseline).get('Widget'), 'a static is not reported twice, on its own and on its container')
+  })
+}
+
+for (const name of ['variable', 'call']) {
+  test(`a named compound static ${name} does not collide with unnamed companion keys`, async t => {
+    const variant = async (actions: string) =>
+      texts(
+        await extract(t, {
+          'src/index.ts': `export declare const Widget: { (): void; ${name}: number; Actions: ${actions} };`,
+        }),
+      )
+    const before = await variant('string')
+    const after = await variant('boolean')
+    assert.equal(before.get(`Widget:static:${name}`), `${name}: number;`)
+    assert.equal(after.get(`Widget:static:${name}`), before.get(`Widget:static:${name}`))
+    assert.equal(before.get('Widget:static:Actions'), 'Actions: string;')
+    assert.equal(after.get('Widget:static:Actions'), 'Actions: boolean;')
+    const container = before.get('Widget')
+    assert.ok(typeof container === 'string')
+    assert.doesNotMatch(container, /\b(?:variable|call|Actions):/u)
+    assert.equal(after.get('Widget'), container)
+  })
+}
+
+test('stripping compound statics preserves pre-existing empty-object intersection constraints', async t => {
+  const extractVariant = async (statics: boolean) => {
+    const additional = statics ? ' & {Actions: typeof Action}' : ''
+    return texts(
+      await extract(t, {
+        'src/index.ts': `
+          function Impl(): string {return ""}
+          function Action(): string {return ""}
+          const Container: typeof Impl & {}${additional} = Object.assign(Impl, {Actions: Action});
+          export {Container as Widget};
+        `,
+      }),
+    )
+  }
+  const before = await extractVariant(false)
+  const after = await extractVariant(true)
+  assert.equal(after.get('Widget'), before.get('Widget'))
+  const container = after.get('Widget')
+  assert.ok(typeof container === 'string')
+  assert.match(container, /typeof Impl & \{\}/u)
+})
+
+test('branded companion values retain whole-value printed text outside their container', async t => {
+  const extraction = await extract(t, {
+    'src/index.ts': 'export interface Token {}\nexport declare const Token: string & {readonly brand: "x"};',
+  })
+  const printed = texts(extraction)
+  const value = printed.get('Token:value')
+  assert.ok(typeof value === 'string')
+  assert.match(value, /^const Token: string & \{/u)
+  assert.match(value, /readonly brand: "x";/u)
+  const container = printed.get('Token')
+  assert.ok(typeof container === 'string')
+  assert.match(container, /interface Token/u)
+  assert.doesNotMatch(container, /const Token/u)
+  assert.doesNotMatch(JSON.stringify(extraction.metadata?.limitations ?? []), /no \x60contract.printed\x60/u)
+})
+
 test('a type-only re-export changes the printed declaration, which the other facts miss', async t => {
   const before = texts(await extract(t, {'src/impl.ts': impl, 'src/index.ts': 'export { Widget } from "./impl.js";\n'}))
   const after = texts(await extract(t, {'src/impl.ts': impl, 'src/index.ts': 'export type { Widget } from "./impl.js";\n'}))
@@ -127,7 +216,8 @@ export class Outer<T> {
   // The merged value's statics are members of their own, with their own text, which their container's leaves out.
   assert.equal(before.get('Companion'), 'export interface Companion {\n}\nexport declare const Companion: {};')
   assert.equal(before.get('Companion:static:create'), 'create(host: string): Companion;')
-  assert.equal(after.get('Companion'), before.get('Companion'))
+  assert.equal(after.get('Companion'), 'export interface Companion {\n}')
+  assert.equal(after.get('Companion:value'), 'const Companion: {};')
   assert.equal(after.get('Companion:static:create'), undefined)
   // TypeScript's own emit names the class's T `T_1` inside the method, so which T is returned shows.
   assert.equal(before.get('Outer:instance:shadow'), 'shadow<T>(inner: T): {\n    inner: T;\n    outer: T_1;\n};')

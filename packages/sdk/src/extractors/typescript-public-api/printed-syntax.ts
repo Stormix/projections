@@ -12,7 +12,7 @@ export type MemberKey = string
 
 /**
  * A drawn member's key, as `elementKey` keys a container's: its side and name, or its kind for an unnamed one, which a
- * merged value's (`static call`, `static variable`) prefixes with its side.
+ * merged value's (`static:call`, `static:variable`) prefixes distinctly from named statics.
  */
 export function memberKey(member: Member): MemberKey {
   const contract: Json | undefined = member.entity.data?.contract

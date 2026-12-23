@@ -98,6 +98,173 @@ test('public API resolves barrel aliases, overloads, classes, methods, generics 
   assert.ok(state.entities.every(node => !!node.evidence?.[0]?.source && !path.isAbsolute(node.evidence[0].source)))
   assert.ok(!(await canonicalize(state)).includes(context.input.repository.root))
 })
+for (const annotated of [true, false]) {
+  test(`compound callable exports expose ${annotated ? 'annotated' : 'inferred'} static members through aliases`, async t => {
+    const source = (members: boolean, parameter = 'string') => {
+      const publicType = members ? 'typeof Impl & { readonly Actions: typeof Action; Link?: typeof Action }' : 'typeof Impl'
+      const annotation = annotated ? `: ${publicType}` : ''
+      const properties = [...(members ? ['Actions: Action', 'Link: Action'] : []), ...(annotated ? ['Hidden: Action'] : [])]
+      return `
+        function Impl(props: { title: string }): string { return props.title }
+        function Action(href: ${parameter}): string { return String(href) }
+        const Container${annotation} = Object.assign(Impl, {${properties.join(', ')}});
+        export { Container as Widget };
+      `
+    }
+    const extract = async (members: boolean, parameter = 'string') =>
+      collectTypeScript(
+        await fixture(
+          t,
+          {'index.ts': 'export { Widget } from "./component.js";', 'component.ts': source(members, parameter)},
+          'typescript-public-api',
+        ),
+      )
+    const before = await extract(false)
+    const after = await extract(true)
+    const widget = after.entities.find(entity => entity.label === 'Widget')
+    assert.ok(widget)
+    assert.equal(stringData(widget, 'signature'), 'Widget(props: { title: string }): string')
+    assert.deepEqual(
+      after.entities
+        .filter(entity => entity.kind === 'member')
+        .map(entity => entity.id)
+        .toSorted(),
+      [`${widget.id}:static:Actions`, `${widget.id}:static:Link`],
+    )
+    for (const name of ['Actions', 'Link']) {
+      assert.ok(
+        after.relationships.some(edge => edge.kind === 'contains' && edge.from === widget.id && edge.to === `${widget.id}:static:${name}`),
+      )
+    }
+    const actions = after.entities.find(entity => entity.label === 'Actions')
+    const link = after.entities.find(entity => entity.label === 'Link')
+    assert.ok(actions && link)
+    assert.match(stringData(actions, 'signature'), /Actions: \(href: string\) => string/u)
+    if (annotated) {
+      assert.match(stringData(actions, 'signature'), /readonly Actions/u)
+      assert.match(stringData(link, 'signature'), /Link\?/u)
+    }
+    const added = await compareExtractions(before, after)
+    assert.equal(added.changed, true)
+    assert.deepEqual(
+      added.changes
+        .filter(change => change.collection === 'entities' && change.status === 'added')
+        .map(change => change.id)
+        .toSorted(),
+      [`${widget.id}:static:Actions`, `${widget.id}:static:Link`],
+    )
+    const changed = await extract(true, 'number')
+    assert.deepEqual(modifiedLabels(await compareExtractions(after, changed), changed), new Set(['Actions', 'Link']))
+    const removed = await compareExtractions(after, before)
+    assert.deepEqual(
+      removed.changes
+        .filter(change => change.collection === 'entities' && change.status === 'removed')
+        .map(change => change.id)
+        .toSorted(),
+      [`${widget.id}:static:Actions`, `${widget.id}:static:Link`],
+    )
+    const typeOnly = await collectTypeScript(
+      await fixture(
+        t,
+        {'index.ts': 'export type { Widget } from "./component.js";', 'component.ts': source(true)},
+        'typescript-public-api',
+      ),
+    )
+    assert.equal(typeOnly.entities.find(entity => entity.label === 'Widget')?.kind, 'type')
+    assert.ok(!typeOnly.entities.some(entity => entity.kind === 'member'))
+  })
+}
+test('callable literal construct and index signatures are collected without a named property', async t => {
+  const extract = async (tag: boolean, construct: string | undefined, index: string | undefined) => {
+    const members = [
+      '(): void;',
+      ...(tag ? ['tag: string;'] : []),
+      ...(construct ? [`new (): {id: ${construct}};`] : []),
+      ...(index ? [`[key: string]: ${index};`] : []),
+    ]
+    return collectTypeScript(
+      await fixture(t, {'index.ts': `export declare const Widget: { ${members.join(' ')} };`}, 'typescript-public-api'),
+    )
+  }
+  for (const tag of [false, true]) {
+    const before = await extract(tag, '1', 'string')
+    const widget = before.entities.find(entity => entity.label === 'Widget')
+    assert.ok(widget)
+    for (const suffix of [':construct', ':index:string']) {
+      const id = `${widget.id}${suffix}`
+      assert.ok(
+        before.entities.some(entity => entity.id === id),
+        `${suffix} with tag=${tag}`,
+      )
+      assert.ok(before.relationships.some(edge => edge.kind === 'contains' && edge.from === widget.id && edge.to === id))
+    }
+    const constructorChange = await extract(tag, '2', 'string')
+    assert.ok(modifiedLabels(await compareExtractions(before, constructorChange), constructorChange).has('construct'))
+    const indexChange = await extract(tag, '1', 'string | number')
+    assert.ok(modifiedLabels(await compareExtractions(before, indexChange), indexChange).has('[string]'))
+  }
+  for (const [construct, index, suffix] of [
+    ['1', undefined, ':construct'],
+    [undefined, 'string', ':index:string'],
+  ] as const) {
+    const state = await extract(false, construct, index)
+    const widget = state.entities.find(entity => entity.label === 'Widget')
+    assert.ok(widget && state.entities.some(entity => entity.id === `${widget.id}${suffix}`))
+  }
+})
+
+test('callable exports omit library members while retaining source-authored compound properties and assigned statics', async t => {
+  const extract = async (libraryProperty: string) =>
+    collectTypeScript(
+      await fixture(
+        t,
+        {
+          'node_modules/component-library/package.json': JSON.stringify({name: 'component-library', types: './index.d.ts'}),
+          'node_modules/component-library/index.d.ts': `
+            export interface Context<T> {
+              (props: { value: T }): string;
+              readonly $$typeof: symbol;
+              Consumer: ${libraryProperty};
+              Provider: ${libraryProperty};
+              displayName?: string;
+            }
+            export declare function createContext<T>(value: T): Context<T>;
+            export interface Styled {
+              (props: { id: string }): string;
+              attrs: ${libraryProperty};
+              withConfig: ${libraryProperty};
+              styledComponentId: string;
+            }
+            export type Literal = ((props: { id: string }) => string) & {
+              attrs: ${libraryProperty};
+              [key: number]: ${libraryProperty};
+              new (value: ${libraryProperty}): {value: ${libraryProperty}};
+            };
+          `,
+          'index.ts': `
+            import {createContext, type Styled, type Literal} from "component-library";
+            export const ThemeContext = createContext("light");
+            export declare const StyledComponent: Styled;
+            export declare const LiteralComponent: Literal;
+            export const Compound = Object.assign(LiteralComponent, {Actions(href: string): string {return href}});
+            function Assigned(): string {return ""}
+            Assigned.Item = (value: string): string => value;
+            export {Assigned};
+          `,
+        },
+        'typescript-public-api',
+      ),
+    )
+  const before = await extract('string')
+  assert.deepEqual(
+    before.entities
+      .filter(entity => entity.kind === 'member')
+      .map(entity => entity.id)
+      .toSorted(),
+    ['ts-api:%40example%2Fapp:.:Assigned:static:Item', 'ts-api:%40example%2Fapp:.:Compound:static:Actions'],
+  )
+  assert.equal((await compareExtractions(before, await extract('number'))).changed, false)
+})
 test('moves, formatting, member/export reordering and implementation-only edits do not change API', async t => {
   const before = await fixture(t, {'index.ts': `export * from './old.js';`, 'old.ts': api}, 'typescript-public-api')
   const after = await fixture(

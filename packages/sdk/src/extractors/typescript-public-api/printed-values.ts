@@ -1,8 +1,16 @@
 // What an export's `printed` text leaves out of the values merged into it: their statics drawn as members of their own,
 // which have their own text, and, exported only as a type, the values themselves.
 import type * as TypeScript from 'typescript'
-import {STATIC_CALL} from './constants.ts'
-import {isCompanion, literalMemberKey, namespaceStatements, namespaceValueKey, wholeKey, withDeclarators} from './printed-companions.ts'
+import {STATIC_CALL, STATIC_VALUE} from './constants.ts'
+import {
+  isCompanion,
+  literalMemberKey,
+  namespaceStatements,
+  namespaceValueKey,
+  typeLiterals,
+  wholeKey,
+  withDeclarators,
+} from './printed-companions.ts'
 import {valueSide, withMembers, type MemberKey, type Members} from './printed-syntax.ts'
 
 type Node = TypeScript.Node
@@ -85,11 +93,36 @@ function keptDeclarator(
   declarator: TypeScript.VariableDeclaration,
   removed: ReadonlySet<MemberKey>,
 ): TypeScript.VariableDeclaration[] {
+  if (removed.has(STATIC_VALUE)) return []
   const type = declarator.type
-  if (!type || !ts.isTypeLiteralNode(type)) return removed.has(wholeKey(ts, type)) ? [] : [declarator]
-  const members = type.members.filter(member => !removed.has(literalMemberKey(ts, member) ?? ''))
-  const literal = ts.factory.updateTypeLiteralNode(type, ts.factory.createNodeArray(members))
-  return [ts.factory.updateVariableDeclaration(declarator, declarator.name, declarator.exclamationToken, literal, declarator.initializer)]
+  if (!type || !typeLiterals(ts, type).length) return removed.has(wholeKey(ts, type)) ? [] : [declarator]
+  const kept = withoutLiteralMembers(ts, type, removed) ?? ts.factory.createTypeLiteralNode([])
+  return [ts.factory.updateVariableDeclaration(declarator, declarator.name, declarator.exclamationToken, kept, declarator.initializer)]
+}
+
+function withoutLiteralMembers(
+  ts: typeof TypeScript,
+  type: TypeScript.TypeNode,
+  removed: ReadonlySet<MemberKey>,
+): TypeScript.TypeNode | undefined {
+  if (ts.isTypeLiteralNode(type)) {
+    const members = type.members.filter(member => !removed.has(literalMemberKey(ts, member) ?? ''))
+    if (type.members.length && !members.length) return undefined
+    return ts.factory.updateTypeLiteralNode(type, ts.factory.createNodeArray(members))
+  }
+  if (ts.isIntersectionTypeNode(type)) {
+    const parts = type.types.flatMap(part => withoutLiteralMembers(ts, part, removed) ?? [])
+    if (!parts.length) return undefined
+    if (parts.length === 1) return parts[0]
+    return ts.factory.updateIntersectionTypeNode(type, ts.factory.createNodeArray(parts))
+  }
+  if (ts.isParenthesizedTypeNode(type)) {
+    const kept = withoutLiteralMembers(ts, type.type, removed)
+    if (!kept) return undefined
+    if (ts.isIntersectionTypeNode(type.type) && !ts.isIntersectionTypeNode(kept)) return kept
+    return ts.factory.updateParenthesizedType(type, kept)
+  }
+  return type
 }
 
 function keptNamespaceStatement(ts: typeof TypeScript, statement: Statement, removed: ReadonlySet<MemberKey>): Statement | undefined {
