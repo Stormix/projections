@@ -1,9 +1,10 @@
 //! `openapi-spec` proposals need API documents: its detection patterns match
-//! every JSON and YAML file, so a candidate keeps the files named for one
-//! (`openapi.yaml`, `swagger.json`) and those whose top level declares
-//! `openapi: 3.x` or `swagger: "2.0"`, one candidate per API: documents that
-//! describe the same API (a Swagger 2.0 document and the OpenAPI 3 conversion
-//! generated from it) propose the source, naming the others.
+//! every JSON and YAML file, so a candidate keeps the files whose top level
+//! declares `openapi: 3.x` or `swagger: "2.0"`, as the extractor requires, even
+//! those named for one (an `openapi.yml` can be a GitHub Actions workflow), and
+//! never a workflow under `.github/workflows/`. It proposes one candidate per
+//! API: documents that describe the same API (a Swagger 2.0 document and the
+//! OpenAPI 3 conversion generated from it) propose the source, naming the others.
 
 use super::policies::{Outcome, Policy, each_file};
 use serde_json::{Value, json};
@@ -57,9 +58,13 @@ pub(super) fn documents<'a>(extractor: &str, root: &Path, matched: Vec<(&'a str,
     let project = crate::project::directory(root);
     let mut kept = Vec::new();
     let mut apis: BTreeMap<Api, Vec<(Preference, usize)>> = BTreeMap::new();
-    for (pattern, file) in matched {
-        let text = read(&project.join(file));
-        if !named(file) && !text.as_deref().is_some_and(|text| declares(file, text)) {
+    for (pattern, file) in matched.into_iter().filter(|(_, file)| !workflow(file)) {
+        // A file named for a document is read whole, so its version counts wherever it is.
+        let text = read(&project.join(file), named(file));
+        if !text
+            .as_deref()
+            .is_some_and(|text| declares(file, text) || (named(file) && parsed_declares(file, text)))
+        {
             continue;
         }
         if let Some((api, preference)) = text.as_deref().and_then(|text| api(file, text)) {
@@ -165,6 +170,12 @@ fn operations(base: &str, paths: &serde_json::Map<String, Value>) -> Option<Vec<
     Some(operations)
 }
 
+/// Whether the file is a GitHub Actions workflow, under a `.github/workflows` directory: never an API document.
+fn workflow(file: &str) -> bool {
+    let segments: Vec<&str> = file.split('/').collect();
+    segments.windows(2).any(|pair| pair[0] == ".github" && pair[1] == "workflows")
+}
+
 /// Whether the file is named for a document: `openapi.yaml`, `swagger.json`.
 fn named(file: &str) -> bool {
     let name = file.rsplit('/').next().unwrap_or(file).to_ascii_lowercase();
@@ -176,23 +187,64 @@ fn named(file: &str) -> bool {
 
 /// Whether the text's top level declares an OpenAPI 3.x or Swagger 2.0 version.
 pub(super) fn declares(file: &str, text: &str) -> bool {
-    let version = if file.to_ascii_lowercase().ends_with(".json") {
+    let version = if json(file) {
         json_version(text)
     } else {
-        yaml_version(text)
+        yaml_version(text).or_else(|| flow_version(text))
     };
-    version.is_some_and(|(key, version)| match key {
+    version.is_some_and(|(key, version)| supported(key, version))
+}
+
+/// Whether a YAML document's top level declares one as the extractor's YAML
+/// reader reads it, for a file named for a document whose version the
+/// line-by-line read misses (a flow mapping after `---`, say). Not for every
+/// file, which would parse every YAML file with a hint.
+fn parsed_declares(file: &str, text: &str) -> bool {
+    if json(file) {
+        return false;
+    }
+    let Ok(root) = projections_extractor_sdk::parse_yaml(text, file) else {
+        return false;
+    };
+    let version = |key: &str| {
+        root.get(key).map(|version| match version {
+            Value::String(text) => text.trim().to_owned(),
+            other => other.to_string(),
+        })
+    };
+    match (version("openapi"), version("swagger")) {
+        (Some(version), _) => supported("openapi", &version),
+        (None, Some(version)) => supported("swagger", &version),
+        (None, None) => false,
+    }
+}
+
+fn json(file: &str) -> bool {
+    file.to_ascii_lowercase().ends_with(".json")
+}
+
+/// Whether `version` of the `openapi` or `swagger` key is one the extractor reads.
+fn supported(key: &str, version: &str) -> bool {
+    match key {
         "openapi" => version.starts_with("3."),
-        _ => version == "2.0",
-    })
+        _ => matches!(version, "2.0" | "2"),
+    }
+}
+
+/// The version of a YAML file written as JSON, which YAML reads as a flow mapping.
+fn flow_version(text: &str) -> Option<(&'static str, &str)> {
+    let text = projections_extractor_sdk::without_bom(text).trim_start();
+    if text.starts_with('{') { json_version(text) } else { None }
 }
 
 /// The `openapi` or `swagger` key of a YAML document's top level and its value,
-/// unquoted: a line that starts with the key.
+/// unquoted: a line that starts with the key, bare or quoted.
 fn yaml_version(text: &str) -> Option<(&'static str, &str)> {
     text.lines().find_map(|line| {
         ["openapi", "swagger"].into_iter().find_map(|key| {
-            let value = line.strip_prefix(key)?.trim_start().strip_prefix(':')?;
+            let quoted = |quote: char| line.strip_prefix(quote)?.strip_prefix(key)?.strip_prefix(quote);
+            let rest = line.strip_prefix(key).or_else(|| quoted('"')).or_else(|| quoted('\''))?;
+            let value = rest.trim_start().strip_prefix(':')?;
             let value = value.split(" #").next().unwrap_or_default().trim();
             Some((key, value.trim_matches(|character| character == '"' || character == '\'')))
         })
@@ -254,9 +306,10 @@ fn string_end(bytes: &[u8], start: usize) -> Option<usize> {
     None
 }
 
-/// A regular file's text when its head may be a document, never following a
-/// symbolic link: a FIFO or device in the checkout would block discovery.
-fn read(path: &Path) -> Option<String> {
+/// A regular file's text when its head may be a document, or whatever its head
+/// holds when `whole`, never following a symbolic link: a FIFO or device in the
+/// checkout would block discovery.
+fn read(path: &Path, whole: bool) -> Option<String> {
     let metadata = std::fs::symlink_metadata(path).ok()?;
     if !metadata.file_type().is_file() || metadata.len() > MAX_READ {
         return None;
@@ -266,7 +319,7 @@ fn read(path: &Path) -> Option<String> {
     let mut bytes = vec![b'\n'];
     loop {
         let read = file.by_ref().take(CHUNK).read_to_end(&mut bytes).ok()?;
-        if hinted(&bytes) {
+        if whole || hinted(&bytes) {
             break;
         }
         if read == 0 || bytes.len() as u64 > HEAD {
@@ -295,6 +348,12 @@ mod tests {
         assert!(declares("api/spec.yml", "# API\nopenapi: \"3.1.0\" # current\n"));
         assert!(declares("legacy.yaml", "swagger: '2.0'\n"));
         assert!(declares("legacy.yaml", "swagger: 2.0\n"));
+        assert!(declares("legacy.yaml", "swagger: 2\n"));
+        // A quoted key, or a YAML file written as JSON.
+        assert!(declares("api/openapi.yaml", "\"openapi\": \"3.1.0\"\ninfo: {}\n"));
+        assert!(declares("api/spec.yml", "'swagger': '2.0'\n"));
+        assert!(declares("api/openapi.yaml", "{\"openapi\": \"3.0.0\", \"paths\": {}}"));
+        assert!(!declares("values.yaml", "tags: {\"openapi\": \"3.0.0\"}\n"));
         // Another version, a nested key or prose isn't one.
         assert!(!declares("old.yaml", "swagger: \"1.2\"\n"));
         assert!(!declares("next.yaml", "openapi: 4.0.0\n"));
@@ -337,10 +396,27 @@ mod tests {
                 "x".repeat(100 * 1024)
             ),
         );
-        // Named for a document, it is proposed as the person named it.
+        // Named for a document, it still needs a version: a workflow named for the API it publishes isn't one, nor is
+        // any workflow, even one with a version key.
         write("swagger.json", "{}");
+        write(
+            ".github/workflows/openapi.yml",
+            "name: OpenAPI\non: push\njobs:\n  build:\n    runs-on: ubuntu-latest\n",
+        );
+        write(".github/workflows/docs.yml", "openapi: 3.0.0\non: push\n");
+        // A named document is read as the extractor reads it when a line-by-line read misses its version.
+        write("flow/openapi.yaml", "---\n{openapi: 3.0.0, paths: {}}\n");
+        // A named document is read whole, so its version counts after a head with no hint.
+        write(
+            "api/openapi.yaml",
+            &format!("{}openapi: 3.1.0\npaths: {{}}\n", "# Generated.\n".repeat(8 * 1024)),
+        );
         let files = [
             ".github/workflows/ci.yml",
+            ".github/workflows/docs.yml",
+            ".github/workflows/openapi.yml",
+            "api/openapi.yaml",
+            "flow/openapi.yaml",
             "openapi.yaml",
             "package-lock.json",
             "package.json",
@@ -355,7 +431,16 @@ mod tests {
             .into_iter()
             .map(|(_, file)| file.as_str())
             .collect();
-        assert_eq!(kept, ["openapi.yaml", "specs/billing.json", "specs/legacy.yml", "swagger.json"]);
+        assert_eq!(
+            kept,
+            [
+                "api/openapi.yaml",
+                "flow/openapi.yaml",
+                "openapi.yaml",
+                "specs/billing.json",
+                "specs/legacy.yml"
+            ]
+        );
         assert_eq!(documents("code-statistics", root.path(), matched.clone()).0, matched);
     }
 

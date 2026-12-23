@@ -30,7 +30,7 @@ pub fn descriptor() -> Descriptor {
         }),
         template_inputs: Some(json!({"document": "openapi.yaml"})),
         template_execution: None,
-        // Explore keeps the files whose top level declares `openapi: 3.x` or `swagger: "2.0"`, and those named for it.
+        // Explore keeps only the files whose top level declares `openapi: 3.x` or `swagger: "2.0"`, never a workflow.
         detects: &[
             "**/openapi.json",
             "**/openapi.yaml",
