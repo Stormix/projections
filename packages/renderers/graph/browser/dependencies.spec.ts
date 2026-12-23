@@ -1,6 +1,6 @@
 import {readFileSync} from 'node:fs'
 import {expect, test, type FrameLocator} from '@playwright/test'
-import {harnessInspector, openRenderer} from '@githubnext/projections-renderer-harness/playwright'
+import {compare, harnessInspector, openRenderer} from '@githubnext/projections-renderer-harness/playwright'
 import {openStage} from '@githubnext/projections-renderer-testing/playwright'
 import type {Extraction} from '@githubnext/projections-schemas'
 import {paneStatusSuite} from '../../kit/browser/status.js'
@@ -870,4 +870,67 @@ test('a rolled version holds its still digits where the plain text draws them in
       }
     }
   })
+})
+
+test('a version-less package keeps a range two dependents drop in turn until the second drops it, scrubbed either way', async ({page}) => {
+  // Without a lockfile, x shows the ranges its dependents declare: p and q both declare `>=1` and drop it one step
+  // apart, while r keeps `^2`. The card reads `>=1, ^2` until q's step and `^2` after it; played backward in the same
+  // order (`explicit`), undoing p's step first brings `>=1` back.
+  const member = (name: string) => ({id: `workspace:${name}`, kind: 'package', label: name, data: {workspaceMember: true}})
+  const declare = (from: string, version: string) => ({
+    id: `dependency:["${from}","dependencies","x"]`,
+    kind: 'dependencies',
+    from: `workspace:${from}`,
+    to: 'package:x',
+    data: {type: 'dependencies', version},
+  })
+  const graph = (relationships: Extraction['relationships']): Extraction => ({
+    protocolVersion: 0,
+    schema: 'graph/v0',
+    entities: [member('p'), member('q'), member('r'), {id: 'package:x', kind: 'external-package', label: 'x'}],
+    relationships,
+  })
+  const declared = graph([declare('p', '>=1'), declare('q', '>=1'), declare('r', '^2')])
+  const dropped = graph([declare('r', '^2')])
+  const comparison = await compare(declared, dropped)
+  const changeOf = (from: string) => {
+    const change = comparison.changes.find(item => item.before.includes(declare(from, '').id))
+    if (!change) throw new Error(`no change removes ${from}'s declaration`)
+    return change.id
+  }
+  const removals = {p: changeOf('p'), q: changeOf('q')}
+  const order = [{changes: [removals.p]}, {changes: [removals.q]}]
+  const renderer = await openRenderer(page, {
+    renderer: 'dependencies',
+    before: declared,
+    after: dropped,
+    // Played backward in the same order: p's removal is undone first.
+    comparison: {...comparison, steps: order, order: {reverse: 'explicit'}, reverseSteps: order},
+    progress: 0,
+  })
+  const shown = async () => (await glyphs(renderer.frame, 'package:x')).map(glyph => glyph.text).join('')
+  expect(await shown()).toBe('>=1, ^2')
+  // Whether a declaration's edge is drawn, by its change's row.
+  const drawn = (id: string) =>
+    renderer.frame
+      .locator('.graph-link')
+      .evaluateAll(
+        (links, row) => links.some(link => link.getAttribute('data-entity-id') === row && Number(link.getAttribute('opacity') ?? 1) > 0.5),
+        id,
+      )
+  // The hold after the first step travelled, as the renderer reports its stops: the lowest forward, the highest backward.
+  const between = async (direction: 1 | -1) => {
+    const stops = (await renderer.state()).steps
+    if (stops.length === 0) throw new Error(`no hold between the steps travelling ${direction}`)
+    await renderer.seek(direction === 1 ? Math.min(...stops) : Math.max(...stops), {direction})
+    return shown()
+  }
+  expect(await between(1), "after p's removal, q still declares `>=1`").toBe('>=1, ^2')
+  expect([await drawn(removals.p), await drawn(removals.q)], "p's edge is gone and q's still drawn").toEqual([false, true])
+  await renderer.seek(1)
+  expect(await shown()).toBe('^2')
+  await renderer.seek(1, {direction: -1})
+  expect(await between(-1), "undoing p's removal first brings `>=1` back").toBe('>=1, ^2')
+  // Either edge would bring the same range back: it is p's, undone first, and q's is still absent.
+  expect([await drawn(removals.p), await drawn(removals.q)], "p's edge is back and q's still absent").toEqual([true, false])
 })

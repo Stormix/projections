@@ -3,13 +3,18 @@ import type {EntityChange} from '@githubnext/projections-renderer-sdk/presentati
 import {isChanged, type ComparisonModel, type ModelStep} from '@githubnext/projections-renderer-kit'
 import {isRootEntity, membershipKinds, sideOf} from './kinds.js'
 import {declaredRangeKey, versionOf} from './versions.js'
+import {count, sameDeclaration, withRangeSteps, type DeclarationChange, type RangeCounts, type Side} from './range-steps.js'
+
+/** Where a declaration names its range (`rangeOf`), as a comparison's `varied` points at it. */
+const rangePath = '/data/version'
 
 /** A model whose version-less packages show their declared ranges, and how steps take the packages that changed. */
 export interface DeclaredRanges {
   model: ComparisonModel
   /**
-   * Adds each package whose declared ranges change to the first of `steps` that changes one of its declarations. A
-   * card changes in one step, so it takes all of its After ranges there.
+   * Adds each package whose declared ranges change to the first of `steps` that brings in a range it gains or takes
+   * away the last declaration of one it loses, travelled from Before, or from After for a schedule played backward. A
+   * card changes in one step, so it takes all of its ranges there.
    */
   inSteps: <S extends ModelStep>(steps: readonly S[]) => S[]
 }
@@ -19,61 +24,63 @@ export interface DeclaredRanges {
  * ranges their dependents declare (`^1.2`, or `^1.2, ~1.4` when they differ), where a resolved package shows its
  * version. Without it, a declared range update (`^1.2` → `^1.3`) changes only the declaration, and the package's
  * card would look unchanged; with it, the package is modified, its card shows `^1.2 → ^1.3`, and it is counted and
- * stepped with its declaration. A package is modified when the ranges one of its dependents declares for it change: a
- * declaration of it changes its range, or one with a range is added or removed, even when the ranges it shows end up
- * the same. A declaration that only moves (to another group or dependency type, so its relationship's ID changes)
- * with the same dependent and range leaves the package as it is: the dependent still declares the same ranges, and
- * the move shows on the edge, removed and added.
+ * stepped with its declaration. A package is modified when the set of ranges it is declared with changes: a range
+ * appears that no dependent declared before, or one no dependent declares any more. A declaration added, removed,
+ * moved (to another group or dependency type, so its relationship's ID changes) or updated to a range another
+ * dependent already declares leaves the package as it is, since its card would show the same ranges on both sides;
+ * the change shows on the edge. A declaration that keeps its range but declares another package takes the range from
+ * one and gives it to the other.
+ *
+ * A modified package changes in the first step that brings in a range it gains or takes away the last declaration of
+ * a range it loses: when two dependents drop the same range in separate steps, it changes with the second, and a
+ * declaration that only moves with a range it keeps never places it. Played backward, the same holds from After. A
+ * declaration whose range varies only within the comparison's tolerance (unchanged, or changed in another field) names
+ * its After range in both revisions, on the card and for its status and step alike.
  *
  * The ranges come from `source`, the whole comparison, so a scope that leaves some dependents out (the Changes scope)
  * shows the same ranges as the whole graph; they are applied to `model`'s rows.
  */
 export function withDeclaredRanges(model: ComparisonModel, source: ComparisonModel = model): DeclaredRanges {
-  const ranges = {before: new Map<string, Set<string>>(), after: new Map<string, Set<string>>()}
-  // Each dependent's declarations of each package: the ranges they declare, and those that change one.
-  const declarers = new Map<string, DependentRanges>()
+  // The ranges each package is declared with, which its card shows and its status and steps compare. A declaration
+  // whose range varies only within the comparison's tolerance (`tolerated`) names its After range in both revisions.
+  const counts: Record<Side, RangeCounts> = {before: new Map(), after: new Map()}
+  // Each changed declaration whose package or range changes, by its relationship's ID.
+  const declarationChanges = new Map<string, DeclarationChange>()
   for (const row of source.relationships) {
     if (membershipKinds.has(sideOf(row).kind)) continue
-    const declared = {before: rangeOf(row.before), after: rangeOf(row.after)}
-    const changes = isChanged(row) && declared.before !== declared.after
+    // Tolerated, a declaration names After's range in both revisions, or none when After names none.
+    const settled = tolerated(row) ? {range: rangeOf(row.after ?? row.before)} : undefined
+    const change: DeclarationChange = {}
     for (const side of ['before', 'after'] as const) {
       const relationship = row[side],
-        range = declared[side]
+        range = settled ? settled.range : rangeOf(relationship)
       const to = relationship && source.entityRow[side].get(relationship.to)
-      if (relationship === undefined || to === undefined || range === undefined) continue
-      ranges[side].set(to, (ranges[side].get(to) ?? new Set()).add(range))
-      const from = source.entityRow[side].get(relationship.from) ?? relationship.from
-      const key = JSON.stringify([to, from])
-      const declarer = declarers.get(key) ?? {to, before: new Set(), after: new Set(), changes: new Set()}
-      declarer[side].add(range)
-      if (changes) declarer.changes.add(row.id)
-      declarers.set(key, declarer)
+      if (to === undefined || range === undefined) continue
+      count(counts[side], to, range, 1)
+      change[side] = {to, range}
     }
+    if (isChanged(row) && !sameDeclaration(change.before, change.after)) declarationChanges.set(row.id, change)
   }
-  // Each package's declarations that change the ranges one of its dependents declares.
-  const updates = new Map<string, Set<string>>()
-  for (const {to, before, after, changes} of declarers.values()) {
-    if (changes.size === 0 || sameRanges(before, after)) continue
-    const declarations = updates.get(to) ?? new Set()
-    for (const id of changes) declarations.add(id)
-    updates.set(to, declarations)
-  }
-  const shown = (side: 'before' | 'after', id: string) => {
-    const set = ranges[side].get(id)
-    return set === undefined || set.size === 0 ? undefined : [...set].toSorted().join(', ')
+  // A range holding a comma (`<2, >=1`, one compound constraint) is drawn in parentheses when either revision declares
+  // the package with more than one range, so it never reads like two separate ones.
+  const shown = (side: Side, id: string) => {
+    const declared = rangesOf(counts[side].get(id))
+    if (declared.length === 0) return undefined
+    const several = (counts.before.get(id)?.size ?? 0) > 1 || (counts.after.get(id)?.size ?? 0) > 1
+    return declared.map(range => (several && range.includes(',') ? `(${range})` : range)).join(', ')
   }
   const withRange = (entity: Entity, range: string | undefined): Entity =>
     range === undefined ? entity : {...entity, data: {...entity.data, [declaredRangeKey]: range}}
-  const changed = new Map<string, Set<string>>()
+  const changed = new Set<string>()
   const entities = model.entities.map((row): EntityChange<Entity> => {
-    const sides = [row.before, row.after].filter((entity): entity is Entity => entity !== undefined)
-    if (sides.some(entity => isRootEntity(entity) || versionOf(entity) !== undefined)) return row
+    const present = [row.before, row.after].filter((entity): entity is Entity => entity !== undefined)
+    if (present.some(entity => isRootEntity(entity) || versionOf(entity) !== undefined)) return row
     const before = shown('before', row.id),
       after = shown('after', row.id)
     if (before === undefined && after === undefined) return row
-    const declarations = updates.get(row.id)
-    const updated = row.status === 'unchanged' && declarations !== undefined
-    if (updated) changed.set(row.id, declarations)
+    // Compared as sets of ranges, not as the text shown.
+    const updated = row.status === 'unchanged' && !sameRanges(counts.before.get(row.id), counts.after.get(row.id))
+    if (updated) changed.add(row.id)
     return {
       ...row,
       ...(row.before ? {before: withRange(row.before, before)} : {}),
@@ -81,42 +88,49 @@ export function withDeclaredRanges(model: ComparisonModel, source: ComparisonMod
       ...(updated ? {status: 'modified' as const} : {}),
     }
   })
-  const inSteps = <S extends ModelStep>(steps: readonly S[]): S[] => {
-    const joined = new Map<number, string[]>()
-    for (const [id, declarations] of changed) {
-      if (steps.some(step => step.entities.includes(id))) continue
-      const first = steps.findIndex(step => step.relationships.some(relationship => declarations.has(relationship)))
-      if (first >= 0) joined.set(first, [...(joined.get(first) ?? []), id])
-    }
-    return steps.map((step, index) => {
-      const ids = joined.get(index)
-      return ids ? {...step, entities: [...step.entities, ...ids]} : step
-    })
-  }
+  const ranges = {changed, counts, declarationChanges}
+  const placed = <S extends ModelStep>(steps: readonly S[], from: Side, order: readonly number[]) =>
+    withRangeSteps(steps, ranges, from, order)
+  const forward = (length: number) => Array.from({length}, (_, index) => index)
+  // A schedule played backward (`travel` -1) lists its steps in progress order: it travels them last first, from After.
+  const inSteps = <S extends ModelStep>(steps: readonly S[]): S[] =>
+    steps.some(isBackward) ? placed(steps, 'after', forward(steps.length).toReversed()) : placed(steps, 'before', forward(steps.length))
   return {
     model: changed.size
       ? {
           ...model,
           entities,
           steps: inSteps(model.steps),
-          ...(model.reverseSteps ? {reverseSteps: inSteps(model.reverseSteps)} : {}),
+          // Reverse steps are in the order they are travelled, from After.
+          ...(model.reverseSteps ? {reverseSteps: placed(model.reverseSteps, 'after', forward(model.reverseSteps.length))} : {}),
         }
       : {...model, entities},
     inSteps,
   }
 }
 
-/** The ranges one dependent declares for one package in each revision, and its declarations that change one. */
-interface DependentRanges {
-  to: string
-  before: Set<string>
-  after: Set<string>
-  changes: Set<string>
+/**
+ * Whether a declaration's range is the same in both revisions as the comparison reads it: unchanged, or varied only
+ * within its tolerance (`EntityChange.varied`), though the declaration changed otherwise.
+ */
+function tolerated(row: EntityChange<Relationship>): boolean {
+  return !isChanged(row) || (row.varied ?? []).some(varied => varied.path === rangePath && varied.within)
 }
 
-/** Whether a dependent declares the same ranges in both revisions. */
-function sameRanges(before: ReadonlySet<string>, after: ReadonlySet<string>): boolean {
-  return before.size === after.size && [...before].every(range => after.has(range))
+/** Whether a step is one of a schedule played backward (`ScheduledStep.travel`). */
+function isBackward(step: ModelStep): boolean {
+  return 'travel' in step && step.travel === -1
+}
+
+/** Whether a package is declared with the same ranges in both revisions. */
+function sameRanges(before: ReadonlyMap<string, number> | undefined, after: ReadonlyMap<string, number> | undefined) {
+  const ranges = {before: [...(before?.keys() ?? [])], after: new Set(after?.keys() ?? [])}
+  return ranges.before.length === ranges.after.size && ranges.before.every(range => ranges.after.has(range))
+}
+
+/** The ranges a package is declared with, sorted. */
+function rangesOf(ranges: ReadonlyMap<string, number> | undefined): string[] {
+  return [...(ranges?.keys() ?? [])].toSorted()
 }
 
 /** The range a declaration names: its `data.version` (`^1.2.0`). */
