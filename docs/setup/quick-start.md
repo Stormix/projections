@@ -142,6 +142,14 @@ it is never `ready` and `quiet`, and `adopt` skips it. A projection that fails
 the same way on 3 consecutive revisions has the rest of its revisions skipped,
 by the sweep and by `adopt` alike, and each says so in a note.
 
+Explore also proposes a projection as `blocked`, without sweeping it, when it
+can tell the projection can't read what it should as proposed, and its blocking
+need says why and what to set. For example, `sql-schema` with several
+`schema.sql` files needs `inputs.schema` to choose one, and one whose
+`schema.sql` is an old baseline (the repository has since changed its schema
+through JavaScript or TypeScript migrations, which `sql-schema` doesn't read)
+needs `inputs.schema` set to a current dump, or leaving out.
+
 In a busy repository, the last 20 changes might cover only a few hours, so every
 projection looks quiet. Pass `--since` to widen the window:
 `projections explore --sweep --since 30d` gives each projection up to 20 of the

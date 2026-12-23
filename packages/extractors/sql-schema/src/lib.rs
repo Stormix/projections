@@ -3,6 +3,8 @@
 
 use anyhow::Result;
 use projections_extractor_sdk::{Context, Descriptor, Trust};
+/// The one `schema.sql` it reads when the definition names no schema or migrations and it finds nothing else to read.
+pub use projections_extractor_sql_ddl::discovered_schema;
 /// The one sqlc configuration whose `engine` chooses the dialect when the definition sets none.
 pub use projections_extractor_sql_ddl::sqlc_config;
 /// The migration directories it can't choose between when the definition names no schema or migrations, so that every

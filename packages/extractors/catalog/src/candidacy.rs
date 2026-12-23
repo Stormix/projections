@@ -31,6 +31,8 @@ pub use projections_extractor_python_public_api::interpreter as python_interpret
 pub use projections_extractor_python_public_api::layout as python_public_api;
 /// The Python a project requires, which `python-public-api`'s interpreter must be at least to parse it.
 pub use projections_extractor_python_public_api::requires as python_requires;
+/// The one `schema.sql` `sql-schema` reads when inputs name no schema or migrations and it finds nothing else to read.
+pub use projections_extractor_sql_schema::discovered_schema;
 /// The one sqlc configuration `sql-schema` reads its schema and its dialect (`engine`) from, when inputs name none.
 pub use projections_extractor_sql_schema::sqlc_config;
 /// The migration directories `sql-schema` can't choose between without `inputs.migrations` or `inputs.schema`: with

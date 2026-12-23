@@ -46,7 +46,15 @@ Test, fixture and vendored directories are skipped. When there's more than one,
 it asks you to choose one with `schema` or `migrations`, and
 `projections explore` proposes it with a blocking need that names the migration
 directories or `schema.sql` files (one per database, say) to choose from, so you
-set `migrations` or `schema` before adopting it. A Reylo Migrate project keeps
+set `migrations` or `schema` before adopting it. Its one `schema.sql` can also
+be an old baseline: a project compacted its migrations into it, then kept
+changing its schema through JavaScript or TypeScript migrations (Sequelize,
+Knex, TypeORM or MikroORM files named by their timestamp in a `migrations`
+directory), which `sql-schema` doesn't read, so its picture would stop changing.
+When some of those came after the schema file's last commit, or, without that
+history, sit in a migration directory beside it, `projections explore` proposes
+it with a blocking need that says so: set `schema` to a current dump of the
+schema (one CI writes, say), or don't adopt it. A Reylo Migrate project keeps
 `reylo.lock` beside its migrations directory. When every `.sql` file there is a
 Reylo migration and `layout` is unset or `reylo`, it reads the declared
 `schema.sql` beside the lock, or replays the migrations if there is no

@@ -8,7 +8,8 @@
 //!
 //! A repository with several migration directories, or several `schema.sql` files (one per database, say), that the
 //! extractor would choose between and nothing else it reads first is proposed with a blocking `configuration` need
-//! naming them, since every extraction fails until `inputs.migrations` or `inputs.schema` selects one.
+//! naming them, since every extraction fails until `inputs.migrations` or `inputs.schema` selects one. One `schema.sql`
+//! that later JavaScript or TypeScript migrations have outdated is proposed with a blocking need too ([`baseline`]).
 
 use super::committed::Committed;
 use super::policies::{Policy, configuration};
@@ -17,6 +18,7 @@ use projections_extractor_catalog::candidacy::{sqlc_config, unchosen_migrations,
 use serde_json::{Value, json};
 use std::collections::BTreeSet;
 
+mod baseline;
 mod manifests;
 
 pub(super) const EXTRACTOR: &str = "sql-schema";
@@ -25,7 +27,11 @@ pub(super) const POLICIES: &[Policy] = &[Policy::template(EXTRACTOR).prepare(|de
     if let Some(dialect) = proposed_dialect(definition, adopted, scan.listing.files, scan.committed) {
         definition["inputs"]["dialect"] = json!(dialect);
     }
-    configuration(schema_needs(definition, adopted, scan.listing.every))
+    let needs = schema_needs(definition, adopted, scan.listing.every);
+    if !needs.is_empty() {
+        return configuration(needs);
+    }
+    configuration(baseline::needs(definition, adopted, scan.listing, scan.runner, scan.root))
 })];
 
 /// What a proposal of `definition` needs to read a schema: unless it (or the authored definition that adopts it,
@@ -33,12 +39,7 @@ pub(super) const POLICIES: &[Policy] = &[Policy::template(EXTRACTOR).prepare(|de
 /// (every file, as the extractor lists them) that the extractor can't choose between, which every extraction fails on
 /// until `inputs.migrations` or `inputs.schema` names one.
 fn schema_needs(definition: &Value, adopted: Option<&Value>, files: &[String]) -> Vec<Value> {
-    let named = |definition: &Value| {
-        ["schema", "migrations"]
-            .iter()
-            .any(|input| definition["inputs"].get(input).is_some())
-    };
-    if named(definition) || adopted.is_some_and(named) {
+    if names_schema(definition, adopted) {
         return Vec::new();
     }
     let directories = unchosen_migrations(files);
@@ -57,6 +58,16 @@ fn schema_needs(definition: &Value, adopted: Option<&Value>, files: &[String]) -
         "the repository has several schema.sql files ({}): set inputs.schema to the one to read",
         paths.join(", ")
     ))]
+}
+
+/// Whether `definition`, or the authored definition that adopts it (`adopted`), names its schema or migrations.
+fn names_schema(definition: &Value, adopted: Option<&Value>) -> bool {
+    let named = |definition: &Value| {
+        ["schema", "migrations"]
+            .iter()
+            .any(|input| definition["inputs"].get(input).is_some())
+    };
+    named(definition) || adopted.is_some_and(named)
 }
 
 /// A configuration need that every extraction fails without.
@@ -366,22 +377,52 @@ mod tests {
     }
 
     /// The `sql-schema` candidate explore proposes for a new Git repository of `files`, each holding one table.
-    fn candidate(files: &[&str]) -> Value {
+    pub(super) fn candidate(files: &[&str]) -> Value {
+        committed_candidate(&[], files)
+    }
+
+    /// The `sql-schema` candidate explore proposes for a new Git repository with a commit of each of `commits` (files
+    /// written or rewritten) and then `uncommitted` files, each holding one table, except that a `.gitattributes` marks
+    /// its directory vendored.
+    pub(super) fn committed_candidate(commits: &[&[&str]], uncommitted: &[&str]) -> Value {
         let root = tempfile::tempdir().unwrap();
         let root = std::fs::canonicalize(root.path()).unwrap();
-        let initialized = std::process::Command::new("git")
-            .args(["init", "-q", "--template="])
-            .current_dir(&root)
-            .env("GIT_CONFIG_GLOBAL", "/dev/null")
-            .env("GIT_CONFIG_NOSYSTEM", "1")
-            .output()
-            .unwrap();
-        assert!(initialized.status.success(), "{initialized:?}");
-        for file in files {
-            let path = root.join(file);
-            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-            std::fs::write(path, "CREATE TABLE owners (id integer PRIMARY KEY);").unwrap();
+        let git = |args: &[&str]| {
+            let output = std::process::Command::new("git")
+                .args([
+                    "-c",
+                    "user.name=Test",
+                    "-c",
+                    "user.email=test@example.com",
+                    "-c",
+                    "commit.gpgsign=false",
+                ])
+                .args(args)
+                .current_dir(&root)
+                .env("GIT_CONFIG_GLOBAL", "/dev/null")
+                .env("GIT_CONFIG_NOSYSTEM", "1")
+                .output()
+                .unwrap();
+            assert!(output.status.success(), "{output:?}");
+        };
+        let write = |files: &[&str], table: usize| {
+            for file in files {
+                let path = root.join(file);
+                std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+                let contents = match path.file_name().and_then(|name| name.to_str()) {
+                    Some(".gitattributes") => "* linguist-vendored".to_owned(),
+                    _ => format!("CREATE TABLE owners_{table} (id integer PRIMARY KEY);"),
+                };
+                std::fs::write(path, contents).unwrap();
+            }
+        };
+        git(&["init", "-q", "--template="]);
+        for (index, files) in commits.iter().enumerate() {
+            write(files, index);
+            git(&["add", "--all"]);
+            git(&["commit", "-q", "-m", "Change"]);
         }
+        write(uncommitted, commits.len());
         let candidates = crate::explore::candidates(&crate::runtime::Runner::new(root.clone(), false), &root).unwrap();
         candidates
             .into_iter()

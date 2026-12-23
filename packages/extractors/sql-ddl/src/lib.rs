@@ -72,7 +72,7 @@ pub use pipeline::{
 pub use schema::{Column, Constraint, Default, ForeignKey, Generated, Identity, Named, Origin, Schema, Skipped, Table};
 pub use script::{Comment, Script, Statement, SyntaxError};
 pub use sqlparser;
-pub use unchosen::{unchosen_migrations, unchosen_schemas};
+pub use unchosen::{discovered_schema, unchosen_migrations, unchosen_schemas};
 
 use anyhow::Result;
 use constants::{MAX_DIAGNOSTICS, MAX_LISTED_UNKNOWN_TYPES};
