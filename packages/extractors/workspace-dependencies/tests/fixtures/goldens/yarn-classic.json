@@ -253,14 +253,14 @@
       "data": {
         "integrity": {
           "algorithm": "sha512",
-          "fingerprint": "0cc5837e7e2e6227"
+          "fingerprint": "1e57644866a9ffd4"
         },
         "name": "is-odd",
         "source": {
           "host": "https://registry.yarnpkg.com",
           "kind": "registry"
         },
-        "version": "0.1.2"
+        "version": "3.0.1"
       },
       "evidence": [
         {
@@ -277,14 +277,14 @@
       "data": {
         "integrity": {
           "algorithm": "sha512",
-          "fingerprint": "1e57644866a9ffd4"
+          "fingerprint": "0cc5837e7e2e6227"
         },
         "name": "is-odd",
         "source": {
           "host": "https://registry.yarnpkg.com",
           "kind": "registry"
         },
-        "version": "3.0.1"
+        "version": "0.1.2"
       },
       "evidence": [
         {
@@ -292,7 +292,7 @@
           "source": "yarn.lock"
         }
       ],
-      "id": "package:is-odd@3",
+      "id": "package:is-odd@0.1",
       "kind": "external-package",
       "label": "is-odd"
     },
@@ -400,7 +400,7 @@
       "id": "dependency:[\"./packages/api\",\"dependencies\",\"is-odd\"]",
       "kind": "dependencies",
       "label": "^3.0.1",
-      "to": "package:is-odd@3"
+      "to": "package:is-odd"
     },
     {
       "confidence": "authoritative",
@@ -550,7 +550,7 @@
       "id": "dependency:[\"package:is-even\",\"dependencies\",\"is-odd\"]",
       "kind": "dependencies",
       "label": "^0.1.2",
-      "to": "package:is-odd"
+      "to": "package:is-odd@0.1"
     },
     {
       "confidence": "authoritative",
@@ -574,7 +574,7 @@
       "confidence": "authoritative",
       "data": {
         "type": "dependencies",
-        "version": "^3.0.0"
+        "version": "^6.0.0"
       },
       "evidence": [
         {
@@ -585,14 +585,14 @@
       "from": "package:is-odd",
       "id": "dependency:[\"package:is-odd\",\"dependencies\",\"is-number\"]",
       "kind": "dependencies",
-      "label": "^3.0.0",
-      "to": "package:is-number@3"
+      "label": "^6.0.0",
+      "to": "package:is-number"
     },
     {
       "confidence": "authoritative",
       "data": {
         "type": "dependencies",
-        "version": "^6.0.0"
+        "version": "^3.0.0"
       },
       "evidence": [
         {
@@ -600,11 +600,11 @@
           "source": "yarn.lock"
         }
       ],
-      "from": "package:is-odd@3",
-      "id": "dependency:[\"package:is-odd@3\",\"dependencies\",\"is-number\"]",
+      "from": "package:is-odd@0.1",
+      "id": "dependency:[\"package:is-odd@0.1\",\"dependencies\",\"is-number\"]",
       "kind": "dependencies",
-      "label": "^6.0.0",
-      "to": "package:is-number"
+      "label": "^3.0.0",
+      "to": "package:is-number@3"
     },
     {
       "confidence": "authoritative",

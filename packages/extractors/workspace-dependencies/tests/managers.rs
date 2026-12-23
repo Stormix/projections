@@ -1606,3 +1606,100 @@ fn each_installed_copy_keeps_its_id_when_an_unrelated_dependent_is_removed() {
         assert_eq!(entity(&extraction, "package:@babel/core@7")["data"]["version"], "7.29.7");
     }
 }
+
+/// A workspace whose root declares `@babel/core` ^8 (8.1.0) and the tools and `plugins` named, locked by `manager`:
+/// tool-a and tool-b depend on `@babel/core` ^7 (7.29.7), and each plugin on ^8.
+fn babel_workspace(manager: &str, plugins: &[&str]) -> Value {
+    let tools = ["tool-a", "tool-b"];
+    let mut root = json!({"@babel/core":"^8.0.0"});
+    for name in tools.iter().chain(plugins) {
+        root[name] = json!("^1.0.0");
+    }
+    let manifest = json!({"name":"app","version":"1.0.0","dependencies":root}).to_string();
+    let babel = |name: &str| {
+        if tools.contains(&name) {
+            ("^7.0.0", "7.29.7")
+        } else {
+            ("^8.0.0", "8.1.0")
+        }
+    };
+    let (file, lockfile) = match manager {
+        "pnpm" => {
+            let mut text = "lockfileVersion: '9.0'\n\nimporters:\n\n  .:\n    dependencies:\n      '@babel/core':\n        specifier: ^8.0.0\n        version: 8.1.0\n".to_owned();
+            for name in tools.iter().chain(plugins) {
+                text += &format!("      {name}:\n        specifier: ^1.0.0\n        version: 1.0.0\n");
+            }
+            text += "\npackages:\n\n  '@babel/core@7.29.7':\n    resolution: {integrity: sha512-seven==}\n\n  '@babel/core@8.1.0':\n    resolution: {integrity: sha512-eight==}\n\n";
+            for name in tools.iter().chain(plugins) {
+                text += &format!("  {name}@1.0.0:\n    resolution: {{integrity: sha512-{name}==}}\n\n");
+            }
+            text += "snapshots:\n\n  '@babel/core@7.29.7': {}\n\n  '@babel/core@8.1.0': {}\n\n";
+            for name in tools.iter().chain(plugins) {
+                text += &format!("  {name}@1.0.0:\n    dependencies:\n      '@babel/core': {}\n\n", babel(name).1);
+            }
+            ("pnpm-lock.yaml", text)
+        }
+        "yarn-classic" => {
+            let mut text = "# yarn lockfile v1\n\n".to_owned();
+            for (range, version) in [("^7.0.0", "7.29.7"), ("^8.0.0", "8.1.0")] {
+                text += &format!(
+                    "\n\"@babel/core@{range}\":\n  version \"{version}\"\n  resolved \"https://registry.yarnpkg.com/@babel/core/-/core-{version}.tgz\"\n"
+                );
+            }
+            for name in tools.iter().chain(plugins) {
+                text += &format!(
+                    "\n{name}@^1.0.0:\n  version \"1.0.0\"\n  resolved \"https://registry.yarnpkg.com/{name}/-/{name}-1.0.0.tgz\"\n  dependencies:\n    \"@babel/core\" \"{}\"\n",
+                    babel(name).0
+                );
+            }
+            ("yarn.lock", text)
+        }
+        _ => {
+            let mut text = "__metadata:\n  version: 8\n  cacheKey: 10c0\n\n\"app@workspace:.\":\n  version: 0.0.0-use.local\n  resolution: \"app@workspace:.\"\n  dependencies:\n    \"@babel/core\": \"npm:^8.0.0\"\n".to_owned();
+            for name in tools.iter().chain(plugins) {
+                text += &format!("    {name}: \"npm:^1.0.0\"\n");
+            }
+            text += "  languageName: unknown\n  linkType: soft\n";
+            for (range, version) in [("^7.0.0", "7.29.7"), ("^8.0.0", "8.1.0")] {
+                text += &format!(
+                    "\n\"@babel/core@npm:{range}\":\n  version: {version}\n  resolution: \"@babel/core@npm:{version}\"\n  languageName: node\n  linkType: hard\n"
+                );
+            }
+            for name in tools.iter().chain(plugins) {
+                text += &format!(
+                    "\n\"{name}@npm:^1.0.0\":\n  version: 1.0.0\n  resolution: \"{name}@npm:1.0.0\"\n  dependencies:\n    \"@babel/core\": \"npm:{}\"\n  languageName: node\n  linkType: hard\n",
+                    babel(name).0
+                );
+            }
+            ("yarn.lock", text)
+        }
+    };
+    let scratch = Scratch::new(
+        &format!("direct-{manager}-{}", plugins.len()),
+        &[("package.json", &manifest), (file, &lockfile)],
+    );
+    extract(&scratch.0, json!({})).unwrap()
+}
+
+#[test]
+fn without_hoisting_the_copy_the_workspace_declares_keeps_its_id_when_an_unrelated_dependent_is_removed() {
+    // pnpm and Yarn record no hoisting. The root declares @babel/core 8.1.0, and tool-a and tool-b depend on 7.29.7.
+    // Removing plugin-x, one of 8.1.0's dependents, leaves the copies tied on dependents, but the copy the root
+    // declares keeps the plain ID.
+    for manager in ["pnpm", "yarn-classic", "yarn-berry"] {
+        for plugins in [&["plugin-x", "plugin-y"][..], &["plugin-y"]] {
+            let extraction = babel_workspace(manager, plugins);
+            assert_eq!(extraction["metadata"]["packageManager"], manager);
+            assert_eq!(
+                entity(&extraction, "package:@babel/core")["data"]["version"],
+                "8.1.0",
+                "{manager} {plugins:?}"
+            );
+            assert_eq!(
+                entity(&extraction, "package:@babel/core@7")["data"]["version"],
+                "7.29.7",
+                "{manager} {plugins:?}"
+            );
+        }
+    }
+}
