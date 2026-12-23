@@ -121,9 +121,10 @@ The [`github-actions`](../renderers/github-actions.md) renderer displays the
 trigger as a start card above the jobs, each job as a card with its runner,
 timeout, and actions, and each matrix as a grid of runs—so matrix changes show
 up as rows or columns of runs appearing or disappearing. Its summary bar counts
-jobs, needs, and the runs they start (`2 jobs · 7 runs`). Definitions configured
-with the [`dag`](../renderers/graph.md#dag) renderer draw the same extraction as
-a plain job graph.
+jobs, needs, triggered jobs, and the runs they start
+(`2 jobs · 2 triggered jobs · 7 runs`). Definitions configured with the
+[`dag`](../renderers/graph.md#dag) renderer draw the same extraction as a plain
+job graph.
 
 ## Start from this definition
 

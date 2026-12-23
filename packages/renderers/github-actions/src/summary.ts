@@ -5,7 +5,7 @@ import {declaredNouns} from './declared-nouns.js'
 
 const noun = (singular: string, plural: string) => ({singular, plural})
 
-/** The summary bar's words: jobs and the needs between them. The start card and its arrows are structure. */
+/** The summary bar's words: jobs, the needs between them and the jobs the trigger starts, every arrow the picture draws. */
 export const workflowNouns: SummaryNouns = declaredNouns
 
 /** How many runs a revision's jobs start, a matrix job its expanded runs and any other one, when every matrix is known. */

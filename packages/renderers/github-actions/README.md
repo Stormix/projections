@@ -60,9 +60,10 @@ run where that fits the stage across at a readable size, else top to bottom.
 - **Runtime expressions.** Expressions that can only be evaluated at run time
   stay as written in muted monospace. A matrix built with `fromJSON`, a `needs`
   output, or an `if:` condition is shown verbatim rather than guessed.
-- **Summary bar.** Reports jobs and needs in the host's summary bar, plus the
+- **Summary bar.** Counts what the picture draws in the host's summary bar:
+  jobs, needs, and triggered jobs (the arrows from the start card), plus the
   runs those jobs start whenever a matrix results in more than one run per job
-  (`2 jobs · 7 runs`).
+  (`2 jobs · 2 triggered jobs · 7 runs`).
 
 ## Comparisons
 

@@ -105,8 +105,10 @@ them, so a large workflow's changes are in view.
 In **Side by side** mode, each pane renders its own revision and tints elements
 that differ from the other side whenever the host's change highlighting is on.
 
-The summary bar counts jobs and needs, plus the runs those jobs start whenever a
-matrix results in more than one run per job (`2 jobs · 7 runs`).
+The summary bar counts what the picture draws: jobs, needs, and triggered jobs
+(the arrows from the start card), plus the runs those jobs start whenever a
+matrix results in more than one run per job
+(`2 jobs · 2 triggered jobs · 7 runs`).
 
 ## Start from this definition
 

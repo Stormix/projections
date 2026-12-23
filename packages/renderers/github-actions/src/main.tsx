@@ -16,7 +16,7 @@ mountRenderer(WorkflowView, {
   scope: {layout: 'subset'},
   capabilities: {changeHighlighting: 'supported', comparisonModes: ['side-by-side', 'diff']},
   controls: zoomControls,
-  // The host's summary bar counts jobs and their needs, and how many runs the matrices start.
+  // The host's summary bar counts jobs, their needs and the jobs the trigger starts, and how many runs the matrices start.
   nouns: declaredNouns,
   facts: workflowFacts,
   // A revision without the workflow says it isn't added yet, or was removed, rather than that it declares no jobs.
