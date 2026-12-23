@@ -1,6 +1,6 @@
 import '@githubnext/projections-renderer-kit/react.css'
 import {useEffect, useMemo} from 'react'
-import {boundaryNouns, type SummaryFactContext, type SummaryNouns} from '@githubnext/projections-renderer-kit'
+import type {SummaryFactContext} from '@githubnext/projections-renderer-kit'
 import {
   GraphCanvas,
   graphCanvasControls,
@@ -24,13 +24,14 @@ import {dependents} from './infrastructure/dependents.js'
 import {infrastructureFacts} from './infrastructure/facts.js'
 import {DependencyGraph} from './dependencies/view.js'
 import {dependencyContext} from './dependencies/scope.js'
-import {ArchitectureRenderer, architectureNouns} from './architecture/view.js'
-import {dependencyFacts, dependencyNouns} from './dependencies/facts.js'
+import {ArchitectureRenderer} from './architecture/view.js'
+import {dependencyFacts} from './dependencies/facts.js'
 import {accepts} from './accepts.js'
 import {declaredNouns} from './declared-nouns.js'
 import {FactGraph} from './fact-graph.js'
 import {unknownIconFacts} from './facts.js'
 import {graphKindLabel} from './kind-labels.js'
+import {graphNounsOf} from './summary-nouns.js'
 
 const infrastructureControls = defineControls([
   ...graphCanvasControls,
@@ -117,20 +118,6 @@ function graphFacts({model, rendererName, controls}: SummaryFactContext) {
   if (rendererName === 'infrastructure') return infrastructureFacts(model)
   if (rendererName === 'dependencies') return dependencyFacts(model)
   return unknownIconFacts(model, controls.icon)
-}
-
-/**
- * The summary bar's words for one document, by renderer, refining the static `declaredNouns` from the whole document
- * (the Changes scope lays out only part of it, and the Changes scope of a comparison without changes draws no
- * picture): a dependency graph's workspaces and packages and its NuGet target memberships, which are no figures, and
- * an architecture or infrastructure graph's containment and the kinds it draws only as boundaries, which are no figures
- * either.
- */
-function graphNounsOf({model, rendererName}: SummaryFactContext): SummaryNouns {
-  if (rendererName === 'dependencies') return dependencyNouns(model)
-  if (rendererName === 'architecture') return architectureNouns(model)
-  if (rendererName === 'infrastructure') return {contains: false, ...boundaryNouns(model, boundaryKinds)}
-  return {}
 }
 
 mountRenderer(GraphRenderer, {

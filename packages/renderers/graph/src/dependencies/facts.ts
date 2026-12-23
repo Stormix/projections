@@ -162,7 +162,8 @@ export function dependencyNouns(model: ComparisonModel): Record<string, {singula
     optionalDependencies: ['optional dependency', 'optional dependencies'],
   }
   for (const [kind, [singular, plural]] of Object.entries(dependencyKinds)) nouns[kind] = noun(singular, plural)
-  // A Swift product's targets, and a Composer project standing in for another (`declared-nouns.ts`).
+  // A Swift product's targets and a Composer project standing in for another (`declared-nouns.ts`); NuGet's target
+  // memberships are no figures.
   Object.assign(nouns, dependencyRelationshipNouns)
   for (const kind of membershipKinds) nouns[kind] = false
   return nouns

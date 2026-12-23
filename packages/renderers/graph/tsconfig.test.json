@@ -22,8 +22,12 @@
     "src/architecture/reach.ts",
     "src/architecture/reach-sources.ts",
     "src/infrastructure/**/*.ts",
+    "src/architecture/boundary-kinds.ts",
+    "src/architecture/union.ts",
+    "src/architecture/nouns.ts",
     "src/declared-nouns.ts",
     "src/facts.ts",
-    "src/facts/*.ts"
+    "src/facts/*.ts",
+    "src/summary-nouns.ts"
   ]
 }

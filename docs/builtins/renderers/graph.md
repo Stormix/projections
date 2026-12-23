@@ -428,8 +428,8 @@ Kinds rendered purely as boundaries (`architecture` modules, `infrastructure`
 modules and resource groups) aren't counted separately since they only group
 cards already in the bar. Each presentation then appends its own summary facts:
 
-- `graph`, `graph-horizontal`, `dag`, and `architecture` show counts only
-  (`precedes` edges count as dependencies, such as `6 dependencies`).
+- `graph`, `graph-horizontal`, `dag`, and `architecture` show counts only (on
+  `dag`, `precedes` edges count as dependencies, such as `6 dependencies`).
 - `infrastructure` counts resources, data sources, and card-rendered modules and
   resource groups, followed by Terraform-style plan actions with icons
   (`2 to add · 3 to change · 1 to replace · 1 to destroy · 1 to move`, plus

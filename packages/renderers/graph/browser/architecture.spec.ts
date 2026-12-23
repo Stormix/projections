@@ -325,6 +325,29 @@ test("a template's includes and replaces are counted as written: only the depend
   ])
 })
 
+test('precedes, waits-for and resolved are said in their words only by the renderer whose extraction gives them one', async ({page}) => {
+  const entity = (id: string, kind: string) => ({id, kind, label: id})
+  const relate = (kind: string, from: string, to: string) => ({id: `${kind}:${from}:${to}`, kind, from, to})
+  const entities = [entity('build', 'job'), entity('test', 'job'), entity('apphost', 'app-host')]
+  const document = schemaExtraction('graph/v0', entities, [
+    relate('precedes', 'build', 'test'),
+    relate('waits-for', 'test', 'build'),
+    relate('resolved', 'apphost', 'build'),
+  ])
+  const relationships = async (renderer: string) => {
+    const opened = await openRenderer(page, {renderer, extraction: document})
+    await expect.poll(async () => ((await opened.state()).summary ?? []).length).toBeGreaterThan(0)
+    const items = (await opened.state()).summary ?? []
+    return Object.fromEntries(
+      items.flatMap(item => (item.type !== 'fact' && item.collection === 'relationships' ? [[item.kind, item.noun?.plural ?? null]] : [])),
+    )
+  }
+  expect(await relationships('graph')).toEqual({precedes: null, 'waits-for': null, resolved: null})
+  expect(await relationships('dag')).toEqual({precedes: 'dependencies', 'waits-for': null, resolved: null})
+  // The document has an AppHost, so the architecture graph reads it as an Aspire app model.
+  expect(await relationships('architecture')).toEqual({precedes: null, 'waits-for': 'start-up dependencies', resolved: null})
+})
+
 test('component and module names are monospace identifiers; kinds stay sans', async ({page}) => {
   const {before, after} = architectureModules()
   const renderer = await openRenderer(page, {renderer: 'architecture', before, after, progress: 1})

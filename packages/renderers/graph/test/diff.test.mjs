@@ -2,7 +2,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {createNativeEngine} from '@githubnext/projections-engine/native'
-import {comparisonModel, extractionModel} from '@githubnext/projections-renderer-kit'
+import {comparisonModel, extractionModel, refinedNouns} from '@githubnext/projections-renderer-kit'
 import {summaryCountText, summaryItems} from '@githubnext/projections-renderer-sdk/presentation'
 import {badgeIconNames} from '@githubnext/projections-renderer-sdk/protocol'
 import {dependencyFacts, dependencyNouns} from '../node_modules/.cache/test/dependencies/facts.js'
@@ -12,12 +12,20 @@ import {packageFields} from '../node_modules/.cache/test/dependencies/package-fi
 import {actionPart, attributeChanges, infrastructureStatus, presentsPlan} from '../node_modules/.cache/test/infrastructure/resources.js'
 import {infrastructureFacts, planFacts} from '../node_modules/.cache/test/infrastructure/facts.js'
 import {declaredNouns} from '../node_modules/.cache/test/declared-nouns.js'
+import {graphNounsOf} from '../node_modules/.cache/test/summary-nouns.js'
 
 const engine = createNativeEngine()
 const fixture = name => JSON.parse(readFileSync(new URL(`../fixtures/${name}.json`, import.meta.url), 'utf8'))
 const compare = async (before, after) => comparisonModel(before, after, await engine.compare(before, after))
 /** Facts as the host's summary bar words them. */
 const words = facts => facts.map(fact => summaryCountText(fact.count, fact.noun))
+/** The summary bar's counts of one extraction on `renderer`, in its words: its static nouns, refined for the document. */
+const counted = (renderer, extraction) => {
+  const nouns = refinedNouns(declaredNouns, graphNounsOf({model: extractionModel(extraction), rendererName: renderer}))
+  return summaryItems({mode: 'extraction', extraction}, nouns).map(item => summaryCountText(item.count, item.noun, undefined, item.kind))
+}
+const named = (id, kind) => ({id, kind, label: id})
+const relate = (kind, from, to) => ({id: `${kind}:${from}>${to}`, kind, from, to})
 
 test("a project's own changes are lines on its card: the toolchain its lockfile pins, not where it is", () => {
   const scenario = JSON.parse(readFileSync(new URL('../scenarios.json', import.meta.url), 'utf8')).scenarios.find(
@@ -285,22 +293,50 @@ test("the Composer monorepo's summary bar counts projects, packages and dependen
   )
 })
 
-test("a DAG's summary bar counts its precedes relationships as dependencies, not as a verb", () => {
-  const job = id => ({id, kind: 'job', label: id})
-  const precedes = (from, to) => ({id: `${from}->${to}`, kind: 'precedes', from, to})
+test('only the DAG counts precedes relationships as dependencies, not as a verb: another graph counts them as written', () => {
   const extraction = {
     protocolVersion: 0,
     schema: 'dag/v0',
-    entities: [job('build'), job('test'), job('deploy')],
-    relationships: [precedes('build', 'test'), precedes('test', 'deploy')],
+    entities: [named('build', 'job'), named('test', 'job'), named('deploy', 'job')],
+    relationships: [relate('precedes', 'build', 'test'), relate('precedes', 'test', 'deploy')],
   }
-  const items = summaryItems({mode: 'extraction', extraction}, declaredNouns)
-  assert.deepEqual(
-    items.map(item => summaryCountText(item.count, item.noun)),
-    ['3 jobs', '2 dependencies'],
-  )
-  const one = summaryItems({mode: 'extraction', extraction: {...extraction, relationships: [precedes('build', 'test')]}}, declaredNouns)
-  assert.equal(summaryCountText(one[1].count, one[1].noun), '1 dependency')
+  assert.deepEqual(counted('dag', extraction), ['3 jobs', '2 dependencies'])
+  assert.equal(counted('dag', {...extraction, relationships: [relate('precedes', 'build', 'test')]})[1], '1 dependency')
+  for (const renderer of ['graph', 'graph-horizontal', 'architecture']) {
+    assert.deepEqual(counted(renderer, {...extraction, schema: 'graph/v0'}), ['3 jobs', 'precedes (2)'], renderer)
+  }
+})
+
+test("only an Aspire app model's architecture counts waits-for as start-up dependencies", async () => {
+  const entities = [named('api', 'project'), named('cache', 'cache')]
+  const relationships = [relate('waits-for', 'api', 'cache')]
+  const aspire = {protocolVersion: 0, schema: 'architecture/v0', entities: [named('apphost', 'app-host'), ...entities], relationships}
+  assert.equal(counted('architecture', aspire).at(-1), '1 start-up dependency')
+  // Without an AppHost, it is another extraction's kind; on another graph, it is no app model's.
+  assert.equal(counted('architecture', {...aspire, entities}).at(-1), 'waits-for (1)')
+  for (const renderer of ['graph', 'dag']) assert.equal(counted(renderer, aspire).at(-1), 'waits-for (1)', renderer)
+  // An AppHost in either revision makes the comparison an app model, whichever way round it is compared.
+  const host = {...aspire, entities: [named('apphost', 'project'), ...entities]}
+  for (const [before, after] of [
+    [aspire, host],
+    [host, aspire],
+  ]) {
+    const model = await compare(before, after)
+    const nouns = refinedNouns(declaredNouns, graphNounsOf({model, rendererName: 'architecture'}))
+    const items = summaryItems({mode: 'comparison', before, after, comparison: await engine.compare(before, after)}, nouns)
+    assert.equal(items.find(found => found.kind === 'waits-for')?.noun?.plural, 'start-up dependencies')
+  }
+})
+
+test("resolved is counted as written outside the dependency graph, which leaves NuGet's target memberships out", () => {
+  const extraction = {
+    protocolVersion: 0,
+    schema: 'graph/v0',
+    entities: [named('net8.0', 'target-framework'), named('serilog', 'external-package')],
+    relationships: [relate('resolved', 'net8.0', 'serilog')],
+  }
+  for (const renderer of ['graph', 'dag', 'architecture']) assert.equal(counted(renderer, extraction).at(-1), 'resolved (1)', renderer)
+  assert.ok(!counted('dependencies', extraction).some(text => text.includes('resolved') || text.includes('membership')))
 })
 
 test("a custom includes or replaces kind is counted as written: only the dependency graph says a dependency manager's words", async () => {
