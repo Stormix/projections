@@ -27,6 +27,12 @@ cargo test -p projections-cli --test extractors
 cargo test -p projections-extractor-dotnet-support
 ```
 
+The shared build orchestration also has a synthetic single-framework MSBuild
+regression. Run it with
+`PROJECTIONS_NATIVE_DOTNET=1 cargo test -p projections-extractor-dotnet-support native_single_plural_framework`.
+It targets `net8.0` by default; `PROJECTIONS_DOTNET_TEST_FRAMEWORK` selects
+another installed target framework.
+
 Native tests publish the helper, prime a package cache with only the fixture
 projects' packages, and then extract with no NuGet sources at all, proving the
 helper is never restored at extraction time. They compile real C# fixture

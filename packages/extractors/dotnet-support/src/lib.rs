@@ -18,6 +18,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 mod failure;
+mod framework;
 mod output;
 mod toolchain;
 pub use failure::reported_errors;
@@ -284,6 +285,8 @@ fn run(cx: &Context, contract: &Contract, facts: bool) -> Result<Read> {
         if d["inputs"].get("framework").is_some() {
             let framework = input(d, "framework", None).map_err(|error| invalid_input("framework", error))?;
             argv.extend(["--framework".into(), framework.into()]);
+        } else if let Some(framework) = framework::single(cx, root, &dotnet, &project, &project_name, configuration, &artifacts)? {
+            argv.extend(["--framework".into(), framework]);
         }
         // The successful build reports what the helper needs as JSON: for the public
         // API, its exact csc arguments and compiler location, which the helper replays

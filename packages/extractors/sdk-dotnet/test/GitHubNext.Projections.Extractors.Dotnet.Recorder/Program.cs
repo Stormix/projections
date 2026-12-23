@@ -14,7 +14,8 @@ var environment = Environment.GetEnvironmentVariables().Cast<DictionaryEntry>().
 File.WriteAllText(Path.Join(fake, $"env.{number}"), string.Concat(environment));
 var run = argv.FirstOrDefault() switch
 {
-    "nuget" or "msbuild" => argv[0],
+    "nuget" => argv[0],
+    "msbuild" => argv.Contains("-getProperty:TargetFramework,TargetFrameworks") ? "frameworks" : "msbuild",
     "build" => argv.Contains("-p:EnableWindowsTargeting=true") ? "build-windows" : "build",
     _ => "helper",
 };

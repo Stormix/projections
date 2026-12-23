@@ -408,6 +408,42 @@ internal static class DotnetHelper
             {
                 arguments.AddRange(["--framework", DotnetValues.Input(request, "framework")]);
             }
+            else
+            {
+                string evaluated;
+                try
+                {
+                    evaluated = dotnet.RunUnabridged(request, root,
+                    [
+                        "msbuild", project, "-nologo", "-nodeReuse:false",
+                        $"-p:Configuration={configuration}", $"-p:ArtifactsPath={artifacts}",
+                        "-p:CopyLocalLockFileAssemblies=true", "-p:UseSharedCompilation=false", NoAudit,
+                        "-getProperty:TargetFramework,TargetFrameworks",
+                    ], null);
+                }
+                catch (Exception error)
+                {
+                    throw BuildFailure.Build(request, projectName, error, diagnostics);
+                }
+
+                var start = evaluated.StartsWith('{') ? 0 : evaluated.IndexOf("\n{", StringComparison.Ordinal) + 1;
+                if (start == 0 && !evaluated.StartsWith('{'))
+                {
+                    throw new InvalidOperationException("MSBuild did not report target framework properties");
+                }
+
+                var properties = DotnetValues.ParseJson(evaluated[start..])?["Properties"]
+                    ?? throw new InvalidOperationException("MSBuild did not report target framework properties");
+                var single = properties["TargetFramework"]?.GetValue<string>()
+                    ?? throw new InvalidOperationException("MSBuild did not report TargetFramework");
+                var plural = properties["TargetFrameworks"]?.GetValue<string>()
+                    ?? throw new InvalidOperationException("MSBuild did not report TargetFrameworks");
+                var frameworks = plural.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+                if (single.Length == 0 && frameworks.Length == 1)
+                {
+                    arguments.AddRange(["--framework", frameworks[0]]);
+                }
+            }
 
             // The successful build reports what the helper needs as JSON: for the public API, its exact csc arguments and
             // compiler location, which the helper replays with that SDK's Roslyn instead of re-evaluating MSBuild.

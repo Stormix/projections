@@ -68,6 +68,12 @@ internal sealed class FakeDotnet : IDisposable
     /// <summary>The version <c>dotnet msbuild -version</c> reports.</summary>
     internal string Msbuild { get; set; } = "17.11.48.46605";
 
+    /// <summary>The evaluated target framework properties.</summary>
+    internal string Frameworks { get; set; } = "";
+
+    /// <summary>The evaluated singular target framework.</summary>
+    internal string Framework { get; set; } = "";
+
     /// <summary>What a failing <c>dotnet build</c> writes to stdout.</summary>
     internal string? FailedBuild { get; set; }
 
@@ -195,6 +201,7 @@ internal sealed class FakeDotnet : IDisposable
         Mark("results.read-only", ResultsReadOnly);
 
         Answer("msbuild", $"MSBuild version {Msbuild}\n{Msbuild}\n", Warnings.GetValueOrDefault("msbuild"));
+        Answer("frameworks", new JsonObject { ["Properties"] = new JsonObject { ["TargetFramework"] = Framework, ["TargetFrameworks"] = Frameworks } }.ToJsonString());
         if (FailedNuget is not null)
         {
             Answer("nuget", "", FailedNuget, 1);
@@ -264,7 +271,12 @@ internal sealed class FakeDotnet : IDisposable
             for argument in "$@"; do printf '%s\n' "$argument" >> "$fake/argv.$n"; done
             /usr/bin/env > "$fake/env.$n"
             case "$1" in
-              nuget|msbuild) run=$1 ;;
+              nuget) run=$1 ;;
+              msbuild)
+                run=msbuild
+                for argument in "$@"; do
+                  if [ "$argument" = "-getProperty:TargetFramework,TargetFrameworks" ]; then run=frameworks; fi
+                done ;;
               build)
                 run=build
                 for argument in "$@"; do

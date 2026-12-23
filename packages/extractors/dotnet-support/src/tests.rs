@@ -32,6 +32,8 @@ struct Fake {
     /// What `dotnet nuget locals` reports when the repository configures a folder.
     repository_packages: Option<String>,
     msbuild: &'static str,
+    frameworks: &'static str,
+    framework: &'static str,
     /// What a failing `dotnet build` writes to stdout.
     failed_build: Option<String>,
     /// Whether the project is Windows-only: its build without EnableWindowsTargeting fails with NETSDK1100, and with
@@ -53,6 +55,8 @@ impl Fake {
             user: BTreeMap::new(),
             repository_packages: None,
             msbuild: "17.11.48.46605",
+            frameworks: "",
+            framework: "",
             failed_build: None,
             windows: None,
             failed_helper: None,
@@ -73,7 +77,7 @@ impl Fake {
         definition["execution"] = json!({"environment": self.user.keys().collect::<Vec<_>>()});
         let assets = self.assets.clone();
         let (runs, environments) = (self.runs.clone(), self.environments.clone());
-        let (missing, msbuild) = (self.missing, self.msbuild);
+        let (missing, msbuild, frameworks, framework) = (self.missing, self.msbuild, self.frameworks, self.framework);
         let repository_packages = self.repository_packages.clone();
         let failed_build = self.failed_build.clone();
         let windows = self.windows.clone();
@@ -92,6 +96,9 @@ impl Fake {
                     );
                 }
                 let stdout = match argv.get(1).map(String::as_str) {
+                    Some("msbuild") if argv.iter().any(|arg| arg.starts_with("-getProperty:")) => {
+                        json!({"Properties":{"TargetFramework":framework,"TargetFrameworks":frameworks}}).to_string()
+                    }
                     Some("msbuild") => format!("MSBuild version {msbuild}\n{msbuild}\n"),
                     Some("nuget") => format!(
                         "global-packages: {}/\n",
@@ -199,9 +206,9 @@ fn installed_helper_runs_prebuilt_without_restoring_or_building_it() {
     fixture.collect(&fake).unwrap();
     let runs = fake.runs();
     let commands = runs.iter().map(|argv| argv[1].as_str()).collect::<Vec<_>>();
-    assert_eq!(commands[1..], ["msbuild", "build", commands[3]], "{runs:?}");
+    assert_eq!(commands[1..], ["msbuild", "msbuild", "build", commands[4]], "{runs:?}");
     assert_eq!(commands[0], "nuget");
-    let build = &runs[2];
+    let build = &runs[3];
     assert!(build[2].ends_with("App.csproj"));
     assert!(build.contains(&NO_AUDIT.to_owned()), "{build:?}");
     // It would make the restore download the Windows targeting packs, which only a Windows-only project needs.
@@ -214,7 +221,7 @@ fn installed_helper_runs_prebuilt_without_restoring_or_building_it() {
         "the public API build reports its compiler invocation: {build:?}"
     );
     assert_eq!(
-        runs[3],
+        runs[4],
         [
             FAKE_DOTNET.to_owned(),
             fixture
@@ -243,6 +250,80 @@ fn installed(name: &str) -> Fixture {
 }
 
 #[test]
+fn single_plural_target_framework_is_selected_for_the_build() {
+    for (single, plural, expected) in [
+        ("", "net8.0", Some("net8.0")),
+        ("", " net8.0 ; ", Some("net8.0")),
+        ("", "net8.0;net9.0", None),
+        ("net8.0", "", None),
+        ("net8.0", "net8.0", None),
+        ("", "", None),
+    ] {
+        let fixture = installed("single-plural-framework");
+        let mut fake = Fake::new(Some(fixture.0.join("collectors")), false);
+        fake.framework = single;
+        fake.frameworks = plural;
+        fixture.collect(&fake).unwrap();
+        let runs = fake.runs();
+        let build = runs.iter().find(|argv| argv[1] == "build").unwrap();
+        let selected = build.windows(2).find(|pair| pair[0] == "--framework").map(|pair| pair[1].as_str());
+        assert_eq!(selected, expected, "{build:?}");
+    }
+}
+
+#[test]
+fn native_single_plural_framework_supplies_compiler_arguments() {
+    if std::env::var("PROJECTIONS_NATIVE_DOTNET").as_deref() != Ok("1") {
+        return;
+    }
+    let framework = std::env::var("PROJECTIONS_DOTNET_TEST_FRAMEWORK").unwrap_or_else(|_| "net8.0".into());
+    let fixture = installed("native-single-plural");
+    let root = fixture.0.join("repository");
+    fs::write(
+        root.join("App.csproj"),
+        format!(
+            "<Project Sdk=\"Microsoft.NET.Sdk\"><PropertyGroup><TargetFrameworks>{framework}</TargetFrameworks></PropertyGroup></Project>"
+        ),
+    )
+    .unwrap();
+    fs::write(root.join("Api.cs"), "public class Api { public int Value { get; set; } }").unwrap();
+    let assets = fixture.0.join("collectors");
+    let definition = json!({"id":"api","extractor":"dotnet-public-api","inputs":{"project":"App.csproj"}});
+    let cx = testing::trusted(&root, definition)
+        .with_environment(testing::tool_environment())
+        .with_helpers(move || Ok(Some(assets.clone())))
+        .with_tools(|call| {
+            if call.argv[1].ends_with(HELPER) {
+                let results = fs::read_to_string(&call.environment["PROJECTIONS_DOTNET_BUILD"])?;
+                let results: Value = serde_json::from_str(&results)?;
+                assert!(!results["Items"]["CscCommandLineArgs"].as_array().unwrap().is_empty());
+                return Ok(Output {
+                    stdout: r#"{"protocolVersion":0,"schema":"api/v0","entities":[],"relationships":[],"metadata":{}}"#.into(),
+                    stderr: String::new(),
+                });
+            }
+            let output = std::process::Command::new(&call.argv[0])
+                .args(&call.argv[1..])
+                .current_dir(call.cwd)
+                .envs(call.environment)
+                .output()?;
+            if !output.status.success() {
+                return Err(Failure {
+                    message: format!("{} exited with {}", call.argv[0], output.status),
+                    stdout: output.stdout,
+                    stderr: output.stderr,
+                }
+                .into());
+            }
+            Ok(Output {
+                stdout: String::from_utf8(output.stdout)?,
+                stderr: String::from_utf8(output.stderr)?,
+            })
+        });
+    collect(&cx, &CONTRACT).unwrap();
+}
+
+#[test]
 fn every_dotnet_command_turns_off_the_sdks_first_run_changes_to_the_machine() {
     let fixture = installed("first-run");
     let mut fake = Fake::new(Some(fixture.0.join("collectors")), false);
@@ -255,8 +336,8 @@ fn every_dotnet_command_turns_off_the_sdks_first_run_changes_to_the_machine() {
     fixture.collect(&fake).unwrap();
     let (runs, environments) = (fake.runs(), fake.environments());
     let commands = runs.iter().map(|argv| argv[1].as_str()).collect::<Vec<_>>();
-    assert_eq!(commands[..3], ["nuget", "msbuild", "build"], "{runs:?}");
-    assert!(runs[3][1].ends_with(HELPER), "{runs:?}");
+    assert_eq!(commands[..4], ["nuget", "msbuild", "msbuild", "build"], "{runs:?}");
+    assert!(runs[4][1].ends_with(HELPER), "{runs:?}");
     for (argv, environment) in runs.iter().zip(&environments) {
         for (name, value) in FIRST_RUN {
             let spellings = environment
@@ -293,7 +374,9 @@ fn composition_needs_only_the_project_and_pairs_factory_inputs() {
     );
     assert!(!build.iter().any(|arg| arg.starts_with("-getItem")));
     assert!(
-        !runs.iter().any(|argv| argv[1] == "msbuild"),
+        !runs
+            .iter()
+            .any(|argv| argv[1] == "msbuild" && argv.contains(&"-version".to_owned())),
         "small property results stay on stdout"
     );
     let error = format!(

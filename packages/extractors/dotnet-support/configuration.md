@@ -67,7 +67,7 @@ An explicit adapter overrides the conventions:
 | `environment` | Conventions: the host environment (`DOTNET_ENVIRONMENT`/`ASPNETCORE_ENVIRONMENT`); default the granted variable, else `Development`, as `dotnet ef` uses. `Development` hosts can read your user secrets. |
 | `appConfiguration` | `dotnet-di`: placeholder values (configuration key to string) for configuration the application requires just to build its host. Set as `DOTNET_<key>` and `ASPNETCORE_<key>` (`:` as `__`) unless already set: host configuration, read before `appsettings.json`, so the lowest-priority source. Host settings are refused. |
 | `configuration` | Build configuration; default `Release`. |
-| `framework` | One target framework of a multi-targeted project. |
+| `framework` | One target framework of a multi-targeted project. A single framework, including one declared in `TargetFrameworks`, is selected automatically. |
 | `dotnet` | The `dotnet` executable path (not a shell command); default `dotnet` on PATH. |
 
 The project is always restored/built with

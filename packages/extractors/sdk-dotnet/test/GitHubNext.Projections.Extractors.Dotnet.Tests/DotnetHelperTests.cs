@@ -19,6 +19,33 @@ public sealed class DotnetHelperTests
     /// <summary>The variable that names the user's home where the tests run.</summary>
     private static readonly string Home = OperatingSystem.IsWindows() ? "USERPROFILE" : "HOME";
 
+    [Theory]
+    [InlineData("", "net8.0", "net8.0")]
+    [InlineData("", " net8.0 ; ", "net8.0")]
+    [InlineData("", "net8.0;net9.0", null)]
+    [InlineData("net8.0", "", null)]
+    [InlineData("net8.0", "net8.0", null)]
+    [InlineData("", "", null)]
+    public void APluralFrameworkIsSelectedOnlyWhenItHasOneEntry(string framework, string frameworks, string? selected)
+    {
+        foreach (var contract in new[] { Api, Services, new HelperContract("efcore-schema", "api/v0", Composition: true, _ => { }) })
+        {
+            using var fake = new FakeDotnet("framework") { Framework = framework, Frameworks = frameworks };
+            fake.Collect(contract);
+            var build = fake.Runs().First(argv => argv[1] == "build");
+            var index = build.IndexOf("--framework");
+            if (selected is null)
+            {
+                Assert.Equal(-1, index);
+            }
+            else
+            {
+                Assert.True(index >= 0);
+                Assert.Equal(selected, build[index + 1]);
+            }
+        }
+    }
+
     [Fact]
     public void AnInstalledHelperRunsPrebuiltWithoutRestoringOrBuildingIt()
     {
@@ -27,8 +54,8 @@ public sealed class DotnetHelperTests
         fake.Collect(Api);
 
         var runs = fake.Runs();
-        Assert.Equal(["nuget", "msbuild", "build", fake.Helper], runs.Select(argv => argv[1]));
-        var build = runs[2];
+        Assert.Equal(["nuget", "msbuild", "msbuild", "build", fake.Helper], runs.Select(argv => argv[1]));
+        var build = runs[3];
         Assert.EndsWith("App.csproj", build[2], StringComparison.Ordinal);
         Assert.Contains(DotnetHelper.NoAudit, build);
         // It would make the restore download the Windows targeting packs, which only a Windows-only project needs.
@@ -38,11 +65,11 @@ public sealed class DotnetHelperTests
         Assert.False(NativePaths.StartsWith(artifacts, fake.Root), artifacts);
         // The public API build reports its compiler invocation.
         Assert.All(DotnetHelper.DesignTime, flag => Assert.Contains(flag, build));
-        Assert.Equal([fake.Executable, fake.Helper], runs[3]);
+        Assert.Equal([fake.Executable, fake.Helper], runs[4]);
         Assert.DoesNotContain(runs.SelectMany(argv => argv), argument => argument.Contains("Projections.Dotnet.csproj", StringComparison.Ordinal) || argument is "restore" or "publish");
         // The helper reads the request on stdin, and what to read from its environment.
-        Assert.Equal("api", JsonNode.Parse(fake.Stdin(4))!["projection"]!["id"]!.GetValue<string>());
-        var helper = fake.Environments()[3];
+        Assert.Equal("api", JsonNode.Parse(fake.Stdin(5))!["projection"]!["id"]!.GetValue<string>());
+        var helper = fake.Environments()[4];
         Assert.Equal("dotnet-public-api", helper[DotnetHelper.ExtractorVariable]);
         Assert.Equal(artifacts, helper["PROJECTIONS_DOTNET_ARTIFACTS"]);
     }
@@ -61,8 +88,8 @@ public sealed class DotnetHelperTests
         fake.Collect(Api);
 
         var (runs, environments) = (fake.Runs(), fake.Environments());
-        Assert.Equal(["nuget", "msbuild", "build"], runs.Take(3).Select(argv => argv[1]));
-        Assert.EndsWith(DotnetHelper.HelperAssembly, runs[3][1], StringComparison.Ordinal);
+        Assert.Equal(["nuget", "msbuild", "msbuild", "build"], runs.Take(4).Select(argv => argv[1]));
+        Assert.EndsWith(DotnetHelper.HelperAssembly, runs[4][1], StringComparison.Ordinal);
         foreach (var environment in environments)
         {
             foreach (var (name, value) in Dotnet.FirstRun)
@@ -88,7 +115,7 @@ public sealed class DotnetHelperTests
         Assert.All(DotnetHelper.Composition, flag => Assert.Contains(flag, build));
         Assert.DoesNotContain(build, argument => argument.StartsWith("-getItem", StringComparison.Ordinal));
         // Small property results stay on stdout.
-        Assert.DoesNotContain(runs, argv => argv[1] == "msbuild");
+        Assert.DoesNotContain(runs, argv => argv[1] == "msbuild" && argv.Contains("-version"));
         var error = Assert.ThrowsAny<Exception>(() => fake.Collect(Services, new JsonObject { ["project"] = "App.csproj", ["factoryType"] = "App.Adapter" }));
         Assert.Contains("together, or neither", error.Message, StringComparison.Ordinal);
         error = Assert.ThrowsAny<Exception>(() => fake.Collect(Services, new JsonObject { ["factoryType"] = "App.Adapter", ["factoryMethod"] = "Services" }));
@@ -770,7 +797,7 @@ public sealed class DotnetHelperTests
         fake.Collect(Api);
 
         // Byte for byte: the protocol version as 0.0, which the helper reads as 0, and the field this SDK doesn't model.
-        var stdin = fake.Stdin(4);
+        var stdin = fake.Stdin(5);
         Assert.Equal(fake.LastRequest, stdin);
         Assert.Contains("\"futureField\":{\"kept\":true}", stdin, StringComparison.Ordinal);
         Assert.Contains("\"protocolVersion\":0.0", stdin, StringComparison.Ordinal);

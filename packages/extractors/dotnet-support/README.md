@@ -76,7 +76,8 @@ replaces the compiler (for example with `Microsoft.Net.Compilers.Toolset`)
 changes `$(RoslynTargetsPath)`, and the helper then uses that compiler, which
 must also be Roslyn 4.8 or newer. The Roslyn extractor supports C# projects and
 their referenced projects; select one target framework explicitly for
-multi-targeted projects.
+multi-targeted projects. A single entry in `TargetFrameworks` needs no
+selection.
 
 **All native collection requires `--trust`.** MSBuild targets, source
 generators, module initializers, application startup code and factories are
