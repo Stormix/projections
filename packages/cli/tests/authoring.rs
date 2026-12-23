@@ -1228,6 +1228,52 @@ fn explore_proposes_applicable_projections_as_trials_without_writing() {
 }
 
 #[test]
+fn explore_excludes_prisma_8_contracts_from_proposals() {
+    let repo = repository(None);
+    let root = repo.path();
+    fs::create_dir_all(root.join("db")).unwrap();
+    fs::write(root.join("db/contract.prisma"), "// use prisma-8\ncapabilities { +postgres18 }\n").unwrap();
+    git(root, &["add", "-A"]);
+    git(root, &["commit", "--quiet", "-m", "Prisma 8"]);
+
+    let list = || -> Value { serde_json::from_str(&succeed(cli(root, &["explore", "--list", "--json"]))).unwrap() };
+    let only_new = list();
+    assert!(
+        only_new["candidates"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|item| item["extractor"] != "prisma-schema"),
+        "{only_new}"
+    );
+    let omitted = only_new["notProposed"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|item| item["extractor"] == "prisma-schema")
+        .unwrap();
+    assert!(omitted["reason"].as_str().unwrap().contains("Prisma 8 schemas aren't read yet"));
+
+    fs::write(
+        root.join("db/schema.prisma"),
+        "datasource db {\n  provider = \"postgresql\"\n}\nmodel User {\n  id Int @id\n}\n",
+    )
+    .unwrap();
+    git(root, &["add", "-A"]);
+    git(root, &["commit", "--quiet", "-m", "Classic schema"]);
+    let mixed = list();
+    let candidate = mixed["candidates"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|item| item["extractor"] == "prisma-schema")
+        .unwrap();
+    assert_eq!(candidate["definition"]["inputs"]["schema"], "db/schema.prisma");
+    assert_eq!(candidate["basis"]["examples"], json!(["db/schema.prisma"]));
+    assert_eq!(candidate["basis"]["count"], 1);
+}
+
+#[test]
 fn explore_proposes_an_mcp_server_its_configuration_starts_and_lists_its_surface_when_trusted() {
     // A Node package that depends on the MCP SDK, and VS Code's configuration starting its committed server: the
     // fixture server mcp-server's own tests start.

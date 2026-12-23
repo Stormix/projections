@@ -9,6 +9,9 @@ pub(super) const MAX_SETUP: u64 = 4 * 1024 * 1024;
 /// try them all. Which ones are proposed is [`super::rank`]'s order, not path order.
 pub(super) const LIBRARIES_PROPOSED_AT_MOST: usize = 8;
 
+/// Largest Prisma schema or manifest explore reads when proposing schema files.
+pub(super) const MAX_PRISMA_DISCOVERY_FILE_BYTES: u64 = 32 * 1024 * 1024;
+
 /// Projects below the root an extractor that reads one project's dependencies at a time proposes at most
 /// (`python-dependencies`, `bundler-dependencies`, `mix-dependencies`; `bundler-dependencies`' gemspecs apart from its
 /// lockfiles): a monorepo of many lists the rest as not proposed, so a sweep doesn't try them all. Which ones are

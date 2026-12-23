@@ -450,6 +450,50 @@ fn a_schema_that_exists_but_does_not_parse_is_still_an_error() {
 }
 
 #[test]
+fn prisma_8_contracts_fail_with_an_actionable_file_diagnostic() {
+    let root = tempfile::tempdir().unwrap();
+    fs::write(
+        root.path().join("contract.prisma"),
+        "// use prisma-8\ncapabilities { +postgres18 }\n",
+    )
+    .unwrap();
+    let cx = testing::context(
+        root.path(),
+        json!({"id":"database","extractor":"prisma-schema","inputs":{"schema":"contract.prisma"}}),
+    )
+    .with_files(vec!["contract.prisma".into()]);
+    let message = format!("{:#}", collect(&cx).unwrap_err());
+    assert!(message.contains("Prisma 8 schemas aren't supported yet"), "{message}");
+    assert!(message.contains("contract.prisma"), "{message}");
+    assert!(!message.contains("unexpected character"), "{message}");
+}
+
+#[test]
+fn prisma_8_directive_matches_prismas_leading_comment_rules() {
+    use projections_extractor_prisma::is_prisma_8;
+    for source in [
+        "// use prisma-8",
+        "\n  //  use   prisma-8  \nmodel X {}",
+        "//use prisma-next\n",
+        "\u{feff}// use prisma-8\tanything",
+    ] {
+        assert!(is_prisma_8(source), "{source:?}");
+    }
+    for source in [
+        "// use prisma-8gen\n",
+        "// Use prisma-8\n",
+        "//\tuse prisma-8\n",
+        "// use\tprisma-8\n",
+        "// another comment\n// use prisma-8\n",
+        "model X {}\n// use prisma-8\n",
+        "/* use prisma-8 */",
+        "\u{85}// use prisma-8",
+    ] {
+        assert!(!is_prisma_8(source), "{source:?}");
+    }
+}
+
+#[test]
 fn a_single_field_without_brackets_is_a_one_field_list() {
     // As in dub's schema: Prisma accepts a bare field wherever it expects a field list.
     let schema = |list: &dyn Fn(&str) -> String| {

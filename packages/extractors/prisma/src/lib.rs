@@ -73,6 +73,25 @@ pub const LIMITATIONS: [&str; 5] = [
 /// The schema files discovered without `inputs.schema` or `inputs.schemas`.
 const DISCOVERED: &str = "**/*.prisma";
 
+/// Whether Prisma treats this source as a Prisma 8 contract, including its legacy directive.
+pub fn is_prisma_8(source: &str) -> bool {
+    // JavaScript's \s includes the BOM, but not the next-line character.
+    let js_whitespace = |c: char| (c.is_whitespace() && c != '\u{85}') || c == '\u{feff}';
+    let source = source.trim_start_matches(js_whitespace);
+    let Some(source) = source.strip_prefix("//") else {
+        return false;
+    };
+    let source = source.trim_start_matches(' ');
+    let Some(source) = source.strip_prefix("use ") else {
+        return false;
+    };
+    let source = source.trim_start_matches(' ');
+    let Some(suffix) = source.strip_prefix("prisma-8").or_else(|| source.strip_prefix("prisma-next")) else {
+        return false;
+    };
+    suffix.chars().next().is_none_or(js_whitespace)
+}
+
 /// Repository-relative schema files: each path `selected` names ([`Options::schemas`], checked as `inputs.schemas` is)
 /// is a file or a schema folder, whose `.prisma` files (including nested folders) form one schema; without a
 /// selection, every `.prisma` file.
@@ -213,6 +232,12 @@ impl<'c> Database<'c> {
 
 /// Parses schema files, given as repository-relative paths and contents.
 fn parsed(sources: &[(String, String)]) -> Result<Vec<File>> {
+    if let Some((path, _)) = sources.iter().find(|(_, source)| is_prisma_8(source)) {
+        return Err(fail(
+            "Prisma 8 schemas aren't supported yet: select a supported Prisma schema instead",
+            Some(Diagnostic::new("This file opts into Prisma 8").at(path, None)),
+        ));
+    }
     let mut files = Vec::new();
     for (index, (path, source)) in sources.iter().enumerate() {
         files.push(File {

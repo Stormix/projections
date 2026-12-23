@@ -43,7 +43,9 @@ use [`django-schema`](django-schema.md).
   path a `package.json` names in `prisma.schema`, else each file that declares a
   `datasource` with the `.prisma` files nearest it (its folder when that holds
   nothing else, otherwise the files in `schemas`). It proposes each independent
-  schema on its own.
+  schema on its own. Without a named schema or datasource, it proposes all
+  files, unless detected Prisma 8 or unreadable files require an explicit
+  selection.
 - `datasource` (its `provider`), `model`, `view`, `enum`, and composite `type`
   blocks, along with field types, modifiers, and database-shaping attributes:
   `@id`, `@unique`, `@default`, `@relation`, `@map`, `@updatedAt`, `@ignore`,
@@ -167,6 +169,10 @@ Because IDs come from database names, changing a table's or column's mapped name
 
 ## Limitations
 
+- Prisma 8 contracts marked `// use prisma-8` (or its legacy
+  `// use prisma-next` form) are not supported yet. Explore leaves them out; an
+  extraction that reads one fails with its path. Select supported schema files
+  instead.
 - Implicit many-to-many relations are modeled as relationships between the two
   tables (named after the relation) rather than as Prisma's generated join
   tables; the `database` renderer links the two table headers without an

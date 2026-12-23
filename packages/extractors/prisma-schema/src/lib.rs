@@ -11,7 +11,7 @@ use projections_extractor_prisma::{defaults, extract};
 use projections_extractor_sdk::{Context, Descriptor, Trust};
 use serde_json::{Value, json};
 
-pub use projections_extractor_prisma::database_type;
+pub use projections_extractor_prisma::{database_type, is_prisma_8};
 
 pub const ID: &str = "prisma-schema";
 
