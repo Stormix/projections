@@ -93,6 +93,8 @@ fn npm_dependencies_resolve_from_the_nearest_node_modules() {
         lock.resolve("packages/x", "w", "*", true),
         Some(Target::Workspace("packages/w".into()))
     );
+    // The copies at the root, each under its own name: not the nested b, nor the workspace link.
+    assert_eq!(lock.hoisted(), BTreeSet::from([0, 2, 3]));
 }
 
 #[test]
@@ -148,5 +150,7 @@ fn bun_dependencies_resolve_from_the_nearest_install_path_and_workspace_override
     // Transitive dependencies resolve from where the package is installed.
     assert_eq!(lock.packages[0].dependencies[0].target, Some(Target::Package(3)));
     assert_eq!(lock.packages[1].dependencies[0].target, Some(Target::Package(2)));
+    // The top-level copies under their own names, not a's nested b and c.
+    assert_eq!(lock.hoisted(), BTreeSet::from([1, 2]));
     assert!(bun(r#"{"lockfileVersion": 9, "workspaces": {}, "packages": {}}"#).is_err());
 }

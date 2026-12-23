@@ -86,13 +86,21 @@ pub(crate) fn compare_versions(a: &str, b: &str) -> Ordering {
 
 /// Stable IDs for the reached installed packages that leave the version out, so
 /// an upgrade is one modified package: `package:<name>`. When a name is
-/// installed at several versions at once, the copy most packages depend on
-/// (declared by the workspace, `declared`, or from other installed packages; the lowest
-/// version of those tied) keeps `package:<name>`, so the copy already there
-/// keeps its ID when another version appears beside it, and each other copy is
-/// `package:<name>@<line>` by semver-compatible line, or by full version if two
-/// share a line.
-pub(crate) fn identities(installed: &[Installed], reached: &BTreeSet<usize>, declared: &[usize]) -> BTreeMap<usize, String> {
+/// installed at several versions at once, the copy hoisted to the root of the
+/// install tree (`hoisted`, see [`Lockfile::hoisted`](crate::lockfile::Lockfile::hoisted))
+/// keeps `package:<name>`, so adding or removing other entries never moves it to
+/// another copy. Without a hoisted copy (pnpm and Yarn lockfiles record none),
+/// the copy most packages depend on (declared by the workspace, `declared`, or
+/// from other installed packages; the lowest version of those tied) keeps it, so
+/// the copy already there keeps its ID when another version appears beside it.
+/// Each other copy is `package:<name>@<line>` by semver-compatible line, or by
+/// full version if two share a line.
+pub(crate) fn identities(
+    installed: &[Installed],
+    reached: &BTreeSet<usize>,
+    declared: &[usize],
+    hoisted: &BTreeSet<usize>,
+) -> BTreeMap<usize, String> {
     let mut dependents: BTreeMap<usize, usize> = BTreeMap::new();
     let targets = reached
         .iter()
@@ -114,13 +122,17 @@ pub(crate) fn identities(installed: &[Installed], reached: &BTreeSet<usize>, dec
     let shown = |index: usize| url_without_credentials(&installed[index].version).into_owned();
     let mut ids = BTreeMap::new();
     for (name, indexes) in by_name {
-        let primary = indexes
-            .iter()
-            .copied()
-            .min_by(|a, b| {
+        let most_depended_on = || {
+            indexes.iter().copied().min_by(|a, b| {
                 let count = |index: &usize| dependents.get(index).copied().unwrap_or(0);
                 count(b).cmp(&count(a)).then_with(|| compare_versions(&shown(*a), &shown(*b)))
             })
+        };
+        let primary = indexes
+            .iter()
+            .copied()
+            .find(|index| hoisted.contains(index))
+            .or_else(most_depended_on)
             .expect("a name has an installed package");
         ids.insert(primary, format!("package:{name}"));
         let lines: BTreeSet<String> = indexes.iter().map(|i| compatible_line(&shown(*i))).collect();
@@ -272,7 +284,7 @@ mod tests {
             package("tool", "https://example.test/tool.tgz#2", &[]),
         ];
         let reached: BTreeSet<usize> = (0..installed.len()).collect();
-        let ids = identities(&installed, &reached, &[0]);
+        let ids = identities(&installed, &reached, &[0], &BTreeSet::new());
         assert_eq!(ids[&0], "package:tool");
         assert_eq!(ids[&1], "package:tool@https://example.test/tool.tgz");
         assert_eq!(ids[&2], "package:tool@https://example.test/tool.tgz#3");
@@ -282,7 +294,7 @@ mod tests {
     /// Each installed package's ID, by name and version.
     fn ids(installed: &[Installed], declared: &[usize]) -> Vec<(String, String)> {
         let reached: BTreeSet<usize> = (0..installed.len()).collect();
-        identities(installed, &reached, declared)
+        identities(installed, &reached, declared, &BTreeSet::new())
             .into_iter()
             .map(|(index, id)| (format!("{}@{}", installed[index].name, installed[index].version), id))
             .collect()
@@ -314,6 +326,33 @@ mod tests {
         assert_eq!(ids(&pulled, &[0])[0].1, "package:monaco-editor@0.32");
         let tied = [package("monaco-editor", "0.52.2", &[]), package("monaco-editor", "0.32.1", &[])];
         assert_eq!(ids(&tied, &[0, 1])[1].1, "package:monaco-editor");
+    }
+
+    #[test]
+    fn the_hoisted_copy_keeps_the_plain_id_whatever_depends_on_the_others() {
+        // 8.1.0 is hoisted; two packages depend on the nested 7.29.7 and none on 8.1.0.
+        let installed = [
+            package("@babel/core", "7.29.7", &[]),
+            package("@babel/core", "8.1.0", &[]),
+            package("tool-a", "1.0.0", &[0]),
+            package("tool-b", "1.0.0", &[0]),
+        ];
+        let reached: BTreeSet<usize> = (0..installed.len()).collect();
+        let ids = identities(&installed, &reached, &[], &BTreeSet::from([1, 2, 3]));
+        assert_eq!(ids[&1], "package:@babel/core");
+        assert_eq!(ids[&0], "package:@babel/core@7");
+    }
+
+    #[test]
+    fn a_credential_never_decides_which_copy_without_a_hoisted_one_keeps_the_plain_id() {
+        // One token sorts before the host and one after, so comparing the versions as written would swap the copies.
+        for token in ["0-canary", "z-canary"] {
+            let installed = [
+                package("tool", "git+https://git.example.test/tool.git#aaa", &[]),
+                package("tool", &format!("git+https://{token}@git.example.test/tool.git#bbb"), &[]),
+            ];
+            assert_eq!(ids(&installed, &[0, 1])[0].1, "package:tool", "{token}");
+        }
     }
 
     #[test]

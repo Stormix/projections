@@ -214,7 +214,8 @@ impl<'c> Dependencies<'c> {
         })?;
         let installed: &[lockfile::Installed] = lockfile.map_or(&[], |l| &l.packages);
         let reached = installed::reached(installed, &declarations);
-        let installed_ids = installed::identities(installed, &reached, &declarations::installed_targets(&declarations));
+        let hoisted = lockfile.map(lockfile::Lockfile::hoisted).unwrap_or_default();
+        let installed_ids = installed::identities(installed, &reached, &declarations::installed_targets(&declarations), &hoisted);
         declarations::relate(declarations, workspace, &installed_ids, &mut graph);
         installed::Transitive {
             installed,

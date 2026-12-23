@@ -184,8 +184,16 @@ repository (a user's `~/.npmrc`, environment variables) aren't read.
 |---|---|---|---|
 | Workspace root | `workspace-root` | `package` | `workspaceMember: true`, `path` (`.`), `name` and `version` from its manifest; labelled with its name, or `(workspace root)` |
 | Workspace member | `workspace:./<path>` | `package` | as above; labelled with its name, or its path when it has none |
-| Installed package | `package:<name>`; when several versions are installed at once, the copy most packages depend on keeps it (the lowest version of those tied) and each other copy is `package:<name>@<line>`, so the copy already installed keeps its ID when another version appears | `external-package` | `name`: the package's name, whichever ID its version takes; `version`: the installed version |
+| Installed package | `package:<name>`; when several versions are installed at once, one copy keeps it and each other copy is `package:<name>@<line>` (see below) | `external-package` | `name`: the package's name, whichever ID its version takes; `version`: the installed version |
 | Unresolved package | `package:<name>` | `external-package` | `name` alone: no lockfile, or the lockfile doesn't record it |
+
+When a name is installed at several versions at once, the copy hoisted to the
+root keeps `package:<name>`: npm's `node_modules/<name>`, or Bun's `<name>` key.
+The package manager keeps that copy where it is while other entries come and go,
+so adding or removing other packages never moves the plain ID to another copy.
+pnpm and Yarn lockfiles record no hoisting, so there the copy most packages
+depend on keeps it (the lowest version of those tied), and the copy already
+installed keeps its ID when another version appears beside it.
 
 An installed package also records where it was fetched from, `source`, and a
 fingerprint of its hash, `integrity` (see [Sources](#sources)).

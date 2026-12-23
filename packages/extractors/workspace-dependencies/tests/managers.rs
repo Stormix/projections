@@ -7,7 +7,7 @@ use projections_extractor_sdk::testing::{self, golden};
 use projections_extractor_sdk::{Diagnostic, Failed, Summaries, repository_files};
 use projections_extractor_workspace_dependencies::{collect, unsupported_lockfile};
 use serde_json::{Value, json};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -51,6 +51,47 @@ fn edges(extraction: &Value) -> BTreeSet<String> {
         .collect()
 }
 
+/// [`edges`], with each installed package named by its name and version instead of its ID, and a declaration the
+/// lockfile doesn't resolve by the name alone: which copy of a name keeps the plain ID follows each manager's install
+/// tree, but what resolves to what is the same for every manager.
+fn resolutions(extraction: &Value) -> BTreeSet<String> {
+    let copies: BTreeMap<&str, (&str, Option<&str>)> = extraction["entities"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|e| e["kind"] == "external-package")
+        .map(|e| {
+            (
+                e["id"].as_str().unwrap(),
+                (e["data"]["name"].as_str().unwrap(), e["data"]["version"].as_str()),
+            )
+        })
+        .collect();
+    let label = |id: &str, bare: bool| match copies.get(id) {
+        Some((name, Some(version))) if !bare => format!("package:{name}@{version}"),
+        Some((name, _)) => format!("package:{name}"),
+        None => id.to_owned(),
+    };
+    extraction["relationships"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|e| {
+            let from = e["from"].as_str().unwrap();
+            let unresolved = e["data"]["resolved"].is_null() && !from.starts_with("package:");
+            format!(
+                "{} {} {} {} {} {}",
+                json!(label(from, false)),
+                e["kind"],
+                json!(label(e["to"].as_str().unwrap(), unresolved)),
+                e["data"]["alias"],
+                e["data"]["version"],
+                e["data"]["resolved"]
+            )
+        })
+        .collect()
+}
+
 fn entity<'a>(extraction: &'a Value, id: &str) -> &'a Value {
     extraction["entities"]
         .as_array()
@@ -73,22 +114,22 @@ fn npm_workspaces_resolve_from_package_lock() {
         .iter()
         .find(|e| e["data"]["alias"] == "number-check")
         .unwrap();
-    // is-number is installed at three majors at once, so each is its own package: 6.0.0 and 7.0.0 have two dependents
-    // each, so the lower keeps the name, and the others are named by major.
-    assert_eq!(alias["to"], "package:is-number");
+    // is-number is installed at three majors at once, so each is its own package: npm hoisted 7.0.0 to
+    // node_modules/is-number, so it keeps the name, and the others are named by major.
+    assert_eq!(alias["to"], "package:is-number@6");
     assert_eq!(alias["data"]["resolved"], "6.0.0");
     assert_eq!(alias["id"], r#"dependency:["./packages/api","dependencies","number-check"]"#);
     // A package records its name, which a second installed version's ID encodes, the registry it came from and a
     // fingerprint of its integrity hash.
     assert_eq!(
-        entity(&npm, "package:is-number")["data"],
+        entity(&npm, "package:is-number@6")["data"],
         json!({"name":"is-number","version":"6.0.0",
             "source":{"kind":"registry","host":"https://registry.npmjs.org"},
             "integrity":{"algorithm":"sha512","fingerprint":"135a77817ddd36f3"}})
     );
-    assert_eq!(entity(&npm, "package:is-odd@3")["data"]["name"], "is-odd");
+    assert_eq!(entity(&npm, "package:is-odd@0.1")["data"]["name"], "is-odd");
     assert_eq!(entity(&npm, "workspace:./packages/api")["data"]["name"], "@acme/api");
-    assert_eq!(entity(&npm, "package:is-odd@3")["data"]["version"], "3.0.1");
+    assert_eq!(entity(&npm, "package:is-odd")["data"]["version"], "3.0.1");
     // A package used once keeps its plain name.
     assert_eq!(entity(&npm, "package:kind-of")["data"]["version"], "3.2.2");
     // Transitive dependencies come from the lockfile, nested installs included.
@@ -96,13 +137,13 @@ fn npm_workspaces_resolve_from_package_lock() {
         .as_array()
         .unwrap()
         .iter()
-        .find(|e| e["from"] == "package:is-odd@3")
+        .find(|e| e["from"] == "package:is-odd")
         .unwrap();
-    assert_eq!(transitive["id"], r#"dependency:["package:is-odd@3","dependencies","is-number"]"#);
-    assert_eq!(transitive["to"], "package:is-number");
+    assert_eq!(transitive["id"], r#"dependency:["package:is-odd","dependencies","is-number"]"#);
+    assert_eq!(transitive["to"], "package:is-number@6");
     assert_eq!(transitive["data"], json!({"type":"dependencies","version":"^6.0.0"}));
     assert_eq!(transitive["evidence"], json!([{"kind":"lockfile","source":"package-lock.json"}]));
-    assert!(edges(&npm).contains(r#""package:is-even" "dependencies" "package:is-odd" null "^0.1.2" null"#));
+    assert!(edges(&npm).contains(r#""package:is-even" "dependencies" "package:is-odd@0.1" null "^0.1.2" null"#));
     assert_eq!(entity(&npm, "workspace-root")["data"]["path"], ".");
     // Workspace members and external packages never share an ID prefix.
     for item in npm["entities"].as_array().unwrap() {
@@ -117,7 +158,7 @@ fn npm_workspaces_resolve_from_package_lock() {
 
 #[test]
 fn every_manager_reports_the_same_graph_for_the_same_workspace() {
-    let npm = edges(&manager("npm"));
+    let npm = resolutions(&manager("npm"));
     let pnpm = manager("pnpm");
     let berry = manager("yarn-berry");
     let classic = manager("yarn-classic");
@@ -140,21 +181,21 @@ fn every_manager_reports_the_same_graph_for_the_same_workspace() {
             }
         })
         .collect();
-    assert_eq!(protocol(edges(&pnpm)), resolved_only);
+    assert_eq!(protocol(resolutions(&pnpm)), resolved_only);
     // Yarn locks no versions for peer dependencies of workspaces.
     let peer = npm.iter().find(|e| e.contains("peerDependencies")).unwrap();
     let unlocked_peer: BTreeSet<String> = npm
         .iter()
         .map(|e| {
             if e == peer {
-                e.replace("\"3.0.1\"", "null").replace("package:is-odd@3", "package:is-odd")
+                e.replace("\"3.0.1\"", "null").replace("package:is-odd@3.0.1", "package:is-odd")
             } else {
                 e.clone()
             }
         })
         .collect();
     // Berry writes the npm: protocol on every locked range.
-    let berry_ranges: BTreeSet<String> = edges(&berry)
+    let berry_ranges: BTreeSet<String> = resolutions(&berry)
         .into_iter()
         .map(|e| {
             if e.starts_with("\"package:") {
@@ -166,9 +207,12 @@ fn every_manager_reports_the_same_graph_for_the_same_workspace() {
         .collect();
     assert_eq!(protocol(berry_ranges), unlocked_peer);
     // Yarn classic ignores the negated pattern, so packages/legacy is a workspace.
-    let legacy: BTreeSet<String> = edges(&classic).into_iter().filter(|e| !e.contains("./packages/legacy")).collect();
+    let legacy: BTreeSet<String> = resolutions(&classic)
+        .into_iter()
+        .filter(|e| !e.contains("./packages/legacy"))
+        .collect();
     assert_eq!(legacy, unlocked_peer);
-    assert_eq!(edges(&classic).len(), npm.len() + 1);
+    assert_eq!(resolutions(&classic).len(), npm.len() + 1);
     assert_eq!(classic["metadata"]["ignoredPatterns"], json!(["!packages/legacy"]));
     for (id, version) in [
         ("package:is-number@1", "1.1.2"),
@@ -217,7 +261,7 @@ fn a_version_3_bun_lockfile_resolves_the_same_graph_as_the_version_1_it_replaced
         r#""workspace:./packages/b" "dependencies" "workspace:./packages/a" "a-alias" "workspace:@repro/a@^1.0.0" "1.0.0""#,
         r#""workspace:./packages/b" "dependencies" "package:is-number@6" "old-number" "npm:is-number@^6.0.0" "6.0.0""#,
         r#""workspace:./packages/b" "dependencies" "package:isobject" null "github:jonschlinkert/isobject#3.0.1" "github:jonschlinkert/isobject#4b84330""#,
-        r#""workspace:./packages/b" "peerDependencies" "package:is-number@7" null "*" "7.0.0""#,
+        r#""workspace:./packages/b" "peerDependencies" "package:is-number" null "*" "7.0.0""#,
         r#""package:is-even" "dependencies" "package:is-odd" null "^0.1.2" null"#,
     ] {
         assert!(edges.contains(edge), "missing {edge} in {edges:#?}");
@@ -913,9 +957,9 @@ fn a_rotated_credential_never_changes_which_bun_copy_keeps_the_plain_id() {
         assert!(!text.contains("canary"), "{text}");
         entity(&extraction, "package:tool")["data"]["version"].clone()
     };
-    // One token sorts before the host and one after, so comparing the versions as written would swap the copies.
+    // One token sorts before the host and one after; either way the copy Bun installed at the top level keeps the ID.
     assert_eq!(primary("0-canary"), primary("z-canary"));
-    assert_eq!(primary("0-canary"), "git+https://git.example.test/tool.git#aaa");
+    assert_eq!(primary("0-canary"), "git+https://git.example.test/tool.git#bbb");
 }
 
 /// A workspace whose `ui` member declares `ui` (its manifest's text) beside `reports` and `db`.
@@ -1529,4 +1573,36 @@ fn a_registry_route_in_pnpm_workspace_yaml_moves_its_scope_s_host() {
     assert_eq!(data(&base, "@acme/widgets")["source"]["host"], "https://registry.npmjs.org");
     assert_eq!(data(&head, "@acme/widgets")["source"]["host"], PRIVATE);
     assert_eq!(data(&head, "ms")["source"]["host"], "https://registry.npmjs.org");
+}
+
+#[test]
+fn each_installed_copy_keeps_its_id_when_an_unrelated_dependent_is_removed() {
+    // @babel/core 8.1.0 is hoisted to the root; tool-a and tool-b each nest 7.29.7. Removing plugin-x, one of the
+    // hoisted copy's dependents, leaves both copies' lockfile entries as they were, so neither changes its ID.
+    let extraction = |name: &str, plugins: &[&str]| {
+        let mut root = json!({"@babel/core":"^8.0.0","tool-a":"^1.0.0","tool-b":"^1.0.0"});
+        let mut packages = json!({
+            "node_modules/@babel/core": {"version":"8.1.0"},
+            "node_modules/tool-a": {"version":"1.0.0","dependencies":{"@babel/core":"^7.0.0"}},
+            "node_modules/tool-a/node_modules/@babel/core": {"version":"7.29.7"},
+            "node_modules/tool-b": {"version":"1.0.0","dependencies":{"@babel/core":"^7.0.0"}},
+            "node_modules/tool-b/node_modules/@babel/core": {"version":"7.29.7"},
+        });
+        for plugin in plugins {
+            root[plugin] = json!("^1.0.0");
+            packages[format!("node_modules/{plugin}")] = json!({"version":"1.0.0","dependencies":{"@babel/core":"^8.0.0"}});
+        }
+        packages[""] = json!({"name":"app","dependencies":root});
+        let manifest = json!({"name":"app","dependencies":root}).to_string();
+        let lockfile = json!({"name":"app","lockfileVersion":3,"requires":true,"packages":packages}).to_string();
+        let scratch = Scratch::new(name, &[("package.json", &manifest), ("package-lock.json", &lockfile)]);
+        extract(&scratch.0, json!({})).unwrap()
+    };
+    for extraction in [
+        extraction("rekey-before", &["plugin-x", "plugin-y"]),
+        extraction("rekey-after", &["plugin-y"]),
+    ] {
+        assert_eq!(entity(&extraction, "package:@babel/core")["data"]["version"], "8.1.0");
+        assert_eq!(entity(&extraction, "package:@babel/core@7")["data"]["version"], "7.29.7");
+    }
 }

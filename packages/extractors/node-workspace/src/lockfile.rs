@@ -17,7 +17,7 @@ use bun::{bun, bun_workspace_target};
 use npm::{npm, npm_target};
 use pnpm::{pnpm, pnpm_importer_target};
 use serde_json::Value;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use yarn_berry::{berry_target, yarn_berry};
 use yarn_classic::yarn_classic;
 
@@ -153,6 +153,27 @@ impl Lockfile {
             Manager::Bun => bun(text, registries),
         }
         .with_context(|| format!("Cannot read {name}"))
+    }
+
+    /// The installed packages at the root of the install tree, each under its own name: npm's
+    /// `node_modules/<name>` and Bun's `<name>` key. A package manager keeps a hoisted copy where it is while other
+    /// entries come and go, so it names a package steadily. pnpm and Yarn lockfiles record no install tree: none.
+    pub fn hoisted(&self) -> BTreeSet<usize> {
+        let named = |key: &str, package: usize| (self.packages[package].name == key).then_some(package);
+        match &self.entries {
+            Entries::Npm { at_location, .. } => at_location
+                .iter()
+                .filter_map(|(location, package)| named(location.strip_prefix("node_modules/")?, *package))
+                .collect(),
+            Entries::Bun { packages, .. } => packages
+                .iter()
+                .filter_map(|(key, installed)| match installed {
+                    bun::Installed::Package(package) => named(key, *package),
+                    bun::Installed::Workspace(_) => None,
+                })
+                .collect(),
+            Entries::Pnpm { .. } | Entries::YarnClassic(_) | Entries::YarnBerry(_) => BTreeSet::new(),
+        }
     }
 
     /// Resolves the dependency `key` with declared `range`, declared by the

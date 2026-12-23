@@ -136,6 +136,30 @@
       "data": {
         "integrity": {
           "algorithm": "sha512",
+          "fingerprint": "bac3073daad13e58"
+        },
+        "name": "is-number",
+        "source": {
+          "host": "https://registry.npmjs.org",
+          "kind": "registry"
+        },
+        "version": "7.0.0"
+      },
+      "evidence": [
+        {
+          "kind": "lockfile",
+          "source": "bun.lock"
+        }
+      ],
+      "id": "package:is-number",
+      "kind": "external-package",
+      "label": "is-number"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "integrity": {
+          "algorithm": "sha512",
           "fingerprint": "f2872f295505bdd6"
         },
         "name": "is-number",
@@ -151,7 +175,7 @@
           "source": "bun.lock"
         }
       ],
-      "id": "package:is-number",
+      "id": "package:is-number@3",
       "kind": "external-package",
       "label": "is-number"
     },
@@ -176,30 +200,6 @@
         }
       ],
       "id": "package:is-number@6",
-      "kind": "external-package",
-      "label": "is-number"
-    },
-    {
-      "confidence": "authoritative",
-      "data": {
-        "integrity": {
-          "algorithm": "sha512",
-          "fingerprint": "bac3073daad13e58"
-        },
-        "name": "is-number",
-        "source": {
-          "host": "https://registry.npmjs.org",
-          "kind": "registry"
-        },
-        "version": "7.0.0"
-      },
-      "evidence": [
-        {
-          "kind": "lockfile",
-          "source": "bun.lock"
-        }
-      ],
-      "id": "package:is-number@7",
       "kind": "external-package",
       "label": "is-number"
     },
@@ -374,7 +374,7 @@
       "id": "dependency:[\"./packages/a\",\"dependencies\",\"is-number\"]",
       "kind": "dependencies",
       "label": "7.0.0",
-      "to": "package:is-number@7"
+      "to": "package:is-number"
     },
     {
       "confidence": "authoritative",
@@ -486,7 +486,7 @@
       "id": "dependency:[\"./packages/b\",\"peerDependencies\",\"is-number\"]",
       "kind": "peerDependencies",
       "label": "*",
-      "to": "package:is-number@7"
+      "to": "package:is-number"
     },
     {
       "confidence": "authoritative",
@@ -584,8 +584,8 @@
           "source": "bun.lock"
         }
       ],
-      "from": "package:is-number",
-      "id": "dependency:[\"package:is-number\",\"dependencies\",\"kind-of\"]",
+      "from": "package:is-number@3",
+      "id": "dependency:[\"package:is-number@3\",\"dependencies\",\"kind-of\"]",
       "kind": "dependencies",
       "label": "^3.0.2",
       "to": "package:kind-of"
@@ -606,7 +606,7 @@
       "id": "dependency:[\"package:is-odd\",\"dependencies\",\"is-number\"]",
       "kind": "dependencies",
       "label": "^3.0.0",
-      "to": "package:is-number"
+      "to": "package:is-number@3"
     },
     {
       "confidence": "authoritative",
