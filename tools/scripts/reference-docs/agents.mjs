@@ -116,7 +116,12 @@ ${await agentBody('docs/setup/install.md')}`,
           'Its `signal` weighs how often its sampled changes changed it by how often changes touch it, so one that changes on every change to a rarely touched file is `rare`, not `noisy`. ' +
           'A projection whose extraction times out on 3 consecutive revisions has the rest skipped: `explore --sweep` reports its `status` as `timedOut`, with the number it `skipped`, not as `quiet`. ' +
           'A candidate may cover several projects in one picture (a monorepo’s TypeScript packages are one `typescript-public-api`, its `basis.packages` naming them). Of the candidates proposed once per project, `projections explore --sweep` tries the 5 per extractor whose files the window’s changes touched most and lists the rest in `notSwept` with that count (`touched`): say which were left out, and sweep one the person cares about with `-p <id>`, or every one with `--all`.' +
-          "TypeScript projections read the repository's installed packages: at a change whose JavaScript lockfile differs from the working tree's, a trusted sweep installs that change's own packages in a workspace with scripts disabled (cached, and only when the lockfile differs), while an untrusted one borrows the working tree's, so a package added or removed since can fail it (`TS2307`); if an install fails, the sweep says why and borrows them instead. " +
+          "TypeScript projections read the repository's installed packages. " +
+          "At a change whose JavaScript lockfile differs from the working tree's, a sweep installs that change's own packages, in a workspace with scripts disabled, only with both `--trust` and `--remote`, since the install may download from the registry; " +
+          '`--remote` is off unless you pass it or the person\'s user configuration sets `"remote": true`, so ask first, as for `--trust`. ' +
+          'The install is kept and runs again only when the lockfile changes, and a trusted sweep reuses one a workspace already holds without `--remote`. ' +
+          "Otherwise the sweep borrows the working tree's packages and each such cell says why (an untrusted sweep, or an install refused without `--remote`), so a package added or removed since can fail it (`TS2307`); " +
+          'if an install fails, the sweep says why and borrows them instead. ' +
           'A sweep of a large repository can take many minutes, so read the command’s output as it comes rather than waiting for it to end: ' +
           'each line is a JSON object with a `type`, `start` (the changes it sweeps, the `window` they were sampled from, and the candidates in `notSwept`), ' +
           '`cell` (one projection on one change, as it finishes), ' +

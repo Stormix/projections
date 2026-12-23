@@ -83,10 +83,11 @@ never part of an extraction root. Packages are resolved from the **repository's
 working checkout** instead (the one the CLI runs in, or `-C`), and the same
 installation examines every compared revision whose JavaScript lockfiles match
 the working checkout's, exactly as an ecosystem toolchain on `PATH` does for
-other extractors. A trusted run (`--trust`) on a commit whose lockfile differs
-installs that commit's own packages, with scripts disabled, in the workspace the
-CLI checks it out in, and resolves them there; if that install fails, the
-working checkout's are used and the extraction is labelled approximate (see
+other extractors. A trusted run with remote use (`--trust --remote`) on a commit
+whose lockfile differs installs that commit's own packages, with scripts
+disabled, in the workspace the CLI checks it out in, and resolves them there;
+without `--remote`, or if that install fails, the working checkout's are used
+and the extraction is labeled approximate (see
 [Node packages a commit installs itself](../../../docs/runner/environments.md#node-packages-a-commit-installs-itself)).
 Either way, resolution follows these rules in the checkout:
 

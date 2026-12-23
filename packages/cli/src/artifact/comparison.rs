@@ -10,6 +10,46 @@ use super::missing::missing_input_notices;
 use super::{byte_sha256, extraction::sha256_digest, fields, validate_extraction};
 use projections_engine::Pairing;
 
+/// A comparator that failed as it ran, in the runtime's words: `Comparator {comparator} failed ({code}): {message}`.
+/// Its `code` is the runtime's, which names the kind of failure apart from the details of this run, such as the
+/// memory limit an input's size gave it.
+#[derive(Debug)]
+pub struct ComparatorFailed {
+    /// The comparator, as the message names it: its file, or `Default comparator`.
+    pub comparator: String,
+    /// The runtime's error code (`memory-limit`, `out-of-fuel`, `comparator-error`, ...).
+    pub code: &'static str,
+    /// What the runtime said.
+    pub message: String,
+}
+
+impl ComparatorFailed {
+    fn new(comparator: String, error: &projections_comparator_runtime::ComparatorError) -> Self {
+        Self {
+            comparator,
+            code: error.code(),
+            message: error.to_string(),
+        }
+    }
+
+    /// Whether it ran out of something the runtime bounds (memory, fuel, output), which says nothing about the two
+    /// extractions but their size.
+    pub fn out_of_bounds(&self) -> bool {
+        OUT_OF_BOUNDS.contains(&self.code)
+    }
+}
+
+/// The runtime's codes for a comparator that ran out of something it bounds.
+const OUT_OF_BOUNDS: [&str; 5] = ["memory-limit", "out-of-fuel", "table-limit", "input-too-large", "output-too-large"];
+
+impl std::fmt::Display for ComparatorFailed {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(formatter, "{} failed ({}): {}", self.comparator, self.code, self.message)
+    }
+}
+
+impl std::error::Error for ComparatorFailed {}
+
 /// The default comparator module embedded in this executable, loaded once. It
 /// runs in the comparator runtime, sandboxed with the same limits as rules.
 fn default_module() -> Result<&'static projections_comparator_runtime::ComparatorModule> {
@@ -106,7 +146,7 @@ pub fn default_comparison(before: &Value, after: &Value, options: &Value) -> Res
         "baseline": {}, "options": options});
     let comparison = default_module()?
         .compare_scaled(&input, &Limits::default())
-        .map_err(|error| anyhow::anyhow!("Default comparator failed ({}): {error}", error.code()))?;
+        .map_err(|error| ComparatorFailed::new("Default comparator".to_owned(), &error))?;
     projections_engine::validate_comparison(before, after, &comparison).map_err(|failure| {
         anyhow::anyhow!(
             "Default comparator produced an invalid comparison: {}",
@@ -141,7 +181,7 @@ fn run_comparator_file(path: &str, file: &str, rules: &[u8], before: &Value, aft
         "baseline": {"protocolVersion": 0, "changes": [], "steps": []}, "options": options});
     let comparison = loaded
         .compare_scaled(&input, &Limits::rules())
-        .map_err(|error| anyhow::anyhow!("Comparator {file} failed ({}): {error}", error.code()))?;
+        .map_err(|error| ComparatorFailed::new(format!("Comparator {file}"), &error))?;
     let comparison = projections_engine::validate_comparison(before, after, &comparison).map_err(|failure| {
         anyhow::anyhow!(
             "Comparator {file} produced an invalid comparison: {}",

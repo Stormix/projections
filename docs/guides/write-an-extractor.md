@@ -453,7 +453,7 @@ A projection runs your extractor as a command. Define one in
   (the SDK, TypeBox). For another commit, Projections runs it with the packages
   installed in your working tree. If the lockfile nearest the project's
   directory, or nearest a path its `inputs` name, differs at that commit,
-  `--trust` installs that commit's own packages instead
+  `--trust` with `--remote` installs that commit's own packages instead
   ([Node packages a commit installs itself](../runner/environments.md#node-packages-a-commit-installs-itself)).
   That's why the extractor is a workspace of the repository: the root lockfile
   is that nearest one, so a commit's install includes the extractor's packages

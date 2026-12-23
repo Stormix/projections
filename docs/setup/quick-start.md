@@ -152,8 +152,10 @@ It can't run here as defined, whether or not explore predicted what it needs, so
 it is never `ready` and `quiet`, and `adopt` skips it, as it skips a candidate
 with a need explore marks blocking: it adopts the others, names each it skipped
 and why, and exits with status 1. A projection that fails the same way on 3
-consecutive revisions has the rest of its revisions skipped, by the sweep and by
-`adopt` alike, and each says so in a note.
+consecutive revisions, or whose comparisons fail the same way on 3 consecutive
+changes (its comparator running out of memory, say), has the rest of its
+revisions skipped, by the sweep and by `adopt` alike, and each says so in a
+note.
 
 Explore also proposes a projection as `blocked`, without sweeping it, when it
 can tell the projection can't read what it should as proposed, and its blocking

@@ -199,10 +199,11 @@ its tsconfig, and so does one that runs out of time.
   doesn't bundle a compiler, so run your package manager install (`npm ci`)
   first. Third-party declarations come from your checkout's installed packages,
   while workspace source files always come from the revision being extracted.
-  With `--trust`, a past commit whose JavaScript lockfile differs from your
-  checkout's installs its own packages in a workspace, with scripts disabled, so
-  a package it imports that you no longer install still resolves; if that
-  install fails, it borrows your checkout's and is labelled approximate (see
+  With `--trust` and `--remote`, a past commit whose JavaScript lockfile differs
+  from your checkout's installs its own packages in a workspace, with scripts
+  disabled, so a package it imports that you no longer install still resolves;
+  without `--remote`, or if that install fails, it borrows your checkout's and
+  is labeled approximate (see
   [Node packages a commit installs itself](../../runner/environments.md#node-packages-a-commit-installs-itself)).
 
 Each export becomes an `export` entity (or `type` for interfaces and type

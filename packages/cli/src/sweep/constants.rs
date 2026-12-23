@@ -20,6 +20,13 @@ pub const NOISY_FROM: Share = Share { parts: 4, of: 5 };
 /// A projection that changes on this share of changes or fewer singles out the structural ones: a quarter.
 pub const RARE_UP_TO: Share = Share { parts: 1, of: 4 };
 
+/// The fewest hex digits of a commit's ID taken to name it in a failure's text, as Git abbreviates them by default; see
+/// `super::stops::without_revision`.
+pub const MIN_COMMIT_ABBREVIATION: usize = 7;
+
+/// What a failure's text names its revision by once `super::stops::without_revision` takes the commit's ID out.
+pub const REVISION_PLACEHOLDER: &str = "<revision>";
+
 /// Go's `go/constant` shows a string constant (quoted) of more than this many runes shortened, as signatures do
 /// (`Value.String`): its first runes, then [`GO_SHORTENED`], this many in all. See `super::versions::restated`.
 pub const GO_SHOWN_RUNES: usize = 72;

@@ -387,8 +387,8 @@ Projections never runs prepare steps in your working tree automatically; run
 provide an environment file, other commits borrow your working tree's installed
 dependencies, and any extraction whose lockfile differs is marked _approximate_.
 An extractor that Node or Bun runs (`node extract.mjs`) is the exception: with
-`--trust`, a commit whose JavaScript lockfile differs installs its own packages
-in its workspace, with scripts disabled. See
+`--trust` and `--remote`, a commit whose JavaScript lockfile differs installs
+its own packages in its workspace, with scripts disabled. See
 [environments and workspaces](../runner/environments.md#environments-and-workspaces)
 for all available fields and workspace strategies.
 

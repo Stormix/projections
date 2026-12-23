@@ -274,8 +274,9 @@ adopt.
    repository code and needs `--trust`: ask before passing it; or `timedOut`
    when its extraction timed out on 3 consecutive revisions, so the sweep
    skipped the rest and says how many in `skipped`; one that failed the same
-   way on 3 consecutive revisions has the rest skipped too, each skipped cell
-   saying why); and the last, `summary`,
+   way on 3 consecutive revisions, or whose comparisons did on 3 consecutive
+   changes, has the rest skipped too, each skipped cell saying why); and the
+   last, `summary`,
    is the whole result, as `--json` prints it, with ready rows best first. A
    timed-out projection isn't quiet: it showed nothing because it never
    finished, so raise its `execution.timeoutMs` or leave it out. Each ready
@@ -591,9 +592,10 @@ installs that commit's own, as CI would:
 Without it, other commits borrow the working tree's dependencies and are
 labelled approximate when the lockfiles differ, except that an extractor Node or
 Bun runs (`node extract.mjs`), like the TypeScript built-ins, gets a commit's
-own packages when its JavaScript lockfile differs: with `--trust`, the runner
-installs them with scripts disabled (`npm ci --ignore-scripts` or the package
-manager's equivalent), and a failed install is a limitation that borrows the
+own packages when its JavaScript lockfile differs: with `--trust` and
+`--remote` (the install may download from the registry), the runner installs
+them with scripts disabled (`npm ci --ignore-scripts` or the package manager's
+equivalent), and a failed or refused install is a limitation that borrows the
 working tree's instead. Declare prepare steps when the install needs its
 scripts or a build. When the environment declares steps other projections
 need, name the ones this one does in `execution.prepare` (`["install"]`), and
