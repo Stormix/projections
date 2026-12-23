@@ -1,12 +1,12 @@
 // The lifecycle of a list's opening view (`react/shell/opening-lifecycle.ts`): the first paint places it, each settled
-// size places it again, and the person scrolling, a focus moving or the host moving the view ends it.
+// size places it again, and the person scrolling, a focus moving, the host moving the view or switching its scope ends it.
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {explore} from '@githubnext/projections-machine/testing'
 import {openingMachine, openingStart} from '../dist/react/shell/opening-lifecycle.js'
 
-const events = [{type: 'painted'}, {type: 'resized'}, {type: 'scrolled'}, {type: 'focused'}, {type: 'hostMoved'}]
-const takeovers = new Set(['scrolled', 'focused', 'hostMoved'])
+const events = [{type: 'painted'}, {type: 'resized'}, {type: 'scrolled'}, {type: 'focused'}, {type: 'hostMoved'}, {type: 'switched'}]
+const takeovers = new Set(['scrolled', 'focused', 'hostMoved', 'switched'])
 const opening = state => state.kind !== 'ended'
 const places = effects => effects.length === 1 && effects[0].type === 'place'
 
@@ -34,18 +34,22 @@ test('an opening is placed by the paints it waits for, again for each size, unti
         event.type !== 'resized' ||
         !['placed', 'replacing'].includes(from.kind) ||
         (to.kind === 'replacing' && to.paint === from.paint + 1 && effects.length === 0),
-      'the person scrolling, a focus moving or the host moving the view ends the opening': ({from, event, to, effects}) =>
-        !takeovers.has(event.type) || !opening(from) || (to.kind === 'ended' && effects.length === 0),
+      'the person scrolling, a focus moving, the host moving the view or switching its scope ends the opening': ({
+        from,
+        event,
+        to,
+        effects,
+      }) => !takeovers.has(event.type) || !opening(from) || (to.kind === 'ended' && effects.length === 0),
       'an ended opening stays ended and asks for nothing': ({from, to, effects}) => opening(from) || (to === from && effects.length === 0),
     },
     complete: true,
   })
 })
 
-test('a focus moving and the host moving the view each end an opening in any state before it has ended', () => {
+test('a focus moving, the host moving the view and a scope switch each end an opening in any state before it has ended', () => {
   const states = [openingStart, {kind: 'placed', paint: 1}, {kind: 'replacing', paint: 2}]
   for (const state of states) {
-    for (const type of ['focused', 'hostMoved']) {
+    for (const type of ['focused', 'hostMoved', 'switched']) {
       assert.deepEqual(openingMachine.transition(state, {type}).state, {kind: 'ended'}, `${state.kind} --${type}-->`)
     }
   }

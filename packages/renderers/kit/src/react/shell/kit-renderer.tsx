@@ -195,7 +195,7 @@ export function KitRenderer({component: Renderer, options}: {component: Componen
     () => (focus?.id !== undefined && resolved ? focusContainers(resolved, focus.id) : undefined),
     [resolved, focus],
   )
-  useOpeningReveal(root, focused, resolved, containers, client)
+  useOpeningReveal(root, focused, resolved, containers, client, subscribeSwitch)
   const reportDrawn = useDrawnReport(client, init, useFocusProbe(root, focus?.id, containers))
 
   const presence = useMemo(

@@ -8,6 +8,7 @@ import {placedAttribute} from '../../focus.js'
 import {inputEvents, scrollKeys} from '../scroll-input.js'
 import {aliasesOf} from './focus.js'
 import {openingMachine, openingStart, type OpeningEvent} from './opening-lifecycle.js'
+import type {ScopeSwitchSubscriber} from './scope-glide.js'
 
 /** What ends an opening: the person's scrolling input (`inputEvents`), or a focus moving into the document. */
 const takeovers = [...inputEvents, 'focusin'] as const
@@ -23,11 +24,12 @@ export type HostMessages = Pick<RendererClient, 'subscribe'>
  * view (`placedAttribute`) is left alone.
  *
  * Until the view is moved otherwise (the person scrolls it, as `useScrollAnchor` counts their input, or moves the focus
- * in it, or the host scrolls it to mirror another pane or reveals a selection in it, as `host` says), it is placed again
- * whenever the frame settles to another size: from where the opening found it, for the size it has now. So it depends
- * only on the size it ends at: a frame still short as it loads (a host that sizes it later, or a hugging card before
- * its renderer asks for its height) hides a row its final size shows, and a scroll made for the short frame, clamped as
- * the frame grew, left the list opened at its end. `openingMachine` is its lifecycle.
+ * in it, the host scrolls it to mirror another pane or reveals a selection in it, as `host` says, or the host switches
+ * between Changes and All once the page is painted, as `switches` says, after which the switch's glide moves it), it
+ * is placed again whenever the frame settles to another size: from where the opening found it, for the size it has
+ * now. So it depends only on the size it ends at: a frame still short as it loads (a host that sizes it later, or a
+ * hugging card before its renderer asks for its height) hides a row its final size shows, and a scroll made for the
+ * short frame, clamped as the frame grew, left the list opened at its end. `openingMachine` is its lifecycle.
  */
 export function useOpeningReveal(
   root: RefObject<HTMLElement | null>,
@@ -35,6 +37,7 @@ export function useOpeningReveal(
   key: unknown,
   containers: readonly string[] = [],
   host?: HostMessages,
+  switches?: ScopeSwitchSubscriber,
 ): void {
   const wanted = useMemo(() => (ids ? [...ids].toSorted().join('\n') : ''), [ids])
   const fallback = containers.join('\n')
@@ -49,12 +52,12 @@ export function useOpeningReveal(
       effects: {place: () => place(element, wanted, fallback, origins)},
       activities: {
         paint: (_paint, {send}) => afterPaint(() => send({type: 'painted'}), view),
-        watch: (_watch, {send}) => watchOpening(element, view, host, send),
+        watch: (_watch, {send}) => watchOpening(element, view, host, switches, send),
       },
     })
     actor.start()
     return () => actor.stop()
-  }, [root, wanted, fallback, key, host])
+  }, [root, wanted, fallback, key, host, switches])
 }
 
 /**
@@ -79,9 +82,16 @@ function place(element: HTMLElement, wanted: string, fallback: string, origins: 
  * Watches what moves an opening on, sending it as events until the returned cleanup runs: `element` or its window
  * resizing; the person's input anywhere in the document, which a kit list scrolls (a key on its body included), as
  * `useScrollAnchor` counts it, a key that scrolls and never another; a focus moving in the document, after which placing
- * the view again would scroll the focused control out of it; and the host scrolling the view or revealing a selection.
+ * the view again would scroll the focused control out of it; the host scrolling the view or revealing a selection; and
+ * the host switching between Changes and All (`switches`: never the scope it replays before the first paint).
  */
-function watchOpening(element: HTMLElement, view: Window, host: HostMessages | undefined, send: (event: OpeningEvent) => void) {
+function watchOpening(
+  element: HTMLElement,
+  view: Window,
+  host: HostMessages | undefined,
+  switches: ScopeSwitchSubscriber | undefined,
+  send: (event: OpeningEvent) => void,
+) {
   const resized = () => send({type: 'resized'})
   const observer = new ResizeObserver(resized)
   observer.observe(element)
@@ -95,11 +105,13 @@ function watchOpening(element: HTMLElement, view: Window, host: HostMessages | u
   const unsubscribe = host?.subscribe(message => {
     if (message.type === 'scroll' || (message.type === 'select' && message.id !== null)) send({type: 'hostMoved'})
   })
+  const unswitch = switches?.(() => send({type: 'switched'}))
   return () => {
     observer.disconnect()
     view.removeEventListener('resize', resized)
     for (const type of takeovers) document.removeEventListener(type, onInput, {capture: true})
     unsubscribe?.()
+    unswitch?.()
   }
 }
 
