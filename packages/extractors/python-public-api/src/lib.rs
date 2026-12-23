@@ -8,7 +8,7 @@ use projections_extractor_python_api::{defaults, extract};
 use projections_extractor_sdk::{Context, Descriptor, Trust};
 use serde_json::{Value, json};
 
-pub use projections_extractor_python_api::{interpreter, layout, requires};
+pub use projections_extractor_python_api::{interpreter, layout, modules, requires};
 
 pub const ID: &str = "python-public-api";
 

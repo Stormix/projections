@@ -35,6 +35,14 @@ Django site or a service, usually publish no package to import, so
 [`go-public-api`](go-public-api.md), and for Rust use
 [`rust-public-api`](rust-public-api.md).
 
+In a repository with several libraries, `projections explore` proposes the
+root's and at most eight below it, each with `inputs.root`. It proposes first
+those most likely to be published: outside test, fixture, example, docs and
+vendored directories, then those whose `pyproject.toml` names the distribution
+(`[project] name`), then shallower ones, then those with more Python files, then
+by path. It lists the rest under `notProposed`, each with where it ranked: to
+read one, write its definition with `inputs.root`.
+
 ## What it reads
 
 The extractor reads `pyproject.toml` from the project's directory (`root`, by

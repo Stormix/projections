@@ -5,17 +5,18 @@
 //! with no `autoload` (one that only configures tools, or a metapackage) is passed over.
 //!
 //! The root package's proposal is the extractor's own (`php-public-api`, reading the root); each library below the
-//! root gets one with `inputs.root`, at most [`MOST`] by path, the rest listed as not proposed. A package whose sources
-//! a proposed library already reads (a framework's split packages, `src/Illuminate/Support/composer.json`) is already
-//! part of its API, so it isn't proposed again; the library's reason counts them. Each proposal says why it
-//! is a library in `basis.reason`.
+//! root gets one with `inputs.root`, at most [`LIBRARIES_PROPOSED_AT_MOST`], those most likely published first
+//! ([`rank`]), the rest listed as not proposed with where they ranked. A package whose sources an outer library already
+//! reads (a framework's split packages, `src/Illuminate/Support/composer.json`) is already part of its API, so it isn't
+//! proposed again; the library's reason counts them. Each proposal says why it is a library in `basis.reason`.
 
 use projections_extractor_catalog::candidacy::php_public_api as composer;
 use serde_json::{Value, json};
 use std::path::Path;
 
+use super::constants::LIBRARIES_PROPOSED_AT_MOST;
 use super::policies::{Outcome, Policy};
-use super::{candidate, slug};
+use super::{candidate, rank, slug};
 
 pub(super) const EXTRACTOR: &str = "php-public-api";
 
@@ -25,18 +26,55 @@ pub(super) const POLICIES: &[Policy] = &[Policy::template(EXTRACTOR).propose(|sc
     Outcome::or_template(found, matched)
 })];
 
-/// Libraries below the root proposed at most; a repository of many (a monorepo of packages) lists the rest as not
-/// proposed, so a sweep doesn't try them all.
-const MOST: usize = 8;
-
 const MANIFEST: &str = "composer.json";
 
-/// A proposed library: its index among the proposals, the sources it reads and the packages inside them.
-struct Proposed {
-    index: usize,
-    /// The sources its extraction reads, in path order.
+/// A library `candidates` found: the pattern that matched its `composer.json`, the file, its directory and manifest,
+/// the sources its extraction reads (in path order) and how many packages inside them it covers.
+struct Found<'a> {
+    pattern: &'a str,
+    file: &'a String,
+    directory: &'a str,
+    manifest: Value,
     sources: Vec<String>,
     covered: usize,
+}
+
+impl Found<'_> {
+    /// Its proposal, adopted by the authored definition with its ID or reading its directory.
+    fn propose(&self, descriptor: &Value, authored: &[&Value]) -> Value {
+        let Self {
+            pattern,
+            file,
+            directory,
+            manifest,
+            sources,
+            covered,
+        } = self;
+        let id = id_for(directory);
+        let roots = composer::source_roots(manifest, directory);
+        let mut definition = descriptor["template"].clone();
+        definition["id"] = json!(id);
+        if !directory.is_empty() {
+            definition["title"] = json!(format!("{}: {directory}", descriptor["title"].as_str().unwrap_or(EXTRACTOR)));
+            definition["inputs"] = json!({"root": directory});
+        }
+        let adopted = authored
+            .iter()
+            .find(|item| {
+                item["id"] == id.as_str()
+                    || (item["extractor"] == EXTRACTOR && item["inputs"]["root"].as_str().unwrap_or_default() == *directory)
+            })
+            .and_then(|item| item["id"].as_str());
+        let mut reason = library_reason(file, manifest, &roots, sources.len());
+        if *covered > 0 {
+            let packages = if *covered == 1 { "package" } else { "packages" };
+            reason = format!("{reason}, including the {covered} {packages} inside them");
+        }
+        let basis = json!({
+            "pattern": pattern, "count": 1, "examples": [file], "file": file, "project": directory, "reason": reason,
+        });
+        candidate(descriptor, &id, basis, adopted, definition)
+    }
 }
 
 /// The proposals for the detected `composer.json` files `matched` (pattern, file) of the project at `root`, whose
@@ -60,8 +98,7 @@ pub(super) fn candidates(
     // The root first, then outer packages before the packages inside them, then by path.
     manifests.sort_by_key(|(_, file)| (file.matches('/').count(), file.to_string()));
     let mut found = Vec::new();
-    let mut proposed: Vec<Proposed> = Vec::new();
-    let mut nested = 0;
+    let mut libraries: Vec<Found> = Vec::new();
     for (pattern, file) in manifests {
         let directory = file.strip_suffix(MANIFEST).unwrap_or_default().trim_end_matches('/');
         let text = std::fs::read_to_string(project.join(file)).ok();
@@ -75,58 +112,50 @@ pub(super) fn candidates(
         };
         // A library inside another is covered when the outer one's extraction reads every source it ships, not merely
         // when it is under one of its autoload roots: an outer library may exclude it (`exclude-from-classmap`).
-        let covered = |outer: &&mut Proposed| {
+        let covered = |outer: &&mut Found| {
             !directory.is_empty() && !sources.is_empty() && sources.iter().all(|source| outer.sources.binary_search(&source.path).is_ok())
         };
-        if let Some(outer) = proposed.iter_mut().find(covered) {
+        if let Some(outer) = libraries.iter_mut().find(covered) {
             outer.covered += 1;
             continue;
         }
-        let id = id_for(directory);
-        if !directory.is_empty() {
-            nested += 1;
-            if nested > MOST {
-                let reason = format!(
-                    "a library past the {MOST} below the root explore proposes: write its definition by hand, with inputs.root {directory:?}"
-                );
-                found.push(not_proposed(&id, directory, &reason));
-                continue;
-            }
-        }
         let manifest = text.as_deref().and_then(|text| composer::manifest(text).ok()).unwrap_or_default();
-        let roots = composer::source_roots(&manifest, directory);
-        let mut definition = descriptor["template"].clone();
-        definition["id"] = json!(id);
-        if !directory.is_empty() {
-            definition["title"] = json!(format!("{}: {directory}", descriptor["title"].as_str().unwrap_or(EXTRACTOR)));
-            definition["inputs"] = json!({"root": directory});
-        }
-        let adopted = authored
-            .iter()
-            .find(|item| {
-                item["id"] == id.as_str()
-                    || (item["extractor"] == EXTRACTOR && item["inputs"]["root"].as_str().unwrap_or_default() == directory)
-            })
-            .and_then(|item| item["id"].as_str());
-        let basis = json!({
-            "pattern": pattern, "count": 1, "examples": [file], "file": file, "project": directory,
-            "reason": library_reason(file, &manifest, &roots, sources.len()),
-        });
-        proposed.push(Proposed {
-            index: found.len(),
-            sources: sources.iter().map(|source| source.path.clone()).collect(),
+        let sources = sources.into_iter().map(|source| source.path).collect();
+        libraries.push(Found {
+            pattern,
+            file,
+            directory,
+            manifest,
+            sources,
             covered: 0,
         });
-        found.push(candidate(descriptor, &id, basis, adopted, definition));
     }
-    for library in proposed.iter().filter(|library| library.covered > 0) {
-        if let Some(reason) = found[library.index]["basis"]["reason"].as_str() {
-            let packages = if library.covered == 1 { "package" } else { "packages" };
-            let reason = format!("{reason}, including the {} {packages} inside them", library.covered);
-            found[library.index]["basis"]["reason"] = json!(reason);
+    let (root, nested): (Vec<Found>, Vec<Found>) = libraries.into_iter().partition(|library| library.directory.is_empty());
+    found.splice(0..0, root.iter().map(|library| library.propose(descriptor, authored)));
+    let ranked: Vec<rank::Library> = nested
+        .iter()
+        .map(|library| rank::Library {
+            directory: library.directory,
+            name: name(&library.manifest),
+            files: library.sources.len(),
+        })
+        .collect();
+    for (place, index) in rank::order(&ranked).into_iter().enumerate() {
+        let library = &nested[index];
+        if place < LIBRARIES_PROPOSED_AT_MOST {
+            found.push(library.propose(descriptor, authored));
+        } else {
+            let reason = rank::past_the_cap(&ranked[index], place, ranked.len());
+            found.push(not_proposed(&id_for(library.directory), library.directory, &reason));
         }
     }
     Some(found)
+}
+
+/// The package name a Composer `manifest` declares (`vendor/package`), if any.
+fn name(manifest: &Value) -> Option<String> {
+    let name = manifest["name"].as_str()?.trim();
+    (!name.is_empty()).then(|| name.to_owned())
 }
 
 fn id_for(directory: &str) -> String {
@@ -300,14 +329,43 @@ mod tests {
 
     #[test]
     fn libraries_past_the_cap_are_listed_as_not_proposed() {
-        let names: Vec<String> = (0..=MOST).map(|index| format!("plugin{index}")).collect();
+        let names: Vec<String> = (0..=LIBRARIES_PROPOSED_AT_MOST).map(|index| format!("plugin{index}")).collect();
         let manifests: Vec<String> = names.iter().map(|name| format!("packages/{name}/composer.json")).collect();
         let sources: Vec<String> = names.iter().map(|name| format!("packages/{name}/src/Plugin.php")).collect();
         let mut files: Vec<(&str, &str)> = manifests.iter().map(|path| (path.as_str(), LIBRARY)).collect();
         files.extend(sources.iter().map(|path| (path.as_str(), "<?php")));
         let found = explored(&files, &[]);
         let proposed = found.iter().filter(|c| c[super::super::not_proposed::MARK] != true).count();
-        assert_eq!(proposed, MOST);
+        assert_eq!(proposed, LIBRARIES_PROPOSED_AT_MOST);
         assert!(found.last().unwrap()["reason"].as_str().unwrap().contains("inputs.root"));
+    }
+
+    #[test]
+    fn the_published_library_is_proposed_before_docs_snippets() {
+        // A docs site's snippet packages, unnamed and as deep, sort before the published SDK, and fill the cap.
+        const SNIPPET: &str = r#"{"autoload": {"psr-4": {"Snippet\\": "src/"}}}"#;
+        let mut owned: Vec<(String, &str)> = (0..LIBRARIES_PROPOSED_AT_MOST)
+            .flat_map(|index| {
+                [
+                    (format!("docs/s{index}/composer.json"), SNIPPET),
+                    (format!("docs/s{index}/src/Snippet.php"), "<?php"),
+                ]
+            })
+            .collect();
+        owned.push(("sdk/php/composer.json".to_owned(), LIBRARY));
+        owned.push(("sdk/php/src/Client.php".to_owned(), "<?php"));
+        let files: Vec<(&str, &str)> = owned.iter().map(|(path, text)| (path.as_str(), *text)).collect();
+        let found = explored(&files, &[]);
+        assert_eq!(found[0]["definition"]["inputs"]["root"], "sdk/php", "{found:?}");
+        let left: Vec<&Value> = found.iter().filter(|c| c[super::super::not_proposed::MARK] == true).collect();
+        assert_eq!(left.len(), 1, "{left:?}");
+        assert_eq!(left[0]["project"], "docs/s7");
+        assert!(
+            left[0]["reason"]
+                .as_str()
+                .unwrap()
+                .contains("ranked 9 of 9 (under docs/, its manifest names no package, 2 directories deep, 1 source file)"),
+            "{left:?}"
+        );
     }
 }

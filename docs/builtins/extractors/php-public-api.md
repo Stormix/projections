@@ -34,6 +34,14 @@ Python use [`python-public-api`](python-public-api.md), for TypeScript use
 [`typescript-public-api`](typescript-public-api.md), and for the packages a PHP
 project depends on use [`composer-dependencies`](composer-dependencies.md).
 
+In a repository with several libraries, `projections explore` proposes the
+root's and at most eight below it, each with `inputs.root`. It proposes first
+those most likely to be published: outside test, fixture, example, docs and
+vendored directories, then those whose `composer.json` names the package, then
+shallower ones, then those with more PHP files, then by path. It lists the rest
+under `notProposed`, each with where it ranked: to read one, write its
+definition with `inputs.root`.
+
 ## What it reads
 
 The extractor reads `composer.json` from the package's directory (`root`, by

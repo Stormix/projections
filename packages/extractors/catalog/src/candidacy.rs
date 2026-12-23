@@ -29,6 +29,9 @@ pub use projections_extractor_python_dependencies::setuptools_lists_dependencies
 pub use projections_extractor_python_public_api::interpreter as python_interpreter;
 /// How `python-public-api` finds the packages a project publishes from its `pyproject.toml`.
 pub use projections_extractor_python_public_api::layout as python_public_api;
+/// The modules `python-public-api` reads of one package it finds: stubs in their sources' place, without the
+/// subpackages its build backend doesn't ship.
+pub use projections_extractor_python_public_api::modules::modules as python_public_api_modules;
 /// The Python a project requires, which `python-public-api`'s interpreter must be at least to parse it.
 pub use projections_extractor_python_public_api::requires as python_requires;
 /// The one `schema.sql` `sql-schema` reads when inputs name no schema or migrations and it finds nothing else to read.
