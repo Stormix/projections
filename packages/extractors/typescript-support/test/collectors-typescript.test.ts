@@ -2394,6 +2394,83 @@ test('an unresolved type TypeScript reports no error for is named, with where it
     return true
   })
 })
+test('an unresolved type a dependency tells TypeScript to ignore is extracted with a limitation, not a failure', async t => {
+  // A dependency's optional peer, imported under `@ts-ignore`: the compiler accepts it uninstalled, as a bundler's
+  // declarations do for an add-on its users may not install.
+  const devtools = [
+    '// @ts-ignore `devtools-addon` may not be installed',
+    'import type * as DevToolsNs from "devtools-addon/config";',
+    'export type DevToolsConfig = DevToolsNs.DevToolsConfig;',
+  ]
+  const dependency = {
+    'node_modules/bundler/package.json': JSON.stringify({name: 'bundler', types: './index.d.ts'}),
+    'node_modules/bundler/devtools.d.ts': devtools.join('\n'),
+    'node_modules/bundler/index.d.ts': [
+      'import type {DevToolsConfig} from "./devtools.js";',
+      'export interface UserConfig {',
+      '  root?: string;',
+      '  devtools?: boolean | DevToolsConfig;',
+      '  // @ts-expect-error `Inspector` is declared by an add-on too',
+      '  inspector?: Inspector;',
+      '}',
+    ].join('\n'),
+  }
+  const library = (source: string): Record<string, string> => ({
+    ...dependency,
+    'package.json': JSON.stringify({name: 'site', types: './index.ts'}),
+    'tsconfig.json': JSON.stringify({
+      compilerOptions: {strict: true, types: [], skipLibCheck: true, module: 'ESNext', moduleResolution: 'Bundler'},
+      include: ['index.ts'],
+    }),
+    'index.ts': source,
+  })
+  const source = [
+    'import type {UserConfig} from "bundler";',
+    'export interface SiteConfig extends Omit<UserConfig, "root"> { site?: string }',
+    'export declare function defineConfig(config: SiteConfig): SiteConfig;',
+    '// @ts-ignore `theme-addon` may not be installed',
+    'import type {Theme, makeTheme} from "theme-addon";',
+    'export type SiteTheme = Theme;',
+    'export declare const theme: Theme;',
+    'export declare const made: typeof makeTheme<string>;',
+    '// @ts-ignore a generated file that may not exist',
+    'export declare const far: import("/nonexistent/private/types").Far;',
+  ].join('\n')
+  const extraction = await collectTypeScript(await fixture(t, library(source), 'typescript-public-api'))
+  const signature = (label: string): string =>
+    stringData(
+      extraction.entities.find(entity => entity.label === label),
+      'signature',
+    )
+  // Written by name, as declared, rather than as the `any` the checker makes of it.
+  assert.equal(signature('devtools'), 'devtools?: DevToolsConfig | boolean')
+  assert.equal(signature('inspector'), 'inspector?: Inspector')
+  assert.equal(signature('SiteTheme'), 'type SiteTheme = Theme')
+  assert.equal(signature('theme'), 'theme: Theme')
+  assert.equal(signature('made'), 'made: typeof makeTheme<string>')
+  // One named by an absolute path is written by its file's name, never the host path, in its signature and limitation.
+  assert.equal(signature('far'), 'far: import("types").Far')
+  const limitations = JSON.stringify(extraction.metadata?.limitations)
+  assert.ok(!limitations.includes('/nonexistent'), limitations)
+  assert.match(limitations, /\x60import\(\\"types\\"\)\.Far\x60 \(index\.ts:10\)/u)
+  assert.match(
+    limitations,
+    /\x60DevToolsConfig\x60 \(node_modules\/bundler\/index\.d\.ts:4\), \x60Inspector\x60 \(node_modules\/bundler\/index\.d\.ts:6\)/u,
+  )
+  assert.equal(extraction.warnings?.length, 1)
+  // The same name without the comment is an error TypeScript only skips, so it still fails the extraction.
+  const reported = {...library(source), 'node_modules/bundler/devtools.d.ts': devtools.slice(1).join('\n')}
+  await assert.rejects(
+    collectTypeScript(await fixture(t, reported, 'typescript-public-api')),
+    /\x60DevToolsConfig\x60 \(node_modules\/bundler\/index\.d\.ts:4\)/u,
+  )
+  // Nor does a name that doesn't resolve, written as an argument of an accepted one, pass as accepted.
+  const argument = library(`${source}\nexport declare const wrapped: Theme<Unknown>;`)
+  await assert.rejects(
+    collectTypeScript(await fixture(t, argument, 'typescript-public-api')),
+    /didn't resolve: \x60Unknown\x60 \(index\.ts:11\)/u,
+  )
+})
 test('a failure says to generate an ungenerated client or a file imported by path, and to install only a missing package', async t => {
   const context = await fixture(
     t,

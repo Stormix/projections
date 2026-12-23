@@ -220,7 +220,7 @@ export class MemberNodes {
           ...common,
           readonly:
             hasModifier(member.symbol, ts.SyntaxKind.ReadonlyKeyword) || Boolean(getterOnly(member.symbol)) || constVariable(member.symbol),
-          type: this.render.fact(value, undefined, annotation(member.symbol.valueDeclaration)),
+          type: this.render.fact(value, undefined, annotation(member.symbol.valueDeclaration ?? member.symbol.declarations?.[0])),
         })
   }
 

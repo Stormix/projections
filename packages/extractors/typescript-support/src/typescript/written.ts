@@ -15,11 +15,17 @@ export interface Renderer {
   operand: (text: string) => string
   /** Whether a type is written by its name (exported, or another package's), never expanded. */
   byName: (value: ts.Type) => boolean
+  /**
+   * A reference that didn't resolve, whose error the compiler is told to ignore, as written (`DevToolsConfig`), which
+   * the checker would make `any`; nothing for any other type.
+   */
+  accepted: (node: ts.TypeNode, seen: Trail) => string | undefined
 }
 
 /**
- * The text of annotations written by reference: an indexed access through a type written by name, and a union holding
- * one (its other members as `type` writes them), or nothing for any other annotation, which `type` writes. One that
+ * The text of annotations written by reference: an indexed access through a type written by name, or a reference that
+ * didn't resolve but the compiler accepts (`accepted`), and a union holding one (its other members as `type` writes
+ * them), or nothing for any other annotation, which `type` writes. One that
  * depends on a type parameter anywhere is resolved, so an inherited member of an instantiated generic keeps its
  * arguments.
  */
@@ -36,13 +42,15 @@ export function writtenOf(checker: ts.TypeChecker, render: Renderer) {
     if (!render.byName(object)) return undefined
     return `${render.type(object, seen)}[${render.type(checker.getTypeFromTypeNode(node.indexType), seen)}]`
   }
+  /** A union member or whole annotation written by reference, else nothing. */
+  const reference = (node: ts.TypeNode, seen: Trail): string | undefined => indexed(node, seen) ?? render.accepted(unwrap(node), seen)
   const written = (declared: ts.TypeNode | undefined, seen: Trail): string | undefined => {
     if (!declared || generic(declared)) return undefined
     const node = unwrap(declared)
-    const own = indexed(node, seen)
-    if (own !== undefined || !ts.isUnionTypeNode(node) || !node.types.some(item => indexed(item, seen) !== undefined)) return own
+    const own = reference(node, seen)
+    if (own !== undefined || !ts.isUnionTypeNode(node) || !node.types.some(item => reference(item, seen) !== undefined)) return own
     return node.types
-      .map(item => indexed(item, seen) ?? render.operand(render.type(checker.getTypeFromTypeNode(item), seen)))
+      .map(item => reference(item, seen) ?? render.operand(render.type(checker.getTypeFromTypeNode(item), seen)))
       .toSorted(textOrder)
       .join(' | ')
   }

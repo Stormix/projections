@@ -1,0 +1,412 @@
+{
+  "test": "an unresolved type a dependency tells TypeScript to ignore is extracted with a limitation, not a failure",
+  "runs": [
+    {
+      "status": 0,
+      "stdout": {
+        "protocolVersion": 0,
+        "schema": "api/v0",
+        "entities": [
+          {
+            "id": "ts-api:site:.:SiteConfig",
+            "kind": "type",
+            "label": "SiteConfig",
+            "data": {
+              "signature": "interface SiteConfig extends Omit<UserConfig, \"root\">",
+              "package": "site",
+              "subpath": ".",
+              "contract": {
+                "declaration": "interface",
+                "term": "interface",
+                "visibility": "public",
+                "supertypes": [
+                  {
+                    "relation": "extends",
+                    "type": "Omit<UserConfig, \"root\">"
+                  }
+                ]
+              }
+            },
+            "evidence": [
+              {
+                "kind": "typescript",
+                "source": "index.ts",
+                "location": {
+                  "line": 2,
+                  "column": 1
+                }
+              }
+            ],
+            "confidence": "authoritative"
+          },
+          {
+            "id": "ts-api:site:.:SiteConfig:instance:devtools",
+            "kind": "member",
+            "label": "devtools",
+            "data": {
+              "signature": "devtools?: DevToolsConfig | boolean",
+              "contract": {
+                "declaration": "property",
+                "term": "property",
+                "visibility": "public",
+                "optional": true,
+                "type": {
+                  "text": "DevToolsConfig | boolean",
+                  "union": [
+                    {
+                      "text": "DevToolsConfig"
+                    },
+                    {
+                      "text": "boolean",
+                      "primitive": "boolean"
+                    }
+                  ]
+                }
+              }
+            },
+            "evidence": [
+              {
+                "kind": "typescript",
+                "source": "node_modules/bundler/index.d.ts",
+                "location": {
+                  "line": 4,
+                  "column": 3
+                }
+              }
+            ],
+            "confidence": "authoritative"
+          },
+          {
+            "id": "ts-api:site:.:SiteConfig:instance:inspector",
+            "kind": "member",
+            "label": "inspector",
+            "data": {
+              "signature": "inspector?: Inspector",
+              "contract": {
+                "declaration": "property",
+                "term": "property",
+                "visibility": "public",
+                "optional": true,
+                "type": {
+                  "text": "Inspector",
+                  "union": [
+                    {
+                      "text": "Inspector"
+                    }
+                  ]
+                }
+              }
+            },
+            "evidence": [
+              {
+                "kind": "typescript",
+                "source": "node_modules/bundler/index.d.ts",
+                "location": {
+                  "line": 6,
+                  "column": 3
+                }
+              }
+            ],
+            "confidence": "authoritative"
+          },
+          {
+            "id": "ts-api:site:.:SiteConfig:instance:site",
+            "kind": "member",
+            "label": "site",
+            "data": {
+              "signature": "site?: string",
+              "contract": {
+                "declaration": "property",
+                "term": "property",
+                "visibility": "public",
+                "optional": true,
+                "type": {
+                  "text": "string | undefined",
+                  "union": [
+                    {
+                      "text": "string",
+                      "primitive": "string"
+                    },
+                    {
+                      "text": "undefined",
+                      "primitive": "undefined"
+                    }
+                  ]
+                }
+              }
+            },
+            "evidence": [
+              {
+                "kind": "typescript",
+                "source": "index.ts",
+                "location": {
+                  "line": 2,
+                  "column": 64
+                }
+              }
+            ],
+            "confidence": "authoritative"
+          },
+          {
+            "id": "ts-api:site:.:SiteTheme",
+            "kind": "type",
+            "label": "SiteTheme",
+            "data": {
+              "signature": "type SiteTheme = Theme",
+              "package": "site",
+              "subpath": ".",
+              "contract": {
+                "declaration": "alias",
+                "term": "alias",
+                "visibility": "public",
+                "type": {
+                  "text": "Theme",
+                  "union": [
+                    {
+                      "text": "Theme"
+                    }
+                  ]
+                }
+              }
+            },
+            "evidence": [
+              {
+                "kind": "typescript",
+                "source": "index.ts",
+                "location": {
+                  "line": 6,
+                  "column": 1
+                }
+              }
+            ],
+            "confidence": "authoritative"
+          },
+          {
+            "id": "ts-api:site:.:defineConfig",
+            "kind": "export",
+            "label": "defineConfig",
+            "data": {
+              "signature": "defineConfig(config: SiteConfig): SiteConfig",
+              "package": "site",
+              "subpath": ".",
+              "contract": {
+                "declaration": "function",
+                "term": "function",
+                "visibility": "public",
+                "signatures": [
+                  {
+                    "parameters": [
+                      {
+                        "name": "config",
+                        "type": {
+                          "text": "SiteConfig",
+                          "union": [
+                            {
+                              "text": "SiteConfig"
+                            }
+                          ]
+                        },
+                        "optional": false,
+                        "variadic": false,
+                        "passing": "value"
+                      }
+                    ],
+                    "returns": {
+                      "text": "SiteConfig",
+                      "union": [
+                        {
+                          "text": "SiteConfig"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            "evidence": [
+              {
+                "kind": "typescript",
+                "source": "index.ts",
+                "location": {
+                  "line": 3,
+                  "column": 1
+                }
+              }
+            ],
+            "confidence": "authoritative"
+          },
+          {
+            "id": "ts-api:site:.:far",
+            "kind": "export",
+            "label": "far",
+            "data": {
+              "signature": "far: import(\"types\").Far",
+              "package": "site",
+              "subpath": ".",
+              "contract": {
+                "declaration": "variable",
+                "term": "variable",
+                "visibility": "public",
+                "type": {
+                  "text": "import(\"types\").Far",
+                  "union": [
+                    {
+                      "text": "import(\"types\").Far"
+                    }
+                  ]
+                }
+              }
+            },
+            "evidence": [
+              {
+                "kind": "typescript",
+                "source": "index.ts",
+                "location": {
+                  "line": 10,
+                  "column": 22
+                }
+              }
+            ],
+            "confidence": "authoritative"
+          },
+          {
+            "id": "ts-api:site:.:made",
+            "kind": "export",
+            "label": "made",
+            "data": {
+              "signature": "made: typeof makeTheme<string>",
+              "package": "site",
+              "subpath": ".",
+              "contract": {
+                "declaration": "variable",
+                "term": "variable",
+                "visibility": "public",
+                "type": {
+                  "text": "typeof makeTheme<string>",
+                  "union": [
+                    {
+                      "text": "typeof makeTheme<string>"
+                    }
+                  ]
+                }
+              }
+            },
+            "evidence": [
+              {
+                "kind": "typescript",
+                "source": "index.ts",
+                "location": {
+                  "line": 8,
+                  "column": 22
+                }
+              }
+            ],
+            "confidence": "authoritative"
+          },
+          {
+            "id": "ts-api:site:.:theme",
+            "kind": "export",
+            "label": "theme",
+            "data": {
+              "signature": "theme: Theme",
+              "package": "site",
+              "subpath": ".",
+              "contract": {
+                "declaration": "variable",
+                "term": "variable",
+                "visibility": "public",
+                "type": {
+                  "text": "Theme",
+                  "union": [
+                    {
+                      "text": "Theme"
+                    }
+                  ]
+                }
+              }
+            },
+            "evidence": [
+              {
+                "kind": "typescript",
+                "source": "index.ts",
+                "location": {
+                  "line": 7,
+                  "column": 22
+                }
+              }
+            ],
+            "confidence": "authoritative"
+          }
+        ],
+        "relationships": [
+          {
+            "id": "contains:ts-api:site:.:SiteConfig:ts-api:site:.:SiteConfig:instance:devtools",
+            "kind": "contains",
+            "from": "ts-api:site:.:SiteConfig",
+            "to": "ts-api:site:.:SiteConfig:instance:devtools"
+          },
+          {
+            "id": "contains:ts-api:site:.:SiteConfig:ts-api:site:.:SiteConfig:instance:inspector",
+            "kind": "contains",
+            "from": "ts-api:site:.:SiteConfig",
+            "to": "ts-api:site:.:SiteConfig:instance:inspector"
+          },
+          {
+            "id": "contains:ts-api:site:.:SiteConfig:ts-api:site:.:SiteConfig:instance:site",
+            "kind": "contains",
+            "from": "ts-api:site:.:SiteConfig",
+            "to": "ts-api:site:.:SiteConfig:instance:site"
+          }
+        ],
+        "metadata": {
+          "ecosystem": "typescript",
+          "analysis": "TypeScript checker public exports; implementation bodies and private members excluded",
+          "limitations": [
+            "Format conditions (`import`, `require`) are combined; conflicting surfaces require explicit subpath entrypoints. Other conditions reaching different sources are their own entries.",
+            "Declaration merging and structural types use checker-visible public shape.",
+            "6 types the public API uses didn't resolve where the declarations tell TypeScript to ignore the error (`@ts-ignore` or `@ts-expect-error`), as they do for an optional dependency that isn't installed: `Theme` (index.ts:6), `Theme` (index.ts:7), `typeof makeTheme<string>` (index.ts:8), `import(\"types\").Far` (index.ts:10), `DevToolsConfig` (node_modules/bundler/index.d.ts:4), `Inspector` (node_modules/bundler/index.d.ts:6). Each is written by the name its declaration gives it, so a change to what it stands for isn't seen; install the dependency that declares it to read it."
+          ]
+        },
+        "warnings": [
+          {
+            "message": "6 types the public API uses didn't resolve where the declarations tell TypeScript to ignore the error (`@ts-ignore` or `@ts-expect-error`), as they do for an optional dependency that isn't installed. The first is `Theme`",
+            "path": "index.ts",
+            "line": 6
+          }
+        ]
+      },
+      "stderr": ""
+    },
+    {
+      "status": 1,
+      "stdout": {
+        "protocolVersion": 0,
+        "failure": {
+          "summary": "1 type the public API uses didn't resolve; install the dependencies that declare them",
+          "first": {
+            "message": "The type `DevToolsConfig` didn't resolve",
+            "path": "node_modules/bundler/index.d.ts",
+            "line": 4
+          }
+        }
+      },
+      "stderr": "TypeScript analysis failed. Fix the project or select `inputs.tsconfig` or `inputs.entrypoints`. Public API collection requires resolved dependencies and valid types. Types the public API uses didn't resolve: `DevToolsConfig` (node_modules/bundler/index.d.ts:4). Install the dependencies that declare them, or fix the names; TypeScript reports no error for them in a declaration file it skips under `skipLibCheck`. If the errors are in files the public API doesn't import, such as tests or scripts, set `inputs.entrypoints` to its source entry points (for example `{\".\": \"src/index.ts\"}`), so the program holds only what they import.\n\n"
+    },
+    {
+      "status": 1,
+      "stdout": {
+        "protocolVersion": 0,
+        "failure": {
+          "summary": "TypeScript reported 1 error in the sources the public API reads",
+          "first": {
+            "message": "Cannot find name 'Unknown'.",
+            "path": "index.ts",
+            "line": 11,
+            "code": "TS2304"
+          }
+        }
+      },
+      "stderr": "TypeScript analysis failed. Fix the project or select `inputs.tsconfig` or `inputs.entrypoints`. Public API collection requires resolved dependencies and valid types. Types the public API uses didn't resolve: `Unknown` (index.ts:11). Install the dependencies that declare them, or fix the names; TypeScript reports no error for them in a declaration file it skips under `skipLibCheck`. If the errors are in files the public API doesn't import, such as tests or scripts, set `inputs.entrypoints` to its source entry points (for example `{\".\": \"src/index.ts\"}`), so the program holds only what they import.\nindex.ts:11: TS2304: Cannot find name 'Unknown'.\n"
+    }
+  ]
+}

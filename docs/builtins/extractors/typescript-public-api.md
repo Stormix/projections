@@ -253,9 +253,15 @@ unresolved types reaching a signature, fail extraction rather than emitting
 Without `noImplicitAny`, a name imported from a module that resolves to
 JavaScript without declarations is `any`, as TypeScript types it, not
 unresolved, and so is indexing a type that has no index signature for the key
-(`this.args[index]` of an unconstrained `T`). Errors elsewhere, like a test
-whose dependency isn't installed, don't affect the API's types. Extraction still
-succeeds, printing a warning and listing them in its limitations.
+(`this.args[index]` of an unconstrained `T`). A type the compiler accepts
+unresolved because its declarations tell it to ignore the error (`@ts-ignore` or
+`@ts-expect-error`), as a dependency's do for an optional peer it may not have
+installed, doesn't fail extraction either: signatures write it by the name the
+declaration gives it, and the extraction warns and lists it in its limitations.
+A type that is unresolved only because `skipLibCheck` skips its declaration file
+still fails. Errors elsewhere, like a test whose dependency isn't installed,
+don't affect the API's types. Extraction still succeeds, printing a warning and
+listing them in its limitations.
 
 ### Export conditions
 
@@ -445,6 +451,11 @@ complete rule list.
   compiler, which can print an unchanged type differently. Comparing saved
   extractions produced by different TypeScript versions can add formatting
   noise, since compiler versions print some types differently.
+- A type the compiler accepts unresolved under `@ts-ignore` or
+  `@ts-expect-error` (an optional peer dependency that isn't installed) is
+  written by name, so a change to what it stands for isn't seen until that
+  dependency is installed. Where it is nested in another type, such as a type
+  argument, it is written as `any`.
 - Project references aren't built; the extractor reads their sources instead.
 - Conflicting definitions for the same export across format conditions (an
   `import` and a `require` source) fail rather than arbitrarily picking one—give

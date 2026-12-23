@@ -315,6 +315,28 @@ export function toleratedErrors(root: string, errors: readonly ts.Diagnostic[]):
   return `${toleratedCount(errors)}:\n${listed.join('\n')}`
 }
 
+/** How many types the public API uses didn't resolve where their declarations tell TypeScript to ignore the error. */
+function ignoredCount(items: readonly Unresolved[]): string {
+  const types = items.length === 1 ? '1 type' : `${items.length} types`
+  return `${types} the public API uses didn't resolve where the declarations tell TypeScript to ignore the error (\`@ts-ignore\` or \`@ts-expect-error\`), as they do for an optional dependency that isn't installed`
+}
+
+/**
+ * Types the public API uses that didn't resolve, which the compiler accepts because their declarations tell it to
+ * ignore the error, as a limitation of the extraction: how many, where the first few are, and what that misses.
+ */
+export function ignoredTypes(root: string, items: readonly Unresolved[]): string {
+  return `${ignoredCount(items)}: ${unresolvedText(root, items)}. Each is written by the name its declaration gives it, so a change to what it stands for isn't seen; install the dependency that declares it to read it.`
+}
+
+/** Types the public API uses that didn't resolve and the compiler accepts, as a warning: how many, at the first. */
+export function ignoredWarning(root: string, items: readonly Unresolved[]): Diagnostic {
+  const [first] = placedUnresolved(root, items)
+  const count = ignoredCount(items)
+  if (!first) return {message: count}
+  return {message: `${count}. The first is ${code(first.name)}`, ...(first.file ? {path: first.file, line: first.line} : {})}
+}
+
 /** Errors outside the public API's declarations with TypeScript's messages, for the run's log only. */
 export function toleratedErrorsText(root: string, errors: readonly ts.Diagnostic[]): string {
   return `${toleratedCount(errors)}:\n${diagnosticText(root, errors.slice(0, MAX_TOLERATED_ERRORS_LISTED))}`

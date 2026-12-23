@@ -196,6 +196,15 @@ export class Api {
     return [...found.values()]
   }
 
+  /** Every type the rendered declarations use that didn't resolve, where the compiler is told to ignore the error. */
+  ignored(): Unresolved[] {
+    const found = new Map<string, Unresolved>()
+    for (const render of this.renderers.values()) {
+      for (const item of render.ignored()) found.set(`${item.file}:${item.line}:${item.name}`, item)
+    }
+    return [...found.values()]
+  }
+
   /** The files declaring a type the rendered declarations write by name. */
   named(): Set<string> {
     return new Set([...this.renderers.values()].flatMap(render => [...render.named()]))

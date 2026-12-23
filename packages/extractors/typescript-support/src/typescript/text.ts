@@ -1,6 +1,15 @@
 import ts from 'typescript'
 import {memberName, modifiers, privateMember, uniqueSymbolName} from './symbols.js'
-import {declarationName, implicitInference, unresolvedIn, unresolvedType, type Unresolved} from './unresolved.js'
+import {
+  acceptedReference,
+  declarationName,
+  implicitInference,
+  judgedNames,
+  recordUnresolved,
+  unresolvedIn,
+  unresolvedType,
+  type Unresolved,
+} from './unresolved.js'
 import {implicitDeclaration} from './implicit.js'
 import {annotation, writtenOf} from './written.js'
 import {canonicalTypeText, enumValue, parameterName, propertyKey, textOrder, withoutOptionality} from './printing.js'
@@ -43,6 +52,8 @@ export function typeText(
 ) {
   /** Unresolved types met, by name and place. */
   const unresolved = new Map<string, Unresolved>()
+  /** Unresolved types met whose errors the compiler is told to ignore (`Unresolved.ignored`), by name and place. */
+  const ignored = new Map<string, Unresolved>()
   /** The declarations being rendered, outermost first: where an unresolved type met while rendering them is written. */
   const frames: ts.Node[] = []
   const scopes = typeParameterScopes(checker)
@@ -68,7 +79,8 @@ export function typeText(
   /**
    * Records an unresolved type by what the innermost declaration around it that names one writes, else by that
    * declaration. One whose names all come from untyped modules is an implicit `any`, as the compiler types it, where
-   * nothing else can give its type (`implicitDeclaration`); otherwise it is recorded by the declaration.
+   * nothing else can give its type (`implicitDeclaration`); otherwise it is recorded by the declaration. Names whose
+   * errors the compiler is told to ignore are recorded apart, as accepted, when they are all the declaration names.
    */
   const unresolvedHere = (): void => {
     for (const frame of frames.toReversed()) {
@@ -79,9 +91,9 @@ export function typeText(
       // Only the innermost declaration's own names explain it: one around a declaration that names nothing doesn't.
       const innermost = frames.at(-1)
       if (!genuine.length && frame === innermost && untyped && implicitDeclaration(checker, frame, untyped)) return
-      for (const {implicit: _, ...item} of genuine.length ? genuine : [whole(innermost)]) {
-        unresolved.set(`${item.file}:${item.line}:${item.name}`, item)
-      }
+      const {failing, accepted: allowed} = judgedNames(genuine, () => whole(innermost))
+      recordUnresolved(unresolved, failing)
+      recordUnresolved(ignored, allowed)
       return
     }
     // A type inferred from a value that writes no unresolved name may be an implicit `any` (an index the type lacks).
@@ -376,10 +388,20 @@ export function typeText(
     const named = declaredSymbol(value.aliasSymbol ?? symbolOf(value), undefined)
     return named !== undefined && spelled(named)
   }
+  /**
+   * A reference that didn't resolve, whose error the compiler is told to ignore (`Unresolved.ignored`), by the name it
+   * writes with its type arguments, recorded as accepted: the checker's text for it would be `any`.
+   */
+  function accepted(node: ts.TypeNode, seen: Trail): string | undefined {
+    // Each argument is its own frame, so one that doesn't resolve is judged by its own names, not the reference's.
+    const write = (argument: ts.TypeNode): string =>
+      within(argument, () => asNamed(argument, () => checker.getTypeFromTypeNode(argument), seen))
+    return acceptedReference(checker, node, untyped, write, place => recordUnresolved(ignored, [place]))
+  }
   /** A type a declaration writes by reference (`ClientOptions['options']`), as it writes it (see `writtenOf`). */
   let writer: ReturnType<typeof writtenOf> | undefined
   function written(node: ts.TypeNode | undefined, seen: Trail): string | undefined {
-    writer ??= writtenOf(checker, {type, operand, byName})
+    writer ??= writtenOf(checker, {type, operand, byName, accepted})
     return writer.written(node, seen)
   }
   return {
@@ -393,6 +415,7 @@ export function typeText(
     within,
     withTypeParameters: scopes.withScope,
     unresolved: (): Unresolved[] => [...unresolved.values()],
+    ignored: (): Unresolved[] => [...ignored.values()],
     named: () => namedFiles,
   }
 }

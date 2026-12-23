@@ -20,6 +20,8 @@ import {
   selectTypeScript,
   slash,
   sort,
+  ignoredTypes,
+  ignoredWarning,
   toleratedErrors,
   toleratedErrorsText,
   toleratedWarning,
@@ -297,6 +299,12 @@ function judged(api: Api, context: ApiContext): Warned<Extraction> {
     )
   }
   const warnings: Diagnostic[] = []
+  // A type the compiler accepts unresolved, as an optional dependency's, is extracted by name, with what that misses.
+  const ignored = api.ignored()
+  if (ignored.length) {
+    limitations.push(ignoredTypes(project.root, ignored))
+    warnings.push(ignoredWarning(project.root, ignored))
+  }
   if (project.errors.length) {
     // The run's log has TypeScript's messages; what may be shared names only where each error is and its code.
     process.stderr.write(`Warning: ${toleratedErrorsText(project.root, project.errors)}\n`)

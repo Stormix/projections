@@ -25,7 +25,14 @@ export type {Package, Project} from '../typescript/model.js'
 export {entryModule, entrySource} from '../typescript/modules.js'
 export {patternMatches} from '../typescript/patterns.js'
 export {textOrder} from '../typescript/printing.js'
-export {analysisFailure, toleratedErrors, toleratedErrorsText, toleratedWarning} from '../typescript/programs.js'
+export {
+  analysisFailure,
+  ignoredTypes,
+  ignoredWarning,
+  toleratedErrors,
+  toleratedErrorsText,
+  toleratedWarning,
+} from '../typescript/programs.js'
 export {projectFor} from '../typescript/project.js'
 export {resolve} from '../typescript/symbols.js'
 export {hasRuntimeSurface, isTypeOnlyExport} from '../typescript/type-only.js'
