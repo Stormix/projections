@@ -46,6 +46,11 @@ teams whose schema is SQL rather than an ORM's models.
 It's files-only (`access: files`): it reads the SQL and never runs it, connects
 to a database or runs the migration tool, so it needs no trust.
 
+It reads each file as UTF-8, or as UTF-16 when it starts with UTF-16's byte
+order mark (SQL Server Management Studio saves scripts so), past a leading byte
+order mark (SSDT and other Windows editors start UTF-8 files with one). Any
+other file that isn't UTF-8 fails the extraction, asking for UTF-8.
+
 ## Migration layouts
 
 | Layout           | Files and order                                                                                                                                                                                                                                   |

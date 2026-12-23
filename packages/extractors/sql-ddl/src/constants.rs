@@ -4,6 +4,12 @@
 /// large database holds thousands of functions and triggers, which would otherwise outweigh its tables.
 pub const MAX_LISTED_SKIPPED: usize = 500;
 
+/// How many bytes of a SQL file are read, as [`projections_extractor_sdk::Context::read_source`] reads a source.
+pub const MAX_SOURCE_BYTES: usize = 32 * 1024 * 1024;
+
+/// The byte order mark a file may start with, which isn't its text.
+pub const BYTE_ORDER_MARK: char = '\u{feff}';
+
 /// How many statements not read, and notes, are reported one diagnostic each; the rest are summed up in one.
 pub const MAX_DIAGNOSTICS: usize = 20;
 

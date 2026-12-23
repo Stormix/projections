@@ -849,6 +849,52 @@ fn an_ssdt_project_s_files_apply_whatever_their_order() {
     assert_eq!(extraction["metadata"]["skippedCount"], 0, "{}", extraction["metadata"]["skipped"]);
 }
 
+#[test]
+fn files_with_a_byte_order_mark_read_as_their_text() {
+    let user = "\u{feff}CREATE TABLE [dbo].[User] (
+    [Id]    UNIQUEIDENTIFIER NOT NULL,
+    [Email] NVARCHAR (256)   NOT NULL,
+    CONSTRAINT [PK_User] PRIMARY KEY CLUSTERED ([Id] ASC)
+);
+
+
+GO
+CREATE UNIQUE NONCLUSTERED INDEX [IX_User_Email]
+    ON [dbo].[User]([Email] ASC);
+
+";
+    // SQL Server Management Studio saves scripts as UTF-16 with a byte order mark.
+    let utf16 =
+        |text: &str, bytes: fn(u16) -> [u8; 2]| -> Vec<u8> { std::iter::once(0xfeff).chain(text.encode_utf16()).flat_map(bytes).collect() };
+    let send = "CREATE TABLE [dbo].[Send] ([Id] UNIQUEIDENTIFIER NOT NULL PRIMARY KEY, [UserId] UNIQUEIDENTIFIER NULL REFERENCES [dbo].[User] ([Id]))\nGO\n";
+    let device = "CREATE TABLE [dbo].[Device] ([Id] UNIQUEIDENTIFIER NOT NULL PRIMARY KEY)\nGO\n";
+    let (extraction, diagnostics) = extract(
+        &[
+            ("Sql/Sql.sqlproj", "<Project />\n".as_bytes().to_vec()),
+            ("Sql/dbo/Tables/User.sql", user.as_bytes().to_vec()),
+            ("Sql/dbo/Tables/Send.sql", utf16(send, u16::to_le_bytes)),
+            ("Sql/dbo/Tables/Device.sql", utf16(device, u16::to_be_bytes)),
+        ],
+        json!({}),
+    );
+    let tables = entities(&extraction);
+    assert!(tables.contains_key("table:User"), "{:?}\n{diagnostics}", tables.keys());
+    assert_eq!(columns(&extraction, "User"), ["Id", "Email"]);
+    assert!(tables.values().any(|e| e["data"]["databaseName"] == "IX_User_Email"));
+    assert!(
+        tables.contains_key("table:Send") && tables.contains_key("table:Device"),
+        "{:?}",
+        tables.keys()
+    );
+    assert!(related(
+        &extraction,
+        "foreign-key",
+        "column:table%3ASend/UserId",
+        "column:table%3AUser/Id"
+    ));
+    assert_eq!(extraction["metadata"]["skippedCount"], 0, "{}", extraction["metadata"]["skipped"]);
+}
+
 /// The relationships whose end isn't an entity of the extraction.
 fn dangling(extraction: &Value) -> Vec<String> {
     let ids = entities(extraction);
