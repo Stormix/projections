@@ -3,18 +3,24 @@
 import type * as TypeScript from 'typescript'
 import type {Json} from '@githubnext/projections-typescript-support/api'
 import type {Member} from './api.ts'
+import {UNNAMED_SIDE} from './constants.ts'
 
 type Node = TypeScript.Node
 
 /** A member of a class or interface as a container's text and a member's entity key it: its side and name, or its kind. */
 export type MemberKey = string
 
-/** A drawn member's key, as `elementKey` keys a container's: its side and name, or its kind for an unnamed one. */
+/**
+ * A drawn member's key, as `elementKey` keys a container's: its side and name, or its kind for an unnamed one, which a
+ * merged value's (`static call`, `static variable`) prefixes with its side.
+ */
 export function memberKey(member: Member): MemberKey {
   const contract: Json | undefined = member.entity.data?.contract
   const facts = typeof contract === 'object' && contract !== null && !Array.isArray(contract) ? contract : {}
-  if (!member.symbol) return typeof facts.declaration === 'string' ? facts.declaration : ''
-  return `${facts.static === true ? 'static' : 'instance'} ${member.symbol.name}`
+  const side = facts.static === true ? 'static' : 'instance'
+  if (member.symbol) return `${side} ${member.symbol.name}`
+  const kind = typeof facts.declaration === 'string' ? facts.declaration : ''
+  return `${UNNAMED_SIDE[side]}${kind}`
 }
 
 /** How a container's member is keyed against the drawn members: `instance name`, `static name`, or its kind. */

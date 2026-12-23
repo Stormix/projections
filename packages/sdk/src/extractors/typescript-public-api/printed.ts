@@ -10,7 +10,9 @@ import {TYPESCRIPT_PUBLIC_API, type ApiStage} from './pipeline.ts'
 import {Emitter} from './printed-emit.ts'
 import {normalize, type Normalization, type PrintedOptions} from './printed-order.ts'
 import {Routes} from './printed-routes.ts'
-import {elementKey, elementsOf, hasNominalMembers, memberKey, valueSide, withMembers, type MemberKey} from './printed-syntax.ts'
+import {Companions, keyIn} from './printed-companions.ts'
+import {hasTypeSide, shownStatement} from './printed-values.ts'
+import {elementKey, elementsOf, hasNominalMembers, memberKey, valueSide, type MemberKey} from './printed-syntax.ts'
 
 export type {PrintedOptions} from './printed-order.ts'
 
@@ -20,8 +22,11 @@ type Node = TypeScript.Node
  * The `typescript-public-api/printed` stage, composed after `typescript-public-api/members`. Each drawn entity gets its
  * declaration as declaration emit prints it, as `contract.printed`: an export's re-export hops from its entry point to
  * the module declaring it, then the statements of every declaration merged into it; a container's text leaves out the
- * members drawn as entities of their own, which have theirs, and a class exported only as a type (a hop is `export type`,
- * `import type` or a `type` specifier) its constructors and statics, which it doesn't export. Comments are left out, and a
+ * members drawn as entities of their own, which have theirs: a class's, an interface's, and the statics of a `const`,
+ * `function` or `namespace` merged into an interface, type alias, class or function, each printed from that value's
+ * emitted statement. An export exported only as a type (a hop is `export type`, `import type` or a `type` specifier)
+ * leaves out what it doesn't export: a class's constructors and statics, and the `const`s, `function`s and namespaces'
+ * values merged into a class, interface or type alias. Comments are left out, and a
  * hop to one of the package's
  * own modules is written `"<module>"`, unless it re-exports a class with private or protected members, which compares by
  * where it is declared. An entity whose text can't be printed (its emit fails) gets none, and the extraction says how
@@ -61,6 +66,7 @@ class Printer {
   readonly #printer: TypeScript.Printer
   readonly #emitter: Emitter
   readonly #routes: Routes
+  readonly #companions: Companions
 
   constructor(api: Api, normalization: Normalization) {
     this.#api = api
@@ -68,6 +74,7 @@ class Printer {
     this.#normalization = normalization
     this.#printer = this.#ts.createPrinter({removeComments: true, newLine: this.#ts.NewLineKind.LineFeed})
     this.#emitter = new Emitter(api)
+    this.#companions = new Companions(api, this.#emitter)
     this.#routes = new Routes(this.#ts, api.analysis.project.root, (node, file) => this.#printNode(node, file))
   }
 
@@ -91,17 +98,24 @@ class Printer {
       .join('\n')
   }
 
-  /** A member's text: its own declarations as its container's emit prints them. */
+  /**
+   * A member's text: its own declarations as its container's emit prints them. A static of a value merged into a type
+   * (a `const`, `function` or `namespace` sharing its name) is its declaration in that value's emitted statement.
+   */
   member(member: Member): string | undefined {
+    const ts = this.#ts
     const key = memberKey(member)
     const nodes: {node: Node; file: TypeScript.SourceFile}[] = []
     for (const container of this.#containers(member)) {
       const {file, nodes: emitted} = this.#emitter.emittedFor(container)
       if (!file) continue
-      for (const element of emitted.flatMap(statement => elementsOf(this.#ts, statement))) {
-        if (elementKey(this.#ts, element) === key && this.#indexMatches(element, member, file)) nodes.push({node: element, file})
+      for (const element of emitted.flatMap(statement => elementsOf(ts, statement))) {
+        if (keyIn(ts, container, element, member) === key && this.#indexMatches(element, member, file)) {
+          nodes.push({node: element, file})
+        }
       }
     }
+    nodes.push(...this.#companions.elements(member, key))
     if (!nodes.length) return undefined
     return nodes.map(({node, file}) => this.#print(node, file)).join('\n')
   }
@@ -139,13 +153,10 @@ class Printer {
     // Exported as a type only, a class has no value: its constructors and statics aren't the export's API.
     const kept = <T extends Node>(members: readonly T[]) =>
       members.filter(member => !removed.has(elementKey(ts, member) ?? '') && !(typeOnly && valueSide(ts, member)))
-    const hasTypeDeclaration = declarations.some(
-      declaration => ts.isInterfaceDeclaration(declaration) || ts.isTypeAliasDeclaration(declaration),
-    )
-    const printedDeclarations =
-      typeOnly && hasTypeDeclaration
-        ? declarations.filter(declaration => !ts.isVariableDeclaration(declaration) && !ts.isFunctionDeclaration(declaration))
-        : declarations
+    const typeSide = typeOnly && hasTypeSide(ts, declarations)
+    const printedDeclarations = typeSide
+      ? declarations.filter(declaration => !ts.isVariableDeclaration(declaration) && !ts.isFunctionDeclaration(declaration))
+      : declarations
     const statements: string[] = []
     const seen = new Set<Node>()
     for (const declaration of printedDeclarations) {
@@ -153,7 +164,8 @@ class Printer {
       if (!file) continue
       for (const node of nodes.filter(each => !seen.has(each))) {
         seen.add(node)
-        statements.push(this.#print(withMembers(ts, node, kept), file))
+        const shown = shownStatement(ts, declaration, node, {kept, removed, typeSide})
+        if (shown) statements.push(this.#print(shown, file))
       }
     }
     if (!statements.length) return undefined

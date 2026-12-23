@@ -124,19 +124,18 @@ export class Outer<T> {
     }),
   )
   const after = texts(await extract(t, {'src/index.ts': source('{}', 'inner', '')}))
-  assert.equal(
-    before.get('Companion'),
-    'export interface Companion {\n}\nexport declare const Companion: {\n    create(host: string): Companion;\n};',
-  )
-  assert.equal(after.get('Companion'), 'export interface Companion {\n}\nexport declare const Companion: {};')
+  // The merged value's statics are members of their own, with their own text, which their container's leaves out.
+  assert.equal(before.get('Companion'), 'export interface Companion {\n}\nexport declare const Companion: {};')
+  assert.equal(before.get('Companion:static:create'), 'create(host: string): Companion;')
+  assert.equal(after.get('Companion'), before.get('Companion'))
+  assert.equal(after.get('Companion:static:create'), undefined)
   // TypeScript's own emit names the class's T `T_1` inside the method, so which T is returned shows.
   assert.equal(before.get('Outer:instance:shadow'), 'shadow<T>(inner: T): {\n    inner: T;\n    outer: T_1;\n};')
   assert.equal(after.get('Outer:instance:shadow'), 'shadow<T>(inner: T): {\n    inner: T;\n    outer: T;\n};')
-  assert.equal(
-    before.get('run'),
-    'export declare function run(x: number): string;\nexport declare namespace run {\n    const version = 1;\n}',
-  )
-  assert.equal(after.get('run'), 'export declare function run(x: number): string;\nexport declare namespace run { }')
+  assert.equal(before.get('run'), 'export declare function run(x: number): string;\nexport declare namespace run { }')
+  assert.equal(before.get('run:static:version'), 'const version = 1;')
+  assert.equal(after.get('run'), before.get('run'))
+  assert.equal(after.get('run:static:version'), undefined)
 })
 
 test("formatting, comments, member and union order and a file moved between the package's modules print the same", async t => {
@@ -185,10 +184,80 @@ test('a merged interface or type alias exported only as a type leaves its value 
     if (typeof value !== 'string') assert.fail(`expected printed text for ${key}`)
     return value
   }
-  assert.match(textOf(runtime, 'X'), /declare const X = 1/u)
-  assert.match(textOf(runtime, 'Y'), /declare const Y = 1/u)
+  // Exported as a value, the merged value is drawn as a member, which has its text.
+  assert.equal(textOf(runtime, 'X:value'), 'const X = 1;')
+  assert.equal(textOf(runtime, 'Y:value'), 'const Y = 1;')
+  assert.equal(typeOnly.get('X:value'), undefined)
+  assert.equal(typeOnly.get('Y:value'), undefined)
   assert.doesNotMatch(textOf(typeOnly, 'X'), /declare const X/u)
   assert.doesNotMatch(textOf(typeOnly, 'Y'), /declare const Y/u)
   assert.match(textOf(typeOnly, 'X'), /export interface X/u)
   assert.match(textOf(typeOnly, 'Y'), /export type Y/u)
+})
+
+test("the statics of a value merged into an interface or type alias have their own text, as a class's do", async t => {
+  const merged = `export interface Shape { a: string }
+export const Shape = { make(): Shape { return { a: '' } }, size: 1 };
+export type Alias = { b: number };
+export function Alias(): Alias { return { b: 1 } }
+export namespace Alias { export const v = 1; export function helper(): void {} }
+export type Ctor = { d: string };
+export declare const Ctor: { new (): Ctor; (x: number): string; other: number };
+export interface Callable { (a: string): number }
+export const Callable = (y: string) => 1;
+export interface Version { major: number }
+export const Version = 5;
+`
+  const printed = texts(await extract(t, {'src/merged.ts': merged, 'src/index.ts': 'export * from "./merged.js";\n'}))
+  assert.equal(printed.get('Shape'), 'export * from "<module>";\nexport interface Shape {\n}\nexport declare const Shape: {};')
+  assert.equal(printed.get('Shape:static:make'), 'make(): Shape;')
+  assert.equal(printed.get('Shape:static:size'), 'size: number;')
+  assert.equal(
+    printed.get('Alias'),
+    'export * from "<module>";\nexport type Alias = {\n    b: number;\n};\nexport declare namespace Alias { }',
+  )
+  assert.equal(printed.get('Alias:static-call'), 'function Alias(): Alias;')
+  assert.equal(printed.get('Alias:static:v'), 'const v = 1;')
+  assert.equal(printed.get('Alias:static:helper'), 'function helper(): void;')
+  assert.equal(printed.get('Ctor'), 'export * from "<module>";\nexport type Ctor = {\n    d: string;\n};\nexport declare const Ctor: {};')
+  assert.equal(printed.get('Ctor:constructor'), 'new (): Ctor;')
+  assert.equal(printed.get('Ctor:static-call'), '(x: number): string;')
+  assert.equal(printed.get('Ctor:static:other'), 'other: number;')
+  // The value's call is its own, not the interface's.
+  assert.equal(printed.get('Callable:call'), '(a: string): number;')
+  assert.equal(printed.get('Callable:static-call'), 'const Callable: (y: string) => number;')
+  assert.equal(printed.get('Version'), 'export * from "<module>";\nexport interface Version {\n}')
+  assert.equal(printed.get('Version:value'), 'const Version = 5;')
+})
+
+test('a type exported only as a type leaves the values of its merged namespace out of printed text', async t => {
+  const merged = `export interface Settings { a: string }
+export namespace Settings { export const v = 1; export type Key = string; export class Entry { static create(): Entry { return new Entry() } id = 1 } }
+export type Mode = 'on' | 'off';
+export namespace Mode { export const on = 'on'; export function parse(text: string): Mode { return text === 'on' ? 'on' : 'off' } }
+export class Widget { size = 1 }
+export namespace Widget { export const version = 1 }
+`
+  const printed = texts(await extract(t, {'src/merged.ts': merged, 'src/index.ts': 'export type * from "./merged.js";\n'}))
+  assert.equal(
+    printed.get('Settings'),
+    'export type * from "<module>";\nexport interface Settings {\n}\nexport declare namespace Settings {\n    type Key = string;\n    class Entry {\n        id: number;\n    }\n}',
+  )
+  assert.equal(printed.get('Mode'), `export type * from "<module>";\nexport type Mode = 'off' | 'on';`)
+  assert.equal(printed.get('Widget'), 'export type * from "<module>";\nexport declare class Widget {\n}')
+})
+
+test("a merged value's static and the type's instance member of the same name each print their own declaration", async t => {
+  const merged = `export interface Shape { make(): string }
+export const Shape = { make(): number { return 1 } };
+export interface Factory { make(): string }
+export declare const Factory: FactoryConstructor;
+interface FactoryConstructor { make(): Factory }
+`
+  const printed = texts(await extract(t, {'src/merged.ts': merged, 'src/index.ts': 'export * from "./merged.js";\n'}))
+  assert.equal(printed.get('Shape:instance:make'), 'make(): string;')
+  assert.equal(printed.get('Shape:static:make'), 'make(): number;')
+  // A static typed by another interface is that interface's member, not the export's own.
+  assert.equal(printed.get('Factory:instance:make'), 'make(): string;')
+  assert.equal(printed.get('Factory:static:make'), 'make(): Factory;')
 })
