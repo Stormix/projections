@@ -21,6 +21,10 @@ impl Token {
 pub(super) struct Spanned {
     pub(super) token: Token,
     pub(super) line: usize,
+    /// Whether it is the first token of a line that doesn't continue the one before with a backslash.
+    pub(super) starts: bool,
+    /// How far its line's first token is indented, in characters: 0 at module level.
+    pub(super) indent: usize,
 }
 
 /// The operators of two characters that matter to telling `=` and `**` from others.
@@ -28,64 +32,80 @@ const PAIRS: [&str; 18] = [
     "**", "//", "->", ":=", "==", "!=", "<=", ">=", "<<", ">>", "+=", "-=", "*=", "/=", "%=", "&=", "|=", "^=",
 ];
 
-/// `text` as Python tokens, comments and line structure left out.
+/// `text` as Python tokens, comments left out, each saying whether it starts a line and how far that line is indented.
 pub(super) fn tokenize(text: &str) -> Vec<Spanned> {
     let characters: Vec<char> = text.chars().collect();
     let mut tokens = vec![];
     let (mut at, mut line) = (0, 1);
+    // Where the current line begins, whether its first token is still to come, whether a backslash continues it into
+    // the next, and how far it is indented.
+    let (mut begins, mut fresh, mut continued, mut indent) = (0, true, false, 0);
     while let Some(&character) = characters.get(at) {
-        let start = line;
-        match character {
+        let (first, start) = (at, line);
+        let token = match character {
             '\n' => {
                 line += 1;
                 at += 1;
+                begins = at;
+                fresh = !continued;
+                continued = false;
+                continue;
             }
             '#' => {
                 while characters.get(at).is_some_and(|c| *c != '\n') {
                     at += 1;
                 }
+                continue;
             }
-            c if c.is_whitespace() || c == '\\' => at += 1,
-            '\'' | '"' => tokens.push(Spanned {
-                token: Token::String(string(&characters, &mut at, &mut line, "")),
-                line: start,
-            }),
+            '\\' => {
+                let next = &characters[(at + 1).min(characters.len())..(at + 3).min(characters.len())];
+                continued = next.first() == Some(&'\n') || next == ['\r', '\n'];
+                at += 1;
+                continue;
+            }
+            c if c.is_whitespace() => {
+                at += 1;
+                continue;
+            }
+            '\'' | '"' => Token::String(string(&characters, &mut at, &mut line, "")),
             c if c.is_alphabetic() || c == '_' => {
-                let begin = at;
                 while characters.get(at).is_some_and(|c| c.is_alphanumeric() || *c == '_') {
                     at += 1;
                 }
-                let word: String = characters[begin..at].iter().collect();
+                let word: String = characters[first..at].iter().collect();
                 let prefix = word.to_lowercase();
-                let token = if characters.get(at).is_some_and(|c| matches!(c, '\'' | '"'))
+                if characters.get(at).is_some_and(|c| matches!(c, '\'' | '"'))
                     && prefix.len() <= 2
                     && prefix.chars().all(|c| matches!(c, 'r' | 'u' | 'b' | 'f' | 't'))
                 {
                     Token::String(string(&characters, &mut at, &mut line, &prefix))
                 } else {
                     Token::Name(word)
-                };
-                tokens.push(Spanned { token, line: start });
+                }
             }
             c if c.is_ascii_digit() => {
                 while characters.get(at).is_some_and(|c| c.is_alphanumeric() || matches!(c, '.' | '_')) {
                     at += 1;
                 }
-                tokens.push(Spanned {
-                    token: Token::Other,
-                    line: start,
-                });
+                Token::Other
             }
             c => {
                 let pair: String = characters[at..(at + 2).min(characters.len())].iter().collect();
                 let op = if PAIRS.contains(&pair.as_str()) { pair } else { c.to_string() };
                 at += op.chars().count();
-                tokens.push(Spanned {
-                    token: Token::Op(op),
-                    line: start,
-                });
+                Token::Op(op)
             }
+        };
+        if fresh {
+            indent = first - begins;
         }
+        tokens.push(Spanned {
+            token,
+            line: start,
+            starts: fresh,
+            indent,
+        });
+        fresh = false;
     }
     tokens
 }

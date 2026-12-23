@@ -17,6 +17,13 @@
     },
     {
       "confidence": "authoritative",
+      "data": {},
+      "id": "package:requests",
+      "kind": "package",
+      "label": "requests"
+    },
+    {
+      "confidence": "authoritative",
       "data": {
         "version": "2.2.3"
       },
@@ -42,8 +49,8 @@
   ],
   "metadata": {
     "limitations": [
-      "Requirements files record no dependency graph: each pinned requirement is a direct dependency of the project, unless `# via` annotations from pip-compile or uv pip compile say what pulls it in. Packages the files don't pin aren't in the graph.",
-      "Requirement lines that don't pin one version with `==` (ranges, URLs, editable installs) aren't in the graph; metadata.skipped lists them.",
+      "Requirements files record no dependency graph: each requirement is a direct dependency of the project, unless `# via` annotations from pip-compile or uv pip compile say what pulls it in. A requirement that declares a range rather than pinning one version with `==` shows its specifier without a resolved version, and what it pulls in isn't in the graph.",
+      "Requirement lines that name no package to install from an index (URLs, paths, archives, editable installs) aren't in the graph; metadata.skipped lists them.",
       "Environment markers are recorded on relationships as `marker` but not evaluated: the graph covers every platform and Python version at once."
     ],
     "lockfile": null,
@@ -52,10 +59,6 @@
       "pins-only/requirements.txt"
     ],
     "skipped": [
-      [
-        "pins-only/requirements.txt",
-        "requests>=2"
-      ],
       [
         "pins-only/requirements.txt",
         "-e ./local"
@@ -88,6 +91,28 @@
       "kind": "dependencies",
       "label": "==24.2.0",
       "to": "package:attrs"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "file": "pins-only/requirements.txt",
+        "type": "dependencies",
+        "version": ">=2"
+      },
+      "evidence": [
+        {
+          "kind": "requirements",
+          "location": {
+            "line": 2
+          },
+          "source": "pins-only/requirements.txt"
+        }
+      ],
+      "from": "project-root",
+      "id": "dependency:[\".\",\"dependencies\",\"pins-only/requirements.txt\",\"requests\"]",
+      "kind": "dependencies",
+      "label": ">=2",
+      "to": "package:requests"
     },
     {
       "confidence": "authoritative",

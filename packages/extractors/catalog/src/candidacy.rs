@@ -22,6 +22,9 @@ pub use projections_extractor_php_public_api::composer as php_public_api;
 /// laravel/framework and that has `artisan`, route files or migrations, outside vendored, test and fixture directories,
 /// as `laravel-schema` and `laravel-routes` find them. Explore proposes those extractors only for files in one.
 pub use projections_extractor_php_support::laravel::applications as laravel_applications;
+/// Whether a project's root `setup.py` or `setup.cfg` lists dependencies or extras `python-dependencies` reads, or
+/// names ones it can't read statically. Explore proposes it for one that does.
+pub use projections_extractor_python_dependencies::setuptools_lists_dependencies as python_setuptools_dependencies;
 /// Which interpreter `python-public-api` runs, never one inside the repository, so a caller asks the same one.
 pub use projections_extractor_python_public_api::interpreter as python_interpreter;
 /// How `python-public-api` finds the packages a project publishes from its `pyproject.toml`.

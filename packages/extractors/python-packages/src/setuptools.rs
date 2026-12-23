@@ -1,7 +1,7 @@
 //! What setuptools declares outside `pyproject.toml`, read without running anything: `setup.cfg`'s `[metadata] name`,
 //! `[options] python_requires` and `install_requires`, and `[options.extras_require]`, the same keywords passed to
-//! `setup()` in `setup.py` as literals, and the files a `file:` directive names (in `setup.cfg`, or
-//! `[tool.setuptools.dynamic]`).
+//! `setup()` in `setup.py` as literals (or, for `install_requires` and `extras_require`, as a module-level name bound
+//! exactly once to one), and the files a `file:` directive names (in `setup.cfg`, or `[tool.setuptools.dynamic]`).
 //! `setup.py` is tokenized, never run, so a value it computes isn't read: [`Setuptools::unread`] says where.
 
 use crate::graph::Project;
@@ -14,6 +14,7 @@ use serde_json::json;
 use setup_py::{Argument, extras_table, strings, text};
 use sources::{Item, Sources, evidenced};
 
+mod bindings;
 mod setup_cfg;
 mod setup_py;
 mod sources;
@@ -25,6 +26,8 @@ mod tokens;
 pub const SETUP_CFG: &str = "setup.cfg";
 /// setuptools' setup script.
 pub const SETUP_PY: &str = "setup.py";
+/// The root manifest setuptools reads `[project]` and `[tool.setuptools.dynamic]` from.
+const PYPROJECT: &str = "pyproject.toml";
 
 /// What a project's setuptools configuration declares.
 #[derive(Debug, Default)]
@@ -39,6 +42,9 @@ pub struct Setuptools {
     pub declarations: Vec<Declaration>,
     /// Whether it declares the project's dependencies or extras at all, read or not.
     pub declares: bool,
+    /// Whether it names dependencies or extras it can't read: a value `setup.py` computes, or a `file:` directive whose
+    /// file isn't read.
+    pub declares_unread: bool,
     /// What it declares that isn't read, each located where it is declared, its message a sentence the extraction's
     /// limitations can say.
     pub unread: Vec<Diagnostic>,
@@ -152,6 +158,7 @@ impl Setuptools {
                     return Ok(true);
                 }
                 None => {
+                    self.declares_unread = true;
                     self.unread
                         .push(sources::computed(&sources.py_path, "install_requires", argument.line));
                     return Ok(true);
@@ -192,6 +199,7 @@ impl Setuptools {
                     return Ok(true);
                 }
                 None => {
+                    self.declares_unread = true;
                     self.unread
                         .push(sources::computed(&sources.py_path, "extras_require", argument.line));
                     return Ok(true);
@@ -253,6 +261,13 @@ impl Setuptools {
         project.declarations.append(&mut self.declarations);
     }
 
+    /// Whether it lists any dependency or extra for the project, read or not: one it reads, a value `setup.py` computes,
+    /// or a `file:` directive whose file isn't read. Not an empty list, nor a `**` argument or a `setup.py` without a
+    /// `setup()` call this extractor can read, which may pass nothing.
+    pub fn lists_dependencies(&self) -> bool {
+        !self.declarations.is_empty() || self.declares_unread
+    }
+
     /// Whether anything declares the dependencies of `projects` where this extractor reads them, beside a lockfile or
     /// requirements files: it, a project's declarations, or a manifest's dependency tables, empty or not.
     pub fn declared(&self, projects: &[Project]) -> bool {
@@ -284,6 +299,20 @@ impl Setuptools {
             });
         }
     }
+}
+
+/// Whether the setuptools files at the repository's root list any dependency or extra
+/// ([`Setuptools::lists_dependencies`]) beside its root `pyproject.toml`, if any: what `projections explore` proposes this
+/// extractor for when the root has neither a lockfile nor requirements files. A `pyproject.toml` that isn't TOML is
+/// left out, as its own proposal reports it. `read` reads a repository file, `None` when the revision doesn't have it.
+pub fn lists_dependencies(file: &dyn Fn(&str) -> Result<Option<String>>) -> Result<bool> {
+    let manifest = file(PYPROJECT)?.and_then(|text| {
+        Some(Manifest {
+            document: crate::lockfile::toml(&text, PYPROJECT).ok()?,
+            path: PYPROJECT.to_owned(),
+        })
+    });
+    Ok(read(manifest.as_ref(), "", file)?.lists_dependencies())
 }
 
 /// A requirement line without its comment: a `#` at its start, or after whitespace (a URL's `#egg=` fragment stays).

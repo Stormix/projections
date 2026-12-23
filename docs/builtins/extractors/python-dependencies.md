@@ -14,8 +14,9 @@ downgraded—and what pulls them in.
 - Needs `--trust`: No (`none`)
 - Default timeout: 30 seconds (`execution.timeoutMs` 30000)
 - Suggested when the repository has: `pyproject.toml`, `uv.lock`, `poetry.lock`,
-  `pdm.lock`, `requirements*.txt`, `requirements/*.txt`, `**/pyproject.toml`,
-  `**/uv.lock`, `**/poetry.lock`, `**/pdm.lock`
+  `pdm.lock`, `requirements*.txt`, `requirements/*.txt`, `setup.py`,
+  `setup.cfg`, `**/pyproject.toml`, `**/uv.lock`, `**/poetry.lock`,
+  `**/pdm.lock`
 
 <!-- end generated: facts -->
 
@@ -29,6 +30,12 @@ the tree, or a dependency group growing a new tool all stand out immediately.
 
 Because it only reads manifests and lockfiles, it runs safely on any pull
 request without `--trust`, and needs no Python installation.
+
+`projections explore` suggests it for a setuptools project too, one with only a
+`setup.py` or `setup.cfg` at its root, when that file lists dependencies or
+extras (`install_requires` or `extras_require`). A value `setup.py` computes
+counts too, and the extraction's limitations say it isn't read. A `setup.py`
+that lists none, or passes them only through `**`, isn't suggested.
 
 It covers Python packages only. For Node use
 [`workspace-dependencies`](workspace-dependencies.md), for Rust use
@@ -46,7 +53,8 @@ It covers Python packages only. For Node use
   `[build-system]` table: `build-backend` and the `requires` building it needs.
 - A setuptools project's `install_requires` and `extras_require`: from
   `setup.cfg`'s `[options]`, from `setup.py` where `setup()` is passed literal
-  lists of strings, and from the files a `file:` directive or
+  lists of strings, or a module-level name bound exactly once to one
+  (`requires = [...]`), and from the files a `file:` directive or
   `[tool.setuptools.dynamic]` names. Without `[project]`, its name and
   `python_requires` too, where `setup()` passes them as string literals or
   `setup.cfg` sets them, so moving them to `[project]` later compares as no
@@ -54,9 +62,12 @@ It covers Python packages only. For Node use
   read, and the extraction says so.
 - One lockfile: `uv.lock` (version 1), `poetry.lock` (lock-version 1.x or 2.x)
   or `pdm.lock` (lock_version 4.x).
-- Without a lockfile, pinned requirements files: `requirements*.txt` and
-  `requirements/*.txt`, with the files they include. `# via` annotations written
-  by `pip-compile` or `uv pip compile` say what pulls each pin in.
+- Without a lockfile, requirements files: `requirements*.txt` and
+  `requirements/*.txt`, with the files they include. A pin (`name==1.2.3`) has
+  its version; a line that declares a range (`name>=1.2`, `~=`, `!=`, several of
+  them, or a name alone) has its specifier and no resolved version, as a
+  `pyproject.toml` dependency does without a lockfile. `# via` annotations
+  written by `pip-compile` or `uv pip compile` say what pulls each pin in.
 
 The manager is chosen from `inputs.manager`, then the lockfile present (or, with
 several, the manager the root `pyproject.toml` configures), then requirements
@@ -110,7 +121,8 @@ the built-in draws, under the same IDs. See
   `>=3.11.5`, a `buildBackend` switched from `hatchling.build` to
   `setuptools.build_meta`, or a build requirement added to `buildRequires`.
 - **Declaration changes**, such as moving a dependency into a dependency group,
-  adding an extra, or widening a specifier from `>=1.2` to `>=1.3`.
+  adding an extra, widening a specifier from `>=1.2` to `>=1.3`, or relaxing a
+  requirements file's pin `==0.4.1` to the range `>=0.4.1`.
 
 Unchanged transitive dependencies collapse into summary cards ("12 more
 packages") to keep the diff focused; toggle **All packages** to expand them.
@@ -144,9 +156,10 @@ packages") to keep the diff focused; toggle **All packages** to expand them.
 - Every extra and dependency group a project declares is included; a package's
   own extras are followed only where something in the graph requests them.
 - Requirements files record no dependency graph: without `# via` annotations
-  every pin is a direct dependency, and lines that don't pin one version with
-  `==` (ranges, URLs, editable installs) are left out and listed in
-  `metadata.skipped`.
+  every requirement is a direct dependency. A range shows its specifier without
+  a resolved version, and what it pulls in isn't in the graph. Lines that name
+  no package to install from an index (URLs, paths, archives, editable installs)
+  are left out and listed in `metadata.skipped`.
 - `poetry.lock` and `pdm.lock` don't record which of several locked copies of a
   name a dependency uses, so a dependency on such a name points at every copy.
 - Build requirements are recorded as the project's `buildRequires` field, not
@@ -155,9 +168,12 @@ packages") to keep the diff focused; toggle **All packages** to expand them.
 - Poetry and PDM path dependencies are packages, not projects; only uv
   workspaces have several projects.
 - `setup.py` is never run: an `install_requires` or `extras_require` it
-  computes, or passes through `**`, isn't read. The extraction's limitations say
-  which, with the line, as they say when nothing declares the project's
-  dependencies where it reads them.
+  computes, or passes through `**`, isn't read. A name counts as computed unless
+  the module binds it exactly once, at its top level, to a literal, and mentions
+  it nowhere else but as a keyword argument of `setup()`: `+=`, `.append`, an
+  alias, a loop or an assignment under `if` keep it computed. The extraction's
+  limitations say which, with the line, as they say when nothing declares the
+  project's dependencies where it reads them.
 - Because it reads lockfiles rather than querying an index, it doesn't include
   vulnerability data, licenses, or package contents.
 

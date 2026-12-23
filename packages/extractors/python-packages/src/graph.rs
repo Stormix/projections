@@ -90,6 +90,13 @@ impl Builder<'_> {
         }
     }
 
+    /// What a project's declaration points at, as [`Builder::resolve`] finds it: nothing for one no lockfile resolves.
+    fn declared(&self, declaration: &Declaration) -> Vec<Target> {
+        declaration
+            .resolvable()
+            .map_or_else(Vec::new, |dependency| self.resolve(dependency, declaration.pinned))
+    }
+
     /// A package's dependencies with its activated extras' dependencies, each with the extra adding it.
     fn active<'b>(&'b self, index: usize, extras: &'b BTreeSet<String>) -> impl Iterator<Item = (Option<&'b str>, &'b Dependency)> {
         let package = &self.packages[index];
@@ -110,7 +117,7 @@ impl Builder<'_> {
         let mut reached: BTreeMap<usize, BTreeSet<String>> = BTreeMap::new();
         let mut queue: Vec<(usize, Vec<String>)> = vec![];
         for declaration in self.projects.iter().flat_map(|p| &p.declarations) {
-            for target in self.resolve(&declaration.dependency, declaration.pinned) {
+            for target in self.declared(declaration) {
                 if let Target::Package(index) = target {
                     queue.push((index, declaration.dependency.extras.clone()));
                 }
@@ -243,7 +250,7 @@ pub fn graph(projects: &[Project], lockfile: Option<&Lockfile>) -> Result<Graph>
             let mut parts = vec![owners[index].clone(), declaration.kind.to_owned()];
             parts.extend(declaration.group.clone().or_else(|| declaration.file.clone()));
             parts.push(dependency.name.clone());
-            let mut targets = builder.resolve(dependency, declaration.pinned);
+            let mut targets = builder.declared(declaration);
             let mut data = data(declaration.kind, dependency);
             match declaration.kind {
                 OPTIONAL => data["extra"] = json!(declaration.group),
@@ -254,7 +261,7 @@ pub fn graph(projects: &[Project], lockfile: Option<&Lockfile>) -> Result<Graph>
                 data["file"] = json!(file);
             }
             if targets.is_empty() {
-                if lockfile.is_some() {
+                if declaration.unresolved_in(lockfile) {
                     unresolved.push(json!(parts));
                 }
                 let id = format!("package:{}", dependency.name);

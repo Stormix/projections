@@ -4827,6 +4827,29 @@ fn a_python_pre_release_bump_is_only_a_version() {
     assert_eq!(swept["projections"][0]["changed"], 0, "{swept}");
 }
 
+/// A setuptools project without a pyproject.toml, a lockfile or requirements files gets python-dependencies proposed
+/// when its setup.py lists dependencies, and not when it lists none.
+#[test]
+fn explore_proposes_python_dependencies_for_a_setuptools_project_that_lists_dependencies() {
+    let proposed = |setup: &str| -> bool {
+        let repo = repository(None);
+        let root = repo.path();
+        fs::write(root.join("setup.py"), setup).unwrap();
+        git(root, &["add", "-A"]);
+        git(root, &["commit", "--quiet", "-m", "Start"]);
+        let listed: Value = serde_json::from_str(&succeed(cli(root, &["explore", "--list", "--json"]))).unwrap();
+        listed["candidates"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|item| item["id"] == "python-dependencies")
+    };
+    assert!(proposed(
+        "from setuptools import setup\nsetup(name='demo', install_requires=['invoke>=2.0', 'paramiko>=2.4'])\n"
+    ));
+    assert!(!proposed("from setuptools import setup\nsetup(name='demo')\n"));
+}
+
 /// A definitions directory holding only the environment file (as explore's build needs ask for) defines no
 /// projection: no candidate reads as adopted by the built-in defaults, and the sweep tries every one.
 #[test]

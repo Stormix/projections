@@ -94,6 +94,7 @@ impl Setuptools {
             _ => None,
         };
         let Some(files) = files else {
+            self.declares_unread = true;
             let message = format!("{path}'s {label} isn't a file directive, so the dependencies it declares aren't read");
             self.unread.push(Diagnostic::new(message).at(path, None));
             return Ok(vec![]);
@@ -110,6 +111,7 @@ impl Setuptools {
                 Err(_) => None,
             };
             let Some((resolved, text)) = text else {
+                self.declares_unread = true;
                 let message = format!("{path} names {file} for its requirements, which the revision doesn't have, so they aren't read");
                 self.unread
                     .push(Diagnostic::new(message).at(path, Some(line as u64).filter(|line| *line > 0)));
@@ -140,7 +142,8 @@ pub(super) fn static_project(sources: &Sources, key: &str, field: &str, file: &s
 pub(super) fn computed(path: &str, key: &str, line: usize) -> Diagnostic {
     Diagnostic::new(format!(
         "{path} passes {key} to setup() as a value it computes (line {line}), so the dependencies it declares aren't read: \
-         this extractor reads setup.py without running it, and reads only a list of string literals"
+         this extractor reads setup.py without running it, so it reads only string literals, passed to setup() or bound \
+         once to a module-level name"
     ))
     .at(path, Some(line as u64))
 }

@@ -44,15 +44,17 @@ serde_json = "1"
 - `setuptools::read(manifest, base, read)` reads what a setuptools project
   declares outside `pyproject.toml` (`[tool.setuptools.dynamic]` files,
   `setup.cfg`, and literal `name`, `python_requires`, `install_requires` and
-  `extras_require` in `setup.py`, which is tokenized, never run) into a
+  `extras_require` in `setup.py`, the last two also through a module-level name
+  bound once to a literal; `setup.py` is tokenized, never run) into a
   `Setuptools`: its name and `requires_python` where `[project]` doesn't set
   them, its declarations, whether it declares any, and what it declares but
   can't be read. `apply` puts them in the root project.
 - `parse_uv`, `parse_poetry`, `parse_pdm` and `parse_requirements` read a
-  lockfile, or pinned requirements files, into one `Lockfile` shape: its
-  `Locked` packages (name, version, source, dependencies and each extra's), what
-  it records each project declaring, and the requirement lines it skipped.
-  `apply(projects, lockfile)` puts what the lockfile records into the projects.
+  lockfile, or requirements files (pins, and ranges declared without a pinned
+  package), into one `Lockfile` shape: its `Locked` packages (name, version,
+  source, dependencies and each extra's), what it records each project
+  declaring, and the requirement lines it skipped. `apply(projects, lockfile)`
+  puts what the lockfile records into the projects.
 - `Manager` and `manager(requested, manifest, lockfiles, requirements)` choose
   whose files are read; `requirement_files(requested, files, base)` finds the
   requirements files.

@@ -174,10 +174,11 @@ fn requirements_files_pin_direct_dependencies_and_via_annotations_add_the_graph(
     assert_eq!(metadata["manager"], "requirements");
     assert_eq!(metadata["lockfile"], Value::Null);
     assert_eq!(metadata["requirements"], json!(["requirements.txt", "requirements-dev.txt"]));
-    assert_eq!(
-        metadata["skipped"],
-        json!([["requirements-dev.txt", "ruff>=0.6"], ["requirements-dev.txt", "-e ."]])
-    );
+    assert_eq!(metadata["skipped"], json!([["requirements-dev.txt", "-e ."]]));
+    // A range is a direct dependency with its specifier, which nothing resolves without a lockfile.
+    let ruff = edge(&extraction, "project-root", "dependencies", "package:ruff");
+    assert_eq!((&ruff["label"], ruff["data"].get("resolved")), (&json!(">=0.6"), None));
+    assert_eq!(metadata["unresolved"], json!([]));
     assert_eq!(entity(&extraction, "project-root")["label"], "(project root)");
     // `# via -r requirements.in` pins are direct; what they pull in is transitive.
     let fastapi = edge(&extraction, "project-root", "dependencies", "package:fastapi");
@@ -1167,6 +1168,71 @@ fn an_install_requires_change_in_setup_py_or_setup_cfg_compares_as_an_added_depe
         let dependency = format!("dependency:[\"{owner}\",\"dependencies\",\"requests\"]");
         assert_eq!(added, ["package:requests", dependency.as_str()], "{file}: {comparison:#}");
     }
+}
+
+/// The changes, each `id status`, between a project of the files `before` and one of the files `after`.
+fn compare_files(name: &str, before: &[(&str, &str)], after: &[(&str, &str)]) -> Vec<String> {
+    let base_root = scratch(&format!("{name}-before"), before);
+    let head_root = scratch(&format!("{name}-after"), after);
+    let base = extract(&base_root, json!({})).unwrap();
+    let head = extract(&head_root, json!({})).unwrap();
+    let _ = fs::remove_dir_all(&base_root);
+    let _ = fs::remove_dir_all(&head_root);
+    let comparison = projections_comparator_default::compare(&base, &head, &json!({})).unwrap();
+    comparison["changes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|change| format!("{} {}", change["id"].as_str().unwrap(), change["status"].as_str().unwrap()))
+        .collect()
+}
+
+#[test]
+fn a_bump_in_a_requirements_list_setup_py_names_compares_as_a_changed_specifier() {
+    let setup_py = |botocore: &str| {
+        format!(
+            "from setuptools import setup\n\nrequires = [\n    'botocore{botocore}',\n    'jmespath>=0.7.1,<2.0.0',\n]\n\nsetup(\n    name='demo',\n    install_requires=requires,\n)\n"
+        )
+    };
+    let (before, after) = (setup_py(">=1.45.6,<1.46.0"), setup_py(">=1.45.7,<1.46.0"));
+    let changes = compare_files("named-requires", &[("setup.py", &before)], &[("setup.py", &after)]);
+    assert_eq!(changes, ["dependency:[\"demo\",\"dependencies\",\"botocore\"] modified"]);
+}
+
+#[test]
+fn relaxing_a_pinned_requirement_to_a_range_compares_as_a_changed_specifier() {
+    let requirements = |click_repl: &str| format!("billiard>=4.3.2,<5.0\nclick-repl{click_repl}\nkombu>=5.7.0\n");
+    let (pinned, ranged) = (requirements("==0.4.1"), requirements(">=0.4.1"));
+    let changes = compare_files("pin-to-range", &[("requirements.txt", &pinned)], &[("requirements.txt", &ranged)]);
+    assert_eq!(
+        changes,
+        [
+            "package:click-repl modified",
+            "dependency:[\".\",\"dependencies\",\"requirements.txt\",\"click-repl\"] modified"
+        ]
+    );
+    // A range points at the package without a version, even beside a pin of that name for other environments.
+    let root = scratch(
+        "range-beside-pin",
+        &[(
+            "requirements.txt",
+            "numpy==1.26.4 ; python_version < '3.10'\nnumpy>=2 ; python_version >= '3.10'\n",
+        )],
+    );
+    let extraction = extract(&root, json!({})).unwrap();
+    let _ = fs::remove_dir_all(&root);
+    let numpy: Vec<(&Value, Option<&Value>)> = edges(&extraction, "project-root", "dependencies")
+        .into_iter()
+        .map(|(_, _, data)| (&data["version"], data.get("resolved")))
+        .collect();
+    assert_eq!(numpy, [(&json!(">=2"), None), (&json!("==1.26.4"), Some(&json!("1.26.4")))]);
+    // A range changing is a changed specifier too.
+    let (before, after) = (requirements(">=0.4.1"), requirements(">=0.4.2"));
+    let changes = compare_files("range-change", &[("requirements.txt", &before)], &[("requirements.txt", &after)]);
+    assert_eq!(
+        changes,
+        ["dependency:[\".\",\"dependencies\",\"requirements.txt\",\"click-repl\"] modified"]
+    );
 }
 
 #[test]

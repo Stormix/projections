@@ -285,12 +285,12 @@ impl<'c> Database<'c> {
             (Some(Manager::Requirements), Some(lockfile)) => {
                 metadata["requirements"] = json!(self.requirement_files);
                 limitations.push(
-                    "Requirements files record no dependency graph: each pinned requirement is a direct dependency of the project, unless `# via` annotations from pip-compile or uv pip compile say what pulls it in. Packages the files don't pin aren't in the graph.",
+                    "Requirements files record no dependency graph: each requirement is a direct dependency of the project, unless `# via` annotations from pip-compile or uv pip compile say what pulls it in. A requirement that declares a range rather than pinning one version with `==` shows its specifier without a resolved version, and what it pulls in isn't in the graph.",
                 );
                 if !lockfile.skipped.is_empty() {
                     metadata["skipped"] = json!(lockfile.skipped);
                     limitations.push(
-                        "Requirement lines that don't pin one version with `==` (ranges, URLs, editable installs) aren't in the graph; metadata.skipped lists them.",
+                        "Requirement lines that name no package to install from an index (URLs, paths, archives, editable installs) aren't in the graph; metadata.skipped lists them.",
                     );
                 }
             }
