@@ -777,8 +777,10 @@ no stylesheet: compose views from the kit's components (`ContentView`, `Group`,
 `CardGrid`, `EntityCard`, `Facts`, `ValueList`, `Fields`, `Stack`, `Inline`,
 `Text`, `Chip`, `Chips`) and their props (`Facts` for properties and settings,
 `ValueList` for value lists with inline change marks instead of pills, and
-`Text variant` for type roles like `title`, `label` or `meta` instead of sizes;
-`font="code"` on a value that is code),
+`Text variant` for type roles like `title`, `label`, `meta` or `code` instead
+of sizes; `Text` takes no `font`, so set a value that is code with
+`font="code"` on `Fact`, `Field`, `ValueList` or `ValueChange`, and code inside
+words with `Code`),
 and for an inline style they don't cover use `token` (`token.space(2)`). For
 items with comparable properties (a row per item, a column per property), use
 the kit's `DataTable` rather than hand-built table markup: sortable headings
@@ -993,8 +995,9 @@ them in the kit's shell, along with that module's `options` (`nouns`, `facts`,
   band across the bottom. Pass `change` and `emphasis` to `EntityCard` to draw
   it, rather than placing status text at the bottom of the card yourself.
 - Put `data-entity-id` on every selectable element; wrap identifiers (IDs,
-  paths, kinds) in `Identifier`, or pass a component `font="code"`, so they use
-  the monospace font.
+  paths, kinds) in `Identifier`, or set `font="code"` on `Fact`, `Field`,
+  `ValueList`, `ValueChange`, `RelationshipItem` or `Tag`, so they use the
+  monospace font.
 - Draw relationships and put the relationship's ID in `data-entity-id` on
   what draws each one, as for entities (the starter does, in each card), so
   they can be selected and the checks see them (the `relationships` check
