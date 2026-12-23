@@ -4,12 +4,15 @@
 import {ownViewChangeAttribute, viewChangeAnimationId} from '@githubnext/projections-renderer-sdk/presentation'
 import {entityAliasesAttribute} from '@githubnext/projections-renderer-sdk/interactions'
 import {glideFrames, planGlide, type GlideBox, type GlideItem} from '../scope-glide.js'
+import {waitingFrames} from '../glide-reveal.js'
 import {viewMorphLeastFrames} from '../constants.js'
 import {glideGhostAttribute} from '../constants/glide-ghosts.js'
 import {heldWhole, pageBlocks, unmeasured} from './glide-blocks.js'
 import {drawGhosts, layerOf} from './scope-ghosts.js'
 import {dropReturning, glides, leaving, stopMoves} from './glide-stop.js'
 import {holdAnchor} from './glide-anchor.js'
+import {drawnScale} from './layout-size.js'
+import {tableClipAnimations, tableClips, tableReveals} from './table-glide.js'
 
 export {stopGlide} from './glide-stop.js'
 
@@ -50,13 +53,6 @@ const presents = (element: Element): readonly string[] => {
   } catch {
     return []
   }
-}
-
-/** How much larger than its layout an element is drawn, across and down: 1 unless it or what it sits in is scaled. */
-function drawnScale(element: Element | null): {x: number; y: number} {
-  if (!(element instanceof HTMLElement) || !element.offsetWidth || !element.offsetHeight) return {x: 1, y: 1}
-  const {width, height} = element.getBoundingClientRect()
-  return {x: width / element.offsetWidth || 1, y: height / element.offsetHeight || 1}
 }
 
 /**
@@ -168,6 +164,10 @@ export function playGlide(root: Element, captured: GlideCapture): void {
     items.push(item)
   }
   const {steps, duration} = planGlide(items)
+  // The tables whose box changes height, measured before anything is drawn moving; a row that arrives in a growing one
+  // waits until its box has grown over it.
+  const tables = tableClips(items, duration)
+  const reveals = tableReveals(tables, items, steps, duration)
   // Each block the new view drops, drawn leaving: into the fold that now presents it, where one does.
   const folds = new Map<string, GlideBox>()
   for (const {key, now} of items) for (const id of presents(key)) folds.set(id, now)
@@ -196,7 +196,10 @@ export function playGlide(root: Element, captured: GlideCapture): void {
     void Promise.allSettled(animations.slice(0, ghosts.length).map(animation => animation.finished)).then(() => layer.remove())
   }
   for (const step of steps) {
-    const frames = glideFrames(step, duration, step.arrives ? Number(getComputedStyle(step.key).opacity) : 1)
+    const own = step.arrives ? Number(getComputedStyle(step.key).opacity) : 1
+    const shows = reveals.get(step.key)
+    const glided = glideFrames(step, duration, own)
+    const frames = shows === undefined ? glided : waitingFrames(glided, duration, shows, own)
     const timing = {duration, id: viewChangeAnimationId}
     if (step.offset.x || step.offset.y) {
       // The offset is on screen; a translate is drawn at the scale of what the block sits in (a zoomed stage, say), and,
@@ -218,6 +221,7 @@ export function playGlide(root: Element, captured: GlideCapture): void {
       )
     }
   }
+  animations.push(...tableClipAnimations(tables, items, duration))
   if (!animations.length) return
   // Until every animation it started, what it draws leaving included, has finished or been cancelled (stopped,
   // replaced or dropped), so no hold outlives the glide.

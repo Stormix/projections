@@ -1,7 +1,16 @@
-import {expect, test, type Page} from '@playwright/test'
+import {
+  expect,
+  test,
+  type Browser,
+  type Page,
+  type PlaywrightTestOptions,
+  type PlaywrightWorkerArgs,
+  type PlaywrightWorkerOptions,
+} from '@playwright/test'
 import {build} from 'vite'
 import {fileURLToPath} from 'node:url'
 import {defaultThemeTokens} from '@githubnext/projections-renderer-sdk/protocol'
+import {viewChangeAnimationId} from '@githubnext/projections-renderer-sdk/presentation'
 import {openingRevealDepth} from '../src/constants.js'
 
 /**
@@ -26,6 +35,27 @@ const stepShare = 0.25
 /** The frame heights the opening is placed for on first load, and again as the frame resizes, CSS px. */
 const short = 300
 const tall = 400
+/**
+ * Why the rewrap page's glide to All is wrong on WebKit, whatever the table's clip does: in the commit that draws All,
+ * WebKit lays the table out as if its first column hadn't yet wrapped (its rows shorter), the glide measures that, and
+ * the table takes its real layout once anything animates, so every row starts hundreds of pixels off its old place.
+ */
+const staleRewrap = 'WebKit lays the rewrapped table out stale as the glide measures it, so its rows start off their old places'
+/** How large the thin stage is drawn. */
+const thinScale = 0.5
+/** How many steps a glide held still is drawn at, from its start to its end. */
+const scrubSteps = 100
+/** A frame too narrow for the table's columns all to fit their content, so they share its width, CSS px. */
+const narrowFrame = 640
+/**
+ * A frame tall enough to show the whole of a trailing page's table in All, wide or not, and the bottom of the rewrap
+ * page's in Changes, as it starts to grow, CSS px.
+ */
+const wholeTable = 3000
+/** Gives every table box a fractional height, as a font's line height or a zoom can: `offsetHeight` rounds it. */
+const fractionalTable = '.pk .pk-table-scroll { padding-bottom: 0.4px; }'
+/** Scrollbars that take room, as on Windows and Linux, rather than overlaying the page. */
+const classicScrollbars = '::-webkit-scrollbar { width: 12px; height: 12px; } ::-webkit-scrollbar-thumb { background: gray; }'
 
 let built: Promise<string> | undefined
 /** The page: the kit's styles and the default light theme's tokens, and `scope-opening-page.ts` bundled. */
@@ -70,6 +100,506 @@ async function settled(page: Page): Promise<void> {
 /** Where the focused row's top is drawn in the viewport, CSS px. */
 const rowTop = (page: Page) =>
   page.evaluate(() => document.querySelector('[data-entity-id="option:30"]')?.getBoundingClientRect().top ?? Number.NaN)
+
+/**
+ * Switches the page drawn to the other scope and reads every frame of the glide: each row drawn (opaque at all) where
+ * the frame shows it that the table's box cuts, at its scrollbar where one takes room; a row both views draw also where
+ * it isn't the one painted at its middle (a row the switch restores fades in where rows still gliding pass over it). A
+ * wide table is scrolled across first. Rows that `rewrap` taller glide over one another (each starts where its
+ * shorter self was), so only where the box cuts them is read. Also whether the box ever scrolls down or across, and
+ * the last row's height before and after.
+ */
+async function switchAndReadRows(page: Page, options: {wide: boolean; scoped: boolean; rewrap: boolean}) {
+  return page.evaluate(
+    async ({ms, wide, scoped, rewrap}) => {
+      const failures: {id: string; top: number; bottom: number; clipTop: number; clipBottom: number; painted: boolean}[] = []
+      const scroll = document.querySelector('.pk-table-scroll')
+      if (!scroll) throw new Error('The table has no scroll box')
+      if (wide) scroll.scrollLeft = 100
+      const left = scroll.scrollLeft
+      const previous = new Set([...scroll.querySelectorAll('[data-entity-id]')].map(row => row.getAttribute('data-entity-id')))
+      const lastHeight = () => scroll.querySelector('[data-entity-id="option:39"]')?.getBoundingClientRect().height ?? Number.NaN
+      const lastBefore = lastHeight()
+      let samples = 0
+      let verticalScroll = false
+      let movedAcross = false
+      let reading = true
+      const record = () => {
+        const box = scroll.getBoundingClientRect()
+        const clip = {top: box.top, bottom: box.top + scroll.clientTop + scroll.clientHeight, left: box.left, right: box.right}
+        verticalScroll ||= scroll.scrollTop !== 0
+        movedAcross ||= scroll.scrollLeft !== left
+        for (const row of scroll.querySelectorAll('[data-entity-id]')) {
+          const restored = !previous.has(row.getAttribute('data-entity-id'))
+          const drawn = row.getBoundingClientRect()
+          if (drawn.top < 0 || drawn.bottom > innerHeight || drawn.height === 0 || Number(getComputedStyle(row).opacity) < 0.01) continue
+          const visibleLeft = Math.max(drawn.left, clip.left, 0)
+          const visibleRight = Math.min(drawn.right, clip.right, innerWidth)
+          if (visibleRight <= visibleLeft) continue
+          const x = (visibleLeft + visibleRight) / 2
+          const atPoint = document.elementFromPoint(x, (drawn.top + drawn.bottom) / 2)
+          const painted = restored || rewrap || (!!atPoint && row.contains(atPoint))
+          samples++
+          if (drawn.top < clip.top - 1 || drawn.bottom > clip.bottom + 1 || !painted) {
+            failures.push({
+              id: row.getAttribute('data-entity-id') ?? '',
+              top: drawn.top,
+              bottom: drawn.bottom,
+              clipTop: clip.top,
+              clipBottom: clip.bottom,
+              painted,
+            })
+          }
+        }
+        if (reading) requestAnimationFrame(record)
+      }
+      record()
+      globalThis.scopeOpening.switchTo(!scoped)
+      await new Promise(resolve => {
+        setTimeout(resolve, ms)
+      })
+      reading = false
+      return {failures, samples, verticalScroll, movedAcross, left, lastBefore, lastAfter: lastHeight()}
+    },
+    {ms: readMs, ...options},
+  )
+}
+
+// `trailing` folds every row after its one shown row: on a switch to All, those rows fade in as the box grows over them.
+// `rewrap` restores a row with a long name on a switch to All, in a frame too narrow for every column to fit, so the
+// rows both scopes draw wrap onto more lines and grow taller as they glide.
+for (const drawn of ['table', 'wide', 'trailing', 'rewrap'] as const) {
+  for (const fromChanges of [false, true]) {
+    test(`rows gliding ${fromChanges ? 'to All' : 'to Changes'} remain visible in the ${drawn} table`, async ({
+      page,
+      isMobile,
+      browserName,
+    }) => {
+      // A phone's frame is narrower than the columns already: the table scrolls across rather than rewrapping.
+      test.skip(drawn === 'rewrap' && isMobile, "a phone's table scrolls across instead of rewrapping")
+      test.fixme(drawn === 'rewrap' && fromChanges && browserName === 'webkit', staleRewrap)
+      // Rows are read only where the frame shows them: the trailing table's last rows arrive far down it, and the
+      // rewrap table's rows are cut at its bottom.
+      const viewport = page.viewportSize()
+      if (drawn === 'trailing' && viewport) await page.setViewportSize({...viewport, height: wholeTable})
+      if (drawn === 'rewrap' && viewport) {
+        await page.setViewportSize({width: Math.min(viewport.width, narrowFrame), height: wholeTable})
+      }
+      await page.setContent(await openingPage())
+      await page.evaluate(({kind, scoped}) => globalThis.scopeOpening.show(scoped, true, kind), {kind: drawn, scoped: fromChanges})
+      await settled(page)
+      const result = await switchAndReadRows(page, {wide: drawn === 'wide', scoped: fromChanges, rewrap: drawn === 'rewrap'})
+      if (drawn === 'wide') expect(result.left, 'the wide table was scrolled across').toBeGreaterThan(0)
+      if (drawn === 'rewrap' && fromChanges) expect(result.lastAfter, 'the last row wraps taller in All').toBeGreaterThan(result.lastBefore)
+      expect(result.samples, 'rows were inspected during the switch').toBeGreaterThan(0)
+      expect(result.failures, 'a visible row is never clipped by the table scroll box').toEqual([])
+      expect(result.verticalScroll, 'the table never scrolls down').toBe(false)
+      expect(result.movedAcross, 'the table keeps its horizontal scroll position').toBe(false)
+    })
+  }
+}
+
+test('content after a shrinking table stays below its moving rows', async ({page}) => {
+  await page.setContent(await openingPage())
+  await page.evaluate(() => globalThis.scopeOpening.show(false, true, 'table', true))
+  await settled(page)
+  const gaps = await page.evaluate(async ms => {
+    const scroll = document.querySelector('.pk-table-scroll')
+    const tail = document.querySelector('[data-entity-id="test:tail"]')
+    if (!scroll || !tail) throw new Error('The table or its following content is missing')
+    const result: number[] = []
+    let reading = true
+    const record = () => {
+      result.push(tail.getBoundingClientRect().top - scroll.getBoundingClientRect().bottom)
+      if (reading) requestAnimationFrame(record)
+    }
+    record()
+    globalThis.scopeOpening.switchTo(true)
+    await new Promise(resolve => {
+      setTimeout(resolve, ms)
+    })
+    reading = false
+    return result
+  }, readMs)
+  expect(gaps.length).toBeGreaterThan(2)
+  expect(Math.min(...gaps), 'the following content never overlaps the table').toBeGreaterThanOrEqual(-1)
+  expect(Math.max(...gaps), 'the following content never separates from the table').toBeLessThanOrEqual(1)
+})
+
+test('content after a table whose rows rewrap taller stays below the box that holds them', async ({page, isMobile}) => {
+  test.skip(isMobile, "a phone's table scrolls across instead of rewrapping")
+  const viewport = page.viewportSize()
+  if (viewport) await page.setViewportSize({width: Math.min(viewport.width, narrowFrame), height: wholeTable})
+  await page.setContent(await openingPage())
+  await page.evaluate(() => globalThis.scopeOpening.show(true, true, 'rewrap', true))
+  await settled(page)
+  const frames = await page.evaluate(async ms => {
+    const scroll = document.querySelector('.pk-table-scroll')
+    const tail = document.querySelector('[data-entity-id="test:tail"]')
+    const last = document.querySelector('[data-entity-id="option:39"]')
+    if (!scroll || !tail || !last) throw new Error('The table, its last row or following content is missing')
+    const before = last.getBoundingClientRect().height
+    const gaps: number[] = []
+    let reading = true
+    const record = () => {
+      gaps.push(tail.getBoundingClientRect().top - scroll.getBoundingClientRect().bottom)
+      if (reading) requestAnimationFrame(record)
+    }
+    globalThis.scopeOpening.switchTo(false)
+    record()
+    await new Promise(resolve => {
+      setTimeout(resolve, ms)
+    })
+    reading = false
+    return {gaps, before, after: last.getBoundingClientRect().height}
+  }, readMs)
+  expect(frames.after, 'the last row wraps taller in All').toBeGreaterThan(frames.before)
+  expect(frames.gaps.length).toBeGreaterThan(2)
+  expect(Math.min(...frames.gaps), 'the following content never overlaps the table').toBeGreaterThanOrEqual(-1)
+  expect(Math.max(...frames.gaps), 'the following content never separates from the table').toBeLessThanOrEqual(1)
+})
+
+for (const low of [false, true]) {
+  test(`blocks beside a table whose rows rewrap taller stay where they are, though they follow it in the document${low ? ' and start below it' : ''}`, async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "a phone's frame has no room for the column beside the table")
+    const viewport = page.viewportSize()
+    if (viewport) await page.setViewportSize({...viewport, height: wholeTable})
+    await page.setContent(await openingPage())
+    await page.evaluate(lower => globalThis.scopeOpening.show(true, true, lower ? 'rewrapBesideLow' : 'rewrapBeside'), low)
+    await settled(page)
+    const moved = await page.evaluate(async ms => {
+      const blocks = [...document.querySelectorAll('[data-entity-id^="test:beside:"]')]
+      const tops = blocks.map(block => block.getBoundingClientRect().top)
+      let most = 0
+      let reading = true
+      const record = () => {
+        blocks.forEach((block, index) => {
+          most = Math.max(most, Math.abs(block.getBoundingClientRect().top - (tops[index] ?? 0)))
+        })
+        if (reading) requestAnimationFrame(record)
+      }
+      globalThis.scopeOpening.switchTo(false)
+      record()
+      await new Promise(resolve => {
+        setTimeout(resolve, ms)
+      })
+      reading = false
+      return most
+    }, readMs)
+    expect(moved, 'no block beside the table moves').toBeLessThanOrEqual(1)
+  })
+}
+
+test('content after a half-size table whose rows rewrap taller keeps to the gap the glide eases', async ({page, isMobile, browserName}) => {
+  test.skip(isMobile, "a phone's table scrolls across instead of rewrapping")
+  test.fixme(browserName === 'webkit', staleRewrap)
+  const viewport = page.viewportSize()
+  if (viewport) await page.setViewportSize({width: Math.min(viewport.width, narrowFrame), height: wholeTable})
+  await page.setContent(await openingPage())
+  await page.evaluate(() => globalThis.scopeOpening.show(true, true, 'rewrapScaled', true))
+  await settled(page)
+  const read = await page.evaluate(async ms => {
+    const scroll = document.querySelector('.pk-table-scroll')
+    const tail = document.querySelector('[data-entity-id="test:tail"]')
+    const row = document.querySelector('[data-entity-id="option:20"]')
+    if (!scroll || !tail || !row) throw new Error('The table, its row or following content is missing')
+    const result: {row: number; gap: number}[] = []
+    const before = tail.getBoundingClientRect().top - scroll.getBoundingClientRect().bottom
+    let reading = true
+    const record = () => {
+      const box = scroll.getBoundingClientRect()
+      result.push({row: row.getBoundingClientRect().top - box.top, gap: tail.getBoundingClientRect().top - box.bottom})
+      if (reading) requestAnimationFrame(record)
+    }
+    globalThis.scopeOpening.switchTo(false)
+    record()
+    await new Promise(resolve => {
+      setTimeout(resolve, ms)
+    })
+    reading = false
+    return {before, frames: result}
+  }, readMs)
+  // The box and what follows it each ease from where they were to where they go, as a row well above its bottom does in the box, so
+  // the gap between them is as far through its change as the row is through its own, whatever room a rewrapped row
+  // takes, which moves both alike.
+  const {before, frames} = read
+  const [first, last] = [frames[0], frames.at(-1)]
+  if (!first || !last) throw new Error('No frames were read')
+  expect(Math.abs(first.gap - before), 'the glide starts with the gap there was').toBeLessThanOrEqual(1)
+  expect(Math.abs(first.row - last.row), 'the row moves in the box').toBeGreaterThan(teleport)
+  const off = frames.map(frame => {
+    const rest = (frame.row - last.row) / (first.row - last.row)
+    return Math.abs(frame.gap - (last.gap + (first.gap - last.gap) * rest))
+  })
+  expect(Math.max(...off), 'the gap keeps pace with the glide').toBeLessThanOrEqual(2)
+})
+
+test('a table whose height stays the same grows its box while a shared row glides taller from lower down', async ({page}) => {
+  await page.setContent(await openingPage())
+  // The same total height before and after: a row folds away above `c`, which takes its room and wraps taller.
+  await page.evaluate(() =>
+    globalThis.plainTable.show([
+      ['a', 240],
+      ['b', 30],
+      ['c', 30],
+    ]),
+  )
+  const result = await page.evaluate(
+    ({steps, id}) => {
+      const scroll = document.querySelector('.pk-table-scroll')
+      const tail = document.querySelector('[data-entity-id="test:tail"]')
+      if (!scroll || !tail) throw new Error('The plain table is missing')
+      const clock = globalThis.requestAnimationFrame
+      globalThis.requestAnimationFrame = () => 0
+      const before = scroll.getBoundingClientRect().height
+      globalThis.plainTable.switchTo([
+        ['a', 240],
+        ['c', 60],
+      ])
+      globalThis.requestAnimationFrame = clock
+      const glide = document.getAnimations().filter(animation => animation.id === id)
+      const duration = Math.max(...glide.map(animation => Number(animation.effect?.getComputedTiming().duration)))
+      const cut: number[] = []
+      const gaps: number[] = []
+      for (let step = 0; step <= steps; step++) {
+        for (const animation of glide) animation.currentTime = (step / steps) * duration
+        const box = scroll.getBoundingClientRect()
+        const row = document.querySelector('[data-entity-id="c"]')?.getBoundingClientRect()
+        if (row && row.bottom > box.bottom + 1) cut.push(step / steps)
+        gaps.push(tail.getBoundingClientRect().top - box.bottom)
+      }
+      for (const animation of glide) animation.finish()
+      return {before, after: scroll.getBoundingClientRect().height, cut, gaps}
+    },
+    {steps: scrubSteps, id: viewChangeAnimationId},
+  )
+  expect(result.after, 'the table keeps its height').toBeCloseTo(result.before, 0)
+  expect(result.cut, 'the shared row is never past the box').toEqual([])
+  expect(Math.min(...result.gaps), 'the following content never overlaps the table').toBeGreaterThanOrEqual(-1)
+  expect(Math.max(...result.gaps), 'the following content never separates from the table').toBeLessThanOrEqual(1)
+})
+
+test('a shrinking table in a padded group keeps its gliding rows in view', async ({page}) => {
+  const viewport = page.viewportSize()
+  if (viewport) await page.setViewportSize({...viewport, height: wholeTable})
+  await page.setContent(await openingPage())
+  await page.evaluate(() => globalThis.scopeOpening.show(false, true, 'grouped', true))
+  await settled(page)
+  const result = await switchAndReadRows(page, {wide: false, scoped: false, rewrap: false})
+  expect(result.samples, 'rows were inspected during the switch').toBeGreaterThan(0)
+  expect(result.failures, 'no gliding row is clipped by the box or the group around it').toEqual([])
+})
+
+test('tables side by side in one padded group, shrinking to different heights, keep their gliding rows in view', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "a phone's frame has no room for two tables side by side")
+  const viewport = page.viewportSize()
+  if (viewport) await page.setViewportSize({...viewport, height: wholeTable})
+  await page.setContent(await openingPage())
+  await page.evaluate(() => globalThis.scopeOpening.show(false, true, 'groupedPair', true))
+  await settled(page)
+  // The first table's rows: it ends taller than the second, whose clip of the group must not cut them.
+  const result = await switchAndReadRows(page, {wide: false, scoped: false, rewrap: false})
+  expect(result.samples, 'rows were inspected during the switch').toBeGreaterThan(0)
+  expect(result.failures, 'no gliding row is clipped by the box or the group around it').toEqual([])
+})
+
+test('a block on a scaled stage under half a pixel tall glides from where it was', async ({page}) => {
+  await page.setContent(await openingPage())
+  const {was, first} = await page.evaluate(scale => globalThis.thinStage(scale), thinScale)
+  expect(first, 'the glide starts the block where it was').toBeCloseTo(was, 0)
+})
+
+test('a table box of fractional height shrinks from exactly where it was, with the content after it', async ({page}) => {
+  await page.setContent(await openingPage())
+  await page.addStyleTag({content: fractionalTable})
+  await page.evaluate(() => globalThis.scopeOpening.show(false, true, 'trailing', true))
+  await settled(page)
+  const frames = await page.evaluate(async ms => {
+    const scroll = document.querySelector('.pk-table-scroll')
+    const tail = document.querySelector('[data-entity-id="test:tail"]')
+    if (!scroll || !tail) throw new Error('The table or its following content is missing')
+    const was = scroll.getBoundingClientRect().height
+    const result: {height: number; gap: number}[] = []
+    let reading = true
+    const record = () => {
+      const box = scroll.getBoundingClientRect()
+      result.push({height: box.height, gap: tail.getBoundingClientRect().top - box.bottom})
+      if (reading) requestAnimationFrame(record)
+    }
+    globalThis.scopeOpening.switchTo(true)
+    record()
+    await new Promise(resolve => {
+      setTimeout(resolve, ms)
+    })
+    reading = false
+    return {was, result}
+  }, readMs)
+  expect(frames.was % 1, 'the box is drawn a fractional height').not.toBe(0)
+  expect(frames.result[0]?.height, 'the glide starts the box at its old height').toBeCloseTo(frames.was, 1)
+  const gaps = frames.result.map(frame => frame.gap)
+  expect(Math.min(...gaps), 'the following content never overlaps the table').toBeGreaterThanOrEqual(-1)
+  expect(Math.max(...gaps), 'the following content never separates from the table').toBeLessThanOrEqual(1)
+})
+
+/** The fixtures a page of the test's own browser is opened with, as the project's would be. */
+type PageFixtures = Pick<PlaywrightWorkerArgs, 'playwright'> &
+  Pick<PlaywrightWorkerOptions, 'browserName'> &
+  Pick<PlaywrightTestOptions, 'viewport' | 'isMobile' | 'hasTouch' | 'deviceScaleFactor'>
+
+/**
+ * Opens the page in a browser whose scrollbars take room, as on Windows and Linux (`classicScrollbars`), `height` tall
+ * if given: headless Chromium hides scrollbars, styled ones included, unless launched without that flag.
+ */
+async function withClassicScrollbars(
+  {playwright, browserName, viewport, isMobile, hasTouch, deviceScaleFactor}: PageFixtures,
+  height: number | undefined,
+  run: (page: Page) => Promise<void>,
+): Promise<void> {
+  const browser: Browser = await playwright[browserName].launch({ignoreDefaultArgs: ['--hide-scrollbars']})
+  try {
+    const size = viewport && height !== undefined ? {width: viewport.width, height} : viewport
+    const page = await browser.newPage({
+      viewport: size,
+      isMobile,
+      hasTouch,
+      ...(deviceScaleFactor === undefined ? {} : {deviceScaleFactor}),
+    })
+    await page.setContent(await openingPage())
+    await page.addStyleTag({content: classicScrollbars})
+    await run(page)
+  } finally {
+    await browser.close()
+  }
+}
+
+test('a growing table keeps its columns: no vertical scrollbar narrows them mid-glide', async ({
+  playwright,
+  browserName,
+  viewport,
+  isMobile,
+  hasTouch,
+  deviceScaleFactor,
+}) => {
+  await withClassicScrollbars({playwright, browserName, viewport, isMobile, hasTouch, deviceScaleFactor}, undefined, async page => {
+    await page.evaluate(() => globalThis.scopeOpening.show(true, true, 'table'))
+    await settled(page)
+    const frames = await page.evaluate(async ms => {
+      const scroll = document.querySelector('.pk-table-scroll')
+      if (!scroll) throw new Error('The table has no scroll box')
+      const result: {client: number; rows: number[]}[] = []
+      let reading = true
+      const record = () => {
+        result.push({
+          client: scroll.clientWidth,
+          rows: [...scroll.querySelectorAll('[data-entity-id]')].map(row => row.getBoundingClientRect().width),
+        })
+        if (reading) requestAnimationFrame(record)
+      }
+      globalThis.scopeOpening.switchTo(false)
+      record()
+      await new Promise(resolve => {
+        setTimeout(resolve, ms)
+      })
+      reading = false
+      return result
+    }, readMs)
+    const last = frames.at(-1)
+    expect(frames.length).toBeGreaterThan(2)
+    expect(
+      frames.map(frame => frame.client),
+      "the box's width inside its scrollbars stays as the new view lays it out",
+    ).toEqual(frames.map(() => last?.client))
+    expect(new Set(frames.flatMap(frame => frame.rows)).size, 'every row keeps the width it lands at').toBe(1)
+  })
+})
+
+test('rows restored to a wide table fade in only above its scrollbar', async ({
+  playwright,
+  browserName,
+  viewport,
+  isMobile,
+  hasTouch,
+  deviceScaleFactor,
+}) => {
+  await withClassicScrollbars({playwright, browserName, viewport, isMobile, hasTouch, deviceScaleFactor}, wholeTable, async page => {
+    await page.evaluate(() => globalThis.scopeOpening.show(true, true, 'wideTrailing'))
+    await settled(page)
+    // The glide held still and drawn at each hundredth of the way, as the view change clock might draw it.
+    const result = await page.evaluate(
+      ({steps, id}) => {
+        const scroll = document.querySelector<HTMLElement>('.pk-table-scroll')
+        if (!scroll) throw new Error('The table has no scroll box')
+        const scrollbar = scroll.offsetHeight - scroll.clientHeight
+        const clock = globalThis.requestAnimationFrame
+        globalThis.requestAnimationFrame = () => 0
+        globalThis.scopeOpening.switchTo(false)
+        globalThis.requestAnimationFrame = clock
+        const glide = document.getAnimations().filter(animation => animation.id === id)
+        const duration = Math.max(...glide.map(animation => Number(animation.effect?.getComputedTiming().duration)))
+        const cut: {at: number; id: string; bottom: number; clipBottom: number; opacity: number}[] = []
+        let samples = 0
+        for (let step = 0; step <= steps; step++) {
+          for (const animation of glide) animation.currentTime = (step / steps) * duration
+          const box = scroll.getBoundingClientRect()
+          const clipBottom = box.top + scroll.clientTop + scroll.clientHeight
+          for (const row of scroll.querySelectorAll('[data-entity-id]')) {
+            const opacity = Number(getComputedStyle(row).opacity)
+            const drawn = row.getBoundingClientRect()
+            if (opacity < 0.01 || drawn.height === 0) continue
+            samples++
+            if (drawn.bottom > clipBottom + 1) {
+              cut.push({at: step / steps, id: row.getAttribute('data-entity-id') ?? '', bottom: drawn.bottom, clipBottom, opacity})
+            }
+          }
+        }
+        for (const animation of glide) animation.finish()
+        return {scrollbar, samples, cut}
+      },
+      {steps: scrubSteps, id: viewChangeAnimationId},
+    )
+    expect(result.scrollbar, "the table's scrollbar takes room").toBeGreaterThan(0)
+    expect(result.samples, 'rows were inspected during the switch').toBeGreaterThan(0)
+    expect(result.cut, 'a row that shows is never under the scrollbar or past the box').toEqual([])
+  })
+})
+
+test('reversing a table switch mid-glide keeps rows and following content together', async ({page}) => {
+  await page.setContent(await openingPage())
+  await page.evaluate(() => globalThis.scopeOpening.show(false, true, 'table', true))
+  await settled(page)
+  const frames = await page.evaluate(async ms => {
+    const scroll = document.querySelector('.pk-table-scroll')
+    const tail = document.querySelector('[data-entity-id="test:tail"]')
+    const row = document.querySelector('[data-entity-id="option:30"]')
+    if (!scroll || !tail || !row) throw new Error('The table, its row or following content is missing')
+    const result: {top: number; gap: number}[] = []
+    let reading = true
+    const record = () => {
+      result.push({top: row.getBoundingClientRect().top, gap: tail.getBoundingClientRect().top - scroll.getBoundingClientRect().bottom})
+      if (reading) requestAnimationFrame(record)
+    }
+    record()
+    globalThis.scopeOpening.switchTo(true)
+    setTimeout(() => globalThis.scopeOpening.switchTo(false), 100)
+    await new Promise(resolve => {
+      setTimeout(resolve, ms)
+    })
+    reading = false
+    return result
+  }, readMs)
+  const gaps = frames.map(frame => frame.gap)
+  expect(Math.min(...gaps), 'the following content never overlaps the table').toBeGreaterThanOrEqual(-1)
+  expect(Math.max(...gaps), 'the following content never separates from the table').toBeLessThanOrEqual(1)
+  const steps = frames.slice(1).map((frame, index) => Math.abs(frame.top - (frames[index]?.top ?? frame.top)))
+  const path = steps.reduce((sum, step) => sum + step, 0)
+  expect(Math.max(...steps), 'the row does not jump when the switch is reversed').toBeLessThanOrEqual(Math.max(teleport, path * stepShare))
+})
 
 for (const drawn of ['table', 'wide'] as const) {
   const wide = drawn === 'wide'
