@@ -32,18 +32,23 @@ pub(super) const POLICIES: &[Policy] = &[
         .toolchain(Toolchain::Node),
     Policy::template(ROUTES)
         .applies(|scan, matched| !excluded(scan.id, scan.root, scan.listing.files, matched))
-        .prepare(|definition, scan, _, adopted| routes(scan.root, scan.listing.every, adopted.unwrap_or(definition))),
+        .prepare(|definition, scan, matched, adopted| routes(scan.root, scan.listing.every, matched, adopted.unwrap_or(definition))),
 ];
 
 /// The oldest `@nestjs/core` with the preview mode and serialized graph the extractor reads.
 const MINIMUM_NEST: [u32; 2] = [9, 3];
-/// Source files read for a `NestFactory` call at most.
+/// Source files read for a `NestFactory` call at most, and for a computed global prefix beyond the files beside the
+/// applications' bootstrap files.
 const MOST_READ: usize = 2_000;
-/// Largest TypeScript source considered when looking for a computed global prefix.
+/// Largest TypeScript source considered when looking for a bootstrap file or a computed global prefix.
 const MAX_SOURCE_BYTES: u64 = 256 * 1024;
 
-/// A computed prefix needs the value the static route reader cannot infer.
-fn routes(root: &Path, files: &[String], definition: &Value) -> Option<Vec<Value>> {
+/// A computed prefix needs the value the static route reader cannot infer. The bootstrap files beside the `matched`
+/// controllers (those that call `NestFactory`, as [`bootstraps`] finds them) and every file in their directories, where
+/// an application's `setGlobalPrefix` usually is, are read first, however many there are; then the other files the
+/// extractor reads, [`MOST_READ`] at most. When that leaves some unread and none read sets a computed prefix, the need
+/// says how many went unread rather than nothing.
+fn routes(root: &Path, files: &[String], matched: &[(&str, &String)], definition: &Value) -> Option<Vec<Value>> {
     use projections_extractor_catalog::candidacy::nestjs_routes;
 
     let inputs = &definition["inputs"];
@@ -52,21 +57,33 @@ fn routes(root: &Path, files: &[String], definition: &Value) -> Option<Vec<Value
     }
     let project = crate::project::directory(root);
     let scope = crate::runtime::effective_scope(definition);
-    let computed = files
-        .iter()
-        .filter(|file| nestjs_routes::source_file(file) && selected(file, inputs.get("sources")))
-        .filter(|file| {
-            scope
+    let read = |file: &&String| {
+        nestjs_routes::source_file(file)
+            && selected(file, inputs.get("sources"))
+            && scope
                 .as_ref()
                 .is_none_or(|scope| crate::runtime::scope::within(scope, &crate::project::path(file)))
-        })
-        .take(MOST_READ)
+    };
+    let bootstrapping = bootstraps(&project, files, matched);
+    let applications: std::collections::BTreeSet<&str> = bootstrapping.iter().map(|file| directory(file)).collect();
+    let (first, rest): (Vec<&String>, Vec<&String>) = files.iter().filter(read).partition(|file| applications.contains(directory(file)));
+    let unread = rest.len().saturating_sub(MOST_READ);
+    let computed = first
+        .iter()
+        .chain(rest.iter().take(MOST_READ))
         .filter_map(|file| super::files::whole(&project, file, MAX_SOURCE_BYTES).map(|source| (file, source)))
         .filter(|(_, source)| source.contains("setGlobalPrefix"))
         .find_map(|(file, source)| nestjs_routes::computed_global_prefix(&source).ok()?.then_some(file));
-    computed.map(|file| {
-        vec![json!({"kind": "configuration", "message": format!(
+    if let Some(file) = computed {
+        return Some(vec![json!({"kind": "configuration", "message": format!(
             "{file} sets a computed global prefix: set inputs.globalPrefix to its value if it applies to every application, so routes can be resolved"
+        )})]);
+    }
+    (unread > 0).then(|| {
+        let total = first.len() + rest.len();
+        vec![json!({"kind": "configuration", "message": format!(
+            "explore read {} of the {total} TypeScript files nestjs-routes reads and found no computed global prefix, leaving {unread} unread: if routes come out unresolved because the global prefix is computed, set inputs.globalPrefix to its value",
+            total - unread
         )})]
     })
 }
@@ -263,7 +280,8 @@ fn bootstraps(project: &Path, files: &[String], matched: &[(&str, &String)]) -> 
 }
 
 /// The source files in the directories `searched` accepts that call `NestFactory`: no declarations, tests or
-/// `node_modules`, reading [`MOST_READ`] at most.
+/// `node_modules`, reading [`MOST_READ`] at most, each only as a regular file inside the project and no larger than
+/// [`MAX_SOURCE_BYTES`].
 fn calling(project: &Path, files: &[String], searched: impl Fn(&str) -> bool) -> Vec<String> {
     files
         .iter()
@@ -276,7 +294,7 @@ fn calling(project: &Path, files: &[String], searched: impl Fn(&str) -> bool) ->
                 && ![".spec.", ".test.", ".e2e-spec."].iter().any(|kind| name.contains(kind))
         })
         .take(MOST_READ)
-        .filter(|file| std::fs::read_to_string(project.join(file)).is_ok_and(|text| text.contains("NestFactory.")))
+        .filter(|file| super::files::whole(project, file, MAX_SOURCE_BYTES).is_some_and(|text| text.contains("NestFactory.")))
         .cloned()
         .collect()
 }
