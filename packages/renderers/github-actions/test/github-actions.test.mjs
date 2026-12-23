@@ -104,6 +104,39 @@ test('a dimension that drops values reads as columns leaving, in every grid', ()
   assert.equal(matrixView(before, after, 'before').columns.values.length, 3)
 })
 
+test('a value every run shared that only some runs keep leaves "Every run"', () => {
+  const providers = matrix =>
+    jobData({
+      id: 'job:test-providers',
+      kind: 'job',
+      label: 'test-providers',
+      data: {runsOn: ['ubuntu-latest'], actions: [], commands: 1, matrix},
+    })
+  // `provider: [vapor/leaf]` becomes an include-only matrix whose two runs have different providers.
+  const before = providers({
+    dimensions: [{key: 'provider', values: ['vapor/leaf']}],
+    named: [],
+    runs: [{added: false, values: {provider: 'vapor/leaf'}}],
+  })
+  const after = providers({
+    dimensions: [],
+    named: [],
+    runs: [
+      {added: true, values: {provider: 'vapor/leaf'}},
+      {added: true, values: {provider: 'vapor/valkey'}},
+    ],
+  })
+  const shared = side => matrixView(before, after, side).constants.map(({key, text, mark}) => `${key} ${text} ${mark}`)
+  assert.deepEqual(shared('diff'), ['provider vapor/leaf removed'])
+  assert.deepEqual(shared('before'), ['provider vapor/leaf removed'])
+  assert.deepEqual(shared('after'), [])
+  // The other way, the value every run now shares isn't new: one run had it.
+  assert.deepEqual(
+    matrixView(after, before, 'diff').constants.map(({key, text, mark}) => `${key} ${text} ${mark}`),
+    ['provider vapor/leaf unchanged'],
+  )
+})
+
 test('a dimension added makes the old runs a column of their own, and excluded runs leave gaps', () => {
   const before = job(fixture('pipeline/before'), 'test')
   const after = job(fixture('pipeline/after'), 'test')

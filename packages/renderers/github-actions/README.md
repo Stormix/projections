@@ -38,11 +38,14 @@ run where that fits the stage across at a readable size, else top to bottom.
   its version and step count, `actions/setup-dotnet@v5 ×2`, followed by how many
   steps run a command), the values every run shares (a dimension with one value
   among them; with a grid, the values its runs share, titled "Every grid run"
-  when a run `include` adds sets one otherwise, which that run names), the run
-  name pattern when the job's name interpolates matrix values (`Build on os`),
-  `if:` condition, `continue-on-error` (`true`, or the expression a run
-  evaluates), environment, container, and services (each with the image it runs,
-  its ports and the names of the variables it sets, so a new image is a change).
+  when a run `include` adds sets one otherwise, which that run names; in a
+  comparison, a value every run shared that only some runs still have is shown
+  as removed, while one every run now shares that a run already had isn't shown
+  as new), the run name pattern when the job's name interpolates matrix values
+  (`Build on os`), `if:` condition, `continue-on-error` (`true`, or the
+  expression a run evaluates), environment, container, and services (each with
+  the image it runs, its ports and the names of the variables it sets, so a new
+  image is a change).
 - **Matrix grid.** Varying dimensions form the grid axes. The runner's dimension
   runs down the rows, or the dimension with the most values otherwise; the next
   runs across the columns, and any additional dimensions produce one grid per

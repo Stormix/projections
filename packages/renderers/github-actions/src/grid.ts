@@ -134,10 +134,11 @@ export function matrixView(before: JobData, after: JobData, side: Side): MatrixV
     const cell = cellOf(key, oldExtra.get(key), nowExtra.get(key), apart)
     return cell ? [cell] : []
   })
-  // A value every run now shares that some run had before isn't new: only one no run had is.
-  const shared = (mine: readonly {key: string; text: string}[], theirs: readonly {key: string; text: string}[], runs: readonly Run[]) => [
-    ...mine,
-    ...theirs.filter(item => !mine.some(own => own.key === item.key) && runs.some(run => valueText(run.values[item.key]) === item.text)),
+  // A value every run now shares that some run had before isn't new: only one no run had is. Not the other way: a value
+  // every run had that only some runs keep isn't every run's now, so it leaves.
+  const notNew = (was: readonly {key: string; text: string}[], is: readonly {key: string; text: string}[]) => [
+    ...was,
+    ...is.filter(item => !was.some(own => own.key === item.key) && pair.oldRuns.some(run => valueText(run.values[item.key]) === item.text)),
   ]
   const oldFixed = fixed(pair.oldRuns),
     nowFixed = fixed(pair.nowRuns)
@@ -149,10 +150,7 @@ export function matrixView(before: JobData, after: JobData, side: Side): MatrixV
     kind: 'grid',
     ...grid,
     extra,
-    constants:
-      side === 'diff'
-        ? entries(shared(oldFixed, nowFixed, pair.oldRuns), shared(nowFixed, oldFixed, pair.nowRuns), side)
-        : entries(oldFixed, nowFixed, side),
+    constants: entries(side === 'diff' ? notNew(oldFixed, nowFixed) : oldFixed, nowFixed, side),
     constantsOf: sharedOnlyByGrid(side, {old: [...oldExtra.values()], now: [...nowExtra.values()]}, apart) ? 'grid' : 'runs',
     policy: policies,
     count:
