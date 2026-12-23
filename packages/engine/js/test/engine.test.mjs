@@ -43,6 +43,64 @@ test('js: a memory that grows a little at a time is rarely copied, and keeps its
   }
 })
 
+// Each grow copied the heap into a new buffer within one call, and a page's collector could keep a dead copy for the
+// rest of the load (#1642's larger peak), so a request reserves memory for its work (src/memory.rs): loading a large
+// comparison, as a pull request artifact's page does, grows the memory once, not once per step.
+test('js: loading a large saved comparison grows the memory at most twice', async () => {
+  const {graph} = await import('../scripts/harness.mjs')
+  const {loadArtifact} = await import('../dist/artifacts/index.js')
+  const before = graph(40000, 40000)
+  const after = structuredClone(before)
+  for (let i = 0; i < 12; i++) after.entities[i * 3331].data.size += 1
+  const definition = {id: 'services', title: 'Services', renderer: 'graph', extractor: 'custom'}
+  const saved = async (extraction, commit) => ({
+    format: 'projections.extraction',
+    version: 0,
+    projection: {id: 'services', title: 'Services', renderer: 'graph'},
+    extraction: await engines.native.normalize(extraction),
+    digest: (await engines.native.canonicalize(extraction)).digest,
+    provenance: {
+      revision: {kind: 'commit', ref: commit, commit, dirty: false},
+      extractor: {id: 'custom', version: '1'},
+      definition,
+      definitionDigest: `sha256:${'d'.repeat(64)}`,
+      reproducibility: 'local',
+      limitations: [],
+    },
+  })
+  const sides = [await saved(before, 'a'.repeat(40)), await saved(after, 'b'.repeat(40))]
+  const document = {
+    format: 'projections.comparison',
+    version: 0,
+    before: sides[0],
+    after: sides[1],
+    comparison: await engines.native.compare(sides[0].extraction, sides[1].extraction),
+    comparator: await engines.native.defaultComparator(),
+  }
+  // The page's engine: the JavaScript build, with no comparator.
+  const engine = createJsEngine({engine: await factory('engine')})
+  const json = JSON.stringify(document)
+  // wasm2js grows its memory into a `new ArrayBuffer`, so the buffers made while loading are its grows.
+  const grows = []
+  const NativeArrayBuffer = globalThis.ArrayBuffer
+  globalThis.ArrayBuffer = new Proxy(NativeArrayBuffer, {
+    construct(target, args, newTarget) {
+      const buffer = Reflect.construct(target, args, newTarget === globalThis.ArrayBuffer ? target : newTarget)
+      grows.push(buffer.byteLength)
+      return buffer
+    },
+  })
+  let loaded
+  try {
+    loaded = await loadArtifact(json, {engine, comparisons: 'saved'})
+    await engine.review(loaded.comparison)
+  } finally {
+    globalThis.ArrayBuffer = NativeArrayBuffer
+  }
+  assert.equal(loaded.comparison.changes.length, 12)
+  assert.ok(grows.length <= 2, `${grows.length} grows: ${grows.map(bytes => `${Math.round(bytes / 2 ** 20)} MiB`).join(', ')}`)
+})
+
 const corpus = JSON.parse(await readFile(new URL('../../../schemas/fixtures/conformance.json', import.meta.url), 'utf8'))
 corpus.cases.push(...engineCases)
 const state = (entities = [], relationships = [], schema = 'graph/v0') => ({protocolVersion: 0, schema, entities, relationships})
