@@ -881,6 +881,37 @@ fn an_action_bump_only_moves_versions() {
 }
 
 #[test]
+fn a_pep_440_suffix_that_appears_or_disappears_only_moves_versions() {
+    use super::versions::version_only;
+    let cases: serde_json::Value =
+        serde_json::from_str(include_str!("../../../schemas/fixtures/pep440-versions.json")).expect("the PEP 440 cases");
+    // As python-project extracts a project's own version: it may gain or drop a `.dev` suffix with nothing else moving.
+    let root = |version: &str| {
+        json!({"extraction": {"entities": [{"id": "project:click", "kind": "project", "label": "click",
+                                            "data": {"name": "click", "version": version}}]}})
+    };
+    let project = compared(&[("entities", "project:click", "modified")]);
+    let versions = |before: &str, after: &str| version_only(&["version"], &project, &root(before), &root(after));
+    let order: Vec<&str> = cases["order"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(serde_json::Value::as_str)
+        .collect();
+    let changes = cases["changes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|case| (case["before"].as_str().unwrap(), case["after"].as_str().unwrap()));
+    for (before, after) in order.windows(2).map(|pair| (pair[0], pair[1])).chain(changes) {
+        assert!(versions(before, after), "{before} -> {after}");
+    }
+    // A word that only starts like a suffix is no version's: `devops` and `postops` aren't `.dev` and `.post` with `ops`.
+    assert!(!versions("1.0.devops", "1.0.postops"));
+    assert!(!versions("1.0aloha", "1.0bloha"));
+}
+
+#[test]
 fn a_bump_that_unifies_or_splits_an_actions_refs_only_moves_versions() {
     use super::versions::version_only;
     // As github-actions-jobs tallies a job's steps: one entry per action and ref, in order of first use.

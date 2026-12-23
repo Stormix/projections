@@ -465,3 +465,7 @@ schema = "./packages/schemas/internal/missing-input-notices.json"
 [[schemas.associations]]
 file = "packages/schemas/fixtures/no-changes-wording.json"
 schema = "./packages/schemas/internal/no-changes-wording.json"
+
+[[schemas.associations]]
+file = "packages/schemas/fixtures/pep440-versions.json"
+schema = "./packages/schemas/internal/pep440-versions.json"

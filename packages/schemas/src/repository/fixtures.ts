@@ -419,3 +419,24 @@ export const SdkCasesSchema = Closed({
   description: Text,
   cases: Type.Array(Type.Object({id: Id}, {additionalProperties: true}), {minItems: 1}),
 })
+
+/**
+ * `packages/schemas/fixtures/pep440-versions.json`: PEP 440 versions, whose changes the CLI's sweep
+ * (`sweep::versions::version_only`) takes as only moving versions and the dependencies renderer (`compareVersions` and
+ * `versionBump`) orders alike. `order` runs from oldest to newest; each change expects its `direction` and `bump`.
+ */
+export const Pep440VersionsSchema = Closed({
+  version: Type.Literal(0),
+  description: Text,
+  order: Type.Array(Text, {minItems: 2}),
+  changes: Type.Array(
+    Closed({
+      id: Id,
+      before: Text,
+      after: Text,
+      direction: Type.Enum(['upgraded', 'downgraded']),
+      bump: Type.Enum(['major', 'minor', 'patch', 'prerelease']),
+    }),
+    {minItems: 1},
+  ),
+})

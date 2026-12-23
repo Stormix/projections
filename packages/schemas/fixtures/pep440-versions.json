@@ -1,0 +1,85 @@
+{
+  "version": 0,
+  "description": "PEP 440 versions, as Python packages and projects write them: pre-releases (`a`, `b`, `rc`), post-releases (`.post1`) and development releases (`.dev0`), whose number may be left out (`8.5.1.dev` is `8.5.1.dev0`), and local versions (`+linux.1`). The CLI's sweep (`version_only` in packages/cli/src/sweep/versions/mod.rs) takes a change between any two of them as only moving versions, and the dependencies renderer (`compareVersions` and `versionBump` in packages/renderers/graph/src/dependencies/versions.ts) orders them as PEP 440 does. `order` lists versions from oldest to newest; each of `changes` expects its `direction` and the `bump`, the part of the version that moved.",
+  "order": [
+    "1.0.dev0",
+    "1.0a1",
+    "1.0b1",
+    "1.0rc1",
+    "1.0",
+    "1.0.post1",
+    "1.1.dev0"
+  ],
+  "changes": [
+    {
+      "id": "post-release-to-next-minor",
+      "before": "1.2.2.post1",
+      "after": "1.3.0",
+      "direction": "upgraded",
+      "bump": "minor"
+    },
+    {
+      "id": "minor-back-to-post-release",
+      "before": "1.3.0",
+      "after": "1.2.2.post1",
+      "direction": "downgraded",
+      "bump": "minor"
+    },
+    {
+      "id": "release-to-next-patch-development-release",
+      "before": "8.5.0",
+      "after": "8.5.1.dev",
+      "direction": "upgraded",
+      "bump": "patch"
+    },
+    {
+      "id": "development-release-to-its-release",
+      "before": "8.5.0.dev",
+      "after": "8.5.0",
+      "direction": "upgraded",
+      "bump": "prerelease"
+    },
+    {
+      "id": "development-release-to-next-minor-development-release",
+      "before": "8.5.1.dev",
+      "after": "8.6.0.dev",
+      "direction": "upgraded",
+      "bump": "minor"
+    },
+    {
+      "id": "release-to-its-post-release",
+      "before": "1.0",
+      "after": "1.0.post1",
+      "direction": "upgraded",
+      "bump": "patch"
+    },
+    {
+      "id": "pre-release-to-its-release",
+      "before": "2.0rc",
+      "after": "2.0",
+      "direction": "upgraded",
+      "bump": "prerelease"
+    },
+    {
+      "id": "pre-release-and-development-release-without-numbers",
+      "before": "1.0rc_dev",
+      "after": "1.0rc1",
+      "direction": "upgraded",
+      "bump": "prerelease"
+    },
+    {
+      "id": "semver-spelled-pre-release-to-pep-440-one",
+      "before": "1.0-rc1",
+      "after": "1.0rc2",
+      "direction": "upgraded",
+      "bump": "prerelease"
+    },
+    {
+      "id": "local-version-label",
+      "before": "1.0.post1+linux.1",
+      "after": "1.0.post1+linux.2",
+      "direction": "upgraded",
+      "bump": "patch"
+    }
+  ]
+}

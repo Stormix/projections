@@ -3162,11 +3162,8 @@
     }
   },
   "packages/renderers/graph/src/dependencies/versions.ts": {
-    "@typescript-eslint/no-non-null-assertion": {
-      "count": 1
-    },
     "ternaries/no-returned-after-if": {
-      "count": 2
+      "count": 1
     }
   },
   "packages/renderers/graph/src/dependencies/view.tsx": {

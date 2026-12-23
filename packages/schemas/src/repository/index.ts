@@ -135,6 +135,12 @@ export const repositorySchemas: RepositorySchema[] = [
     files: 'packages/schemas/fixtures/no-changes-wording.json',
     schema: fixtures.NoChangesWordingSchema,
   },
+  {
+    name: 'pep440-versions',
+    title: 'PEP 440 version cases',
+    files: 'packages/schemas/fixtures/pep440-versions.json',
+    schema: fixtures.Pep440VersionsSchema,
+  },
 ]
 
 /** A JSON object, whose fields are still unchecked. */

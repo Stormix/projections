@@ -270,8 +270,9 @@ the structure that explains a change and summarizes the rest:
   wider than their widest line needs. While emphasized, a version change names
   the part that moved (Major upgrade, Patch downgrade), as Diff mode's footer
   does, beside the `upgraded` or `downgraded` icon, in the card's reserved
-  status footer (Modified when the versions can't be ordered), and its
-  accessible name says so; the summary label is sans.
+  status footer (Modified when the versions can't be ordered: SemVer and PEP 440
+  versions, `1.2.2.post1` → `1.3.0` a Minor upgrade, can), and its accessible
+  name says so; the summary label is sans.
 - **Sources:** a package whose source changed (`src/dependencies/sources.ts`,
   reading workspace-dependencies' `data.source`, `data.sources` (every installed
   copy's, where they differ) and `data.integrity`) says so before anything else:

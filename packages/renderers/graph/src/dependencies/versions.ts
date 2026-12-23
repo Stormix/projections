@@ -1,6 +1,7 @@
 import type {Entity} from '@githubnext/projections-schemas'
 import type {EntityChange} from '@githubnext/projections-renderer-sdk/presentation'
 import type {StatusPart} from '@githubnext/projections-renderer-kit'
+import {compareCores, compareLocal, comparePrerelease, compareWithinRelease, parseVersions} from './version-order.js'
 
 /** A package's version: `data.version` (`1.2.3`, `^18.3.0`), if it has one. */
 export function versionOf(entity: Entity | undefined): string | undefined {
@@ -17,51 +18,17 @@ export function shownVersionOf(entity: Entity | undefined): string | undefined {
   return versionOf(entity) ?? (typeof range === 'string' && range.length > 0 ? range : undefined)
 }
 
-interface ParsedVersion {
-  core: number[]
-  pre: string[]
-}
-
-/** A plain or range-prefixed semantic version (`1.2.3`, `^18.3.0`, `v2`, `4.0.0.0-rc.1+build`); anything else isn't ordered. */
-function parseVersion(text: string): ParsedVersion | undefined {
-  const match = /^(?:[\^~=v]|[<>]=?)?\s*(\d+(?:\.\d+)*)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$/u.exec(text.trim())
-  if (!match) return undefined
-  return {core: match[1]!.split('.').map(Number), pre: match[2] ? match[2].split('.') : []}
-}
-
-function comparePre(left: string[], right: string[]): number {
-  // A release outranks its prereleases.
-  if (!left.length || !right.length) return right.length - left.length
-  for (let index = 0; index < Math.max(left.length, right.length); index += 1) {
-    const a = left[index],
-      b = right[index]
-    if (a === undefined || b === undefined) return a === undefined ? -1 : 1
-    const numeric = /^\d+$/u.test(a),
-      otherNumeric = /^\d+$/u.test(b)
-    if (numeric && otherNumeric) {
-      if (Number(a) !== Number(b)) return Number(a) - Number(b)
-      continue
-    }
-    if (numeric !== otherNumeric) return numeric ? -1 : 1
-    if (a !== b) return a < b ? -1 : 1
-  }
-  return 0
-}
-
 /**
- * The direction of a version change, in semantic-version order. Versions that
- * can't be ordered (commit hashes, tags, compound ranges) or that differ only
- * in their range operator are `changed`.
+ * The direction of a version change, in semantic-version order, or PEP 440's
+ * (`1.0.dev0 < 1.0a1 < 1.0 < 1.0.post1`). Versions that can't be ordered
+ * (commit hashes, tags, compound ranges) or that differ only in their range
+ * operator are `changed`.
  */
 export function compareVersions(before: string, after: string): 'upgraded' | 'downgraded' | 'changed' {
-  const left = parseVersion(before),
-    right = parseVersion(after)
-  if (!left || !right) return 'changed'
-  let order = 0
-  for (let index = 0; index < Math.max(left.core.length, right.core.length) && !order; index += 1) {
-    order = (left.core[index] ?? 0) - (right.core[index] ?? 0)
-  }
-  if (!order) order = comparePre(left.pre, right.pre)
+  const versions = parseVersions(before, after)
+  if (!versions) return 'changed'
+  const [left, right] = versions
+  const order = left.epoch - right.epoch || compareCores(left.core, right.core) || compareWithinRelease(left, right)
   if (order < 0) return 'upgraded'
   return order > 0 ? 'downgraded' : 'changed'
 }
@@ -107,15 +74,21 @@ const coreBumps: readonly VersionBump[] = ['major', 'minor']
 
 /**
  * Which part of an ordered version moved: the first core number that differs
- * (`major`, `minor`, then `patch` for any later one), or `prerelease` when
- * only the prerelease differs. Undefined for versions that can't be ordered.
+ * (`major`, `minor`, then `patch` for any later one), a PEP 440 epoch being
+ * `major` and a post-release `patch`, then `prerelease` when the pre-release
+ * or development release differs, and `patch` when only a PEP 440 local
+ * version does. Undefined for versions that can't be ordered.
  */
 export function versionBump(before: string, after: string): VersionBump | undefined {
-  const left = parseVersion(before),
-    right = parseVersion(after)
-  if (!left || !right) return undefined
+  const versions = parseVersions(before, after)
+  if (!versions) return undefined
+  const [left, right] = versions
+  if (left.epoch !== right.epoch) return 'major'
   for (let index = 0; index < Math.max(left.core.length, right.core.length); index += 1) {
     if ((left.core[index] ?? 0) !== (right.core[index] ?? 0)) return coreBumps[index] ?? 'patch'
   }
-  return comparePre(left.pre, right.pre) ? 'prerelease' : undefined
+  if (left.post !== right.post) return 'patch'
+  else if (comparePrerelease(left, right)) return 'prerelease'
+  else if (compareLocal(left.local, right.local)) return 'patch'
+  else return undefined
 }

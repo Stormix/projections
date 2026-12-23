@@ -582,6 +582,38 @@ test('version changes read as upgrades and downgrades in icon and word', () => {
   assert.equal(versionStatus(change('1.0.0', '2.0.0', {renamed: true})), undefined)
 })
 
+test('PEP 440 versions are ordered, and their changes named, as PEP 440 orders them', () => {
+  const {order, changes} = JSON.parse(readFileSync(new URL('../../../schemas/fixtures/pep440-versions.json', import.meta.url), 'utf8'))
+  for (const [index, older] of order.entries()) {
+    for (const newer of order.slice(index + 1)) {
+      assert.equal(compareVersions(older, newer), 'upgraded', `${older} -> ${newer}`)
+      assert.equal(compareVersions(newer, older), 'downgraded', `${newer} -> ${older}`)
+    }
+  }
+  const words = {upgraded: 'upgrade', downgraded: 'downgrade'}
+  for (const {id, before, after, direction, bump} of changes) {
+    const status = versionStatus({
+      id: 'p',
+      status: 'modified',
+      before: {id: 'p', kind: 'package', label: 'p', data: {version: before}},
+      after: {id: 'p', kind: 'package', label: 'p', data: {version: after}},
+    })
+    const label = `${bump[0].toUpperCase()}${bump.slice(1)} ${words[direction]}`
+    assert.deepEqual(
+      status?.map(part => [part.icon, part.label]),
+      [[direction, label]],
+      id,
+    )
+  }
+  // Spellings PEP 440 takes as the same version aren't a change.
+  assert.equal(compareVersions('1.0.dev', '1.0.dev0'), 'changed')
+  assert.equal(compareVersions('1.0.RC1', '1.0rc1'), 'changed')
+  assert.equal(compareVersions('2.0beta', '2.0b0'), 'changed')
+  // A SemVer-spelled pre-release reads as PEP 440 beside a PEP 440 version, so the two schemes never mix.
+  assert.equal(compareVersions('1.0-rc1', '1.0rc1'), 'changed')
+  assert.equal(compareVersions('1.0.0-rc.1', '1.0.0-beta.2'), 'downgraded')
+})
+
 test('without a lockfile, a package shows its declared range, and a range update modifies it', () => {
   const root = name => ({id: `workspace:${name}`, kind: 'package', label: name, data: {workspaceMember: true}})
   const pkg = (name, data) => ({id: `package:${name}`, kind: 'external-package', label: name, ...(data ? {data} : {})})
