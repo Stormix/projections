@@ -6,12 +6,14 @@
 //! CI is the person's and their agent's decision (docs/setup/ci.md), so
 //! nothing here writes a workflow.
 
+mod adopted;
 pub mod bookmarks;
 pub mod constants;
 pub mod drawing;
 pub mod legibility;
 
 use crate::{artifact, json_text, runtime::read_regular};
+pub use adopted::adopted_text;
 use anyhow::{Context, Result, bail, ensure};
 use bookmarks::{Highlight, bookmark_change};
 use serde_json::{Value, json};

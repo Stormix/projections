@@ -301,18 +301,7 @@ pub fn adopt(directory: &Path, args: Adopt) -> Result<()> {
         output(&document, None, 32 * 1024 * 1024)?;
         return outcome;
     }
-    let mut text = onboard::text(&result, args.dry_run);
-    for note in notes.iter().chain(not_adopted.iter().map(|left_out| &left_out.message)) {
-        text.push_str(&format!("note: {note}\n"));
-    }
-    // With nothing adopted, there's nothing to write or commit: the error says so.
-    if !adopted.is_empty() {
-        text.push_str(if args.dry_run {
-            "\nNothing was written. Adopt them: rerun without --dry-run.\n"
-        } else {
-            "\nCommit these files. See one in the viewer: `projections view show -p <id> --open`. Add them to CI with your coding agent: `projections help agents ci`.\n"
-        });
-    }
+    let text = onboard::adopted_text(&result, &notes, &not_adopted, !adopted.is_empty(), args.dry_run);
     io::stdout().lock().write_all(text.as_bytes())?;
     outcome
 }
