@@ -2,13 +2,14 @@ use crate::{
     artifact, network,
     runtime::{DefinitionSource, Runner},
 };
-use anyhow::{Context, Result, ensure};
+use anyhow::{Context, Result, bail, ensure};
 use regex::Regex;
 use serde_json::{Value, json};
 use std::{
     collections::BTreeMap,
     fs,
-    path::Path,
+    io::ErrorKind,
+    path::{Path, PathBuf},
     sync::{
         Arc, Mutex,
         atomic::{AtomicBool, Ordering},
@@ -35,7 +36,10 @@ pub fn review(repository: &str, number: u64, host: &str, cache: Option<&Path>, i
         host.len() <= 253 && Regex::new(r"^[a-zA-Z0-9]+(?:[.-][a-zA-Z0-9]+)+$")?.is_match(host),
         "Invalid GitHub host"
     );
-    let parent = projections_extractor_sdk::canonical(cache.unwrap_or(&std::env::temp_dir()))?;
+    let parent = match cache {
+        Some(cache) => cache_parent(cache)?,
+        None => projections_extractor_sdk::canonical(&std::env::temp_dir())?,
+    };
     let temporary = tempfile::Builder::new().prefix("projections-pr-").tempdir_in(&parent)?;
     let mut acquisition = Runner::new(parent.clone(), false);
     acquisition.cancel = cancel;
@@ -249,6 +253,23 @@ pub(crate) fn gh(
     Ok(output)
 }
 
+/// The directory `--cache` names, which must exist: the review's disposable cache goes inside it and is deleted
+/// afterwards, so nothing creates or removes the directory itself.
+fn cache_parent(cache: &Path) -> Result<PathBuf> {
+    match fs::metadata(cache) {
+        Ok(metadata) if metadata.is_dir() => Ok(projections_extractor_sdk::canonical(cache)?),
+        Ok(_) => bail!(
+            "--cache {} isn't a directory: it names an existing directory to hold the pull request's disposable cache",
+            cache.display()
+        ),
+        Err(error) if error.kind() == ErrorKind::NotFound => bail!(
+            "--cache {} doesn't exist: it names an existing directory to hold the pull request's disposable cache, so create it first, or leave --cache out to use the system's temporary directory",
+            cache.display()
+        ),
+        Err(error) => Err(error).with_context(|| format!("--cache {} can't be read", cache.display())),
+    }
+}
+
 fn cache_size(root: &Path) -> Result<()> {
     fn visit(root: &Path, count: &mut usize, bytes: &mut u64) -> Result<()> {
         for entry in fs::read_dir(root)? {
@@ -275,4 +296,35 @@ fn cache_size(root: &Path) -> Result<()> {
         Ok(())
     }
     visit(root, &mut 0, &mut 0)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_cache_that_isnt_an_existing_directory_names_the_flag_and_the_path() {
+        let root = tempfile::tempdir().unwrap();
+        let missing = root.path().join("missing");
+        let review = |cache: &Path| {
+            format!(
+                "{:#}",
+                review("example/tiny", 42, "github.com", Some(cache), &[], Arc::new(AtomicBool::new(false))).unwrap_err()
+            )
+        };
+        let error = review(&missing);
+        assert!(
+            error.starts_with(&format!("--cache {} doesn't exist: ", missing.display())),
+            "{error}"
+        );
+        assert!(error.contains("create it first"), "{error}");
+        assert!(!missing.exists(), "--cache never creates the directory");
+        let file = root.path().join("file");
+        fs::write(&file, "").unwrap();
+        let error = review(&file);
+        assert!(
+            error.starts_with(&format!("--cache {} isn't a directory: ", file.display())),
+            "{error}"
+        );
+    }
 }

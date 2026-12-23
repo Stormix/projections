@@ -59,7 +59,7 @@ pub struct PullRequest {
     /// Compare only these projections
     #[arg(long = "id", value_name = "ID")]
     pub ids: Vec<String>,
-    /// The parent directory for the isolated acquisition working directory
+    /// The existing parent directory for the isolated acquisition working directory
     #[arg(long, value_name = "DIR")]
     pub cache: Option<PathBuf>,
     #[command(flatten)]

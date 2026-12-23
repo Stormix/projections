@@ -675,7 +675,7 @@ projections pr [OPTIONS] <NUMBER|URL>
 | `<NUMBER\|URL>` | The pull request: a number or URL. Required. |
 | `-R, --repo <[HOST/]OWNER/REPO>` | The repository: [HOST/]OWNER/REPO. Default: from the URL, or this checkout's origin remote. |
 | `--id <ID>` | Compare only these projections. Repeatable. |
-| `--cache <DIR>` | The parent directory for the isolated acquisition working directory. |
+| `--cache <DIR>` | The existing parent directory for the isolated acquisition working directory. |
 | `--json` | Print the JSON document instead of text. |
 | `--output <FILE>` | Write the JSON document to a new FILE instead of printing it. |
 
