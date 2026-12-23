@@ -5,8 +5,10 @@
 
 /*
  * Centred: the cell's content and the heading's words in the middle of the column. A changed value's pills reach into
- * the cell's padding on both sides, so its text stays centred where an unchanged value's is; a sortable heading keeps
- * room for its sort mark (8px and its gap, table.css) before its words too, so the words, not words and mark, centre.
+ * the cell's padding on both sides, so its text stays centered where an unchanged value's is, and a change that wraps
+ * (table.css) may be as wide as the cell and both reaches, so a pill as wide as the column (a short mark that appears,
+ * none to `yes`) keeps its text inside it; a sortable heading keeps room for its sort mark (8px and its gap, table.css)
+ * before its words too, so the words, not words and mark, center.
  */
 .pk .pk-table-cell[data-align='center'],
 .pk .pk-table-cell[data-align='center'] > .pk-table-select {
@@ -19,6 +21,10 @@
 .pk .pk-table-cell[data-align='center'] > .pk-value-change,
 .pk .pk-table-cell[data-align='center'] > .pk-table-select > .pk-value-change {
   margin-inline: calc(-1 * (var(--projections-label-padding-x) + var(--stroke)));
+}
+.pk .pk-table-row > .pk-table-cell[data-align='center'] > .pk-value-change,
+.pk .pk-table-row > .pk-table-cell[data-align='center'] > .pk-table-select > .pk-value-change {
+  max-width: calc(100% + 2 * (var(--projections-label-padding-x) + var(--stroke)));
 }
 .pk .pk-table-heading[data-align='center'] .pk-table-sort {
   padding-inline-start: calc(8px + var(--projections-space-1));

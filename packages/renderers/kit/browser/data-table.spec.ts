@@ -985,6 +985,44 @@ test("columns that share a width are as wide as each other, centred columns cent
   }
 })
 
+test("a centered column of short marks holds a mark's pill whole, its text centered in the cell, at any width", async ({page: target}) => {
+  // A centered cell's pill reaches into the cell's padding on both sides, so the cell's content is narrower than the pill
+  // by both reaches; a change held to one reach drew a mark that appeared (none to `yes`) 8px past its pill's edge.
+  await target.setContent(await tablePage())
+  await target.addScriptTag({path: probeScript})
+  for (const width of [1280, 390]) {
+    await target.setViewportSize({width, height: 720})
+    for (const mode of [
+      {diff: true, progress: 1, emphasis: 1, marked: true},
+      {diff: false, progress: 0.25, emphasis: 0.5, marked: true},
+      {diff: false, progress: 1, emphasis: 1, marked: true},
+      {diff: false, progress: 1, emphasis: 0, marked: true},
+    ] satisfies TableMode[]) {
+      const label = `${width}px ${JSON.stringify(mode)}`
+      await target.evaluate(shown => globalThis.showTable(shown), mode)
+      await target.evaluate(() => document.fonts.ready)
+      expect(await probeOn(target, 'clipping'), label).toEqual([])
+      const marks = await target.locator('.pk-table-row[data-entity-id] > .pk-table-cell[data-align="center"]').evaluateAll(cells =>
+        cells.map(cell => {
+          const box = cell.getBoundingClientRect()
+          const pill = cell.querySelector('.pk-change-pill')
+          const text = cell.querySelector('.pk-change-pill, .pk-table-text')?.getBoundingClientRect()
+          return {
+            id: cell.parentElement?.getAttribute('data-entity-id'),
+            overflow: pill ? pill.scrollWidth - pill.clientWidth : 0,
+            offCenter: text ? text.left + text.width / 2 - (box.left + box.width / 2) : 0,
+          }
+        }),
+      )
+      expect(marks.length, label).toBeGreaterThan(0)
+      for (const mark of marks) {
+        expect(mark.overflow, `${mark.id} ${label}`).toBeLessThanOrEqual(0)
+        expect(Math.abs(mark.offCenter), `${mark.id} ${label}`).toBeLessThan(1)
+      }
+    }
+  }
+})
+
 test('columns that share a width stay as wide as each other in a frame too narrow for the table, which scrolls instead', async ({
   page: target,
 }) => {
