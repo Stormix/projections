@@ -95,9 +95,17 @@ fn committed_with(runner: &Runner, root: &Path, schema: &str, migrations: &[&str
         return None;
     }
     let directories: BTreeSet<String> = migrations.iter().map(|file| crate::project::path(parent(file))).collect();
-    let mut args = vec!["ls-tree", "-r", "-z", "--name-only", commit.as_str(), "--"];
-    args.extend(directories.iter().map(String::as_str));
-    let listed = git(&args)?;
+    let directories: Vec<&str> = directories.iter().map(String::as_str).collect();
+    let listed = runner
+        .git_paths(
+            root,
+            &["ls-tree", "-r", "-z", "--name-only", commit.as_str()],
+            &directories,
+            MAX_GIT_OUTPUT,
+            &[("GIT_LITERAL_PATHSPECS", "1")],
+        )
+        .ok()?;
+    let listed = String::from_utf8(listed).ok()?;
     Some(
         listed
             .split('\0')

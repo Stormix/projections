@@ -137,16 +137,15 @@ pub fn definition_edits(runner: &Runner, root: &Path) -> BTreeMap<String, Edits>
     all.extend(declared.values().flatten().map(String::as_str));
     all.sort_unstable();
     all.dedup();
-    let mut arguments = vec!["status", "--porcelain=v1", "-z", "--untracked-files=all", "--"];
-    arguments.extend(&all);
-    let Ok(status) = runner.git(root, &arguments, None, STATUS_LIMIT) else {
+    let arguments = ["status", "--porcelain=v1", "-z", "--untracked-files=all"];
+    let Ok(status) = runner.git_paths(root, &arguments, &all, STATUS_LIMIT, &[]) else {
         return edits;
     };
     let status = status_entries(&String::from_utf8_lossy(&status));
-    let mut listing = vec!["ls-tree", "-r", "--name-only", "-z", "HEAD", "--"];
-    listing.extend(definitions.values().map(|(path, _)| path.as_str()));
+    let listing = ["ls-tree", "-r", "--name-only", "-z", "HEAD"];
+    let paths: Vec<&str> = definitions.values().map(|(path, _)| path.as_str()).collect();
     // Without a `HEAD`, nothing is committed: every definition is new.
-    let committed: Vec<String> = match runner.git(root, &listing, None, STATUS_LIMIT) {
+    let committed: Vec<String> = match runner.git_paths(root, &listing, &paths, STATUS_LIMIT, &[]) {
         Ok(text) => String::from_utf8_lossy(&text)
             .split('\0')
             .filter(|path| !path.is_empty())
@@ -198,9 +197,10 @@ fn hashes(runner: &Runner, root: &Path, status: &[StatusEntry]) -> BTreeMap<Stri
     if present.is_empty() {
         return BTreeMap::new();
     }
-    let mut arguments = vec!["hash-object", "--no-filters", "--"];
-    arguments.extend(&present);
-    let Ok(text) = runner.git_text(root, &arguments) else {
+    let Ok(text) = runner
+        .git_paths(root, &["hash-object", "--no-filters"], &present, STATUS_LIMIT, &[])
+        .map(|output| String::from_utf8_lossy(&output).into_owned())
+    else {
         return BTreeMap::new();
     };
     let lines: Vec<&str> = text.lines().filter(|line| !line.is_empty()).collect();

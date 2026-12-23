@@ -6,7 +6,12 @@ use std::{collections::BTreeSet, fs, io::ErrorKind, path::Path};
 use anyhow::{Context, Result, ensure};
 use serde_json::json;
 
-use super::{Listing, names, pathspec, read::batch_contents, skip_nested};
+use super::{
+    Listing, names, pathspec,
+    read::batch_contents,
+    skip_nested,
+    too_large::{TooLarge, copied_paths, copy_limit, copy_limit_text, too_large},
+};
 use crate::runtime::{
     MAX_BYTES, MAX_FILES, Runner, WorkingTreeChanged, read_regular,
     revision::{Revision, Storage, mode, windows_symlink},
@@ -56,7 +61,7 @@ impl Runner {
 
     /// Copies the working tree's files that aren't ignored to `target`.
     fn copy_working(&self, repository: &Path, pathspec: &[&str], target: &Path, listing: &mut Listing) -> Result<()> {
-        let mut arguments = vec![
+        let arguments = [
             "--literal-pathspecs",
             "ls-files",
             "-z",
@@ -64,10 +69,9 @@ impl Runner {
             "--others",
             "--exclude-standard",
         ];
-        arguments.extend(pathspec);
-        let paths = self.git(repository, &arguments, None, 16 * 1024 * 1024)?;
+        let paths = self.git_paths(repository, &arguments, pathspec, 16 * 1024 * 1024, &[])?;
         let names: BTreeSet<_> = names(&paths)?.collect();
-        too_large(names.len() <= MAX_FILES, || format!("{MAX_FILES} files"))?;
+        too_large(names.len() <= MAX_FILES, || TooLarge::Files)?;
         let mut total: usize = 0;
         for filename in names {
             self.check_cancelled()?;
@@ -94,7 +98,7 @@ impl Runner {
             total = total
                 .checked_add(usize::try_from(before.len())?)
                 .context("Working-tree capture size overflow")?;
-            too_large(total <= copy_limit(), copy_limit_text)?;
+            too_large(total <= copy_limit(), || TooLarge::Bytes(copy_limit_text()))?;
             let bytes = read_unchanged(&source, &before, filename)?;
             if windows_symlink(mode(&before)) {
                 listing.skipped.push(filename.to_owned());
@@ -108,7 +112,7 @@ impl Runner {
     /// Writes a commit's blobs to `target`, read from Git in one batch.
     fn copy_commit(&self, repository: &Path, commit: &str, pathspec: &[&str], target: &Path, listing: &mut Listing) -> Result<()> {
         let listed = self.tree_entries(repository, commit, pathspec, 16 * 1024 * 1024, listing)?;
-        too_large(listed.len() <= MAX_FILES, || format!("{MAX_FILES} files"))?;
+        too_large(listed.len() <= MAX_FILES, || TooLarge::Files)?;
         if listed.is_empty() {
             return Ok(());
         }
@@ -119,7 +123,7 @@ impl Runner {
         let mut total: usize = 0;
         self.blob_sizes(repository, &input, &objects, |size| {
             total = total.checked_add(size).context("Revision size overflow")?;
-            too_large(total <= copy_limit(), copy_limit_text)?;
+            too_large(total <= copy_limit(), || TooLarge::Bytes(copy_limit_text()))?;
             Ok(())
         })?;
         let output = self.git(
@@ -163,8 +167,9 @@ impl Runner {
                     error
                         .chain()
                         .find_map(|cause| cause.downcast_ref::<TooLarge>())
-                        .map_or("", |large| large.0.as_str()),
-                    paths.join(", ")
+                        .map(TooLarge::limit)
+                        .unwrap_or_default(),
+                    copied_paths(paths)
                 );
                 Ok((copy, Some(note)))
             }
@@ -181,47 +186,6 @@ impl Runner {
             Storage::Objects => self.materialize_reference(revision.repository["commit"].as_str().unwrap_or("")),
         }
     }
-}
-
-/// Overrides the cap on a revision copied whole, in bytes.
-pub const COPY_LIMIT_VARIABLE: &str = "PROJECTIONS_MAX_COPY_BYTES";
-
-/// The most bytes a whole revision may copy: 256 MiB, or `PROJECTIONS_MAX_COPY_BYTES`.
-fn copy_limit() -> usize {
-    std::env::var(COPY_LIMIT_VARIABLE)
-        .ok()
-        .and_then(|value| value.parse().ok())
-        .filter(|limit| *limit > 0)
-        .unwrap_or(MAX_BYTES)
-}
-
-fn copy_limit_text() -> String {
-    let limit = copy_limit();
-    if limit.is_multiple_of(1024 * 1024) {
-        format!("{} MiB", limit / (1024 * 1024))
-    } else {
-        format!("{limit} bytes")
-    }
-}
-
-/// A revision too large to copy whole: more than the limit it names.
-#[derive(Debug)]
-pub struct TooLarge(pub String);
-
-impl std::fmt::Display for TooLarge {
-    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(
-            formatter,
-            "Revision exceeds {}, too large to copy. List the files the projection reads in its definition's execution.scope, so only they are copied, or raise {COPY_LIMIT_VARIABLE}",
-            self.0
-        )
-    }
-}
-
-impl std::error::Error for TooLarge {}
-
-fn too_large(within: bool, limit: impl FnOnce() -> String) -> Result<()> {
-    if within { Ok(()) } else { Err(TooLarge(limit()).into()) }
 }
 
 /// Whether a working file's parent directory is missing; a symlink on the way is an error.

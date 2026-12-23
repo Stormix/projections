@@ -100,3 +100,18 @@ fn a_step_s_relative_program_is_found_from_its_directory() {
         .unwrap();
     assert!(status.success(), "{}", std::fs::read_to_string(&log).unwrap());
 }
+
+#[test]
+fn paths_are_split_into_command_lines_within_the_budget_in_order() {
+    use super::paths::path_chunks;
+    use crate::runtime::constants::PATH_ARGUMENT_OVERHEAD;
+    // No paths is one run with none, which Git reads as every path.
+    assert_eq!(path_chunks(&[], 100), [&[] as &[&str]]);
+    let budget = 2 * (4 + PATH_ARGUMENT_OVERHEAD);
+    let paths = ["aaaa", "bbbb", "cccc", "dddd", "eeee"];
+    assert_eq!(path_chunks(&paths, budget), [&paths[..2], &paths[2..4], &paths[4..]]);
+    // A path longer than the budget runs alone.
+    let long = "x".repeat(budget);
+    let paths = ["a", long.as_str(), "b"];
+    assert_eq!(path_chunks(&paths, budget), [&paths[..1], &paths[1..2], &paths[2..]]);
+}

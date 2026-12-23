@@ -464,10 +464,12 @@ pub fn apply(root: &Path, plan: &Plan, git: Option<&crate::runtime::Runner>) -> 
     let moves: Vec<&Move> = plan.projections.iter().flat_map(|projection| &projection.moves).collect();
     let tracked: BTreeSet<String> = match git {
         Some(runner) => {
-            let mut arguments = vec!["ls-files", "-z", "--"];
-            arguments.extend(moves.iter().map(|moving| moving.from.as_str()));
-            arguments.extend(plan.updated.iter().map(String::as_str));
-            let listed = runner.git(root, &arguments, None, 16 * 1024 * 1024)?;
+            let paths: Vec<&str> = moves
+                .iter()
+                .map(|moving| moving.from.as_str())
+                .chain(plan.updated.iter().map(String::as_str))
+                .collect();
+            let listed = runner.git_paths(root, &["ls-files", "-z"], &paths, 16 * 1024 * 1024, &[])?;
             String::from_utf8_lossy(&listed)
                 .split('\0')
                 .filter(|path| !path.is_empty())
@@ -511,9 +513,7 @@ pub fn apply(root: &Path, plan: &Plan, git: Option<&crate::runtime::Runner>) -> 
     if let Some(runner) = git
         && !staged.is_empty()
     {
-        let mut arguments = vec!["add", "--"];
-        arguments.extend(staged);
-        runner.git(root, &arguments, None, 1024 * 1024)?;
+        runner.git_paths(root, &["add"], &staged, 1024 * 1024, &[])?;
     }
     Ok(())
 }

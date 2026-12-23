@@ -67,8 +67,7 @@ impl Runner {
         let list = |options: &[&str]| -> Result<Vec<u8>> {
             let mut arguments = vec!["--literal-pathspecs", "ls-files", "-z"];
             arguments.extend(options);
-            arguments.extend(pathspec);
-            self.git(repository, &arguments, None, 64 * 1024 * 1024)
+            self.git_paths(repository, &arguments, pathspec, 64 * 1024 * 1024, &[])
         };
         let mut listing = Listing::default();
         let deleted = list(&["--deleted"])?;

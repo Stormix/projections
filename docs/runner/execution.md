@@ -350,12 +350,12 @@ the tree if the CLI exits abruptly). Ctrl+C, Ctrl+Break, and console close
 cancel cleanly just like SIGINT and SIGTERM.
 
 Temporary copies are capped at 50,000 files and 256 MiB (override the byte limit
-with `PROJECTIONS_MAX_COPY_BYTES`) with no truncation-to-success. If a revision
-exceeds that cap, the runner copies only the definition's scope plus its own
-files (definition directories, declared sources, and command paths) when a scope
-is declared and records that in provenance; without a scope, the run fails and
-names `execution.scope`. Revisions read in place or from Git objects have no
-copy cap.
+with `PROJECTIONS_MAX_COPY_BYTES`; no setting raises the file limit) with no
+truncation-to-success. If a revision exceeds that cap, the runner copies only
+the definition's scope plus its own files (definition directories, declared
+sources, and command paths) when a scope is declared and records that in
+provenance; without a scope, the run fails and names `execution.scope`.
+Revisions read in place or from Git objects have no copy cap.
 
 ## Partial and shallow clones
 

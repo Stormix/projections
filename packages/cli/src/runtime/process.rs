@@ -18,6 +18,7 @@ use super::{ProcessOutput, Runner};
 use crate::supervision::Group;
 use program::found_from;
 
+mod paths;
 mod permitted;
 pub(super) use program::has_directory;
 

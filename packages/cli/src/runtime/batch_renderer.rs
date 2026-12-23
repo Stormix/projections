@@ -249,14 +249,23 @@ impl Runner {
                 Tree::Commit(commit) => commit.as_str(),
                 Tree::Checkout => reference,
             };
-            let mut arguments = vec!["ls-tree", "-r", "-z", "--full-tree", commit, "--"];
-            arguments.extend(paths.iter().map(String::as_str));
-            let listed = self.git(&root, &arguments, None, 16 * 1024 * 1024)?;
-            String::from_utf8(listed)?
+            let paths: Vec<&str> = paths.iter().map(String::as_str).collect();
+            let arguments = ["ls-tree", "-r", "-z", "--full-tree", commit];
+            let listed = self.git_paths(&root, &arguments, &paths, 16 * 1024 * 1024, &[])?;
+            let mut lines: Vec<String> = String::from_utf8(listed)?
                 .split('\0')
                 .filter(|line| !line.is_empty())
                 .map(str::to_owned)
-                .collect()
+                .collect();
+            // A long list of paths is listed in several runs, each in path order and a file inside two of them in both:
+            // sorted by path, as one run lists them and the working tree's entries are, then each once.
+            lines.sort_by(|a, b| {
+                a.split_once('\t')
+                    .map(|(_, path)| path)
+                    .cmp(&b.split_once('\t').map(|(_, path)| path))
+            });
+            lines.dedup();
+            lines
         };
         let mut digest = Sha256::new();
         for line in &listed {
@@ -278,9 +287,9 @@ impl Runner {
     /// The working tree's files under `paths` (tracked and untracked, less what Git ignores), as `git ls-tree -r` lists a
     /// commit's: `mode blob object\tpath`, each object as `git add` would store it, in path order.
     fn working_tree_entries(&self, root: &std::path::Path, paths: &[String]) -> Result<Vec<String>> {
-        let mut arguments = vec!["ls-files", "-z", "--cached", "--others", "--exclude-standard", "--full-name", "--"];
-        arguments.extend(paths.iter().map(String::as_str));
-        let listed = String::from_utf8(self.git(root, &arguments, None, 16 * 1024 * 1024)?)?;
+        let arguments = ["ls-files", "-z", "--cached", "--others", "--exclude-standard", "--full-name"];
+        let pathspecs: Vec<&str> = paths.iter().map(String::as_str).collect();
+        let listed = String::from_utf8(self.git_paths(root, &arguments, &pathspecs, 16 * 1024 * 1024, &[])?)?;
         let mut files: Vec<&str> = listed.split('\0').filter(|path| !path.is_empty()).collect();
         files.sort_unstable();
         files.dedup();
@@ -330,9 +339,9 @@ impl Runner {
 
     /// The index's mode of each tracked file under `paths`, by path.
     fn index_modes(&self, root: &std::path::Path, paths: &[String]) -> Result<std::collections::HashMap<String, String>> {
-        let mut arguments = vec!["ls-files", "-z", "--stage", "--full-name", "--"];
-        arguments.extend(paths.iter().map(String::as_str));
-        let listed = String::from_utf8(self.git(root, &arguments, None, 16 * 1024 * 1024)?)?;
+        let arguments = ["ls-files", "-z", "--stage", "--full-name"];
+        let pathspecs: Vec<&str> = paths.iter().map(String::as_str).collect();
+        let listed = String::from_utf8(self.git_paths(root, &arguments, &pathspecs, 16 * 1024 * 1024, &[])?)?;
         Ok(listed
             .split('\0')
             .filter_map(|line| {
@@ -380,3 +389,6 @@ fn read_bounded(root: &std::path::Path, path: &str, maximum: usize) -> Result<Op
     ensure!(canonical.starts_with(root.canonicalize()?), "{path} leaves the repository");
     Ok(Some(std::fs::read(canonical)?))
 }
+
+#[cfg(test)]
+mod tests;

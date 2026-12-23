@@ -3,9 +3,10 @@
 mod locate;
 mod materialize;
 mod read;
+mod too_large;
 
 use std::{
-    collections::BTreeMap,
+    collections::{BTreeMap, HashSet},
     fs,
     path::{Path, PathBuf},
 };
@@ -60,7 +61,10 @@ impl Listing {
         }
     }
 
-    fn revision(self, storage: Storage, repository: Value, tree: Option<String>) -> Revision {
+    fn revision(mut self, storage: Storage, repository: Value, tree: Option<String>) -> Revision {
+        // A long pathspec is listed in several runs, which list a path inside two of its paths twice.
+        self.files.dedup();
+        self.skipped.dedup();
         Revision {
             storage,
             files: self.files,
@@ -81,7 +85,8 @@ struct TreeEntry {
     filename: String,
 }
 
-/// A `--`-led pathspec of `paths`, each checked to be safe; none for the whole revision.
+/// The pathspecs of `paths` ([`Runner::git_paths`] puts them after `--`), each checked to be safe; none for the whole
+/// revision.
 fn pathspec(paths: Option<&[String]>) -> Result<Vec<&str>> {
     let Some(paths) = paths else {
         return Ok(Vec::new());
@@ -89,7 +94,7 @@ fn pathspec(paths: Option<&[String]>) -> Result<Vec<&str>> {
     for path in paths {
         safe_path(path)?;
     }
-    Ok(std::iter::once("--").chain(paths.iter().map(String::as_str)).collect())
+    Ok(paths.iter().map(String::as_str).collect())
 }
 
 /// Pairs of `paths` that are one name when case is ignored, the later in byte
@@ -287,12 +292,16 @@ impl Runner {
         maximum: usize,
         listing: &mut Listing,
     ) -> Result<Vec<TreeEntry>> {
-        let mut arguments = vec!["--literal-pathspecs", "ls-tree", "-rz", "--full-tree", commit];
-        arguments.extend(pathspec);
-        let listed = self.git(repository, &arguments, None, maximum)?;
+        let arguments = ["--literal-pathspecs", "ls-tree", "-rz", "--full-tree", commit];
+        let listed = self.git_paths(repository, &arguments, pathspec, maximum, &[])?;
         let mut entries = Vec::new();
+        // A long pathspec is listed in several runs, which list a path inside two of its paths twice.
+        let mut seen = HashSet::new();
         for line in names(&listed)? {
             let (record, filename) = line.split_once('\t').context("Invalid Git tree entry")?;
+            if !seen.insert(filename) {
+                continue;
+            }
             let parts: Vec<_> = record.split(' ').collect();
             ensure!(parts.len() == 3, "Invalid Git tree entry: {filename:?}");
             if !listing.admits(filename)? {

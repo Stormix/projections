@@ -147,9 +147,14 @@ impl Runner {
         let Some(root) = examined.directory().filter(|_| !files.is_empty()) else {
             return Ok(Vec::new());
         };
-        let mut arguments = vec!["--literal-pathspecs", "ls-files", "-s", "-z", "--"];
-        arguments.extend(files.iter().map(String::as_str));
-        let listed = self.git(root, &arguments, None, INDEX_LISTING_BYTES)?;
+        let files: Vec<&str> = files.iter().map(String::as_str).collect();
+        let listed = self.git_paths(
+            root,
+            &["--literal-pathspecs", "ls-files", "-s", "-z"],
+            &files,
+            INDEX_LISTING_BYTES,
+            &[],
+        )?;
         // Each entry is `<mode> <blob> <stage>\t<path>`.
         let indexed: Vec<(String, String)> = listed
             .split(|byte| *byte == 0)
