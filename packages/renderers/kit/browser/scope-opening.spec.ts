@@ -77,10 +77,7 @@ for (const drawn of ['table', 'wide'] as const) {
   const focused = wide ? 'option:36' : 'option:30'
   test(`switching All to Changes glides the focused changed row of ${kind} from where it was, never jumping in one frame`, async ({
     page,
-    isMobile,
   }) => {
-    // At a phone's width the glide itself lands this wide table's row at once, opening or not: a separate glide issue.
-    test.fixme(wide && isMobile, "the scope glide doesn't move a wide table's row on a phone")
     await page.setContent(await openingPage())
     await page.evaluate(table => globalThis.scopeOpening.show(false, true, table), drawn)
     if (wide) {
@@ -98,12 +95,17 @@ for (const drawn of ['table', 'wide'] as const) {
     // own box is scrolled down.
     const frames = await page.evaluate(
       async ({ms, id}) => {
-        const read: {top: number; table: number}[] = []
+        const read: {top: number; table: number; width: number; scale: number}[] = []
         let reading = true
         const record = () => {
           const row = document.querySelector(`[data-entity-id="${id}"]`)
           const table = document.querySelector('.pk-table-scroll')
-          read.push({top: row?.getBoundingClientRect().top ?? Number.NaN, table: table?.scrollTop ?? Number.NaN})
+          read.push({
+            top: row?.getBoundingClientRect().top ?? Number.NaN,
+            table: table?.scrollTop ?? Number.NaN,
+            width: document.scrollingElement?.scrollWidth ?? Number.NaN,
+            scale: window.visualViewport?.scale ?? Number.NaN,
+          })
           if (reading) requestAnimationFrame(record)
         }
         record()
@@ -120,6 +122,18 @@ for (const drawn of ['table', 'wide'] as const) {
       frames.map(frame => frame.table),
       "the table's box never scrolls down",
     ).toEqual(frames.map(() => 0))
+    if (wide) {
+      expect(Number.isFinite(frames[0]?.width), 'the document width is measurable').toBe(true)
+      expect(Number.isFinite(frames[0]?.scale), 'the viewport scale is measurable').toBe(true)
+      expect(
+        frames.map(frame => frame.width),
+        'the page never gets wider than the viewport',
+      ).toEqual(frames.map(() => frames[0]?.width))
+      expect(
+        frames.map(frame => frame.scale),
+        'the viewport never zooms out',
+      ).toEqual(frames.map(() => frames[0]?.scale))
+    }
     const steps = frames.slice(1).map((frame, index) => Math.abs(frame.top - (frames[index]?.top ?? frame.top)))
     const path = steps.reduce((sum, step) => sum + step, 0)
     const most = Math.max(teleport, path * stepShare)
@@ -142,6 +156,42 @@ test("the host's scope replayed before the first paint leaves the opening to pla
   expect(await rowTop(page), 'placed again for the taller frame').toBeCloseTo(tall * openingRevealDepth, 0)
 })
 
+for (const scale of [1, 0.5]) {
+  test(`a departing block outside its narrow positioned root stays visible at scale ${scale}`, async ({page}) => {
+    await page.setContent(await openingPage())
+    await page.clock.install()
+    await page.clock.pauseAt(Date.now())
+    const bounds = await page.evaluate(size => {
+      const was = globalThis.scopeOpening.showOutsideGhost(size)
+      const layer = document.querySelector('[data-projections-glide-ghosts]')
+      const ghost = layer?.querySelector('[data-entity-id="outside"]')
+      if (!layer || !ghost) throw new Error('The departing block was not drawn')
+      const item = ghost.getBoundingClientRect()
+      return {itemLeft: item.left, itemRight: item.right, itemTop: item.top, itemBottom: item.bottom, was}
+    }, scale)
+    expect(bounds.itemLeft).toBeCloseTo(bounds.was.left, 0)
+    expect(bounds.itemRight).toBeCloseTo(bounds.was.right, 0)
+    expect(bounds.itemTop).toBeCloseTo(bounds.was.top, 0)
+    const screenshot = (await page.screenshot({scale: 'css'})).toString('base64')
+    const pixel = await page.evaluate(
+      async ({png, x, y}) => {
+        const image = new Image()
+        image.src = `data:image/png;base64,${png}`
+        await image.decode()
+        const canvas = document.createElement('canvas')
+        canvas.width = image.width
+        canvas.height = image.height
+        const context = canvas.getContext('2d')
+        if (!context) throw new Error('Cannot read the screenshot')
+        context.drawImage(image, 0, 0)
+        return [...context.getImageData(x, y, 1, 1).data]
+      },
+      {png: screenshot, x: Math.floor(bounds.itemRight - 4), y: Math.floor((bounds.itemTop + bounds.itemBottom) / 2)},
+    )
+    expect(pixel, 'the part beyond the root is painted').toEqual([255, 0, 255, 255])
+  })
+}
+
 test('switching Changes to All on a page of groups that grows above the focused changed card never scrolls the page mid-glide', async ({
   page,
 }) => {
@@ -162,6 +212,7 @@ test('switching Changes to All on a page of groups that grows above the focused 
     await new Promise(resolve => {
       setTimeout(resolve, ms)
     })
+
     reading = false
     return read
   }, readMs)

@@ -14,6 +14,7 @@ import {DataTable, type DataTableColumn} from '../src/react/data-table.js'
 import {CardGrid, ContentView, EntityCard, Group} from '../src/react/layout-components.js'
 import {useOpeningReveal} from '../src/react/shell/opening-reveal.js'
 import {ScopeLandingContext, useScopeGlide} from '../src/react/shell/scope-glide.js'
+import {captureGlide, playGlide} from '../src/react/scope-glide.js'
 import '../react.css'
 
 interface Option {
@@ -98,6 +99,8 @@ declare global {
     show: (scoped: boolean, replay: boolean, page?: ScopeOpeningPage) => void
     /** The host switches to the scope given: its filter, then the renderer drawing it. */
     switchTo: (scoped: boolean) => void
+    /** A departing block visible outside its narrow, positioned root. */
+    showOutsideGhost: (scale: number) => {left: number; right: number; top: number; bottom: number}
   }
 }
 
@@ -229,5 +232,34 @@ globalThis.scopeOpening = {
   switchTo(scoped) {
     send(filter(scoped))
     flushSync(() => root?.render(h(Shell, {scoped, page: drawn})))
+  },
+  showOutsideGhost(scale) {
+    const stage = document.createElement('div')
+    Object.assign(stage.style, {
+      position: 'relative',
+      marginLeft: '100px',
+      width: '200px',
+      height: '80px',
+      transform: `scale(${scale})`,
+      transformOrigin: '0 0',
+    })
+    const item = document.createElement('div')
+    item.dataset.entityId = 'outside'
+    Object.assign(item.style, {
+      position: 'absolute',
+      left: '150px',
+      top: '0',
+      width: '90px',
+      height: '40px',
+      background: 'rgb(255, 0, 255)',
+    })
+    stage.appendChild(item)
+    document.body.appendChild(stage)
+    const {left, right, top, bottom} = item.getBoundingClientRect()
+    const capture = captureGlide(stage)
+    if (!capture) throw new Error('Could not capture the departing block')
+    item.remove()
+    playGlide(stage, capture)
+    return {left, right, top, bottom}
   },
 }

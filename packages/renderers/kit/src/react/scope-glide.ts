@@ -110,11 +110,20 @@ export function captureGlide(root: Element): GlideCapture | undefined {
   return capture
 }
 
-/** A layer under `root` to draw what leaves in, over the page, taking no room and no pointer. */
+/** A layer under `root`, clipped to the document's horizontal scroll range, to draw what leaves over the page. */
 function ghostLayer(root: Element, captured: GlideCapture): HTMLElement | SVGElement {
+  const doc = root.ownerDocument
+  const left = doc.documentElement.getBoundingClientRect().left
+  const width = doc.scrollingElement?.scrollWidth ?? doc.documentElement.clientWidth
   const layer = layerOf(root, captured)
   layer.setAttribute(glideGhostAttribute, '')
   root.appendChild(layer)
+  // Measure the layer itself: offsetWidth rounds fractional roots and can make the layer extend past the document.
+  layer.style.width = `${width}px`
+  const drawn = layer.getBoundingClientRect()
+  const scale = drawn.width / width || 1
+  layer.style.left = `${(left - drawn.left) / scale}px`
+  layer.style.width = `${width / scale}px`
   return layer
 }
 

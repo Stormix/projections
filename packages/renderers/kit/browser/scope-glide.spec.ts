@@ -165,6 +165,28 @@ test("the glide leaves a drawing's own move playing", async ({page}) => {
   expect(await playing(page, 'own'), 'the drawing moves its own view').toBe(1)
 })
 
+for (const scale of [0.75, 1, 1.25]) {
+  test(`a ghost layer under a fractional-width root at scale ${scale} does not widen the document`, async ({page}) => {
+    const {before, after, ghost} = await page.evaluate(scaleFactor => {
+      const root = document.querySelector<HTMLElement>('.page')
+      if (!root) throw new Error('The glide page is missing')
+      root.style.width = '199.5px'
+      root.style.transform = `scale(${scaleFactor})`
+      root.style.transformOrigin = '0 0'
+      const beforeWidth = document.documentElement.scrollWidth
+      globalThis.scopeGlide.send({type: 'filter', query: '', changesOnly: true, ids: null, scope: null})
+      globalThis.scopeGlide.render({scoped: true, reducedMotion: false, pending: {a: false, b: false}})
+      return {
+        before: beforeWidth,
+        after: document.documentElement.scrollWidth,
+        ghost: document.querySelector('[data-projections-glide-ghosts]') !== null,
+      }
+    }, scale)
+    expect(ghost, 'the departing blocks draw in a ghost layer').toBe(true)
+    expect(after, 'the ghost layer does not increase horizontal scroll').toBe(before)
+  })
+}
+
 test('a block only the old scope drew fades out where it was, then is gone', async ({page}) => {
   const was = await page.evaluate(() => document.getElementById('leaves')?.getBoundingClientRect().top ?? Number.NaN)
   await switchToChanges(page)

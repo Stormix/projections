@@ -18,7 +18,9 @@ renderer has drawn it, moves each block from where it was to where it is:
   closed fold that presented it (`data-entity-aliases`).
 - A block only the old view drew fades out where it was, or closes into the fold
   that now presents it. The glide draws a copy of it, inert and hidden from
-  assistive technology, after React has removed it.
+  assistive technology, after React has removed it. The copies cannot widen the
+  document: a wide departing table row stays within the page's scrollable width
+  instead of zooming out a phone's viewport.
 
 A list folded with `useFolds` and `Fold`, a `DataTable`, a `Group`, or any other
 HTML a renderer lays out with CSS gets this with no code of its own. The glide

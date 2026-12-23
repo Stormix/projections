@@ -9,6 +9,9 @@ export const glideGhostLimit = 400
 export const glideGhostAttribute = 'data-projections-glide-ghosts'
 /** The prefix of the fresh IDs a ghost gives what its own copy refers to (an SVG arc, mask or clip): unique in the page. */
 export const glideGhostIdPrefix = 'projections-ghost-'
-/** A ghost layer's own style: at its root's top left, drawing nothing, taking no room, pointer or style of the root's. */
+/**
+ * A ghost layer's own style: taking no room or pointer. Its left and width are set to the document's scrollable area
+ * when it is added. Clip horizontally, but not vertically, so a wide ghost cannot zoom out a phone's viewport.
+ */
 export const ghostLayerStyle =
-  'position:absolute;left:0;top:0;width:0;height:0;margin:0;padding:0;border:0;background:none;transform:none;display:block;overflow:visible;pointer-events:none'
+  'position:absolute;left:0;top:0;width:0;height:0;margin:0;padding:0;border:0;background:none;transform:none;display:block;overflow-x:clip;overflow-y:visible;pointer-events:none'
