@@ -58,6 +58,8 @@ can't afford.
   `can` (the `can:` middleware), `defaults`, `scopeBindings`, `withTrashed`,
   `missing`, `block`; `Route::pattern` and `patterns` constrain every route's
   parameter of that name that doesn't constrain it itself.
+- **Class constants** (`Uuid::REGEX`) that the class's own file declares as a
+  literal, found through the application's `composer.json` PSR-4 autoload.
 - **Resources**: `resource`, `apiResource`, `singleton`, `apiSingleton` and
   their plural forms, expanded as `ResourceRegistrar` expands them, with `only`,
   `except`, `names`, `name`, `parameters`, `parameter`, `scoped`, `shallow`,
@@ -92,7 +94,9 @@ can't afford.
 - Packages' routes (`Auth::routes()`, Fortify, Folio, Volt, broadcasting) and a
   package's route macros are `unresolved` entities.
 - Routes whose path, action or middleware are computed (`config()`, a variable
-  no literal loop binds) are `unresolved`, with the reason.
+  no literal loop binds) are `unresolved`, with the reason. A route whose
+  constraint is computed is still a route, at its path, with the constraint as
+  written in its `computed` data and signature.
 - Route files a package's service provider loads, `Route::resourceVerbs` and
   route model bindings.
 
@@ -105,7 +109,8 @@ can't afford.
   `... #2`. Its label is `GET|HEAD /tickets/{ticket}`. Data: `signature`,
   `verbs`, `path`, `uri` (as `route:list` prints it), `action`, `controller`,
   `method`, `name`, `middleware`, `withoutMiddleware`, `where`, `domain`,
-  `options` and `conditions`.
+  `options` and `conditions`, and `computed` (each constraint it couldn't read,
+  as written: `where('song', config('routes.song'))`) when it has any.
 - `middleware`: `middleware:group:web`, `middleware:alias:auth`,
   `middleware:setting:validateCsrfTokens` or `middleware:global`, labeled with
   its name. Data: `signature` (its entries, joined), `role` and `entries`.

@@ -10,9 +10,11 @@ use projections_extractor_php_support::{
     Chain, Expr, ExprKind, Function, Link, Literal, Macro, MacroCall, Macros, Member, Names, Root, Scope, Stmt, StmtKind, bind, chain,
     normalize, parse,
 };
+use std::cell::{OnceCell, RefCell};
 use std::collections::BTreeMap;
 
 mod chain;
+mod constants;
 mod groups;
 mod macros;
 mod modifiers;
@@ -51,7 +53,8 @@ impl Env<'_> {
     }
 }
 
-fn quote(text: &str) -> String {
+/// `text` with its whitespace collapsed, cut short when long, for display.
+pub(crate) fn quote(text: &str) -> String {
     let collapsed = text.split_whitespace().collect::<Vec<_>>().join(" ");
     if collapsed.chars().count() > QUOTE_LENGTH {
         collapsed.chars().take(QUOTE_LENGTH - 1).chain(['…']).collect()
@@ -84,6 +87,9 @@ pub struct Router<'r> {
     /// `Route::pattern()`'s global parameter patterns.
     patterns: BTreeMap<String, String>,
     depth: usize,
+    /// The class constants read so far, by `Class::NAME`, and the application's PSR-4 autoload (see `constants`).
+    constants: RefCell<BTreeMap<String, Option<Literal>>>,
+    autoload: OnceCell<Vec<(String, Vec<String>)>>,
 }
 
 impl<'r> Router<'r> {
@@ -97,6 +103,8 @@ impl<'r> Router<'r> {
             returned: false,
             patterns: BTreeMap::new(),
             depth: 0,
+            constants: RefCell::default(),
+            autoload: OnceCell::new(),
         }
     }
 
@@ -109,8 +117,8 @@ impl<'r> Router<'r> {
         self.out.files.iter().any(|(file, _)| file == path)
     }
 
-    /// The literal value of `expr`: a literal, `$this->property`, or a path `base_path()`, `app_path()` or
-    /// `__DIR__` builds, as a repository-relative path.
+    /// The literal value of `expr`: a literal, `$this->property`, a class constant its class's file declares as a
+    /// literal, or a path `base_path()`, `app_path()` or `__DIR__` builds, as a repository-relative path.
     pub fn literal(&self, env: &Env, expr: &Expr) -> Option<Literal> {
         match &expr.kind {
             ExprKind::Property { receiver, name, .. } if matches!(&receiver.kind, ExprKind::Variable(v) if v == "this") => {
@@ -136,6 +144,25 @@ impl<'r> Router<'r> {
                 let right = self.literal(env, right)?.to_text()?;
                 Some(Literal::String(left + &right))
             }
+            ExprKind::ClassConstant { class, name } if !name.eq_ignore_ascii_case("class") => match &class.kind {
+                ExprKind::Name(class) => self.class_constant(env, class, name),
+                _ => None,
+            },
+            // Each item read as this reads it, so an array can hold class constants and properties.
+            ExprKind::Array(items) => items
+                .iter()
+                .map(|item| {
+                    if item.spread {
+                        return None;
+                    }
+                    let key = match &item.key {
+                        Some(key) => Some(self.literal(env, key)?),
+                        None => None,
+                    };
+                    Some((key, self.literal(env, &item.value)?))
+                })
+                .collect::<Option<Vec<_>>>()
+                .map(Literal::Array),
             _ => {
                 let scope = Scope {
                     names: env.names,

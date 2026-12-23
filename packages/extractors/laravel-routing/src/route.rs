@@ -108,6 +108,9 @@ pub struct Route {
     pub middleware: Vec<String>,
     pub without_middleware: Vec<String>,
     pub wheres: BTreeMap<String, String>,
+    /// Its constraints that can't be read without running the application, each as written:
+    /// `where('song', config('routes.song'))`.
+    pub computed: Vec<String>,
     pub domain: Option<String>,
     /// Its other settings, as written: `defaults('status', 302)`, `withTrashed`, `scopeBindings`, `fallback`.
     pub options: Vec<String>,
@@ -134,6 +137,7 @@ impl Route {
             middleware: group.middleware.clone(),
             without_middleware: group.without_middleware.clone(),
             wheres: group.wheres.clone(),
+            computed: Vec::new(),
             domain: group.domain.clone(),
             options,
             conditions: group.conditions.clone(),

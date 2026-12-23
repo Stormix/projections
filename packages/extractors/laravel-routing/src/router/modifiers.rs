@@ -1,6 +1,59 @@
-//! The modifiers chained after a route.
+//! The modifiers chained after a route. A constraint that can't be read is kept on the route, as written, rather
+//! than listed apart from it: the route is still there, at the path it declares.
 
 use super::*;
+
+/// A modifier as written, every argument in full with its name or spread: `where('song', config('routes.song'))`.
+fn written(env: &Env, link: &Link) -> String {
+    let args: Vec<String> = link
+        .args
+        .iter()
+        .map(|arg| {
+            let value = collapsed(env.source.get(arg.value.span.clone()).unwrap_or_default());
+            match (&arg.name, arg.spread) {
+                (Some(name), _) => format!("{name}: {value}"),
+                (None, true) => format!("...{value}"),
+                (None, false) => value,
+            }
+        })
+        .collect();
+    format!("{}({})", link.name, args.join(", "))
+}
+
+/// PHP source with each run of whitespace outside a quoted string made one space, so reformatting doesn't change it
+/// and two strings that differ only in their spaces stay apart.
+fn collapsed(source: &str) -> String {
+    let mut out = String::with_capacity(source.len());
+    let mut quote: Option<char> = None;
+    let mut escaped = false;
+    let mut space = false;
+    for character in source.trim().chars() {
+        if let Some(open) = quote {
+            out.push(character);
+            if escaped {
+                escaped = false;
+            } else if character == '\\' {
+                escaped = true;
+            } else if character == open {
+                quote = None;
+            }
+            continue;
+        }
+        if character.is_whitespace() {
+            space = true;
+            continue;
+        }
+        if space {
+            out.push(' ');
+            space = false;
+        }
+        if matches!(character, '\'' | '"') {
+            quote = Some(character);
+        }
+        out.push(character);
+    }
+    out
+}
 
 impl Router<'_> {
     /// The modifiers chained after a route: `->name()`, `->middleware()`, `->where()`, ...
@@ -28,7 +81,7 @@ impl Router<'_> {
                             route.wheres.insert(parameter, pattern.clone());
                         }
                     }
-                    _ => self.unresolved(env, link.expr, "the constraint is computed", group),
+                    _ => route.computed.push(written(env, link)),
                 }
                 continue;
             }
@@ -57,9 +110,9 @@ impl Router<'_> {
                         (Some(name), Some(pattern)) => {
                             route.wheres.insert(name, pattern);
                         }
-                        _ => self.unresolved(env, link.expr, "the constraint is computed", group),
+                        _ => route.computed.push(written(env, link)),
                     },
-                    None => self.unresolved(env, link.expr, "the constraint is computed", group),
+                    None => route.computed.push(written(env, link)),
                 },
                 "domain" => match self.string(env, first) {
                     Some(domain) => route.domain = Some(domain),

@@ -37,6 +37,9 @@ pub fn signature(route: &Route) -> String {
         let wheres: Vec<String> = route.wheres.iter().map(|(k, v)| format!("{k}: {v}")).collect();
         signature.push_str(&format!(" where {{{}}}", wheres.join(", ")));
     }
+    for computed in &route.computed {
+        signature.push_str(&format!(" computed {}", crate::router::quote(computed)));
+    }
     if let Some(domain) = &route.domain {
         signature.push_str(&format!(" domain {domain}"));
     }
@@ -86,7 +89,7 @@ pub fn entities(app: &str, routes: &[Route], middleware: &[Middleware], unresolv
             _ => (None, None),
         };
         let uri = route.path.trim_start_matches('/');
-        entities.push(json!({
+        let mut entity = json!({
             "id": unique(id("route", app, &key)), "kind": "route", "label": format!("{verbs} {}", route.path),
             "confidence": "authoritative",
             "data": {
@@ -97,7 +100,11 @@ pub fn entities(app: &str, routes: &[Route], middleware: &[Middleware], unresolv
                 "options": route.options, "conditions": route.conditions,
             },
             "evidence": evidence(&route.source, route.line),
-        }));
+        });
+        if !route.computed.is_empty() {
+            entity["data"]["computed"] = json!(route.computed);
+        }
+        entities.push(entity);
     }
     for item in unresolved {
         let first = item.text.lines().next().unwrap_or_default().trim();
