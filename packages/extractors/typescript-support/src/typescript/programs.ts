@@ -7,7 +7,13 @@ import {missingModules, type MissingModule} from './missing.js'
 import type {SourceFiles} from './files.js'
 import type {Hosts} from './hosts.js'
 import {ExtractorFailure, type Diagnostic} from '../report.js'
-import {MAX_DIAGNOSTICS_LISTED, MAX_RESOLUTION_PASSES, MAX_TOLERATED_ERRORS_LISTED, TS_NO_INPUTS} from '../constants.js'
+import {
+  MAX_DIAGNOSTICS_LISTED,
+  MAX_RESOLUTION_PASSES,
+  MAX_TOLERATED_ERRORS_LISTED,
+  QUIET_COMPILER_OPTIONS,
+  TS_NO_INPUTS,
+} from '../constants.js'
 import {textOrder} from './printing.js'
 
 /** Where a diagnostic is, relative to `root`, when it names a file: its path and line (from 1). */
@@ -167,12 +173,13 @@ export async function buildPrograms(
     roots = resolved(all)
     ownRoots = resolved(built)
     programs = built.map(configuration => {
-      const key = JSON.stringify(configuration.options)
+      const options = {...configuration.options, ...QUIET_COMPILER_OPTIONS}
+      const key = JSON.stringify(options)
       const cache = parsed.get(key) ?? new Map<string, ts.SourceFile>()
       parsed.set(key, cache)
-      const host = hosts.compilerHost(configuration.options, cache)
+      const host = hosts.compilerHost(options, cache)
       const build = (rootNames: readonly string[]): ts.Program =>
-        ts.createProgram({rootNames, options: configuration.options, projectReferences: configuration.references, host})
+        ts.createProgram({rootNames, options, projectReferences: configuration.references, host})
       // A narrowed program keeps the ambient type packages its tsconfig's full program loads; that one is only
       // resolved, never checked.
       const ambientRoots = configuration.full ? ambientTypes(build(configuration.full), configuration.roots) : []

@@ -110,6 +110,10 @@ export function createHosts(files: SourceFiles, libraries: Libraries) {
     readDirectory: (...args) => [...configHost.readDirectory(...args)],
     realpath,
     getCurrentDirectory: () => root,
+    // The compiler's own host traces to stdout, which carries only the extraction.
+    trace: message => {
+      process.stderr.write(`${message}\n`)
+    },
     getSourceFile(file, languageVersion) {
       const text = lookup(file)
       if (text === undefined) return undefined

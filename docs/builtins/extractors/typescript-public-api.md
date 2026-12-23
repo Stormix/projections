@@ -188,7 +188,9 @@ its tsconfig, and so does one that runs out of time.
   so they belong to no package: a root `package.json` that has a workspace
   package's name doesn't collide with it. Imports of referenced projects read
   their sources without a build; a solution tsconfig (`"files": []` with
-  `references`) covers those projects.
+  `references`) covers those projects. Options that make the compiler report on
+  its own work, such as `traceResolution` and `extendedDiagnostics`, are
+  ignored.
 - **The compiler.** Uses your repository's installed `typescript` package (5.x
   or 6.x, or an npm alias to one such as
   `"typescript": "npm:@typescript/typescript6@^6"`; TypeScript 7 projects also

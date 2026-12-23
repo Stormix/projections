@@ -6,6 +6,18 @@ export {readRequest}
 
 /** Evidence illustrates an entity; extractions keep a representative sample. */
 export const MAX_EVIDENCE = 25
+/**
+ * Compiler options that make TypeScript report on its own work (resolution traces, timings, file lists) on stdout,
+ * where an extractor writes only its extraction: off whatever the project's tsconfig says.
+ */
+export const QUIET_COMPILER_OPTIONS = {
+  traceResolution: false,
+  diagnostics: false,
+  extendedDiagnostics: false,
+  explainFiles: false,
+  listFiles: false,
+  listEmittedFiles: false,
+}
 export const sourceExtension = /\.[cm]?[jt]sx?$/u
 export const slash = value => value.split(path.sep).join('/')
 export const compareIds = (left, right) => (left < right ? -1 : left > right ? 1 : 0)

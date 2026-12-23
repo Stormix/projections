@@ -47,6 +47,20 @@ export const NEWEST_TYPESCRIPT_API_MAJOR = 6
 /** The first TypeScript major that is the native compiler, which takes the TypeScript 6 API package beside it. */
 export const NATIVE_TYPESCRIPT_MAJOR = 7
 
+/**
+ * The compiler options that make TypeScript report on its own work (module resolution traces, timings and file lists),
+ * which it writes to stdout. The helper's stdout carries only the extraction, so every program it builds has them off,
+ * whatever the tsconfig says.
+ */
+export const QUIET_COMPILER_OPTIONS = {
+  traceResolution: false,
+  diagnostics: false,
+  extendedDiagnostics: false,
+  explainFiles: false,
+  listFiles: false,
+  listEmittedFiles: false,
+} as const
+
 /** TypeScript's "No inputs were found in config file." */
 export const TS_NO_INPUTS = 18003
 /** The most diagnostics a failure lists, the first of them: enough to recognise the cause without flooding the report. */

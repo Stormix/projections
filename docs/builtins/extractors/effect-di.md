@@ -30,7 +30,10 @@ projections init effects --extractor effect-di
 Explore looks for a direct `effect` dependency in `package.json`. The extractor
 uses the root TypeScript configuration by default. Set `inputs.tsconfig` to the
 repository-relative configuration for a workspace package or to narrow the files
-under analysis.
+under analysis. Options that make the compiler report on its own work
+(`traceResolution`, `diagnostics`, `extendedDiagnostics`, `explainFiles`,
+`listFiles` and `listEmittedFiles`) are ignored, so a configuration that turns
+them on for local builds still extracts.
 
 ## Effect versions
 

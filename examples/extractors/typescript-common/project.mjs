@@ -2,7 +2,7 @@
 import {existsSync, readdirSync, readFileSync} from 'node:fs'
 import {createRequire} from 'node:module'
 import path from 'node:path'
-import {compareIds, inputs, slash, sourceExtension} from './basics.mjs'
+import {compareIds, inputs, QUIET_COMPILER_OPTIONS, slash, sourceExtension} from './basics.mjs'
 
 /**
  * The examined project's own `typescript` package, resolved as Node would from
@@ -169,7 +169,7 @@ export function project(request) {
   const configured = configurations(ts, root, configs, listed)
   const programs = configured
     .filter(configuration => configuration.roots.length)
-    .map(configuration => ts.createProgram(configuration.roots, configuration.options))
+    .map(configuration => ts.createProgram(configuration.roots, {...configuration.options, ...QUIET_COMPILER_OPTIONS}))
   failOnErrors(ts, root, configured, programs, mode)
   const packages = packagesOf(root, listed)
   return {ts, request, root, packages, programs, sources: sourcesOf(root, programs)}
