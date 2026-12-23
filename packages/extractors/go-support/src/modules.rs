@@ -97,17 +97,11 @@ fn toolchains(sums: &[PathBuf]) -> Vec<String> {
         let Ok(text) = fs::read_to_string(directory.join(manifest)) else {
             continue;
         };
-        let directive = |name: &str| {
-            text.lines()
-                .filter_map(|line| line.split("//").next()?.trim().strip_prefix(name)?.strip_prefix(' '))
-                .map(str::trim)
-                .next_back()
-        };
+        let directive = |name: &str| super::toolchain::directive(&text, name);
         let version = directive("toolchain")
             .and_then(|toolchain| toolchain.strip_prefix("go"))
             .or_else(|| directive("go"));
-        if let Some(version) =
-            version.filter(|version| !version.is_empty() && version.chars().all(|c| c.is_ascii_alphanumeric() || c == '.'))
+        if let Some(version) = version.filter(|version| super::toolchain::valid(version))
             && !versions.iter().any(|known| known == version)
         {
             versions.push(version.to_owned());
@@ -141,7 +135,7 @@ pub(crate) fn sums(root: &Path, directory: &Path) -> Vec<PathBuf> {
 
 /// `path` with its `.` and `..` resolved as written, when that stays within `root`:
 /// a workspace member elsewhere is no business of the repository's.
-fn within(root: &Path, path: &Path) -> Option<PathBuf> {
+pub(crate) fn within(root: &Path, path: &Path) -> Option<PathBuf> {
     let mut resolved = PathBuf::new();
     for component in path.components() {
         match component {

@@ -3,6 +3,9 @@
 //! its crate, so a caller calls them rather than restating them and can't drift from the extractor.
 
 pub use projections_extractor_drizzle_schema::{is_config as is_drizzle_config, migration_root as drizzle_migrations};
+/// Which Go a module needs, and what to do when the `go` the Go built-ins run is older: they run it with
+/// `GOTOOLCHAIN=local`, so it never switches toolchains by itself.
+pub use projections_extractor_go_support::toolchain as go_toolchain;
 /// Whether a GraphQL file defines or extends part of a schema, rather than holding only operations and fragments, which
 /// `graphql-schema` reads.
 pub use projections_extractor_graphql_schema::declares_schema as declares_graphql_schema;

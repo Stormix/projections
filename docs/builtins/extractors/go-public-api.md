@@ -95,11 +95,13 @@ tries per extractor tries them first.
   in `execution.environment`; `projections explore` and `adopt` grant `HOME`,
   `GOPATH`, `GOMODCACHE` and `GOCACHE` (which Projections' own build cache
   replaces). In offline environments, module dependencies must already be in
-  your module cache or vendored. When `go.mod` needs a newer Go than the one on
-  `PATH`, the error names the version: install it, or set `GOTOOLCHAIN=auto` and
-  grant `GOTOOLCHAIN` so Go may switch to it. Go's temporary build directories
-  (`go-build*`) go in a private `GOTMPDIR` that is removed when the extraction
-  ends, even on timeout.
+  your module cache or vendored. When `go.mod` (or the workspace's `go.work`)
+  needs a newer Go than the one on `PATH`, `projections explore` reports it as
+  an install need before anything runs, and the extraction's error names the
+  version: install it, or set `GOTOOLCHAIN=auto` and grant `GOTOOLCHAIN` so Go
+  may switch to it (offline, only to a toolchain a module cache already holds).
+  Go's temporary build directories (`go-build*`) go in a private `GOTMPDIR` that
+  is removed when the extraction ends, even on timeout.
 
 The ten-minute default is sized for a first run: a large root module
 type-checked with an empty Go build cache on a 2-vCPU runner (the slowest seen

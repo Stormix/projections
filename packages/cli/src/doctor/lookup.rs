@@ -1,6 +1,39 @@
-//! Finding a program as a shell or a process launch would, without running it.
+//! Finding a program as a shell or a process launch would, without running it, and asking one found that way what it
+//! reports about itself.
 
+use std::io::Read;
 use std::path::{Path, PathBuf};
+use std::process::{Command, Stdio};
+use std::time::{Duration, Instant};
+
+/// How long a program asked what it reports about itself (`dotnet --list-sdks`, `go env GOVERSION`) may take.
+const ASK_LIMIT: Duration = Duration::from_secs(10);
+
+/// What `command` prints on stdout when it exits successfully within [`ASK_LIMIT`]; `None` when it can't start, fails
+/// or runs past it, and is killed.
+pub(super) fn asked(command: &mut Command) -> Option<String> {
+    let mut child = command
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+        .ok()?;
+    let start = Instant::now();
+    let status = loop {
+        match child.try_wait() {
+            Ok(Some(status)) => break status,
+            Ok(None) if start.elapsed() < ASK_LIMIT => std::thread::sleep(Duration::from_millis(5)),
+            _ => {
+                let _ = child.kill();
+                let _ = child.wait();
+                return None;
+            }
+        }
+    };
+    let mut output = String::new();
+    child.stdout.take()?.read_to_string(&mut output).ok()?;
+    status.success().then_some(output)
+}
 
 /// `program` resolved like a shell would, without running it: a path in the
 /// checkout, or the first match on `PATH`.

@@ -8,11 +8,9 @@ use serde_json::Value;
 use std::{
     cmp::Ordering,
     collections::HashMap,
-    io::Read,
     path::{Path, PathBuf},
-    process::{Command, Stdio},
+    process::Command,
     sync::{Mutex, OnceLock},
-    time::{Duration, Instant},
 };
 
 pub(crate) mod msbuild;
@@ -195,38 +193,20 @@ fn host_list(dotnet: &Path, flag: &'static str) -> Option<String> {
 }
 
 fn run_host(dotnet: &Path, flag: &str) -> Option<String> {
-    let mut child = Command::new(dotnet)
-        .arg(flag)
-        // Away from any checkout, so no global.json is in the way.
-        .current_dir(std::env::temp_dir())
-        .env_clear()
-        .envs(
-            ["PATH", "SystemRoot"]
-                .into_iter()
-                .filter_map(|name| Some((name, std::env::var_os(name)?))),
-        )
-        .env("DOTNET_CLI_TELEMETRY_OPTOUT", "1")
-        .env("DOTNET_NOLOGO", "1")
-        .stdin(Stdio::null())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::null())
-        .spawn()
-        .ok()?;
-    let start = Instant::now();
-    let status = loop {
-        match child.try_wait() {
-            Ok(Some(status)) => break status,
-            Ok(None) if start.elapsed() < Duration::from_secs(10) => std::thread::sleep(Duration::from_millis(5)),
-            _ => {
-                let _ = child.kill();
-                let _ = child.wait();
-                return None;
-            }
-        }
-    };
-    let mut output = String::new();
-    child.stdout.take()?.read_to_string(&mut output).ok()?;
-    status.success().then_some(output)
+    super::lookup::asked(
+        Command::new(dotnet)
+            .arg(flag)
+            // Away from any checkout, so no global.json is in the way.
+            .current_dir(std::env::temp_dir())
+            .env_clear()
+            .envs(
+                ["PATH", "SystemRoot"]
+                    .into_iter()
+                    .filter_map(|name| Some((name, std::env::var_os(name)?))),
+            )
+            .env("DOTNET_CLI_TELEMETRY_OPTOUT", "1")
+            .env("DOTNET_NOLOGO", "1"),
+    )
 }
 
 /// `dotnet --list-sdks` output, one `10.0.100 [/usr/share/dotnet/sdk]` per SDK: the versions.

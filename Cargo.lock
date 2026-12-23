@@ -1668,6 +1668,7 @@ dependencies = [
  "projections-extractor-go-orm-schema",
  "projections-extractor-go-public-api",
  "projections-extractor-go-request-flows",
+ "projections-extractor-go-support",
  "projections-extractor-graphql-schema",
  "projections-extractor-jpa-schema",
  "projections-extractor-kubernetes-resources",

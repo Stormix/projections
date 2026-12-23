@@ -11,7 +11,7 @@
 
 use anyhow::{Context as _, Result, ensure};
 use projections_extractor_sdk::{
-    Context, Diagnostic, Scratch, ToolCommand, fail, input, parse_json, path, repository_path, strings, tool_failure,
+    Context, Diagnostic, Failed, Scratch, ToolCommand, fail, input, parse_json, path, repository_path, strings, tool_failure,
 };
 use serde_json::Value;
 use std::collections::BTreeMap;
@@ -20,6 +20,7 @@ use std::path::Path;
 mod failure;
 mod modules;
 mod relevance;
+pub mod toolchain;
 use modules::runner_cache;
 pub use relevance::package_sources;
 
@@ -275,11 +276,11 @@ fn run_go(cx: &Context, command: ToolCommand<'_>, executable: &str, env: BTreeMa
         .skip_trust_check()
         .run_reporting()
         .map_err(|error| match toolchain_advice(&format!("{error:#}")) {
-            Some(advice) => failure::failing(
-                "The module needs a newer Go than the one that ran: install it on PATH or name it in inputs.goPath, or grant GOTOOLCHAIN=auto through execution.environment",
-                None,
-                error.context(advice),
-            ),
+            // Its own words win over what the helper reported (`go list failed`), which names only Go's error.
+            Some(advice) => error.context(Failed {
+                summary: toolchain::NEWER_GO_NEEDED.to_owned(),
+                first: Some(Diagnostic::new(advice)),
+            }),
             None => tool_failure(executable, error),
         })?;
     parse_json(&output.stdout).context("Extractor tool did not produce valid JSON")
@@ -299,19 +300,11 @@ fn build_environment(cx: &Context, env: BTreeMap<String, String>) -> Result<BTre
     Ok(environment)
 }
 
-/// What to do when the module needs a newer Go than the one that ran, which
-/// `GOTOOLCHAIN=local` keeps from switching: Go says
-/// `go: go.mod requires go >= 1.27.4 (running go 1.27.1; GOTOOLCHAIN=local)`.
+/// What to do when the module needs a newer Go than the one that ran, which `GOTOOLCHAIN=local` keeps from switching,
+/// as Go's failure says ([`toolchain::reported`]).
 fn toolchain_advice(failure: &str) -> Option<String> {
-    let rest = &failure[failure.find("requires go >= ")? + "requires go >= ".len()..];
-    let (needed, rest) = rest.split_once(" (running go ")?;
-    let (running, _) = rest.split_once("; GOTOOLCHAIN=local)")?;
-    Some(format!(
-        "The module needs Go {needed}, and this `go` is {running}. Projections runs Go with GOTOOLCHAIN=local, so it \
-         never switches toolchains by itself: install Go {needed} and put it first on PATH or name it in inputs.goPath, \
-         or set GOTOOLCHAIN=auto and grant it through execution.environment, so Go switches to go{needed} (from its \
-         module cache, or downloading it)"
-    ))
+    let (needed, running) = toolchain::reported(failure)?;
+    Some(toolchain::advice(&needed, &running))
 }
 
 /// A cache directory the user's own Go configuration selects, such as

@@ -9,6 +9,7 @@ use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
 
 pub(crate) mod dotnet;
+pub(crate) mod go;
 pub(crate) mod lockfiles;
 mod lookup;
 mod needs;

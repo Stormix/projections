@@ -113,13 +113,15 @@ struct Fake {
     runs: Arc<Mutex<Vec<Run>>>,
     /// What `go run` fails with, if it fails.
     failure: Option<&'static str>,
+    /// Whether the program `go run` runs reports that failure itself, as its first error (`go list failed`).
+    reported: bool,
 }
 
 impl Fake {
     /// A trusted context whose environment is the granted variables and whose
     /// `go` answers from the fake toolchain.
     fn context(&self, root: &Path, definition: Value) -> Context {
-        let (version, runs, failure) = (self.version, self.runs.clone(), self.failure);
+        let (version, runs, failure, reported) = (self.version, self.runs.clone(), self.failure, self.reported);
         testing::trusted(root, definition)
             .with_environment(self.granted.clone())
             .with_tools(move |call| {
@@ -127,6 +129,22 @@ impl Fake {
                 runs.lock().unwrap().push((argv.to_vec(), environment.clone()));
                 let version = version.with_context(|| format!("No such file: {}", argv[0]))?;
                 if let Some(failure) = failure.filter(|_| argv[1] == "run") {
+                    if reported {
+                        let first = Some(projections_extractor_sdk::Diagnostic::new(failure));
+                        let report = projections_extractor_sdk::failure_report(
+                            &Failed {
+                                summary: "go list failed".into(),
+                                first,
+                            },
+                            &[],
+                        );
+                        return Err(projections_extractor_sdk::Failure {
+                            message: "go exited with exit code 1".into(),
+                            stdout: report.to_string().into_bytes(),
+                            stderr: failure.as_bytes().to_vec(),
+                        }
+                        .into());
+                    }
                     bail!("go exited with exit code 1: {failure}");
                 }
                 let stdout = if argv[1..] == ["env", "GOVERSION"] {
@@ -194,6 +212,7 @@ fn fake(version: Option<&'static str>, granted: &[(&str, &str)]) -> Fake {
         granted: granted.iter().map(|(name, value)| (name.to_string(), value.to_string())).collect(),
         runs: Arc::default(),
         failure: None,
+        reported: false,
     }
 }
 
@@ -535,6 +554,12 @@ fn a_module_needing_a_newer_go_names_the_toolchain_to_install() {
     );
     let first = failed.first.unwrap().message;
     assert!(first.starts_with("The module needs Go 1.27.4"), "{first}");
+    // So is it when the program Go ran reports the failure itself, naming only Go's error.
+    go.reported = true;
+    let failed = Failed::summarized(&collect_with(&go, &["HOME"]).unwrap_err(), Summaries::Sdk);
+    assert_eq!(failed.summary, toolchain::NEWER_GO_NEEDED);
+    let first = failed.first.unwrap().message;
+    assert!(first.contains("install Go 1.27.4") && first.contains("GOTOOLCHAIN=auto"), "{first}");
 }
 
 #[test]
