@@ -65,8 +65,15 @@ Each module is read without Python: its imports (so `models.CharField`,
 what they name) and the `Migration` class's `dependencies`, `replaces`,
 `run_before` and `operations`. Values are literals, names, attribute paths and
 calls; anything else (an operator, a lambda, a comprehension, an f-string) is
-kept as its source text, never evaluated. A module Python couldn't tokenize (an
-unterminated string or bracket) fails with its file and line.
+kept as its source text, never evaluated. A call with no arguments to one of the
+module's own functions whose whole body is one `return` of a call (Django's
+generated `def _uuid_id(): return models.UUIDField(primary_key=True, …)`) is
+read as what it returns, at the call's line; a function with parameters or a
+decorator, or one a later statement rebinds, isn't. Inlining stops at 32 helpers
+inside one another or 100,000 expression nodes in a migration; past either
+limit, the call stays a call, and so do the migration's later helper calls, each
+read as a custom field. A module Python couldn't tokenize (an unterminated
+string or bracket) fails with its file and line.
 
 Those four lists may also be built from the module's own lists, as Python builds
 them, without calling anything: a list or tuple the module assigns at its top
@@ -150,7 +157,9 @@ is passed over with a diagnostic.
   `fieldClass`, `field`, `nullable`, `primaryKey`, `unique`, `maxLength`,
   `autoCreated`, `hasDefault`, `default`, `dbDefault`, `precision`, `scale`,
   `autoNow`, `autoNowAdd`, `comment`, `collation`, `tablespace`, `generated` and
-  `persisted`. A model without a primary key field has Django's automatic `id`.
+  `persisted`. A model without a primary key field has Django's automatic `id`,
+  unless it declares an `id` field: that field is its key, even when its call
+  doesn't show `primary_key=True` (a function the migration imports builds it).
   A custom field class's column has its class path as its `type`, no
   `databaseType` and `custom: true`, unless `inputs.fields` maps it.
 - `constraint`: primary keys (a `CompositePrimaryKey`'s too), unique fields and

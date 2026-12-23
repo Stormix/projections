@@ -40,6 +40,24 @@ pub(super) struct Target {
 }
 
 impl<'a> Builder<'a> {
+    /// Whether `model` declares its primary key: a field with
+    /// `primary_key=True`, or a composite key.
+    pub(super) fn declares_primary_key(&self, model: &Model) -> bool {
+        model
+            .fields
+            .iter()
+            .any(|(_, f)| flag(&f.call, "primary_key", false) || self.quiet_class(f) == Some("CompositePrimaryKey"))
+    }
+
+    /// Whether Django gives `model` its automatic `id` key: it declares no
+    /// primary key and no field named `id`. Django never adds its own `id`
+    /// beside a declared one, so an `id` whose call doesn't show
+    /// `primary_key=True` (built by a function the migration imports) is
+    /// the model's key, not a second `id` column.
+    pub(super) fn automatic_key(&self, model: &Model) -> bool {
+        !self.declares_primary_key(model) && model.field("id").is_none()
+    }
+
     /// The model's primary key field: its name, class and call.
     pub(super) fn primary_key(&self, model: &'a Model) -> (String, Option<&'static str>, Call) {
         for (name, field) in &model.fields {
@@ -50,6 +68,13 @@ impl<'a> Builder<'a> {
                     field.call.clone(),
                 );
             }
+        }
+        if let Some(field) = model.field("id").filter(|_| !self.declares_primary_key(model)) {
+            return (
+                column("id", field, self.quiet_class(field)),
+                self.quiet_class(field),
+                field.call.clone(),
+            );
         }
         ("id".into(), Some("AutoField"), implicit_key().call)
     }

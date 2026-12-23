@@ -4,7 +4,9 @@
 //! replaces.
 
 use crate::lists;
-use crate::python::{Call, Expr, Module, parse, render};
+use crate::python::{Expr, parse, render};
+use crate::resolve::Resolver;
+pub use crate::resolve::resolve;
 use crate::swappable::{self, model_label};
 use anyhow::{Result, bail};
 use std::collections::{BTreeMap, BTreeSet};
@@ -46,42 +48,6 @@ pub struct Migration {
     pub unresolved: Option<String>,
 }
 
-/// Every name in `expr` as the dotted path the module's imports give it, so
-/// an expression means the same once it leaves its module.
-pub fn resolve(expr: &Expr, module: &Module) -> Expr {
-    let all = |items: &[Expr]| items.iter().map(|item| resolve(item, module)).collect();
-    match expr {
-        Expr::Name(_) | Expr::Attribute(..) => match module.dotted(expr) {
-            Some(path) => Expr::Name(path),
-            None => match expr {
-                Expr::Attribute(base, name) => Expr::Attribute(Box::new(resolve(base, module)), name.clone()),
-                _ => expr.clone(),
-            },
-        },
-        Expr::Call(call) => Expr::Call(Call {
-            function: Box::new(resolve(&call.function, module)),
-            args: all(&call.args),
-            kwargs: call
-                .kwargs
-                .iter()
-                .map(|(key, value)| (key.clone(), resolve(value, module)))
-                .collect(),
-            line: call.line,
-        }),
-        Expr::List(items) => Expr::List(all(items)),
-        Expr::Tuple(items) => Expr::Tuple(all(items)),
-        Expr::Starred(item) => Expr::Starred(Box::new(resolve(item, module))),
-        Expr::Set(items) => Expr::Set(all(items)),
-        Expr::Dict(pairs) => Expr::Dict(
-            pairs
-                .iter()
-                .map(|(key, value)| (resolve(key, module), resolve(value, module)))
-                .collect(),
-        ),
-        _ => expr.clone(),
-    }
-}
-
 /// The setting a resolved expression reads (`settings.AUTH_USER_MODEL`), if it reads one.
 pub fn setting(expr: &Expr) -> Option<&str> {
     match expr {
@@ -114,6 +80,8 @@ pub fn read(
     let Some(class) = module.classes.iter().find(|class| class.name == "Migration") else {
         return Ok(None);
     };
+    // One budget for the whole migration's helpers.
+    let resolver = Resolver::new(&module);
     let list = |key: &str| match class.get(key) {
         Some(value) => lists::read(value, &module, class.line),
         None => Ok(Vec::new()),
@@ -145,7 +113,7 @@ pub fn read(
         Vec::new()
     });
     for item in listed {
-        let item = resolve(&item, &module);
+        let item = resolver.resolve(&item);
         let dependency = match &item {
             Expr::Tuple(items) | Expr::List(items) => match items.as_slice() {
                 [Expr::Str(app), Expr::Str(name)] => match name.as_str() {
@@ -177,7 +145,7 @@ pub fn read(
         }
     }
     let (operations, unresolved) = match list("operations") {
-        Ok(items) => (items.iter().map(|item| resolve(item, &module)).collect(), None),
+        Ok(items) => (items.iter().map(|item| resolver.resolve(item)).collect(), None),
         Err(reason) => {
             notes.push(format!(
                 "{}; none of its operations apply, and it is listed in metadata.opaque",

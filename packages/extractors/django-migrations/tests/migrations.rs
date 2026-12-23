@@ -456,3 +456,101 @@ fn swapper_references_resolve_to_their_default_model_or_the_one_an_input_names()
     assert_eq!(key["targetModel"], "cms.page");
     assert_eq!(swapped["metadata"]["externalModels"], json!(["cms.page"]));
 }
+
+/// Django's generated helpers: each field is a call to a function of the
+/// migration's own module that returns it.
+const HELPERS: &str = r#"import django.db.models.deletion
+from django.db import migrations, models
+
+
+def _uuid_id() -> models.UUIDField:
+    """The key every model shares."""
+    return models.UUIDField(editable=False, primary_key=True, serialize=False)
+
+
+def _scanner() -> models.ForeignKey:
+    return models.ForeignKey(
+        db_index=False, on_delete=django.db.models.deletion.CASCADE, related_name="+", to="vision.scanner"
+    )
+
+
+class Migration(migrations.Migration):
+    initial = True
+    operations = [
+        migrations.CreateModel(name="Scanner", fields=[("id", _uuid_id())]),
+        migrations.CreateModel(
+            name="FeedGroup",
+            fields=[
+                ("id", _uuid_id()),
+                ("scanner", _scanner()),
+            ],
+        ),
+    ]
+"#;
+
+#[test]
+fn a_field_a_helper_of_the_migration_returns_is_read_as_that_field() {
+    let scratch = tempfile::tempdir().unwrap();
+    let root = scratch.path().canonicalize().unwrap();
+    write(&root, "vision/migrations/__init__.py", "");
+    write(&root, "vision/migrations/0001_initial.py", HELPERS);
+    let extraction = extract_at(&root, json!({})).unwrap();
+    normalize_extraction(&extraction).unwrap();
+    let entities = entities(&extraction);
+    for table in ["vision_scanner", "vision_feedgroup"] {
+        assert_eq!(column(&entities, table, "id"), ("UUIDField".into(), json!("uuid"), false));
+        let id = &entities[&format!("column:table%3A{table}/id")];
+        assert_eq!(id["data"]["primaryKey"], true);
+    }
+    // The key takes its target's type, and its evidence is the line that calls the helper.
+    assert_eq!(
+        column(&entities, "vision_feedgroup", "scanner_id"),
+        ("ForeignKey".into(), json!("uuid"), false)
+    );
+    let key = &entities["column:table%3Avision_feedgroup/scanner_id"];
+    assert_eq!(key["evidence"][0]["location"]["line"], 24, "{key}");
+    assert_eq!(extraction["metadata"]["opaque"], json!([]));
+}
+
+#[test]
+fn an_id_built_by_a_function_the_migration_can_t_read_is_the_model_s_key() {
+    let scratch = tempfile::tempdir().unwrap();
+    let root = scratch.path().canonicalize().unwrap();
+    write(&root, "vision/migrations/__init__.py", "");
+    write(
+        &root,
+        "vision/migrations/0001_initial.py",
+        &HELPERS
+            .replace(
+                "from django.db import migrations, models\n",
+                "from django.db import migrations, models\nfrom vision.fields import uuid_id as _uuid_id\n",
+            )
+            .replace("def _uuid_id()", "def _unused()")
+            .replace(r#"("id", _uuid_id())]"#, r#"("id", _uuid_id(db_column="uuid"))]"#),
+    );
+    let extraction = extract_at(&root, json!({})).unwrap();
+    normalize_extraction(&extraction).unwrap();
+    let entities = entities(&extraction);
+    for (table, column) in [("vision_scanner", "uuid"), ("vision_feedgroup", "id")] {
+        let data = &entities[&format!("column:table%3A{table}/{column}")]["data"];
+        assert_eq!(data["fieldClass"], "vision.fields.uuid_id");
+        assert_eq!(data["custom"], true);
+        assert_eq!(data["primaryKey"], true);
+    }
+    // A declared `id` keeps its own column, and its key names that column.
+    assert!(entities.contains_key("constraint:table%3Avision_scanner/primary-key/%5B%22uuid%22%5D"));
+    assert!(entities.contains_key("constraint:table%3Avision_feedgroup/primary-key/%5B%22id%22%5D"));
+    let opaque: Vec<&str> = extraction["metadata"]["opaque"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|o| o["detail"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        opaque,
+        [
+            "vision.FeedGroup.id: vision.fields.uuid_id",
+            "vision.Scanner.id: vision.fields.uuid_id"
+        ]
+    );
+}

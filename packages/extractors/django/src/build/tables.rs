@@ -30,8 +30,7 @@ pub(super) fn table(builder: &mut Builder, model: &Model, columns: &mut Columns)
     builder.entity("table", table_id(&table), &table, data, &model.origin)?;
     let known = columns.entry(table.clone()).or_default();
     let mut fields: Vec<(String, Field)> = model.fields.clone();
-    let composite = fields.iter().any(|(_, f)| builder.quiet_class(f) == Some("CompositePrimaryKey"));
-    if !composite && !fields.iter().any(|(_, f)| flag(&f.call, "primary_key", false)) {
+    if builder.automatic_key(model) {
         let mut key = implicit_key();
         key.origin = model.origin.clone();
         fields.insert(0, ("id".into(), key));
@@ -43,6 +42,7 @@ pub(super) fn table(builder: &mut Builder, model: &Model, columns: &mut Columns)
         order.origin = model.origin.clone();
         fields.push(("_order".into(), order));
     }
+    let implicit_id_key = !builder.declares_primary_key(model);
     for (name, field) in &fields {
         let class = builder.class(model, name, field);
         if matches!(class, Some("ManyToManyField" | "CompositePrimaryKey")) {
@@ -60,7 +60,11 @@ pub(super) fn table(builder: &mut Builder, model: &Model, columns: &mut Columns)
             Some(class) => fields::database_type(class, &field.call, settings.backend),
             None => None,
         };
-        let data = column_data(&table, name, field, class, database_type);
+        let mut data = column_data(&table, name, field, class, database_type);
+        if implicit_id_key && name == "id" {
+            data["primaryKey"] = json!(true);
+            data["unique"] = json!(true);
+        }
         let identity = column_id(&table, &column);
         builder.entity("column", identity.clone(), &column, data, &field.origin)?;
         builder.relationship("contains", &table_id(&table), &identity, "", &field.origin);
@@ -76,13 +80,10 @@ pub(super) fn keys(builder: &mut Builder, model: &Model, columns: &mut Columns) 
     for (name, field) in &model.fields {
         field_keys(builder, model, name, field, &known, columns)?;
     }
-    if model.fields.iter().all(|(_, f)| !flag(&f.call, "primary_key", false))
-        && !model
-            .fields
-            .iter()
-            .any(|(_, f)| builder.quiet_class(f) == Some("CompositePrimaryKey"))
-    {
-        builder.constraint(&table, "primary-key", &["id".into()], None, Map::new(), &model.origin, &known)?;
+    // The automatic key, or a declared `id` that doesn't show it is the key: Django makes it the key.
+    if !builder.declares_primary_key(model) {
+        let key = column_of(builder, model, "id");
+        builder.constraint(&table, "primary-key", &[key], None, Map::new(), &model.origin, &known)?;
     }
     for (group, origin) in &model.unique_together {
         let group: Vec<String> = group.iter().map(|f| column_of(builder, model, f)).collect();

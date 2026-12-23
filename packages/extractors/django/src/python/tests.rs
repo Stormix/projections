@@ -150,3 +150,76 @@ fn fails_on_unterminated_strings_and_brackets_with_the_line() {
     let error = parse("class M:\n    x = [1,\n", "a.py", "").unwrap_err().to_string();
     assert!(error.starts_with("a.py:"), "{error}");
 }
+
+#[test]
+fn reads_what_only_a_parameterless_single_return_function_returns() {
+    let source = "\
+def key() -> models.UUIDField:
+    \"\"\"The key.\"\"\"
+    return models.UUIDField(primary_key=True)
+
+def inline(): return models.TextField()
+
+def takes(size):
+    return models.CharField(max_length=size)
+
+@cache
+def decorated():
+    return models.TextField()
+
+def computed():
+    field = models.TextField()
+    return field
+
+def rebound():
+    return models.TextField()
+
+rebound = other
+
+def redefined():
+    return models.UUIDField()
+
+if FLAG:
+    def redefined():
+        return models.BigAutoField()
+
+def imported():
+    return models.UUIDField()
+
+try:
+    from app.fields import imported
+except ImportError:
+    pass
+
+def chosen():
+    return models.UUIDField() if FLAG else models.TextField()
+
+def named():
+    return FIELD
+
+class M:
+    x = 1
+";
+    let module = parse(source, "m.py", "app.migrations").unwrap();
+    let helpers = module.helpers();
+    let call = |name: &str| match helpers.get(name).and_then(|f| f.returns.as_ref()) {
+        Some(Expr::Call(call)) => render(&call.function),
+        other => format!("{other:?}"),
+    };
+    assert_eq!(call("key"), "models.UUIDField");
+    assert_eq!(call("inline"), "models.TextField");
+    for unread in [
+        "takes",
+        "decorated",
+        "computed",
+        "rebound",
+        "redefined",
+        "imported",
+        "chosen",
+        "named",
+        "missing",
+    ] {
+        assert_eq!(call(unread), "None", "{unread}");
+    }
+    assert_eq!(module.classes[0].get("x"), Some(&Expr::Number("1".into())));
+}

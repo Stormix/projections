@@ -1,17 +1,20 @@
 //! The part of Python a migration module is written in, read without Python:
 //! imports, top-level assignments, classes and the assignments in their
-//! bodies, whose values are literals, names, attribute paths and calls, and
+//! bodies, what a parameterless top-level function returns when its body is
+//! one `return`, whose values are literals, names, attribute paths and calls, and
 //! the forms a list of operations is built with (`a + b`, a starred item, a
 //! list comprehension). Anything else (another operator, a lambda, an
 //! f-string) is kept as its source text, never evaluated.
 
 mod atoms;
 mod comprehensions;
+mod functions;
 mod imports;
 mod lex;
 mod parser;
 mod render;
 mod strings;
+mod touched;
 
 #[cfg(test)]
 mod tests;
@@ -19,10 +22,12 @@ mod tests;
 pub use render::render;
 
 use anyhow::{Result, bail};
+use functions::function;
 use imports::{from_imports, imports};
 use lex::{Kind, Line, tokenize};
 use parser::Parser;
 use std::collections::BTreeMap;
+use touched::touched;
 
 /// A Python expression, as far as a migration needs one read.
 #[derive(Clone, Debug, PartialEq)]
@@ -165,6 +170,20 @@ pub struct Module {
     /// `OPS.append(…)`, an assignment in an `if` block), with their lines.
     pub changes: Vec<(String, usize)>,
     pub classes: Vec<Class>,
+    /// The module's top-level `def` statements, decorated or not, in order.
+    pub functions: Vec<Function>,
+}
+
+/// A top-level function.
+#[derive(Debug)]
+pub struct Function {
+    pub name: String,
+    pub line: usize,
+    /// The call it returns, when it takes no parameters, has no decorator
+    /// and its whole body (a docstring aside) is one `return` of a readable
+    /// call, as Django's generated helpers (`def _uuid_id(): return
+    /// models.UUIDField(…)`) are; otherwise `None`.
+    pub returns: Option<Expr>,
 }
 
 #[derive(Debug)]
@@ -216,12 +235,14 @@ impl Module {
 
 /// Reads `source` (at `path`, in the package `package`, against which
 /// relative imports resolve): its imports, its top-level assignments and its
-/// top-level classes with the assignments in their bodies. Functions and
-/// other statements are passed over unread.
+/// top-level classes with the assignments in their bodies, and its top-level
+/// functions with what the simplest of them return. Other statements are
+/// passed over unread.
 pub fn parse(source: &str, path: &str, package: &str) -> Result<Module> {
     let lines = tokenize(source, path)?;
     let mut module = Module::default();
     let mut index = 0;
+    let mut decorated = false;
     while index < lines.len() {
         let line = &lines[index];
         index += 1;
@@ -229,6 +250,8 @@ pub fn parse(source: &str, path: &str, package: &str) -> Result<Module> {
             continue;
         }
         let first = &line.tokens[0];
+        let decorator = first.kind == Kind::Op && first.text == "@";
+        let after_decorator = std::mem::replace(&mut decorated, decorator);
         match (&first.kind, first.text.as_str()) {
             (Kind::Name, "import") => imports(&line.tokens[1..], &mut module.imports),
             (Kind::Name, "from") => from_imports(&line.tokens[1..], package, &mut module.imports),
@@ -239,7 +262,15 @@ pub fn parse(source: &str, path: &str, package: &str) -> Result<Module> {
                 }
                 module.classes.push(class(line, &lines[body_start..index], source, path)?);
             }
-            (Kind::Name, "def" | "async") | (Kind::Op, "@") => {}
+            (Kind::Name, "def") => {
+                let body_start = index;
+                while index < lines.len() && lines[index].indent > 0 {
+                    index += 1;
+                }
+                let body = (!after_decorator).then(|| &lines[body_start..index]);
+                module.functions.extend(function(line, body, source, path));
+            }
+            (Kind::Name, "async") | (Kind::Op, "@") => {}
             // A block may rebind or change any name its statements do.
             (Kind::Name, "if" | "elif" | "else" | "for" | "while" | "try" | "except" | "finally" | "with" | "match") => {
                 module.changes.extend(touched(line));
@@ -257,52 +288,6 @@ pub fn parse(source: &str, path: &str, package: &str) -> Result<Module> {
         }
     }
     Ok(module)
-}
-
-/// The names a statement may rebind or change, with its line: those it
-/// assigns to (`a = b = …`, `a += …`, `a[0] = …`), deletes or loops over,
-/// and one whose method it calls (`a.append(…)`).
-fn touched(line: &Line) -> Vec<(String, usize)> {
-    let tokens = &line.tokens;
-    let at = tokens[0].line;
-    let names = |tokens: &[lex::Token]| -> Vec<(String, usize)> {
-        tokens
-            .iter()
-            .filter(|t| t.kind == Kind::Name)
-            .map(|t| (t.text.clone(), at))
-            .collect()
-    };
-    match tokens[0].text.as_str() {
-        "del" => return names(&tokens[1..]),
-        "for" | "async" => {
-            let end = tokens
-                .iter()
-                .position(|t| t.kind == Kind::Name && t.text == "in")
-                .unwrap_or(tokens.len());
-            return names(&tokens[..end]);
-        }
-        _ => {}
-    }
-    // The targets before the last assignment at the statement's own depth.
-    let mut depth = 0usize;
-    let mut last = None;
-    for (index, token) in tokens.iter().enumerate() {
-        if token.kind != Kind::Op {
-            continue;
-        }
-        match token.text.as_str() {
-            "(" | "[" | "{" => depth += 1,
-            ")" | "]" | "}" => depth = depth.saturating_sub(1),
-            "==" | "<=" | ">=" | "!=" => {}
-            text if depth == 0 && text.ends_with('=') => last = Some(index),
-            _ => {}
-        }
-    }
-    let mut touched = last.map_or_else(Vec::new, |last| names(&tokens[..last]));
-    if tokens[0].kind == Kind::Name && tokens.get(1).is_some_and(|t| t.kind == Kind::Op && t.text == ".") {
-        touched.push((tokens[0].text.clone(), at));
-    }
-    touched
 }
 
 /// A `name = value` statement's name, value and line; `None` for another statement.

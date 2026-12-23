@@ -79,7 +79,11 @@ writes for `backend` as `databaseType` (`varchar(200)`), along with nullability,
 length, precision, defaults and comments. Keys, unique fields, indexes,
 constraints and foreign keys become `constraint` entities, and foreign keys
 connect their columns to the target table. Defaults are recorded, never called:
-`django.utils.timezone.now` is `{"callable": "django.utils.timezone.now"}`.
+`django.utils.timezone.now` is `{"callable": "django.utils.timezone.now"}`. A
+field built by one of the migration's own functions that only returns it
+(`("id", _uuid_id())`, as Django generates) is read as the field it returns. A
+model without a primary key field gets Django's automatic `id` key unless it
+declares an `id` field, which is then its key.
 
 `RunSQL` and `RunPython` operations, operations Django doesn't define, and
 custom field classes are opaque: they are listed in `metadata.opaque` with their
