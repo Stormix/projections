@@ -79,6 +79,12 @@ export function reachesFrameEnd<T>(columns: readonly DataTableColumn<T>[], statu
   return !statusColumn && !sparesTrack(columnWidths(columns))
 }
 
+/**
+ * Whether a table's first column fits its content (`fit`, its own `width` or beside a column that takes the spare width):
+ * its cells wrap past `longestCell`, as any fitted column's do, rather than widening the table past its frame.
+ */
+export const firstColumnFits = <T>(columns: readonly DataTableColumn<T>[]) => columnWidths(columns)[0] === 'fit'
+
 /** The indexes of the columns that share one width (`width: 'equal'`, and not wrapping). */
 export function equalColumns<T>(columns: readonly DataTableColumn<T>[]): number[] {
   return columnWidths(columns).flatMap((width, index) => (width === 'equal' ? [index] : []))

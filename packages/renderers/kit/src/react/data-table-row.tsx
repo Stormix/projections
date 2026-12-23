@@ -48,6 +48,7 @@ export function Row<T>({
   statusColumn,
   headingStatus,
   framed,
+  fitsFirst,
   diff,
   progress,
   emphasis,
@@ -66,6 +67,8 @@ export function Row<T>({
   headingStatus: boolean
   /** Its last column reaches the frame's right edge: no Change column or spare track follows it (`tableTracks`). */
   framed: boolean
+  /** Its first column fits its content (`firstColumnFits`): its heading cell wraps as a fitted column's cells do. */
+  fitsFirst: boolean
   diff: boolean
   progress: number
   emphasis: number
@@ -198,7 +201,7 @@ export function Row<T>({
               key={column.id}
               row={row}
               align={align}
-              marks={marks}
+              marks={{...marks, ...(fitsFirst ? {'data-fit': ''} : {})}}
               status={headingStatus}
               emphasis={emphasis}
               selected={selected}
@@ -241,7 +244,7 @@ function HeadingCell<T>({
 }: {
   row: TableRow<T>
   align: TableAlign
-  /** The column's marks on its cells: `data-wrap`, `data-tint`, `data-divider` and its declared font. */
+  /** The column's marks on its cells: `data-wrap`, `data-fit`, `data-tint`, `data-divider` and its declared font. */
   marks: Record<string, string>
   status: boolean
   emphasis: number

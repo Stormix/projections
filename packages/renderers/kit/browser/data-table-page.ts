@@ -73,6 +73,12 @@ export interface TableMode {
    */
   marked?: boolean
   /**
+   * The first column is each package's route, code longer than `--pk-table-fit-max`, beside a column that wraps
+   * (`wrap`), which takes the spare width, so the first column fits its content: as a renderer of HTTP endpoints lays
+   * out its routes beside a note on each.
+   */
+  routed?: boolean
+  /**
    * Adds a column of each package's homepage, a URL in the code font longer than `--pk-table-fit-max`, drawn by `render`
    * with the kit's `BreakableText`, as a custom renderer draws a long default so it wraps between its segments.
    */
@@ -326,6 +332,18 @@ const breakableColumns: DataTableColumn<Package>[] = [
   ...columns,
   {id: 'homepage', label: 'Homepage', value: homepageOf, font: 'code', render: item => h(BreakableText, {text: homepageOf(item)})},
 ]
+// A route as long as an HTTP API's longest, many path segments and parameters, wider than a fitted column grows.
+const routeOf = (item: Package) =>
+  `GET /packages/${item.name}/versions/{version}/files/{path}/history/{since}/{until}/contributors/{contributor}/commits/{commit}/comments/{comment}/reactions`
+const routedColumns: DataTableColumn<Package>[] = [
+  {id: 'route', label: 'Endpoint', value: routeOf, font: 'code'},
+  ...columns.slice(1),
+  {id: 'note', label: 'Deprecated', value: item => item.summary, wrap: true},
+]
+const routedRows: TableRow<Package>[] = rows.map(row => ({
+  ...row,
+  ...(row.after ? {after: {...row.after, summary: `Use the ${row.after.name} history instead`}} : {}),
+}))
 
 /** The columns a mode shows: with the exports list, with the summary, nine wide ones, or the plain ones. */
 function columnsOf({
@@ -338,9 +356,11 @@ function columnsOf({
   columnLines,
   marked = false,
   breakable = false,
+  routed = false,
 }: TableMode): DataTableColumn<Package>[] {
   if (marked) return markedColumns
   if (breakable) return breakableColumns
+  if (routed) return routedColumns
   if (columnar) {
     const layout: Record<string, Partial<DataTableColumn<Package>>> = {
       version: {width: 'equal', align: 'center', divider: true},
@@ -404,8 +424,17 @@ const gainedRows: TableRow<Package>[] = [
 ]
 
 /** The rows a mode shows: in groups, with long summaries, with a run the Changes scope folds, or the plain ones. */
-function rowsOf({long = false, folded = false, grouped = false, headed = false, marked = false, rendered}: TableMode): TableRow<Package>[] {
+function rowsOf({
+  long = false,
+  folded = false,
+  grouped = false,
+  headed = false,
+  marked = false,
+  routed = false,
+  rendered,
+}: TableMode): TableRow<Package>[] {
   if (marked) return markedRows
+  if (routed) return routedRows
   if (grouped) return groupedRows
   if (long && rendered) return gainedRows
   if (long || headed) return longRows

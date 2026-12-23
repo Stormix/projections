@@ -267,6 +267,16 @@
   white-space: normal;
 }
 /*
+ * So does a first column that fits its content (`data-fit`: its own `width: 'fit'`, or beside a column that takes the
+ * spare width, `tableTracks`), as the fitted columns after it do: a long name (a route of a dozen segments) takes more
+ * lines rather than widening the table past its frame, where the Change column pinned at its right edge would cover
+ * the last columns. A first column that fills (the default) is as wide as its content, and a numeric one never wraps.
+ */
+.pk .pk-table-row > .pk-table-first[data-fit]:not([data-align='end']) {
+  padding-block: calc(var(--projections-space-1) / 2);
+  white-space: normal;
+}
+/*
  * A heading wraps between its words as its column's cells do, so headings longer than the values under them never
  * widen the table past its frame (`fit-content`): it would scroll sideways, which a still image can't, leaving columns
  * under the pinned Change column or, unpinned, the Change column out of view (the diff-clipping and status-text
@@ -520,21 +530,36 @@
 /*
  * In a cell that wraps (see the cells), a long change wraps too: its old and new values each on lines of their own
  * when they don't fit beside each other, and each between its words. So does a change in a first column whose content
- * wraps within it (`[data-wrap]`), its row heading's included.
+ * wraps within it (`[data-wrap]`), or that fits its content (`[data-fit]`), its row heading's included.
  */
-.pk .pk-table-row > .pk-table-cell:is(:not(.pk-table-heading, .pk-table-status, :first-child), [data-wrap]) .pk-value-change {
+.pk
+  .pk-table-row
+  > .pk-table-cell:is(
+    :not(.pk-table-heading, .pk-table-status, :first-child),
+    [data-wrap],
+    :where(.pk-table-first[data-fit]:not([data-align='end']))
+  )
+  .pk-value-change {
   flex-wrap: wrap;
   /* As wide as the cell and the padding its pills reach into. */
   max-width: calc(100% + var(--projections-label-padding-x) + var(--stroke));
 }
 .pk
   .pk-table-row
-  > .pk-table-cell:is(:not(.pk-table-heading, .pk-table-status, :first-child), [data-wrap])
+  > .pk-table-cell:is(
+    :not(.pk-table-heading, .pk-table-status, :first-child),
+    [data-wrap],
+    :where(.pk-table-first[data-fit]:not([data-align='end']))
+  )
   .pk-value-change
   > :is(.pk-change-pill, .pk-replacement-now),
 .pk
   .pk-table-row
-  > .pk-table-cell:is(:not(.pk-table-heading, .pk-table-status, :first-child), [data-wrap])
+  > .pk-table-cell:is(
+    :not(.pk-table-heading, .pk-table-status, :first-child),
+    [data-wrap],
+    :where(.pk-table-first[data-fit]:not([data-align='end']))
+  )
   .pk-replacement-now
   > .pk-change-pill {
   flex: 0 1 auto;

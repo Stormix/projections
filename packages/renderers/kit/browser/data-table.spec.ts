@@ -753,6 +753,47 @@ test('a fitted column narrower than its content wraps its code between words, no
   }
 })
 
+test('a first column that fits beside a column that wraps wraps its long code too, so the table fits its frame', async ({page: target}) => {
+  // The jellyfin trial's endpoints beside a column that wraps: the first column, fitted, kept each route on one line,
+  // wider than the frame, so the Change column pinned at its right edge covered the wrapping column (diff-clipping).
+  await target.setViewportSize({width: 1280, height: 900})
+  await target.setContent(await tablePage())
+  await target.addScriptTag({path: probeScript})
+  for (const mode of [
+    {diff: true, progress: 1, emphasis: 1, routed: true},
+    {diff: false, progress: 0.25, emphasis: 0.5, routed: true},
+    {diff: false, progress: 1, emphasis: 0, routed: true},
+    {diff: true, progress: 1, emphasis: 1, routed: true, headingStatus: true},
+  ] satisfies TableMode[]) {
+    const label = JSON.stringify(mode)
+    await target.evaluate(shown => globalThis.showTable(shown), mode)
+    await expect(target.locator('[data-entity-id="engine"]')).toBeVisible()
+    await target.evaluate(() => document.fonts.ready)
+    const overflow = await target.locator('.pk-table-scroll').evaluate(scroll => scroll.scrollWidth - scroll.clientWidth)
+    expect(overflow, label).toBeLessThanOrEqual(1)
+    // Each route wraps onto lines of its own in its cell, inside the cell's edges.
+    const routes = await target.locator('.pk-table-row[data-entity-id] > .pk-table-first').evaluateAll(cells =>
+      cells.map(cell => {
+        const range = document.createRange()
+        range.selectNodeContents(cell.querySelector('.pk-value-change, .pk-table-reserve, .pk-table-text') ?? cell)
+        const rects = [...range.getClientRects()].filter(rect => rect.width > 0)
+        const right = cell.getBoundingClientRect().right
+        return {
+          lines: new Set(rects.map(rect => Math.round(rect.top))).size,
+          past: rects.some(rect => rect.right > right + 0.5),
+        }
+      }),
+    )
+    expect(routes.length, label).toBeGreaterThan(0)
+    for (const route of routes) expect(route, label).toMatchObject({past: false})
+    expect(Math.min(...routes.map(route => route.lines)), label).toBeGreaterThan(1)
+    expect(await probeOn(target, 'covered'), label).toEqual([])
+    expect(await probeOn(target, 'clipping'), label).toEqual([])
+    expect(await probeOn(target, 'insets'), label).toEqual([])
+    expect(await probeOn(target, 'labels'), label).toEqual([])
+  }
+})
+
 test("a cell drawn with BreakableText is the cell's own text: wrapped, its lines keep their room from the row's edges", async ({
   page: target,
 }) => {

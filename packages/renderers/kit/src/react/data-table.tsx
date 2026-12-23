@@ -7,7 +7,7 @@ import {useScopeKept} from './shell/scope.js'
 import {tableSortOf, tableSortValue} from '../table-controls.js'
 import {Row} from './data-table-row.js'
 import {columnMarks} from './data-table-cell.js'
-import {equalColumns, reachesFrameEnd, tableTracks} from './data-table-tracks.js'
+import {equalColumns, firstColumnFits, reachesFrameEnd, tableTracks} from './data-table-tracks.js'
 import {useEqualColumns} from './data-table-equal.js'
 import {absentAt, groupPresence, rowPresence} from './data-table-presence.js'
 import {Fold, useFoldState} from './fold.js'
@@ -293,6 +293,8 @@ export function DataTable<T>({
   const template = tableTracks(columns, statusColumn)
   // The last column reaches the frame's right edge when no Change column or spare track follows it.
   const framed = reachesFrameEnd(columns, statusColumn)
+  // A first column that fits its content wraps past its widest, as the other fitted columns do.
+  const fitsFirst = firstColumnFits(columns)
   // Columns that share one width keep it however narrow the frame.
   const table = useRef<HTMLDivElement>(null)
   const equal = useMemo(() => equalColumns(columns), [columns])
@@ -393,6 +395,7 @@ export function DataTable<T>({
                 statusColumn={statusColumn}
                 headingStatus={headingStatus}
                 framed={framed}
+                fitsFirst={fitsFirst}
                 diff={diff}
                 progress={rowProgress ? rowProgress(entry.item) : progress}
                 emphasis={emphasis ? emphasis(entry.item) : 0}
