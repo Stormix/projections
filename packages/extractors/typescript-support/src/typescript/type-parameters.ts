@@ -65,5 +65,7 @@ export function typeParameterScopes(checker: ts.TypeChecker) {
     }
     return symbol.name
   }
-  return {withScope, nameOf}
+  /** The type-parameter scopes pushed while rendering, outermost first, which `nameOf` reads besides `outermost`'s. */
+  const pushed = (): readonly (readonly ts.Symbol[])[] => scopes
+  return {withScope, nameOf, pushed}
 }

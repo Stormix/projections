@@ -294,3 +294,99 @@ test("a type the checker names by its file's host path is written by its module,
   assert.equal(signatures.get('namespace'), 'namespace: typeof import("schemas")')
   assert.equal(signatures.get('registry'), 'registry: { schemas: typeof import("schemas") }')
 })
+
+/** `U0` expanded until a type it names runs past the budget: the nested-types test's longest that fits. */
+const UNION_0 =
+  '{ kind: "u0"; value: T0 } | { kind: "v0"; other: { kind: "u1"; value: T1 } | { kind: "v1"; other: { kind: "u2"; value: T2 } | { kind: "v2"; other: { kind: "u3"; value: T3 } | { kind: "v3"; other: U4 } } } }'
+
+/** Members of type `B` the recurring-type test's hidden `X` has: past the budget written out, within it by name. */
+const RECURRING_FIELDS = 24
+/** Fields the scoped-type test's hidden type has: within the budget as `T`, past it as `T#1`. */
+const SCOPED_FIELDS = 33
+
+/** How many unexported types the nested-types test declares, each naming several of the next few. */
+const NESTED_TYPES = 40
+/** Far longer than the nested-types test takes, far shorter than it took when every expansion was rendered again. */
+const NESTED_TIMEOUT_MS = 60_000
+
+/**
+ * Unexported types that nest deeply and name each other many times, as a large application's do: expanding each
+ * whenever it's named grew exponentially with their depth.
+ */
+function nestedTypes(count: number): string {
+  const lines: string[] = []
+  for (let index = 0; index < count; index++) {
+    const next = (step: number): number => Math.min(index + step, count - 1)
+    lines.push(
+      `interface T${index} {`,
+      `  p0: T${next(1)}`,
+      `  p1: T${next(2)}[]`,
+      `  p2: T${next(3)}`,
+      `  p3: T${next(1)}[]`,
+      `  q0: { a: string; b: number | null; c?: (x: T${next(1)}) => void }`,
+      `  q1: { a: string; b: number | null; c?: (x: T${next(2)}) => void }`,
+      '}',
+      `type U${index} = { kind: 'u${index}'; value: T${index} } | { kind: 'v${index}'; other: U${next(1)} }`,
+    )
+  }
+  for (let index = 0; index < count; index += 4) {
+    lines.push(`export interface E${index} { a: T${index}; b: U${index}; c(x: T${index}): U${index} }`)
+    lines.push(`export function f${index}(x: T${index}, y: U${index}): T${index} { return x }`)
+  }
+  return `${lines.join('\n')}\n`
+}
+
+test('deeply nested unexported types are each expanded once past the budget, not every time they are named', t => {
+  const root = scratch(t, 'nested-')
+  const nestedFiles = writePackage(root, {'src/index.ts': nestedTypes(NESTED_TYPES)})
+  // In a process of its own: rendering is synchronous, so only a deadline outside it stops one that would never end.
+  // By its `file:` URL: an import of a Windows path (`C:\…`) is refused.
+  const helper = new URL('typescript-public-api/package.ts', import.meta.url).href
+  const script = `import {extractAt} from ${JSON.stringify(helper)}
+const extraction = await extractAt(${JSON.stringify(root)}, ${JSON.stringify(nestedFiles)}, {printed: false})
+process.stdout.write(JSON.stringify(Object.fromEntries(extraction.entities.map(entity => [entity.id, entity.data?.signature]))))`
+  const ran = spawnSync(process.execPath, ['--input-type=module', '--eval', script], {encoding: 'utf8', timeout: NESTED_TIMEOUT_MS})
+  assert.equal(ran.status, 0, ran.error ? ran.error.message : ran.stderr)
+  const signatures: unknown = JSON.parse(ran.stdout)
+  assert.ok(typeof signatures === 'object' && signatures !== null)
+  /** An export's signature, or its member's (`:instance:a`). */
+  const signature = (name: string, member = ''): unknown => Reflect.get(signatures, `${exportId('@fixture/widgets', '.', name)}${member}`)
+  // A type whose expansion runs past the budget is written by name, wherever it's named; one that fits is expanded.
+  assert.equal(signature('E0', ':instance:a'), 'a: T0')
+  assert.equal(signature('f0'), `f0(x: T0, y: ${UNION_0}): T0`)
+  assert.equal(signature('E36', ':instance:b'), 'b: { kind: "u36"; value: T36 } | { kind: "v36"; other: U37 }')
+})
+
+test('a type past the budget where a type around it is absent is expanded again where that type recurs', async t => {
+  const root = scratch(t, 'recurring-')
+  const fields = Array.from({length: RECURRING_FIELDS}, (_, index) => `  p${String(index).padStart(2, '0')}: B`)
+  const source = [
+    'interface A { x: X }',
+    'interface B { x: X }',
+    'interface X {',
+    ...fields,
+    '}',
+    'export function f(a: A, b: B): void {}',
+  ].join('\n')
+  const extraction = await extractAt(root, writePackage(root, {'src/index.ts': `${source}\n`}), {printed: false})
+  // Under `a`, `X` names `B` in full and runs past the budget; under `b`, each `B` recurs and is written by name, so it fits.
+  const expanded = fields.map(field => field.trim()).join('; ')
+  assert.equal(extraction.entities.find(entity => entity.label === 'f')?.data?.signature, `f(a: { x: X }, b: { x: { ${expanded} } }): void`)
+})
+
+test('a type past the budget under one type-parameter scope is expanded again under another that names its parameter shorter', async t => {
+  const root = scratch(t, 'scoped-')
+  const fields = Array.from({length: SCOPED_FIELDS}, (_, index) => `p${String(index).padStart(2, '0')}: T`).join('; ')
+  const source = [
+    `type Hidden<T> = { ${fields} }`,
+    'export function f<T>(value: Hidden<T>) {',
+    '  return { a: <T>() => value, b: <U>() => value }',
+    '}',
+  ].join('\n')
+  const extraction = await extractAt(root, writePackage(root, {'src/index.ts': `${source}\n`}), {printed: false})
+  // Under `a`, its own `T` shadows `f`'s, which is written `T#1` and runs past the budget; under `b` it fits.
+  assert.equal(
+    extraction.entities.find(entity => entity.label === 'f')?.data?.signature,
+    `f<T>(value: { ${fields} }): { a: <T>() => Hidden<T#1>; b: <U>() => { ${fields} } }`,
+  )
+})

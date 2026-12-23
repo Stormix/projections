@@ -19,7 +19,8 @@ import {namedConstituents, parametersOf, withoutDefaults} from './aliases.js'
 import {ARRAY_NAMES, arrayKind} from './arrays.js'
 import {typeParameterScopes} from './type-parameters.js'
 import type {UntypedModule} from './untyped.js'
-import {EXPANSION_BUDGET, MAX_TYPE_DEPTH} from '../constants.js'
+import {MAX_TYPE_DEPTH} from '../constants.js'
+import {Budgets} from './budgets.js'
 
 /** What a type's text is being rendered inside: the types and the declared symbols around it, outermost first. */
 export type Trail = ReadonlySet<ts.Type | ts.Symbol>
@@ -39,7 +40,7 @@ function givenArguments(checker: ts.TypeChecker, value: ts.Type, named: ts.Symbo
  * Renders types, signatures and members as stable declaration text. A type is spelled by name when it is exported,
  * comes from a declaration file, or is a type alias, interface, class or enum another package declares. One its own
  * package declares without exporting has no public name, so it is expanded, unless that would take more than
- * {@link EXPANSION_BUDGET} characters or it recurs inside its own expansion. Anonymous object types are expanded.
+ * `EXPANSION_BUDGET` characters or it recurs inside its own expansion. Anonymous object types are expanded.
  * `local` says whether a source file belongs to the package whose API this is, `qualified` names the exported
  * members of namespaces by their namespace (`API.Left`), and `untyped` says whether a module specifier resolved to
  * JavaScript the compiler types as an implicit `any`.
@@ -57,6 +58,8 @@ export function typeText(
   const ignored = new Map<string, Unresolved>()
   /** The declarations being rendered, outermost first: where an unresolved type met while rendering them is written. */
   const frames: ts.Node[] = []
+  /** Expansions known to run past the budget, so they're written by name without expanding again (see `Budgets`). */
+  const budgets = new Budgets()
   const scopes = typeParameterScopes(checker)
   const scanned = new Map<ts.Node, Unresolved[]>()
   const within = <T>(node: ts.Node | undefined, render: () => T): T => {
@@ -151,7 +154,7 @@ export function typeText(
    * adds, unless the annotation writes one, or its type depends on a type parameter, which could be `undefined`.
    */
   const asWritten = (value: ts.Type, at: ts.Node | undefined, seen: Trail): string => {
-    const flat = seen.has(value) || seen.size > MAX_TYPE_DEPTH ? undefined : withoutOptionality(checker, value, at)
+    const flat = budgets.has(seen, value) || seen.size > MAX_TYPE_DEPTH ? undefined : withoutOptionality(checker, value, at)
     if (!flat) return type(value, seen)
     // The constituents as written, named unions whole (see `namedConstituents`).
     const rest = value.isUnion() && flat.length ? writtenConstituents(value).filter(item => !(item.flags & ts.TypeFlags.Undefined)) : flat
@@ -250,7 +253,7 @@ export function typeText(
     const arguments_ = withoutDefaults(checker, given, parametersOf(checker, value, named))
     // A recurring type's arguments that are recurring too (a type that is its own argument) are spelled by name alone.
     const argument = (item: ts.Type): string =>
-      recurring && next.has(item) ? (item.aliasSymbol?.name ?? symbolOf(item)?.name ?? 'recursive') : type(item, next)
+      recurring && budgets.has(next, item) ? (item.aliasSymbol?.name ?? symbolOf(item)?.name ?? 'recursive') : type(item, next)
     return `${qualified.get(named) ?? displayName(named)}${arguments_.length ? `<${arguments_.map(argument).join(', ')}>` : ''}`
   }
   const object = (value: ts.Type, next: Trail): string => {
@@ -306,10 +309,10 @@ export function typeText(
     render: (trail: Trail) => string,
     name = (): string => reference(value, named, next),
   ): string => {
-    if (seen.has(named)) return name()
+    if (budgets.has(seen, named)) return name()
     // An unexported declaration may be in another file: an unresolved type in its expansion is written there.
-    const expanded = within(named.declarations?.[0], () => render(new Set(next).add(named)))
-    return expanded.length > EXPANSION_BUDGET ? name() : expanded
+    const expand = (): string => within(named.declarations?.[0], () => render(new Set(next).add(named)))
+    return budgets.attempt(value, named, seen, frames[0], scopes.pushed(), expand, name)
   }
   /**
    * A type's text. `seen` holds the types and declared symbols being rendered around it: a type or declaration that
@@ -320,7 +323,7 @@ export function typeText(
     // What the checker gives an unresolved name or module: never published as if it were `any`.
     if (unresolvedType(value)) unresolvedHere()
     const next = new Set(seen).add(value)
-    if (seen.has(value) || seen.size > MAX_TYPE_DEPTH) return cut(value, next)
+    if (budgets.has(seen, value) || seen.size > MAX_TYPE_DEPTH) return cut(value, next)
     const unique = value.flags & ts.TypeFlags.UniqueESSymbol ? symbolOf(value) : undefined
     if (unique) return `typeof ${uniqueSymbolName(unique)}`
     // An alias names a union, intersection, tuple or array as well as an object: its name is what the declaration says.
@@ -385,7 +388,7 @@ export function typeText(
     if (named && hidden(named)) return budgeted(value, named, seen, next, trail => structure(value, trail))
     // Any other object type (an anonymous one, a function's) is expanded; one that recurs gets the checker's text.
     const own = value.flags & ts.TypeFlags.Object ? symbolOf(value) : undefined
-    if (own && seen.has(own)) return printed(value)
+    if (own && budgets.has(seen, own)) return printed(value)
     return structure(value, own ? new Set(next).add(own) : next)
   }
   /** Whether a type is written by its name, never expanded: exported, a declaration file's, or another package's. */

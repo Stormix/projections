@@ -277,7 +277,7 @@
       "count": 8
     },
     "ternaries/no-returned-after-if": {
-      "count": 6
+      "count": 5
     }
   },
   "packages/extractors/typescript-support/src/typescript/versions.ts": {
