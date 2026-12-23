@@ -841,15 +841,22 @@ lives in the repository (`init` copies one from outside into the package's
 `vendor/`); a `file:` path out of it installs only on this machine, never in
 CI (`projections doctor` warns).
 
-**Declare what it does first**, in `vite.config.ts`: `rendererConfig({view:
-'src/view.tsx', name, title, comparisonModes, capabilities})` is the only
-place the renderer says what it does, and the host and the checks read it from
-there. `comparisonModes` lists the modes it draws, `'diff'` first. In
-`capabilities`, declare `drawsRelationships: false` when it deliberately draws
-no relationships, or shows them only as nesting or order; otherwise the
-`relationships` check expects every relationship drawn and marked. The other
-capabilities (`hover`, `filter`, `annotations`, …) are off unless declared,
-and the kit declares the ones it implements.
+**Declare what it does first**, in the two files `init` writes for it. The
+package's `renderer.json` is its manifest: `name`, `title`, `handles` and
+`comparisonModes` (and `accepts`, `nouns` or `nests` when it needs them), with
+`build`, the command that builds it. `vite.config.ts` calls
+`rendererConfig({view: 'src/view.tsx'})`, which reads those fields from
+`renderer.json`; `capabilities`, which the manifest doesn't hold, go in that
+call. Don't pass `name`, `title` or `comparisonModes` to `rendererConfig` as
+well: given a `name`, it ignores `renderer.json`. The build writes the manifest
+to `dist/renderer.json` and the capabilities into the entry it generates, and
+the host and the checks read them from there. `comparisonModes` lists the
+modes it draws, `'diff'` first. In `capabilities`, declare
+`drawsRelationships: false` when it deliberately draws no relationships, or
+shows them only as nesting or order; otherwise the `relationships` check
+expects every relationship drawn and marked. The other capabilities (`hover`,
+`filter`, `annotations`, …) are off unless declared, and the kit declares the
+ones it implements.
 
 ```sh
 cd .github/projections/<id>/renderer

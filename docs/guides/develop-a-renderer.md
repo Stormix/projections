@@ -10,13 +10,17 @@ cases your view needs to handle.
 Most renderers are built with the
 [renderer kit](../../packages/renderers/kit/README.md), where you only write a
 single React component. You export `View` from `src/view.tsx` and point
-`vite.config.ts` at it with
-`rendererConfig({view: 'src/view.tsx', name, title, comparisonModes})`, so your
-renderer's capabilities live in one place. From there, the build generates the
-entry point that mounts your view in the kit's shell, writes those capabilities
-to `renderer.json`, and remounts the view in place on every edit during
-`npm run dev`. If you have a setup that a single view component cannot express,
-you can supply your own entry (`entry: 'src/main.tsx'`); see the SDK's
+`vite.config.ts` at it with `rendererConfig({view: 'src/view.tsx'})`. The
+package's own `renderer.json`, which `projections init --renderer custom`
+writes, holds the manifest (`name`, `title`, `handles` and `comparisonModes`)
+and `build`; `rendererConfig` reads those fields from it, and takes
+`capabilities` itself (see
+[Say where a renderer's output comes from](renderer-source.md)). From there, the
+build generates the entry point that mounts your view in the kit's shell with
+those capabilities, writes the manifest to `dist/renderer.json`, and remounts
+the view in place on every edit during `npm run dev`. If you have a setup that a
+single view component cannot express, you can supply your own entry
+(`entry: 'src/main.tsx'`); see the SDK's
 [Build guide](../../packages/renderers/sdk/README.md#build).
 
 **Start by building diff mode.** When a renderer supports diff mode, comparisons

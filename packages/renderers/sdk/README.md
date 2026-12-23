@@ -363,12 +363,17 @@ renderer's React component; the renderer writes no entry of its own. The build
 generates it as a Vite virtual module (`rendererEntryId`, source
 `rendererEntrySource`): it imports the kit's React styles (`/react.css`), mounts
 `View` with the kit's `mountRenderer` (`/react`) and remounts it in place on a
-hot update. Capabilities are declared once, here: `comparisonModes`,
+hot update. Capabilities are declared once, here: `comparisonModes` goes into
+both the generated entry and `renderer.json`, so the two can't disagree, and
 `changeHighlighting` (default `supported`) and `capabilities` (the rest, such as
-`drawsRelationships: false`) go into both the generated entry and
-`renderer.json`, so the two can't disagree. The view module may also export
-`options` (the kit's `ViewOptions`: `nouns`, `facts`, `controls`, `steps`,
-`interactions`) for what only code can say.
+`drawsRelationships: false`) into the generated entry. A renderer package with
+its own source `renderer.json`, as `projections init --renderer custom` writes
+it, keeps `name`, `title`, `handles` and `comparisonModes` there instead and
+passes no `name`: `rendererConfig({view: 'src/view.tsx'})` reads them from it
+(see
+[Say where a renderer's output comes from](../../../docs/guides/renderer-source.md)).
+The view module may also export `options` (the kit's `ViewOptions`: `nouns`,
+`facts`, `controls`, `steps`, `interactions`) for what only code can say.
 
 ```tsx
 // src/view.tsx
