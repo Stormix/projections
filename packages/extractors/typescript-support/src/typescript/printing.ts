@@ -132,10 +132,14 @@ function isIdentifier(name: string): boolean {
 /**
  * An optional member's or parameter's union type without the `undefined` its optionality adds (none left for one
  * declared `never`), or nothing when its
- * annotation writes no type, writes `undefined` itself, or depends on a type parameter, which could be `undefined`.
+ * annotation writes no type, writes `undefined` itself, or depends on a type parameter, which could be `undefined`. A
+ * mapped type's member that it gives a type of its own is annotated by the mapped type's template.
  */
 export function withoutOptionality(checker: ts.TypeChecker, value: ts.Type, at: ts.Node | undefined): ts.Type[] | undefined {
-  const annotation = at && (ts.isPropertySignature(at) || ts.isPropertyDeclaration(at) || ts.isParameter(at)) ? at.type : undefined
+  const annotation =
+    at && (ts.isPropertySignature(at) || ts.isPropertyDeclaration(at) || ts.isParameter(at) || ts.isMappedTypeNode(at))
+      ? at.type
+      : undefined
   if (!annotation || value.aliasSymbol) return undefined
   const declared = checker.getTypeFromTypeNode(annotation)
   // `never` with the `undefined` optionality adds is `undefined` alone: without it, nothing is left.

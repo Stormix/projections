@@ -12,6 +12,7 @@ import {
 } from './unresolved.js'
 import {implicitDeclaration} from './implicit.js'
 import {annotation, writtenOf} from './written.js'
+import {memberWriting} from './mapped.js'
 import {canonicalTypeText, enumValue, parameterName, propertyKey, textOrder, withoutOptionality} from './printing.js'
 import {enumsOf} from './enums.js'
 import {namedConstituents, parametersOf, withoutDefaults} from './aliases.js'
@@ -185,20 +186,24 @@ export function typeText(
   }
   const member = (symbol: ts.Symbol, seen: Trail = new Set()): string => {
     const at = symbol.valueDeclaration ?? symbol.declarations?.[0]
-    return within(at, () => {
-      // A mapped type's members are synthesized: they have a type but no declaration.
-      const value = at ? checker.getTypeOfSymbolAtLocation(symbol, at) : checker.getTypeOfSymbol(symbol)
-      const optional = Boolean(symbol.flags & ts.SymbolFlags.Optional)
-      // An optional method's type is its function or `undefined`: it is written as a method, as its declaration is.
-      const defined = optional && value.isUnion() ? value.types.filter(item => !(item.flags & ts.TypeFlags.Undefined)) : [value]
-      const calls = defined.length === 1 && defined[0] ? defined[0].getCallSignatures() : []
-      const prefix = `${modifiers(symbol)} ${propertyKey(symbol)}${optional ? '?' : ''}`.trim()
-      const own = enumValue(symbol, value)
-      if (own !== undefined) return `${prefix}: ${own}`
-      return calls.length && symbol.flags & ts.SymbolFlags.Method
-        ? calls.map(call => `${prefix}${signature(call, seen)}`).join('; ')
-        : `${prefix}: ${written(annotation(at), seen) ?? (optional ? asWritten(value, at, seen) : type(value, seen))}`
-    })
+    // A mapped type's members are synthesized: they have a type but no declaration.
+    const value = at ? checker.getTypeOfSymbolAtLocation(symbol, at) : checker.getTypeOfSymbol(symbol)
+    const writing = memberWriting(checker, symbol, value)
+    // A mapped type's own template is judged first, inside the property it maps (see `MemberWriting`).
+    return within(at, () =>
+      within(writing.declaration, () => {
+        const optional = Boolean(symbol.flags & ts.SymbolFlags.Optional)
+        // An optional method's type is its function or `undefined`: it is written as a method, as its declaration is.
+        const defined = optional && value.isUnion() ? value.types.filter(item => !(item.flags & ts.TypeFlags.Undefined)) : [value]
+        const calls = defined.length === 1 && defined[0] ? defined[0].getCallSignatures() : []
+        const prefix = `${modifiers(symbol)} ${propertyKey(symbol)}${optional ? '?' : ''}`.trim()
+        const own = enumValue(symbol, value)
+        if (own !== undefined) return `${prefix}: ${own}`
+        return calls.length && symbol.flags & ts.SymbolFlags.Method
+          ? calls.map(call => `${prefix}${signature(call, seen)}`).join('; ')
+          : `${prefix}: ${written(writing.annotation, seen) ?? (optional ? asWritten(value, writing.declaration, seen) : type(value, seen))}`
+      }),
+    )
   }
   const tuple = (value: ts.Type, next: Trail): string => {
     const reference = value as ts.TypeReference

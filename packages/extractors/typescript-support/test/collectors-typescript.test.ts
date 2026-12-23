@@ -569,6 +569,142 @@ test('an indexed access through a named type is written as it is, so a change at
   assert.ok(!modified.some(label => ['getOptionsProp', 'connect', 'maybe', 'current'].includes(label ?? '')), modified.join(', '))
   assert.ok(modified.includes('options'), modified.join(', '))
 })
+test('a mapped member is written as its mapped type, not as the property it maps', async t => {
+  // Reported by @joefeser on #1667: `opts` kept its original annotation whatever the mapped value was.
+  const source = (value: string, kept: string) => `export interface ClientOptions { options: { timeout: number } }
+    export interface Base { opts: ClientOptions["options"]; count: number }
+    export type AllMapped = { [K in keyof Base]: ${value} };
+    export interface ExtMapped extends AllMapped {}
+    export interface Picked extends Pick<Base, "opts"> {}
+    export type KeptMapped = { [K in keyof Base]: ${kept} };
+    export interface ExtKept extends KeptMapped {}
+    export interface Named { name: ${value} }
+    export interface Labels { label: Named["name"] }
+    export interface ExtLabels extends Pick<{ [K in keyof Labels]: string }, "label"> {}
+    export interface A { opts: ClientOptions["options"] }
+    export interface B { opts: ClientOptions["options"] }
+    export type Both = A & B;
+    export interface Combined extends Both {}
+    export interface Paren extends Pick<{ [K in keyof Base]: Base[(K)] }, "opts"> {}
+    export interface Loose extends Pick<{ [K in keyof Base]?: ${value} }, "opts"> {}
+    export interface Ref extends Pick<{ [K in keyof Base]: ClientOptions["options"] }, "count"> {}
+    export type Boxed<T> = { [K in keyof Base]: T };
+    export interface ExtBoxed extends Pick<Boxed<ClientOptions["options"]>, "count"> {}
+    export interface Maybe { opts?: ClientOptions["options"] }
+    export interface Stripped extends Pick<{ [K in keyof Maybe]-?: ClientOptions["options"] | undefined }, "opts"> {}`
+  const extract = async (value: string, kept: string) =>
+    collectTypeScript(await fixture(t, {'index.ts': source(value, kept)}, 'typescript-public-api'))
+  const member = (extraction: Extraction, id: string) => extraction.entities.find(node => node.id.endsWith(id))
+  const typeText = (extraction: Extraction, id: string): Json | undefined => {
+    const contract = member(extraction, id)?.data?.contract
+    assert.ok(typeof contract === 'object' && contract !== null && !Array.isArray(contract), `a contract for ${id}`)
+    const type = contract.type
+    assert.ok(typeof type === 'object' && type !== null && !Array.isArray(type), `a contract type for ${id}`)
+    return type.text
+  }
+  const before = await extract('string', 'Base[K]')
+  const after = await extract('number', 'Base[K] | undefined')
+  assert.equal(typeText(before, ':ExtMapped:instance:opts'), 'string')
+  assert.equal(typeText(after, ':ExtMapped:instance:opts'), 'number')
+  assert.equal(stringData(member(after, ':ExtMapped:instance:opts'), 'signature'), 'opts: number')
+  assert.equal(typeText(after, ':ExtMapped:instance:count'), 'number')
+  // A member a mapped type keeps as its property declares it (`Pick`, `Omit`, `Partial`) is still written as declared.
+  assert.equal(typeText(after, ':Picked:instance:opts'), 'ClientOptions["options"]')
+  // An `undefined` the mapped type adds to a required member is its own, not the property's.
+  assert.equal(typeText(before, ':ExtKept:instance:opts'), 'ClientOptions["options"]')
+  assert.equal(stringData(member(after, ':ExtKept:instance:opts'), 'signature'), 'opts: undefined | { timeout: number }')
+  // An intersection's member whose declarations agree, and an index by the key in parentheses, are written as declared.
+  assert.equal(typeText(after, ':Combined:instance:opts'), 'ClientOptions["options"]')
+  assert.equal(typeText(after, ':Paren:instance:opts'), 'ClientOptions["options"]')
+  // A mapped type's own optional member leaves out the `undefined` its optionality adds, as its template doesn't write it.
+  assert.equal(stringData(member(after, ':Loose:instance:opts'), 'signature'), 'opts?: number')
+  // A mapped type's own template is written as it is, unless it writes a type parameter or a modifier changes its type.
+  assert.equal(typeText(after, ':Ref:instance:count'), 'ClientOptions["options"]')
+  assert.equal(typeText(after, ':ExtBoxed:instance:count'), '{ timeout: number }')
+  assert.equal(typeText(after, ':Stripped:instance:opts'), '{ timeout: number }')
+  // A type the mapped type gives is its own, even one the property's type happens to be: `label` stays `string`.
+  assert.equal(typeText(before, ':ExtLabels:instance:label'), 'string')
+  assert.equal(typeText(after, ':ExtLabels:instance:label'), 'string')
+  const modified = [...modifiedLabels(await compareExtractions(before, after), after)]
+  assert.ok(modified.includes('opts') && modified.includes('count') && !modified.includes('label'), modified.join(', '))
+  // With exact optional property types, an `undefined` a mapped type removes is the member's to lose, not optionality's.
+  const exact = await collectTypeScript(
+    await fixture(
+      t,
+      {
+        'package.json': JSON.stringify({name: 'exact', types: './index.ts'}),
+        'tsconfig.json': JSON.stringify({
+          compilerOptions: {strict: true, exactOptionalPropertyTypes: true, types: []},
+          include: ['index.ts'],
+        }),
+        'index.ts': `export interface ClientOptions { options: { timeout: number } }
+          export interface Base { opts?: ClientOptions["options"] | undefined }
+          export interface Defined extends Pick<{ [K in keyof Base]: Exclude<Base[K], undefined> }, "opts"> {}
+          export interface Kept extends Partial<Base> {}
+          export interface Present { req: ClientOptions["options"] }
+          export interface Widened extends Pick<{ [K in keyof Present]?: string | undefined }, "req"> {}`,
+      },
+      'typescript-public-api',
+    ),
+  )
+  assert.equal(stringData(member(exact, ':Defined:instance:opts'), 'signature'), 'opts?: { timeout: number }')
+  assert.equal(stringData(member(exact, ':Kept:instance:opts'), 'signature'), 'opts?: ClientOptions["options"] | undefined')
+  assert.equal(stringData(member(exact, ':Widened:instance:req'), 'signature'), 'req?: string | undefined')
+})
+test('a mapped member keeps a name TypeScript is told to ignore only while the mapped type keeps its type', async t => {
+  const source = [
+    '// @ts-ignore `first-addon` may not be installed',
+    'import type {First} from "first-addon";',
+    '// @ts-ignore `second-addon` may not be installed',
+    'import type {Second} from "second-addon";',
+    'export interface Base {',
+    '  opts: First;',
+    '  maybe?: First;',
+    '  either: First | undefined;',
+    '  // @ts-ignore `Gone` is declared by an add-on',
+    '  gone: Gone | undefined;',
+    '}',
+    'export interface Other { opts: Second; maybe?: Second; either: Second | undefined; gone: Second | undefined }',
+    'export interface Kept extends Partial<Base> {}',
+    'export interface Chained extends Pick<Partial<Base>, "opts" | "gone"> {}',
+    'export interface Swapped extends Pick<{ [K in keyof Base]: Second }, "opts" | "maybe"> {}',
+    'export interface Widened extends Pick<{ [K in keyof Base]: Second | undefined }, "either" | "gone"> {}',
+    'export interface Indexed extends Pick<{ [K in keyof Base]: Other[K] }, "opts" | "either"> {}',
+    'export interface Resolved { opts: string; maybe?: string }',
+    'export interface ToSecond extends Pick<{ [K in keyof Resolved]: Second }, "opts" | "maybe"> {}',
+    'export type Wrap<T> = { [K in keyof Resolved]: T };',
+    'export interface ExtWrap extends Pick<Wrap<Second>, "opts"> {}',
+    'export interface Also { opts: First; maybe?: Second }',
+    'export type Merged = Partial<Base> & Partial<Also>;',
+    'export interface Combined extends Pick<Merged, "opts" | "maybe"> {}',
+  ].join('\n')
+  const extraction = await collectTypeScript(await fixture(t, {'index.ts': source}, 'typescript-public-api'))
+  const signatures = (name: string): string[] =>
+    extraction.entities.filter(node => node.id.includes(`:${name}:instance:`)).map(node => stringData(node, 'signature'))
+  // Through `Partial` and `Pick`, alone or chained, each member's type is its property's, written by its name.
+  assert.deepEqual(signatures('Kept').toSorted(), [
+    'either?: First | undefined',
+    'gone?: Gone | undefined',
+    'maybe?: First',
+    'opts?: First',
+  ])
+  assert.deepEqual(signatures('Chained').toSorted(), ['gone?: Gone | undefined', 'opts?: First'])
+  // The checker's error type stands for every reference that didn't resolve: a mapped type's `Second`, or another type's
+  // property it indexes, is not the property's `First` or `Gone`, alone, with `undefined` or through a `Pick`.
+  // A mapped type's own template names what it writes, judged where it writes it, over a property that resolves too.
+  assert.deepEqual(signatures('Swapped').toSorted(), ['maybe?: Second', 'opts: Second'])
+  assert.deepEqual(signatures('ToSecond').toSorted(), ['maybe?: Second', 'opts: Second'])
+  assert.deepEqual(signatures('ExtWrap'), ['opts: Second'])
+  // An intersection's member keeps a name its properties all write from the same import, and no one name of several.
+  const combined = signatures('Combined').toSorted()
+  assert.equal(combined[1], 'opts?: First')
+  assert.doesNotMatch(combined[0] ?? '', /First|Second/u)
+  for (const name of ['Swapped', 'Widened', 'Indexed']) {
+    const written = signatures(name)
+    assert.equal(written.length, 2, name)
+    for (const signature of written) assert.doesNotMatch(signature, /First|Gone/u, `${name}: ${signature}`)
+  }
+})
 test('meaningful signatures, overloads and reachable type shapes change API', async t => {
   const before = await fixture(t, {'index.ts': api}, 'typescript-public-api')
   const after = await fixture(t, {'index.ts': api.replace('count: number', 'count: number | null')}, 'typescript-public-api')

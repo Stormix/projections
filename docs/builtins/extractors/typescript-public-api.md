@@ -237,11 +237,15 @@ an added member shows where it was added. A type a declaration writes as an
 indexed access through a named type, such as
 `Options extends ClientOptions['options']`, is written that way rather than as
 the type at that key, so a change elsewhere in `ClientOptions` doesn't change
-every declaration that names it. Union members and object properties are written
-in text order, including inside conditional and mapped types, so an unrelated
-edit that changes the order TypeScript first meets types in doesn't reorder
-them. Intersection members keep their written order, because it decides which
-overload a call resolves to.
+every declaration that names it. A member a mapped type makes is written as the
+property it maps writes it only when the mapped type keeps that property's type
+(`Pick`, `Omit`, `Partial`); one the mapped type gives a type of its own, such
+as `{ [K in keyof Base]: string }`, is written as that type, even when the
+property's type is the same. Union members and object properties are written in
+text order, including inside conditional and mapped types, so an unrelated edit
+that changes the order TypeScript first meets types in doesn't reorder them.
+Intersection members keep their written order, because it decides which overload
+a call resolves to.
 
 Because IDs combine the package name, public subpath, and exported name, moving
 a declaration to another file produces no diff, while renaming an export shows
