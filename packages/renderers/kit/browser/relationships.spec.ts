@@ -14,32 +14,35 @@ import {defaultThemeTokens} from '@githubnext/projections-renderer-sdk/protocol'
 const kit = fileURLToPath(new URL('../', import.meta.url))
 const probeScript = fileURLToPath(new URL('../../testing/dist/probe.js', import.meta.url))
 
-let page: Promise<string> | undefined
-/** The relationship page: the kit's styles and the default light theme's tokens, and `relationship-page.ts` bundled. */
-function relationshipPage() {
-  page ??= (async () => {
-    const built = await build({
-      root: kit,
-      configFile: false,
-      logLevel: 'warn',
-      define: {'process.env.NODE_ENV': '"production"'},
-      build: {
-        write: false,
-        minify: true,
-        cssCodeSplit: false,
-        lib: {entry: 'browser/relationship-page.ts', formats: ['iife'], name: 'relationshipPage', fileName: () => 'relationships.js'},
-      },
-    })
-    const chunks = (Array.isArray(built) ? built : [built]).flatMap(result => ('output' in result ? result.output : []))
-    const script = chunks.flatMap(chunk => (chunk.type === 'chunk' ? [chunk.code] : [])).join('\n')
-    const css = chunks
-      .flatMap(chunk => (chunk.type === 'asset' && chunk.fileName.endsWith('.css') ? [String(chunk.source)] : []))
-      .join('\n')
-    const variables = Object.entries(defaultThemeTokens('light'))
-      .map(([name, value]) => `--projections-${name}: ${value};`)
-      .join('\n')
-    return `<!doctype html><html><head><style>:root{${variables}} ${css}</style></head><body><div id="root"></div><script>${script.replaceAll('</script', '<\\/script')}</script></body></html>`
-  })()
+const pages = new Map<'light' | 'dark', Promise<string>>()
+/** The relationship page: the kit's styles and a default theme's tokens (light unless asked), and `relationship-page.ts` bundled. */
+function relationshipPage(colorMode: 'light' | 'dark' = 'light') {
+  const page =
+    pages.get(colorMode) ??
+    (async () => {
+      const built = await build({
+        root: kit,
+        configFile: false,
+        logLevel: 'warn',
+        define: {'process.env.NODE_ENV': '"production"'},
+        build: {
+          write: false,
+          minify: true,
+          cssCodeSplit: false,
+          lib: {entry: 'browser/relationship-page.ts', formats: ['iife'], name: 'relationshipPage', fileName: () => 'relationships.js'},
+        },
+      })
+      const chunks = (Array.isArray(built) ? built : [built]).flatMap(result => ('output' in result ? result.output : []))
+      const script = chunks.flatMap(chunk => (chunk.type === 'chunk' ? [chunk.code] : [])).join('\n')
+      const css = chunks
+        .flatMap(chunk => (chunk.type === 'asset' && chunk.fileName.endsWith('.css') ? [String(chunk.source)] : []))
+        .join('\n')
+      const variables = Object.entries(defaultThemeTokens(colorMode))
+        .map(([name, value]) => `--projections-${name}: ${value};`)
+        .join('\n')
+      return `<!doctype html><html data-color-mode="${colorMode}"><head><style>:root{${variables}} body{color-scheme:${colorMode}} ${css}</style></head><body><div id="root"></div><script>${script.replaceAll('</script', '<\\/script')}</script></body></html>`
+    })()
+  pages.set(colorMode, page)
   return page
 }
 
@@ -184,6 +187,38 @@ for (const width of [0, 200, 160]) {
     expect(await probe(target, 'textBreaks')).toEqual([])
     expect(await probe(target, 'clipping')).toEqual([])
   })
+}
+
+for (const colorMode of ['light', 'dark'] as const) {
+  for (const width of [1280, 390]) {
+    test(`a route held to one line is cut as a dense row, its whole route in its tooltip (${colorMode}, ${width}px)`, async ({
+      page: target,
+    }) => {
+      await target.setViewportSize({width, height: 900})
+      await target.setContent(await relationshipPage(colorMode))
+      await target.addScriptTag({path: probeScript})
+      await target.evaluate(() => globalThis.showRoutes())
+      await target.evaluate(() => document.fonts.ready)
+      // Each long path stays on its one line, cut short with an ellipsis, as `HttpRoute` promises.
+      const paths = await target.locator('.pk-relationship .pk-http-path').evaluateAll(each =>
+        each.map(path => ({
+          text: path.textContent,
+          cut: path.scrollWidth > path.clientWidth + 0.5,
+          lines: path.getClientRects().length,
+          title: path.closest('.pk-http-route')?.getAttribute('title'),
+        })),
+      )
+      expect(paths).toHaveLength(6)
+      expect(paths.filter(path => path.cut).length).toBeGreaterThanOrEqual(4)
+      for (const path of paths) {
+        expect(path.lines, path.text).toBe(1)
+        expect(path.title, path.text).toContain(path.text)
+      }
+      // The wrap-before-cut check passes it by: a dense row's one-line cut, its whole route findable in its title.
+      expect(await probe(target, 'textCuts')).toEqual([])
+      expect(await probe(target, 'clipping')).toEqual([])
+    })
+  }
 }
 
 test('a relationship holding its status keeps its height whether the status shows or not, one part or two', async ({page: target}) => {

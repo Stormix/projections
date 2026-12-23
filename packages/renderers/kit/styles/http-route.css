@@ -1,6 +1,6 @@
 /*
  * `HttpMethod` and `HttpRoute`: a request's method in a pill, and a route as the method then its path in the code font
- * on one line, cut short with an ellipsis. The pill is as tall as the line it sits on (a whole pixel, centred in a route
+ * on one line, cut short with an ellipsis (a density cut, `densityCut`, its whole route in its title). The pill is as tall as the line it sits on (a whole pixel, centred in a route
  * a whole pixel tall), so a list of routes keeps its line height. Its method never takes its item's change hue: an
  * added item leaves it as it is, and a removed one turns it muted and struck through like the text around it. Its fill
  * and edge are a chip's (surface-chips.css): the hue of the surface it stands on at a low strength, and a hairline of

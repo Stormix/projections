@@ -26,11 +26,11 @@ test('a route label splits into its request method and its path', () => {
   assert.equal(parseHttpRoute('orders.Handler.Get'), undefined)
 })
 
-test('a route is its method in a pill, then its path set as code and cut short, the whole route its tooltip', () => {
+test('a route is its method in a pill, then its path set as code and cut short as a dense row, the whole route its tooltip', () => {
   const markup = html(createElement(HttpRoute, {method: 'GET', path: '/api/orders/{id}'}))
   assert.equal(
     markup,
-    '<span class="pk-http-route" title="GET /api/orders/{id}"><span class="pk-http-verb" data-method="GET"><span class="pk-http-verb-text">GET</span></span><span class="pk-http-path pk-truncate" data-projections-identifier="">/api/orders/{id}</span></span>',
+    '<span class="pk-http-route" data-projections-cut="density" title="GET /api/orders/{id}"><span class="pk-http-verb" data-method="GET"><span class="pk-http-verb-text">GET</span></span><span class="pk-http-path pk-truncate" data-projections-identifier="">/api/orders/{id}</span></span>',
   )
   assert.equal(plain(markup), 'GET/api/orders/{id}')
 })

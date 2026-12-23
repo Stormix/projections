@@ -511,8 +511,8 @@ leave or change.
 ## HTTP routes
 
 `HttpRoute({method, path, was?})` draws a route as its method in a pill, then
-its path in the code font on one line, cut short where it doesn't fit (the whole
-route is its tooltip); `HttpMethod` is the pill alone. `parseHttpRoute`
+its path as code on one line, a density cut (`densityCut`) where it doesn't fit
+(the whole route its tooltip); `HttpMethod` is the pill alone. `parseHttpRoute`
 (framework-free) splits `GET /api/orders/{id}` into `{method, path}`, or returns
 `undefined` for a label that doesn't start with one of `httpMethods`. A route
 several methods share (`POST|PUT /webhooks/:provider`) gets a pill for each.

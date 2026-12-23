@@ -1,18 +1,20 @@
 // The relationship page's script (relationships.spec.ts bundles it): a card in a `CardGrid` whose relationships are
 // flags, added ones drawn on three lines (its name and type, its usage and its status; the second in a span) beside
-// one-line ones.
+// one-line ones; or (`showRoutes`) one whose relationships are HTTP routes (`HttpRoute`), as an API's endpoints.
 import {createElement as h, Fragment} from 'react'
 import {flushSync} from 'react-dom'
 import {createRoot} from 'react-dom/client'
 import {BreakableText} from '../src/react/breakable.js'
 import {ChangeStatus, Identifier} from '../src/react/components.js'
 import {ValueChange} from '../src/react/diff-components.js'
+import {HttpRoute} from '../src/react/http-route.js'
 import {CardGrid, ContentView, EntityCard, Group, RelationshipItem, RelationshipList, Stack} from '../src/react/layout-components.js'
 import {Code, Text} from '../src/react/type.js'
 import '../react.css'
 
 declare global {
   var showRelationships: (emphasis: number, changes?: boolean, renamed?: boolean, volatile?: boolean) => void
+  var showRoutes: () => void
 }
 
 const container = document.getElementById('root')
@@ -177,6 +179,49 @@ globalThis.showRelationships = (emphasis, changes = false, renamed = false, vola
         'div',
         {className: 'pk', 'data-mode': 'comparison'},
         h(ContentView, {children: h(Group, {title: 'gh pr', children: h(CardGrid, {label: 'Commands', children: card})})}),
+      ),
+    )
+  })
+}
+
+/**
+ * An API's endpoints, each a `RelationshipItem` holding its `HttpRoute`, in a card in a `CardGrid`: paths longer than
+ * the card, one added, one removed and one whose method changed, beside a short one that fits.
+ */
+globalThis.showRoutes = () => {
+  const route = (method: string, path: string, change?: {status: 'added' | 'removed' | 'modified'; was?: string}) =>
+    h(RelationshipItem, {
+      key: `${method} ${path}`,
+      id: `endpoint:${method} ${path}`,
+      selected: false,
+      onSelect: () => undefined,
+      ...(change ? {mark: {status: change.status}, emphasis: 1} : {}),
+      children: h(HttpRoute, {method, path, was: change?.was}),
+    })
+  const card = h(EntityCard, {
+    id: 'media',
+    label: 'MediaController',
+    kind: 'Public',
+    subtitle: '/api/media',
+    selected: false,
+    onSelect: () => undefined,
+    children: h(RelationshipList, {
+      children: [
+        route('GET', '/api/media/docker/validate.txt'),
+        route('GET', '/api/media/recipes/{recipe_id}/images/timeline/{timeline_event_id}/{file_name}'),
+        route('POST', '/api/admin/debug/openai/{provider_id}', {status: 'added'}),
+        route('DELETE', '/api/media/recipes/{recipe_id}/assets/{file_name}', {status: 'removed'}),
+        route('PATCH', '/api/media/users/{user_id}/{file_name}/{timestamp}', {status: 'modified', was: 'PUT'}),
+        route('POST|PUT', '/api/media/households/{household_id}/webhooks/{item_id}/test'),
+      ],
+    }),
+  })
+  flushSync(() => {
+    root.render(
+      h(
+        'div',
+        {className: 'pk', 'data-mode': 'comparison'},
+        h(ContentView, {children: h(Group, {title: 'media', children: h(CardGrid, {label: 'Endpoints', children: card})})}),
       ),
     )
   })
