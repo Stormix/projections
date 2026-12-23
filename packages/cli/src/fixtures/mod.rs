@@ -21,9 +21,13 @@ use crate::artifact;
 
 pub const MAX_SCENARIOS_BYTES: usize = 32 * 1024 * 1024;
 pub const MAX_SCENARIOS: usize = 1000;
-pub const MAX_EXTRACTION_BYTES: usize = 32 * 1024 * 1024;
+/// An extraction file: a saved extraction document, an extraction at the Engine's ceiling (the most
+/// `execution.maxOutputBytes` allows) and its provenance, so any extraction a projection may produce loads.
+pub const MAX_EXTRACTION_BYTES: usize = artifact::MAX_ARTIFACT_BYTES;
 pub const MAX_RULES_BYTES: usize = 16 * 1024 * 1024;
 pub const MAX_RENDERER_BYTES: usize = 64 * 1024 * 1024;
+/// Bytes in a mebibyte, for limits in messages.
+const MIB: usize = 1024 * 1024;
 /// The only files a renderer bundle serves.
 pub const RENDERER_FILES: [&str; 2] = ["index.html", "renderer.json"];
 

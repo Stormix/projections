@@ -54,9 +54,11 @@ Each scenario entry follows these rules:
 - `presentation` uses the same format as a definition's
   [presentation](definitions.md) block.
 - All paths must be relative (they may use `..`) and can never be absolute paths
-  or URLs. Unknown fields are rejected as errors. Scenario documents and
-  extraction files are capped at 32 MiB, comparator files at 16 MiB, and a
-  single document can contain at most 1,000 scenarios.
+  or URLs. Unknown fields are rejected as errors. Scenario documents are capped
+  at 32 MiB, so a larger extraction belongs in its own file. Extraction files
+  may be 144 MiB: an extraction at the 128 MiB ceiling and a saved document's
+  provenance. Comparator files are capped at 16 MiB, and a single document can
+  contain at most 1,000 scenarios.
 
 The JSON Schema lives at `packages/schemas/schemas/scenarios/v0.json`, and you
 can validate any scenarios file through the Engine with

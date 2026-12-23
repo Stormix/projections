@@ -6,7 +6,7 @@ use serde_json::{Value, json};
 use std::path::Path;
 
 use super::{
-    MAX_EXTRACTION_BYTES, MAX_RULES_BYTES,
+    MAX_EXTRACTION_BYTES, MAX_RULES_BYTES, MIB,
     loader::Loader,
     read::{bounded_text, json_text, lexical, local_path, read},
 };
@@ -186,6 +186,17 @@ impl Loader<'_> {
 
 /// A raw extraction, or a saved `projections.extraction` document's extraction.
 fn read_extraction(path: &Path) -> Result<Value> {
+    if let Ok(metadata) = std::fs::metadata(path)
+        && metadata.len() > MAX_EXTRACTION_BYTES as u64
+    {
+        bail!(
+            "is {} bytes, more than the {} MiB an extraction file may be: an extraction may be at most {} MiB, and a saved extraction document {} MiB more",
+            metadata.len(),
+            MAX_EXTRACTION_BYTES / MIB,
+            projections_engine::MAX_EXTRACTION_BYTES / MIB,
+            (MAX_EXTRACTION_BYTES - projections_engine::MAX_EXTRACTION_BYTES) / MIB
+        );
+    }
     let value = json_text(&read(path, MAX_EXTRACTION_BYTES)?, "Extraction file")?;
     match value.get("format") {
         Some(format) if format == "projections.extraction" => Ok(artifact::validate_extraction(&value)?["extraction"].clone()),

@@ -14,7 +14,10 @@ use std::{
 /// and the scenario names it as `show` and `compare` do; a built-in comparator's
 /// embedded file is written beside it under [`BUILTIN_DIRECTORY`]. Both scenarios present
 /// as the definition does (its `presentation`: renderer options and mode), so
-/// the renderer is checked as people see it.
+/// the renderer is checked as people see it. Each extraction is its own file
+/// under [`EXTRACTIONS_DIRECTORY`], written once however many sides name it, so
+/// the scenarios file stays small and each extraction is held to the extraction
+/// file limit, never one document's share of it.
 pub(super) fn write_scenarios(
     directory: &Path,
     root: &Path,
@@ -24,11 +27,20 @@ pub(super) fn write_scenarios(
     document: &Value,
     comparison: Option<&Value>,
 ) -> Result<PathBuf> {
-    let mut scenarios = vec![json!({"id": "working-tree", "title": "Working tree", "extraction": document["extraction"]})];
+    let working_tree = &document["extraction"];
+    let working_tree_file = write_extraction(directory, WORKING_TREE_FILE, working_tree)?;
+    let mut scenarios = vec![json!({"id": "working-tree", "title": "Working tree", "extraction": working_tree_file})];
     if let Some(compared) = comparison {
+        let (before, after) = (&compared["before"]["extraction"], &compared["after"]["extraction"]);
+        // The comparison's after side is usually the working tree's extraction itself: name its file again.
+        let after_file = if after == working_tree {
+            working_tree_file
+        } else {
+            write_extraction(directory, HEAD_AFTER_FILE, after)?
+        };
         let mut scenario = json!({
             "id": "head", "title": "HEAD → working tree",
-            "before": compared["before"]["extraction"], "after": compared["after"]["extraction"],
+            "before": write_extraction(directory, HEAD_BEFORE_FILE, before)?, "after": after_file,
         });
         match &definition["comparator"] {
             Value::Null => {}
@@ -70,6 +82,27 @@ pub(super) fn write_scenarios(
 
 /// The scenarios file `check` writes.
 const SCENARIOS_FILE: &str = "check.json";
+
+/// Where, beside the scenarios file, the extractions its scenarios name are written. Comparator files end in
+/// `.comparator.yaml`, so a custom comparator's copy never collides with one.
+const EXTRACTIONS_DIRECTORY: &str = ".extractions";
+/// The working tree's extraction, the `working-tree` scenario's and usually the `head` scenario's after side too.
+const WORKING_TREE_FILE: &str = "working-tree.json";
+/// HEAD's extraction, the `head` scenario's before side.
+const HEAD_BEFORE_FILE: &str = "head-before.json";
+/// The `head` scenario's after side, when it isn't the working tree's extraction.
+const HEAD_AFTER_FILE: &str = "head-after.json";
+
+/// Writes `extraction` to `name` under [`EXTRACTIONS_DIRECTORY`] and returns the path a scenario names it by.
+fn write_extraction(directory: &Path, name: &str, extraction: &Value) -> Result<String> {
+    let file = format!("{EXTRACTIONS_DIRECTORY}/{name}");
+    let path = directory.join(&file);
+    if let Some(parent) = path.parent() {
+        fs::create_dir_all(parent)?;
+    }
+    fs::write(&path, serde_json::to_vec(extraction)?)?;
+    Ok(file)
+}
 
 /// Where, beside the scenarios file, a built-in comparator's embedded file is written: a directory no repository path
 /// starts with, so it never collides with a custom comparator's copy.

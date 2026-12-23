@@ -105,6 +105,41 @@ fn scenarios_present_as_the_definition_does() {
 }
 
 #[test]
+fn an_extraction_over_a_third_of_the_scenarios_document_limit_loads_for_every_scenario() {
+    // The working-tree and HEAD scenarios name it three times: as one document, that was past its 32 MiB.
+    let entity = |index: usize| {
+        json!({"id": format!("e{index}"), "kind": "item", "label": format!("E{index}"),
+            "data": {"note": "x".repeat(700)}})
+    };
+    let extraction = |count: usize| {
+        json!({"protocolVersion": 0, "schema": "graph/v0",
+            "entities": (0..count).map(entity).collect::<Vec<_>>(), "relationships": []})
+    };
+    let (before, after) = (extraction(15_999), extraction(16_000));
+    assert!(serde_json::to_vec(&after).unwrap().len() > fixtures::MAX_SCENARIOS_BYTES / 3);
+    let directory = tempfile::tempdir().unwrap();
+    let path = write_scenarios(
+        directory.path(),
+        directory.path(),
+        &json!({"id": "items", "renderer": "graph"}),
+        "Items",
+        json!("graph"),
+        &json!({"extraction": after}),
+        Some(&json!({"before": {"extraction": before}, "after": {"extraction": after}})),
+    )
+    .unwrap();
+    let loaded = fixtures::load(&[path], &[], "", true, false);
+    assert_eq!(loaded.errors(), Vec::<String>::new());
+    let ids: Vec<&str> = loaded.value["scenarios"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|scenario| scenario["id"].as_str())
+        .collect();
+    assert_eq!(ids, ["working-tree", "head"]);
+}
+
+#[test]
 fn naming_only_renderer_scenarios_skips_extracting() {
     let options = |scenarios: &[&str]| super::Options {
         ids: Vec::new(),
