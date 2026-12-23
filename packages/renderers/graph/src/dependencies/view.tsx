@@ -18,6 +18,7 @@ import {foldedFramework} from './fold.js'
 import {namedGroups} from './groups.js'
 import {drawnNouns} from './drawn-nouns.js'
 import {packageFields} from './package-fields.js'
+import {dependencyFields} from './dependency-fields.js'
 import {sourceChange, sourceHosts, sourceStatus} from './sources.js'
 import {importNote} from './import-names.js'
 import {packageLabelLines, reachNoteNameLimit} from '../constants.js'
@@ -188,6 +189,7 @@ export function DependencyGraph(props: RendererProps) {
         }}
         holdsChanges={id => view.held.has(id)}
         changedFields={changedFields}
+        changedRelationshipFields={dependencyFields}
         labelLines={packageLabelLines}
         prose={entity => entity.kind === 'transitive'}
         compact={isCompactSummary}

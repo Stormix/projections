@@ -10,6 +10,8 @@ import {
   extractionModel,
   fieldLines,
   isChanged,
+  relationshipFieldLines,
+  relationshipLines,
   sampleSpline,
   scheduleSteps,
   scopedModel,
@@ -20,6 +22,7 @@ import {dependencyView} from '../node_modules/.cache/test/dependencies/model.js'
 import {dependencyContext} from '../node_modules/.cache/test/dependencies/scope.js'
 import {reachNote} from '../node_modules/.cache/test/dependencies/view.js'
 import {packageFields} from '../node_modules/.cache/test/dependencies/package-fields.js'
+import {dependencyFields, kindsText} from '../node_modules/.cache/test/dependencies/dependency-fields.js'
 import {sourceChange, sourceHosts, sourceStatus, sourceText} from '../node_modules/.cache/test/dependencies/sources.js'
 import {importNote} from '../node_modules/.cache/test/dependencies/import-names.js'
 import {displayKind, isCompactSummary} from '../node_modules/.cache/test/dependencies/kinds.js'
@@ -1514,4 +1517,55 @@ test('an integrity hash gained or lost at the same version shows on the card, is
   // And gained.
   const gained = (await compare(after, before)).entities.find(item => item.id === 'package:ms')
   assert.deepEqual(packageFields(gained, new Set()), [{key: 'integrity', after: kept}])
+})
+
+test("a dependency's changed kinds read in words on the card it points to, never as the list's paths", async () => {
+  // cargo-dependencies: helix-term moves same-file from [dev-dependencies] to [dependencies].
+  const crate = (name, member) => ({
+    id: `cargo:${name}:${member ? 'local' : 'registry'}`,
+    kind: 'package',
+    label: name,
+    data: {name, version: '1.0.1', workspaceMember: member},
+  })
+  const [term, sameFile] = [crate('helix-term', true), crate('same-file', false)]
+  const graph = kinds => ({
+    protocolVersion: 0,
+    schema: 'graph/v0',
+    entities: [term, sameFile],
+    relationships: [
+      {
+        id: `depends-on:${term.id}:${sameFile.id}:same-file`,
+        kind: 'depends-on',
+        from: term.id,
+        to: sameFile.id,
+        data: {name: 'same-file', kinds},
+      },
+    ],
+  })
+  const model = await compare(graph([{kind: 'dev', target: null}]), graph([{kind: 'normal', target: null}]))
+  const [edge] = model.relationships
+  assert.equal(edge.status, 'modified')
+  assert.deepEqual(dependencyFields(edge), [{key: 'kinds', before: 'dev', after: 'normal'}])
+  assert.deepEqual(relationshipFieldLines(model, dependencyFields).get(sameFile.id), [
+    {key: '← helix-term kinds', before: 'dev', after: 'normal', of: [edge.id]},
+  ])
+  // Several kinds, and a target condition, in the order Cargo lists them.
+  assert.equal(
+    kindsText([
+      {kind: 'normal', target: null},
+      {kind: 'build', target: 'cfg(unix)'},
+    ]),
+    'normal, build for cfg(unix)',
+  )
+  // Kinds of another shape stay as extracted.
+  assert.equal(kindsText(['dev']), undefined)
+  assert.equal(kindsText([]), undefined)
+  // An item with another field too stays as extracted, so a change to that field still shows.
+  assert.equal(kindsText([{kind: 'dev', target: null, optional: false}]), undefined)
+  const optional = await compare(
+    graph([{kind: 'dev', target: null, optional: false}]),
+    graph([{kind: 'dev', target: null, optional: true}]),
+  )
+  assert.deepEqual(dependencyFields(optional.relationships[0]), relationshipLines(optional.relationships[0]))
+  assert.equal(dependencyFields(optional.relationships[0]).length, 1)
 })

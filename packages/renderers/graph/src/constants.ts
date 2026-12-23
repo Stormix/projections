@@ -59,6 +59,11 @@ export const packageLabelLines = 3
  */
 export const reachNoteNameLimit = 16
 
+// dependencies/dependency-fields.ts
+
+/** A dependency's kinds as cargo-dependencies records them (`[{kind: 'dev', target: null}]`), written in words. */
+export const dependencyKindsKey = 'kinds'
+
 // facts/fields.ts
 
 /** Choice values longer than this aren't offered (the protocol's limit), so neither are fields with longer pointers. */

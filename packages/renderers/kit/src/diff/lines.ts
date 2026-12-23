@@ -72,7 +72,8 @@ export interface FieldLine {
  * numbers or booleans it gained or lost whole lists every member as added or removed (`listMembers`); a field both have
  * is modified, its two values written apart (`formatChange`) with the members its list gained and lost. Two values too
  * deep or long to write (`valueLiteral`) are a summary line naming the paths that changed in them (`changedDetails`:
- * `payload details changed: [5].type`), so no change is ever drawn as JSON.
+ * `payload details changed: [5].type`), so no change is ever drawn as JSON; but a list of strings, numbers or booleans
+ * whose members say what changed shows them, however long the list, never the index of an item that changed (`[0]`).
  */
 export function fieldLine(key: string, before: unknown, after: unknown): FieldLine {
   const status = fieldStatus(before, after)
@@ -84,9 +85,9 @@ export function fieldLine(key: string, before: unknown, after: unknown): FieldLi
     const members = listMembers(before, [])
     return {key, before: formatValue(before), ...(members ? {members} : {})}
   }
-  const details = changedDetails(before, after)
-  if (details) return {key, before: '', after: '', summary: true, details}
   const members = listMembers(before, after)
+  const details = members ? undefined : changedDetails(before, after)
+  if (details) return {key, before: '', after: '', summary: true, details}
   return {key, ...formatChange(before, after), ...(members ? {members} : {})}
 }
 
@@ -143,15 +144,23 @@ export function fieldLineValues(line: Pick<FieldLine, 'before' | 'after'>): Fiel
   return {status: 'modified', before, after}
 }
 
+/** A list's members lost and gained in words, as a card draws them (`listMembers`): `ruby removed and jruby added`. */
+function membersWords({added, removed}: ListMembers): string {
+  const parts = [...(removed.length ? [`${removed.join(' and ')} removed`] : []), ...(added.length ? [`${added.join(' and ')} added`] : [])]
+  return parts.join(' and ')
+}
+
 /**
  * A line's change in words, for an accessible name: `version 1.6 to 1.7`, `aliases localLink added`,
  * `indirect true removed` or, with a phrase, `@acme/web requires ^5.1.0 to ^5.2.0`; a summary line is its words alone,
- * after the field it names (`payload changed`).
+ * after the field it names (`payload changed`). A modified list whose members the card draws says them
+ * (`platforms ruby removed and jruby added`), since its two values may read alike (`list of 5 items`).
  */
 export function fieldLineWords(line: FieldLine): string {
   if (line.summary) return line.field === undefined ? summaryText(line) : `${line.field} ${summaryText(line)}`
   const key = line.phrase === undefined ? line.key : `${line.key} ${line.phrase}`
   const values = fieldLineValues(line)
+  if (values.status === 'modified' && line.members) return `${key} ${membersWords(line.members)}`
   if (values.status === 'modified') return `${key} ${values.before} to ${values.after}`
   return `${key} ${values.value} ${values.status}`
 }

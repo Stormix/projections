@@ -224,6 +224,22 @@ test('a changed value is a short literal, its shape or the paths that changed in
   assert.deepEqual(changedDetails(steps('a'), steps('b')), {paths: ['[0].run', '[1].run', '[2].run'], more: 3})
   // A list of objects that changed length says so by its shapes.
   assert.deepEqual(fieldLine('steps', steps('a'), steps('a').slice(1)), {key: 'steps', before: 'list of 6 items', after: 'list of 5 items'})
+  // A list of strings too long for a literal, one item swapped for another, shows the members it lost and gained,
+  // never the index of the item that changed (`platforms details changed: [3]`).
+  const platforms = last => ['aarch64-linux', 'arm64-darwin', 'x86_64-darwin', last, 'x86_64-linux-musl']
+  assert.deepEqual(fieldLine('platforms', platforms('x86_64-linux'), platforms('x86_64-linux-gnu')), {
+    key: 'platforms',
+    before: 'list of 5 items',
+    after: 'list of 5 items',
+    members: {added: ['x86_64-linux-gnu'], removed: ['x86_64-linux']},
+  })
+  // Its accessible name says them too, as the card draws them, never two shapes that read alike.
+  assert.equal(
+    fieldLineWords(fieldLine('platforms', platforms('x86_64-linux'), platforms('x86_64-linux-gnu'))),
+    'platforms x86_64-linux removed and x86_64-linux-gnu added',
+  )
+  // Only reordered, it has no members to show: the paths that changed name it.
+  assert.ok(fieldLine('platforms', platforms('x86_64-linux'), platforms('x86_64-linux').toReversed()).details)
   // A diff card draws the summary's words, wrapped, and never the values.
   const card = diffCardText({
     before: {id: 'f', kind: 'function', label: 'run'},

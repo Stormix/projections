@@ -90,8 +90,9 @@ package rather than a removal and an addition.
   of changed direct workspace dependencies. Clicking any count filters the graph
   to those packages.
 - **Added, removed, or modified dependencies** show structural changes like a
-  crate moving from `[dev-dependencies]` to `[dependencies]` or gaining a target
-  condition.
+  crate moving from `[dev-dependencies]` to `[dependencies]`
+  (`← app kinds dev → normal` on the crate's card) or gaining a target condition
+  (`normal, build for cfg(unix)`).
 
 Workspace members sit at the root of the graph as workspaces. To keep diffs
 scannable, unchanged transitive crates collapse into summary cards ("12 more
