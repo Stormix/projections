@@ -1,0 +1,128 @@
+{
+  "protocolVersion": 0,
+  "schema": "database/v0",
+  "entities": [
+    {
+      "id": "table:oc_accounts",
+      "kind": "table",
+      "label": "oc_accounts"
+    },
+    {
+      "id": "column:oc_accounts.uid",
+      "kind": "column",
+      "label": "uid",
+      "data": {
+        "type": "string",
+        "databaseType": "varchar(64)",
+        "primaryKey": true
+      }
+    },
+    {
+      "id": "column:oc_accounts.data",
+      "kind": "column",
+      "label": "data",
+      "data": {
+        "type": "text",
+        "databaseType": "longtext"
+      }
+    },
+    {
+      "id": "table:oc_jobs",
+      "kind": "table",
+      "label": "oc_jobs"
+    },
+    {
+      "id": "column:oc_jobs.id",
+      "kind": "column",
+      "label": "id",
+      "data": {
+        "type": "bigint",
+        "databaseType": "bigint unsigned",
+        "primaryKey": true
+      }
+    },
+    {
+      "id": "column:oc_jobs.class",
+      "kind": "column",
+      "label": "class",
+      "data": {
+        "type": "string",
+        "databaseType": "varchar(255)"
+      }
+    },
+    {
+      "id": "column:oc_jobs.argument",
+      "kind": "column",
+      "label": "argument",
+      "data": {
+        "type": "string",
+        "databaseType": "varchar(4000)"
+      }
+    },
+    {
+      "id": "column:oc_jobs.last_run",
+      "kind": "column",
+      "label": "last_run",
+      "data": {
+        "type": "integer",
+        "databaseType": "int",
+        "nullable": true
+      }
+    },
+    {
+      "id": "constraint:oc_jobs.job_class_index",
+      "kind": "constraint",
+      "label": "job_class_index",
+      "data": {
+        "type": "index",
+        "columns": [
+          "class"
+        ]
+      }
+    }
+  ],
+  "relationships": [
+    {
+      "id": "contains:table:oc_accounts->column:oc_accounts.uid",
+      "kind": "contains",
+      "from": "table:oc_accounts",
+      "to": "column:oc_accounts.uid"
+    },
+    {
+      "id": "contains:table:oc_accounts->column:oc_accounts.data",
+      "kind": "contains",
+      "from": "table:oc_accounts",
+      "to": "column:oc_accounts.data"
+    },
+    {
+      "id": "contains:table:oc_jobs->column:oc_jobs.id",
+      "kind": "contains",
+      "from": "table:oc_jobs",
+      "to": "column:oc_jobs.id"
+    },
+    {
+      "id": "contains:table:oc_jobs->column:oc_jobs.class",
+      "kind": "contains",
+      "from": "table:oc_jobs",
+      "to": "column:oc_jobs.class"
+    },
+    {
+      "id": "contains:table:oc_jobs->column:oc_jobs.argument",
+      "kind": "contains",
+      "from": "table:oc_jobs",
+      "to": "column:oc_jobs.argument"
+    },
+    {
+      "id": "contains:table:oc_jobs->column:oc_jobs.last_run",
+      "kind": "contains",
+      "from": "table:oc_jobs",
+      "to": "column:oc_jobs.last_run"
+    },
+    {
+      "id": "contains:table:oc_jobs->constraint:oc_jobs.job_class_index",
+      "kind": "contains",
+      "from": "table:oc_jobs",
+      "to": "constraint:oc_jobs.job_class_index"
+    }
+  ]
+}

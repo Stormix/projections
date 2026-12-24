@@ -90,7 +90,9 @@ this renderer reads as open `data`:
 - **A `table` (or `view`) entity:** A card.
 - **A `column` entity:** A row of the table with a relationship to it, any kind
   (`contains`). `data.type` is required; `databaseType`, `nullable` and
-  `primaryKey` are optional.
+  `primaryKey` are optional. The row also presents that relationship
+  (`data-entity-aliases`), so selecting or hovering the relationship finds it,
+  and `projections check` counts it as drawn; a key row does the same.
 - **A `foreign-key` relationship between two columns:** A link from the
   dependent column to the column it references, and an `FK` marker on the
   dependent column. Prefer this for a key of one column.

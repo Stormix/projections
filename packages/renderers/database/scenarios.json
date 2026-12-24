@@ -135,163 +135,439 @@
             "id": "table:Customers",
             "kind": "table",
             "label": "Customers",
-            "evidence": [{"kind": "migration", "source": "Migrations/Customers.cs", "location": {"line": 12}}]
+            "evidence": [
+              {
+                "kind": "migration",
+                "source": "Migrations/Customers.cs",
+                "location": {
+                  "line": 12
+                }
+              }
+            ]
           },
-          {"id": "column:Customers.Id", "kind": "column", "label": "Id", "data": {"type": "uuid", "nullable": false}},
-          {"id": "column:Customers.Name", "kind": "column", "label": "Name", "data": {"type": "character varying(200)", "nullable": false}},
+          {
+            "id": "column:Customers.Id",
+            "kind": "column",
+            "label": "Id",
+            "data": {
+              "type": "uuid",
+              "nullable": false
+            }
+          },
+          {
+            "id": "column:Customers.Name",
+            "kind": "column",
+            "label": "Name",
+            "data": {
+              "type": "character varying(200)",
+              "nullable": false
+            }
+          },
           {
             "id": "column:Customers.BillingEmail",
             "kind": "column",
             "label": "BillingEmail",
-            "data": {"type": "character varying(320)", "nullable": true}
+            "data": {
+              "type": "character varying(320)",
+              "nullable": true
+            }
           },
           {
             "id": "column:Customers.OrganizationId",
             "kind": "column",
             "label": "OrganizationId",
-            "data": {"type": "uuid", "nullable": false}
+            "data": {
+              "type": "uuid",
+              "nullable": false
+            }
           },
-          {"id": "key:PK_Customers", "kind": "primary-key", "label": "PK_Customers", "data": {"columns": ["Id"]}},
+          {
+            "id": "key:PK_Customers",
+            "kind": "primary-key",
+            "label": "PK_Customers",
+            "data": {
+              "columns": ["Id"]
+            }
+          },
           {
             "id": "index:IX_Customers_OrganizationId",
             "kind": "index",
             "label": "IX_Customers_OrganizationId",
-            "data": {"columns": ["OrganizationId"]}
+            "data": {
+              "columns": ["OrganizationId"]
+            }
           },
           {
             "id": "table:Invoices",
             "kind": "table",
             "label": "Invoices",
-            "evidence": [{"kind": "migration", "source": "Migrations/Invoices.cs", "location": {"line": 12}}]
+            "evidence": [
+              {
+                "kind": "migration",
+                "source": "Migrations/Invoices.cs",
+                "location": {
+                  "line": 12
+                }
+              }
+            ]
           },
-          {"id": "column:Invoices.Id", "kind": "column", "label": "Id", "data": {"type": "uuid", "nullable": false}},
+          {
+            "id": "column:Invoices.Id",
+            "kind": "column",
+            "label": "Id",
+            "data": {
+              "type": "uuid",
+              "nullable": false
+            }
+          },
           {
             "id": "column:Invoices.Number",
             "kind": "column",
             "label": "Number",
-            "data": {"type": "character varying(64)", "nullable": false}
+            "data": {
+              "type": "character varying(64)",
+              "nullable": false
+            }
           },
-          {"id": "column:Invoices.CustomerId", "kind": "column", "label": "CustomerId", "data": {"type": "uuid", "nullable": false}},
-          {"id": "column:Invoices.IssuedOn", "kind": "column", "label": "IssuedOn", "data": {"type": "date", "nullable": false}},
-          {"id": "column:Invoices.DueOn", "kind": "column", "label": "DueOn", "data": {"type": "date", "nullable": false}},
+          {
+            "id": "column:Invoices.CustomerId",
+            "kind": "column",
+            "label": "CustomerId",
+            "data": {
+              "type": "uuid",
+              "nullable": false
+            }
+          },
+          {
+            "id": "column:Invoices.IssuedOn",
+            "kind": "column",
+            "label": "IssuedOn",
+            "data": {
+              "type": "date",
+              "nullable": false
+            }
+          },
+          {
+            "id": "column:Invoices.DueOn",
+            "kind": "column",
+            "label": "DueOn",
+            "data": {
+              "type": "date",
+              "nullable": false
+            }
+          },
           {
             "id": "column:Invoices.Status",
             "kind": "column",
             "label": "Status",
-            "data": {"type": "character varying(16)", "nullable": false}
+            "data": {
+              "type": "character varying(16)",
+              "nullable": false
+            }
           },
           {
             "id": "column:Invoices.OrganizationId",
             "kind": "column",
             "label": "OrganizationId",
-            "data": {"type": "uuid", "nullable": false}
+            "data": {
+              "type": "uuid",
+              "nullable": false
+            }
           },
-          {"id": "key:PK_Invoices", "kind": "primary-key", "label": "PK_Invoices", "data": {"columns": ["Id"]}},
-          {"id": "index:IX_Invoices_CustomerId", "kind": "index", "label": "IX_Invoices_CustomerId", "data": {"columns": ["CustomerId"]}},
-          {"id": "index:IX_Invoices_Number", "kind": "index", "label": "IX_Invoices_Number", "data": {"columns": ["Number"]}},
+          {
+            "id": "key:PK_Invoices",
+            "kind": "primary-key",
+            "label": "PK_Invoices",
+            "data": {
+              "columns": ["Id"]
+            }
+          },
+          {
+            "id": "index:IX_Invoices_CustomerId",
+            "kind": "index",
+            "label": "IX_Invoices_CustomerId",
+            "data": {
+              "columns": ["CustomerId"]
+            }
+          },
+          {
+            "id": "index:IX_Invoices_Number",
+            "kind": "index",
+            "label": "IX_Invoices_Number",
+            "data": {
+              "columns": ["Number"]
+            }
+          },
           {
             "id": "index:IX_Invoices_OrganizationId",
             "kind": "index",
             "label": "IX_Invoices_OrganizationId",
-            "data": {"columns": ["OrganizationId"]}
+            "data": {
+              "columns": ["OrganizationId"]
+            }
           },
           {
             "id": "table:InvoiceLines",
             "kind": "table",
             "label": "InvoiceLines",
-            "evidence": [{"kind": "migration", "source": "Migrations/InvoiceLines.cs", "location": {"line": 12}}]
+            "evidence": [
+              {
+                "kind": "migration",
+                "source": "Migrations/InvoiceLines.cs",
+                "location": {
+                  "line": 12
+                }
+              }
+            ]
           },
-          {"id": "column:InvoiceLines.Id", "kind": "column", "label": "Id", "data": {"type": "uuid", "nullable": false}},
-          {"id": "column:InvoiceLines.InvoiceId", "kind": "column", "label": "InvoiceId", "data": {"type": "uuid", "nullable": false}},
+          {
+            "id": "column:InvoiceLines.Id",
+            "kind": "column",
+            "label": "Id",
+            "data": {
+              "type": "uuid",
+              "nullable": false
+            }
+          },
+          {
+            "id": "column:InvoiceLines.InvoiceId",
+            "kind": "column",
+            "label": "InvoiceId",
+            "data": {
+              "type": "uuid",
+              "nullable": false
+            }
+          },
           {
             "id": "column:InvoiceLines.Description",
             "kind": "column",
             "label": "Description",
-            "data": {"type": "character varying(500)", "nullable": false}
+            "data": {
+              "type": "character varying(500)",
+              "nullable": false
+            }
           },
-          {"id": "column:InvoiceLines.Quantity", "kind": "column", "label": "Quantity", "data": {"type": "integer", "nullable": false}},
+          {
+            "id": "column:InvoiceLines.Quantity",
+            "kind": "column",
+            "label": "Quantity",
+            "data": {
+              "type": "integer",
+              "nullable": false
+            }
+          },
           {
             "id": "column:InvoiceLines.UnitPrice",
             "kind": "column",
             "label": "UnitPrice",
-            "data": {"type": "numeric(12,2)", "nullable": false}
+            "data": {
+              "type": "numeric(12,2)",
+              "nullable": false
+            }
           },
-          {"id": "key:PK_InvoiceLines", "kind": "primary-key", "label": "PK_InvoiceLines", "data": {"columns": ["Id"]}},
+          {
+            "id": "key:PK_InvoiceLines",
+            "kind": "primary-key",
+            "label": "PK_InvoiceLines",
+            "data": {
+              "columns": ["Id"]
+            }
+          },
           {
             "id": "index:IX_InvoiceLines_InvoiceId",
             "kind": "index",
             "label": "IX_InvoiceLines_InvoiceId",
-            "data": {"columns": ["InvoiceId"]}
+            "data": {
+              "columns": ["InvoiceId"]
+            }
           },
           {
             "id": "table:Users",
             "kind": "table",
             "label": "Users",
-            "evidence": [{"kind": "migration", "source": "Migrations/Users.cs", "location": {"line": 12}}]
+            "evidence": [
+              {
+                "kind": "migration",
+                "source": "Migrations/Users.cs",
+                "location": {
+                  "line": 12
+                }
+              }
+            ]
           },
-          {"id": "column:Users.Id", "kind": "column", "label": "Id", "data": {"type": "uuid", "nullable": false}},
-          {"id": "column:Users.Email", "kind": "column", "label": "Email", "data": {"type": "character varying(320)", "nullable": false}},
+          {
+            "id": "column:Users.Id",
+            "kind": "column",
+            "label": "Id",
+            "data": {
+              "type": "uuid",
+              "nullable": false
+            }
+          },
+          {
+            "id": "column:Users.Email",
+            "kind": "column",
+            "label": "Email",
+            "data": {
+              "type": "character varying(320)",
+              "nullable": false
+            }
+          },
           {
             "id": "column:Users.DisplayName",
             "kind": "column",
             "label": "DisplayName",
-            "data": {"type": "character varying(120)", "nullable": false}
+            "data": {
+              "type": "character varying(120)",
+              "nullable": false
+            }
           },
           {
             "id": "column:Users.CreatedAt",
             "kind": "column",
             "label": "CreatedAt",
-            "data": {"type": "timestamp with time zone", "nullable": false}
+            "data": {
+              "type": "timestamp with time zone",
+              "nullable": false
+            }
           },
-          {"id": "column:Users.OrganizationId", "kind": "column", "label": "OrganizationId", "data": {"type": "uuid", "nullable": false}},
-          {"id": "key:PK_Users", "kind": "primary-key", "label": "PK_Users", "data": {"columns": ["Id"]}},
-          {"id": "index:IX_Users_Email", "kind": "index", "label": "IX_Users_Email", "data": {"columns": ["Email"]}},
+          {
+            "id": "column:Users.OrganizationId",
+            "kind": "column",
+            "label": "OrganizationId",
+            "data": {
+              "type": "uuid",
+              "nullable": false
+            }
+          },
+          {
+            "id": "key:PK_Users",
+            "kind": "primary-key",
+            "label": "PK_Users",
+            "data": {
+              "columns": ["Id"]
+            }
+          },
+          {
+            "id": "index:IX_Users_Email",
+            "kind": "index",
+            "label": "IX_Users_Email",
+            "data": {
+              "columns": ["Email"]
+            }
+          },
           {
             "id": "index:IX_Users_OrganizationId",
             "kind": "index",
             "label": "IX_Users_OrganizationId",
-            "data": {"columns": ["OrganizationId"]}
+            "data": {
+              "columns": ["OrganizationId"]
+            }
           },
           {
             "id": "table:Organizations",
             "kind": "table",
             "label": "Organizations",
-            "evidence": [{"kind": "migration", "source": "Migrations/Organizations.cs", "location": {"line": 12}}]
+            "evidence": [
+              {
+                "kind": "migration",
+                "source": "Migrations/Organizations.cs",
+                "location": {
+                  "line": 12
+                }
+              }
+            ]
           },
-          {"id": "column:Organizations.Id", "kind": "column", "label": "Id", "data": {"type": "uuid", "nullable": false}},
+          {
+            "id": "column:Organizations.Id",
+            "kind": "column",
+            "label": "Id",
+            "data": {
+              "type": "uuid",
+              "nullable": false
+            }
+          },
           {
             "id": "column:Organizations.Name",
             "kind": "column",
             "label": "Name",
-            "data": {"type": "character varying(200)", "nullable": false}
+            "data": {
+              "type": "character varying(200)",
+              "nullable": false
+            }
           },
           {
             "id": "column:Organizations.Slug",
             "kind": "column",
             "label": "Slug",
-            "data": {"type": "character varying(64)", "nullable": false}
+            "data": {
+              "type": "character varying(64)",
+              "nullable": false
+            }
           },
           {
             "id": "column:Organizations.CreatedAt",
             "kind": "column",
             "label": "CreatedAt",
-            "data": {"type": "timestamp with time zone", "nullable": false}
+            "data": {
+              "type": "timestamp with time zone",
+              "nullable": false
+            }
           },
-          {"id": "key:PK_Organizations", "kind": "primary-key", "label": "PK_Organizations", "data": {"columns": ["Id"]}},
-          {"id": "index:IX_Organizations_Slug", "kind": "index", "label": "IX_Organizations_Slug", "data": {"columns": ["Slug"]}}
+          {
+            "id": "key:PK_Organizations",
+            "kind": "primary-key",
+            "label": "PK_Organizations",
+            "data": {
+              "columns": ["Id"]
+            }
+          },
+          {
+            "id": "index:IX_Organizations_Slug",
+            "kind": "index",
+            "label": "IX_Organizations_Slug",
+            "data": {
+              "columns": ["Slug"]
+            }
+          }
         ],
         "relationships": [
-          {"id": "contains:Customers.Id", "kind": "contains", "from": "table:Customers", "to": "column:Customers.Id"},
-          {"id": "contains:Customers.Name", "kind": "contains", "from": "table:Customers", "to": "column:Customers.Name"},
-          {"id": "contains:Customers.BillingEmail", "kind": "contains", "from": "table:Customers", "to": "column:Customers.BillingEmail"},
+          {
+            "id": "contains:Customers.Id",
+            "kind": "contains",
+            "from": "table:Customers",
+            "to": "column:Customers.Id"
+          },
+          {
+            "id": "contains:Customers.Name",
+            "kind": "contains",
+            "from": "table:Customers",
+            "to": "column:Customers.Name"
+          },
+          {
+            "id": "contains:Customers.BillingEmail",
+            "kind": "contains",
+            "from": "table:Customers",
+            "to": "column:Customers.BillingEmail"
+          },
           {
             "id": "contains:Customers.OrganizationId",
             "kind": "contains",
             "from": "table:Customers",
             "to": "column:Customers.OrganizationId"
           },
-          {"id": "constraint:PK_Customers", "kind": "constraint", "from": "table:Customers", "to": "key:PK_Customers"},
-          {"id": "key-column:PK_Customers.Id", "kind": "key-column", "from": "key:PK_Customers", "to": "column:Customers.Id"},
+          {
+            "id": "constraint:PK_Customers",
+            "kind": "constraint",
+            "from": "table:Customers",
+            "to": "key:PK_Customers"
+          },
+          {
+            "id": "key-column:PK_Customers.Id",
+            "kind": "key-column",
+            "from": "key:PK_Customers",
+            "to": "column:Customers.Id"
+          },
           {
             "id": "index:index:IX_Customers_OrganizationId",
             "kind": "index",
@@ -309,25 +585,84 @@
             "kind": "relation",
             "from": "table:Customers",
             "to": "table:Organizations",
-            "data": {"columns": ["OrganizationId"], "principalColumns": ["Id"], "name": "FK_Customers_Organizations_OrganizationId"}
+            "data": {
+              "columns": ["OrganizationId"],
+              "principalColumns": ["Id"],
+              "name": "FK_Customers_Organizations_OrganizationId"
+            }
           },
-          {"id": "contains:Invoices.Id", "kind": "contains", "from": "table:Invoices", "to": "column:Invoices.Id"},
-          {"id": "contains:Invoices.Number", "kind": "contains", "from": "table:Invoices", "to": "column:Invoices.Number"},
-          {"id": "contains:Invoices.CustomerId", "kind": "contains", "from": "table:Invoices", "to": "column:Invoices.CustomerId"},
-          {"id": "contains:Invoices.IssuedOn", "kind": "contains", "from": "table:Invoices", "to": "column:Invoices.IssuedOn"},
-          {"id": "contains:Invoices.DueOn", "kind": "contains", "from": "table:Invoices", "to": "column:Invoices.DueOn"},
-          {"id": "contains:Invoices.Status", "kind": "contains", "from": "table:Invoices", "to": "column:Invoices.Status"},
-          {"id": "contains:Invoices.OrganizationId", "kind": "contains", "from": "table:Invoices", "to": "column:Invoices.OrganizationId"},
-          {"id": "constraint:PK_Invoices", "kind": "constraint", "from": "table:Invoices", "to": "key:PK_Invoices"},
-          {"id": "key-column:PK_Invoices.Id", "kind": "key-column", "from": "key:PK_Invoices", "to": "column:Invoices.Id"},
-          {"id": "index:index:IX_Invoices_CustomerId", "kind": "index", "from": "table:Invoices", "to": "index:IX_Invoices_CustomerId"},
+          {
+            "id": "contains:Invoices.Id",
+            "kind": "contains",
+            "from": "table:Invoices",
+            "to": "column:Invoices.Id"
+          },
+          {
+            "id": "contains:Invoices.Number",
+            "kind": "contains",
+            "from": "table:Invoices",
+            "to": "column:Invoices.Number"
+          },
+          {
+            "id": "contains:Invoices.CustomerId",
+            "kind": "contains",
+            "from": "table:Invoices",
+            "to": "column:Invoices.CustomerId"
+          },
+          {
+            "id": "contains:Invoices.IssuedOn",
+            "kind": "contains",
+            "from": "table:Invoices",
+            "to": "column:Invoices.IssuedOn"
+          },
+          {
+            "id": "contains:Invoices.DueOn",
+            "kind": "contains",
+            "from": "table:Invoices",
+            "to": "column:Invoices.DueOn"
+          },
+          {
+            "id": "contains:Invoices.Status",
+            "kind": "contains",
+            "from": "table:Invoices",
+            "to": "column:Invoices.Status"
+          },
+          {
+            "id": "contains:Invoices.OrganizationId",
+            "kind": "contains",
+            "from": "table:Invoices",
+            "to": "column:Invoices.OrganizationId"
+          },
+          {
+            "id": "constraint:PK_Invoices",
+            "kind": "constraint",
+            "from": "table:Invoices",
+            "to": "key:PK_Invoices"
+          },
+          {
+            "id": "key-column:PK_Invoices.Id",
+            "kind": "key-column",
+            "from": "key:PK_Invoices",
+            "to": "column:Invoices.Id"
+          },
+          {
+            "id": "index:index:IX_Invoices_CustomerId",
+            "kind": "index",
+            "from": "table:Invoices",
+            "to": "index:IX_Invoices_CustomerId"
+          },
           {
             "id": "index-column:index:IX_Invoices_CustomerId",
             "kind": "index-column",
             "from": "index:IX_Invoices_CustomerId",
             "to": "column:Invoices.CustomerId"
           },
-          {"id": "index:index:IX_Invoices_Number", "kind": "index", "from": "table:Invoices", "to": "index:IX_Invoices_Number"},
+          {
+            "id": "index:index:IX_Invoices_Number",
+            "kind": "index",
+            "from": "table:Invoices",
+            "to": "index:IX_Invoices_Number"
+          },
           {
             "id": "index-column:index:IX_Invoices_Number",
             "kind": "index-column",
@@ -351,16 +686,29 @@
             "kind": "relation",
             "from": "table:Invoices",
             "to": "table:Customers",
-            "data": {"columns": ["CustomerId"], "principalColumns": ["Id"], "name": "FK_Invoices_Customers_CustomerId"}
+            "data": {
+              "columns": ["CustomerId"],
+              "principalColumns": ["Id"],
+              "name": "FK_Invoices_Customers_CustomerId"
+            }
           },
           {
             "id": "relation:FK_Invoices_Organizations_OrganizationId",
             "kind": "relation",
             "from": "table:Invoices",
             "to": "table:Organizations",
-            "data": {"columns": ["OrganizationId"], "principalColumns": ["Id"], "name": "FK_Invoices_Organizations_OrganizationId"}
+            "data": {
+              "columns": ["OrganizationId"],
+              "principalColumns": ["Id"],
+              "name": "FK_Invoices_Organizations_OrganizationId"
+            }
           },
-          {"id": "contains:InvoiceLines.Id", "kind": "contains", "from": "table:InvoiceLines", "to": "column:InvoiceLines.Id"},
+          {
+            "id": "contains:InvoiceLines.Id",
+            "kind": "contains",
+            "from": "table:InvoiceLines",
+            "to": "column:InvoiceLines.Id"
+          },
           {
             "id": "contains:InvoiceLines.InvoiceId",
             "kind": "contains",
@@ -373,15 +721,30 @@
             "from": "table:InvoiceLines",
             "to": "column:InvoiceLines.Description"
           },
-          {"id": "contains:InvoiceLines.Quantity", "kind": "contains", "from": "table:InvoiceLines", "to": "column:InvoiceLines.Quantity"},
+          {
+            "id": "contains:InvoiceLines.Quantity",
+            "kind": "contains",
+            "from": "table:InvoiceLines",
+            "to": "column:InvoiceLines.Quantity"
+          },
           {
             "id": "contains:InvoiceLines.UnitPrice",
             "kind": "contains",
             "from": "table:InvoiceLines",
             "to": "column:InvoiceLines.UnitPrice"
           },
-          {"id": "constraint:PK_InvoiceLines", "kind": "constraint", "from": "table:InvoiceLines", "to": "key:PK_InvoiceLines"},
-          {"id": "key-column:PK_InvoiceLines.Id", "kind": "key-column", "from": "key:PK_InvoiceLines", "to": "column:InvoiceLines.Id"},
+          {
+            "id": "constraint:PK_InvoiceLines",
+            "kind": "constraint",
+            "from": "table:InvoiceLines",
+            "to": "key:PK_InvoiceLines"
+          },
+          {
+            "id": "key-column:PK_InvoiceLines.Id",
+            "kind": "key-column",
+            "from": "key:PK_InvoiceLines",
+            "to": "column:InvoiceLines.Id"
+          },
           {
             "id": "index:index:IX_InvoiceLines_InvoiceId",
             "kind": "index",
@@ -399,18 +762,72 @@
             "kind": "relation",
             "from": "table:InvoiceLines",
             "to": "table:Invoices",
-            "data": {"columns": ["InvoiceId"], "principalColumns": ["Id"], "name": "FK_InvoiceLines_Invoices_InvoiceId"}
+            "data": {
+              "columns": ["InvoiceId"],
+              "principalColumns": ["Id"],
+              "name": "FK_InvoiceLines_Invoices_InvoiceId"
+            }
           },
-          {"id": "contains:Users.Id", "kind": "contains", "from": "table:Users", "to": "column:Users.Id"},
-          {"id": "contains:Users.Email", "kind": "contains", "from": "table:Users", "to": "column:Users.Email"},
-          {"id": "contains:Users.DisplayName", "kind": "contains", "from": "table:Users", "to": "column:Users.DisplayName"},
-          {"id": "contains:Users.CreatedAt", "kind": "contains", "from": "table:Users", "to": "column:Users.CreatedAt"},
-          {"id": "contains:Users.OrganizationId", "kind": "contains", "from": "table:Users", "to": "column:Users.OrganizationId"},
-          {"id": "constraint:PK_Users", "kind": "constraint", "from": "table:Users", "to": "key:PK_Users"},
-          {"id": "key-column:PK_Users.Id", "kind": "key-column", "from": "key:PK_Users", "to": "column:Users.Id"},
-          {"id": "index:index:IX_Users_Email", "kind": "index", "from": "table:Users", "to": "index:IX_Users_Email"},
-          {"id": "index-column:index:IX_Users_Email", "kind": "index-column", "from": "index:IX_Users_Email", "to": "column:Users.Email"},
-          {"id": "index:index:IX_Users_OrganizationId", "kind": "index", "from": "table:Users", "to": "index:IX_Users_OrganizationId"},
+          {
+            "id": "contains:Users.Id",
+            "kind": "contains",
+            "from": "table:Users",
+            "to": "column:Users.Id"
+          },
+          {
+            "id": "contains:Users.Email",
+            "kind": "contains",
+            "from": "table:Users",
+            "to": "column:Users.Email"
+          },
+          {
+            "id": "contains:Users.DisplayName",
+            "kind": "contains",
+            "from": "table:Users",
+            "to": "column:Users.DisplayName"
+          },
+          {
+            "id": "contains:Users.CreatedAt",
+            "kind": "contains",
+            "from": "table:Users",
+            "to": "column:Users.CreatedAt"
+          },
+          {
+            "id": "contains:Users.OrganizationId",
+            "kind": "contains",
+            "from": "table:Users",
+            "to": "column:Users.OrganizationId"
+          },
+          {
+            "id": "constraint:PK_Users",
+            "kind": "constraint",
+            "from": "table:Users",
+            "to": "key:PK_Users"
+          },
+          {
+            "id": "key-column:PK_Users.Id",
+            "kind": "key-column",
+            "from": "key:PK_Users",
+            "to": "column:Users.Id"
+          },
+          {
+            "id": "index:index:IX_Users_Email",
+            "kind": "index",
+            "from": "table:Users",
+            "to": "index:IX_Users_Email"
+          },
+          {
+            "id": "index-column:index:IX_Users_Email",
+            "kind": "index-column",
+            "from": "index:IX_Users_Email",
+            "to": "column:Users.Email"
+          },
+          {
+            "id": "index:index:IX_Users_OrganizationId",
+            "kind": "index",
+            "from": "table:Users",
+            "to": "index:IX_Users_OrganizationId"
+          },
           {
             "id": "index-column:index:IX_Users_OrganizationId",
             "kind": "index-column",
@@ -422,20 +839,54 @@
             "kind": "relation",
             "from": "table:Users",
             "to": "table:Organizations",
-            "data": {"columns": ["OrganizationId"], "principalColumns": ["Id"], "name": "FK_Users_Organizations_OrganizationId"}
+            "data": {
+              "columns": ["OrganizationId"],
+              "principalColumns": ["Id"],
+              "name": "FK_Users_Organizations_OrganizationId"
+            }
           },
-          {"id": "contains:Organizations.Id", "kind": "contains", "from": "table:Organizations", "to": "column:Organizations.Id"},
-          {"id": "contains:Organizations.Name", "kind": "contains", "from": "table:Organizations", "to": "column:Organizations.Name"},
-          {"id": "contains:Organizations.Slug", "kind": "contains", "from": "table:Organizations", "to": "column:Organizations.Slug"},
+          {
+            "id": "contains:Organizations.Id",
+            "kind": "contains",
+            "from": "table:Organizations",
+            "to": "column:Organizations.Id"
+          },
+          {
+            "id": "contains:Organizations.Name",
+            "kind": "contains",
+            "from": "table:Organizations",
+            "to": "column:Organizations.Name"
+          },
+          {
+            "id": "contains:Organizations.Slug",
+            "kind": "contains",
+            "from": "table:Organizations",
+            "to": "column:Organizations.Slug"
+          },
           {
             "id": "contains:Organizations.CreatedAt",
             "kind": "contains",
             "from": "table:Organizations",
             "to": "column:Organizations.CreatedAt"
           },
-          {"id": "constraint:PK_Organizations", "kind": "constraint", "from": "table:Organizations", "to": "key:PK_Organizations"},
-          {"id": "key-column:PK_Organizations.Id", "kind": "key-column", "from": "key:PK_Organizations", "to": "column:Organizations.Id"},
-          {"id": "index:index:IX_Organizations_Slug", "kind": "index", "from": "table:Organizations", "to": "index:IX_Organizations_Slug"},
+          {
+            "id": "constraint:PK_Organizations",
+            "kind": "constraint",
+            "from": "table:Organizations",
+            "to": "key:PK_Organizations"
+          },
+          {
+            "id": "key-column:PK_Organizations.Id",
+            "kind": "key-column",
+            "from": "key:PK_Organizations",
+            "to": "column:Organizations.Id"
+          },
+          {
+            "id": "index:index:IX_Organizations_Slug",
+            "kind": "index",
+            "from": "table:Organizations",
+            "to": "index:IX_Organizations_Slug"
+          },
           {
             "id": "index-column:index:IX_Organizations_Slug",
             "kind": "index-column",
@@ -452,140 +903,357 @@
             "id": "table:Customers",
             "kind": "table",
             "label": "Customers",
-            "evidence": [{"kind": "migration", "source": "Migrations/Customers.cs", "location": {"line": 12}}]
+            "evidence": [
+              {
+                "kind": "migration",
+                "source": "Migrations/Customers.cs",
+                "location": {
+                  "line": 12
+                }
+              }
+            ]
           },
-          {"id": "column:Customers.Id", "kind": "column", "label": "Id", "data": {"type": "uuid", "nullable": false}},
-          {"id": "column:Customers.Name", "kind": "column", "label": "Name", "data": {"type": "character varying(200)", "nullable": false}},
+          {
+            "id": "column:Customers.Id",
+            "kind": "column",
+            "label": "Id",
+            "data": {
+              "type": "uuid",
+              "nullable": false
+            }
+          },
+          {
+            "id": "column:Customers.Name",
+            "kind": "column",
+            "label": "Name",
+            "data": {
+              "type": "character varying(200)",
+              "nullable": false
+            }
+          },
           {
             "id": "column:Customers.BillingEmail",
             "kind": "column",
             "label": "BillingEmail",
-            "data": {"type": "character varying(320)", "nullable": false}
+            "data": {
+              "type": "character varying(320)",
+              "nullable": false
+            }
           },
           {
             "id": "column:Customers.OrganizationId",
             "kind": "column",
             "label": "OrganizationId",
-            "data": {"type": "uuid", "nullable": false}
+            "data": {
+              "type": "uuid",
+              "nullable": false
+            }
           },
-          {"id": "key:PK_Customers", "kind": "primary-key", "label": "PK_Customers", "data": {"columns": ["Id"]}},
+          {
+            "id": "key:PK_Customers",
+            "kind": "primary-key",
+            "label": "PK_Customers",
+            "data": {
+              "columns": ["Id"]
+            }
+          },
           {
             "id": "index:IX_Customers_OrganizationId",
             "kind": "index",
             "label": "IX_Customers_OrganizationId",
-            "data": {"columns": ["OrganizationId"]}
+            "data": {
+              "columns": ["OrganizationId"]
+            }
           },
           {
             "id": "table:Invoices",
             "kind": "table",
             "label": "Invoices",
-            "evidence": [{"kind": "migration", "source": "Migrations/Invoices.cs", "location": {"line": 12}}]
+            "evidence": [
+              {
+                "kind": "migration",
+                "source": "Migrations/Invoices.cs",
+                "location": {
+                  "line": 12
+                }
+              }
+            ]
           },
-          {"id": "column:Invoices.Id", "kind": "column", "label": "Id", "data": {"type": "uuid", "nullable": false}},
+          {
+            "id": "column:Invoices.Id",
+            "kind": "column",
+            "label": "Id",
+            "data": {
+              "type": "uuid",
+              "nullable": false
+            }
+          },
           {
             "id": "column:Invoices.Number",
             "kind": "column",
             "label": "Number",
-            "data": {"type": "character varying(128)", "nullable": false}
+            "data": {
+              "type": "character varying(128)",
+              "nullable": false
+            }
           },
-          {"id": "column:Invoices.CustomerId", "kind": "column", "label": "CustomerId", "data": {"type": "uuid", "nullable": false}},
-          {"id": "column:Invoices.IssuedOn", "kind": "column", "label": "IssuedOn", "data": {"type": "date", "nullable": false}},
-          {"id": "column:Invoices.DueOn", "kind": "column", "label": "DueOn", "data": {"type": "date", "nullable": false}},
+          {
+            "id": "column:Invoices.CustomerId",
+            "kind": "column",
+            "label": "CustomerId",
+            "data": {
+              "type": "uuid",
+              "nullable": false
+            }
+          },
+          {
+            "id": "column:Invoices.IssuedOn",
+            "kind": "column",
+            "label": "IssuedOn",
+            "data": {
+              "type": "date",
+              "nullable": false
+            }
+          },
+          {
+            "id": "column:Invoices.DueOn",
+            "kind": "column",
+            "label": "DueOn",
+            "data": {
+              "type": "date",
+              "nullable": false
+            }
+          },
           {
             "id": "column:Invoices.Status",
             "kind": "column",
             "label": "Status",
-            "data": {"type": "character varying(16)", "nullable": false}
+            "data": {
+              "type": "character varying(16)",
+              "nullable": false
+            }
           },
           {
             "id": "column:Invoices.OrganizationId",
             "kind": "column",
             "label": "OrganizationId",
-            "data": {"type": "uuid", "nullable": false}
+            "data": {
+              "type": "uuid",
+              "nullable": false
+            }
           },
-          {"id": "key:PK_Invoices", "kind": "primary-key", "label": "PK_Invoices", "data": {"columns": ["Id"]}},
-          {"id": "index:IX_Invoices_CustomerId", "kind": "index", "label": "IX_Invoices_CustomerId", "data": {"columns": ["CustomerId"]}},
+          {
+            "id": "key:PK_Invoices",
+            "kind": "primary-key",
+            "label": "PK_Invoices",
+            "data": {
+              "columns": ["Id"]
+            }
+          },
+          {
+            "id": "index:IX_Invoices_CustomerId",
+            "kind": "index",
+            "label": "IX_Invoices_CustomerId",
+            "data": {
+              "columns": ["CustomerId"]
+            }
+          },
           {
             "id": "index:UX_Invoices_Number",
             "kind": "index",
             "label": "UX_Invoices_Number",
-            "data": {"columns": ["Number"]},
+            "data": {
+              "columns": ["Number"]
+            },
             "previousIds": ["index:IX_Invoices_Number"]
           },
           {
             "id": "index:IX_Invoices_OrganizationId",
             "kind": "index",
             "label": "IX_Invoices_OrganizationId",
-            "data": {"columns": ["OrganizationId"]}
+            "data": {
+              "columns": ["OrganizationId"]
+            }
           },
           {
             "id": "table:InvoiceLines",
             "kind": "table",
             "label": "InvoiceLines",
-            "evidence": [{"kind": "migration", "source": "Migrations/InvoiceLines.cs", "location": {"line": 12}}]
+            "evidence": [
+              {
+                "kind": "migration",
+                "source": "Migrations/InvoiceLines.cs",
+                "location": {
+                  "line": 12
+                }
+              }
+            ]
           },
-          {"id": "column:InvoiceLines.Id", "kind": "column", "label": "Id", "data": {"type": "uuid", "nullable": false}},
-          {"id": "column:InvoiceLines.InvoiceId", "kind": "column", "label": "InvoiceId", "data": {"type": "uuid", "nullable": false}},
+          {
+            "id": "column:InvoiceLines.Id",
+            "kind": "column",
+            "label": "Id",
+            "data": {
+              "type": "uuid",
+              "nullable": false
+            }
+          },
+          {
+            "id": "column:InvoiceLines.InvoiceId",
+            "kind": "column",
+            "label": "InvoiceId",
+            "data": {
+              "type": "uuid",
+              "nullable": false
+            }
+          },
           {
             "id": "column:InvoiceLines.Description",
             "kind": "column",
             "label": "Description",
-            "data": {"type": "character varying(500)", "nullable": false}
+            "data": {
+              "type": "character varying(500)",
+              "nullable": false
+            }
           },
-          {"id": "column:InvoiceLines.Quantity", "kind": "column", "label": "Quantity", "data": {"type": "integer", "nullable": false}},
+          {
+            "id": "column:InvoiceLines.Quantity",
+            "kind": "column",
+            "label": "Quantity",
+            "data": {
+              "type": "integer",
+              "nullable": false
+            }
+          },
           {
             "id": "column:InvoiceLines.UnitPrice",
             "kind": "column",
             "label": "UnitPrice",
-            "data": {"type": "numeric(12,2)", "nullable": false}
+            "data": {
+              "type": "numeric(12,2)",
+              "nullable": false
+            }
           },
-          {"id": "key:PK_InvoiceLines", "kind": "primary-key", "label": "PK_InvoiceLines", "data": {"columns": ["Id"]}},
+          {
+            "id": "key:PK_InvoiceLines",
+            "kind": "primary-key",
+            "label": "PK_InvoiceLines",
+            "data": {
+              "columns": ["Id"]
+            }
+          },
           {
             "id": "index:IX_InvoiceLines_InvoiceId",
             "kind": "index",
             "label": "IX_InvoiceLines_InvoiceId",
-            "data": {"columns": ["InvoiceId"]}
+            "data": {
+              "columns": ["InvoiceId"]
+            }
           },
           {
             "id": "table:Organizations",
             "kind": "table",
             "label": "Organizations",
-            "evidence": [{"kind": "migration", "source": "Migrations/Organizations.cs", "location": {"line": 12}}]
+            "evidence": [
+              {
+                "kind": "migration",
+                "source": "Migrations/Organizations.cs",
+                "location": {
+                  "line": 12
+                }
+              }
+            ]
           },
-          {"id": "column:Organizations.Id", "kind": "column", "label": "Id", "data": {"type": "uuid", "nullable": false}},
+          {
+            "id": "column:Organizations.Id",
+            "kind": "column",
+            "label": "Id",
+            "data": {
+              "type": "uuid",
+              "nullable": false
+            }
+          },
           {
             "id": "column:Organizations.Name",
             "kind": "column",
             "label": "Name",
-            "data": {"type": "character varying(200)", "nullable": false}
+            "data": {
+              "type": "character varying(200)",
+              "nullable": false
+            }
           },
           {
             "id": "column:Organizations.Slug",
             "kind": "column",
             "label": "Slug",
-            "data": {"type": "character varying(64)", "nullable": false}
+            "data": {
+              "type": "character varying(64)",
+              "nullable": false
+            }
           },
           {
             "id": "column:Organizations.CreatedAt",
             "kind": "column",
             "label": "CreatedAt",
-            "data": {"type": "timestamp with time zone", "nullable": false}
+            "data": {
+              "type": "timestamp with time zone",
+              "nullable": false
+            }
           },
-          {"id": "key:PK_Organizations", "kind": "primary-key", "label": "PK_Organizations", "data": {"columns": ["Id"]}},
-          {"id": "index:IX_Organizations_Slug", "kind": "index", "label": "IX_Organizations_Slug", "data": {"columns": ["Slug"]}}
+          {
+            "id": "key:PK_Organizations",
+            "kind": "primary-key",
+            "label": "PK_Organizations",
+            "data": {
+              "columns": ["Id"]
+            }
+          },
+          {
+            "id": "index:IX_Organizations_Slug",
+            "kind": "index",
+            "label": "IX_Organizations_Slug",
+            "data": {
+              "columns": ["Slug"]
+            }
+          }
         ],
         "relationships": [
-          {"id": "contains:Customers.Id", "kind": "contains", "from": "table:Customers", "to": "column:Customers.Id"},
-          {"id": "contains:Customers.Name", "kind": "contains", "from": "table:Customers", "to": "column:Customers.Name"},
-          {"id": "contains:Customers.BillingEmail", "kind": "contains", "from": "table:Customers", "to": "column:Customers.BillingEmail"},
+          {
+            "id": "contains:Customers.Id",
+            "kind": "contains",
+            "from": "table:Customers",
+            "to": "column:Customers.Id"
+          },
+          {
+            "id": "contains:Customers.Name",
+            "kind": "contains",
+            "from": "table:Customers",
+            "to": "column:Customers.Name"
+          },
+          {
+            "id": "contains:Customers.BillingEmail",
+            "kind": "contains",
+            "from": "table:Customers",
+            "to": "column:Customers.BillingEmail"
+          },
           {
             "id": "contains:Customers.OrganizationId",
             "kind": "contains",
             "from": "table:Customers",
             "to": "column:Customers.OrganizationId"
           },
-          {"id": "constraint:PK_Customers", "kind": "constraint", "from": "table:Customers", "to": "key:PK_Customers"},
-          {"id": "key-column:PK_Customers.Id", "kind": "key-column", "from": "key:PK_Customers", "to": "column:Customers.Id"},
+          {
+            "id": "constraint:PK_Customers",
+            "kind": "constraint",
+            "from": "table:Customers",
+            "to": "key:PK_Customers"
+          },
+          {
+            "id": "key-column:PK_Customers.Id",
+            "kind": "key-column",
+            "from": "key:PK_Customers",
+            "to": "column:Customers.Id"
+          },
           {
             "id": "index:index:IX_Customers_OrganizationId",
             "kind": "index",
@@ -603,25 +1271,84 @@
             "kind": "relation",
             "from": "table:Customers",
             "to": "table:Organizations",
-            "data": {"columns": ["OrganizationId"], "principalColumns": ["Id"], "name": "FK_Customers_Organizations_OrganizationId"}
+            "data": {
+              "columns": ["OrganizationId"],
+              "principalColumns": ["Id"],
+              "name": "FK_Customers_Organizations_OrganizationId"
+            }
           },
-          {"id": "contains:Invoices.Id", "kind": "contains", "from": "table:Invoices", "to": "column:Invoices.Id"},
-          {"id": "contains:Invoices.Number", "kind": "contains", "from": "table:Invoices", "to": "column:Invoices.Number"},
-          {"id": "contains:Invoices.CustomerId", "kind": "contains", "from": "table:Invoices", "to": "column:Invoices.CustomerId"},
-          {"id": "contains:Invoices.IssuedOn", "kind": "contains", "from": "table:Invoices", "to": "column:Invoices.IssuedOn"},
-          {"id": "contains:Invoices.DueOn", "kind": "contains", "from": "table:Invoices", "to": "column:Invoices.DueOn"},
-          {"id": "contains:Invoices.Status", "kind": "contains", "from": "table:Invoices", "to": "column:Invoices.Status"},
-          {"id": "contains:Invoices.OrganizationId", "kind": "contains", "from": "table:Invoices", "to": "column:Invoices.OrganizationId"},
-          {"id": "constraint:PK_Invoices", "kind": "constraint", "from": "table:Invoices", "to": "key:PK_Invoices"},
-          {"id": "key-column:PK_Invoices.Id", "kind": "key-column", "from": "key:PK_Invoices", "to": "column:Invoices.Id"},
-          {"id": "index:index:IX_Invoices_CustomerId", "kind": "index", "from": "table:Invoices", "to": "index:IX_Invoices_CustomerId"},
+          {
+            "id": "contains:Invoices.Id",
+            "kind": "contains",
+            "from": "table:Invoices",
+            "to": "column:Invoices.Id"
+          },
+          {
+            "id": "contains:Invoices.Number",
+            "kind": "contains",
+            "from": "table:Invoices",
+            "to": "column:Invoices.Number"
+          },
+          {
+            "id": "contains:Invoices.CustomerId",
+            "kind": "contains",
+            "from": "table:Invoices",
+            "to": "column:Invoices.CustomerId"
+          },
+          {
+            "id": "contains:Invoices.IssuedOn",
+            "kind": "contains",
+            "from": "table:Invoices",
+            "to": "column:Invoices.IssuedOn"
+          },
+          {
+            "id": "contains:Invoices.DueOn",
+            "kind": "contains",
+            "from": "table:Invoices",
+            "to": "column:Invoices.DueOn"
+          },
+          {
+            "id": "contains:Invoices.Status",
+            "kind": "contains",
+            "from": "table:Invoices",
+            "to": "column:Invoices.Status"
+          },
+          {
+            "id": "contains:Invoices.OrganizationId",
+            "kind": "contains",
+            "from": "table:Invoices",
+            "to": "column:Invoices.OrganizationId"
+          },
+          {
+            "id": "constraint:PK_Invoices",
+            "kind": "constraint",
+            "from": "table:Invoices",
+            "to": "key:PK_Invoices"
+          },
+          {
+            "id": "key-column:PK_Invoices.Id",
+            "kind": "key-column",
+            "from": "key:PK_Invoices",
+            "to": "column:Invoices.Id"
+          },
+          {
+            "id": "index:index:IX_Invoices_CustomerId",
+            "kind": "index",
+            "from": "table:Invoices",
+            "to": "index:IX_Invoices_CustomerId"
+          },
           {
             "id": "index-column:index:IX_Invoices_CustomerId",
             "kind": "index-column",
             "from": "index:IX_Invoices_CustomerId",
             "to": "column:Invoices.CustomerId"
           },
-          {"id": "index:index:IX_Invoices_Number", "kind": "index", "from": "table:Invoices", "to": "index:UX_Invoices_Number"},
+          {
+            "id": "index:index:IX_Invoices_Number",
+            "kind": "index",
+            "from": "table:Invoices",
+            "to": "index:UX_Invoices_Number"
+          },
           {
             "id": "index-column:index:UX_Invoices_Number",
             "kind": "index-column",
@@ -645,16 +1372,29 @@
             "kind": "relation",
             "from": "table:Invoices",
             "to": "table:Customers",
-            "data": {"columns": ["CustomerId"], "principalColumns": ["Id"], "name": "FK_Invoices_Customers_CustomerId"}
+            "data": {
+              "columns": ["CustomerId"],
+              "principalColumns": ["Id"],
+              "name": "FK_Invoices_Customers_CustomerId"
+            }
           },
           {
             "id": "relation:FK_Invoices_Organizations_OrganizationId",
             "kind": "relation",
             "from": "table:Invoices",
             "to": "table:Organizations",
-            "data": {"columns": ["OrganizationId"], "principalColumns": ["Id"], "name": "FK_Invoices_Organizations_OrganizationId"}
+            "data": {
+              "columns": ["OrganizationId"],
+              "principalColumns": ["Id"],
+              "name": "FK_Invoices_Organizations_OrganizationId"
+            }
           },
-          {"id": "contains:InvoiceLines.Id", "kind": "contains", "from": "table:InvoiceLines", "to": "column:InvoiceLines.Id"},
+          {
+            "id": "contains:InvoiceLines.Id",
+            "kind": "contains",
+            "from": "table:InvoiceLines",
+            "to": "column:InvoiceLines.Id"
+          },
           {
             "id": "contains:InvoiceLines.InvoiceId",
             "kind": "contains",
@@ -667,15 +1407,30 @@
             "from": "table:InvoiceLines",
             "to": "column:InvoiceLines.Description"
           },
-          {"id": "contains:InvoiceLines.Quantity", "kind": "contains", "from": "table:InvoiceLines", "to": "column:InvoiceLines.Quantity"},
+          {
+            "id": "contains:InvoiceLines.Quantity",
+            "kind": "contains",
+            "from": "table:InvoiceLines",
+            "to": "column:InvoiceLines.Quantity"
+          },
           {
             "id": "contains:InvoiceLines.UnitPrice",
             "kind": "contains",
             "from": "table:InvoiceLines",
             "to": "column:InvoiceLines.UnitPrice"
           },
-          {"id": "constraint:PK_InvoiceLines", "kind": "constraint", "from": "table:InvoiceLines", "to": "key:PK_InvoiceLines"},
-          {"id": "key-column:PK_InvoiceLines.Id", "kind": "key-column", "from": "key:PK_InvoiceLines", "to": "column:InvoiceLines.Id"},
+          {
+            "id": "constraint:PK_InvoiceLines",
+            "kind": "constraint",
+            "from": "table:InvoiceLines",
+            "to": "key:PK_InvoiceLines"
+          },
+          {
+            "id": "key-column:PK_InvoiceLines.Id",
+            "kind": "key-column",
+            "from": "key:PK_InvoiceLines",
+            "to": "column:InvoiceLines.Id"
+          },
           {
             "id": "index:index:IX_InvoiceLines_InvoiceId",
             "kind": "index",
@@ -693,20 +1448,54 @@
             "kind": "relation",
             "from": "table:InvoiceLines",
             "to": "table:Invoices",
-            "data": {"columns": ["InvoiceId"], "principalColumns": ["Id"], "name": "FK_InvoiceLines_Invoices_InvoiceId"}
+            "data": {
+              "columns": ["InvoiceId"],
+              "principalColumns": ["Id"],
+              "name": "FK_InvoiceLines_Invoices_InvoiceId"
+            }
           },
-          {"id": "contains:Organizations.Id", "kind": "contains", "from": "table:Organizations", "to": "column:Organizations.Id"},
-          {"id": "contains:Organizations.Name", "kind": "contains", "from": "table:Organizations", "to": "column:Organizations.Name"},
-          {"id": "contains:Organizations.Slug", "kind": "contains", "from": "table:Organizations", "to": "column:Organizations.Slug"},
+          {
+            "id": "contains:Organizations.Id",
+            "kind": "contains",
+            "from": "table:Organizations",
+            "to": "column:Organizations.Id"
+          },
+          {
+            "id": "contains:Organizations.Name",
+            "kind": "contains",
+            "from": "table:Organizations",
+            "to": "column:Organizations.Name"
+          },
+          {
+            "id": "contains:Organizations.Slug",
+            "kind": "contains",
+            "from": "table:Organizations",
+            "to": "column:Organizations.Slug"
+          },
           {
             "id": "contains:Organizations.CreatedAt",
             "kind": "contains",
             "from": "table:Organizations",
             "to": "column:Organizations.CreatedAt"
           },
-          {"id": "constraint:PK_Organizations", "kind": "constraint", "from": "table:Organizations", "to": "key:PK_Organizations"},
-          {"id": "key-column:PK_Organizations.Id", "kind": "key-column", "from": "key:PK_Organizations", "to": "column:Organizations.Id"},
-          {"id": "index:index:IX_Organizations_Slug", "kind": "index", "from": "table:Organizations", "to": "index:IX_Organizations_Slug"},
+          {
+            "id": "constraint:PK_Organizations",
+            "kind": "constraint",
+            "from": "table:Organizations",
+            "to": "key:PK_Organizations"
+          },
+          {
+            "id": "key-column:PK_Organizations.Id",
+            "kind": "key-column",
+            "from": "key:PK_Organizations",
+            "to": "column:Organizations.Id"
+          },
+          {
+            "id": "index:index:IX_Organizations_Slug",
+            "kind": "index",
+            "from": "table:Organizations",
+            "to": "index:IX_Organizations_Slug"
+          },
           {
             "id": "index-column:index:IX_Organizations_Slug",
             "kind": "index-column",
@@ -724,33 +1513,120 @@
         "protocolVersion": 0,
         "schema": "database/v0",
         "entities": [
-          {"id": "table:accounts", "kind": "table", "label": "accounts"},
-          {"id": "column:accounts.id", "kind": "column", "label": "id", "data": {"type": "bigint", "nullable": false}},
-          {"id": "table:events", "kind": "table", "label": "events"},
-          {"id": "column:events.id", "kind": "column", "label": "id", "data": {"type": "bigint", "nullable": false}},
-          {"id": "column:events.account_id", "kind": "column", "label": "account_id", "data": {"type": "bigint", "nullable": false}},
-          {"id": "column:events.name", "kind": "column", "label": "name", "data": {"type": "string", "nullable": false}},
-          {"id": "column:events.created_at", "kind": "column", "label": "created_at", "data": {"type": "datetime", "nullable": false}},
+          {
+            "id": "table:accounts",
+            "kind": "table",
+            "label": "accounts"
+          },
+          {
+            "id": "column:accounts.id",
+            "kind": "column",
+            "label": "id",
+            "data": {
+              "type": "bigint",
+              "nullable": false
+            }
+          },
+          {
+            "id": "table:events",
+            "kind": "table",
+            "label": "events"
+          },
+          {
+            "id": "column:events.id",
+            "kind": "column",
+            "label": "id",
+            "data": {
+              "type": "bigint",
+              "nullable": false
+            }
+          },
+          {
+            "id": "column:events.account_id",
+            "kind": "column",
+            "label": "account_id",
+            "data": {
+              "type": "bigint",
+              "nullable": false
+            }
+          },
+          {
+            "id": "column:events.name",
+            "kind": "column",
+            "label": "name",
+            "data": {
+              "type": "string",
+              "nullable": false
+            }
+          },
+          {
+            "id": "column:events.created_at",
+            "kind": "column",
+            "label": "created_at",
+            "data": {
+              "type": "datetime",
+              "nullable": false
+            }
+          },
           {
             "id": "index:index_events_on_created_at",
             "kind": "index",
             "label": "index_events_on_created_at",
-            "data": {"columns": ["created_at"]}
+            "data": {
+              "columns": ["created_at"]
+            }
           },
           {
             "id": "index:index_events_on_account_id_and_created_at",
             "kind": "index",
             "label": "index_events_on_account_id_and_created_at",
-            "data": {"columns": ["account_id", "created_at"], "order": {"created_at": "desc"}}
+            "data": {
+              "columns": ["account_id", "created_at"],
+              "order": {
+                "created_at": "desc"
+              }
+            }
           },
-          {"id": "index:index_events_on_name", "kind": "index", "label": "index_events_on_name", "data": {"columns": ["name"]}}
+          {
+            "id": "index:index_events_on_name",
+            "kind": "index",
+            "label": "index_events_on_name",
+            "data": {
+              "columns": ["name"]
+            }
+          }
         ],
         "relationships": [
-          {"id": "contains:accounts.id", "kind": "contains", "from": "table:accounts", "to": "column:accounts.id"},
-          {"id": "contains:events.id", "kind": "contains", "from": "table:events", "to": "column:events.id"},
-          {"id": "contains:events.account_id", "kind": "contains", "from": "table:events", "to": "column:events.account_id"},
-          {"id": "contains:events.name", "kind": "contains", "from": "table:events", "to": "column:events.name"},
-          {"id": "contains:events.created_at", "kind": "contains", "from": "table:events", "to": "column:events.created_at"},
+          {
+            "id": "contains:accounts.id",
+            "kind": "contains",
+            "from": "table:accounts",
+            "to": "column:accounts.id"
+          },
+          {
+            "id": "contains:events.id",
+            "kind": "contains",
+            "from": "table:events",
+            "to": "column:events.id"
+          },
+          {
+            "id": "contains:events.account_id",
+            "kind": "contains",
+            "from": "table:events",
+            "to": "column:events.account_id"
+          },
+          {
+            "id": "contains:events.name",
+            "kind": "contains",
+            "from": "table:events",
+            "to": "column:events.name"
+          },
+          {
+            "id": "contains:events.created_at",
+            "kind": "contains",
+            "from": "table:events",
+            "to": "column:events.created_at"
+          },
           {
             "id": "index:index:index_events_on_created_at",
             "kind": "index",
@@ -781,7 +1657,12 @@
             "from": "index:index_events_on_account_id_and_created_at",
             "to": "column:events.created_at"
           },
-          {"id": "index:index:index_events_on_name", "kind": "index", "from": "table:events", "to": "index:index_events_on_name"},
+          {
+            "id": "index:index:index_events_on_name",
+            "kind": "index",
+            "from": "table:events",
+            "to": "index:index_events_on_name"
+          },
           {
             "id": "index-column:index_events_on_name.name",
             "kind": "index-column",
@@ -793,7 +1674,11 @@
             "kind": "relation",
             "from": "table:events",
             "to": "table:accounts",
-            "data": {"columns": ["account_id"], "principalColumns": ["id"], "name": "fk_events_accounts"}
+            "data": {
+              "columns": ["account_id"],
+              "principalColumns": ["id"],
+              "name": "fk_events_accounts"
+            }
           }
         ]
       },
@@ -801,33 +1686,123 @@
         "protocolVersion": 0,
         "schema": "database/v0",
         "entities": [
-          {"id": "table:accounts", "kind": "table", "label": "accounts"},
-          {"id": "column:accounts.id", "kind": "column", "label": "id", "data": {"type": "bigint", "nullable": false}},
-          {"id": "table:events", "kind": "table", "label": "events"},
-          {"id": "column:events.id", "kind": "column", "label": "id", "data": {"type": "bigint", "nullable": false}},
-          {"id": "column:events.account_id", "kind": "column", "label": "account_id", "data": {"type": "bigint", "nullable": false}},
-          {"id": "column:events.name", "kind": "column", "label": "name", "data": {"type": "string", "nullable": false}},
-          {"id": "column:events.created_at", "kind": "column", "label": "created_at", "data": {"type": "datetime", "nullable": false}},
+          {
+            "id": "table:accounts",
+            "kind": "table",
+            "label": "accounts"
+          },
+          {
+            "id": "column:accounts.id",
+            "kind": "column",
+            "label": "id",
+            "data": {
+              "type": "bigint",
+              "nullable": false
+            }
+          },
+          {
+            "id": "table:events",
+            "kind": "table",
+            "label": "events"
+          },
+          {
+            "id": "column:events.id",
+            "kind": "column",
+            "label": "id",
+            "data": {
+              "type": "bigint",
+              "nullable": false
+            }
+          },
+          {
+            "id": "column:events.account_id",
+            "kind": "column",
+            "label": "account_id",
+            "data": {
+              "type": "bigint",
+              "nullable": false
+            }
+          },
+          {
+            "id": "column:events.name",
+            "kind": "column",
+            "label": "name",
+            "data": {
+              "type": "string",
+              "nullable": false
+            }
+          },
+          {
+            "id": "column:events.created_at",
+            "kind": "column",
+            "label": "created_at",
+            "data": {
+              "type": "datetime",
+              "nullable": false
+            }
+          },
           {
             "id": "index:index_events_on_created_at",
             "kind": "index",
             "label": "index_events_on_created_at",
-            "data": {"columns": ["created_at"], "order": {"created_at": "desc"}}
+            "data": {
+              "columns": ["created_at"],
+              "order": {
+                "created_at": "desc"
+              }
+            }
           },
           {
             "id": "index:index_events_on_account_id_and_created_at",
             "kind": "index",
             "label": "index_events_on_account_id_and_created_at",
-            "data": {"columns": ["account_id", "created_at"], "order": {"created_at": "desc"}}
+            "data": {
+              "columns": ["account_id", "created_at"],
+              "order": {
+                "created_at": "desc"
+              }
+            }
           },
-          {"id": "index:index_events_on_name", "kind": "index", "label": "index_events_on_name", "data": {"columns": ["name"]}}
+          {
+            "id": "index:index_events_on_name",
+            "kind": "index",
+            "label": "index_events_on_name",
+            "data": {
+              "columns": ["name"]
+            }
+          }
         ],
         "relationships": [
-          {"id": "contains:accounts.id", "kind": "contains", "from": "table:accounts", "to": "column:accounts.id"},
-          {"id": "contains:events.id", "kind": "contains", "from": "table:events", "to": "column:events.id"},
-          {"id": "contains:events.account_id", "kind": "contains", "from": "table:events", "to": "column:events.account_id"},
-          {"id": "contains:events.name", "kind": "contains", "from": "table:events", "to": "column:events.name"},
-          {"id": "contains:events.created_at", "kind": "contains", "from": "table:events", "to": "column:events.created_at"},
+          {
+            "id": "contains:accounts.id",
+            "kind": "contains",
+            "from": "table:accounts",
+            "to": "column:accounts.id"
+          },
+          {
+            "id": "contains:events.id",
+            "kind": "contains",
+            "from": "table:events",
+            "to": "column:events.id"
+          },
+          {
+            "id": "contains:events.account_id",
+            "kind": "contains",
+            "from": "table:events",
+            "to": "column:events.account_id"
+          },
+          {
+            "id": "contains:events.name",
+            "kind": "contains",
+            "from": "table:events",
+            "to": "column:events.name"
+          },
+          {
+            "id": "contains:events.created_at",
+            "kind": "contains",
+            "from": "table:events",
+            "to": "column:events.created_at"
+          },
           {
             "id": "index:index:index_events_on_created_at",
             "kind": "index",
@@ -858,7 +1833,12 @@
             "from": "index:index_events_on_account_id_and_created_at",
             "to": "column:events.created_at"
           },
-          {"id": "index:index:index_events_on_name", "kind": "index", "from": "table:events", "to": "index:index_events_on_name"},
+          {
+            "id": "index:index:index_events_on_name",
+            "kind": "index",
+            "from": "table:events",
+            "to": "index:index_events_on_name"
+          },
           {
             "id": "index-column:index_events_on_name.name",
             "kind": "index-column",
@@ -870,7 +1850,11 @@
             "kind": "relation",
             "from": "table:events",
             "to": "table:accounts",
-            "data": {"columns": ["account_id"], "principalColumns": ["id"], "name": "fk_events_accounts"}
+            "data": {
+              "columns": ["account_id"],
+              "principalColumns": ["id"],
+              "name": "fk_events_accounts"
+            }
           }
         ]
       }
@@ -1866,6 +2850,13 @@
       "extraction": "fixtures/invoicing-after.json"
     },
     {
+      "id": "migration-columns",
+      "title": "Migration schema: tables and columns only",
+      "description": "What a migration-based extractor reads from an app that declares no foreign keys (synthetic, Nextcloud-style): each column and index placed in its table by a contains relationship and nothing else, so the rows that present those relationships are all the relationships drawn. A migration adds a column and a table.",
+      "before": "fixtures/migration-columns-before.json",
+      "after": "fixtures/migration-columns-after.json"
+    },
+    {
       "id": "long-names",
       "title": "A column name longer than its line",
       "description": "A name with no break point a phone-width card can fit is cut with an ellipsis, whole in its tooltip, never broken inside a word.",
@@ -1873,26 +2864,66 @@
         "protocolVersion": 0,
         "schema": "database/v0",
         "entities": [
-          {"id": "table:organizations", "kind": "table", "label": "organizations"},
-          {"id": "column:organizations.id", "kind": "column", "label": "id", "data": {"type": "bigint", "nullable": false}},
-          {"id": "table:invitations", "kind": "table", "label": "invitations"},
-          {"id": "column:invitations.id", "kind": "column", "label": "id", "data": {"type": "bigint", "nullable": false}},
+          {
+            "id": "table:organizations",
+            "kind": "table",
+            "label": "organizations"
+          },
+          {
+            "id": "column:organizations.id",
+            "kind": "column",
+            "label": "id",
+            "data": {
+              "type": "bigint",
+              "nullable": false
+            }
+          },
+          {
+            "id": "table:invitations",
+            "kind": "table",
+            "label": "invitations"
+          },
+          {
+            "id": "column:invitations.id",
+            "kind": "column",
+            "label": "id",
+            "data": {
+              "type": "bigint",
+              "nullable": false
+            }
+          },
           {
             "id": "column:invitations.organization_id",
             "kind": "column",
             "label": "organization_id",
-            "data": {"type": "bigint", "nullable": false}
+            "data": {
+              "type": "bigint",
+              "nullable": false
+            }
           },
           {
             "id": "column:invitations.organizationmembershipinvitationtokenhash",
             "kind": "column",
             "label": "organizationmembershipinvitationtokenhash",
-            "data": {"type": "varchar(255)", "nullable": false}
+            "data": {
+              "type": "varchar(255)",
+              "nullable": false
+            }
           }
         ],
         "relationships": [
-          {"id": "contains:organizations.id", "kind": "contains", "from": "table:organizations", "to": "column:organizations.id"},
-          {"id": "contains:invitations.id", "kind": "contains", "from": "table:invitations", "to": "column:invitations.id"},
+          {
+            "id": "contains:organizations.id",
+            "kind": "contains",
+            "from": "table:organizations",
+            "to": "column:organizations.id"
+          },
+          {
+            "id": "contains:invitations.id",
+            "kind": "contains",
+            "from": "table:invitations",
+            "to": "column:invitations.id"
+          },
           {
             "id": "contains:invitations.organization_id",
             "kind": "contains",
@@ -1910,7 +2941,11 @@
             "kind": "relation",
             "from": "table:invitations",
             "to": "table:organizations",
-            "data": {"columns": ["organization_id"], "principalColumns": ["id"], "name": "fk_invitations_organizations"}
+            "data": {
+              "columns": ["organization_id"],
+              "principalColumns": ["id"],
+              "name": "fk_invitations_organizations"
+            }
           }
         ]
       },
@@ -1918,32 +2953,75 @@
         "protocolVersion": 0,
         "schema": "database/v0",
         "entities": [
-          {"id": "table:organizations", "kind": "table", "label": "organizations"},
-          {"id": "column:organizations.id", "kind": "column", "label": "id", "data": {"type": "bigint", "nullable": false}},
-          {"id": "table:invitations", "kind": "table", "label": "invitations"},
-          {"id": "column:invitations.id", "kind": "column", "label": "id", "data": {"type": "bigint", "nullable": false}},
+          {
+            "id": "table:organizations",
+            "kind": "table",
+            "label": "organizations"
+          },
+          {
+            "id": "column:organizations.id",
+            "kind": "column",
+            "label": "id",
+            "data": {
+              "type": "bigint",
+              "nullable": false
+            }
+          },
+          {
+            "id": "table:invitations",
+            "kind": "table",
+            "label": "invitations"
+          },
+          {
+            "id": "column:invitations.id",
+            "kind": "column",
+            "label": "id",
+            "data": {
+              "type": "bigint",
+              "nullable": false
+            }
+          },
           {
             "id": "column:invitations.organization_id",
             "kind": "column",
             "label": "organization_id",
-            "data": {"type": "bigint", "nullable": false}
+            "data": {
+              "type": "bigint",
+              "nullable": false
+            }
           },
           {
             "id": "column:invitations.organizationmembershipinvitationtokenhash",
             "kind": "column",
             "label": "organizationmembershipinvitationtokenhash",
-            "data": {"type": "varchar(255)", "nullable": false}
+            "data": {
+              "type": "varchar(255)",
+              "nullable": false
+            }
           },
           {
             "id": "column:invitations.display_name_representation_id",
             "kind": "column",
             "label": "display_name_representation_id",
-            "data": {"type": "bigint", "nullable": true}
+            "data": {
+              "type": "bigint",
+              "nullable": true
+            }
           }
         ],
         "relationships": [
-          {"id": "contains:organizations.id", "kind": "contains", "from": "table:organizations", "to": "column:organizations.id"},
-          {"id": "contains:invitations.id", "kind": "contains", "from": "table:invitations", "to": "column:invitations.id"},
+          {
+            "id": "contains:organizations.id",
+            "kind": "contains",
+            "from": "table:organizations",
+            "to": "column:organizations.id"
+          },
+          {
+            "id": "contains:invitations.id",
+            "kind": "contains",
+            "from": "table:invitations",
+            "to": "column:invitations.id"
+          },
           {
             "id": "contains:invitations.organization_id",
             "kind": "contains",
@@ -1961,7 +3039,11 @@
             "kind": "relation",
             "from": "table:invitations",
             "to": "table:organizations",
-            "data": {"columns": ["organization_id"], "principalColumns": ["id"], "name": "fk_invitations_organizations"}
+            "data": {
+              "columns": ["organization_id"],
+              "principalColumns": ["id"],
+              "name": "fk_invitations_organizations"
+            }
           },
           {
             "id": "contains:invitations.display_name_representation_id",
@@ -1980,32 +3062,143 @@
         "protocolVersion": 0,
         "schema": "database/v0",
         "entities": [
-          {"id": "table:Customers", "kind": "table", "label": "Customers"},
-          {"id": "column:Customers.Id", "kind": "column", "label": "Id", "data": {"type": "uuid", "nullable": false}},
-          {"id": "column:Customers.Name", "kind": "column", "label": "Name", "data": {"type": "character varying(200)", "nullable": false}},
-          {"id": "table:Orders", "kind": "table", "label": "Orders"},
-          {"id": "column:Orders.Id", "kind": "column", "label": "Id", "data": {"type": "uuid", "nullable": false}},
-          {"id": "column:Orders.CustomerId", "kind": "column", "label": "CustomerId", "data": {"type": "uuid", "nullable": false}},
-          {"id": "column:Orders.Total", "kind": "column", "label": "Total", "data": {"type": "numeric(12,2)", "nullable": false}},
-          {"id": "table:Archive", "kind": "table", "label": "Archive"},
-          {"id": "table:Legacy", "kind": "table", "label": "Legacy"},
-          {"id": "column:Legacy.Id", "kind": "column", "label": "Id", "data": {"type": "uuid", "nullable": false}},
-          {"id": "column:Legacy.Code", "kind": "column", "label": "Code", "data": {"type": "character varying(32)", "nullable": false}}
+          {
+            "id": "table:Customers",
+            "kind": "table",
+            "label": "Customers"
+          },
+          {
+            "id": "column:Customers.Id",
+            "kind": "column",
+            "label": "Id",
+            "data": {
+              "type": "uuid",
+              "nullable": false
+            }
+          },
+          {
+            "id": "column:Customers.Name",
+            "kind": "column",
+            "label": "Name",
+            "data": {
+              "type": "character varying(200)",
+              "nullable": false
+            }
+          },
+          {
+            "id": "table:Orders",
+            "kind": "table",
+            "label": "Orders"
+          },
+          {
+            "id": "column:Orders.Id",
+            "kind": "column",
+            "label": "Id",
+            "data": {
+              "type": "uuid",
+              "nullable": false
+            }
+          },
+          {
+            "id": "column:Orders.CustomerId",
+            "kind": "column",
+            "label": "CustomerId",
+            "data": {
+              "type": "uuid",
+              "nullable": false
+            }
+          },
+          {
+            "id": "column:Orders.Total",
+            "kind": "column",
+            "label": "Total",
+            "data": {
+              "type": "numeric(12,2)",
+              "nullable": false
+            }
+          },
+          {
+            "id": "table:Archive",
+            "kind": "table",
+            "label": "Archive"
+          },
+          {
+            "id": "table:Legacy",
+            "kind": "table",
+            "label": "Legacy"
+          },
+          {
+            "id": "column:Legacy.Id",
+            "kind": "column",
+            "label": "Id",
+            "data": {
+              "type": "uuid",
+              "nullable": false
+            }
+          },
+          {
+            "id": "column:Legacy.Code",
+            "kind": "column",
+            "label": "Code",
+            "data": {
+              "type": "character varying(32)",
+              "nullable": false
+            }
+          }
         ],
         "relationships": [
-          {"id": "contains:Customers.Id", "kind": "contains", "from": "table:Customers", "to": "column:Customers.Id"},
-          {"id": "contains:Customers.Name", "kind": "contains", "from": "table:Customers", "to": "column:Customers.Name"},
-          {"id": "contains:Orders.Id", "kind": "contains", "from": "table:Orders", "to": "column:Orders.Id"},
-          {"id": "contains:Orders.CustomerId", "kind": "contains", "from": "table:Orders", "to": "column:Orders.CustomerId"},
-          {"id": "contains:Orders.Total", "kind": "contains", "from": "table:Orders", "to": "column:Orders.Total"},
-          {"id": "contains:Legacy.Id", "kind": "contains", "from": "table:Legacy", "to": "column:Legacy.Id"},
-          {"id": "contains:Legacy.Code", "kind": "contains", "from": "table:Legacy", "to": "column:Legacy.Code"},
+          {
+            "id": "contains:Customers.Id",
+            "kind": "contains",
+            "from": "table:Customers",
+            "to": "column:Customers.Id"
+          },
+          {
+            "id": "contains:Customers.Name",
+            "kind": "contains",
+            "from": "table:Customers",
+            "to": "column:Customers.Name"
+          },
+          {
+            "id": "contains:Orders.Id",
+            "kind": "contains",
+            "from": "table:Orders",
+            "to": "column:Orders.Id"
+          },
+          {
+            "id": "contains:Orders.CustomerId",
+            "kind": "contains",
+            "from": "table:Orders",
+            "to": "column:Orders.CustomerId"
+          },
+          {
+            "id": "contains:Orders.Total",
+            "kind": "contains",
+            "from": "table:Orders",
+            "to": "column:Orders.Total"
+          },
+          {
+            "id": "contains:Legacy.Id",
+            "kind": "contains",
+            "from": "table:Legacy",
+            "to": "column:Legacy.Id"
+          },
+          {
+            "id": "contains:Legacy.Code",
+            "kind": "contains",
+            "from": "table:Legacy",
+            "to": "column:Legacy.Code"
+          },
           {
             "id": "relation:FK_Orders_Customers_CustomerId",
             "kind": "relation",
             "from": "table:Orders",
             "to": "table:Customers",
-            "data": {"columns": ["CustomerId"], "principalColumns": ["Id"], "name": "FK_Orders_Customers_CustomerId"}
+            "data": {
+              "columns": ["CustomerId"],
+              "principalColumns": ["Id"],
+              "name": "FK_Orders_Customers_CustomerId"
+            }
           }
         ]
       },
@@ -2013,29 +3206,118 @@
         "protocolVersion": 0,
         "schema": "database/v0",
         "entities": [
-          {"id": "table:Customers", "kind": "table", "label": "Customers"},
-          {"id": "column:Customers.Id", "kind": "column", "label": "Id", "data": {"type": "uuid", "nullable": false}},
-          {"id": "column:Customers.Name", "kind": "column", "label": "Name", "data": {"type": "character varying(200)", "nullable": false}},
-          {"id": "table:Orders", "kind": "table", "label": "Orders"},
-          {"id": "column:Orders.Id", "kind": "column", "label": "Id", "data": {"type": "uuid", "nullable": false}},
-          {"id": "column:Orders.CustomerId", "kind": "column", "label": "CustomerId", "data": {"type": "uuid", "nullable": false}},
-          {"id": "column:Orders.Total", "kind": "column", "label": "Total", "data": {"type": "numeric(12,2)", "nullable": false}},
-          {"id": "table:Archive", "kind": "table", "label": "Archive"},
-          {"id": "table:Legacy", "kind": "table", "label": "Legacy"},
-          {"id": "table:Drafts", "kind": "table", "label": "Drafts"}
+          {
+            "id": "table:Customers",
+            "kind": "table",
+            "label": "Customers"
+          },
+          {
+            "id": "column:Customers.Id",
+            "kind": "column",
+            "label": "Id",
+            "data": {
+              "type": "uuid",
+              "nullable": false
+            }
+          },
+          {
+            "id": "column:Customers.Name",
+            "kind": "column",
+            "label": "Name",
+            "data": {
+              "type": "character varying(200)",
+              "nullable": false
+            }
+          },
+          {
+            "id": "table:Orders",
+            "kind": "table",
+            "label": "Orders"
+          },
+          {
+            "id": "column:Orders.Id",
+            "kind": "column",
+            "label": "Id",
+            "data": {
+              "type": "uuid",
+              "nullable": false
+            }
+          },
+          {
+            "id": "column:Orders.CustomerId",
+            "kind": "column",
+            "label": "CustomerId",
+            "data": {
+              "type": "uuid",
+              "nullable": false
+            }
+          },
+          {
+            "id": "column:Orders.Total",
+            "kind": "column",
+            "label": "Total",
+            "data": {
+              "type": "numeric(12,2)",
+              "nullable": false
+            }
+          },
+          {
+            "id": "table:Archive",
+            "kind": "table",
+            "label": "Archive"
+          },
+          {
+            "id": "table:Legacy",
+            "kind": "table",
+            "label": "Legacy"
+          },
+          {
+            "id": "table:Drafts",
+            "kind": "table",
+            "label": "Drafts"
+          }
         ],
         "relationships": [
-          {"id": "contains:Customers.Id", "kind": "contains", "from": "table:Customers", "to": "column:Customers.Id"},
-          {"id": "contains:Customers.Name", "kind": "contains", "from": "table:Customers", "to": "column:Customers.Name"},
-          {"id": "contains:Orders.Id", "kind": "contains", "from": "table:Orders", "to": "column:Orders.Id"},
-          {"id": "contains:Orders.CustomerId", "kind": "contains", "from": "table:Orders", "to": "column:Orders.CustomerId"},
-          {"id": "contains:Orders.Total", "kind": "contains", "from": "table:Orders", "to": "column:Orders.Total"},
+          {
+            "id": "contains:Customers.Id",
+            "kind": "contains",
+            "from": "table:Customers",
+            "to": "column:Customers.Id"
+          },
+          {
+            "id": "contains:Customers.Name",
+            "kind": "contains",
+            "from": "table:Customers",
+            "to": "column:Customers.Name"
+          },
+          {
+            "id": "contains:Orders.Id",
+            "kind": "contains",
+            "from": "table:Orders",
+            "to": "column:Orders.Id"
+          },
+          {
+            "id": "contains:Orders.CustomerId",
+            "kind": "contains",
+            "from": "table:Orders",
+            "to": "column:Orders.CustomerId"
+          },
+          {
+            "id": "contains:Orders.Total",
+            "kind": "contains",
+            "from": "table:Orders",
+            "to": "column:Orders.Total"
+          },
           {
             "id": "relation:FK_Orders_Customers_CustomerId",
             "kind": "relation",
             "from": "table:Orders",
             "to": "table:Customers",
-            "data": {"columns": ["CustomerId"], "principalColumns": ["Id"], "name": "FK_Orders_Customers_CustomerId"}
+            "data": {
+              "columns": ["CustomerId"],
+              "principalColumns": ["Id"],
+              "name": "FK_Orders_Customers_CustomerId"
+            }
           }
         ]
       }

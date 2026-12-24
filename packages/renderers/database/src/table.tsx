@@ -31,6 +31,7 @@ import {placeAttributes, rowPlaces, runAttributes, type RowPlace} from './row-ed
 import {presentsChange} from './drawn.js'
 import {FoldIcon, isOpenFold, useFoldAttributes} from './mass-folds.js'
 import {pixelTolerance} from './constants.js'
+import {placingAliases} from './placing.js'
 
 /** What every row of one card is drawn with. */
 interface Card {
@@ -148,6 +149,7 @@ function KeyRow({card, row, keyRow}: {card: Card; row: FrameColumn; keyRow: NonN
     <div
       role="presentation"
       data-entity-id={column.id}
+      {...placingAliases(props.model, card.change.id, column.id)}
       onClick={select(props, column.id)}
       className={`${classes}${marked.className}`}
       style={{top, height, opacity, ...marked.style, ...grid(slots, lines)}}
@@ -208,7 +210,9 @@ function Marker({
     <span
       className={`database-key${marker?.key ? ' database-marker' : ''}${part && changed ? ' database-marker-part' : ''}${marker?.key && props.selectedId === marker.key ? ' selected' : ''}`}
       title={marker?.title}
-      {...(marker?.key ? {'data-entity-id': marker.key, onClick: select(props, marker.key)} : {})}
+      {...(marker?.key
+        ? {'data-entity-id': marker.key, ...placingAliases(props.model, card.change.id, marker.key), onClick: select(props, marker.key)}
+        : {})}
       data-change={part ? undefined : changed}
       style={{'--emphasis': tint} as CSSProperties}
     >
@@ -360,6 +364,7 @@ function ColumnRow({card, row}: {card: Card; row: FrameColumn}) {
     <div
       role="presentation"
       data-entity-id={column.id}
+      {...placingAliases(props.model, card.change.id, column.id)}
       onClick={() => props.onSelect(column.id)}
       className={`database-column database-row pk-part${selected ? ' selected' : ''}${marked.className}`}
       style={{top, height, opacity, ...marked.style, ...grid(slots, lines)}}
