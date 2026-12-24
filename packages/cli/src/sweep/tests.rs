@@ -1340,6 +1340,45 @@ fn a_public_api_constant_that_only_moves_a_version_is_version_only() {
 }
 
 #[test]
+fn a_python_release_that_only_moves_its_version_is_version_only_and_never_bookmarked() {
+    use super::versions::{attributes, version_only};
+    // The definition explore proposes for python-public-api, and its `__version__` as the extractor writes it.
+    let catalog = projections_extractor_catalog::catalog();
+    let definition = &catalog["extractors"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|extractor| extractor["id"] == "python-public-api")
+        .unwrap()["template"];
+    let release = |value: &str| {
+        json!({"extraction": {"entities": [
+            {"id": "python:httpx:__version__", "kind": "variable", "label": "__version__",
+             "data": {"signature": format!("__version__ = {value}"),
+                      "contract": {"declaration": "variable", "term": "variable", "visibility": "public", "value": value}}},
+        ], "relationships": []}})
+    };
+    let change = compared(&[("entities", "python:httpx:__version__", "modified")]);
+    let versions = |before: &str, after: &str| version_only(&attributes(definition), &change, &release(before), &release(after));
+    assert!(versions("'1.0.0'", "'1.1.0'"));
+    assert!(!versions("'httpx'", "'httpx2'"));
+    // So adopt bookmarks nothing for it.
+    let bump = Change {
+        before: "a0".into(),
+        after: "a1".into(),
+        title: "Release 1.1.0".into(),
+        number: Some(3871),
+        kind: "merge",
+        date: String::new(),
+        author: None,
+        bot: false,
+    };
+    let cell = json!({"projection": "python-public-api", "before": "a0", "after": "a1", "status": "changed", "changes": 1,
+        "versionOnly": versions("'1.0.0'", "'1.1.0'")});
+    let found = crate::onboard::bookmarks::highlights("python-public-api", &[bump], &[cell], 3, &mut crate::onboard::bookmarks::unmeasured);
+    assert!(found.found.is_empty());
+}
+
+#[test]
 fn a_dependency_a_manifest_declares_is_never_churn_though_nothing_uses_it() {
     use super::versions::version_only;
     // A Swift package's graph: a target, and a package Package.resolved pins that no manifest declares.

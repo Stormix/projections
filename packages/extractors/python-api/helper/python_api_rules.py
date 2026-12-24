@@ -120,6 +120,12 @@ def is_dunder(name):
     return len(name) > 4 and name.startswith("__") and name.endswith("__")
 
 
+def is_module_metadata(name):
+    """Whether a module variable is one of the module's metadata (`__version__`, `__author__`), a special name PEP 8
+    sets once at the top of a module: a constant by convention, though it isn't written in capitals."""
+    return is_dunder(name)
+
+
 def is_private(name):
     """The typing specification's rule for module names: a name starting with `_` is private."""
     return name.startswith("_")

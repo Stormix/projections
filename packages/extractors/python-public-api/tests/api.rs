@@ -547,6 +547,32 @@ fn long_values_are_extracted_whole() {
     );
 }
 
+/// A module's `__version__`, exported as httpx does from a `__version__` module, records its value as a constant does,
+/// where a release that only moves it reads as version churn; a lower-case variable's value stays in its signature.
+#[test]
+fn a_modules_metadata_records_its_value_as_a_constant_does() {
+    let extraction = extract_package(&[
+        ("pyproject.toml", "[project]\nname = \"edge\"\n"),
+        (
+            "edge/__init__.py",
+            "from .__version__ import __title__, __version__\n\n\
+             __all__ = ['__title__', '__version__', 'VERSION', 'version']\n\n\
+             VERSION = '1.0.0'\nversion = '1.0.0'\n",
+        ),
+        ("edge/__version__.py", "__title__ = 'edge'\n__version__ = '1.0.0'\n"),
+    ]);
+    // Its id says `:`, as the `edge.__version__` module has the dotted one.
+    let version = &entity(&extraction, "python:edge:__version__")["data"];
+    assert_eq!(version["signature"], "__version__ = '1.0.0'");
+    assert_eq!(version["contract"]["value"], "'1.0.0'");
+    assert_eq!(version["contract"]["declaration"], "variable");
+    assert_eq!(entity(&extraction, "python:edge.__title__")["data"]["contract"]["value"], "'edge'");
+    assert_eq!(entity(&extraction, "python:edge.VERSION")["data"]["contract"]["value"], "'1.0.0'");
+    let variable = &entity(&extraction, "python:edge.version")["data"];
+    assert_eq!(variable["signature"], "version = '1.0.0'");
+    assert!(variable["contract"].get("value").is_none(), "{variable}");
+}
+
 #[test]
 fn relevance_hints_follow_the_project_root() {
     assert_eq!(relevance(&json!({})), ["pyproject.toml", "**/*.py", "**/*.pyi"]);

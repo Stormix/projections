@@ -346,6 +346,11 @@ A definition to start from:
 {
   "extractor": "python-public-api",
   "id": "python-public-api",
+  "presentation": {
+    "versionAttributes": [
+      "value"
+    ]
+  },
   "renderer": "api",
   "title": "Python public API"
 }

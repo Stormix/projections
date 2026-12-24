@@ -133,7 +133,10 @@ parser, so reformatting the source (quotes, line breaks) changes nothing:
   or `read and write`.
 - **Constants and variables**: `NAME: type = value`. A module name in capitals,
   or a `Final` annotation, makes a constant. The value is written whole, however
-  long, so a change anywhere in it shows; `contract.value` records a constant's.
+  long, so a change anywhere in it shows; `contract.value` records a constant's,
+  and a module's metadata's (`__version__`), which
+  `presentation.versionAttributes` names so `explore --sweep` reads a release
+  that only moves the version as a version bump, not an API change.
 - **Type aliases**: `TypeAlias` annotations, `type` statements, subscripted
   generics assigned at module level (`Headers = dict[str, str]`), `TypeVar`s and
   `NewType`s.
@@ -191,6 +194,11 @@ shares.
 {
   "extractor": "python-public-api",
   "id": "python-public-api",
+  "presentation": {
+    "versionAttributes": [
+      "value"
+    ]
+  },
   "renderer": "api",
   "title": "Python public API"
 }

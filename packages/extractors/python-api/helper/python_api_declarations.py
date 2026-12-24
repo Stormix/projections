@@ -30,6 +30,7 @@ from python_api_rules import (
     TYPING_MODULES,
     VAR_KEYWORD,
     VAR_POSITIONAL,
+    is_module_metadata,
     last_name,
     text,
     unwrap_annotation,
@@ -316,10 +317,11 @@ def value_entity(node, name, module):
         written += ": " + text(annotation)
         contract["type"] = {"text": text(annotation)}
     # The whole value, however long: a change anywhere in it is a change to the API, and how much of it to show is
-    # the renderer's to decide.
+    # the renderer's to decide. A constant's, and a module's metadata's (`__version__`), is `contract.value` too, where
+    # a release that only moves the version it declares reads as one.
     if value is not None:
         written += " = " + text(value)
-        if constant:
+        if constant or (module_level and is_module_metadata(name)):
             contract["value"] = text(value)
     return kind, {"signature": written, "contract": contract}
 

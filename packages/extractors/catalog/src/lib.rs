@@ -189,11 +189,13 @@ pub const VERSION_ATTRIBUTES: &[(&str, &[&str])] = &[
     // A constant's value (the api/v0 `value` fact), where it's a version or an image reference (`"v0.19.3"`,
     // `"node:22@sha256:…"`): a release that only moves the version a library declares is version churn, not an API
     // change. Only its versions mask, so any other value moving still counts, though a decimal (`1.5` to `2.5`) reads as
-    // a version. swift-public-api isn't listed: Swift's symbol graphs don't carry a constant's value.
+    // a version. python-public-api records a module's `__version__` there too. swift-public-api isn't listed: Swift's
+    // symbol graphs don't carry a constant's value.
     ("go-public-api", &["value"]),
     ("rust-public-api", &["value"]),
     ("dotnet-public-api", &["value"]),
     ("typescript-public-api", &["value"]),
+    ("python-public-api", &["value"]),
 ];
 
 /// What a built-in extractor's projection tracks, `(singular, plural)`, where the noun is plain: the default
