@@ -9,6 +9,7 @@ import {flushSync} from 'react-dom'
 import {createRoot, type Root} from 'react-dom/client'
 import type {RendererClient} from '@githubnext/projections-renderer-sdk/client'
 import type {HostMessage} from '@githubnext/projections-renderer-sdk/protocol'
+import {viewChangeAnimationId} from '@githubnext/projections-renderer-sdk/presentation'
 import type {TableRow} from '../src/table.js'
 import {DataTable, type DataTableColumn} from '../src/react/data-table.js'
 import {CardGrid, ContentView, EntityCard, Group} from '../src/react/layout-components.js'
@@ -229,6 +230,12 @@ declare global {
     show: (scoped: boolean, replay: boolean, page?: ScopeOpeningPage, withTail?: boolean) => void
     /** The host switches to the scope given: its filter, then the renderer drawing it. */
     switchTo: (scoped: boolean) => void
+    /**
+     * Resolves once `least` ms have passed and every glide has ended, then a frame later, so a test reading frames sees
+     * each one's last. A glide is clocked by the frames drawn (`playGlide`), so where each takes long to paint, it lasts
+     * longer than its duration.
+     */
+    glideOver: (least: number) => Promise<void>
     /** A departing block visible outside its narrow, positioned root. */
     showOutsideGhost: (scale: number) => {left: number; right: number; top: number; bottom: number}
   }
@@ -382,6 +389,22 @@ globalThis.scopeOpening = {
   switchTo(scoped) {
     send(filter(scoped))
     flushSync(() => root?.render(h(Shell, {scoped, page: drawn, withTail: tail})))
+  },
+  async glideOver(least) {
+    await new Promise(resolve => {
+      setTimeout(resolve, least)
+    })
+    const playing = () =>
+      document
+        .getAnimations()
+        .filter(animation => animation.id === viewChangeAnimationId && animation.playState !== 'finished' && animation.playState !== 'idle')
+    // A glide that starts as another ends (a reversed switch) is waited for too.
+    for (let running = playing(); running.length; running = playing()) {
+      await Promise.allSettled(running.map(animation => animation.finished))
+    }
+    await new Promise(resolve => {
+      requestAnimationFrame(resolve)
+    })
   },
   showOutsideGhost(scale) {
     const stage = document.createElement('div')

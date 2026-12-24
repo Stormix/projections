@@ -26,7 +26,11 @@ import {openingRevealDepth} from '../src/constants.js'
  */
 const kit = fileURLToPath(new URL('../', import.meta.url))
 
-/** How long the switch's frames are read for, ms: longer than the glide. */
+/**
+ * How long the switch's frames are read for at least, ms: longer than the glide, where each frame paints quickly. They
+ * are read on until it ends (`glideOver`): where frames are slow to paint (Linux WebKit, rendering in software), the
+ * glide, clocked by its frames, lasts longer.
+ */
 const readMs = 1200
 /** Pixels the row may move in one frame whatever its path, for rounding and a glide's fastest frames. */
 const teleport = 24
@@ -155,9 +159,7 @@ async function switchAndReadRows(page: Page, options: {wide: boolean; scoped: bo
       }
       record()
       globalThis.scopeOpening.switchTo(!scoped)
-      await new Promise(resolve => {
-        setTimeout(resolve, ms)
-      })
+      await globalThis.scopeOpening.glideOver(ms)
       reading = false
       return {failures, samples, verticalScroll, movedAcross, left, lastBefore, lastAfter: lastHeight()}
     },
@@ -215,9 +217,7 @@ test('content after a shrinking table stays below its moving rows', async ({page
     }
     record()
     globalThis.scopeOpening.switchTo(true)
-    await new Promise(resolve => {
-      setTimeout(resolve, ms)
-    })
+    await globalThis.scopeOpening.glideOver(ms)
     reading = false
     return result
   }, readMs)
@@ -247,9 +247,7 @@ test('content after a table whose rows rewrap taller stays below the box that ho
     }
     globalThis.scopeOpening.switchTo(false)
     record()
-    await new Promise(resolve => {
-      setTimeout(resolve, ms)
-    })
+    await globalThis.scopeOpening.glideOver(ms)
     reading = false
     return {gaps, before, after: last.getBoundingClientRect().height}
   }, readMs)
@@ -283,9 +281,7 @@ for (const low of [false, true]) {
       }
       globalThis.scopeOpening.switchTo(false)
       record()
-      await new Promise(resolve => {
-        setTimeout(resolve, ms)
-      })
+      await globalThis.scopeOpening.glideOver(ms)
       reading = false
       return most
     }, readMs)
@@ -316,9 +312,7 @@ test('content after a half-size table whose rows rewrap taller keeps to the gap 
     }
     globalThis.scopeOpening.switchTo(false)
     record()
-    await new Promise(resolve => {
-      setTimeout(resolve, ms)
-    })
+    await globalThis.scopeOpening.glideOver(ms)
     reading = false
     return {before, frames: result}
   }, readMs)
@@ -434,9 +428,7 @@ test('a table box of fractional height shrinks from exactly where it was, with t
     }
     globalThis.scopeOpening.switchTo(true)
     record()
-    await new Promise(resolve => {
-      setTimeout(resolve, ms)
-    })
+    await globalThis.scopeOpening.glideOver(ms)
     reading = false
     return {was, result}
   }, readMs)
@@ -503,9 +495,7 @@ test('a growing table keeps its columns: no vertical scrollbar narrows them mid-
       }
       globalThis.scopeOpening.switchTo(false)
       record()
-      await new Promise(resolve => {
-        setTimeout(resolve, ms)
-      })
+      await globalThis.scopeOpening.glideOver(ms)
       reading = false
       return result
     }, readMs)
@@ -587,9 +577,7 @@ test('reversing a table switch mid-glide keeps rows and following content togeth
     record()
     globalThis.scopeOpening.switchTo(true)
     setTimeout(() => globalThis.scopeOpening.switchTo(false), 100)
-    await new Promise(resolve => {
-      setTimeout(resolve, ms)
-    })
+    await globalThis.scopeOpening.glideOver(ms)
     reading = false
     return result
   }, readMs)
@@ -640,9 +628,7 @@ for (const drawn of ['table', 'wide'] as const) {
         }
         record()
         globalThis.scopeOpening.switchTo(true)
-        await new Promise(resolve => {
-          setTimeout(resolve, ms)
-        })
+        await globalThis.scopeOpening.glideOver(ms)
         reading = false
         return read
       },
@@ -739,9 +725,7 @@ test('switching Changes to All on a page of groups that grows above the focused 
     }
     record()
     globalThis.scopeOpening.switchTo(false)
-    await new Promise(resolve => {
-      setTimeout(resolve, ms)
-    })
+    await globalThis.scopeOpening.glideOver(ms)
 
     reading = false
     return read
