@@ -321,7 +321,7 @@ To point at a specific directory and filter to particular packages:
 
 ## Related
 
-- [`architecture` presentation](../renderers/graph.md#architecture): renders
-  modules (and packages in `type` detail) as boundaries.
+- [`architecture` presentation](../renderers/graph/presentations.md#architecture):
+  renders modules (and packages in `type` detail) as boundaries.
 - [`spring-di`](spring-di.md): another JVM extractor that runs the application
   instead of reading exported tables.

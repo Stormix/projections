@@ -176,9 +176,16 @@ export async function builtins() {
     pages[file] = await formatMarkdown(file, fillRegions(file, text, regions))
   }
   for (const kind of ['extractors', 'renderers', 'comparators']) {
-    const names = await readdir(join(root, builtinsDir, kind)).catch(() => [])
-    for (const name of names) {
-      if (!regionsByFile.has(`${builtinsDir}/${kind}/${name}`)) {
+    const entries = await readdir(join(root, builtinsDir, kind), {withFileTypes: true}).catch(() => [])
+    for (const entry of entries) {
+      const name = entry.name
+      // A page that reached the length limit is split into topic pages in a directory named after it (graph/ for
+      // graph.md), the page staying their index (.decisions/0031-split-long-docs.md).
+      if (entry.isDirectory()) {
+        if (!regionsByFile.has(`${builtinsDir}/${kind}/${name}.md`)) {
+          fail(`${builtinsDir}/${kind}/${name}/ holds topic pages of no built-in's page; name it after one (${name}.md)`)
+        }
+      } else if (!regionsByFile.has(`${builtinsDir}/${kind}/${name}`)) {
         fail(`${builtinsDir}/${kind}/${name} describes no built-in; remove it or rename it after one`)
       }
     }

@@ -137,5 +137,14 @@ doesn't apply:
 Use sentence case for prose, keep data verbatim, and wrap identifiers, paths,
 IDs, and commands in code spans.
 
+A page that reaches the 500-code-line limit is split, never condensed
+([decision 0031](../../.decisions/0031-split-long-docs.md)): move whole sections
+into topic pages in a directory named after the page (`renderers/graph/` for
+`renderers/graph.md`), keep the page as their index with its generated blocks
+and every section heading, and link each moved section from where it was. Split
+a page early enough that its generated `extractors` table can grow with the
+catalog: the graph renderer's [presentations](renderers/graph/presentations.md)
+and [options](renderers/graph/options.md) pages are an example.
+
 To propose a new built-in extractor, see
 [contribute a built-in extractor](../guides/contribute-a-built-in-extractor.md).

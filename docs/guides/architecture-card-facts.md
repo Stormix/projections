@@ -1,12 +1,13 @@
 # Architecture card facts
 
-The [`architecture`](../builtins/renderers/graph.md#architecture) presentation
-of request flows can say on each component's card what a reviewer asks of it,
-read from the document's own relationships, so any extraction with them gets the
-facts without extra data. Each is a control, off until the definition presets it
-in `presentation.rendererOptions` or a reader turns it on, and offered only when
-a revision can say it. A recessed band below the card's identity separates what
-the component touches from its name, source and measurements:
+The [`architecture`](../builtins/renderers/graph/presentations.md#architecture)
+presentation of request flows can say on each component's card what a reviewer
+asks of it, read from the document's own relationships, so any extraction with
+them gets the facts without extra data. Each is a control, off until the
+definition presets it in `presentation.rendererOptions` or a reader turns it on,
+and offered only when a revision can say it. A recessed band below the card's
+identity separates what the component touches from its name, source and
+measurements:
 
 - **Runs in**: the nearest entry point whose flows run the component, with its
   kind and how many more do (`go jobs.retry`, background loop +6). A route leads

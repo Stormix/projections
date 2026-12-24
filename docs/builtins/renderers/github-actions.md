@@ -21,7 +21,7 @@ Use this renderer to review changes to a GitHub Actions workflow extracted with
 [`github-actions-jobs`](../extractors/github-actions-jobs.md). It handles both
 single-job workflows with a large matrix and long pipelines of jobs linked by
 `needs`. For any other `dag/v0` extraction, or if you want to see a workflow as
-a plain job graph, use [`dag`](graph.md#dag).
+a plain job graph, use [`dag`](graph/presentations.md#dag).
 
 Built-in extractors that use it by default:
 
