@@ -22,7 +22,9 @@ impl Runner {
     /// otherwise the definition's own files the copy held, and the difference,
     /// or why the run from the copy failed.
     /// Third, the installed packages it may load that link to the repository's own source outside the extractor's own
-    /// code ([`is_own`]) and that the copy doesn't hold, so they load the working tree's, as `name → path`.
+    /// code ([`is_own`]) and that the copy doesn't hold, so they load the working tree's, as `name → path`: of those
+    /// the copy doesn't hold, only the ones the extractor's code imports, and executables only when it may run one
+    /// ([`loaded::read`]), unless that can't be read from its source.
     pub fn verify_own_files(&self, id: &str, first: &Value) -> Result<Option<OwnFilesVerification>> {
         let working = self.capture("working-tree")?;
         let definition = self.definition(&working, id)?;
@@ -37,7 +39,16 @@ impl Runner {
         let own = self.materialize_paths("working-tree", Some(&paths))?;
         let lent = super::lending::lend(&self.repository_root()?, own.root(), &own.files, None)?;
         let code = extractor_code(&definition);
-        let linked = lent.linked_source(|path| is_own(&code, path));
+        let loaded = loaded::read(
+            &self.repository_root()?,
+            own.root(),
+            &own.files,
+            crate::project::prefix(),
+            &definition,
+            &code,
+        );
+        let linked =
+            lent.linked_source_via(|how, _, path| !is_own(&code, path) && loaded.as_ref().is_none_or(|loaded| loaded.loads(how, path)));
         let own_files = paths.into_iter().filter(|path| own.root().join(path).exists()).collect();
         let digest = self.definition_digest(&definition, &working)?;
         *self.current.lock().expect("revision lock") = working.repository.clone();
@@ -114,6 +125,8 @@ pub(super) fn is_own(code: &[String], path: &str) -> bool {
     super::scope::within(code, path)
         || (!path.is_empty() && code.iter().any(|inner| inner == path || inner.starts_with(&format!("{path}/"))))
 }
+
+mod loaded;
 
 #[cfg(test)]
 mod tests {

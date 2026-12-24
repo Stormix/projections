@@ -26,6 +26,7 @@ mod plan;
 pub(super) mod prepare;
 mod reader;
 mod runtime;
+mod source_text;
 mod types_entries;
 
 pub(super) use prepare::steps as prepare_steps;
@@ -42,6 +43,7 @@ pub(super) use install::{install_command, installed};
 use plan::{Package, Program, plan, timeout};
 use projections_extractor_catalog::candidacy::typescript_public_api::types_versions::{TypesVersions, Version};
 pub(super) use runtime::Mode;
+pub(crate) use source_text::{computed_imports, file_url_imports, other_resolution, specifiers, string_contents};
 
 pub(super) const EXTRACTOR: &str = "typescript-public-api";
 

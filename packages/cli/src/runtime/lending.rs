@@ -117,14 +117,22 @@ impl Lent {
     /// hold it, an installed package imports it, or its executables run through a lent `.bin`), which `allowed`
     /// doesn't admit (repository-relative), as `name → path`.
     pub(super) fn linked_source(&self, allowed: impl Fn(&str) -> bool) -> Vec<String> {
-        let mut found: Vec<String> = self
-            .unheld
-            .iter()
-            .chain(&self.transitive)
-            .chain(&self.executables)
-            .filter(|(_, path)| !allowed(path))
-            .map(named)
-            .collect();
+        self.linked_source_via(|_, _, path| !allowed(path))
+    }
+
+    /// [`Lent::linked_source`], keeping each `(name, path)` that `kept` keeps given how it may load the working
+    /// tree's source.
+    pub(super) fn linked_source_via(&self, kept: impl Fn(Via, &str, &str) -> bool) -> Vec<String> {
+        let mut found: Vec<String> = [
+            (Via::Unheld, &self.unheld),
+            (Via::Installed, &self.transitive),
+            (Via::Executable, &self.executables),
+        ]
+        .into_iter()
+        .flat_map(|(how, packages)| packages.iter().map(move |package| (how, package)))
+        .filter(|(how, (name, path))| kept(*how, name, path))
+        .map(|(_, package)| named(package))
+        .collect();
         found.sort();
         found.dedup();
         found
@@ -154,6 +162,17 @@ impl Lent {
         }
         self.linked(linked, missed)
     }
+}
+
+/// How a lent workspace package may load the working tree's source ([`Lent::linked_source_via`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Via {
+    /// The copy doesn't hold it, so importing it by name loads the working tree's.
+    Unheld,
+    /// An installed package, the working tree's, may import it, resolving it there.
+    Installed,
+    /// Its executables, beside a lent `.bin`, are the working tree's.
+    Executable,
 }
 
 impl Drop for Lent {

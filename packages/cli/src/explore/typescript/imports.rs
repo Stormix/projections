@@ -11,6 +11,7 @@ use std::rc::Rc;
 use super::entries::{self, Export};
 pub(in crate::explore) use super::reader::Reader;
 use super::runtime::{Runtime, native_toolchain};
+use super::source_text::specifiers;
 use super::tsconfig;
 
 /// A package of the repository: its directory, its public subpaths (patterns too), whether its manifest has an
@@ -215,95 +216,6 @@ pub(super) const MOST_READ: usize = 2_000;
 /// The directory installed packages are in, whose sources are none of the package's own.
 const INSTALLED: &str = "node_modules";
 
-/// A module specifier a file imports, exports from or requires.
-static SPECIFIERS: std::sync::LazyLock<Option<regex::Regex>> = std::sync::LazyLock::new(|| {
-    regex::Regex::new(r#"(?m)(?:\bfrom\s*|\bimport\s*\(\s*|\brequire\s*\(\s*|^\s*import\s*)['"]([^'"\n]+)['"]"#).ok()
-});
-
-/// The module specifiers `text` imports, exports from or requires, its comments and other strings aside: found in its
-/// code alone ([`masked`]), and read from the strings where they stand.
-pub(super) fn specifiers(text: &str) -> Vec<String> {
-    let Some(specifiers) = SPECIFIERS.as_ref() else {
-        return Vec::new();
-    };
-    let code = masked(text);
-    specifiers
-        .captures_iter(&code)
-        .filter_map(|found| found.get(1))
-        .map(|found| text[found.range()].to_owned())
-        .filter(|specifier| !specifier.trim().is_empty())
-        .collect()
-}
-
-/// `text` with its comments and the contents of its strings and template literals blanked, newlines kept, at the same
-/// byte offsets: an import written inside a string (`"import('./x')"`) isn't code. Regular expression literals are
-/// read as code.
-fn masked(text: &str) -> String {
-    enum State {
-        Code,
-        Line,
-        Block,
-        Quoted(char),
-    }
-    fn blank(masked: &mut String, character: char) {
-        if character == '\n' {
-            masked.push('\n');
-        } else {
-            masked.extend(std::iter::repeat_n(' ', character.len_utf8()));
-        }
-    }
-    let mut masked = String::with_capacity(text.len());
-    let mut state = State::Code;
-    let mut characters = text.chars().peekable();
-    while let Some(character) = characters.next() {
-        match state {
-            State::Code => match (character, characters.peek()) {
-                ('/', Some('/')) => {
-                    state = State::Line;
-                    blank(&mut masked, character);
-                }
-                ('/', Some('*')) => {
-                    state = State::Block;
-                    blank(&mut masked, character);
-                    blank(&mut masked, characters.next().unwrap_or('*'));
-                }
-                ('\'' | '"' | '`', _) => {
-                    state = State::Quoted(character);
-                    masked.push(character);
-                }
-                _ => masked.push(character),
-            },
-            State::Line => {
-                if character == '\n' {
-                    state = State::Code;
-                }
-                blank(&mut masked, character);
-            }
-            State::Block => {
-                blank(&mut masked, character);
-                if character == '*' && characters.peek() == Some(&'/') {
-                    blank(&mut masked, characters.next().unwrap_or('/'));
-                    state = State::Code;
-                }
-            }
-            State::Quoted(quote) => {
-                if character == '\\' {
-                    blank(&mut masked, character);
-                    if let Some(escaped) = characters.next() {
-                        blank(&mut masked, escaped);
-                    }
-                } else if character == quote {
-                    masked.push(character);
-                    state = State::Code;
-                } else {
-                    blank(&mut masked, character);
-                }
-            }
-        }
-    }
-    masked
-}
-
 /// A bare specifier's package name and subpath: `@acme/core/feature` is `@acme/core` and `./feature`.
 pub(super) fn split(specifier: &str) -> (&str, String) {
     let segments = if specifier.starts_with('@') { 2 } else { 1 };
@@ -500,23 +412,4 @@ pub(super) fn placeholder_module(project: &Path, file: &str) -> bool {
     };
     let code = comments.replace_all(&text, "");
     empty.is_match(&code) && empty.replace_all(&code, "").trim().is_empty()
-}
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    fn specifiers_are_read_from_code_not_strings_or_comments() {
-        let text = concat!(
-            "import { a } from './a';\n",
-            "export * from \"./b\";\n",
-            "// import './commented';\n",
-            "/* export * from './blocked'; */\n",
-            "export const example = \"import('./optional')\";\n",
-            "const template = `require('./templated')`;\n",
-            "const escaped = 'it\\'s from \"./quoted\"';\n",
-            "const lazy = () => import('./lazy');\n",
-            "const ünïcode = require('./ünïcode');\n",
-        );
-        assert_eq!(super::specifiers(text), ["./a", "./b", "./lazy", "./ünïcode"]);
-    }
 }

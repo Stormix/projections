@@ -7,8 +7,9 @@ use std::collections::BTreeSet;
 use std::path::Path;
 
 use super::super::files::whole;
-use super::imports::{environment_file, specifiers};
+use super::imports::environment_file;
 use super::install::{install_command, workspace_root};
+use super::source_text::specifiers;
 use super::tsconfig;
 
 /// The largest manifest or generator configuration read, in bytes.

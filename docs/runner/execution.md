@@ -488,7 +488,11 @@ enforced or verified:
   could read that source from your working tree, so `check` warns and names the
   package rather than verifying the scope, and drops any earlier verification.
   Its "Reads through repository.root" step warns the same way when such a
-  package is outside the extractor's own code. CI runs `check` as well.
+  package is outside the extractor's own code and that code (with what its
+  command evaluates or preloads) imports it, or a package it imports depends on
+  it; executables count when it names `npx`, `yarn` or `.bin`. What it can't
+  read (`import(name)`, `require.resolve`, a shell, a path through
+  `node_modules`, Node run another way) counts every such package. CI runs it.
 
 When a scope is enforced (a built-in reading through the SDK) or verified, the
 [extraction cache](caches.md#extraction-cache) keys the extraction by the
