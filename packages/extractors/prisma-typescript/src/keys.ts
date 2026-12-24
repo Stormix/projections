@@ -1,10 +1,20 @@
 // The default build's primary keys, unique constraints and indexes.
-import type {ContractJson, Index, Key} from './contract.ts'
-import {columnId, columnsKey, itemId, tableId} from './ids.ts'
+import type {ContractJson, Index, IndexColumn, Key} from './contract.ts'
+import {columnId, itemId, tableId} from './ids.ts'
 import {add, connect, tables, type ContractContext} from './items.ts'
+import {
+  columnName,
+  columnNames,
+  isNamedBySchema,
+  keyIdentity,
+  orderedColumn,
+  shownQualifiers,
+  sortOrder,
+  type KeyKind,
+} from './key-identity.ts'
 
-/** What a key or index is in the extraction: a primary key, a unique constraint or an index. */
-export type KeyKind = 'primary-key' | 'unique' | 'index'
+export {isDefaultName} from './key-identity.ts'
+export type {KeyKind} from './key-identity.ts'
 
 /** Prisma's spelling of an index's access method, as prisma-schema writes it; the contract writes it in lowercase. */
 const ALGORITHMS: Readonly<Record<string, string>> = {
@@ -19,36 +29,44 @@ const ALGORITHMS: Readonly<Record<string, string>> = {
 /** The contract's index type for a full-text index, which isn't an access method. */
 const FULL_TEXT = 'fullText'
 
-/** The suffix of the name Prisma gives a key that names none: `users_pkey`, `users_email_key`, `users_email_idx`. */
-const DEFAULT_SUFFIXES: Readonly<Record<KeyKind, string>> = {'primary-key': 'pkey', unique: 'key', index: 'idx'}
+/** A field of a key's `data.fields`: the column's name, and its `sortOrder` when the index gives one. */
+function field(column: IndexColumn): Record<string, ContractJson> {
+  const name = columnName(column)
+  const order = sortOrder(column)
+  if (order === undefined) return {name}
+  return {name, sortOrder: order}
+}
 
 /**
- * Whether `name` is the one Prisma gives a key the schema names none for, so the key is identified by its columns, as
- * prisma-schema identifies an unnamed one: Prisma 7's convention (`<table>_<columns>_<suffix>`), or a name Prisma 8
- * generated (it records the prefix it hashed).
+ * A key's label: the name the schema gave it; for an index Prisma 8 named itself, its kind, its columns with their
+ * orders (or its SQL) and its qualifiers (`index (placed_at desc) using btree`); otherwise its kind and column names.
  */
-export function isDefaultName(table: string, key: Key | Index, kind: KeyKind): boolean {
-  if ('prefix' in key) return true
-  const parts = kind === 'primary-key' ? [table] : [table, ...key.columns]
-  return key.name === `${parts.join('_')}_${DEFAULT_SUFFIXES[kind]}`
+function keyLabel(table: string, key: Key | Index, kind: KeyKind): string {
+  if (key.name !== undefined && isNamedBySchema(table, key, kind)) return key.name
+  if ('prefix' in key) {
+    const shown = key.columns === undefined ? (key.expression ?? key.prefix) : key.columns.map(orderedColumn).join(', ')
+    return `${kind} (${shown})${shownQualifiers(key)}`
+  }
+  return `${kind} (${columnNames(key).join(', ')})`
 }
 
 function addKey(context: ContractContext, namespaceId: string, table: string, key: Key | Index, kind: KeyKind): void {
   const {contract} = context.analysis
   const owner = tableId(contract, namespaceId, table)
-  const name = key.name ?? null
-  const named = name !== null && !isDefaultName(table, key, kind)
-  const identity = itemId('constraint', owner, kind, named ? name : columnsKey(key.columns))
+  const identity = itemId('constraint', owner, kind, keyIdentity(table, key, kind))
   const data: Record<string, ContractJson> = {table: owner, type: kind}
   const method = (key as Index).type
   if (method !== undefined && method !== FULL_TEXT) data.algorithm = ALGORITHMS[method] ?? method
   if (kind === 'index') data.indexType = method === FULL_TEXT ? 'fulltext' : 'normal'
-  data.fields = key.columns.map(column => ({name: column}))
-  data.databaseName = name
-  const label = named ? name : `${kind} (${key.columns.join(', ')})`
-  const constraint = add(context, {id: identity, kind: 'constraint', label, data})
+  data.fields = (key.columns ?? []).map(field)
+  const {expression, where, options} = key as Index
+  if (expression !== undefined) data.expression = expression
+  if (where !== undefined) data.where = where
+  if (options !== undefined) data.options = options
+  data.databaseName = key.name ?? null
+  const constraint = add(context, {id: identity, kind: 'constraint', label: keyLabel(table, key, kind), data})
   connect(context, 'contains', owner, constraint)
-  for (const column of key.columns) connect(context, 'constrains', constraint, columnId(contract, namespaceId, table, column))
+  for (const column of columnNames(key)) connect(context, 'constrains', constraint, columnId(contract, namespaceId, table, column))
 }
 
 /** Adds each table's primary key, unique constraints and indexes; a unique index is a unique constraint. */

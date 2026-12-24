@@ -38,8 +38,34 @@ export interface Key {
   readonly name?: string
 }
 
-/** An index: its columns, name, whether it is unique, and its kind when not the target's default. */
-export interface Index extends Key {
+/**
+ * An index column with an order: its name and a sort direction, a nulls placement or both (`sort(placedAt, Desc,
+ * nulls: Last)`). Prisma writes a column without either as its name alone.
+ */
+export interface OrderedIndexColumn {
+  readonly name: string
+  readonly direction?: 'asc' | 'desc'
+  readonly nulls?: 'first' | 'last'
+}
+
+/** A column of an index: its name, or its name with an order. */
+export type IndexColumn = string | OrderedIndexColumn
+
+/**
+ * An index: its columns, or for an expression index the SQL it indexes instead, its name, whether it is unique, and
+ * its kind when not the target's default.
+ */
+export interface Index {
+  readonly columns?: readonly IndexColumn[]
+  /** The SQL an expression index indexes (`lower(handle)`), in place of columns. */
+  readonly expression?: string
+  /** A partial index's predicate, the SQL after `WHERE` (`deleted_at IS NULL`). */
+  readonly where?: string
+  /** Options of its index type (`{fillfactor: "70"}`, pgvector's `{m: 16}`). */
+  readonly options?: Readonly<Record<string, ContractJson>>
+  readonly name?: string
+  /** The name the schema gave an index Prisma names itself, hashing its content onto the end (`users_email_idx`). */
+  readonly prefix?: string
   readonly unique?: boolean
   /** An index kind other than the target's default, such as `fullText`. */
   readonly type?: string

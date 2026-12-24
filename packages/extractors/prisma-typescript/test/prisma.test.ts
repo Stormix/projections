@@ -12,9 +12,11 @@ import {
   extract,
   NEWEST_FORMAT_VERSION,
   parseContract,
+  percent,
   type ContractRequest,
   type Extraction,
 } from '../src/index.ts'
+import {generatedIdentity} from '../src/key-identity.ts'
 
 const fixtures = fileURLToPath(new URL('fixtures/', import.meta.url))
 // prisma-schema's golden extraction of the Prisma 7 schema the prisma7 fixture's contract was emitted from.
@@ -45,6 +47,19 @@ function itemsOf(value: unknown): Pick<Extraction, 'entities' | 'relationships'>
     })
   }
   return {entities: lists('entities'), relationships: lists('relationships').map(item => ({...item, from: '', to: ''}))}
+}
+
+/** A saved extraction's constraints' `data.fields`, by ID. */
+function constraintFields(value: unknown): Map<string, unknown> {
+  const entities: unknown = typeof value === 'object' && value !== null ? Reflect.get(value, 'entities') : undefined
+  assert.ok(Array.isArray(entities), 'the extraction has entities')
+  const result = new Map<string, unknown>()
+  for (const item of entities) {
+    if (typeof item !== 'object' || item === null || Reflect.get(item, 'kind') !== 'constraint') continue
+    const data: unknown = Reflect.get(item, 'data')
+    result.set(String(Reflect.get(item, 'id')), typeof data === 'object' && data !== null ? Reflect.get(data, 'fields') : undefined)
+  }
+  return result
 }
 
 test('the shop contract adds its tables, columns, keys, foreign keys and enum', async () => {
@@ -95,6 +110,175 @@ test('a contract emitted from a Prisma 7 schema keeps every item prisma-schema g
   )
   // The implicit many-to-many relation's join table is a table, as the database has it.
   assert.ok(kept.has('table:/_TagToUser'))
+})
+
+// The sorted-indexes contract is the shop's, edited by hand into the form Prisma emits from 8.0.0-rc.29 on for
+// `sort(...)` (an index column `{direction?, name, nulls?}`, formatVersion still 1), since no Prisma the package feed has
+// emits it yet. Re-emit it from its contract.prisma with Prisma 8.0.1 once the feed has that.
+test("an index Prisma 8 named itself carries its columns' orders in its ID, and one with a Prisma 7 name does not", async () => {
+  const extraction = await extract(request('sorted-indexes', ['prisma/contract.json', 'prisma/contract.prisma']))
+  // Two indexes Prisma named on the same column, one sorted: each keeps its own ID, whatever else the table has.
+  const plain = entity(extraction, 'constraint:table%3A%2Forders/index/%5B%22placed_at%22%5D')
+  assert.equal(plain?.label, 'index (placed_at)')
+  assert.deepEqual(plain.data?.fields, [{name: 'placed_at'}])
+  const placed = 'constraint:table%3A%2Forders/index/%5B%22placed_at%22%20desc%20nulls%20last%5D'
+  assert.equal(entity(extraction, placed)?.label, 'index (placed_at desc nulls last)')
+  assert.deepEqual(entity(extraction, placed)?.data?.fields, [{name: 'placed_at', sortOrder: 'desc nulls last'}])
+  const lines = entity(extraction, 'constraint:table%3A%2Forder_lines/index/%5B%22order_id%22%2C%22quantity%22%20desc%5D')
+  assert.equal(lines?.label, 'index (order_id, quantity desc)')
+  assert.deepEqual(lines.data?.fields, [{name: 'order_id'}, {name: 'quantity', sortOrder: 'desc'}])
+  // `customers_name_idx` is Prisma 7's name for its column, so it is identified by its column alone, as prisma-schema
+  // identifies it, beside the sorted index Prisma named on the same column.
+  const name = entity(extraction, 'constraint:table%3A%2Fcustomers/index/%5B%22name%22%5D')
+  assert.equal(name?.label, 'index (name)')
+  assert.deepEqual(name.data?.fields, [{name: 'name', sortOrder: 'nulls first'}])
+  assert.deepEqual(entity(extraction, 'constraint:table%3A%2Fcustomers/index/%5B%22name%22%20desc%5D')?.data?.fields, [
+    {name: 'name', sortOrder: 'desc'},
+  ])
+  const indexes = extraction.entities.filter(item => item.kind === 'constraint' && item.data?.type === 'index')
+  assert.equal(indexes.length, 7)
+  const constrained = extraction.relationships.filter(item => item.kind === 'constrains' && item.from === placed).map(item => item.to)
+  assert.deepEqual(constrained, ['column:table%3A%2Forders/placed_at'])
+  const known = new Set(extraction.entities.map(item => item.id))
+  assert.deepEqual(
+    extraction.relationships.filter(item => !known.has(item.from) || !known.has(item.to)).map(item => item.id),
+    [],
+  )
+  // Everything else is the shop's.
+  const kept = new Set(ids(extraction))
+  assert.deepEqual(
+    ids(await extract(shop())).filter(id => !kept.has(id)),
+    [],
+  )
+})
+
+test('an index Prisma 8 named itself carries its access method, options and predicate in its ID', async () => {
+  const extraction = await extract(request('qualified-indexes', ['prisma/contract.json', 'prisma/contract.prisma']))
+  const article = (part: string) => entity(extraction, `constraint:table%3A%2Farticles/index/${percent(part)}`)
+  assert.equal(article('["slug"]')?.label, 'index (slug)')
+  const hash = article('["slug"] using hash')
+  assert.equal(hash?.label, 'index (slug) using hash')
+  assert.equal(hash.data?.algorithm, 'Hash')
+  // Two btree indexes on one column that differ only in their options.
+  const seventy = article('["slug"] using btree with {"fillfactor":"70"}')
+  assert.equal(seventy?.label, 'index (slug) using btree with {"fillfactor":"70"}')
+  assert.deepEqual(seventy.data?.options, {fillfactor: '70'})
+  assert.deepEqual(article('["slug"] using btree with {"fillfactor":"90"}')?.data?.options, {fillfactor: '90'})
+  assert.equal(article('["email"]')?.label, 'index (email)')
+  const partial = article('["email"] where deleted_at IS NULL')
+  assert.equal(partial?.label, 'index (email) where deleted_at IS NULL')
+  assert.equal(partial.data?.where, 'deleted_at IS NULL')
+  // A column named `slug desc` is its name, quoted, and a column sorted descending has its order outside the quotes.
+  assert.equal(article('["slug desc"]')?.label, 'index (slug desc)')
+  assert.notEqual(
+    generatedIdentity({columns: ['slug desc'], prefix: 'articles_slug_desc_idx'}),
+    generatedIdentity({columns: [{name: 'slug', direction: 'desc'}], prefix: 'articles_slug_idx'}),
+  )
+  assert.equal(generatedIdentity({columns: [{name: 'slug', direction: 'desc'}], prefix: 'articles_slug_idx'}), '["slug" desc]')
+  assert.equal(extraction.entities.filter(item => item.kind === 'constraint' && item.data?.type === 'index').length, 7)
+})
+
+test('an index Prisma 8 named itself keeps its ID however its SQL and options are spelled, as Prisma does', async () => {
+  // Prisma compares SQL with its whitespace collapsed, keeping a line comment's line break, and an option's value as
+  // text, so these are each one index to Prisma, with one wire name.
+  assert.equal(generatedIdentity({columns: ['email'], prefix: 'p', where: 'deleted_at  IS\n  NULL '}), '["email"] where deleted_at IS NULL')
+  assert.equal(
+    generatedIdentity({columns: ['a'], prefix: 'p', where: 'a = 1 -- one\n\n   AND b = 2'}),
+    '["a"] where a = 1 -- one\nAND b = 2',
+  )
+  assert.equal(generatedIdentity({expression: ' lower(handle)\n', prefix: 'p'}), '"lower(handle)"')
+  assert.equal(
+    generatedIdentity({columns: ['slug'], prefix: 'p', type: 'btree', options: {fillfactor: 70}}),
+    '["slug"] using btree with {"fillfactor":"70"}',
+  )
+  // Empty options are none, as Prisma's content hash reads them.
+  assert.equal(generatedIdentity({columns: ['slug'], prefix: 'p', type: 'btree', options: {}}), '["slug"] using btree')
+  assert.equal(generatedIdentity({columns: ['slug'], prefix: 'p', type: 'btree'}), '["slug"] using btree')
+  assert.equal(
+    generatedIdentity({columns: ['body'], prefix: 'p', type: 'gin', options: {fastupdate: true}}),
+    generatedIdentity({columns: ['body'], prefix: 'p', type: 'gin', options: {fastupdate: 'on'}}),
+  )
+  // Its label and data keep the contract's spelling.
+  const root = await mkdtemp(path.join(tmpdir(), 'prisma-contract-'))
+  try {
+    const contract = parseContract(await readFile(path.join(fixtures, 'qualified-indexes/prisma/contract.json'), 'utf8'), 'contract.json')
+    const namespace = contract.storage.namespaces.public
+    const articles = namespace?.entries.table?.articles
+    assert.ok(namespace && articles)
+    const indexes = (articles.indexes ?? []).map(index => {
+      if (index.where !== undefined) return {...index, where: 'deleted_at   IS NULL'}
+      if (index.options?.fillfactor === '70') return {...index, options: {fillfactor: 70}}
+      if (index.type === 'hash') return {...index, options: {}}
+      return index
+    })
+    const entries = {...namespace.entries, table: {...namespace.entries.table, articles: {...articles, indexes}}}
+    await mkdir(path.join(root, 'prisma'))
+    await writeFile(
+      path.join(root, 'prisma/contract.json'),
+      JSON.stringify({...contract, storage: {...contract.storage, namespaces: {public: {...namespace, entries}}}}),
+    )
+    const respelled = await extract({root, files: ['prisma/contract.json'], inputs: {}, trusted: false})
+    const original = await extract(request('qualified-indexes', ['prisma/contract.json']))
+    assert.deepEqual(ids(respelled), ids(original))
+    const article = (part: string) => entity(respelled, `constraint:table%3A%2Farticles/index/${percent(part)}`)
+    const partial = article('["email"] where deleted_at IS NULL')
+    assert.equal(partial?.label, 'index (email) where deleted_at   IS NULL')
+    assert.equal(partial.data?.where, 'deleted_at   IS NULL')
+    assert.deepEqual(article('["slug"] using btree with {"fillfactor":"70"}')?.data?.options, {fillfactor: 70})
+    // Empty options leave the ID and label as without them, and the data as the contract writes them.
+    const hash = article('["slug"] using hash')
+    assert.equal(hash?.label, 'index (slug) using hash')
+    assert.deepEqual(hash.data?.options, {})
+  } finally {
+    await rm(root, {recursive: true, force: true})
+  }
+})
+
+// prisma7-indexes' contract is what Prisma 8.0.0-rc.28's prisma7Schema emitted from its schema.prisma, with its
+// `createdAt(sort: Desc)` index added by hand in the form 8.0.0-rc.30 and later emit, since rc.28 refuses `sort`.
+// prisma-schema.json is the built-in prisma-schema's extraction of the same schema.prisma.
+test('a contract emitted from a Prisma 7 schema gives its keys the IDs and fields prisma-schema gives them', async () => {
+  const extraction = await extract(request('prisma7-indexes', ['prisma/contract.json', 'prisma/schema.prisma']))
+  const golden: unknown = JSON.parse(await readFile(path.join(fixtures, 'prisma7-indexes/prisma-schema.json'), 'utf8'))
+  const ours = constraintFields(extraction)
+  const theirs = constraintFields(golden)
+  assert.deepEqual([...ours.keys()].toSorted(), [...theirs.keys()].toSorted())
+  for (const [id, fields] of theirs) assert.deepEqual(ours.get(id), fields, id)
+})
+
+test('an expression index Prisma 8 named is identified by its SQL, as Prisma identifies it, with no columns', async () => {
+  const extraction = await extract(request('expression-indexes', ['prisma/contract.json', 'prisma/contract.prisma']))
+  const account = (kind: string, part: string) => entity(extraction, `constraint:table%3A%2Faccounts/${kind}/${percent(part)}`)
+  // Two with one `name:` (so one prefix) and different SQL, which Prisma keeps apart.
+  const lower = account('unique', '"lower(handle)"')
+  assert.equal(lower?.label, 'unique (lower(handle))')
+  assert.deepEqual(lower.data, {
+    table: 'table:/accounts',
+    type: 'unique',
+    fields: [],
+    expression: 'lower(handle)',
+    databaseName: 'accounts_handle_lower_7b5f591a',
+  })
+  assert.equal(account('unique', '"upper(handle)"')?.data?.databaseName, 'accounts_handle_lower_822ac4ea')
+  // `map:` is identified by the exact name it sets.
+  const email = account('index', 'accounts_email_lower_idx')
+  assert.equal(email?.label, 'accounts_email_lower_idx')
+  assert.deepEqual(email.data, {
+    table: 'table:/accounts',
+    type: 'index',
+    indexType: 'normal',
+    fields: [],
+    expression: 'lower(email)',
+    databaseName: 'accounts_email_lower_idx',
+  })
+  const expressions = new Set(
+    extraction.entities.filter(item => item.kind === 'constraint' && item.data?.expression !== undefined).map(item => item.id),
+  )
+  assert.equal(expressions.size, 3)
+  assert.deepEqual(
+    extraction.relationships.filter(item => item.kind === 'constrains' && expressions.has(item.from)),
+    [],
+  )
 })
 
 test('a list column is a list, and a default with a quoted comma stays one expression', async () => {

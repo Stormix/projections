@@ -1,0 +1,567 @@
+{
+  "entities": [
+    {
+      "confidence": "authoritative",
+      "data": {
+        "namespace": null,
+        "provider": "postgresql"
+      },
+      "evidence": [
+        {
+          "kind": "prisma-schema",
+          "location": {
+            "line": 5
+          },
+          "source": "prisma/schema.prisma"
+        }
+      ],
+      "id": "table:/posts",
+      "kind": "table",
+      "label": "posts"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "databaseType": null,
+        "default": {
+          "args": [],
+          "name": "autoincrement"
+        },
+        "hasDefault": true,
+        "list": false,
+        "nativeType": null,
+        "nullable": false,
+        "table": "table:/posts",
+        "type": "Int",
+        "updatedAt": false
+      },
+      "evidence": [
+        {
+          "kind": "prisma-schema",
+          "location": {
+            "line": 6
+          },
+          "source": "prisma/schema.prisma"
+        }
+      ],
+      "id": "column:table%3A%2Fposts/id",
+      "kind": "column",
+      "label": "id"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "databaseType": null,
+        "default": null,
+        "hasDefault": false,
+        "list": false,
+        "nativeType": null,
+        "nullable": false,
+        "table": "table:/posts",
+        "type": "String",
+        "updatedAt": false
+      },
+      "evidence": [
+        {
+          "kind": "prisma-schema",
+          "location": {
+            "line": 7
+          },
+          "source": "prisma/schema.prisma"
+        }
+      ],
+      "id": "column:table%3A%2Fposts/slug",
+      "kind": "column",
+      "label": "slug"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "databaseType": null,
+        "default": null,
+        "hasDefault": false,
+        "list": false,
+        "nativeType": null,
+        "nullable": false,
+        "table": "table:/posts",
+        "type": "String",
+        "updatedAt": false
+      },
+      "evidence": [
+        {
+          "kind": "prisma-schema",
+          "location": {
+            "line": 8
+          },
+          "source": "prisma/schema.prisma"
+        }
+      ],
+      "id": "column:table%3A%2Fposts/title",
+      "kind": "column",
+      "label": "title"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "databaseType": null,
+        "default": {
+          "args": [],
+          "name": "now"
+        },
+        "hasDefault": true,
+        "list": false,
+        "nativeType": null,
+        "nullable": false,
+        "table": "table:/posts",
+        "type": "DateTime",
+        "updatedAt": false
+      },
+      "evidence": [
+        {
+          "kind": "prisma-schema",
+          "location": {
+            "line": 9
+          },
+          "source": "prisma/schema.prisma"
+        }
+      ],
+      "id": "column:table%3A%2Fposts/createdAt",
+      "kind": "column",
+      "label": "createdAt"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "databaseType": null,
+        "default": null,
+        "hasDefault": false,
+        "list": false,
+        "nativeType": null,
+        "nullable": false,
+        "table": "table:/posts",
+        "type": "Int",
+        "updatedAt": false
+      },
+      "evidence": [
+        {
+          "kind": "prisma-schema",
+          "location": {
+            "line": 10
+          },
+          "source": "prisma/schema.prisma"
+        }
+      ],
+      "id": "column:table%3A%2Fposts/authorId",
+      "kind": "column",
+      "label": "authorId"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "databaseName": null,
+        "fields": [
+          {
+            "name": "id"
+          }
+        ],
+        "table": "table:/posts",
+        "type": "primary-key"
+      },
+      "evidence": [
+        {
+          "kind": "prisma-schema",
+          "location": {
+            "line": 6
+          },
+          "source": "prisma/schema.prisma"
+        }
+      ],
+      "id": "constraint:table%3A%2Fposts/primary-key/%5B%22id%22%5D",
+      "kind": "constraint",
+      "label": "primary-key (id)"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "databaseName": null,
+        "fields": [
+          {
+            "name": "title"
+          }
+        ],
+        "table": "table:/posts",
+        "type": "unique"
+      },
+      "evidence": [
+        {
+          "kind": "prisma-schema",
+          "location": {
+            "line": 8
+          },
+          "source": "prisma/schema.prisma"
+        }
+      ],
+      "id": "constraint:table%3A%2Fposts/unique/%5B%22title%22%5D",
+      "kind": "constraint",
+      "label": "unique (title)"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "algorithm": "Hash",
+        "databaseName": null,
+        "fields": [
+          {
+            "name": "slug"
+          }
+        ],
+        "indexType": "normal",
+        "table": "table:/posts",
+        "type": "index"
+      },
+      "evidence": [
+        {
+          "kind": "prisma-schema",
+          "location": {
+            "line": 12
+          },
+          "source": "prisma/schema.prisma"
+        }
+      ],
+      "id": "constraint:table%3A%2Fposts/index/%5B%22slug%22%5D",
+      "kind": "constraint",
+      "label": "index (slug)"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "databaseName": null,
+        "fields": [
+          {
+            "name": "createdAt",
+            "sortOrder": "desc"
+          }
+        ],
+        "indexType": "normal",
+        "table": "table:/posts",
+        "type": "index"
+      },
+      "evidence": [
+        {
+          "kind": "prisma-schema",
+          "location": {
+            "line": 13
+          },
+          "source": "prisma/schema.prisma"
+        }
+      ],
+      "id": "constraint:table%3A%2Fposts/index/%5B%22createdAt%22%5D",
+      "kind": "constraint",
+      "label": "index (createdAt)"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "databaseName": "posts_author_title",
+        "fields": [
+          {
+            "name": "authorId"
+          },
+          {
+            "name": "title"
+          }
+        ],
+        "indexType": "normal",
+        "table": "table:/posts",
+        "type": "index"
+      },
+      "evidence": [
+        {
+          "kind": "prisma-schema",
+          "location": {
+            "line": 14
+          },
+          "source": "prisma/schema.prisma"
+        }
+      ],
+      "id": "constraint:table%3A%2Fposts/index/posts_author_title",
+      "kind": "constraint",
+      "label": "posts_author_title"
+    }
+  ],
+  "metadata": {
+    "authority": "Prisma schema language, parsed by Projections",
+    "framework": "prisma",
+    "limitations": [
+      "Desired Prisma model, not a live database or migration history; no database connection, generation or Prisma installation is involved.",
+      "Ignored (@ignore, @@ignore) and Unsupported fields are not columns; composite types are not relational columns.",
+      "Implicit many-to-many relations are relationships, not invented physical join tables.",
+      "Unnamed constraint identities use ordered database columns, not connector-generated SQL names; relationMode, mapped foreign-key names and implicit referential-action defaults are not inferred.",
+      "Connector-specific capability checks (supported native types, index types and arguments per database) are left to Prisma."
+    ],
+    "sources": [
+      "prisma/schema.prisma"
+    ]
+  },
+  "presence": "present",
+  "protocolVersion": 0,
+  "relationships": [
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "prisma-schema",
+          "location": {
+            "line": 6
+          },
+          "source": "prisma/schema.prisma"
+        }
+      ],
+      "from": "table:/posts",
+      "id": "contains:table%3A%2Fposts/column%3Atable%253A%252Fposts%2Fid/",
+      "kind": "contains",
+      "to": "column:table%3A%2Fposts/id"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "prisma-schema",
+          "location": {
+            "line": 7
+          },
+          "source": "prisma/schema.prisma"
+        }
+      ],
+      "from": "table:/posts",
+      "id": "contains:table%3A%2Fposts/column%3Atable%253A%252Fposts%2Fslug/",
+      "kind": "contains",
+      "to": "column:table%3A%2Fposts/slug"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "prisma-schema",
+          "location": {
+            "line": 8
+          },
+          "source": "prisma/schema.prisma"
+        }
+      ],
+      "from": "table:/posts",
+      "id": "contains:table%3A%2Fposts/column%3Atable%253A%252Fposts%2Ftitle/",
+      "kind": "contains",
+      "to": "column:table%3A%2Fposts/title"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "prisma-schema",
+          "location": {
+            "line": 9
+          },
+          "source": "prisma/schema.prisma"
+        }
+      ],
+      "from": "table:/posts",
+      "id": "contains:table%3A%2Fposts/column%3Atable%253A%252Fposts%2FcreatedAt/",
+      "kind": "contains",
+      "to": "column:table%3A%2Fposts/createdAt"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "prisma-schema",
+          "location": {
+            "line": 10
+          },
+          "source": "prisma/schema.prisma"
+        }
+      ],
+      "from": "table:/posts",
+      "id": "contains:table%3A%2Fposts/column%3Atable%253A%252Fposts%2FauthorId/",
+      "kind": "contains",
+      "to": "column:table%3A%2Fposts/authorId"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "prisma-schema",
+          "location": {
+            "line": 6
+          },
+          "source": "prisma/schema.prisma"
+        }
+      ],
+      "from": "table:/posts",
+      "id": "contains:table%3A%2Fposts/constraint%3Atable%253A%252Fposts%2Fprimary-key%2F%255B%2522id%2522%255D/",
+      "kind": "contains",
+      "to": "constraint:table%3A%2Fposts/primary-key/%5B%22id%22%5D"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "prisma-schema",
+          "location": {
+            "line": 6
+          },
+          "source": "prisma/schema.prisma"
+        }
+      ],
+      "from": "constraint:table%3A%2Fposts/primary-key/%5B%22id%22%5D",
+      "id": "constrains:constraint%3Atable%253A%252Fposts%2Fprimary-key%2F%255B%2522id%2522%255D/column%3Atable%253A%252Fposts%2Fid/",
+      "kind": "constrains",
+      "to": "column:table%3A%2Fposts/id"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "prisma-schema",
+          "location": {
+            "line": 8
+          },
+          "source": "prisma/schema.prisma"
+        }
+      ],
+      "from": "table:/posts",
+      "id": "contains:table%3A%2Fposts/constraint%3Atable%253A%252Fposts%2Funique%2F%255B%2522title%2522%255D/",
+      "kind": "contains",
+      "to": "constraint:table%3A%2Fposts/unique/%5B%22title%22%5D"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "prisma-schema",
+          "location": {
+            "line": 8
+          },
+          "source": "prisma/schema.prisma"
+        }
+      ],
+      "from": "constraint:table%3A%2Fposts/unique/%5B%22title%22%5D",
+      "id": "constrains:constraint%3Atable%253A%252Fposts%2Funique%2F%255B%2522title%2522%255D/column%3Atable%253A%252Fposts%2Ftitle/",
+      "kind": "constrains",
+      "to": "column:table%3A%2Fposts/title"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "prisma-schema",
+          "location": {
+            "line": 12
+          },
+          "source": "prisma/schema.prisma"
+        }
+      ],
+      "from": "table:/posts",
+      "id": "contains:table%3A%2Fposts/constraint%3Atable%253A%252Fposts%2Findex%2F%255B%2522slug%2522%255D/",
+      "kind": "contains",
+      "to": "constraint:table%3A%2Fposts/index/%5B%22slug%22%5D"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "prisma-schema",
+          "location": {
+            "line": 12
+          },
+          "source": "prisma/schema.prisma"
+        }
+      ],
+      "from": "constraint:table%3A%2Fposts/index/%5B%22slug%22%5D",
+      "id": "constrains:constraint%3Atable%253A%252Fposts%2Findex%2F%255B%2522slug%2522%255D/column%3Atable%253A%252Fposts%2Fslug/",
+      "kind": "constrains",
+      "to": "column:table%3A%2Fposts/slug"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "prisma-schema",
+          "location": {
+            "line": 13
+          },
+          "source": "prisma/schema.prisma"
+        }
+      ],
+      "from": "table:/posts",
+      "id": "contains:table%3A%2Fposts/constraint%3Atable%253A%252Fposts%2Findex%2F%255B%2522createdAt%2522%255D/",
+      "kind": "contains",
+      "to": "constraint:table%3A%2Fposts/index/%5B%22createdAt%22%5D"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "prisma-schema",
+          "location": {
+            "line": 13
+          },
+          "source": "prisma/schema.prisma"
+        }
+      ],
+      "from": "constraint:table%3A%2Fposts/index/%5B%22createdAt%22%5D",
+      "id": "constrains:constraint%3Atable%253A%252Fposts%2Findex%2F%255B%2522createdAt%2522%255D/column%3Atable%253A%252Fposts%2FcreatedAt/",
+      "kind": "constrains",
+      "to": "column:table%3A%2Fposts/createdAt"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "prisma-schema",
+          "location": {
+            "line": 14
+          },
+          "source": "prisma/schema.prisma"
+        }
+      ],
+      "from": "table:/posts",
+      "id": "contains:table%3A%2Fposts/constraint%3Atable%253A%252Fposts%2Findex%2Fposts_author_title/",
+      "kind": "contains",
+      "to": "constraint:table%3A%2Fposts/index/posts_author_title"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "prisma-schema",
+          "location": {
+            "line": 14
+          },
+          "source": "prisma/schema.prisma"
+        }
+      ],
+      "from": "constraint:table%3A%2Fposts/index/posts_author_title",
+      "id": "constrains:constraint%3Atable%253A%252Fposts%2Findex%2Fposts_author_title/column%3Atable%253A%252Fposts%2FauthorId/",
+      "kind": "constrains",
+      "to": "column:table%3A%2Fposts/authorId"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "prisma-schema",
+          "location": {
+            "line": 14
+          },
+          "source": "prisma/schema.prisma"
+        }
+      ],
+      "from": "constraint:table%3A%2Fposts/index/posts_author_title",
+      "id": "constrains:constraint%3Atable%253A%252Fposts%2Findex%2Fposts_author_title/column%3Atable%253A%252Fposts%2Ftitle/",
+      "kind": "constrains",
+      "to": "column:table%3A%2Fposts/title"
+    }
+  ],
+  "schema": "database/v0"
+}
