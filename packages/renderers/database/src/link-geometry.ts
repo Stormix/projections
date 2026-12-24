@@ -92,10 +92,24 @@ export function linkRoute(link: Pick<FrameLink, 'points' | 'sides' | 'shape' | '
   return route
 }
 
-/** A link's shaft: its route, cut at the middle of its arrowhead's base, after the straight lead-in. */
+/**
+ * How many of `route`'s points come before its straight run into the arrowhead: the lead-in and any straight stub on
+ * its line before it, back to the last turn. An S's last turn can stop short of the lead-in by a stub of a unit or two
+ * (as a scope switch moves a row), and drawn as a piece of its own, a stub that short reads as part of the turn.
+ */
+function beforeLeadIn(route: Spline): number {
+  const end = route.at(-1)
+  const onLine = (point: {y: number}) => end !== undefined && Math.abs(point.y - end.y) <= pointEpsilon
+  let start = route.length - 1 - cubicPoints
+  while (start >= cubicPoints && route.slice(start - cubicPoints, start).every(onLine)) start -= cubicPoints
+  return start + 1
+}
+
+/** A link's shaft: its route, cut at the middle of its arrowhead's base, its straight run into the arrowhead one piece. */
 export function linkPath(link: FrameLink, outset = 0): string {
   if (!link.points.length) return ''
   const route = linkRoute(link)
   const head = linkHead(link, outset)
-  return splinePath(joinSplines(route.slice(0, -cubicPoints), lineSpline(route.at(-cubicPoints - 1)!, head.base)))
+  const shaft = route.slice(0, beforeLeadIn(route))
+  return splinePath(joinSplines(shaft, lineSpline(shaft.at(-1) ?? head.base, head.base)))
 }

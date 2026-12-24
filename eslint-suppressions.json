@@ -2624,7 +2624,7 @@
   },
   "packages/renderers/database/src/link-geometry.ts": {
     "@typescript-eslint/no-non-null-assertion": {
-      "count": 18
+      "count": 17
     }
   },
   "packages/renderers/database/src/link-morph.ts": {

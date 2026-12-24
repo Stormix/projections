@@ -65,3 +65,33 @@ test("a tag's slot moves from one wrap to the other; one only either wrap places
   assert.deepEqual(half.slots.get('a'), was.slots.get('a'), 'the leaving tag fades where it was')
   assert.deepEqual(movedTags(was, now, 1).slots.get('b'), now.slots.get('b'))
 })
+
+test("a link's shaft runs into its arrowhead in one straight piece, however short a stub its last turn leaves", async () => {
+  const {linkPath} = await import('../node_modules/.cache/test/link-geometry.js')
+  // database/expression-index's foreign key as switching to All moves its row from 54 to 86: partway, the S's shallow
+  // turns stop a unit or two short of the lead-in, a stub that drawn on its own reads as part of the turn.
+  const pieces = []
+  for (let step = 0; step <= 320; step++) {
+    const y = 54 + step / 10
+    const link = {
+      points: [
+        {x: 506, y},
+        {x: 440, y: 54},
+      ],
+      sides: ['left', 'right'],
+      shape: 'curved',
+      tracks: [0],
+    }
+    const numbers = linkPath(link)
+      .match(/-?\d+(\.\d+)?/gu)
+      .map(Number)
+    const points = []
+    for (let index = 0; index + 1 < numbers.length; index += 2) points.push({x: numbers[index], y: numbers[index + 1]})
+    // Cubics after the move to the first point, by their four points; those straight along the arrowhead's line.
+    const straight = []
+    for (let index = 0; index + 3 < points.length; index += 3) straight.push(points.slice(index, index + 4).every(point => point.y === 54))
+    const last = straight.lastIndexOf(false)
+    if (y > 54 && straight.length - 1 - last !== 1) pieces.push(`y ${y}: ${straight.length - 1 - last}`)
+  }
+  assert.deepEqual(pieces, [])
+})

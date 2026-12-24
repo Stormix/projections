@@ -138,16 +138,12 @@ const knownIssues: Record<string, Partial<Record<CheckId, string | ScopedIssue>>
       },
     ]),
   ),
-  ...Object.fromEntries(
-    ['column-defaults', 'enum-value', 'partial-index'].map(id => [
-      `database/${id}`,
-      {
-        'link-shape': movingShape(
-          "The database renderer moves its links itself while a scope switch moves the schema (useFrameMorph), not with the kit's square-route transitions, so a frame of the move can draw a turn of another radius.",
-        ),
-      },
-    ]),
-  ),
+  // Its enum link's S, as the switch from All to the Changes scope moves it, reaches a little further than a brief S may.
+  'database/enum-value': {
+    'link-shape': movingShape(
+      "The database renderer moves its links itself while a scope switch moves the schema (useFrameMorph), not with the kit's square-route transitions, so a frame of the move can draw a turn of another radius.",
+    ),
+  },
   'dependency-injection/large-shop': {
     'link-shape': movingShape(
       'Switching from All to the Changes scope, late in the move (1403 ms in), CI read one turn of the ReviewsRepository → ShopDbContext arrow at a radius of 17.2 px, not a standard turn: read once on Linux Chromium, never in 28 local runs, some under heavy load. Not yet investigated.',
