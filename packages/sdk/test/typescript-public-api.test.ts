@@ -309,6 +309,34 @@ const NESTED_TYPES = 40
 /** Far longer than the nested-types test takes, far shorter than it took when every expansion was rendered again. */
 const NESTED_TIMEOUT_MS = 60_000
 
+/** How many kinds of element, and of helper, the recursive-types test declares, each naming the union of all elements. */
+const RECURSIVE_KINDS = 10
+const RECURSIVE_HELPERS = 3
+
+/**
+ * Unexported element and helper types that all name each other through one union, as a drawing application's scene
+ * graph does: nearly every expansion meets a type already being expanded around it, so its text depends on what's
+ * around it, and expanding each again whenever it's named grew exponentially with how many there are.
+ */
+function recursiveTypes(kinds: number, helpers: number): string {
+  const lines: string[] = []
+  const elements = Array.from({length: kinds}, (_, index) => `Kind${index}Element`)
+  for (let index = 0; index < helpers; index++) {
+    lines.push(
+      `type Helper${index} = { owner: Element; next: Helper${(index + 1) % helpers} | null; items: ReadonlyArray<Element>; map: ReadonlyMap<string, Element> }`,
+    )
+  }
+  const fields = Array.from({length: helpers}, (_, helper) => `h${helper}: Helper${helper} | null`).join('; ')
+  for (let index = 0; index < kinds; index++) {
+    lines.push(`type Kind${index}Element = { type: 'kind${index}'; id: string; parent: Element | null; ${fields} }`)
+  }
+  lines.push(`type Element = ${elements.join(' | ')}`)
+  for (let index = 0; index < 40; index++) {
+    lines.push(`export function op${index}(element: Element, helper: Helper${index % helpers}): Element | null { return null }`)
+  }
+  return `${lines.join('\n')}\n`
+}
+
 /**
  * Unexported types that nest deeply and name each other many times, as a large application's do: expanding each
  * whenever it's named grew exponentially with their depth.
@@ -355,6 +383,30 @@ process.stdout.write(JSON.stringify(Object.fromEntries(extraction.entities.map(e
   assert.equal(signature('E0', ':instance:a'), 'a: T0')
   assert.equal(signature('f0'), `f0(x: T0, y: ${UNION_0}): T0`)
   assert.equal(signature('E36', ':instance:b'), 'b: { kind: "u36"; value: T36 } | { kind: "v36"; other: U37 }')
+})
+
+test('mutually recursive unexported types are expanded once in each context, not every time they are named', t => {
+  const root = scratch(t, 'recursive-')
+  const recursiveFiles = writePackage(root, {'src/index.ts': recursiveTypes(RECURSIVE_KINDS, RECURSIVE_HELPERS)})
+  // In a process of its own, by its `file:` URL, as the nested-types test runs.
+  const helper = new URL('typescript-public-api/package.ts', import.meta.url).href
+  const script = `import {extractAt} from ${JSON.stringify(helper)}
+const extraction = await extractAt(${JSON.stringify(root)}, ${JSON.stringify(recursiveFiles)}, {printed: false})
+process.stdout.write(JSON.stringify(Object.fromEntries(extraction.entities.map(entity => [entity.id, entity.data?.signature]))))`
+  const ran = spawnSync(process.execPath, ['--input-type=module', '--eval', script], {encoding: 'utf8', timeout: NESTED_TIMEOUT_MS})
+  assert.equal(ran.status, 0, ran.error ? ran.error.message : ran.stderr)
+  const signatures: unknown = JSON.parse(ran.stdout)
+  assert.ok(typeof signatures === 'object' && signatures !== null)
+  const kinds = Array.from({length: RECURSIVE_KINDS}, (_, index) => index)
+  const fields = Array.from({length: RECURSIVE_HELPERS}, (_, index) => `h${index}: Helper${index} | null`).join('; ')
+  // What is written out and what by name depends on which types are around each part: the same text as when every
+  // expansion was rendered again.
+  const elements = kinds.map(index => `Kind${index}Element`).join(' | ')
+  const expanded = kinds.map(index => `{ ${fields}; id: string; parent: Element | null; type: "kind${index}" }`).join(' | ')
+  assert.equal(
+    Reflect.get(signatures, exportId('@fixture/widgets', '.', 'op0')),
+    `op0(element: ${elements}, helper: Helper0): null | ${expanded}`,
+  )
 })
 
 test('a type past the budget where a type around it is absent is expanded again where that type recurs', async t => {

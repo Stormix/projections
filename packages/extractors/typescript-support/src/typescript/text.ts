@@ -80,6 +80,12 @@ export function typeText(
       line: node && source ? source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1 : 0,
     }
   }
+  /** The names `frame` writes that didn't resolve, read once. */
+  const namesIn = (frame: ts.Node): Unresolved[] => {
+    const names = scanned.get(frame) ?? unresolvedIn(checker, frame, untyped)
+    scanned.set(frame, names)
+    return names
+  }
   /**
    * Records an unresolved type by what the innermost declaration around it that names one writes, else by that
    * declaration. One whose names all come from untyped modules is an implicit `any`, as the compiler types it, where
@@ -87,11 +93,12 @@ export function typeText(
    * errors the compiler is told to ignore are recorded apart, as accepted, when they are all the declaration names.
    */
   const unresolvedHere = (): void => {
-    for (const frame of frames.toReversed()) {
-      const names = scanned.get(frame) ?? unresolvedIn(checker, frame, untyped)
-      scanned.set(frame, names)
-      if (!names.length) continue
-      const genuine = names.filter(item => !item.implicit)
+    const index = frames.findLastIndex(frame => namesIn(frame).length > 0)
+    // The expansions under way depend on every declaration read, the outermost too (see `Budgets.reached`).
+    budgets.reached(Math.max(index, 0))
+    const frame = frames[index]
+    if (frame) {
+      const genuine = namesIn(frame).filter(item => !item.implicit)
       // Only the innermost declaration's own names explain it: one around a declaration that names nothing doesn't.
       const innermost = frames.at(-1)
       if (!genuine.length && frame === innermost && untyped && implicitDeclaration(checker, frame, untyped)) return
@@ -312,7 +319,7 @@ export function typeText(
     if (budgets.has(seen, named)) return name()
     // An unexported declaration may be in another file: an unresolved type in its expansion is written there.
     const expand = (): string => within(named.declarations?.[0], () => render(new Set(next).add(named)))
-    return budgets.attempt(value, named, seen, frames[0], scopes.pushed(), expand, name)
+    return budgets.attempt(value, named, seen, frames, scopes.pushed(), expand, name)
   }
   /**
    * A type's text. `seen` holds the types and declared symbols being rendered around it: a type or declaration that
