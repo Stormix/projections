@@ -89,6 +89,10 @@ exclude = [
   # spring-beans library's `Model` has no published schema, and spring-di's output test reads it into `Model` and
   # checks that the default stages draw it as gradle.json byte for byte.
   "packages/extractors/spring-di/tests/fixtures/goldens/gradle.model.json",
+  # The .NET consumer harness's record of what each consumer observes and the classification it backs: a test-only
+  # format with no published schema, which packages/cli/tests/native_tools/dotnet.rs reads and checks in full against
+  # the consumers' outcomes and the comparator's classifications.
+  "packages/extractors/dotnet-public-api/tests/fixtures/consumers/cases.json",
   # Bicep-generated ARM templates. They declare Azure's deployment-template schema, but its Microsoft.Network
   # provider schema takes minutes to compile (dollarlint/dollarlint#238).
   "packages/extractors/azure-what-if/tests/fixtures/*/main.json",

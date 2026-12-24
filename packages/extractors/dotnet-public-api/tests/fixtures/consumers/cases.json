@@ -1,0 +1,797 @@
+{
+  "$comment": "What the consumer harness observes for each change from before/ to after/, and the api-compatibility classification it is the evidence for. `consumers` maps each consumer (a file in consumer/Cases) to the break kinds it observes: `binary` when it runs with B's assemblies in place of A's, without recompiling, and fails; `source` when it no longer compiles against B. A consumer can serve more than one change. A classification claims every kind its consumers observe, and more only with a `conservative` reason. packages/cli/tests/native_tools/dotnet.rs runs it.",
+  "changes": [
+    {
+      "id": "api:Lib:M:Lib.TupleMethodParameter.M(System.ValueTuple{System.Int32,System.Int32})",
+      "change": "Tuple element names in a method's parameter",
+      "classification": {
+        "level": "breaking",
+        "kinds": [
+          "source"
+        ],
+        "rules": [
+          "compile-time-type"
+        ]
+      },
+      "consumers": {
+        "TupleMethodParameterCall": [],
+        "TupleMethodParameterInferred": [
+          "source"
+        ]
+      }
+    },
+    {
+      "id": "api:Lib:M:Lib.TupleConstructorParameter.#ctor(System.ValueTuple{System.Int32,System.Int32})",
+      "change": "Tuple element names in a constructor's parameter",
+      "classification": {
+        "level": "compatible",
+        "kinds": [],
+        "rules": [
+          "compile-time-type"
+        ]
+      },
+      "consumers": {
+        "TupleConstructorParameterNew": [],
+        "TupleConstructorParameterDerived": []
+      }
+    },
+    {
+      "id": "api:Lib:P:Lib.TupleIndexerParameter.Item(System.ValueTuple{System.Int32,System.Int32})",
+      "change": "Tuple element names in a sealed type's indexer parameter",
+      "classification": {
+        "level": "compatible",
+        "kinds": [],
+        "rules": [
+          "compile-time-type"
+        ]
+      },
+      "consumers": {
+        "TupleIndexerParameterIndex": []
+      }
+    },
+    {
+      "id": "api:Lib:P:Lib.TupleUnsealedIndexer.Item(System.ValueTuple{System.Int32,System.Int32})",
+      "change": "Tuple element names in the parameter of a non-virtual indexer in a class consumers can derive from",
+      "classification": {
+        "level": "breaking",
+        "kinds": [
+          "source"
+        ],
+        "rules": [
+          "compile-time-type"
+        ]
+      },
+      "consumers": {
+        "TupleUnsealedIndexerIndex": [],
+        "TupleUnsealedIndexerInterface": [
+          "source"
+        ]
+      }
+    },
+    {
+      "id": "api:Lib:P:Lib.TupleVirtualIndexer.Item(System.ValueTuple{System.Int32,System.Int32})",
+      "change": "Tuple element names in a virtual indexer's parameter",
+      "classification": {
+        "level": "breaking",
+        "kinds": [
+          "source"
+        ],
+        "rules": [
+          "compile-time-type"
+        ]
+      },
+      "consumers": {
+        "TupleVirtualIndexerOverride": [
+          "source"
+        ]
+      }
+    },
+    {
+      "id": "api:Lib:P:Lib.TupleOverrideIndexer.Item(System.ValueTuple{System.Int32,System.Int32})",
+      "change": "Tuple element names in an overriding indexer's parameter",
+      "classification": {
+        "level": "breaking",
+        "kinds": [
+          "source"
+        ],
+        "rules": [
+          "compile-time-type"
+        ]
+      },
+      "consumers": {
+        "TupleOverrideIndexerOverride": [
+          "source"
+        ]
+      }
+    },
+    {
+      "id": "api:Lib:P:Lib.TupleSealedOverrideIndexer.Item(System.ValueTuple{System.Int32,System.Int32})",
+      "change": "Tuple element names in a sealed override indexer's parameter",
+      "classification": {
+        "level": "breaking",
+        "kinds": [
+          "source"
+        ],
+        "rules": [
+          "compile-time-type"
+        ]
+      },
+      "consumers": {
+        "TupleSealedOverrideIndexerIndex": [],
+        "TupleSealedOverrideIndexerInterface": [
+          "source"
+        ]
+      }
+    },
+    {
+      "id": "api:Lib:P:Lib.TupleUnderivableIndexer.Item(System.ValueTuple{System.Int32,System.Int32})",
+      "change": "Tuple element names in the parameter of a virtual indexer in a class without an accessible constructor, which a public subclass opens to consumers",
+      "classification": {
+        "level": "breaking",
+        "kinds": [
+          "source"
+        ],
+        "rules": [
+          "compile-time-type"
+        ]
+      },
+      "consumers": {
+        "TupleUnderivableIndexerIndex": [],
+        "TupleUnderivableIndexerSubclassOverride": [
+          "source"
+        ]
+      }
+    },
+    {
+      "id": "api:Lib:P:Lib.ITupleIndexer.Item(System.ValueTuple{System.Int32,System.Int32})",
+      "change": "Tuple element names in an interface indexer's parameter",
+      "classification": {
+        "level": "breaking",
+        "kinds": [
+          "source"
+        ],
+        "rules": [
+          "compile-time-type"
+        ]
+      },
+      "consumers": {
+        "TupleInterfaceIndexerImplement": [
+          "source"
+        ]
+      }
+    },
+    {
+      "id": "api:Lib:M:Lib.TupleAbstractParameter.M(System.ValueTuple{System.Int32,System.Int32})",
+      "change": "Tuple element names in an abstract method's parameter",
+      "classification": {
+        "level": "breaking",
+        "kinds": [
+          "source"
+        ],
+        "rules": [
+          "compile-time-type"
+        ]
+      },
+      "consumers": {
+        "TupleAbstractParameterOverride": [
+          "source"
+        ]
+      }
+    },
+    {
+      "id": "api:Lib:M:Lib.ITupleParameter.M(System.ValueTuple{System.Int32,System.Int32})",
+      "change": "Tuple element names in an interface method's parameter",
+      "classification": {
+        "level": "breaking",
+        "kinds": [
+          "source"
+        ],
+        "rules": [
+          "compile-time-type"
+        ]
+      },
+      "consumers": {
+        "TupleInterfaceParameterImplement": [
+          "source"
+        ]
+      }
+    },
+    {
+      "id": "api:Lib:M:Lib.TupleOutParameter.M(System.ValueTuple{System.Int32,System.Int32}@)",
+      "change": "Tuple element names in an out parameter",
+      "classification": {
+        "level": "breaking",
+        "kinds": [
+          "source"
+        ],
+        "rules": [
+          "compile-time-type"
+        ]
+      },
+      "consumers": {
+        "TupleOutParameterOutVar": [
+          "source"
+        ]
+      }
+    },
+    {
+      "id": "api:Lib:M:Lib.TupleRefParameter.M(System.ValueTuple{System.Int32,System.Int32}@)",
+      "change": "Tuple element names in a ref parameter",
+      "classification": {
+        "level": "breaking",
+        "kinds": [
+          "source"
+        ],
+        "rules": [
+          "compile-time-type"
+        ]
+      },
+      "consumers": {
+        "TupleRefParameterRef": []
+      },
+      "conservative": "No consumer here observes a ref parameter's tuple names, but nothing proves none can."
+    },
+    {
+      "id": "api:Lib:M:Lib.TupleReturn.M",
+      "change": "Tuple element names in a return type",
+      "classification": {
+        "level": "breaking",
+        "kinds": [
+          "source"
+        ],
+        "rules": [
+          "compile-time-type"
+        ]
+      },
+      "consumers": {
+        "TupleReturnMember": [
+          "source"
+        ]
+      }
+    },
+    {
+      "id": "api:Lib:M:Lib.TupleNamedLikeGeneric.M``1",
+      "change": "Tuple element names in a return type, renamed with the generic parameter they share a name with",
+      "classification": {
+        "level": "breaking",
+        "kinds": [
+          "source"
+        ],
+        "rules": [
+          "compile-time-type",
+          "type-parameter-name"
+        ]
+      },
+      "consumers": {
+        "TupleNamedLikeGenericMember": [
+          "source"
+        ]
+      }
+    },
+    {
+      "id": "api:Lib:F:Lib.TupleField.F",
+      "change": "Tuple element names in a field's type",
+      "classification": {
+        "level": "breaking",
+        "kinds": [
+          "source"
+        ],
+        "rules": [
+          "compile-time-type"
+        ]
+      },
+      "consumers": {
+        "TupleFieldMember": [
+          "source"
+        ]
+      }
+    },
+    {
+      "id": "api:Lib:P:Lib.TupleProperty.P",
+      "change": "Tuple element names in a property's type",
+      "classification": {
+        "level": "breaking",
+        "kinds": [
+          "source"
+        ],
+        "rules": [
+          "compile-time-type"
+        ]
+      },
+      "consumers": {
+        "TuplePropertyMember": [
+          "source"
+        ]
+      }
+    },
+    {
+      "id": "api:Lib:E:Lib.TupleEvent.E",
+      "change": "Tuple element names in an event's delegate type",
+      "classification": {
+        "level": "breaking",
+        "kinds": [
+          "source"
+        ],
+        "rules": [
+          "compile-time-type"
+        ]
+      },
+      "consumers": {
+        "TupleEventSubscribe": [
+          "source"
+        ]
+      }
+    },
+    {
+      "id": "api:Lib:M:Lib.TupleGenericParameter.M(System.Collections.Generic.List{System.ValueTuple{System.Int32,System.Int32}})",
+      "change": "Tuple element names in a parameter's generic argument",
+      "classification": {
+        "level": "breaking",
+        "kinds": [
+          "source"
+        ],
+        "rules": [
+          "compile-time-type"
+        ]
+      },
+      "consumers": {
+        "TupleGenericParameterPass": [],
+        "TupleGenericParameterInferred": [
+          "source"
+        ]
+      }
+    },
+    {
+      "id": "api:Lib:M:Lib.TupleGenericConstructorParameter.#ctor(System.Action{System.ValueTuple{System.Int32,System.Int32}})",
+      "change": "Tuple element names in a constructor parameter's generic argument",
+      "classification": {
+        "level": "breaking",
+        "kinds": [
+          "source"
+        ],
+        "rules": [
+          "compile-time-type"
+        ]
+      },
+      "consumers": {
+        "TupleGenericConstructorParameterLambda": [
+          "source"
+        ]
+      }
+    },
+    {
+      "id": "api:Lib:M:Lib.TupleGenericReturn.M",
+      "change": "Tuple element names in a return type's generic argument",
+      "classification": {
+        "level": "breaking",
+        "kinds": [
+          "source"
+        ],
+        "rules": [
+          "compile-time-type"
+        ]
+      },
+      "consumers": {
+        "TupleGenericReturnMember": [
+          "source"
+        ]
+      }
+    },
+    {
+      "id": "api:Lib:M:Lib.TuplePointerParameter.M()|fp0:delegate%2A%3CSystem.ValueTuple%3CSystem.Int32%2C%20System.Int32%3E%2C%20System.Void%3E",
+      "change": "Tuple element names in a function pointer's parameter",
+      "classification": {
+        "level": "breaking",
+        "kinds": [
+          "source"
+        ],
+        "rules": [
+          "compile-time-type"
+        ]
+      },
+      "consumers": {
+        "TuplePointerParameterCall": []
+      },
+      "conservative": "A function pointer's signature can hold names a caller reads; no rule tells which, so its tuple names keep the source break."
+    },
+    {
+      "id": "api:Lib:M:Lib.GenericMethodRename.M``1(``0)",
+      "change": "A method's generic parameter renamed",
+      "classification": {
+        "level": "compatible",
+        "kinds": [],
+        "rules": [
+          "type-parameter-name"
+        ]
+      },
+      "consumers": {
+        "GenericMethodRenameCall": []
+      }
+    },
+    {
+      "id": "api:Lib:M:Lib.GenericSecondRename.M``2(``1)",
+      "change": "A method's second generic parameter renamed",
+      "classification": {
+        "level": "compatible",
+        "kinds": [],
+        "rules": [
+          "type-parameter-name"
+        ]
+      },
+      "consumers": {
+        "GenericSecondRenameCall": []
+      }
+    },
+    {
+      "id": "api:Lib:M:Lib.GenericKeywordRename.M``1(``0)",
+      "change": "A method's generic parameter renamed to an escaped keyword (`@class`)",
+      "classification": {
+        "level": "compatible",
+        "kinds": [],
+        "rules": [
+          "type-parameter-name"
+        ]
+      },
+      "consumers": {
+        "GenericKeywordRenameCall": []
+      }
+    },
+    {
+      "id": "api:Lib:T:Lib.GenericNested`1",
+      "change": "A type's generic parameter renamed, used four types deeper",
+      "classification": {
+        "level": "compatible",
+        "kinds": [],
+        "rules": [
+          "type-parameter-name"
+        ]
+      },
+      "consumers": {
+        "GenericNestedCall": []
+      }
+    },
+    {
+      "id": "api:Lib:M:Lib.GenericNested`1.A.B.C.M",
+      "change": "A type's generic parameter renamed, in the return type of a member four types deeper",
+      "classification": {
+        "level": "compatible",
+        "kinds": [],
+        "rules": [
+          "type-parameter-name"
+        ]
+      },
+      "consumers": {
+        "GenericNestedCall": []
+      }
+    },
+    {
+      "id": "api:Lib:M:Lib.GenericNested`1.#ctor",
+      "change": "A type's generic parameter renamed, in the signature of its constructor",
+      "classification": {
+        "level": "compatible",
+        "kinds": [],
+        "rules": [
+          "annotations"
+        ]
+      },
+      "consumers": {
+        "GenericNestedCall": []
+      }
+    },
+    {
+      "id": "api:Lib:T:Lib.GenericNested`1.A",
+      "change": "A type's generic parameter renamed, in the signature of a nested type",
+      "classification": {
+        "level": "compatible",
+        "kinds": [],
+        "rules": [
+          "annotations"
+        ]
+      },
+      "consumers": {
+        "GenericNestedCall": []
+      }
+    },
+    {
+      "id": "api:Lib:M:Lib.GenericNested`1.A.#ctor",
+      "change": "A type's generic parameter renamed, in the signature of a nested type's constructor",
+      "classification": {
+        "level": "compatible",
+        "kinds": [],
+        "rules": [
+          "annotations"
+        ]
+      },
+      "consumers": {
+        "GenericNestedCall": []
+      }
+    },
+    {
+      "id": "api:Lib:T:Lib.GenericNested`1.A.B",
+      "change": "A type's generic parameter renamed, in the signature of a nested type",
+      "classification": {
+        "level": "compatible",
+        "kinds": [],
+        "rules": [
+          "annotations"
+        ]
+      },
+      "consumers": {
+        "GenericNestedCall": []
+      }
+    },
+    {
+      "id": "api:Lib:M:Lib.GenericNested`1.A.B.#ctor",
+      "change": "A type's generic parameter renamed, in the signature of a nested type's constructor",
+      "classification": {
+        "level": "compatible",
+        "kinds": [],
+        "rules": [
+          "annotations"
+        ]
+      },
+      "consumers": {
+        "GenericNestedCall": []
+      }
+    },
+    {
+      "id": "api:Lib:T:Lib.GenericNested`1.A.B.C",
+      "change": "A type's generic parameter renamed, in the signature of a nested type",
+      "classification": {
+        "level": "compatible",
+        "kinds": [],
+        "rules": [
+          "annotations"
+        ]
+      },
+      "consumers": {
+        "GenericNestedCall": []
+      }
+    },
+    {
+      "id": "api:Lib:M:Lib.GenericNested`1.A.B.C.#ctor",
+      "change": "A type's generic parameter renamed, in the signature of a nested type's constructor",
+      "classification": {
+        "level": "compatible",
+        "kinds": [],
+        "rules": [
+          "annotations"
+        ]
+      },
+      "consumers": {
+        "GenericNestedCall": []
+      }
+    },
+    {
+      "id": "api:Lib:M:Lib.GenericAbstractRename.M``1(``0)",
+      "change": "An abstract method's generic parameter renamed",
+      "classification": {
+        "level": "compatible",
+        "kinds": [],
+        "rules": [
+          "type-parameter-name"
+        ]
+      },
+      "consumers": {
+        "GenericAbstractRenameOverride": []
+      }
+    },
+    {
+      "id": "api:Lib:M:Lib.GenericPointerRename.M``1()|fp0:delegate%2A%3C%60%600%2C%20System.Void%3E",
+      "change": "A method's generic parameter renamed, in a function pointer",
+      "classification": {
+        "level": "compatible",
+        "kinds": [],
+        "rules": [
+          "type-parameter-name"
+        ]
+      },
+      "consumers": {
+        "GenericPointerRenameCall": []
+      }
+    },
+    {
+      "id": "api:Lib:T:Lib.GenericTypePointerRename`1",
+      "change": "A type's generic parameter renamed",
+      "classification": {
+        "level": "compatible",
+        "kinds": [],
+        "rules": [
+          "type-parameter-name"
+        ]
+      },
+      "consumers": {
+        "GenericTypePointerRenameCall": []
+      }
+    },
+    {
+      "id": "api:Lib:M:Lib.GenericTypePointerRename`1.#ctor",
+      "change": "A type's generic parameter renamed, in its constructor's signature",
+      "classification": {
+        "level": "compatible",
+        "kinds": [],
+        "rules": [
+          "annotations"
+        ]
+      },
+      "consumers": {
+        "GenericTypePointerRenameCall": []
+      }
+    },
+    {
+      "id": "api:Lib:M:Lib.GenericTypePointerRename`1.M()|fp0:delegate%2A%3C%600%2C%20System.Void%3E",
+      "change": "A type's generic parameter renamed, in a member's function pointer",
+      "classification": {
+        "level": "compatible",
+        "kinds": [],
+        "rules": [
+          "type-parameter-name"
+        ]
+      },
+      "consumers": {
+        "GenericTypePointerRenameCall": []
+      }
+    },
+    {
+      "id": "api:Lib:M:Lib.DynamicReturn.M",
+      "change": "`dynamic` return type to `object`",
+      "classification": {
+        "level": "breaking",
+        "kinds": [
+          "source"
+        ],
+        "rules": [
+          "compile-time-type"
+        ]
+      },
+      "consumers": {
+        "DynamicReturnMember": [
+          "source"
+        ]
+      }
+    },
+    {
+      "id": "api:Lib:M:Lib.DynamicPointerParameter.M()|fp0:delegate%2A%3CSystem.Object%2C%20System.Void%3E",
+      "change": "`object` to `dynamic` in a function pointer's parameter",
+      "classification": {
+        "level": "breaking",
+        "kinds": [
+          "source"
+        ],
+        "rules": [
+          "compile-time-type"
+        ]
+      },
+      "consumers": {
+        "DynamicPointerParameterCall": []
+      },
+      "conservative": "`dynamic` binds differently from `object` wherever a caller's code meets it; no rule tells where it can't."
+    },
+    {
+      "id": "api:Lib:M:Lib.ConventionOrderParameter.M([])|fp0:delegate%2A%20unmanaged%5BCdecl%2C%20SuppressGCTransition%5D%3CSystem.Int32%2C%20System.Void%3E%5B%5D",
+      "change": "Unmanaged calling conventions reordered in a parameter",
+      "classification": {
+        "level": "breaking",
+        "kinds": [
+          "binary"
+        ],
+        "rules": [
+          "CP0002"
+        ]
+      },
+      "consumers": {
+        "ConventionOrderParameterCall": [
+          "binary"
+        ]
+      }
+    },
+    {
+      "id": "api:Lib:M:Lib.ConventionOrderReverse.M([])|fp0:delegate%2A%20unmanaged%5BCdecl%2C%20SuppressGCTransition%5D%3CSystem.Int32%2C%20System.Void%3E%5B%5D",
+      "change": "Unmanaged calling conventions reordered the other way in a parameter",
+      "classification": {
+        "level": "breaking",
+        "kinds": [
+          "binary"
+        ],
+        "rules": [
+          "CP0002"
+        ]
+      },
+      "consumers": {
+        "ConventionOrderReverseCall": [
+          "binary"
+        ]
+      }
+    },
+    {
+      "id": "api:Lib:M:Lib.ConventionOrderReturn.M",
+      "change": "Unmanaged calling conventions reordered in a return type",
+      "classification": {
+        "level": "breaking",
+        "kinds": [
+          "binary"
+        ],
+        "rules": [
+          "CP0002"
+        ]
+      },
+      "consumers": {
+        "ConventionOrderReturnAssign": [
+          "binary"
+        ]
+      }
+    },
+    {
+      "id": "api:Lib:M:Lib.ConventionOrderAbstract.M([])|fp0:delegate%2A%20unmanaged%5BCdecl%2C%20SuppressGCTransition%5D%3CSystem.Int32%2C%20System.Void%3E%5B%5D",
+      "change": "Unmanaged calling conventions reordered in an abstract method's parameter",
+      "classification": {
+        "level": "breaking",
+        "kinds": [
+          "binary"
+        ],
+        "rules": [
+          "CP0002"
+        ]
+      },
+      "consumers": {
+        "ConventionOrderAbstractOverride": [
+          "binary"
+        ]
+      }
+    },
+    {
+      "id": "api:Lib:M:Lib.ControlReturn.M",
+      "change": "Control: `int` return type to `long`",
+      "classification": {
+        "level": "breaking",
+        "kinds": [
+          "binary",
+          "source"
+        ],
+        "rules": [
+          "CP0002"
+        ]
+      },
+      "consumers": {
+        "ControlReturnAssign": [
+          "binary",
+          "source"
+        ]
+      }
+    },
+    {
+      "id": "api:Legacy:M:Legacy.NativeIntegerPointerParameter.M()|fp0:delegate%2A%3CSystem.IntPtr%2C%20System.UIntPtr%2C%20System.Void%3E",
+      "change": "`nint` and `nuint` to `System.IntPtr` and `System.UIntPtr` in a function pointer's parameters, in a netstandard2.1 library",
+      "classification": {
+        "level": "breaking",
+        "kinds": [
+          "source"
+        ],
+        "rules": [
+          "compile-time-type"
+        ]
+      },
+      "consumers": {
+        "NativeIntegerPointerParameterCall": []
+      },
+      "conservative": "Before C# 11, the compiler gives `nint` operators that `System.IntPtr` lacks."
+    },
+    {
+      "id": "api:Legacy:M:Legacy.NativeIntegerReturn.M",
+      "change": "`nint` return type to `System.IntPtr`, in a netstandard2.1 library",
+      "classification": {
+        "level": "breaking",
+        "kinds": [
+          "source"
+        ],
+        "rules": [
+          "compile-time-type"
+        ]
+      },
+      "consumers": {
+        "NativeIntegerReturnArithmetic": []
+      },
+      "conservative": "Before C# 11, the compiler gives `nint` operators that `System.IntPtr` lacks."
+    }
+  ]
+}

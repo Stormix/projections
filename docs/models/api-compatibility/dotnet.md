@@ -48,7 +48,7 @@ and ApiCompat ignores them too.
 | Rule | Change | Level |
 |---|---|---|
 | CP0001 | A type is removed | `breaking` (binary, source) |
-| CP0002 | A member is removed, or its type changes (the old member is missing) | `breaking` (binary, source) |
+| CP0002 | A member is removed, or its type changes (the old member is missing) | `breaking` (binary, source); only its unmanaged calling conventions reordered: `breaking` (binary); see [what compiled code sees](#what-compiled-code-sees) |
 | CP0005 | An abstract member is added to a type that wasn't effectively sealed | `breaking` (binary, source) |
 | CP0006 | A member without a default implementation is added to an interface | `breaking` (binary, source) |
 | CP0007 | An ancestor class is removed | `breaking` (binary, source) |
@@ -81,9 +81,90 @@ Additional rules come from the
 | A field becomes `readonly`, or a property `required` (`readonly`, `required`) | `breaking` (source) |
 | A record loses a compiler-generated member (CP0002), such as a no longer positional record's `Deconstruct`; gains one (`generated`): `additive` | `breaking` (binary, source) |
 | A generated member a record keeps, writes by hand instead or no longer writes by hand: judged by the member rules above (CP0017 for a parameter renamed) | as those rules say; `compatible` (`generated`) when a caller sees no change |
+| A member's type changes only in what the compiler reads and compiled code doesn't: tuple element names, `dynamic` for `object`, `nint` or `nuint` for `System.IntPtr` or `System.UIntPtr` (`compile-time-type`) | `breaking` (source); tuple element names that no caller can see: `compatible` (see [what compiled code sees](#what-compiled-code-sees)) |
+| A generic parameter is renamed, or a member's type changes only by such a name (`type-parameter-name`) | `compatible` |
 | Only nullable annotations or formatting change (`annotations`) | `compatible` |
 
 Not reproduced: assembly identity (CP0003) and package-level checks (PKV), which
 aren't API declarations; members moved up to a base class (ApiCompat accepts
 them, whereas the comparator reports removal); and cross-target-framework
 comparisons.
+
+## What compiled code sees
+
+A member's type text, as Roslyn writes it, holds some things that only the
+compiler reads. Tuple element names, `dynamic` and the native integer names
+`nint` and `nuint` are attributes on an unchanged signature, so code compiled
+earlier still finds the member: changing only them is never a binary break. The
+order of an unmanaged function pointer's calling conventions is the reverse: the
+compiler treats them as a set, but a compiled signature lists them in order. So
+when a member's type changes (CP0002), the comparator reads its text, without
+the names of its generic parameters, and classifies the change by what differs:
+
+<!-- prettier-ignore -->
+| What differs | Rule | Classification |
+|---|---|---|
+| Only the names of generic parameters | `type-parameter-name` | `compatible` |
+| Only tuple element names, in a parameter passed by value to a constructor, or to an indexer of a struct or a `sealed` class, outside any generic argument or function pointer | `compile-time-type` | `compatible` |
+| Only tuple element names, `dynamic` for `object`, or `nint` and `nuint` for `System.IntPtr` and `System.UIntPtr`, anywhere else | `compile-time-type` | `breaking` (source) |
+| Only the order of unmanaged calling conventions | CP0002 | `breaking` (binary) |
+| Anything else | CP0002 | `breaking` (binary, source) |
+
+A caller can observe tuple element names wherever the compiler gives the type to
+its code: a return value, an `out` variable, a field, a property, an event's
+handler, a lambda's parameter (through a generic argument), and an override or
+implementation, which must repeat the names. A method's parameter is one of
+them, because a method group's type carries it: after `var f = C.M;`,
+`Use(f, t => t.a)` infers `t`'s type from `M`'s parameter. Constructors and
+indexers have no method group, but a consumer's class that derives from an
+indexer's class can override it, or declare an interface the inherited indexer
+implements, and either must repeat the names. That includes a class without an
+accessible constructor, which a public subclass can open to consumers.
+
+The names of generic parameters are read from the member's own and from up to
+eight containing types'. A rename of a generic parameter of a type nested deeper
+keeps CP0002, because the rules can't follow an unbounded chain.
+
+Each classification rests on consumers that were compiled against revision A and
+run; run again, without recompiling, with B's assembly in place of A's; then
+compiled against B. The harness is
+[`tests/fixtures/consumers`](../../../packages/extractors/dotnet-public-api/tests/fixtures/consumers)
+in `dotnet-public-api`, and its `cases.json` records what each consumer
+observes. The opt-in native test runs the harness, checks the observations and
+checks that the comparator classifies each change as recorded, never with fewer
+break kinds than its consumers observe:
+
+```sh
+PROJECTIONS_NATIVE_DOTNET=1 cargo test -p projections-cli --test native_tools native_dotnet_consumers
+```
+
+<!-- prettier-ignore -->
+| Change (A to B) | Consumer | Without recompiling | Recompiled | Classification |
+|---|---|---|---|---|
+| Tuple names in a method's parameter | `C.M((1, 2))` | runs | compiles | `breaking` (source) |
+| | `var f = C.M; Use(f, t => t.a)` | runs | CS1061 | |
+| Tuple names in a constructor's parameter | `new C((1, 2))`, and `base((a: 1, b: 2))` | runs | compiles | `compatible` |
+| Tuple names in a sealed type's indexer parameter | `c[(a: 1, b: 2)]` | runs | compiles | `compatible` |
+| Tuple names in a virtual indexer's parameter, in a class without an accessible constructor but with a public subclass | `c[(a: 1, b: 2)]`; an override in a class derived from the subclass | runs | compiles; CS8139 | `breaking` (source) |
+| Tuple names in a sealed override or non-virtual indexer's parameter, in a class consumers can derive from | `c[(a: 1, b: 2)]`; `class D : C, IIndexed;` | runs | compiles; CS8141 | `breaking` (source) |
+| Tuple names in a virtual, overriding or interface indexer's parameter | an override or implementation | runs | CS8139, CS8141 | `breaking` (source) |
+| Tuple names in an abstract method's or interface method's parameter | an override or implementation | runs | CS8139, CS8141 | `breaking` (source) |
+| Tuple names in a return type, `out` parameter, field, property or event | `.a`, `out var t; t.a`, `E += t => t.a` | runs | CS1061 | `breaking` (source) |
+| Tuple names in a `ref` parameter | `var t = (a: 1, b: 2); M(ref t); t.a` | runs | compiles | `breaking` (source), conservatively |
+| Tuple names in a generic argument: a parameter's `List<(int a, int b)>` | passing a list; `var f = C.M; Use(f, l => l[0].a)` | runs | compiles; CS1061 | `breaking` (source) |
+| Tuple names in a constructor's `Action<(int a, int b)>` | `new C(t => t.a)` | runs | CS1061 | `breaking` (source) |
+| Tuple names in a generic return type | `C.M()[0].a` | runs | CS1061 | `breaking` (source) |
+| Tuple names in a function pointer's parameter | `C.M(&Target)` | runs | compiles | `breaking` (source), conservatively |
+| A method's generic parameter renamed: plain, the second of two, to `@class`, abstract or in a function pointer | `C.M(1)`, an override, `C.M<int>(&Target)` | runs | compiles | `compatible` |
+| A type's generic parameter renamed, in a member's function pointer, and in the return type of a member four types deeper | `new C<int>().M(&Target)`, `Outer<int>.A.B.C.M()` | runs | compiles | `compatible` |
+| Tuple names in a return type, renamed with the generic parameter one shares a name with (`(int T, int b) M<T>()`) | `C.M<int>().T` | runs | CS1061 | `breaking` (source) |
+| `dynamic` return type to `object` | `C.M().Length` | runs | CS1061 | `breaking` (source) |
+| `object` to `dynamic` in a function pointer's parameter | `C.M(&Target)` | runs | compiles | `breaking` (source), conservatively |
+| `nint` and `nuint` to `System.IntPtr` and `System.UIntPtr`, in a function pointer and a return type, in a `netstandard2.1` library | `C.M(&Target)`, `C.M() + 1` | runs | compiles | `breaking` (source), conservatively |
+| Unmanaged calling conventions reordered, in a parameter, either way, and in a return type | `C.M(new delegate* unmanaged[Cdecl, SuppressGCTransition]<int, void>[0])` | `MissingMethodException` | compiles | `breaking` (binary) |
+| Unmanaged calling conventions reordered in an abstract method's parameter | an override | `TypeLoadException` | compiles | `breaking` (binary) |
+| Control: `int` return type to `long` | `int n = C.M();` | `MissingMethodException` | CS0266 | `breaking` (binary, source) |
+
+"Conservatively" marks a change that every consumer here still compiles against,
+where nothing proves that every consumer would: it keeps the source break. It
+never keeps a binary break, since compiled code can't see these changes.

@@ -433,6 +433,26 @@ functions:
               'text': 'Return type changed from {old} to {new}'},
             'parameter': {'level': 'breaking', 'rule': 'CP0002', 'kinds': ['binary', 'source'],
               'text': "Parameter {name}'s type changed from {old} to {new}"},
+            'type-compiled': {'level': 'breaking', 'rule': 'compile-time-type', 'kinds': ['source'],
+              'text': 'Type changed from {old} to {new}; code compiled earlier still runs'},
+            'returns-compiled': {'level': 'breaking', 'rule': 'compile-time-type', 'kinds': ['source'],
+              'text': 'Return type changed from {old} to {new}; code compiled earlier still runs'},
+            'parameter-compiled': {'level': 'breaking', 'rule': 'compile-time-type', 'kinds': ['source'],
+              'text': "Parameter {name}'s type changed from {old} to {new}; code compiled earlier still runs"},
+            'parameter-unobserved': {'level': 'compatible', 'rule': 'compile-time-type',
+              'text': "Parameter {name}'s type changed from {old} to {new} only in tuple element names, which no caller sees"},
+            'type-reordered': {'level': 'breaking', 'rule': 'CP0002', 'kinds': ['binary'],
+              'text': 'Type changed from {old} to {new} only in the order of its calling conventions, which compiled code matches exactly'},
+            'returns-reordered': {'level': 'breaking', 'rule': 'CP0002', 'kinds': ['binary'],
+              'text': 'Return type changed from {old} to {new} only in the order of its calling conventions, which compiled code matches exactly'},
+            'parameter-reordered': {'level': 'breaking', 'rule': 'CP0002', 'kinds': ['binary'],
+              'text': "Parameter {name}'s type changed from {old} to {new} only in the order of its calling conventions, which compiled code matches exactly"},
+            'type-renamed': {'level': 'compatible', 'rule': 'type-parameter-name',
+              'text': 'Type changed from {old} to {new} only in the names of generic parameters'},
+            'returns-renamed': {'level': 'compatible', 'rule': 'type-parameter-name',
+              'text': 'Return type changed from {old} to {new} only in the names of generic parameters'},
+            'parameter-renamed': {'level': 'compatible', 'rule': 'type-parameter-name',
+              'text': "Parameter {name}'s type changed from {old} to {new} only in the names of generic parameters"},
           },
           'rust': {
             'type': {'level': 'breaking', 'rule': 'type-changed', 'text': 'Its type changed from {old} to {new}'},
@@ -884,6 +904,7 @@ functions:
       visibilityChanged('dotnet', 'Visibility', fact(before, 'visibility'), fact(after, 'visibility'))
       + toggles('dotnet', before, after, ['static'])
       + own
+      + dotnetTypeParameterNames(before, after)
       + dotnetAttributes('Attribute', listed(before, 'attributes'), listed(after, 'attributes'))
       + dotnetAttributes('Return attribute', signatureList(before, 'returnAttributes'), signatureList(after, 'returnAttributes'))
       + dotnetParameterAttributes(orElse(parameters(before), []), orElse(parameters(after), []))
@@ -1011,10 +1032,10 @@ functions:
         expression: "kind(after) in ['method', 'constructor'] ? returnText(after) : typeText(after)"
     body: |-
       collect({
-        changedText(variables.old, variables.new): retyped('dotnet', variables.callable ? 'returns' : 'type', false,
-          {'old': prose.code(variables.old), 'new': prose.code(variables.new)}),
+        changedText(variables.old, variables.new): dotnetRetyped(variables.callable ? 'returns' : 'type', before, after,
+          variables.old, variables.new, false, {'old': prose.code(variables.old), 'new': prose.code(variables.new)}),
       })
-      + dotnetParameters(parameters(before), parameters(after))
+      + dotnetParameters(before, after)
       + (kindOf(variables.parent) == 'interface'
         ? dotnetInterfaceMember(before, after)
         : dotnetClassMember(before, after, variables.parent != null && is(variables.parent, 'sealed')))
@@ -1056,15 +1077,21 @@ functions:
           : breaks('dotnet', breaking('sealed', 'Became `sealed`; derived types can no longer override it')),
       })
   dotnetParameters:
+    description: "The parameters of a member's first signature, by position."
     params: ['before', 'after']
+    variables:
+      - name: olds
+        expression: parameters(before)
+      - name: news
+        expression: parameters(after)
     body: |-
       cond({
-        before == null || after == null: [],
-        size(before) != size(after): [arityChanged('dotnet', before, after)],
-      }, lists.zip(before, after).map(pair, dotnetParameter(pair[0], pair[1])).flatten())
+        variables.olds == null || variables.news == null: [],
+        size(variables.olds) != size(variables.news): [arityChanged('dotnet', variables.olds, variables.news)],
+      }, lists.zip(variables.olds, variables.news).map(pair, dotnetParameter(before, after, pair[0], pair[1])).flatten())
   dotnetParameter:
-    description: 'One parameter, by position; ApiCompat calls passing by value `none`.'
-    params: ['old', 'new']
+    description: 'One parameter of `before` and `after`, by position; ApiCompat calls passing by value `none`.'
+    params: ['before', 'after', 'old', 'new']
     variables:
       - name: parameter
         expression: prose.code(old.name)
@@ -1082,7 +1109,9 @@ functions:
       collect({
         old.name != new.name: source(breaking('CP0017',
           template('Parameter {parameter} was renamed to {renamed}, breaking named arguments'))),
-        old.type != new.type: retyped('dotnet', 'parameter', false,
+        // A parameter passed by value on one side is on the other too: passing it by reference changes the member's ID.
+        old.type != new.type: dotnetRetyped('parameter', before, after, old.type.text, new.type.text,
+          old.passing == 'value' && dotnetWithoutMethodGroup(before),
           {'name': variables.parameter, 'old': prose.code(old.type.text), 'new': prose.code(new.type.text)}),
         old.passing != new.passing: source(breaking('ref-kind',
           template('Parameter {parameter} changed from {oldPassing} to {newPassing}'))),
@@ -1098,6 +1127,153 @@ functions:
         !old.variadic && new.variadic: additive('parameter-default',
           template('Parameter {parameter} became `params`')),
       })
+  dotnetRetyped:
+    description: >-
+      A type where values flow changed (`situation`: its own `type`, what it `returns`, a `parameter`'s): CP0002,
+      which breaks code compiled earlier and recompiled code, unless compiled code sees the same type. That is a change
+      only in the names of generic parameters (`renamed`), which no code writes; or in what only the compiler reads
+      (`compiled`): tuple element names, `dynamic` for `System.Object`, `nint` and `nuint` for `System.IntPtr` and
+      `System.UIntPtr`, so only recompiling can break, and doesn't for tuple names a caller can't observe
+      (`unobserved`: `unobservable` holds, and no generic argument or function pointer holds them, where a lambda
+      could). The order of unmanaged calling conventions alone (`reordered`) is the reverse: compiled code matches it
+      exactly, the compiler doesn't. A consumer of each, compiled and run before and after, is in dotnet-public-api's
+      tests/fixtures/consumers.
+    params: ['situation', 'before', 'after', 'old', 'new', 'unobservable', 'fields']
+    variables:
+      - name: oldTokens
+        expression: dotnetGenericsNumbered(dotnetTokens(old), dotnetGenericScopes(before))
+      - name: newTokens
+        expression: dotnetGenericsNumbered(dotnetTokens(new), dotnetGenericScopes(after))
+      - name: oldUnnamed
+        expression: dotnetUnnamed(variables.oldTokens)
+      - name: newUnnamed
+        expression: dotnetUnnamed(variables.newTokens)
+    body: |-
+      retyped('dotnet', cond({
+        variables.oldTokens == variables.newTokens: situation + '-renamed',
+        unobservable && variables.oldUnnamed == variables.newUnnamed && !old.contains('<'):
+          situation + '-unobserved',
+        dotnetErased(variables.oldUnnamed) == dotnetErased(variables.newUnnamed): situation + '-compiled',
+        dotnetReordered(variables.oldTokens.join('')) == dotnetReordered(variables.newTokens.join('')): situation + '-reordered',
+      }, situation), false, fields)
+  dotnetWithoutMethodGroup:
+    description: >-
+      Whether only passing arguments to a member's parameters reaches them: a class's or struct's constructor, or an
+      indexer of a struct or a `sealed` class. No method group names them (a method's would give a lambda the
+      parameter's type), and a consumer's type can't override an indexer or, by deriving and declaring an interface,
+      implement one with it, either of which must repeat its tuple names. A class that is only effectively sealed,
+      without an accessible constructor, can still have a subclass a consumer derives from.
+    params: ['d']
+    variables:
+      - name: parent
+        expression: parentOf(d)
+    body: |-
+      kindOf(variables.parent) in ['class', 'struct']
+        && (kind(d) == 'constructor' || (kind(d) == 'property' && holds(variables.parent, 'sealed')))
+  dotnetTokens:
+    description: >-
+      A type's text, as Roslyn writes it, in tokens: each delimiter (`(`, `)`, `<`, `>`, `[`, `]`, `,`, `*`, `?` and a
+      space) and each name between them, such as `System.Int32`, `T` or a tuple element's name.
+    params: [{name: text, type: string}]
+    returns: list<string>
+    body: |-
+      text.replace('(', '|(|').replace(')', '|)|').replace('<', '|<|').replace('>', '|>|').replace('[', '|[|')
+        .replace(']', '|]|').replace(',', '|,|').replace('*', '|*|').replace('?', '|?|').replace(' ', '| |')
+        .split('|').filter(t, t != '')
+  dotnetTupleName:
+    description: >-
+      Whether token `i` names a tuple element: it follows a space after a type, not after a comma or a function
+      pointer parameter's `ref`, `out`, `in` or `readonly`, and ends the element.
+    params: [{name: tokens, type: list<string>}, {name: i, type: int}]
+    returns: bool
+    body: |-
+      i >= 2 && i + 1 < size(tokens) && tokens[i - 1] == ' ' && tokens[i + 1] in [',', ')']
+        && !(tokens[i - 2] in [',', 'ref', 'out', 'in', 'readonly'])
+  dotnetUnnamed:
+    description: "A type's tokens without its tuple element names."
+    params: [{name: tokens, type: list<string>}]
+    returns: list<string>
+    body: |-
+      lists.enumerate(tokens)
+        .filter(e, !dotnetTupleName(tokens, e[0]) && !(e[1] == ' ' && dotnetTupleName(tokens, e[0] + 1)))
+        .map(e, e[1])
+  dotnetGenericScopes:
+    description: >-
+      The generic parameters a member's types can name, innermost first: its own, then each of up to eight containing
+      types'. Rules can't recurse, so a name from a type nested deeper stays a name, and a rename of it keeps CP0002.
+    params: ['d']
+    variables:
+      - name: t1
+        expression: dotnetContaining(d)
+      - name: t2
+        expression: dotnetContaining(variables.t1)
+      - name: t3
+        expression: dotnetContaining(variables.t2)
+      - name: t4
+        expression: dotnetContaining(variables.t3)
+      - name: t5
+        expression: dotnetContaining(variables.t4)
+      - name: t6
+        expression: dotnetContaining(variables.t5)
+      - name: t7
+        expression: dotnetContaining(variables.t6)
+      - name: t8
+        expression: dotnetContaining(variables.t7)
+    body: |-
+      [signatureList(d, 'typeParameters')] + [variables.t1, variables.t2, variables.t3, variables.t4, variables.t5,
+        variables.t6, variables.t7, variables.t8].map(t, t == null ? [] : listed(t, 'typeParameters'))
+  dotnetContaining:
+    description: 'The declaration that contains `d`: null for none, or when `d` is null.'
+    params: ['d']
+    body: 'd == null ? null : parentOf(d)'
+  dotnetGenericsNumbered:
+    description: >-
+      Tokens with each generic parameter's name replaced by its place: which scope declares it, innermost first, and
+      where in that scope's list. A tuple element's name stays, even one a generic parameter has.
+    params: [{name: tokens, type: list<string>}, 'scopes']
+    returns: list<string>
+    body: |-
+      lists.enumerate(tokens).map(e, dotnetTupleName(tokens, e[0]) ? e[1] : dotnetGenericNumber(e[1], scopes))
+  dotnetGenericNumber:
+    description: >-
+      A token's place as a generic parameter, or the token: a contract names `@class` as `class`, while a type's text
+      writes it escaped.
+    params: [{name: t, type: string}, 'scopes']
+    returns: string
+    body: |-
+      lists.enumerate(scopes).filter(s, s[1].exists(p, p.name == t || '@' + p.name == t))
+        .map(s, '`' + string(s[0]) + '.'
+          + string(lists.enumerate(s[1]).filter(p, p[1].name == t || '@' + p[1].name == t)[0][0]))[?0].orValue(t)
+  dotnetErased:
+    description: >-
+      A type's text as compiled code has it: `dynamic` is `System.Object`, `nint` and `nuint` are `System.IntPtr` and
+      `System.UIntPtr` (tuple element names are already gone).
+    params: [{name: tokens, type: list<string>}]
+    returns: string
+    body: |-
+      tokens.map(t, match(t, {'dynamic': 'System.Object', 'nint': 'System.IntPtr', 'nuint': 'System.UIntPtr'}, t)).join('')
+  dotnetReordered:
+    description: "A type's text with each function pointer's unmanaged calling conventions in sorted order."
+    params: [{name: text, type: string}]
+    returns: string
+    body: |-
+      lists.enumerate(text.split('unmanaged[')).map(e, e[0] == 0 ? e[1] : dotnetConventionsSorted(e[1])).join('unmanaged[')
+  dotnetConventionsSorted:
+    description: 'The text after `unmanaged[`, with the conventions before its `]` sorted.'
+    params: [{name: rest, type: string}]
+    returns: string
+    variables:
+      - name: conventions
+        expression: "rest.split(']')[0]"
+    body: |-
+      variables.conventions.split(', ').sort().join(', ') + rest.substring(size(variables.conventions))
+  dotnetTypeParameterNames:
+    description: 'Generic parameters renamed, by position: no code writes their names.'
+    params: ['before', 'after']
+    body: |-
+      lists.zip(generics(before), generics(after)).filter(pair, pair[0].name != pair[1].name)
+        .map(pair, compatible('type-parameter-name', template('Type parameter {old} was renamed to {new}',
+          {'old': prose.code(pair[0].name), 'new': prose.code(pair[1].name)})))
   dotnetAccessorName:
     params: ['accessor']
     body: |-

@@ -1,0 +1,65 @@
+// Revision B of each member the consumer harness observes (see ../../cases.json);
+// ../../before/Lib/Lib.cs is revision A. Each type holds one change.
+using System;
+using System.Collections.Generic;
+
+namespace Lib;
+
+// Tuple element names: (x, y) here, (a, b) in A.
+public static class TupleMethodParameter { public static void M((int x, int y) p) { } }
+public class TupleConstructorParameter { public TupleConstructorParameter((int x, int y) p) { } }
+public sealed class TupleIndexerParameter { public int this[(int x, int y) p] => p.Item1; }
+public class TupleUnsealedIndexer { public int this[(int x, int y) p] => p.Item1; }
+public class TupleVirtualIndexer { public virtual int this[(int x, int y) p] => p.Item1; }
+public class TupleOverrideIndexer : TupleVirtualIndexer { public override int this[(int x, int y) p] => p.Item2; }
+public class TupleSealedOverrideIndexer : TupleVirtualIndexer { public sealed override int this[(int x, int y) p] => p.Item2; }
+public class TupleUnderivableIndexer
+{
+    internal TupleUnderivableIndexer() { }
+    public static TupleUnderivableIndexer Create() => new();
+    public virtual int this[(int x, int y) p] => p.Item1;
+}
+public class TupleUnderivableIndexerSubclass : TupleUnderivableIndexer { }
+public interface ITupleIndexer { int this[(int x, int y) p] { get; } }
+public abstract class TupleAbstractParameter { public abstract void M((int x, int y) p); }
+public interface ITupleParameter { void M((int x, int y) p); }
+public static class TupleOutParameter { public static void M(out (int x, int y) p) => p = (1, 2); }
+public static class TupleRefParameter { public static void M(ref (int x, int y) p) { } }
+public static class TupleReturn { public static (int x, int y) M() => (1, 2); }
+public static class TupleField { public static (int x, int y) F = (1, 2); }
+public static class TupleProperty { public static (int x, int y) P => (1, 2); }
+public static class TupleEvent
+{
+    public static event Action<(int x, int y)> E;
+    public static void Raise() => E?.Invoke((1, 2));
+}
+public static class TupleNamedLikeGeneric { public static (int U, int b) M<U>() => (1, 2); }
+public static class TupleGenericParameter { public static void M(List<(int x, int y)> p) { } }
+public class TupleGenericConstructorParameter { public TupleGenericConstructorParameter(Action<(int x, int y)> f) => f((1, 2)); }
+public static class TupleGenericReturn { public static List<(int x, int y)> M() => [(1, 2)]; }
+public static unsafe class TuplePointerParameter { public static void M(delegate*<(int x, int y), void> p) { } }
+
+// Generic parameter names: U here, T in A.
+public static class GenericMethodRename { public static U M<U>(U p) => p; }
+public static class GenericSecondRename { public static W M<T, W>(W p) => p; }
+public abstract class GenericAbstractRename { public abstract U M<U>(U p); }
+public static unsafe class GenericPointerRename { public static void M<U>(delegate*<U, void> p) { } }
+public unsafe class GenericTypePointerRename<U> { public void M(delegate*<U, void> p) { } }
+public static class GenericKeywordRename { public static @class M<@class>(@class p) => p; }
+public class GenericNested<U>
+{
+    public class A { public class B { public class C { public static U M() => default; } } }
+}
+
+// dynamic and object, swapped from A.
+public static class DynamicReturn { public static object M() => "text"; }
+public static unsafe class DynamicPointerParameter { public static void M(delegate*<dynamic, void> p) { } }
+
+// Unmanaged calling convention modifiers, reordered from A.
+public static unsafe class ConventionOrderParameter { public static void M(delegate* unmanaged[SuppressGCTransition, Cdecl]<int, void>[] p) { } }
+public static unsafe class ConventionOrderReverse { public static void M(delegate* unmanaged[Cdecl, SuppressGCTransition]<int, void>[] p) { } }
+public static unsafe class ConventionOrderReturn { public static delegate* unmanaged[SuppressGCTransition, Cdecl]<int, void>[] M() => null; }
+public abstract unsafe class ConventionOrderAbstract { public abstract void M(delegate* unmanaged[SuppressGCTransition, Cdecl]<int, void>[] p); }
+
+// Control: long here, int in A.
+public static class ControlReturn { public static long M() => 1; }

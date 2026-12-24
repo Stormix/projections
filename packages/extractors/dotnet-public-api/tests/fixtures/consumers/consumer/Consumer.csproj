@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net$(BundledNETCoreAppTargetFrameworkVersion)</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- Warnings, such as a tuple literal's ignored names (CS8123), don't stop a build. -->
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- The libraries' built assemblies, never their projects: the harness swaps them under a built consumer. -->
+    <Reference Include="Lib" HintPath="$(Libraries)/Lib.dll" />
+    <Reference Include="Legacy" HintPath="$(Libraries)/Legacy.dll" />
+  </ItemGroup>
+</Project>

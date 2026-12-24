@@ -1465,5 +1465,213 @@ fn native_dotnet_api_compatibility_reproduces_apicompat_rules() {
     assert_eq!(reported, breaking, "{report}");
 }
 
+/// The consumer harness: every change in dotnet-public-api's `tests/fixtures/consumers`, met by consumers that use it
+/// the ways code can. Each consumer is compiled against revision A and run; run again with B's assemblies in place of
+/// A's, without recompiling, where an exception is a binary break; and compiled against B, where an error in its file
+/// is a source break. What they observe, recorded in `cases.json`, is the evidence for each change's classification:
+/// it must still hold, `api-compatibility` must classify each change as recorded, never with fewer break kinds than
+/// its consumers observe, and with more only where `cases.json` says why.
+#[test]
+fn native_dotnet_consumers_observe_each_compatibility_classification() {
+    if !selected(&["PROJECTIONS_NATIVE_DOTNET", "PROJECTIONS_NATIVE_TESTS"]) {
+        return;
+    }
+    let dotnet = tool("PROJECTIONS_DOTNET_EXECUTABLE", "dotnet");
+    publish_dotnet_helper(&dotnet);
+    let scratch = Scratch::new();
+    let fixture = fixtures("dotnet-public-api").join("consumers");
+    let cases: Value = serde_json::from_str(&fs::read_to_string(fixture.join("cases.json")).unwrap()).unwrap();
+    let projects = ["Lib/Lib.csproj", "Legacy/Legacy.csproj"];
+    let root = &scratch.0.join("repository");
+    copy(&fixture.join("before"), root, &["bin", "obj"]);
+    let packages = prime_nuget_packages(&dotnet, &scratch.0, root, &projects);
+    let offline = fs::read_to_string(root.join("nuget.config")).unwrap();
+    let names = ["HOME", "TMPDIR", "DOTNET_ROOT", "DOTNET_ROLL_FORWARD"];
+    let sdk = |directory: &Path| {
+        let mut command = tool_command(&dotnet, directory, &names);
+        command
+            .env("NUGET_PACKAGES", &packages)
+            .env("DOTNET_CLI_HOME", scratch.0.join("home"))
+            .env("DOTNET_CLI_TELEMETRY_OPTOUT", "1")
+            .env("DOTNET_NOLOGO", "1")
+            .envs(FIRST_RUN);
+        command
+    };
+    let build = [
+        "-c",
+        "Release",
+        "-nologo",
+        "-v",
+        "q",
+        "--disable-build-servers",
+        "-p:UseSharedCompilation=false",
+    ];
+    // A copy of a fixture directory that restores only from the primed packages.
+    let offline_copy = |source: &str, name: &str| {
+        let directory = scratch.0.join(name);
+        copy(&fixture.join(source), &directory, &["bin", "obj"]);
+        fs::write(directory.join("nuget.config"), &offline).unwrap();
+        directory
+    };
+    let assemblies = |side: &str| {
+        let sources = offline_copy(side, &format!("{side}-sources"));
+        let out = scratch.0.join(format!("{side}-assemblies"));
+        for project in projects {
+            succeed(sdk(&sources).args(["build", project, "-o"]).arg(&out).args(build));
+        }
+        out
+    };
+    let (a, b) = (assemblies("before"), assemblies("after"));
+    // The errors of compiling a consumer against `libraries`, each as the compiler reports it.
+    let compile = |consumer: &Path, libraries: &Path| {
+        let output = sdk(consumer)
+            .args(["build", "-o", "out"])
+            .args(build)
+            .arg(format!("-p:Libraries={}", libraries.display()))
+            .output()
+            .unwrap();
+        let text = String::from_utf8_lossy(&output.stdout).into_owned() + &String::from_utf8_lossy(&output.stderr);
+        let errors: std::collections::BTreeSet<String> = text
+            .lines()
+            .filter(|line| line.contains(": error "))
+            .map(|line| line.split(" [").next().unwrap().trim().to_owned())
+            .collect();
+        assert_eq!(output.status.success(), errors.is_empty(), "{text}");
+        errors
+    };
+    // Each consumer's outcome: `pass`, or the exception that stopped it.
+    let run = |consumer: &Path| {
+        let output = sdk(consumer).arg(consumer.join("out/Consumer.dll")).output().unwrap();
+        let text = String::from_utf8_lossy(&output.stdout).into_owned();
+        assert!(output.status.success(), "{text}\n{}", String::from_utf8_lossy(&output.stderr));
+        text.lines()
+            .map(|line| {
+                let (consumer, outcome) = line.split_once(' ').unwrap();
+                (consumer.to_owned(), outcome.to_owned())
+            })
+            .collect::<std::collections::BTreeMap<_, _>>()
+    };
+
+    let compiled = offline_copy("consumer", "consumer-a");
+    assert_eq!(
+        compile(&compiled, &a),
+        std::collections::BTreeSet::new(),
+        "every consumer compiles against A"
+    );
+    let consumers = run(&compiled);
+    assert!(
+        consumers.values().all(|outcome| outcome == "pass"),
+        "every consumer runs against A: {consumers:#?}"
+    );
+    for assembly in ["Lib.dll", "Legacy.dll"] {
+        fs::copy(b.join(assembly), compiled.join("out").join(assembly)).unwrap();
+    }
+    let binary: std::collections::BTreeMap<_, _> = run(&compiled).into_iter().filter(|(_, outcome)| outcome != "pass").collect();
+    // Once a declaration fails (an override, say), the compiler can stop before binding method bodies, so a
+    // consumer that fails is set aside and the others compiled again, until none fails.
+    let recompiled = offline_copy("consumer", "consumer-b");
+    let file = Regex::new(r"[/\\]Cases[/\\](\w+)\.cs\(").unwrap();
+    let mut source = std::collections::BTreeMap::<String, Vec<String>>::new();
+    loop {
+        let errors = compile(&recompiled, &b);
+        if errors.is_empty() {
+            break;
+        }
+        for error in errors {
+            let consumer = file
+                .captures(&error)
+                .unwrap_or_else(|| panic!("an error outside the consumers: {error}"))[1]
+                .to_owned();
+            let _ = fs::remove_file(recompiled.join("Cases").join(format!("{consumer}.cs")));
+            source.entry(consumer).or_default().push(error);
+        }
+    }
+
+    let mut values = std::collections::BTreeMap::from([("NUGET_PACKAGES".to_owned(), packages.to_string_lossy().into_owned())]);
+    for name in names {
+        if let Ok(value) = std::env::var(name) {
+            values.insert(name.to_owned(), value);
+        }
+    }
+    let host = crate::support::runner(root.to_owned(), true)
+        .with_executable(env!("CARGO_BIN_EXE_projections"))
+        .with_variables(values);
+    let extract = || {
+        projects.map(|project| {
+            let d = definition(
+                "dotnet-public-api",
+                json!({"project":project,"dotnet":dotnet}),
+                json!({"timeoutMs":300000,"network":false,"environment":["HOME","TMPDIR","NUGET_PACKAGES","DOTNET_ROOT","DOTNET_ROLL_FORWARD"]}),
+            );
+            captured(root, &d, &host).unwrap()
+        })
+    };
+    let before = extract();
+    copy(&fixture.join("after"), root, &["bin", "obj"]);
+    let after = extract();
+    let mut classified = std::collections::BTreeMap::new();
+    for (before, after) in before.iter().zip(&after) {
+        let comparison = api_compatibility(before, after);
+        for change in items(&comparison, "changes")
+            .iter()
+            .filter(|change| change["collection"] == "entities")
+        {
+            let id = change["id"].as_str().unwrap();
+            classified.insert(id.to_owned(), comparison["metadata"]["compatibility"]["changes"][id].clone());
+        }
+    }
+
+    let kinds = |list: &Value| -> std::collections::BTreeSet<String> {
+        list.as_array()
+            .unwrap()
+            .iter()
+            .map(|kind| kind.as_str().unwrap().to_owned())
+            .collect()
+    };
+    let mut met = std::collections::BTreeSet::new();
+    for case in items(&cases, "changes") {
+        let id = case["id"].as_str().unwrap();
+        let found = classified.remove(id).unwrap_or_else(|| panic!("{id} is not a change"));
+        let mut rules: Vec<_> = items(&found, "findings").iter().map(|f| f["rule"].as_str().unwrap()).collect();
+        rules.sort_unstable();
+        rules.dedup();
+        let expected = &case["classification"];
+        assert_eq!(
+            (&found["level"], kinds(found.get("kinds").unwrap_or(&json!([]))), json!(rules)),
+            (&expected["level"], kinds(&expected["kinds"]), expected["rules"].clone()),
+            "{id}: {found:#}"
+        );
+        let mut observed = std::collections::BTreeSet::new();
+        for (consumer, recorded) in case["consumers"].as_object().unwrap() {
+            met.insert(consumer.clone());
+            let saw: std::collections::BTreeSet<String> =
+                [("binary", binary.contains_key(consumer)), ("source", source.contains_key(consumer))]
+                    .into_iter()
+                    .filter(|(_, broke)| *broke)
+                    .map(|(kind, _)| kind.to_owned())
+                    .collect();
+            assert_eq!(
+                saw,
+                kinds(recorded),
+                "{consumer} of {id}: binary {:?}, source {:?}",
+                binary.get(consumer),
+                source.get(consumer)
+            );
+            observed.extend(saw);
+        }
+        let claimed = kinds(&expected["kinds"]);
+        assert!(
+            observed.is_subset(&claimed),
+            "{id} claims {claimed:?}, fewer than its consumers observe ({observed:?})"
+        );
+        assert!(
+            observed == claimed || case.get("conservative").is_some(),
+            "{id} claims {claimed:?}, more than its consumers observe ({observed:?}), without saying why"
+        );
+    }
+    assert!(classified.is_empty(), "changes cases.json doesn't list: {classified:#?}");
+    assert_eq!(met, consumers.keys().cloned().collect(), "every consumer meets a change");
+}
+
 /// Microsoft.DotNet.ApiCompat.Tool, pinned for the ApiCompat cross-check.
 const APICOMPAT_VERSION: &str = "10.0.403";

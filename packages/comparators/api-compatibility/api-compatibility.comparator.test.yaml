@@ -372,6 +372,17 @@ cases:
         - id: P:Base.Id
           summary: 'Additive: Gained an `init` accessor.'
     snapshot: snapshots/dotnet-members.json
+  # Each change's classification rests on the consumer harness in dotnet-public-api's tests/fixtures/consumers, and the
+  # snapshot holds every summary; Mixed's two members are not from it: a change beside the ones only the compiler reads
+  # keeps that change's kinds.
+  - name: .NET types that compiled code sees the same
+    before: fixtures/dotnet-compiled-types-before.json
+    after: fixtures/dotnet-compiled-types-after.json
+    expect:
+      metadata:
+        compatibility:
+          counts: {breaking: 18, additive: 0, compatible: 11, unknown: 0}
+    snapshot: snapshots/dotnet-compiled-types.json
   - name: Go type rules
     before: fixtures/go-types-before.json
     after: fixtures/go-types-after.json
