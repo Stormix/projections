@@ -1,1 +1,1 @@
-The manifests aren't valid YAML: fix them, or render them again. First: policy.yaml:7:1: Invalid YAML in policy.yaml (document 1): while parsing a node, did not find expected node content at line 7 column 1
+The manifests aren't valid YAML: fix them, or render them again. First: policy.yaml:6:12: Invalid YAML in policy.yaml (document 1): unclosed bracket '[' at line 6 column 12

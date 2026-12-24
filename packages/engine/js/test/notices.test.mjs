@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict'
+import {mkdirSync, mkdtempSync, rmSync, writeFileSync} from 'node:fs'
+import {tmpdir} from 'node:os'
+import {join} from 'node:path'
 import test from 'node:test'
-import {compiledCrates} from '../../../../tools/scripts/crate-notices.mjs'
+import {compiledCrates, packageLicenseFiles} from '../../../../tools/scripts/crate-notices.mjs'
 import {readmeTable, versionProblems, withTable} from '../../../../tools/scripts/notices.mjs'
 
 const registry = 'registry+https://github.com/rust-lang/crates.io-index'
@@ -91,4 +94,15 @@ test('the README table is written from the manifest, and rewriting it is stable'
   assert.ok(readme.startsWith('intro\n<!-- generated: notices -->\n<!-- prettier-ignore -->\n'))
   assert.ok(readme.endsWith('\n<!-- end generated: notices -->\nafter\n'))
   assert.equal(withTable(readme, entries), readme)
+})
+
+test('a crate’s license files include those it keeps in .licenses/', () => {
+  const directory = mkdtempSync(join(tmpdir(), 'notices-'))
+  try {
+    mkdirSync(join(directory, '.licenses'))
+    for (const file of ['Cargo.toml', 'LICENSE', 'README.md', '.licenses/Upstream-MIT']) writeFileSync(join(directory, file), '')
+    assert.deepEqual(packageLicenseFiles(directory), ['.licenses/Upstream-MIT', 'LICENSE'])
+  } finally {
+    rmSync(directory, {recursive: true})
+  }
 })

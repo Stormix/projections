@@ -216,7 +216,7 @@
   "metadata": {
     "engine": "tetragon",
     "limitations": [
-      "Skipped 3 malformed or duplicate policies in the files `paths` selects; the first copy of a duplicate, by path, is kept:\n`docs/deny-connection.yaml`: Invalid YAML (document 1): while parsing a block mapping, did not find expected key at line 16 column 18\n`examples/library.yaml` (line 11): Policy undefined-list references undefined list missing\n`examples/protect-shadow.yaml` (line 1): TracingPolicy protect-shadow is declared more than once (first in deploy/protect-shadow.yaml, again in examples/protect-shadow.yaml)"
+      "Skipped 3 malformed or duplicate policies in the files `paths` selects; the first copy of a duplicate, by path, is kept:\n`docs/deny-connection.yaml`: Invalid YAML (document 1): while parsing a block mapping, did not find expected key at line 16 column 6\n`examples/library.yaml` (line 11): Policy undefined-list references undefined list missing\n`examples/protect-shadow.yaml` (line 1): TracingPolicy protect-shadow is declared more than once (first in deploy/protect-shadow.yaml, again in examples/protect-shadow.yaml)"
     ],
     "policies": 2,
     "sources": [

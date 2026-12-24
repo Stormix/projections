@@ -26,12 +26,10 @@ pub mod coverage;
 #[cfg(any(not(target_arch = "wasm32"), feature = "suite"))]
 pub mod suite;
 
+use granit_parser::{Event, Marker, Parser, ScalarStyle, StrInput};
 use projections_engine::{Failure, fail, pointer};
 use serde_json::{Map, Number, Value};
 use std::collections::HashMap;
-use yaml_rust2::Event;
-use yaml_rust2::parser::Parser;
-use yaml_rust2::scanner::{Marker, TScalarStyle};
 
 /// Largest rules file, in bytes.
 pub const MAX_BYTES: usize = 1024 * 1024;
@@ -106,7 +104,7 @@ pub fn parse(text: &str) -> Result<Document, Failure> {
         return Err(fail("invalid-rules", "", "Comparator files are at most 1 MiB"));
     }
     let mut reader = Reader {
-        parser: Parser::new_from_str(text),
+        parser: Parser::new_from_str_with_options(text, granit_parser::options! { emit_comments: false }),
         lines: text.lines().collect(),
         positions: HashMap::new(),
     };
@@ -114,9 +112,9 @@ pub fn parse(text: &str) -> Result<Document, Failure> {
     loop {
         let (event, marker) = reader.next()?;
         match event {
-            Event::StreamStart | Event::DocumentEnd => {}
-            Event::StreamEnd => break,
-            Event::DocumentStart => {
+            Event::StreamStart { .. } | Event::DocumentEnd { .. } => {}
+            Event::StreamEnd { .. } => break,
+            Event::DocumentStart { .. } => {
                 if document.is_some() {
                     return Err(invalid(&marker, "Expected one document"));
                 }
@@ -134,23 +132,28 @@ pub fn parse(text: &str) -> Result<Document, Failure> {
 }
 
 struct Reader<'a> {
-    parser: Parser<std::str::Chars<'a>>,
+    parser: Parser<'a, StrInput<'a>>,
     /// The source's lines, split once.
     lines: Vec<&'a str>,
     positions: HashMap<String, Position>,
 }
 
-impl Reader<'_> {
-    fn next(&mut self) -> Result<(Event, Marker), Failure> {
-        self.parser.next_token().map_err(|error| invalid(error.marker(), error.info()))
+impl<'a> Reader<'a> {
+    fn next(&mut self) -> Result<(Event<'a>, Marker), Failure> {
+        match self.parser.next_event() {
+            Some(Ok((event, span))) => Ok((event, span.start)),
+            Some(Err(error)) => Err(invalid(error.marker(), &error.info())),
+            None => Err(fail("invalid-rules", "", "The YAML ended early")),
+        }
     }
 
-    fn position(&self, marker: &Marker, style: TScalarStyle, path: &str) -> Position {
+    /// Where the scalar with `style` (`None` for a mapping or key, which starts at its column) at `marker` is.
+    fn position(&self, marker: &Marker, style: Option<&ScalarStyle>, path: &str) -> Position {
         match style {
-            TScalarStyle::Literal | TScalarStyle::Folded => {
-                // The scanner marks a block scalar where it ends. Its content
-                // starts on the line after its indicator, which is on its
-                // key's line, or on the line of its `- ` in a sequence.
+            Some(ScalarStyle::Literal { .. } | ScalarStyle::Folded { .. }) => {
+                // A block scalar's content starts on the line after its
+                // indicator, which is on its key's line, or on the line of its
+                // `- ` in a sequence.
                 let lines = &self.lines;
                 let indicator = match self.positions.get(path) {
                     Some(key) => key.line,
@@ -172,7 +175,7 @@ impl Reader<'_> {
                     line,
                     column: indent + 1,
                     style: Style::Block {
-                        folded: style == TScalarStyle::Folded,
+                        folded: matches!(style, Some(ScalarStyle::Folded { .. })),
                         indent,
                     },
                 }
@@ -181,7 +184,7 @@ impl Reader<'_> {
                 line: marker.line(),
                 column: marker.col() + 1,
                 style: Style::Inline {
-                    quoted: matches!(style, TScalarStyle::SingleQuoted | TScalarStyle::DoubleQuoted),
+                    quoted: matches!(style, Some(ScalarStyle::SingleQuoted { .. } | ScalarStyle::DoubleQuoted { .. })),
                 },
             },
         }
@@ -192,38 +195,44 @@ impl Reader<'_> {
             return Err(invalid(&marker, "Nested too deeply"));
         }
         match event {
-            Event::Alias(_) => Err(invalid(&marker, "Aliases aren't allowed")),
-            Event::Scalar(_, _, anchor, _) | Event::SequenceStart(anchor, _) | Event::MappingStart(anchor, _) if anchor != 0 => {
+            Event::Alias { .. } => Err(invalid(&marker, "Aliases aren't allowed")),
+            Event::Scalar { anchor_id, .. } | Event::SequenceStart { anchor_id, .. } | Event::MappingStart { anchor_id, .. }
+                if anchor_id != 0 =>
+            {
                 Err(invalid(&marker, "Anchors aren't allowed"))
             }
-            Event::Scalar(_, _, _, Some(_)) | Event::SequenceStart(_, Some(_)) | Event::MappingStart(_, Some(_)) => {
+            Event::Scalar { tag: Some(_), .. } | Event::SequenceStart { tag: Some(_), .. } | Event::MappingStart { tag: Some(_), .. } => {
                 Err(invalid(&marker, "Tags aren't allowed"))
             }
-            Event::Scalar(text, style, _, None) => {
-                let position = self.position(&marker, style, path);
+            Event::Scalar { value, style, .. } => {
+                let position = self.position(&marker, Some(&style), path);
                 self.positions.insert(path.to_owned(), position);
-                Ok(scalar(text, style))
+                Ok(scalar(value.into_owned(), &style))
             }
-            Event::SequenceStart(..) => {
+            Event::SequenceStart { .. } => {
                 let mut items = Vec::new();
                 loop {
                     let (event, marker) = self.next()?;
-                    if event == Event::SequenceEnd {
+                    if matches!(event, Event::SequenceEnd { .. }) {
                         return Ok(Value::Array(items));
                     }
                     let path = pointer(path, &items.len().to_string());
                     items.push(self.node(event, marker, &path, depth + 1)?);
                 }
             }
-            Event::MappingStart(..) => {
-                self.positions
-                    .insert(path.to_owned(), self.position(&marker, TScalarStyle::Plain, path));
+            Event::MappingStart { .. } => {
+                self.positions.insert(path.to_owned(), self.position(&marker, None, path));
                 let mut fields = Map::new();
                 loop {
                     let (event, marker) = self.next()?;
                     let key = match event {
-                        Event::MappingEnd => return Ok(Value::Object(fields)),
-                        Event::Scalar(text, _, 0, None) => text,
+                        Event::MappingEnd { .. } => return Ok(Value::Object(fields)),
+                        Event::Scalar {
+                            value,
+                            anchor_id: 0,
+                            tag: None,
+                            ..
+                        } => value.into_owned(),
                         _ => return Err(invalid(&marker, "Keys must be plain strings")),
                     };
                     if key == "<<" {
@@ -234,8 +243,7 @@ impl Reader<'_> {
                     }
                     let path = pointer(path, &key);
                     // A key's own position stands for its value until the value records one.
-                    self.positions
-                        .insert(path.clone(), self.position(&marker, TScalarStyle::Plain, &path));
+                    self.positions.insert(path.clone(), self.position(&marker, None, &path));
                     let (event, marker) = self.next()?;
                     let value = self.node(event, marker, &path, depth + 1)?;
                     fields.insert(key, value);
@@ -246,8 +254,8 @@ impl Reader<'_> {
     }
 }
 
-fn scalar(text: String, style: TScalarStyle) -> Value {
-    if style != TScalarStyle::Plain {
+fn scalar(text: String, style: &ScalarStyle) -> Value {
+    if !matches!(style, ScalarStyle::Plain { .. }) {
         return Value::String(text);
     }
     match text.as_str() {

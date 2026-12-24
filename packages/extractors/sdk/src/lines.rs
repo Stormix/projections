@@ -9,11 +9,10 @@
 //! which the default comparator ignores, so a key that moves within its file
 //! doesn't change the item it locates.
 
-use crate::yaml::build::Document;
+use crate::yaml::build::{Document, Event};
+use granit_parser::Marker;
 use projections_engine::pointer;
 use std::collections::HashMap;
-use yaml_rust2::Event;
-use yaml_rust2::scanner::{Marker, TScalarStyle};
 
 /// Deepest nesting whose keys are indexed, as the YAML reader allows.
 const MAX_DEPTH: usize = crate::yaml::build::MAX_DEPTH;
@@ -190,7 +189,7 @@ impl YamlWalk<'_> {
         };
         *position += 1;
         match event {
-            Event::SequenceStart(..) if depth < MAX_DEPTH => {
+            Event::SequenceStart { .. } if depth < MAX_DEPTH => {
                 let mut index = 0;
                 while !matches!(self.events.get(*position), Some((Event::SequenceEnd, _)) | None) {
                     let item = path.as_deref().map(|path| pointer(path, &index.to_string()));
@@ -202,12 +201,12 @@ impl YamlWalk<'_> {
                 *position += 1;
                 true
             }
-            Event::MappingStart(..) if depth < MAX_DEPTH => {
+            Event::MappingStart { .. } if depth < MAX_DEPTH => {
                 while !matches!(self.events.get(*position), Some((Event::MappingEnd, _)) | None) {
                     let value = match &self.events[*position] {
-                        (Event::Scalar(text, style, _, tag), marker) => {
+                        (Event::Scalar { text, plain, tag, .. }, marker) => {
                             *position += 1;
-                            let name = crate::yaml::key_text(text, *style == TScalarStyle::Plain, tag.as_ref());
+                            let name = crate::yaml::key_text(text, *plain, tag.as_deref());
                             let value = path.as_deref().zip(name).map(|(path, name)| pointer(path, &name));
                             if let Some(value) = &value {
                                 record(self.lines, value.clone(), marker.line());
@@ -228,7 +227,7 @@ impl YamlWalk<'_> {
                 *position += 1;
                 true
             }
-            Event::Scalar(..) | Event::Alias(_) => true,
+            Event::Scalar { .. } | Event::Alias(_) => true,
             _ => false,
         }
     }

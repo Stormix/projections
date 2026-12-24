@@ -8,9 +8,10 @@ rust-version.workspace = true
 publish = false
 
 [dependencies]
+# Pinned exactly: an upgrade is deliberate (.decisions/0052-yaml-with-granit-parser.md).
+granit-parser = { version = "=3.1.1", default-features = false, features = ["std", "error_messages"] }
 projections-engine = { path = "../../../engine", default-features = false }
 serde_json = { version = "1.0", features = ["float_roundtrip"] }
-yaml-rust2 = { version = "0.13.0", default-features = false }
 
 [features]
 # The test format in WebAssembly builds (native builds always have it).

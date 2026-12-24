@@ -1,4 +1,5 @@
-//! YAML input read into JSON with yaml-rust2, a parser written in safe Rust.
+//! YAML input read into JSON with granit-parser, a parser written in safe Rust
+//! that accepts what libyaml accepts (see `.decisions/0052-yaml-with-granit-parser.md`).
 //!
 //! Values read as they did with serde_yaml 0.9, which the extractors used
 //! before: plain scalars resolve by YAML 1.2's core schema (see [`scalar`]),
@@ -6,7 +7,9 @@
 //! document nests at most 128 levels. Aliases may jump at most 100 times per
 //! event of their document, which bounds alias bombs. Duplicate mapping keys,
 //! nonfinite numbers, local tags (`!name`) and keys JSON can't hold are
-//! rejected.
+//! rejected. Indentation is as lenient as libyaml's: a flow collection may
+//! close on a line of its own at its key's indentation (`paths: [` … `]` with
+//! `]` under `paths`), as GitHub Actions workflows often do.
 
 pub(crate) mod build;
 mod scalar;
@@ -14,7 +17,6 @@ mod scalar;
 use anyhow::{Context, Result, bail};
 use build::{Document, Node};
 use serde_json::Value;
-use yaml_rust2::parser::Tag;
 
 /// Parses one YAML document into JSON, rejecting duplicate keys and nonfinite numbers.
 pub fn parse_yaml(source: &str, label: &str) -> Result<Value> {
@@ -47,12 +49,11 @@ pub fn parse_yaml_documents(source: &str, label: &str) -> Result<Vec<Value>> {
 
 /// A scalar mapping key as the JSON key it reads as (`200` for `200`, `true` for `true`), or `None` for one JSON
 /// can't hold or a local tag (`!name`) [`parse_yaml`] rejects.
-pub(crate) fn key_text(text: &str, plain: bool, tag: Option<&Tag>) -> Option<String> {
-    let tag = tag.map(|tag| format!("{}{}", tag.handle, tag.suffix));
-    if tag.as_deref().is_some_and(|tag| tag.starts_with('!')) {
+pub(crate) fn key_text(text: &str, plain: bool, tag: Option<&str>) -> Option<String> {
+    if tag.is_some_and(|tag| tag.starts_with('!')) {
         return None;
     }
-    let scalar = scalar::resolve(text.to_owned(), plain, tag.as_deref()).ok()?;
+    let scalar = scalar::resolve(text.to_owned(), plain, tag).ok()?;
     Node::Scalar(scalar).into_key().ok()
 }
 

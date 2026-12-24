@@ -15,6 +15,8 @@ categories = ["development-tools"]
 anyhow = "1"
 # The runner's scope globs, which `repository.declaredScope` holds as declared.
 globset = "0.4"
+# Pinned exactly: an upgrade is deliberate (.decisions/0052-yaml-with-granit-parser.md).
+granit-parser = { version = "=3.1.1", default-features = false, features = ["std", "error_messages"] }
 # The Engine's strict JSON parser, which rejects duplicate keys and unsafe numbers.
 projections-engine = { path = "../../engine", version = "0.12.0", default-features = false }
 projections-tokens = { path = "../../tokens", version = "0.12.0" }
@@ -24,7 +26,6 @@ regex = "1"
 # The typed `schema` module's structs.
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["float_roundtrip"] }
-yaml-rust2 = { version = "0.13.0", default-features = false }
 
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"

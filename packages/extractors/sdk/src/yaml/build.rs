@@ -3,16 +3,44 @@
 
 use super::scalar::{self, Scalar};
 use anyhow::{Result, anyhow, bail};
+use granit_parser::{Marker, Parser, ScalarStyle, StrInput, Tag};
 use serde_json::{Map, Number, Value};
 use std::collections::{HashMap, HashSet};
-use yaml_rust2::Event;
-use yaml_rust2::parser::{Parser, Tag};
-use yaml_rust2::scanner::{Marker, TScalarStyle};
 
 /// Deepest nesting of sequences and mappings, aliases included.
 pub(crate) const MAX_DEPTH: usize = 128;
 /// Alias jumps allowed per event of a document.
 const JUMPS_PER_EVENT: usize = 100;
+
+/// A parser event that makes up a node, as the reader keeps it.
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) enum Event {
+    /// A scalar's text (`~` for an omitted value, such as `key:`), whether it is plain, its anchor ID (0 for none)
+    /// and its resolved tag.
+    Scalar {
+        text: String,
+        plain: bool,
+        anchor: usize,
+        tag: Option<String>,
+    },
+    SequenceStart {
+        anchor: usize,
+        tag: Option<String>,
+    },
+    SequenceEnd,
+    MappingStart {
+        anchor: usize,
+        tag: Option<String>,
+    },
+    MappingEnd,
+    /// An alias of the node with this anchor ID.
+    Alias(usize),
+}
+
+/// A tag as written in full, its handle resolved (`tag:yaml.org,2002:int` for `!!int`, `!name` for a local tag).
+fn full_tag(tag: Option<&Tag>) -> Option<String> {
+    tag.map(|tag| format!("{}{}", tag.handle(), tag.suffix()))
+}
 
 #[derive(Default)]
 pub(crate) struct Document {
@@ -24,7 +52,7 @@ pub(crate) struct Document {
 /// The documents of a stream, each ending at its end marker. An empty stream
 /// has one empty document.
 pub(crate) struct Stream<'a> {
-    parser: Option<Parser<std::str::Chars<'a>>>,
+    parser: Option<Parser<'a, StrInput<'a>>>,
     yielded: bool,
 }
 
@@ -35,42 +63,70 @@ impl Iterator for Stream<'_> {
         let parser = self.parser.as_mut()?;
         let mut document = Document::default();
         loop {
-            let (event, marker) = match parser.next_token() {
-                Ok(next) => next,
-                Err(error) => {
+            let (event, span) = match parser.next_event() {
+                Some(Ok(next)) => next,
+                Some(Err(error)) => {
                     self.parser = None;
-                    let marker = error.marker();
-                    return Some(Err(anyhow!("{} at {}", error.info(), at(marker))));
+                    return Some(Err(anyhow!("{} at {}", error.info(), at(error.marker()))));
                 }
-            };
-            match event {
-                Event::StreamStart | Event::DocumentStart | Event::Nothing => {}
-                Event::StreamEnd => {
+                None => {
                     self.parser = None;
                     return (!std::mem::replace(&mut self.yielded, true)).then_some(Ok(document));
                 }
-                Event::DocumentEnd => {
+            };
+            let marker = span.start;
+            let event = match event {
+                granit_parser::Event::StreamEnd { .. } => {
+                    self.parser = None;
+                    return (!std::mem::replace(&mut self.yielded, true)).then_some(Ok(document));
+                }
+                granit_parser::Event::DocumentEnd { .. } => {
                     self.yielded = true;
                     return Some(Ok(document));
                 }
-                Event::Scalar(_, _, anchor, _) | Event::SequenceStart(anchor, _) | Event::MappingStart(anchor, _) => {
-                    if anchor != 0 {
-                        document.anchors.insert(anchor, document.events.len());
-                    }
-                    document.events.push((event, marker));
-                }
-                Event::Alias(_) | Event::SequenceEnd | Event::MappingEnd => document.events.push((event, marker)),
+                granit_parser::Event::Scalar {
+                    value,
+                    style,
+                    anchor_id,
+                    tag,
+                    ..
+                } => Event::Scalar {
+                    text: value.into_owned(),
+                    plain: matches!(style, ScalarStyle::Plain { .. }),
+                    anchor: anchor_id,
+                    tag: full_tag(tag.as_deref()),
+                },
+                granit_parser::Event::SequenceStart { anchor_id, tag, .. } => Event::SequenceStart {
+                    anchor: anchor_id,
+                    tag: full_tag(tag.as_deref()),
+                },
+                granit_parser::Event::MappingStart { anchor_id, tag, .. } => Event::MappingStart {
+                    anchor: anchor_id,
+                    tag: full_tag(tag.as_deref()),
+                },
+                granit_parser::Event::SequenceEnd { .. } => Event::SequenceEnd,
+                granit_parser::Event::MappingEnd { .. } => Event::MappingEnd,
+                granit_parser::Event::Alias { anchor_id, .. } => Event::Alias(anchor_id),
+                // Stream and document starts, and comments, anchors and unresolved aliases, which it isn't asked for.
+                _ => continue,
+            };
+            if let Event::Scalar { anchor, .. } | Event::SequenceStart { anchor, .. } | Event::MappingStart { anchor, .. } = &event
+                && *anchor != 0
+            {
+                document.anchors.insert(*anchor, document.events.len());
             }
+            document.events.push((event, marker));
         }
     }
 }
 
 impl Document {
     pub(crate) fn stream(source: &str) -> Stream<'_> {
-        // libyaml skipped a leading byte order mark; yaml-rust2 would read it as content.
+        // libyaml skipped a leading byte order mark.
         let source = source.strip_prefix('\u{feff}').unwrap_or(source);
+        let options = granit_parser::options! { emit_comments: false };
         Stream {
-            parser: Some(Parser::new_from_str(source)),
+            parser: Some(Parser::new_from_str_with_options(source, options)),
             yielded: false,
         }
     }
@@ -209,10 +265,9 @@ impl<'a> Builder<'a> {
                     .ok_or_else(|| anyhow!("unknown anchor at {}", at(marker)))?;
                 self.node(&mut target)
             }
-            Event::Scalar(text, style, _, tag) => {
-                let tag = global(tag.as_ref(), marker)?;
-                let scalar = scalar::resolve(text.clone(), *style == TScalarStyle::Plain, tag.as_deref())
-                    .map_err(|error| anyhow!("{error} at {}", at(marker)))?;
+            Event::Scalar { text, plain, tag, .. } => {
+                let tag = global(tag.as_deref(), marker)?;
+                let scalar = scalar::resolve(text.clone(), *plain, tag.as_deref()).map_err(|error| anyhow!("{error} at {}", at(marker)))?;
                 if let Scalar::Float(float) = scalar
                     && !float.is_finite()
                 {
@@ -220,8 +275,8 @@ impl<'a> Builder<'a> {
                 }
                 Ok(Node::Scalar(scalar))
             }
-            Event::SequenceStart(_, tag) => {
-                global(tag.as_ref(), marker)?;
+            Event::SequenceStart { tag, .. } => {
+                global(tag.as_deref(), marker)?;
                 self.enter(marker)?;
                 let mut items = Vec::new();
                 while !matches!(self.event(*position)?.0, Event::SequenceEnd) {
@@ -231,8 +286,8 @@ impl<'a> Builder<'a> {
                 self.depth -= 1;
                 Ok(Node::Sequence(items))
             }
-            Event::MappingStart(_, tag) => {
-                global(tag.as_ref(), marker)?;
+            Event::MappingStart { tag, .. } => {
+                global(tag.as_deref(), marker)?;
                 self.enter(marker)?;
                 let mut entries = Vec::new();
                 let mut keys = HashSet::new();
@@ -263,11 +318,10 @@ impl<'a> Builder<'a> {
 }
 
 /// A node's resolved global tag; local tags (`!name`) have no meaning here.
-fn global(tag: Option<&Tag>, marker: &Marker) -> Result<Option<String>> {
+fn global(tag: Option<&str>, marker: &Marker) -> Result<Option<String>> {
     let Some(tag) = tag else { return Ok(None) };
-    let full = format!("{}{}", tag.handle, tag.suffix);
-    if full.starts_with('!') {
-        bail!("Local YAML tag {full} isn't supported at {}", at(marker));
+    if tag.starts_with('!') {
+        bail!("Local YAML tag {tag} isn't supported at {}", at(marker));
     }
-    Ok(Some(full))
+    Ok(Some(tag.to_owned()))
 }

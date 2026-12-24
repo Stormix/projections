@@ -145,3 +145,24 @@ fn limits_nesting_and_skips_a_byte_order_mark() {
     assert!(failure(&nested(129)).contains("recursion limit exceeded"));
     assert_eq!(parse("\u{feff}a: 1\n"), json!({"a": 1}));
 }
+
+#[test]
+fn reads_flow_collections_that_close_at_their_keys_indentation() {
+    // Shapes GitHub runs and libyaml reads, which yaml-rust2 rejected unless a plain scalar came last.
+    let source = "on:\n  push:\n    paths: [\n      'src/**'\n    ]\n    branches: [\n      main,\n    ]\n    tags: [\n    ]\n";
+    assert_eq!(
+        parse(source),
+        json!({"on": {"push": {"paths": ["src/**"], "branches": ["main"], "tags": []}}})
+    );
+    assert_eq!(parse("a: {\n  b: \"c\"\n}\nd: 1\n"), json!({"a": {"b": "c"}, "d": 1}));
+    assert_eq!(parse("- key: [\n    'x'\n  ]\n- [\n  'y'\n]\n"), json!([{"key": ["x"]}, ["y"]]));
+    assert_eq!(parse("on:\r\n  paths: [\r\n    'a'\r\n  ]\r\n"), json!({"on": {"paths": ["a"]}}));
+    assert_eq!(
+        parse_yaml_documents("a: [\n  1,\n]\n---\nb: [\n  2,\n]\n---\nc: [3]\n", "test.yaml").unwrap(),
+        [json!({"a": [1]}), json!({"b": [2]}), json!({"c": [3]})]
+    );
+    // Entries and closers further left than YAML 1.2 allows read as libyaml reads them.
+    assert_eq!(parse("on:\n  paths: [\n  'a',\n'b'\n]\n"), json!({"on": {"paths": ["a", "b"]}}));
+    // Positions after such a closer are the source's.
+    assert!(failure("a: [[\n  'x'\n], .inf]\n").ends_with("YAML values must be finite at line 3 column 4"));
+}

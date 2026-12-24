@@ -3,7 +3,7 @@
 // the exact locked versions they cover; a crate with neither, or at a version the manifest doesn't cover, fails the
 // build. tools/scripts/notices.mjs checks the manifest against Cargo.lock for every build here.
 import {spawnSync} from 'node:child_process'
-import {readFileSync, readdirSync} from 'node:fs'
+import {existsSync, readFileSync, readdirSync} from 'node:fs'
 import {dirname, join} from 'node:path'
 import {fileURLToPath} from 'node:url'
 
@@ -91,8 +91,18 @@ export function compiledCrates(graph, crates, buildDependencies = false) {
   return compiled
 }
 
+/**
+ * A package directory's own license files: its top-level ones, and every file in a `.licenses/` directory, where a
+ * crate such as granit-parser keeps the texts of the code it derives from, which its LICENSE says must be included.
+ */
+export function packageLicenseFiles(directory) {
+  const nested = join(directory, '.licenses')
+  const inherited = existsSync(nested) ? readdirSync(nested).map(file => `.licenses/${file}`) : []
+  return [...readdirSync(directory).filter(license), ...inherited].toSorted()
+}
+
 /** The license files a crate package ships. */
-export const ownLicenseFiles = pkg => readdirSync(dirname(pkg.manifest_path)).filter(license).toSorted()
+export const ownLicenseFiles = pkg => packageLicenseFiles(dirname(pkg.manifest_path))
 
 /** notices/notices.json's entries. */
 export const readNoticeManifest = (path = join(root, 'notices', 'notices.json')) => JSON.parse(readFileSync(path, 'utf8')).notices

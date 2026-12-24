@@ -1,1 +1,1 @@
-The workflow isn't valid YAML: fix it. First: .github/workflows/ci.yml: Invalid YAML in .github/workflows/ci.yml: while parsing a node, did not find expected node content at line 4 column 1
+The workflow isn't valid YAML: fix it. First: .github/workflows/ci.yml: Invalid YAML in .github/workflows/ci.yml: unclosed bracket '[' at line 3 column 10

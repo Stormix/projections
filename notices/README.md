@@ -18,7 +18,6 @@ by `node tools/scripts/notices.mjs --write`:
 | `verus_builtin_macros/` | `verus_builtin_macros` 0.0.0-2026-11-01-0251 | `LICENSE` | https://github.com/verus-lang/verus at `release/0.2026.11.02.8bf68ee` | Erases `packages/engine/verified`'s proofs at build time. Published from `9efe4d9` (merged as `a58c936`), first released in this tag; `LICENSE` is identical at all three. |
 | `wasmi/` | `wasmi` 2.0.0<br>`wasmi_collections` 2.0.0<br>`wasmi_core` 2.0.0<br>`wasmi_ir` 2.0.0 | `LICENSE-APACHE`<br>`LICENSE-MIT` | https://github.com/wasmi-labs/wasmi at `v2.0.0` |  |
 | `wasmparser/` | `wasmparser` 0.228.0 | `LICENSE-APACHE`<br>`LICENSE-Apache-2.0_WITH_LLVM-exception`<br>`LICENSE-MIT` | https://github.com/bytecodealliance/wasm-tools at `v1.228.0` |  |
-| `yaml-rust2/` | `yaml-rust2` 0.13.0 | `LICENSE-APACHE` (upstream `Apache-LICENSE`)<br>`LICENSE-MIT` (upstream `MIT-LICENSE`) | https://github.com/Ethiraric/yaml-rust2 at `v0.13.0` |  |
 <!-- end generated: notices -->
 
 A build uses a crate's own license files when it ships them and only falls back to this directory otherwise. A crate

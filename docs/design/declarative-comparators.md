@@ -39,7 +39,7 @@ declared in a comparator file.
 The implementation lives in
 [`packages/comparators/rules`](../../packages/comparators/rules): the Rust
 interpreter (built on [`cel`](https://crates.io/crates/cel) and
-[`yaml-rust2`](https://crates.io/crates/yaml-rust2)), the
+[`granit-parser`](https://crates.io/crates/granit-parser)), the
 [JSON Schema](../../packages/schemas/schemas/comparator/v0.json) (published at
 `/schemas/comparator/v0.json`), and its test suite. It compiles to `rules.wasm`,
 a zero-import WebAssembly module that every host runs inside its sandbox.
@@ -970,14 +970,15 @@ sandbox on the largest legal input is a trade-off we gladly make for safety.
 | | Choice | Licence | WebAssembly |
 |---|---|---|---|
 | CEL | [`cel`](https://crates.io/crates/cel) 0.15 (cel-rust), without its `chrono`, `regex` and encoder features, so `matches()` is an error when a file loads (`regex` would add about a quarter to `rules.wasm`) | MIT | Builds for `wasm32-unknown-unknown` with zero imports; its dependencies (`antlr4rust`, `nom`, `lazy_static`, `thiserror`, `serde`) are pure Rust |
-| YAML | [`yaml-rust2`](https://crates.io/crates/yaml-rust2) 0.13, its event parser only | MIT or Apache-2.0 | Pure Rust, zero imports |
+| YAML | [`granit-parser`](https://crates.io/crates/granit-parser) 3.1.1, pinned exactly ([decision 0052](../../.decisions/0052-yaml-with-granit-parser.md)), its event parser only, without its `comments` feature | MIT or Apache-2.0 | Pure Rust that forbids `unsafe`, zero imports; with its one dependency (`smallvec`) it adds about 67 KB (26 KB compressed) to `rules.wasm` over `yaml-rust2` 0.13, which it replaced |
 
-Since neither crate bundles its license file, [`notices`](../../notices) stores
-the upstream texts and `rules.wasm` ships with `THIRD_PARTY_NOTICES.txt`. `cel`
-0.15 provides the CEL standard library, optional types, and cel-go's string,
-list, and math extensions; our interpreter adds type checking, cost metering,
-and workarounds for missing two-variable comprehensions. The ANTLR-based CEL
-parser is the slowest step at ~30 µs per expression.
+`cel` doesn't bundle its license file, so [`notices`](../../notices) stores the
+upstream text; `granit-parser` ships its own, with the texts of the code it
+derives from in `.licenses/`. `rules.wasm` ships with `THIRD_PARTY_NOTICES.txt`
+of them all. `cel` 0.15 provides the CEL standard library, optional types, and
+cel-go's string, list, and math extensions; our interpreter adds type checking,
+cost metering, and workarounds for missing two-variable comprehensions. The
+ANTLR-based CEL parser is the slowest step at ~30 µs per expression.
 
 ## Comparator files only
 

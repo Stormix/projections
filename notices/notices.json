@@ -54,13 +54,6 @@
         "LICENSE-Apache-2.0_WITH_LLVM-exception": "LICENSE-Apache-2.0_WITH_LLVM-exception",
         "LICENSE-MIT": "LICENSE-MIT"
       }
-    },
-    {
-      "directory": "yaml-rust2",
-      "crates": {"yaml-rust2": ["0.13.0"]},
-      "repository": "https://github.com/Ethiraric/yaml-rust2",
-      "tag": "v0.13.0",
-      "files": {"LICENSE-APACHE": "Apache-LICENSE", "LICENSE-MIT": "MIT-LICENSE"}
     }
   ]
 }

@@ -167,10 +167,10 @@ fn rejects_mistakes_with_their_line_and_column() {
     ));
     assert!(combined[0].contains("expects an `error`"), "{combined:?}");
 
-    // The YAML reader's own errors keep their position.
+    // The YAML reader's own errors keep their position: here, the bracket left open.
     let syntax = errors(&format!("{header}cases:\n  - name: [unclosed\n"));
     assert_eq!(syntax.len(), 1);
-    assert!(syntax[0].starts_with("5:"), "{syntax:?}");
+    assert!(syntax[0].starts_with("4:11 "), "{syntax:?}");
     let anchors = errors(&format!("{header}cases: &a []\n"));
     assert!(anchors[0].contains("Anchors aren't allowed"), "{anchors:?}");
 }

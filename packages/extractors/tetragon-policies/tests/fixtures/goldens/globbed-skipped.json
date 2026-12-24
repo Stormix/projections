@@ -105,7 +105,7 @@
   "metadata": {
     "engine": "tetragon",
     "limitations": [
-      "Skipped 2 malformed or duplicate policies in the files `paths` selects; the first copy of a duplicate, by path, is kept:\n`broken.yaml`: Invalid YAML (document 1): while parsing a node, did not find expected node content at line 7 column 1\n`policy.yaml` (line 9): TracingPolicy p is declared more than once (first in policy.yaml, again in policy.yaml)"
+      "Skipped 2 malformed or duplicate policies in the files `paths` selects; the first copy of a duplicate, by path, is kept:\n`broken.yaml`: Invalid YAML (document 1): unclosed bracket '[' at line 6 column 12\n`policy.yaml` (line 9): TracingPolicy p is declared more than once (first in policy.yaml, again in policy.yaml)"
     ],
     "policies": 1,
     "sources": [

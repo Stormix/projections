@@ -248,3 +248,36 @@ fn a_publish_workflow_trades_its_tag_push_for_a_release() {
     );
     assert_eq!(entity(&after, "job:publish"), entity(&before, "job:publish"));
 }
+
+/// Extracts `workflow`, written to `.github/workflows/ci.yml` of a scratch checkout named `name`.
+fn scratch_workflow(name: &str, workflow: &str) -> Value {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../../target/github-actions-jobs-scratch")
+        .join(format!("{}-{name}", std::process::id()));
+    let path = root.join(".github/workflows/ci.yml");
+    fs::create_dir_all(path.parent().unwrap()).unwrap();
+    fs::write(&path, workflow).unwrap();
+    let inputs = json!({"workflowPath": ".github/workflows/ci.yml"});
+    let definition = json!({"id": "jobs", "extractor": "github-actions-jobs", "inputs": inputs});
+    let extraction = testing::extract(&testing::context(&root.canonicalize().unwrap(), definition), collect);
+    fs::remove_dir_all(&root).unwrap();
+    extraction.unwrap_or_else(|error| panic!("{error:#}"))
+}
+
+/// Flow sequences whose `]` closes at its key's indentation, which GitHub runs: a trigger's paths, and a matrix
+/// dimension ending in a comma.
+#[test]
+fn a_flow_sequence_closing_at_its_keys_indentation_reads() {
+    let paths = "name: ci\non:\n  push:\n    paths: [\n      'src/**',\n      '.github/workflows/ci.yml'\n    ]\njobs:\n  build:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo hi\n";
+    let extraction = scratch_workflow("paths", paths);
+    assert_eq!(
+        entity(&extraction, "trigger:on")["data"]["events"],
+        json!([{"event": "push", "filters": [{"key": "paths", "values": ["src/**", ".github/workflows/ci.yml"]}]}])
+    );
+    assert_eq!(edges(&extraction, "triggers"), [("trigger:on".into(), "job:build".into())]);
+
+    let matrix = "on: push\njobs:\n  unit:\n    runs-on: ubuntu-latest\n    strategy:\n      matrix:\n        module: [\n          'test_backend.py',\n          'test_worker.py',\n        ]\n    steps:\n      - run: pytest\n";
+    let extraction = scratch_workflow("matrix", matrix);
+    let runs = entity(&extraction, "job:unit")["data"]["matrix"]["runs"].as_array().unwrap().len();
+    assert_eq!(runs, 2);
+}

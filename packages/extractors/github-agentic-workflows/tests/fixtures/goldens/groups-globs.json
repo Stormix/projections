@@ -6,7 +6,7 @@
         "findings": [
           {
             "kind": "invalid",
-            "message": "Its front matter can't be read, so gh-aw can't compile it: Invalid YAML in front matter: while parsing a flow sequence, expected ',' or ']' at line 2 column 1"
+            "message": "Its front matter can't be read, so gh-aw can't compile it: Invalid YAML in front matter: unclosed bracket '[' at line 1 column 5"
           }
         ],
         "path": ".github/workflows/bad-yaml.md"
