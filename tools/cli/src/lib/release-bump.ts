@@ -36,7 +36,7 @@ function editJson(text: string, edits: {key: string; within?: string; value: str
 export function setReleaseVersion(root: string, next: string): string[] {
   if (!isVersion(next)) throw new Error(`${next} is not a release version such as 0.2.0`)
   const changed: string[] = []
-  const {crates, workspaces, python} = readRelease(root)
+  const {crates, workspaces, python, maven} = readRelease(root)
 
   const cargo = readText(root, 'Cargo.toml') ?? ''
   const found = tableVersion(cargo, 'workspace.package')
@@ -55,6 +55,13 @@ export function setReleaseVersion(root: string, next: string): string[] {
 
   for (const {file, text, version} of python) {
     if (version) update(root, file, text, versionAt(text, version.index), changed)
+  }
+
+  // A POM's own version and its dependencies on its group's artifacts, last first so each index still holds.
+  for (const {file, text, version, dependencies} of maven) {
+    const at = [...dependencies.map(dependency => dependency.index), ...(version ? [version.index] : [])].toSorted((a, b) => b - a)
+    const after = at.reduce((edited, index) => edited.slice(0, index) + edited.slice(index).replace(/^[^<]*/u, next), text)
+    update(root, file, text, after, changed)
   }
 
   const releasedCrates = new Set(crates.filter(crate => crate.released).map(crate => crate.name))

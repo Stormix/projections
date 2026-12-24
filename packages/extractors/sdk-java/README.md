@@ -50,6 +50,43 @@ Either way, a tool run with a `ToolCommand.purpose`, what the extractor was
 doing in your words, leads the summary with it
 (`Building the application failed: mvn exited with exit code 1`).
 
+## Installing
+
+Until Maven Central is approved, every release attaches the SDK as a Maven
+repository, `githubnext-projections-maven-<version>.zip`, with its `.sha256`:
+both artifacts' jars, sources and javadoc jars and POMs, with the checksums
+Maven verifies. Unzip it into your repository (for example into
+`.projections/maven`), add it as a file repository, and depend on the SDK at the
+CLI's version:
+
+```xml
+<repositories>
+  <repository>
+    <id>projections</id>
+    <url>file://${project.basedir}/.projections/maven</url>
+  </repository>
+</repositories>
+<dependencies>
+  <dependency>
+    <groupId>com.githubnext.projections</groupId>
+    <artifactId>projections-extractor</artifactId>
+    <version>VERSION</version>
+  </dependency>
+  <dependency>
+    <groupId>com.githubnext.projections</groupId>
+    <artifactId>projections-extractor-testing</artifactId>
+    <version>VERSION</version>
+    <scope>test</scope>
+  </dependency>
+</dependencies>
+```
+
+In Gradle, `repositories { maven { url = uri(".projections/maven") } }` and
+`implementation("com.githubnext.projections:projections-extractor:VERSION")`.
+The SDK depends on nothing but the JDK, from Java 17. The release proof builds
+an extractor and an extension test on the zip's jars alone before the release
+attaches it (`scripts/check-maven.mjs`).
+
 ## Packages
 
 - `com.githubnext.projections.extractor`: the entry point (`Extractor.main`,

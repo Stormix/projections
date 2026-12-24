@@ -83,3 +83,17 @@ passes all checks. The release workflow runs the same verification against the
 attached tarball using the release's own Linux executable, ensuring the
 scaffolded renderer works against the tarball's release URL
 (`node packages/sdk/scripts/check-pack.mjs --tarball FILE`).
+
+## The Java extractor SDK
+
+The Java extractor SDK ships the same way, as a release asset until Maven
+Central is approved: every release attaches
+`githubnext-projections-maven-<version>.zip`, a Maven repository holding
+`com.githubnext.projections:projections-extractor` and
+`com.githubnext.projections:projections-extractor-testing` at the CLI's version,
+which a team unzips and adds as a file repository
+([installing](../../packages/extractors/sdk-java/README.md#installing)). Its
+artifacts depend on the JDK alone, from Java 17
+([decision 0058](../../.decisions/0058-java-sdk-jdk-alone.md)). The `java` gate
+packs and proves the repository on every change, and the release proof does it
+again on the attached zip.

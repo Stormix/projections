@@ -316,7 +316,7 @@ export const gates: Gate[] = [
   {
     name: 'java',
     fast: true,
-    description: 'Java projects compile for Java 17 with every lint as an error (npm run check:java)',
+    description: 'Java projects compile for Java 17, every lint an error; the Maven repository packs and proves (npm run check:java)',
     plan: javaPlan,
   },
   {

@@ -4977,11 +4977,6 @@
       "count": 1
     }
   },
-  "tools/cli/src/lib/release.ts": {
-    "ternaries/no-returned-after-if": {
-      "count": 1
-    }
-  },
   "tools/cli/src/lib/repo.ts": {
     "ternaries/no-returned-after-if": {
       "count": 1

@@ -5,6 +5,7 @@ title: Java
 root: packages/extractors/sdk-java
 packages: [packages/extractors/sdk-java/extractor/src/main/java, packages/extractors/sdk-java/extractor-testing/src/main/java]
 published: com.githubnext.projections:projections-extractor
+manifest: packages/extractors/sdk-java/extractor/pom.xml
 driver:
   build: {argv: [java, packages/extractors/sdk-java/Build.java, compile, --out, '{out}']}
   # Each case starts the JVM afresh: the C1 compiler alone starts it fastest.

@@ -25,7 +25,7 @@ export const isLockfile = shape({packages: optional(recordOf(isRecord))})
  */
 export function versionProblems(root: string, tag?: string): VersionProblem[] {
   const problems: VersionProblem[] = []
-  const {version, crates, workspaces, python} = readRelease(root)
+  const {version, crates, workspaces, python, maven} = readRelease(root)
   const cargo = readText(root, 'Cargo.toml') ?? ''
   if (!version) {
     problems.push({file: 'Cargo.toml', message: 'Cargo.toml has no [workspace.package] version, the release version'})
@@ -87,6 +87,23 @@ export function versionProblems(root: string, tag?: string): VersionProblem[] {
         file: pythonPackage.file,
         ...(pythonPackage.version ? {line: lineOf(pythonPackage.text, pythonPackage.version.index)} : {}),
         message: `The Python package is ${pythonPackage.version?.value ?? 'unversioned'}, not the release version ${version}: set [project] version`,
+      })
+    }
+  }
+
+  for (const artifact of maven) {
+    if (artifact.version?.value !== version) {
+      problems.push({
+        file: artifact.file,
+        ...(artifact.version ? {line: lineOf(artifact.text, artifact.version.index)} : {}),
+        message: `The Maven artifact is ${artifact.version?.value ?? 'unversioned'}, not the release version ${version}: set its <version>`,
+      })
+    }
+    for (const dependency of artifact.dependencies.filter(found => found.value !== version)) {
+      problems.push({
+        file: artifact.file,
+        line: lineOf(artifact.text, dependency.index),
+        message: `The Maven artifact depends on ${dependency.artifactId} ${dependency.value}, which releases with it at ${version}`,
       })
     }
   }

@@ -407,6 +407,45 @@ test('npm publishing, once configured, needs a protected npm environment', async
   await assertEnvironmentCheck(t, protection.run, 'npm')
 })
 
+test('every release attaches the Java SDK as a Maven repository, proved on Java 17 with its jars alone', async () => {
+  const {steps, permissions} = (await workflow('release-proof.yml')).jobs['maven-package']
+  assert.deepEqual(permissions, {contents: 'read'})
+  const java = steps.find(step => step.uses?.startsWith('actions/setup-java@'))
+  assert.equal(java.with['java-version'], '17', "the SDK's floor")
+  const check = steps.find(step => step.name === 'Check the version')
+  assert.match(check.env.TAG, /fromJson\(inputs\.plan\)\.announcement_tag/u)
+  assert.match(check.run, /tools -- version \$\{tag:\+--tag "\$tag"\}/u)
+  const pack = steps.find(step => step.name === 'Pack and prove the Maven repository').run
+  assert.match(pack, /node packages\/extractors\/sdk-java\/scripts\/release-asset\.mjs release\n/u)
+  assert.match(pack, /node packages\/extractors\/sdk-java\/scripts\/check-maven\.mjs --zip "release\/\$asset"/u)
+  const upload = steps.at(-1)
+  assert.equal(upload.with.name, 'artifacts-maven-package', 'announce publishes every artifacts-* artifact')
+  assert.deepEqual(upload.with.path.trim().split('\n'), ['release/${{ env.ASSET }}', 'release/${{ env.ASSET }}.sha256'])
+})
+
+test("the Maven proof refuses a testing POM that doesn't give its resolver the SDK", async () => {
+  const {pomProblems} = await import('../../extractors/sdk-java/scripts/check-maven.mjs')
+  const {artifacts} = await import('../../extractors/sdk-java/scripts/release-asset.mjs')
+  const testing = artifacts.find(artifact => artifact.artifactId === 'projections-extractor-testing')
+  const pom = await read('packages/extractors/sdk-java/extractor-testing/pom.xml')
+  const version = /<artifactId>projections-extractor-testing<\/artifactId>\s*<version>([^<]+)</u.exec(pom)[1]
+  assert.deepEqual(pomProblems(pom, testing, version), [])
+  const missing = "projections-extractor-testing: its POM doesn't depend on projections-extractor"
+  const without = pom.replace(/<dependency>[\s\S]*?<\/dependency>/u, '')
+  assert.ok(
+    pomProblems(without, testing, version).some(problem => problem.startsWith(missing)),
+    'the dependency removed',
+  )
+  for (const marked of ['<optional>true</optional>', '<scope>test</scope>', '<scope> provided </scope>']) {
+    const weakened = pom.replace('</dependency>', `${marked}</dependency>`)
+    assert.ok(
+      pomProblems(weakened, testing, version).some(problem => problem.startsWith(missing)),
+      marked,
+    )
+  }
+  assert.deepEqual(pomProblems(pom.replace('</dependency>', '<scope>compile</scope></dependency>'), testing, version), [])
+})
+
 /**
  * Holds an environment check (release-approval.yml's, publish-npm.yml's) to failing closed: it passes only when the
  * environment `name` exists, requires a reviewer and lets only v*.*.* tags deploy.

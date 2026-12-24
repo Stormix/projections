@@ -12,6 +12,10 @@ import {isRecord, isString, optional, parseJson, recordOf, shape} from '../src/l
 
 const json = (value: unknown) => `${JSON.stringify(value, null, 2)}\n`
 
+/** A Maven artifact's POM at 0.1.0 in the group `com.x`, with a `<parent>` and dependencies when given. */
+const pom = (artifactId: string, parent = '', dependencies = '') =>
+  `<?xml version="1.0"?>\n<project>\n  ${parent}\n  <groupId>com.x</groupId>\n  <artifactId>${artifactId}</artifactId>\n  <version>0.1.0</version>\n  ${dependencies}\n</project>\n`
+
 /**
  * A workspace at 0.1.0: two released crates, npm workspaces and a Python SDK in packages/, an example and a tool that never
  * release.
@@ -35,6 +39,17 @@ function repository(): string {
     '.sdks/python.yaml': 'language: python\nmanifest: packages/py/pyproject.toml\n',
     '.sdks/go.yaml': 'language: go\nmanifest: packages/go/go.mod\n',
     'packages/py/pyproject.toml': '[build-system]\nrequires = ["setuptools>=61"]\n\n[project]\nname = "x-sdk"\nversion = "0.1.0"\n',
+    '.sdks/java.yaml': 'language: java\nroot: packages/java\nmanifest: packages/java/core/pom.xml\n',
+    'packages/java/core/pom.xml': pom(
+      'core',
+      '<parent><groupId>org.parent</groupId><artifactId>p</artifactId><version>9</version></parent>',
+    ),
+    'packages/java/testing/pom.xml': pom(
+      'testing',
+      '',
+      '<dependencies><dependency><groupId>com.x</groupId><artifactId>core</artifactId><version>0.1.0</version></dependency><dependency><groupId>org.other</groupId><artifactId>lib</artifactId><version>0.1.0</version></dependency></dependencies>',
+    ),
+    'packages/java/build/stale/pom.xml': pom('stale'),
   }
   const lockPackages = Object.fromEntries(
     Object.entries(files)
@@ -87,12 +102,25 @@ test('setting the version changes every shipped manifest, their dependencies and
       'Cargo.lock',
       'Cargo.toml',
       'package-lock.json',
+      'packages/java/core/pom.xml',
+      'packages/java/testing/pom.xml',
       'packages/js/core/package.json',
       'packages/js/sdk/package.json',
       'packages/py/pyproject.toml',
       'packages/sdk/Cargo.toml',
       'tools/cli/package.json',
     ])
+    assert.match(
+      read(root, 'packages/java/core/pom.xml'),
+      /<artifactId>p<\/artifactId><version>9<\/version>/u,
+      "the parent's version is its own",
+    )
+    assert.match(read(root, 'packages/java/core/pom.xml'), /<artifactId>core<\/artifactId>\n {2}<version>0\.2\.0<\/version>/u)
+    const testing = read(root, 'packages/java/testing/pom.xml')
+    assert.match(testing, /<artifactId>testing<\/artifactId>\n {2}<version>0\.2\.0<\/version>/u)
+    assert.match(testing, /<artifactId>core<\/artifactId><version>0\.2\.0<\/version>/u, 'a dependency on its own group releases with it')
+    assert.match(testing, /<artifactId>lib<\/artifactId><version>0\.1\.0<\/version>/u, "another group's dependency keeps its version")
+    assert.match(read(root, 'packages/java/build/stale/pom.xml'), /<version>0\.1\.0<\/version>/u, 'build output is never a manifest')
     assert.match(
       read(root, 'packages/py/pyproject.toml'),
       /requires = \["setuptools>=61"\]\n\n\[project\]\nname = "x-sdk"\nversion = "0\.2\.0"\n/u,
@@ -170,10 +198,18 @@ test('a shipped manifest, dependency or lockfile that disagrees is a problem', (
       read(root, 'Cargo.lock').replace('name = "engine"\nversion = "0.1.0"', 'name = "engine"\nversion = "0.0.9"'),
     )
     writeFileSync(join(root, 'packages/py/pyproject.toml'), '[project]\nname = "x-sdk"\nversion = "0.0.9"\n')
+    writeFileSync(
+      join(root, 'packages/java/testing/pom.xml'),
+      read(root, 'packages/java/testing/pom.xml')
+        .replace('<version>0.1.0</version>\n', '<version>0.0.9</version>\n')
+        .replace('<artifactId>core</artifactId><version>0.1.0', '<artifactId>core</artifactId><version>0.0.8'),
+    )
     const messages = versionProblems(root).map(problem => `${problem.file}: ${problem.message}`)
     assert.deepEqual(messages, [
       'Cargo.lock: Cargo.lock has engine 0.0.9, not 0.1.0: run cargo update --workspace',
       'packages/py/pyproject.toml: The Python package is 0.0.9, not the release version 0.1.0: set [project] version',
+      'packages/java/testing/pom.xml: The Maven artifact is 0.0.9, not the release version 0.1.0: set its <version>',
+      'packages/java/testing/pom.xml: The Maven artifact depends on core 0.0.8, which releases with it at 0.1.0',
       'packages/js/sdk/package.json: @x/sdk is 0.1.1, not the release version 0.1.0',
       'tools/cli/package.json: @x/tools is outside packages/, so it is never released: it stays at 0.0.0',
       'tools/cli/package.json: @x/tools is outside packages/, so it is never released: set "private": true',

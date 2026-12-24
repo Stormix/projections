@@ -35,9 +35,13 @@ export function javaProjects(root: string, inside: readonly string[]): string[] 
 const javaUnits = (context: GateContext) =>
   context.units.filter(unit => unit.kinds.includes('java') && (!context.affected || context.affected.changed.includes(unit.path)))
 
+/** The script that packs the Java SDK's Maven repository and proves it, as the release does. */
+const mavenCheck = 'packages/extractors/sdk-java/scripts/check-maven.mjs'
+
 /**
- * Each Java project compiled for its floor (Java 17) with every lint as an error, by its own `Build.java`; without a
- * JDK, a problem in CI and a skip elsewhere.
+ * Each Java project compiled for its floor (Java 17) with every lint as an error, by its own `Build.java`, and the
+ * Java SDK's Maven repository packed and proved as the release packs it; without a JDK, a problem in CI and a skip
+ * elsewhere.
  */
 export function javaPlan(context: GateContext): Plan {
   const units = javaUnits(context)
@@ -46,5 +50,11 @@ export function javaPlan(context: GateContext): Plan {
     if (!process.env.CI) return {skip: 'needs a JDK, 17 or newer (https://adoptium.net)'}
     return {internal: () => [{file: undefined, line: undefined, message: 'No JDK is installed, so the Java projects went unchecked'}]}
   }
-  return {commands: units.map(unit => ({argv: ['java', javaBuild, 'compile'], cwd: unit.path}))}
+  const sdk = units.some(unit => existsSync(join(context.root, unit.path, 'scripts/check-maven.mjs')))
+  return {
+    commands: [
+      ...units.map(unit => ({argv: ['java', javaBuild, 'compile'], cwd: unit.path})),
+      ...(sdk ? [{argv: ['node', mavenCheck]}] : []),
+    ],
+  }
 }

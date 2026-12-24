@@ -8,7 +8,9 @@ name: Release proof
 # .sha256. The package job packs @githubnext/projections-sdk, which renderers depend
 # on by the release asset's URL until npm publishing is approved
 # (docs/contracts/packages.md), and proves it with the release's Linux executable;
-# it too is attached with its .sha256. dist hosts and announces the release only
+# it too is attached with its .sha256. The maven-package job packs the Java extractor SDK's artifacts as a Maven
+# repository, a team's file repository until Maven Central is approved, proves it on Java 17 and attaches it as
+# githubnext-projections-maven-<version>.zip with its .sha256. dist hosts and announces the release only
 # after every proof passes and a person approves it (release-approval.yml, which
 # attests every asset); a dry run runs the proofs without publishing.
 on:
@@ -167,6 +169,51 @@ jobs:
       - uses: actions/upload-artifact@v7.0.2
         with:
           name: artifacts-npm-package
+          if-no-files-found: error
+          path: |
+            release/${{ env.ASSET }}
+            release/${{ env.ASSET }}.sha256
+  maven-package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v6.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6.5.0
+        with:
+          node-version-file: .node-version
+      # The SDK's floor, which every artifact is compiled for and proved on.
+      - uses: actions/setup-java@v6.2.0
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Check the version
+        shell: bash
+        env:
+          TAG: ${{ inputs.plan && fromJson(inputs.plan).announcement_tag || '' }}
+        run: |
+          set -euo pipefail
+          npm ci --ignore-scripts --no-audit --no-fund
+          # Every shipped manifest, the POMs among them, carries the tag's version. A dry run has no tag.
+          tag="$TAG"
+          npm run --silent tools -- version ${tag:+--tag "$tag"}
+      - name: Pack and prove the Maven repository
+        shell: bash
+        run: |
+          set -euo pipefail
+          node packages/extractors/sdk-java/scripts/release-asset.mjs release
+          asset="$(cat release/asset-name)"
+          echo "ASSET=$asset" >> "$GITHUB_ENV"
+          rm release/asset-name
+          # Every artifact's files and checksums where Maven looks, each POM parsed and at the release's version, and an
+          # extractor and an extension test built on the jars alone running.
+          node packages/extractors/sdk-java/scripts/check-maven.mjs --zip "release/$asset"
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: artifacts-maven-package
           if-no-files-found: error
           path: |
             release/${{ env.ASSET }}
