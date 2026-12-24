@@ -48,7 +48,9 @@ function formattedNumber(model: ComparisonModel, field: string, locale: string |
   return (entity: Entity) => {
     const value = numberValue(entity, field)
     if (value === undefined) return undefined
-    const format = changed.get(entity.id) ?? (changedValues.has(value) ? anyChanged : plain)
+    // Only synthetic cards can borrow precision by value. An unchanged entity keeps its own format.
+    const synthetic = !model.entityRow.before.has(entity.id) && !model.entityRow.after.has(entity.id)
+    const format = changed.get(entity.id) ?? (synthetic && changedValues.has(value) ? anyChanged : plain)
     return format(value)
   }
 }

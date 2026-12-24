@@ -459,6 +459,20 @@ test('a changed large number reads as precisely as it takes to differ, never `1.
   assert.notEqual(was, now)
 })
 
+test('an unchanged card stays compact when it shares a changed metric', async () => {
+  const neighbor = entity('docs', 'path', {files: 2893})
+  const metricsBefore = extraction([entity('fixtures', 'path', {files: 2893}), neighbor], [])
+  const metricsAfter = extraction([entity('fixtures', 'path', {files: 2890}), neighbor], [])
+  const metricsModel = comparisonModel(metricsBefore, metricsAfter, await engine.compare(metricsBefore, metricsAfter))
+  const options = {badges: 'none', colorBy: 'none', kinds: [], colorMode: 'light', locale: 'en'}
+  const facts = cardFacts(metricsModel, {...options, sizeBy: '/data/files'})
+  assert.deepEqual([facts.detail(metricsBefore.entities[0]), facts.detail(metricsAfter.entities[0])], ['2.893K', '2.89K'])
+  assert.equal(facts.detail(neighbor), '2.9K')
+
+  const named = cardFacts(metricsModel, {...options, metrics: [{field: 'files', unit: 'files'}]})
+  assert.deepEqual(named.metrics(neighbor), [{path: '/data/files', unit: 'files', value: '2.9K'}])
+})
+
 test("a field naming icons picks each card's icon; an unknown name draws none and the summary warns of it", async () => {
   const named = extraction(
     [
