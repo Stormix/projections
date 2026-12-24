@@ -39,12 +39,8 @@ const stepShare = 0.25
 /** The frame heights the opening is placed for on first load, and again as the frame resizes, CSS px. */
 const short = 300
 const tall = 400
-/**
- * Why the rewrap page's glide to All is wrong on WebKit, whatever the table's clip does: in the commit that draws All,
- * WebKit lays the table out as if its first column hadn't yet wrapped (its rows shorter), the glide measures that, and
- * the table takes its real layout once anything animates, so every row starts hundreds of pixels off its old place.
- */
-const staleRewrap = 'WebKit lays the rewrapped table out stale as the glide measures it, so its rows start off their old places'
+/** How many times a test draws the page again as it is, as frames of playback do. */
+const redraws = 5
 /** How large the thin stage is drawn. */
 const thinScale = 0.5
 /** How many steps a glide held still is drawn at, from its start to its end. */
@@ -172,14 +168,9 @@ async function switchAndReadRows(page: Page, options: {wide: boolean; scoped: bo
 // rows both scopes draw wrap onto more lines and grow taller as they glide.
 for (const drawn of ['table', 'wide', 'trailing', 'rewrap'] as const) {
   for (const fromChanges of [false, true]) {
-    test(`rows gliding ${fromChanges ? 'to All' : 'to Changes'} remain visible in the ${drawn} table`, async ({
-      page,
-      isMobile,
-      browserName,
-    }) => {
+    test(`rows gliding ${fromChanges ? 'to All' : 'to Changes'} remain visible in the ${drawn} table`, async ({page, isMobile}) => {
       // A phone's frame is narrower than the columns already: the table scrolls across rather than rewrapping.
       test.skip(drawn === 'rewrap' && isMobile, "a phone's table scrolls across instead of rewrapping")
-      test.fixme(drawn === 'rewrap' && fromChanges && browserName === 'webkit', staleRewrap)
       // Rows are read only where the frame shows them: the trailing table's last rows arrive far down it, and the
       // rewrap table's rows are cut at its bottom.
       const viewport = page.viewportSize()
@@ -289,9 +280,8 @@ for (const low of [false, true]) {
   })
 }
 
-test('content after a half-size table whose rows rewrap taller keeps to the gap the glide eases', async ({page, isMobile, browserName}) => {
+test('content after a half-size table whose rows rewrap taller keeps to the gap the glide eases', async ({page, isMobile}) => {
   test.skip(isMobile, "a phone's table scrolls across instead of rewrapping")
-  test.fixme(browserName === 'webkit', staleRewrap)
   const viewport = page.viewportSize()
   if (viewport) await page.setViewportSize({width: Math.min(viewport.width, narrowFrame), height: wholeTable})
   await page.setContent(await openingPage())
@@ -407,6 +397,53 @@ test('a block on a scaled stage under half a pixel tall glides from where it was
   await page.setContent(await openingPage())
   const {was, first} = await page.evaluate(scale => globalThis.thinStage(scale), thinScale)
   expect(first, 'the glide starts the block where it was').toBeCloseTo(was, 0)
+})
+
+test("a table's rows lay out at its columns' new widths in the commit that changes them", async ({page, isMobile}) => {
+  test.skip(isMobile, "a phone's table scrolls across instead of rewrapping")
+  const viewport = page.viewportSize()
+  if (viewport) await page.setViewportSize({width: Math.min(viewport.width, narrowFrame), height: wholeTable})
+  await page.setContent(await openingPage())
+  // Under reduced motion, so nothing glides: nothing animates, and nothing lays the table out but the switch.
+  const fresh = await page.evaluate(() => {
+    globalThis.scopeOpening.show(false, false, 'rewrap', false, true)
+    return document.querySelector('.pk-table-scroll')?.getBoundingClientRect().height ?? Number.NaN
+  })
+  await page.evaluate(() => globalThis.scopeOpening.show(true, true, 'rewrap', false, true))
+  await settled(page)
+  // Read in the commit, as a glide would measure it, and again once the page has painted.
+  const switched = await page.evaluate(() => {
+    globalThis.scopeOpening.switchTo(false)
+    return document.querySelector('.pk-table-scroll')?.getBoundingClientRect().height ?? Number.NaN
+  })
+  await settled(page)
+  const later = await page.evaluate(() => document.querySelector('.pk-table-scroll')?.getBoundingClientRect().height ?? Number.NaN)
+  expect(switched, 'the table is as tall at once as when drawn in All from the start').toBeCloseTo(fresh, 0)
+  expect(later, 'and stays so').toBeCloseTo(fresh, 0)
+})
+
+test('a table that has switched scope lays itself out again only when its rows change, not each time it is drawn', async ({page}) => {
+  await page.setContent(await openingPage())
+  await page.evaluate(() => globalThis.scopeOpening.show(false, false, 'table', false, true))
+  await settled(page)
+  const laidOut = await page.evaluate(times => {
+    const table = document.querySelector('.pk-table')
+    if (!table) throw new Error('The table is missing')
+    // Each time the table lays itself out again, it sets `contain` on its style and takes it back.
+    const observer = new MutationObserver(() => undefined)
+    observer.observe(table, {attributes: true, attributeFilter: ['style'], attributeOldValue: true})
+    const relaidOut = () => observer.takeRecords().filter(record => record.oldValue?.includes('contain') === true).length
+    // A switch of scope changes the rows: once.
+    globalThis.scopeOpening.switchTo(true)
+    const switched = relaidOut()
+    // Drawn again as it is, as each frame of playback draws it: never.
+    for (let frame = 0; frame < times; frame++) globalThis.scopeOpening.redraw()
+    const redrawn = relaidOut()
+    observer.disconnect()
+    return {switched, redrawn}
+  }, redraws)
+  expect(laidOut.switched, 'the switch lays the table out again').toBe(1)
+  expect(laidOut.redrawn, 'drawing it again as it is does not').toBe(0)
 })
 
 test('a table box of fractional height shrinks from exactly where it was, with the content after it', async ({page}) => {

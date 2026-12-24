@@ -225,11 +225,14 @@ declare global {
   var scopeOpening: {
     /**
      * Mounts the page anew in the scope given, drawing `page` (default `table`); the host's scope sent before the first
-     * paint, as a host replays it, if `replay`.
+     * paint, as a host replays it, if `replay`; under the host's reduced motion, so a switch draws the new scope at once,
+     * if `still`.
      */
-    show: (scoped: boolean, replay: boolean, page?: ScopeOpeningPage, withTail?: boolean) => void
+    show: (scoped: boolean, replay: boolean, page?: ScopeOpeningPage, withTail?: boolean, still?: boolean) => void
     /** The host switches to the scope given: its filter, then the renderer drawing it. */
     switchTo: (scoped: boolean) => void
+    /** The renderer draws the page again as it is, as it does each frame of playback. */
+    redraw: () => void
     /**
      * Resolves once `least` ms have passed and every glide has ended, then a frame later, so a test reading frames sees
      * each one's last. A glide is clocked by the frames drawn (`playGlide`), so where each takes long to paint, it lasts
@@ -343,10 +346,15 @@ function Table({
   })
 }
 
+/** The scope the page last drew, which it draws again (`redraw`). */
+let shownScoped = false
+/** Whether the page is drawn under the host's reduced motion (`show`'s `still`). */
+let stillMotion = false
+
 /** The shell around the page: its glide across a switch of scope, and its opening on the focused item. */
 function Shell({scoped, page, withTail}: {scoped: boolean; page: ScopeOpeningPage; withTail: boolean}) {
   const root = useRef<HTMLDivElement>(null)
-  const environment = useMemo(() => ({reducedMotion: false}), [])
+  const environment = useMemo(() => ({reducedMotion: stillMotion}), [])
   const {reportLanding, subscribeSwitch} = useScopeGlide(root, client, scoped ? scopeOf[page] : undefined, environment, true)
   const ids = useMemo(() => new Set([focusOf[page]]), [page])
   useOpeningReveal(root, ids, page, [], client, subscribeSwitch)
@@ -376,8 +384,10 @@ let root: Root | undefined
 let drawn: ScopeOpeningPage = 'table'
 let tail = false
 globalThis.scopeOpening = {
-  show(scoped, replay, page = 'table', withTail = false) {
+  show(scoped, replay, page = 'table', withTail = false, still = false) {
     root?.unmount()
+    stillMotion = still
+    shownScoped = scoped
     root = createRoot(container)
     drawn = page
     tail = withTail
@@ -388,7 +398,11 @@ globalThis.scopeOpening = {
   },
   switchTo(scoped) {
     send(filter(scoped))
+    shownScoped = scoped
     flushSync(() => root?.render(h(Shell, {scoped, page: drawn, withTail: tail})))
+  },
+  redraw() {
+    flushSync(() => root?.render(h(Shell, {scoped: shownScoped, page: drawn, withTail: tail})))
   },
   async glideOver(least) {
     await new Promise(resolve => {

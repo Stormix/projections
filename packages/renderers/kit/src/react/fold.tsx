@@ -18,6 +18,9 @@ export interface FoldState {
   collapse: (key: string) => void
 }
 
+/** No fold opened: one set for every list, so a list that folds again draws the same entries from render to render. */
+const noFolds: ReadonlySet<string> = new Set()
+
 /**
  * Which of a list's folds the person opened, kept until the Changes scope's shown items change: for a list folded in
  * parts (`foldList` on each, as a table folds each group of its rows), whose folds share one state. `useFolds` folds a
@@ -25,8 +28,9 @@ export interface FoldState {
  */
 export function useFoldState(scope: ChangesScope | undefined): FoldState {
   const shownKey = scope ? [...scope.shown].toSorted().join('\n') : ''
-  const [expanded, setExpanded] = useState<{key: string; folds: ReadonlySet<string>}>({key: shownKey, folds: new Set()})
-  const folds = expanded.key === shownKey ? expanded.folds : new Set<string>()
+  const [expanded, setExpanded] = useState<{key: string; folds: ReadonlySet<string>}>({key: shownKey, folds: noFolds})
+  // Once the scope's shown items change, none is open: the same set each render, so what depends on it holds still.
+  const folds = expanded.key === shownKey ? expanded.folds : noFolds
   const toggle = useCallback(
     (fold: string, open: boolean) =>
       setExpanded(previous => {
