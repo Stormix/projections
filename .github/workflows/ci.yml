@@ -185,8 +185,7 @@ jobs:
       security-events: write
     steps:
       - uses: actions/checkout@v6.1.0
-        with:
-          persist-credentials: false
+        with: {persist-credentials: false}
       # .oxfmtrc.json's schema is the one in the installed oxfmt package.
       - uses: actions/setup-node@v6.5.0
         with: {node-version-file: .node-version, cache: npm, cache-dependency-path: package-lock.json}
@@ -240,8 +239,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v6.1.0
-        with:
-          persist-credentials: false
+        with: {persist-credentials: false}
       # Never runs: it locks, for this workflow, the actions of the GitHub Action, which action-e2e runs as `./`.
       - if: false
         uses: $/.github/actions/action-dependencies
@@ -281,12 +279,16 @@ jobs:
       - uses: actions/checkout@v6.1.0
         with: {persist-credentials: false}
       - uses: $/.github/actions/verus
-  # The .NET solutions (the .NET extractor SDK): built with warnings as errors, held to dotnet format and tested.
+  # The .NET solutions (the .NET extractor SDK): built with warnings as errors, held to dotnet format and tested, on
+  # Linux and, with the platforms (the rules' `platforms`), on Windows, where the SDK's no-follow reads take their own
+  # path (handle-relative NtCreateFile opens that refuse junctions).
   dotnet:
     needs: changes
-    if: needs.changes.outputs.dotnet == 'true'
-    timeout-minutes: 20
-    runs-on: ubuntu-24.04
+    if: needs.changes.outputs.dotnet != '[]'
+    name: dotnet (${{ matrix.name }})
+    timeout-minutes: 30
+    strategy: {fail-fast: false, matrix: {include: '${{ fromJson(needs.changes.outputs.dotnet) }}'}}
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v6.1.0
         with: {persist-credentials: false}
@@ -403,8 +405,7 @@ jobs:
       - shell: bash
         run: git config --global core.autocrlf false
       - uses: actions/checkout@v6.1.0
-        with:
-          persist-credentials: false
+        with: {persist-credentials: false}
       # The release build, as windows-integration's: they share its cache.
       - uses: $/.github/actions/windows-build
         with:
@@ -453,8 +454,7 @@ jobs:
       - shell: bash
         run: git config --global core.autocrlf false
       - uses: actions/checkout@v6.1.0
-        with:
-          persist-credentials: false
+        with: {persist-credentials: false}
       # The build takes 6 to 15 minutes. A runner that takes much longer is degraded (one took 57 minutes, each phase 5
       # to 10 times slower than usual): it fails here, not at the job's limit, so a rerun starts sooner. The steps that
       # run after another fails need the build: a build that timed out doesn't run them.

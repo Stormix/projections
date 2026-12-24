@@ -80,7 +80,8 @@ public sealed class ProcessesTests
     [Fact]
     public void AToolReadsStdinGivenAsBytesAsTheyAre()
     {
-        var command = Shell(OperatingSystem.IsWindows() ? "findstr x" : "cat");
+        // The command runs with exactly its own environment, which has no PATH: findstr is named by its path.
+        var command = Shell(OperatingSystem.IsWindows() ? $"{Path.Join(Environment.SystemDirectory, "findstr.exe")} x" : "cat");
         var bytes = "x marks the spot\n"u8.ToArray();
 
         var output = new ToolCommand(command.Tool, command.Arguments) { StdinBytes = bytes }.Run();

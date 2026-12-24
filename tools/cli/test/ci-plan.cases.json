@@ -11,7 +11,7 @@
           "docs": true,
           "public-product": [],
           "verus": false,
-          "dotnet": false,
+          "dotnet": [],
           "windows": false,
           "windows-node": false,
           "windows-integration": [],
@@ -34,10 +34,30 @@
       "expect": {
         "docsOnly": false,
         "jobs": {
-          "dotnet": true,
+          "dotnet": ["ubuntu-24.04"],
           "verus": false
         },
         "changedInclude": ["packages/extractors/sdk-dotnet"]
+      }
+    },
+    {
+      "name": "With the platforms, a change to the .NET extractor SDK also runs the .NET job on Windows",
+      "files": ["packages/extractors/sdk-dotnet/GitHubNext.Projections.Extractor/Contract/Say.cs"],
+      "labels": ["ci:platforms"],
+      "expect": {
+        "jobs": {
+          "dotnet": ["ubuntu-24.04", "windows-2025"]
+        }
+      }
+    },
+    {
+      "name": "The .NET SDK's no-follow reads are platform-dependent: a change to them runs the .NET job on Windows without a label",
+      "files": ["packages/extractors/sdk-dotnet/GitHubNext.Projections.Extractor/Paths/NoFollow.cs"],
+      "expect": {
+        "platforms": true,
+        "jobs": {
+          "dotnet": ["ubuntu-24.04", "windows-2025"]
+        }
       }
     },
     {

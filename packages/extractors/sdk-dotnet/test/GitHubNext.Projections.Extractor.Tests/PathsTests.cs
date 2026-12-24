@@ -7,7 +7,29 @@ public sealed class PathsTests : IDisposable
 {
     private readonly string root = Directory.CreateTempSubdirectory("projections-paths-").FullName;
 
-    public void Dispose() => Directory.Delete(root, recursive: true);
+    public void Dispose()
+    {
+        // Windows won't delete a read-only file, as git writes its objects; a junction, which isn't, the tests remove first.
+        var files = new EnumerationOptions { RecurseSubdirectories = true, AttributesToSkip = FileAttributes.ReparsePoint };
+        foreach (var file in Directory.EnumerateFiles(root, "*", files))
+        {
+            File.SetAttributes(file, FileAttributes.Normal);
+        }
+
+        Directory.Delete(root, recursive: true);
+    }
+
+    /// <summary>
+    /// Removes the junction <paramref name="path" /> as a link: a recursive delete removes it too but then throws, as it
+    /// first tries to unmount it as a volume.
+    /// </summary>
+    private static void RemoveJunction(string path)
+    {
+        if (Directory.Exists(path) && File.GetAttributes(path).HasFlag(FileAttributes.ReparsePoint))
+        {
+            Directory.Delete(path);
+        }
+    }
 
     [Theory]
     [InlineData("packages/app", "src/./index.ts", "packages/app/src/index.ts")]
@@ -154,6 +176,100 @@ public sealed class PathsTests : IDisposable
         // As if `swapped` had become a symlink after the path was checked: it is never followed.
         Assert.Throws<IOException>(() => NoFollow.OpenBeneath(root, "swapped/nested/a.txt"));
         Assert.Throws<IOException>(() => NoFollow.OpenBeneath(root, "real/nested"));
+    }
+
+    [Fact]
+    public void ADirectoryAtTheEndOfAPathBeneathTheRootIsNotARegularFile()
+    {
+        Write("real/nested/a.txt", "a");
+
+        var refused = Assert.Throws<IOException>(() => NoFollow.OpenBeneath(root, "real/nested"));
+        Assert.Equal($"Not a regular file: {Path.Join(root, "real", "nested")}", refused.Message);
+    }
+
+    [Fact]
+    public void AFileIsNeverReadThroughAJunctionOutOfTheRoot()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "Junctions are Windows'");
+        var outside = Directory.CreateTempSubdirectory("projections-outside-").FullName;
+        try
+        {
+            File.WriteAllText(Path.Join(outside, "secret.txt"), "outside");
+            Write("real/a.txt", "a");
+            // A junction needs no privilege to create, unlike a symlink.
+            var start = new System.Diagnostics.ProcessStartInfo("cmd") { RedirectStandardOutput = true, RedirectStandardError = true };
+            start.ArgumentList.Add("/c");
+            start.ArgumentList.Add("mklink");
+            start.ArgumentList.Add("/J");
+            start.ArgumentList.Add(Path.Join(root, "real", "junction"));
+            start.ArgumentList.Add(outside);
+            using (var mklink = System.Diagnostics.Process.Start(start)!)
+            {
+                mklink.WaitForExit();
+                Assert.Equal(0, mklink.ExitCode);
+            }
+
+            Assert.Equal("outside", File.ReadAllText(Path.Join(root, "real", "junction", "secret.txt")));
+
+            // A junction in the middle of the path is refused, never followed.
+            var refused = Assert.Throws<IOException>(() => NoFollow.OpenBeneath(root, "real/junction/secret.txt"));
+            Assert.Equal(
+                $"Cannot open {Path.Join(root, "real", "junction", "secret.txt")}: {Path.Join(root, "real", "junction")} is a symlink or not a directory",
+                refused.Message);
+            Assert.Throws<IOException>(() => RepositoryPaths.ReadFileBeneath(root, "real/junction/secret.txt", 100));
+            Assert.Throws<IOException>(() => NoFollow.OpenBeneath(root, "real/junction"));
+            Assert.Equal("a"u8.ToArray(), RepositoryPaths.ReadFileBeneath(root, "real/a.txt", 100));
+        }
+        finally
+        {
+            RemoveJunction(Path.Join(root, "real", "junction"));
+            Directory.Delete(outside, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void ADirectoryTurnedIntoAMountPointWhileTheWalkHoldsItIsNeverFollowed()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "Mount points are Windows'");
+        var outside = Directory.CreateTempSubdirectory("projections-outside-").FullName;
+        try
+        {
+            File.WriteAllText(Path.Join(outside, "secret.txt"), "outside");
+            Write("held/secret.txt", "inside");
+            var held = Path.Join(root, "held");
+            var swapped = false;
+            NoFollow.AfterDirectoryChecked = directory =>
+            {
+                if (directory != held || swapped)
+                {
+                    return;
+                }
+
+                // The walk holds `held` without delete sharing, so it can't be renamed or removed: another process empties
+                // it and makes it a mount point in place, after the walk checked it and before it opens the file.
+                File.Delete(Path.Join(held, "secret.txt"));
+                MountPoint.Set(held, outside);
+                swapped = true;
+            };
+            try
+            {
+                // A walk that opened the file by its path from the root would follow `held` out of the root and read
+                // "outside"; opened relative to the handle it holds, `held` is still the empty directory it checked.
+                Assert.Throws<IOException>(() => RepositoryPaths.ReadFileBeneath(root, "held/secret.txt", 100));
+            }
+            finally
+            {
+                NoFollow.AfterDirectoryChecked = null;
+            }
+
+            Assert.True(swapped);
+            Assert.Equal("outside", File.ReadAllText(Path.Join(held, "secret.txt")));
+        }
+        finally
+        {
+            RemoveJunction(Path.Join(root, "held"));
+            Directory.Delete(outside, recursive: true);
+        }
     }
 
     [Fact]

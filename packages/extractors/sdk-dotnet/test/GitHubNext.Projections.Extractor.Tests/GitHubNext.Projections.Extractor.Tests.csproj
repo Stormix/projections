@@ -5,6 +5,8 @@
     <IsTestProject>true</IsTestProject>
     <!-- Tests document themselves by their names. -->
     <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <!-- MountPoint.cs's P/Invoke marshals through generated unsafe code. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="xunit.v3" />

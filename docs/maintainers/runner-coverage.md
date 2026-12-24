@@ -95,6 +95,7 @@ run on Linux and macOS.
 | Portability, boundaries, casing, links and READMEs         | `public-product`                       | `public-product`           | `windows-node`                                      |
 | Format, lint, types, file standards, TSDoc and notices     | `public-product`                       | `public-product`           | —                                                   |
 | Generated reference documentation                          | `public-product`                       | —                          | —                                                   |
+| .NET extractor SDK (build, `dotnet format`, tests)         | `dotnet (ubuntu-24.04)`                | —                          | `dotnet (windows-2025)`                             |
 | Native tool suites (.NET, Django, Spring, SCIP) and Docker | `public-product`                       | —                          | —                                                   |
 | Browser suites, Chromium                                   | `browser`, every suite                 | —                          | `windows-integration`: the CLI's and one renderer's |
 | Browser suites, WebKit                                     | `browser`, every suite                 | `browser-macos`: renderers | —                                                   |
