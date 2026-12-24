@@ -431,6 +431,33 @@ test('a scope that arrives before the page is first painted lands at once', asyn
   expect(await playing(page, 'block'), 'lands at once').toBe(0)
 })
 
+test('a scope that arrives once only the placeholder is painted lands at once, and the opened view then glides', async ({page}) => {
+  // The shell paints a placeholder while its first document is modeled; a browser may paint it between the host's
+  // first message and its scope, replayed after it.
+  await page.evaluate(async () => {
+    globalThis.scopeGlide.remount({scoped: false, reducedMotion: false, pending: {a: false, b: false}, opened: false})
+    for (let frame = 0; frame < 3; frame++) {
+      await new Promise(resolve => {
+        requestAnimationFrame(resolve)
+      })
+    }
+    globalThis.scopeGlide.send({type: 'filter', query: '', changesOnly: true, ids: null, scope: null})
+    globalThis.scopeGlide.render({scoped: true, reducedMotion: false, pending: {a: false, b: false}, opened: true})
+  })
+  expect(await playing(page, 'block'), 'lands at once').toBe(0)
+  // Once the view itself is painted, a switch is one the person saw.
+  await page.evaluate(async () => {
+    for (let frame = 0; frame < 3; frame++) {
+      await new Promise(resolve => {
+        requestAnimationFrame(resolve)
+      })
+    }
+    globalThis.scopeGlide.send({type: 'filter', query: '', changesOnly: false, ids: null, scope: null})
+    globalThis.scopeGlide.render({scoped: false, reducedMotion: false, pending: {a: false, b: false}, opened: true})
+  })
+  expect(await playing(page, 'block'), 'glides').toBeGreaterThan(0)
+})
+
 test('a block drawn at its own scale starts its glide where it was, not part of the way', async ({page}) => {
   const top = () => page.evaluate(() => document.getElementById('scaled')?.getBoundingClientRect().top ?? Number.NaN)
   const was = await top()

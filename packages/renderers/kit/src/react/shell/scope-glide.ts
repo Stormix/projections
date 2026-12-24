@@ -25,6 +25,7 @@ export const ScopeLandingContext = createContext<ScopeLandingReporter | undefine
  * switches between Changes and All (`scope` given or not): it measures the page as the host's filter arrives, before the renderer
  * draws anything of the new scope, and starts the glide before the new scope is first painted, once no part of
  * the picture is still drawing it (`useScopeLanding`). Under reduced motion (`environment`, the host's) the new scope lands at once.
+ * So does one that arrives before the renderer's view (`opened`, not the shell's placeholder for it) is first painted.
  * It also announces each switch as it arrives (`subscribeSwitch`, for `ScopeSwitchContext`).
  */
 export function useScopeGlide(
@@ -32,6 +33,7 @@ export function useScopeGlide(
   client: RendererClient | undefined,
   scope: unknown,
   environment: {reducedMotion: boolean} | undefined,
+  opened: boolean,
 ): {reportLanding: ScopeLandingReporter; subscribeSwitch: ScopeSwitchSubscriber} {
   const scoped = scope !== undefined
   const reducedMotion = environment?.reducedMotion === true
@@ -41,8 +43,9 @@ export function useScopeGlide(
   const captured = useRef<GlideCapture>(undefined)
   const waiting = useRef<GlideCapture>(undefined)
   const pending = useRef(new Set<string>())
-  // A scope that arrives before the page is first painted (replayed after the host's first message) lands at once.
-  const painted = usePainted()
+  // A scope that arrives before the view is first painted (replayed after the host's first message) lands at once: a
+  // frame that painted only the placeholder drawn while the view loads showed no scope to move from.
+  const painted = usePainted(opened)
   useLayoutEffect(() => {
     motion.current = !reducedMotion
     if (!reducedMotion) return
@@ -56,7 +59,7 @@ export function useScopeGlide(
     () =>
       client?.subscribe(message => {
         if (message.type !== 'filter' || message.changesOnly === shown.current) return
-        // A scope that arrives before the page is first painted is no switch anyone saw: nothing to keep or move.
+        // A scope that arrives before the view is first painted is no switch anyone saw: nothing to keep or move.
         if (!painted.current) return
         for (const listener of switchListeners.current) listener()
         if (!motion.current || !root.current) return

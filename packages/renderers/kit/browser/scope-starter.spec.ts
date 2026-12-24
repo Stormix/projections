@@ -107,18 +107,15 @@ test('starter subset context cards and relationships stay drawn when switching C
   await expect(relationship).toBeVisible()
   const frame = host.frames().find(candidate => candidate !== host.mainFrame())
   if (!frame) throw new Error('The starter renderer frame did not load')
-  await frame.evaluate(
-    () =>
-      new Promise<void>(resolve => {
-        requestAnimationFrame(() => {
-          requestAnimationFrame(() => resolve())
-        })
-      }),
-  )
+  // Painted, and any view change played: the Changes scope at rest, as the person sees it before switching.
+  await frame.evaluate(() => globalThis.settleScope())
   await frame.evaluate(() => globalThis.startScopeRecording({}))
   await host.evaluate(message => globalThis.starterHostSends(message), filter(false))
   await expect(renderer.locator('.pk[data-renderer="scope-starter"]')).not.toHaveAttribute('data-scope', 'changes')
-  await expect.poll(() => frame.evaluate(() => globalThis.projectionsMotion?.frames.at(-1)?.ms ?? 0)).toBeGreaterThan(1200)
+  // Then the switch landed (no part still drawing it) and its glide played out, however long a slow browser takes
+  // to draw All before the glide starts.
+  await expect(renderer.locator('.pk-waiting, [aria-busy="true"]')).toHaveCount(0)
+  await frame.evaluate(() => globalThis.settleScope())
   const recording = await frame.evaluate(() => globalThis.readScopeRecording())
   for (const id of ['language:haskell', 'parses-with:haskell->haskell']) {
     expect(recording.frames[0]?.items[id], `${id} is drawn before the switch`).toBeDefined()

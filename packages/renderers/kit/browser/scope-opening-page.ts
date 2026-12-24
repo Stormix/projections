@@ -347,7 +347,7 @@ function Table({
 function Shell({scoped, page, withTail}: {scoped: boolean; page: ScopeOpeningPage; withTail: boolean}) {
   const root = useRef<HTMLDivElement>(null)
   const environment = useMemo(() => ({reducedMotion: false}), [])
-  const {reportLanding, subscribeSwitch} = useScopeGlide(root, client, scoped ? scopeOf[page] : undefined, environment)
+  const {reportLanding, subscribeSwitch} = useScopeGlide(root, client, scoped ? scopeOf[page] : undefined, environment, true)
   const ids = useMemo(() => new Set([focusOf[page]]), [page])
   useOpeningReveal(root, ids, page, [], client, subscribeSwitch)
   const table = h(Table, {

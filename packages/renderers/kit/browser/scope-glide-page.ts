@@ -24,6 +24,8 @@ interface Drawn {
   many?: boolean
   /** Whether both scopes also draw, below the rest, more elements than a glide measures, holding no item. */
   crowded?: boolean
+  /** Whether the page draws the view (`useScopeGlide`'s `opened`) rather than a placeholder for it; drawn unless false. */
+  opened?: boolean
 }
 
 declare global {
@@ -84,9 +86,9 @@ function Own({scoped}: {scoped: boolean}) {
 }
 
 /** A block 200 px further down in All than in Changes, so a switch moves it. */
-function View({scoped, reducedMotion, pending, many = false, crowded = false}: Drawn) {
+function View({scoped, reducedMotion, pending, many = false, crowded = false, opened = true}: Drawn) {
   const page = useRef<HTMLDivElement>(null)
-  const {reportLanding} = useScopeGlide(page, client, scoped ? {} : undefined, {reducedMotion})
+  const {reportLanding} = useScopeGlide(page, client, scoped ? {} : undefined, {reducedMotion}, opened)
   return h(
     ScopeLandingContext,
     {value: reportLanding},
