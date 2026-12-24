@@ -1,0 +1,121 @@
+---
+description: The Java extractor SDK (Java 17, the JDK alone), its conformance driver and tests, built without Maven or Gradle
+---
+
+# The Java extractor SDK
+
+`com.githubnext.projections:projections-extractor`, the extractor SDK for Java,
+is being built in slices
+([#1787](https://github.com/githubnext/projections/issues/1787), the plan in
+[extractor SDKs](../../../docs/design/proposals/extractor-sdks.md)). It targets
+Java 17 and depends on the JDK alone, and it passes the `core` tier of the
+[conformance suite](../../../docs/contracts/extractors.md#conformance)
+(`.sdks/java.yaml`; the cases Java rules out are declared in
+[`gaps.json`](../../schemas/fixtures/sdk/gaps.json)). Its artifacts aren't
+published yet. Why it is built this way is
+[decision 0058](../../../.decisions/0058-java-sdk-jdk-alone.md).
+
+```java
+import com.githubnext.projections.extractor.Extractor;
+import com.githubnext.projections.extractor.schema.Entity;
+import com.githubnext.projections.extractor.schema.Extraction;
+
+public final class Main {
+    public static void main(String[] args) {
+        Extractor.main(request -> {
+            Extraction extraction = new Extraction();
+            for (String path : request.files()) {
+                if (path.endsWith("pom.xml")) {
+                    extraction.entities().add(new Entity().id("module:" + path).kind("module").label(path));
+                }
+            }
+            return extraction;
+        });
+    }
+}
+```
+
+An exception the extractor doesn't catch is reported in the SDK's words alone: a
+pull request or CI artifact shows which stage failed, how a tool `Request.run`
+ran ended, or the exception's type
+(`The extractor failed with java.lang.IllegalStateException`), and where the
+whole error is, never its message, which can hold a tool's output or a secret.
+**To share why, throw `Extractor.fail` with a reason in your own words**,
+keeping tool output and secrets out of it:
+`throw Extractor.fail("No pom.xml in the project: set inputs.project");`.
+`Extractor.main(extract, Summaries.MESSAGES)` designates your exceptions'
+messages for output instead: you are then responsible for none of them holding a
+tool's output or a secret, and a tool's error still says only the SDK's words.
+Either way, a tool run with a `ToolCommand.purpose`, what the extractor was
+doing in your words, leads the summary with it
+(`Building the application failed: mvn exited with exit code 1`).
+
+## Packages
+
+- `com.githubnext.projections.extractor`: the entry point (`Extractor.main`,
+  `Extractor.run`, `Extractor.fail`); the request, its accessors, the revision's
+  files and the subject's anchors (`Request`); warnings and failures
+  (`Diagnostic`, `ExtractorFailedException`, `Summaries`); tools run with
+  bounded output (`Request.run`, `ToolCommand`, `ToolOutput`, `ToolException`);
+  pipelines of named stages (`Pipeline`, `Stage`); and the contract's constants
+  (`Contract`).
+- `com.githubnext.projections.extractor.json`: JSON values (`JsonValue`,
+  `JsonObject`, `JsonArray`, `JsonString`, `JsonNumber`, `JsonBoolean`,
+  `JsonNull`), and `Json`, which reads them strictly and writes them as
+  JavaScript does. The JDK has no JSON parser, so the SDK carries this one.
+- `com.githubnext.projections.extractor.schema`: the protocol's types
+  (`Extraction`, `Entity`, `Relationship`, `Evidence`, the request's message).
+- `com.githubnext.projections.extractor.domains`: each domain schema's kinds,
+  what their `data` holds, and a factory per kind
+  (`Database.column(id, label, new Database.ColumnData().type("int"))`).
+
+The protocol's and domain schemas' types are records over JSON: each getter
+reads a `JsonObject` and each setter writes it (`entity.label("A")` returns the
+entity), so a request is read leniently and written back exactly, fields this
+SDK doesn't know included, and `record.json()` is the record's JSON. A getter
+answers null for a field that is absent or JSON's null, and a setter given null
+removes the field. A list a getter answers is the record's own array, so
+`extraction.entities().add(entity)` adds to the extraction.
+
+## Stages over your own context
+
+A library's stages share a context of its own type: what it read and what it
+draws. `Stage<C>` and `Pipeline<C>` take any type, so a reader written in plain
+Java, with no SDK in it, slots in as a stage that puts its results in the
+context:
+
+```java
+record Model(String root, List<String> services, Extraction extraction) {}
+
+Pipeline<Model> pipeline = new Pipeline<>(
+        new Stage<>("acme/read", model -> model.services().addAll(MyReader.read(model.root()))),
+        new Stage<>("acme/draw", model -> model.services().forEach(service ->
+                model.extraction().entities().add(new Entity().id("service:" + service).kind("service").label(service)))));
+```
+
+A team extends it by name: `pipeline.after("acme/read", new Stage<>(…))`,
+`before`, `replace` and `without` each return a new pipeline, and one that names
+a stage the pipeline doesn't have, or would leave it two stages with one name,
+fails before any stage runs.
+
+## Generated and hand-written
+
+`tools/sdkgen` generates `Contract.java`, `Messages.java`, `TokenWeights.java`,
+`json/JsonMessages.java`, `schema/` and `domains/` from the SDK contract
+([`contract.json`](../../schemas/fixtures/sdk/contract.json)) and the published
+schemas; don't edit them, `tools fix --only sdkgen` regenerates them. Everything
+else is written by hand. `conformance/` is the suite's driver, and
+`extractor/src/test/` the SDK's own tests.
+
+## Building and testing
+
+`Build.java` builds the SDK with the JDK alone, 17 or newer, through the JDK's
+source launcher: no Maven, Gradle or package registry. Every source compiles for
+Java 17 (`--release 17`) with every lint as an error.
+
+```sh
+tools test packages/extractors/sdk-java     # java Build.java test: the SDK's tests
+tools check --only java                     # java Build.java compile
+tools test sdk-conformance                  # every SDK's conformance driver, this one's included
+java packages/extractors/sdk-java/Build.java test JsonTest   # the tests whose name holds JsonTest
+```

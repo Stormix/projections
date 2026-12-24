@@ -61,6 +61,14 @@ const languages = {
       new RegExp(`^\\s*public\\s+[^;=(){}\\n]*\\b${name}\\s*(?:[({<=;]|=>)`, 'mu'),
     ],
   },
+  java: {
+    source: name => name.endsWith('.java'),
+    declares: name => [
+      new RegExp(`\\b(?:class|record|interface|enum)\\s+${escape(name)}\\b`, 'u'),
+      // A public method or constant.
+      new RegExp(`^\\s*public\\s+[^;=(){}\\n]*\\b${escape(name)}\\s*[(=]`, 'mu'),
+    ],
+  },
 }
 
 /** Each SDK `.sdks/` declares, by the title its column has: its packages' sources and how they declare a name. */

@@ -13,7 +13,7 @@
         "type": "object",
         "required": ["language", "title"],
         "properties": {
-          "language": {"enum": ["typescript", "python", "rust", "go", "dotnet"]},
+          "language": {"enum": ["typescript", "python", "rust", "go", "dotnet", "java"]},
           "title": {"type": "string", "minLength": 1, "pattern": "\\S"}
         },
         "additionalProperties": false
@@ -85,7 +85,7 @@
               "concept": {"type": "string", "minLength": 1, "pattern": "\\S"},
               "cells": {
                 "type": "object",
-                "required": ["typescript", "python", "rust", "go", "dotnet"],
+                "required": ["typescript", "python", "rust", "go", "dotnet", "java"],
                 "properties": {
                   "typescript": {
                     "anyOf": [
@@ -141,6 +141,17 @@
                         "additionalProperties": false
                       }
                     ]
+                  },
+                  "java": {
+                    "anyOf": [
+                      {"type": "array", "items": {"type": "string", "minLength": 1}, "minItems": 1},
+                      {
+                        "type": "object",
+                        "required": ["gap"],
+                        "properties": {"gap": {"type": "string", "minLength": 1, "pattern": "\\S"}},
+                        "additionalProperties": false
+                      }
+                    ]
                   }
                 },
                 "additionalProperties": false
@@ -165,7 +176,8 @@
                   "python": {"type": "string", "minLength": 1, "pattern": "\\S"},
                   "rust": {"type": "string", "minLength": 1, "pattern": "\\S"},
                   "go": {"type": "string", "minLength": 1, "pattern": "\\S"},
-                  "dotnet": {"type": "string", "minLength": 1, "pattern": "\\S"}
+                  "dotnet": {"type": "string", "minLength": 1, "pattern": "\\S"},
+                  "java": {"type": "string", "minLength": 1, "pattern": "\\S"}
                 },
                 "additionalProperties": false
               }

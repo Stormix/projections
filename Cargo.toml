@@ -13,7 +13,12 @@ members = [
   "examples/extractors/cargo-features",
 ]
 # The Go and .NET extractor SDKs and the TypeScript Prisma extractor are not crates.
-exclude = ["packages/extractors/sdk-go", "packages/extractors/sdk-dotnet", "packages/extractors/prisma-typescript"]
+exclude = [
+  "packages/extractors/sdk-go",
+  "packages/extractors/sdk-dotnet",
+  "packages/extractors/sdk-java",
+  "packages/extractors/prisma-typescript",
+]
 resolver = "2"
 
 [workspace.package]

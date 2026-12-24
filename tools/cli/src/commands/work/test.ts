@@ -14,6 +14,7 @@ import {changeSet, UsageError} from './change-set.ts'
 import {failedStepTailLines, lowMemoryBytes, millisecondsPerSecond, testFailureLimit, testNextCommands} from '../../constants.ts'
 import {present} from '../../lib/guards.ts'
 import {solutionIn} from '../../lib/dotnet.ts'
+import {javaBuild} from '../../lib/java.ts'
 
 export interface TestOptions {
   target?: string | undefined
@@ -101,6 +102,11 @@ function goTest(unit: Unit, filter: string | undefined): Run {
     target: unit.path,
     command: {argv: ['go', 'test', '-count=1', ...(filter === undefined ? [] : ['-run', filter]), './...'], cwd: unit.path},
   }
+}
+
+/** A Java project's tests, by its own JDK-only build (`java Build.java test`), those whose name holds `filter`. */
+function javaTest(unit: Unit, filter: string | undefined): Run {
+  return {target: unit.path, command: {argv: ['java', javaBuild, 'test', ...(filter === undefined ? [] : [filter])], cwd: unit.path}}
 }
 
 /** The target that runs the extractor SDKs' conformance suite (tools/scripts/sdk-conformance.mjs). */
@@ -205,12 +211,14 @@ export function testPlan(root: string, options: TestOptions): {runs: Run[]; note
     if (options.rust) runs.push({target: 'all crates', command: {argv: ['cargo', 'test', '--locked', '--workspace']}})
     runs.push(...units.filter(unit => unit.kinds.includes('go')).map(unit => goTest(unit, filter)))
     runs.push(...units.filter(unit => unit.kinds.includes('dotnet')).map(unit => dotnetTest(root, unit, filter)))
+    runs.push(...units.filter(unit => unit.kinds.includes('java')).map(unit => javaTest(unit, filter)))
     return {runs, notes}
   }
   const crates: string[] = []
   for (const unit of targets) {
     if (unit.kinds.includes('go') && !options.coverage) runs.push(goTest(unit, filter))
     if (unit.kinds.includes('dotnet') && !options.coverage) runs.push(dotnetTest(root, unit, filter))
+    if (unit.kinds.includes('java') && !options.coverage) runs.push(javaTest(unit, filter))
     if (unit.kinds.includes('npm') && unit.scripts.includes('test')) {
       runs.push({
         target: unit.path,
@@ -234,8 +242,11 @@ export function testPlan(root: string, options: TestOptions): {runs: Run[]; note
       command: {argv: ['cargo', 'test', '--locked', ...crates.flatMap(crate => ['-p', crate]), ...(filter === undefined ? [] : [filter])]},
     })
   }
-  if (options.coverage && targets.some(unit => unit.kinds.some(kind => kind === 'crate' || kind === 'go' || kind === 'dotnet'))) {
-    notes.push('--coverage measures Node tests alone: Go, Rust and .NET tests did not run.')
+  if (
+    options.coverage &&
+    targets.some(unit => unit.kinds.some(kind => kind === 'crate' || kind === 'go' || kind === 'dotnet' || kind === 'java'))
+  ) {
+    notes.push('--coverage measures Node tests alone: Go, Rust, .NET and Java tests did not run.')
   }
   if (!runs.length && targets.length) notes.push('The selected targets have no test script; pass --rust for their crates.')
   return {runs, notes}

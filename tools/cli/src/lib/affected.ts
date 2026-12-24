@@ -13,11 +13,11 @@ export interface Affected {
   unowned: string[]
   /** Generators whose inputs changed: their outputs may need regenerating. */
   regenerate: {name: string; outputs: string[]; generate: string}[]
-  /** Kinds of change, which select checks: TypeScript, Rust, Go, .NET, Markdown, comparator files and manifests. */
+  /** Kinds of change, which select checks: TypeScript, Rust, Go, .NET, Java, Markdown, comparator files and manifests. */
   kinds: ChangeKind[]
 }
 
-export type ChangeKind = 'ts' | 'rust' | 'go' | 'dotnet' | 'docs' | 'comparators' | 'manifests' | 'workflows'
+export type ChangeKind = 'ts' | 'rust' | 'go' | 'dotnet' | 'java' | 'docs' | 'comparators' | 'manifests' | 'workflows'
 
 export function kindsOf(paths: readonly string[]): ChangeKind[] {
   const kinds = new Set<ChangeKind>()
@@ -26,6 +26,7 @@ export function kindsOf(paths: readonly string[]): ChangeKind[] {
     if (/\.rs$|(?:^|\/)Cargo\.(?:toml|lock)$|^rust-toolchain\.toml$/u.test(path)) kinds.add('rust')
     if (/\.go$|(?:^|\/)go\.(?:mod|sum)$/u.test(path)) kinds.add('go')
     if (/\.(?:cs|csproj|props|targets|slnx)$|(?:^|\/)(?:global\.json|nuget\.config)$/u.test(path)) kinds.add('dotnet')
+    if (path.endsWith('.java')) kinds.add('java')
     if (path.endsWith('.md')) kinds.add('docs')
     if (
       /(?:^|[/.])comparator(?:\.test)?\.ya?ml$/u.test(path) ||

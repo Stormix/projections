@@ -165,7 +165,7 @@ export function explainReport(root: string, target: string) {
   if (unit) {
     if (unit.kinds.includes('npm') && unit.scripts.includes('test')) tests.push(`${TOOLS} test ${unit.path}`)
     if (unit.kinds.includes('crate')) tests.push(`${TOOLS} test ${unit.path} --rust`)
-    if (unit.kinds.includes('go') || unit.kinds.includes('dotnet')) tests.push(`${TOOLS} test ${unit.path}`)
+    if (unit.kinds.includes('go') || unit.kinds.includes('dotnet') || unit.kinds.includes('java')) tests.push(`${TOOLS} test ${unit.path}`)
     if (unit.scripts.includes('test:browser')) tests.push(`${TOOLS} test ${unit.path} --browser chromium-desktop`)
   }
   return {

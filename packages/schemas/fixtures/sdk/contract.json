@@ -6,7 +6,8 @@
     {"language":"python","title":"Python"},
     {"language":"rust","title":"Rust"},
     {"language":"go","title":"Go"},
-    {"language":"dotnet","title":"C#"}
+    {"language":"dotnet","title":"C#"},
+    {"language":"java","title":"Java"}
   ],
   "constants": [
     {
@@ -353,7 +354,8 @@
         "python": ["read_request()","request"],
         "rust": ["Context::read"],
         "go": ["ReadRequest"],
-        "dotnet": ["Request.ReadStdin()","Request.Read()"]
+        "dotnet": ["Request.ReadStdin()","Request.Read()"],
+        "java": ["Request.readStdin()","Request.read()"]
       }
     },
     {
@@ -363,7 +365,8 @@
         "python": ["Request.root"],
         "rust": ["Context::root"],
         "go": ["Request.Root"],
-        "dotnet": ["Request.Root"]
+        "dotnet": ["Request.Root"],
+        "java": ["Request.root()"]
       }
     },
     {
@@ -373,7 +376,8 @@
         "python": ["Request.repository_root"],
         "rust": ["Context::repository_root"],
         "go": ["Request.RepositoryRoot"],
-        "dotnet": ["Request.RepositoryRoot"]
+        "dotnet": ["Request.RepositoryRoot"],
+        "java": ["Request.repositoryRoot()"]
       }
     },
     {
@@ -383,7 +387,8 @@
         "python": ["Request.project"],
         "rust": ["Context::project"],
         "go": ["Request.Project"],
-        "dotnet": ["Request.Project"]
+        "dotnet": ["Request.Project"],
+        "java": ["Request.project()"]
       }
     },
     {
@@ -393,7 +398,8 @@
         "python": ["Request.files()"],
         "rust": ["Context::files"],
         "go": ["Request.Files"],
-        "dotnet": ["Request.Files()"]
+        "dotnet": ["Request.Files()"],
+        "java": ["Request.files()"]
       }
     },
     {
@@ -403,7 +409,8 @@
         "python": ["Request.definition"],
         "rust": ["Context::definition"],
         "go": ["Request.Definition"],
-        "dotnet": ["Request.Definition"]
+        "dotnet": ["Request.Definition"],
+        "java": ["Request.definition()"]
       }
     },
     {
@@ -413,7 +420,8 @@
         "python": ["Request.inputs"],
         "rust": ["input"],
         "go": ["Request.Inputs","Request.DecodeInputs"],
-        "dotnet": ["Request.Inputs"]
+        "dotnet": ["Request.Inputs"],
+        "java": ["Request.inputs()"]
       }
     },
     {
@@ -423,7 +431,8 @@
         "python": ["Request.checkout"],
         "rust": ["Context::checkout"],
         "go": ["Request.Checkout"],
-        "dotnet": ["Request.Checkout"]
+        "dotnet": ["Request.Checkout"],
+        "java": ["Request.checkout()"]
       }
     },
     {
@@ -433,7 +442,8 @@
         "python": ["Request.cache_directory"],
         "rust": ["Context::cache_directory"],
         "go": ["Request.CacheDirectory"],
-        "dotnet": ["Request.CacheDirectory"]
+        "dotnet": ["Request.CacheDirectory"],
+        "java": ["Request.cacheDirectory()"]
       }
     },
     {
@@ -443,7 +453,8 @@
         "python": ["Request.trusted"],
         "rust": ["Context::trusted"],
         "go": ["Request.Trusted"],
-        "dotnet": ["Request.Trusted"]
+        "dotnet": ["Request.Trusted"],
+        "java": ["Request.trusted()"]
       }
     },
     {
@@ -453,7 +464,8 @@
         "python": ["Request.run()"],
         "rust": ["Context::tool","ToolCommand"],
         "go": ["Request.Run"],
-        "dotnet": ["Request.Run()"]
+        "dotnet": ["Request.Run()"],
+        "java": ["Request.run()","ToolCommand"]
       }
     },
     {
@@ -463,7 +475,8 @@
         "python": ["Request.subject_exists()"],
         "rust": ["Context::subject_exists"],
         "go": ["Request.SubjectExists"],
-        "dotnet": ["Request.SubjectExists()"]
+        "dotnet": ["Request.SubjectExists()"],
+        "java": ["Request.subjectExists()"]
       }
     },
     {
@@ -473,7 +486,8 @@
         "python": ["Request.subject_matches()"],
         "rust": ["Context::subject_matches"],
         "go": ["Request.SubjectMatches"],
-        "dotnet": ["Request.SubjectMatches()"]
+        "dotnet": ["Request.SubjectMatches()"],
+        "java": ["Request.subjectMatches()"]
       }
     },
     {
@@ -483,7 +497,8 @@
         "python": ["extraction()"],
         "rust": ["Context::finish"],
         "go": ["Request.Finish"],
-        "dotnet": ["Request.Finish()"]
+        "dotnet": ["Request.Finish()"],
+        "java": ["Request.finish()"]
       }
     },
     {
@@ -493,7 +508,8 @@
         "python": ["extraction()"],
         "rust": ["extraction","normalize_extraction"],
         "go": ["Extraction","Normalize"],
-        "dotnet": ["Request.Finish()"]
+        "dotnet": ["Request.Finish()"],
+        "java": ["Request.finish()"]
       }
     },
     {
@@ -503,7 +519,8 @@
         "python": ["result()"],
         "rust": ["main"],
         "go": ["Result","Write"],
-        "dotnet": ["Request.Write()"]
+        "dotnet": ["Request.Write()"],
+        "java": ["Request.write()"]
       }
     },
     {
@@ -513,7 +530,8 @@
         "python": {"gap":"a script reads `request` and calls `result()`"},
         "rust": ["main","serve"],
         "go": ["Main"],
-        "dotnet": ["Extractor.Main()","Extractor.MainAsync()"]
+        "dotnet": ["Extractor.Main()","Extractor.MainAsync()"],
+        "java": ["Extractor.main()","Extractor.run()"]
       }
     },
     {"concept":"The protocol's version","constants":["protocolVersion"]},
@@ -525,7 +543,8 @@
         "python": ["basis()"],
         "rust": ["Basis"],
         "go": ["NewBasis"],
-        "dotnet": ["Basis.Of()"]
+        "dotnet": ["Basis.Of()"],
+        "java": {"gap":"not yet: the generated-values tier comes next"}
       }
     },
     {
@@ -535,7 +554,8 @@
         "python": ["basis_digest()"],
         "rust": ["basis_digest"],
         "go": ["BasisDigest"],
-        "dotnet": ["Basis.Digest()"]
+        "dotnet": ["Basis.Digest()"],
+        "java": {"gap":"not yet: the generated-values tier comes next"}
       }
     },
     {
@@ -545,7 +565,8 @@
         "python": ["generations()"],
         "rust": ["Context::generations"],
         "go": ["LoadGenerations"],
-        "dotnet": ["Generations.Read()"]
+        "dotnet": ["Generations.Read()"],
+        "java": {"gap":"not yet: the generated-values tier comes next"}
       }
     },
     {
@@ -555,7 +576,8 @@
         "python": ["Generations.generate"],
         "rust": ["Generations::generate"],
         "go": ["Generate"],
-        "dotnet": ["Generations.Generate()"]
+        "dotnet": ["Generations.Generate()"],
+        "java": {"gap":"not yet: the generated-values tier comes next"}
       }
     },
     {
@@ -565,7 +587,8 @@
         "python": ["canonical_json()"],
         "rust": ["canonical_json"],
         "go": ["CanonicalJSON"],
-        "dotnet": ["CanonicalJson.Write()"]
+        "dotnet": ["CanonicalJson.Write()"],
+        "java": {"gap":"not yet: the generated-values tier comes next"}
       }
     },
     {"concept":"The basis limits","constants":["maxBasisParts","maxBasisPartBytes"]},
@@ -576,7 +599,8 @@
         "python": ["Pipeline"],
         "rust": ["pipeline::Pipeline"],
         "go": ["pipeline.Pipeline"],
-        "dotnet": ["Pipeline"]
+        "dotnet": ["Pipeline"],
+        "java": ["Pipeline"]
       }
     },
     {
@@ -586,7 +610,8 @@
         "python": ["compose()"],
         "rust": ["testing::compose"],
         "go": ["pipeline.Preserve"],
-        "dotnet": ["Preservation.Compose()"]
+        "dotnet": ["Preservation.Compose()"],
+        "java": {"gap":"not yet: the pipeline tier comes next"}
       }
     },
     {
@@ -596,7 +621,8 @@
         "python": ["warn()"],
         "rust": ["Context::warn"],
         "go": ["Request.Warn"],
-        "dotnet": ["Request.Warn()"]
+        "dotnet": ["Request.Warn()"],
+        "java": ["Request.warn()"]
       }
     },
     {
@@ -606,7 +632,8 @@
         "python": {"gap":"a dict with its fields, or a string for a message alone"},
         "rust": ["Diagnostic"],
         "go": ["Diagnostic"],
-        "dotnet": ["Diagnostic"]
+        "dotnet": ["Diagnostic"],
+        "java": ["Diagnostic"]
       }
     },
     {"concept":"The most warnings kept","constants":["maxWarnings"]},
@@ -617,7 +644,8 @@
         "python": ["fail()"],
         "rust": ["fail"],
         "go": ["Fail"],
-        "dotnet": ["Extractor.Fail()"]
+        "dotnet": ["Extractor.Fail()"],
+        "java": ["Extractor.fail()"]
       }
     },
     {
@@ -627,7 +655,8 @@
         "python": {"gap":"`fail()` writes it and exits"},
         "rust": ["Failed"],
         "go": ["Failed"],
-        "dotnet": ["ExtractorFailedException"]
+        "dotnet": ["ExtractorFailedException"],
+        "java": ["ExtractorFailedException"]
       }
     },
     {
@@ -637,7 +666,8 @@
         "python": ["Request.estimate_tokens()"],
         "rust": ["Context::estimate_tokens"],
         "go": ["Request.EstimateTokens"],
-        "dotnet": ["Request.EstimateTokens()"]
+        "dotnet": ["Request.EstimateTokens()"],
+        "java": {"gap":"not yet: the tokens tier comes next"}
       }
     },
     {
@@ -647,7 +677,8 @@
         "python": ["estimate_tokens()"],
         "rust": ["estimate_tokens"],
         "go": ["EstimateTokens"],
-        "dotnet": ["Tokens.Estimate()"]
+        "dotnet": ["Tokens.Estimate()"],
+        "java": {"gap":"not yet: the tokens tier comes next"}
       }
     },
     {
@@ -657,7 +688,8 @@
         "python": ["TOKEN_ESTIMATORS"],
         "rust": ["token_estimators"],
         "go": ["TokenEstimators"],
-        "dotnet": ["Tokens.Estimators"]
+        "dotnet": ["Tokens.Estimators"],
+        "java": {"gap":"not yet: the tokens tier comes next"}
       }
     }
   ],

@@ -89,6 +89,13 @@ runs:
       uses: actions/setup-dotnet@v6.0.0
       with:
         global-json-file: ${{ inputs.workspace }}/packages/extractors/sdk-dotnet/global.json
+    # The Java SDK's checks (checks: the java gate) and tests and conformance driver (node) build and run on Java 17, its
+    # floor; the native suites' Java 21, below, replaces it on a job that runs both.
+    - if: contains(inputs.part, 'checks') || contains(inputs.part, 'node')
+      uses: actions/setup-java@v6.2.0
+      with:
+        distribution: temurin
+        java-version: '17'
     - if: inputs.native == 'true'
       uses: actions/setup-python@v7.0.0
       with:
@@ -162,6 +169,7 @@ runs:
           npm test -- --except packages/cli
           (cd packages/cli && node --test test/*.test.mjs)
           npm run test:go
+          npm run test:java
           # Every extractor SDK against the shared conformance cases (.sdks/, docs/contracts/extractors.md#conformance).
           npm run test:sdk-conformance
         fi

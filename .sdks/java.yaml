@@ -1,0 +1,12 @@
+# yaml-language-server: $schema=../packages/schemas/internal/sdks.json
+# The Java extractor SDK (docs/contracts/extractors.md#conformance), built for Java 17 with the JDK alone (Build.java).
+language: java
+title: Java
+root: packages/extractors/sdk-java
+packages: [packages/extractors/sdk-java/extractor/src/main/java]
+published: com.githubnext.projections:projections-extractor
+driver:
+  build: {argv: [java, packages/extractors/sdk-java/Build.java, compile, --out, '{out}']}
+  # Each case starts the JVM afresh: the C1 compiler alone starts it fastest.
+  run: {argv: [java, -XX:TieredStopAtLevel=1, -cp, '{out}/classes', com.githubnext.projections.extractor.conformance.Driver]}
+tiers: [core]
