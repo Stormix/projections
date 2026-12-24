@@ -7715,8 +7715,9 @@ CardGrid({ children, label }: { children: ReactNode; label?: string }): Element
 
 Cards in a responsive grid: as many columns as fit, one on a phone. In a comparison, a dozen or more of its
 `EntityCard`s removed (or added) together, of one kind, fold into one card that counts them and opens in place
-(`GridFoldCard`), and a run of a dozen or more unchanged ones folds into a band across the grid (`GridBand`), except
-under the Changes scope.
+(`GridFoldCard`), under the Changes scope too, as a graph canvas folds them. A run of a dozen or more unchanged ones
+folds into a band across the grid (`GridBand`), but not under the Changes scope, which shows its unchanged cards as
+context.
 
 ### `CardIconGlyph`
 

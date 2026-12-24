@@ -74,6 +74,14 @@ for (const mode of [
   })
 }
 
+test('a card grid folds 14 removed jobs under the Changes scope too, as its docs say', async ({page: target}) => {
+  // Only a band of unchanged cards gives way to the Changes scope, which shows them as context; a mass fold stays.
+  await target.setContent(await gridPage())
+  await target.evaluate(shown => globalThis.showGrid(shown), {diff: true, emphasis: 1, rows: 'removed', scoped: true} satisfies GridMode)
+  await expect(target.locator('.pk-mass-fold')).toHaveText(/job \(14\) removed/u)
+  await expect(target.locator('.pk-entity-card[data-entity-id^="legacy-"]:visible')).toHaveCount(0)
+})
+
 for (const width of [1280, 390]) {
   test(`a card grid's fold card is inset as far above its status band as below its top (${width}px)`, async ({page: target}) => {
     // Measured as the `card-insets` check measures every kit card in the diff.

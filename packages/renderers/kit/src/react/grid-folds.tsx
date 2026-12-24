@@ -129,9 +129,10 @@ function gridFolds(
 /**
  * A grid's folds, read from its children in order as they are drawn, after every render and before it is painted, so
  * a fold's presence and emphasis follow its cards' on the same frame (`attach` is the grid element's `ref`): a dozen or
- * more cards of one kind removed (or added) fold into one card in the place of the first (`GridFoldCard`); a run of a
- * dozen or more unchanged cards, nothing else between them, folds into a band across the grid (`GridBand`), except
- * under the Changes scope, which shows its unchanged cards as context. What the person opened stays open.
+ * more cards of one kind removed (or added) fold into one card in the place of the first (`GridFoldCard`), under the
+ * Changes scope too; a run of a dozen or more unchanged cards, nothing else between them, folds into a band across the
+ * grid (`GridBand`), but not under the Changes scope, which shows its unchanged cards as context. What the person
+ * opened stays open.
  */
 export function useGridFolds(): {folds: GridFolds; attach: RefObject<HTMLUListElement | null>} {
   const noun = useKindNoun()
