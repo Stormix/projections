@@ -62,7 +62,10 @@ The workflow runs three steps:
    `.node-version` ships npm 11.5.1 or later (required for trusted publishing),
    and the job fails if it doesn't.
 
-Until publishing is configured, the job simply logs a notice and exits cleanly.
+Before any of this, once publishing is configured, the workflow checks the `npm`
+environment as release-approval checks `release`: it must exist, require a
+reviewer, and let only `v*.*.*` tags deploy, or nothing is published. Until
+publishing is configured, the workflow logs a notice and exits cleanly.
 
 ## Why one workflow publishes
 
@@ -124,10 +127,16 @@ rights in the `@githubnext` npm scope.
    publish succeeds, you can switch to **Require two-factor authentication and
    disallow tokens** if you only plan to use trusted publishing. That setting
    doesn't affect trusted publishing, but it rules out the token method below.
-3. **Create a GitHub environment named `npm`** under Settings → Environments.
-   Limit deployments to release tags (deployment branches and tags: `v*`), and
-   optionally add required reviewers if you want manual sign-off before each
-   publish.
+3. **Create a GitHub environment named `npm`** under Settings → Environments,
+   and protect it; both settings are required. Under **Deployment branches and
+   tags**, choose **Selected branches and tags** and add one tag rule, `v*.*.*`,
+   and nothing else. Under **Required reviewers**, add at least one person or
+   team, who signs off before each publish. The workflow checks both before it
+   publishes and fails, publishing nothing, if the environment is missing or
+   either setting differs: GitHub would create a missing environment
+   unprotected, and the trusted publisher names no branch, so without the tag
+   rule a branch that edits the workflow could publish (or, with a token, read
+   `NPM_TOKEN`).
 4. **Register the trusted publisher.** On npmjs.com, go to the package's
    **Settings → Trusted publishing** and add a GitHub Actions publisher with
    these exact, case-sensitive values:

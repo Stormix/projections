@@ -31,10 +31,16 @@ env:
   # Vulnerabilities are gated by dependency review and Dependabot (SECURITY.md), not npm's audit endpoint.
   npm_config_audit: 'false'
 jobs:
+  # Configured, and the npm environment the publish job names is protected: GitHub creates an environment a job names
+  # that doesn't exist, without protection, so a branch that edits this workflow could then get an OIDC token npm's
+  # trusted publisher, which names no branch, accepts, or the environment's NPM_TOKEN. Like release-approval.yml's check,
+  # it fails closed: the environment must exist, require a reviewer and let only v*.*.* tags deploy.
   configured:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
-    permissions: {}
+    # Reading an environment and its deployment policies needs actions: read.
+    permissions:
+      actions: read
     outputs:
       ready: ${{ steps.check.outputs.ready }}
     steps:
@@ -52,6 +58,47 @@ jobs:
               exit 1
               ;;
           esac
+      - name: Require a reviewer and only v*.*.* tags on the npm environment
+        if: steps.check.outputs.ready == 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ENVIRONMENT: npm
+          TAGS: v*.*.*
+        run: |
+          set -euo pipefail
+          settings="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/settings/environments"
+          fail() {
+            echo "::error title=The $ENVIRONMENT environment isn't protected::$1 A repository administrator must set it up in $settings as docs/maintainers/npm-publishing.md describes. Nothing was published."
+            exit 1
+          }
+          scratch=$(mktemp -d)
+          get() {
+            curl -sS --retry 3 -o "$scratch/$2" -w '%{http_code}' \
+              -H "Authorization: Bearer $GH_TOKEN" \
+              -H 'Accept: application/vnd.github+json' \
+              "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/environments/$ENVIRONMENT$1"
+          }
+
+          status=$(get '' environment.json) || status=unreachable
+          case "$status" in
+            200) ;;
+            404) fail "The $ENVIRONMENT environment doesn't exist, and GitHub would create it without required reviewers or a $TAGS tag policy." ;;
+            *) fail "Couldn't read the $ENVIRONMENT environment (HTTP $status)." ;;
+          esac
+          jq -e '[.protection_rules[]? | select(.type == "required_reviewers") | .reviewers[]?] | length > 0' \
+            "$scratch/environment.json" > /dev/null \
+            || fail "The $ENVIRONMENT environment has no required reviewers, so nobody would approve a publish."
+          jq -e '.deployment_branch_policy.custom_branch_policies == true' "$scratch/environment.json" > /dev/null \
+            || fail "The $ENVIRONMENT environment doesn't limit deployments to selected tags; only $TAGS tags may deploy."
+
+          status=$(get '/deployment-branch-policies?per_page=100' policies.json) || status=unreachable
+          [ "$status" = 200 ] || fail "Couldn't read the $ENVIRONMENT environment's deployment policies (HTTP $status); only $TAGS tags may deploy."
+          jq -e --arg tags "$TAGS" \
+            '(.branch_policies | length) == .total_count and (.branch_policies | length > 0 and all(.type == "tag" and .name == $tags))' \
+            "$scratch/policies.json" > /dev/null \
+            || fail "Only $TAGS tags may deploy to the $ENVIRONMENT environment, but its deployment policies are $(jq -c '[.branch_policies[]? | {name, type}]' "$scratch/policies.json")."
+          echo "$ENVIRONMENT requires a reviewer, and only $TAGS tags may deploy to it."
   # Called by the release: start this workflow at the release's tag, so the publish runs as publish-npm.yml. Workflow
   # runs that GITHUB_TOKEN starts by workflow_dispatch are allowed, unlike its other events.
   dispatch:
