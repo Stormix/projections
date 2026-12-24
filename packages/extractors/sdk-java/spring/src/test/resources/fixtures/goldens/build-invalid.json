@@ -1,0 +1,1 @@
+{"failure":{"first":{"message":"inputs.build must be gradle or maven, not ant"},"summary":"inputs.build isn't a build spring-di runs: set it to gradle or maven"},"protocolVersion":0}

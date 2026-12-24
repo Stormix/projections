@@ -26,6 +26,12 @@ exclude = [
   "packages/extractors/drizzle-schema/tests/fixtures/**/drizzle/meta/_journal.json",
   "packages/extractors/drizzle-schema/tests/fixtures/**/drizzle/meta/*_snapshot.json",
   "packages/extractors/drizzle-schema/tests/fixtures/**/drizzle/*/snapshot.json",
+  # The Java spring library's test fixtures: its case list, the bean models it draws, the bean snapshots its error
+  # cases read from a revision (several malformed on purpose, one starting with a byte order mark and named bom.json,
+  # which SchemaStore's catalog would take for CycloneDX) and its goldens, which are extractor responses, failures
+  # included, and no published schema describes a failure. Its golden test compares every response byte for byte, and
+  # the goldens it shares with spring-di are validated there.
+  "packages/extractors/sdk-java/spring/src/test/resources/fixtures/**/*.json",
   # VS Code's MCP server configuration (JSON with comments), which has no published schema: the mcp-server extractor
   # reads it in its fixture server's revisions, and its tests are the check.
   "packages/extractors/mcp-server/tests/fixtures/**/.vscode/mcp.json",

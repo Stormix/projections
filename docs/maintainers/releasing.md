@@ -287,13 +287,13 @@ first release:
    by the release CLI against the release URL.
 
    `githubnext-projections-maven-<version>.zip` holds the Java extractor SDK's
-   artifacts (`com.githubnext.projections:projections-extractor` and
-   `projections-extractor-testing`) in a Maven repository's layout, until Maven
-   Central is approved. The release proof's `maven-package` job builds it with
-   the JDK alone on Java 17 and proves it with
-   `node packages/extractors/sdk-java/scripts/check-maven.mjs --zip`: every file
-   and checksum where Maven looks, each POM at the release's version, and an
-   extractor and an extension test built on the jars alone.
+   artifacts (`com.githubnext.projections:projections-extractor`,
+   `projections-extractor-testing` and `projections-spring`) in a Maven
+   repository's layout, until Maven Central is approved. The release proof's
+   `maven-package` job builds it with the JDK alone on Java 17 and proves it
+   with `node packages/extractors/sdk-java/scripts/check-maven.mjs --zip`: every
+   file and checksum where Maven looks, each POM at the release's version, and
+   an extractor and an extension test built on the jars alone.
 
 5. After the announcement, post-announce jobs publish the JSON Schemas
    ([schema publishing](schema-publishing.md)), publish

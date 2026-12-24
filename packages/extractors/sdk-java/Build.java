@@ -13,13 +13,14 @@ import javax.tools.ToolProvider;
  * source launcher from the repository's root or this directory:
  *
  * <pre>
- * java packages/extractors/sdk-java/Build.java compile [--out DIR]       the SDK and its conformance driver
- * java packages/extractors/sdk-java/Build.java test [--out DIR] [FILTER]  the SDK's tests, those whose name holds FILTER
+ * java packages/extractors/sdk-java/Build.java compile [--out DIR]       the SDK, its libraries and its conformance driver
+ * java packages/extractors/sdk-java/Build.java test [--out DIR] [FILTER]  the SDK's and its libraries' tests, those
+ *                                                                         whose name holds FILTER
  * </pre>
  *
  * <p>Every source compiles for Java 17 ({@code --release 17}), the SDK's floor, with every lint as an error. The output
- * directory holds {@code classes/}, the SDK, its testing harness and the driver, and {@code test-classes/}; it is {@code build/} under this
- * directory unless {@code --out} names another.
+ * directory holds {@code classes/}, the SDK, its testing harness, the built-ins' libraries ({@code spring/}) and the
+ * driver, and {@code test-classes/}; it is {@code build/} under this directory unless {@code --out} names another.
  */
 public final class Build {
     /** The Java release every source compiles for: the SDK's floor. */
@@ -43,14 +44,18 @@ public final class Build {
         compile(classes, List.of(), sources(
                 sdk.resolve("extractor/src/main/java"),
                 sdk.resolve("extractor-testing/src/main/java"),
+                sdk.resolve("spring/src/main/java"),
                 sdk.resolve("conformance/src/main/java")));
         switch (command) {
             case "compile" -> {}
             case "test" -> {
                 Path tests = out.resolve("test-classes");
-                compile(tests, List.of(classes), sources(sdk.resolve("extractor/src/test/java")));
+                compile(tests, List.of(classes), sources(
+                        sdk.resolve("extractor/src/test/java"), sdk.resolve("spring/src/test/java")));
+                String classpath = String.join(java.io.File.pathSeparator,
+                        classes.toString(), tests.toString(), sdk.resolve("spring/src/test/resources").toString());
                 int status = new ProcessBuilder(
-                                java(), "-cp", classes + java.io.File.pathSeparator + tests,
+                                java(), "-cp", classpath,
                                 "com.githubnext.projections.extractor.TestRunner", filter)
                         .inheritIO()
                         .start()

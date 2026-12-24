@@ -1,0 +1,1 @@
+{"entities":[{"data":{"name":"clock"},"id":"service:clock","kind":"service","label":"clock"}],"metadata":{"mainClass":"com.example.App"},"presence":"present","protocolVersion":0,"relationships":[],"schema":"architecture/v0","vocabularies":["dependency-injection/v0"]}

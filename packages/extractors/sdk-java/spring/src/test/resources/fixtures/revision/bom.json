@@ -1,0 +1,1 @@
+﻿{"protocolVersion":0,"schema":"architecture/v0","entities":[{"id":"service:clock","kind":"service","label":"clock","data":{"name":"clock"}}],"relationships":[],"metadata":{"mainClass":"com.example.App"}}

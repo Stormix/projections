@@ -54,7 +54,7 @@ doing in your words, leads the summary with it
 
 Until Maven Central is approved, every release attaches the SDK as a Maven
 repository, `githubnext-projections-maven-<version>.zip`, with its `.sha256`:
-both artifacts' jars, sources and javadoc jars and POMs, with the checksums
+every artifact's jars, sources and javadoc jars and POMs, with the checksums
 Maven verifies. Unzip it into your repository (for example into
 `.projections/maven`), add it as a file repository, and depend on the SDK at the
 CLI's version:
@@ -120,6 +120,10 @@ attaches it (`scripts/check-maven.mjs`).
   `AssertionError`) unless the extension keeps the built-in's schema and every
   one of its items, draws a well-formed extraction, and draws the same one
   again; it returns the IDs the extension adds.
+- `com.githubnext.projections.extractors.spring`, in its own artifact,
+  `com.githubnext.projections:projections-spring`: the library of the
+  `spring-di` built-in, its bean model, options and named stages, which a team
+  composes its Spring conventions on ([`spring/`](spring/README.md)).
 
 The protocol's and domain schemas' types are records over JSON: each getter
 reads a `JsonObject` and each setter writes it (`entity.label("A")` returns the
@@ -157,8 +161,9 @@ fails before any stage runs.
 `testing/Messages.java` from the SDK contract
 ([`contract.json`](../../schemas/fixtures/sdk/contract.json)) and the published
 schemas; don't edit them, `tools fix --only sdkgen` regenerates them. Everything
-else is written by hand. `extractor-testing/` is the harness, `conformance/` the
-suite's driver, and `extractor/src/test/` the SDK's own tests.
+else is written by hand. `extractor-testing/` is the harness, `spring/` the
+`spring-di` built-in's library, `conformance/` the suite's driver, and
+`extractor/src/test/` the SDK's own tests.
 
 ## Built-ins in Java
 

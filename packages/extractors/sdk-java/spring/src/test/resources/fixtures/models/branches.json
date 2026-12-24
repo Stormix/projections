@@ -1,0 +1,290 @@
+{
+  "springFramework": "6.2.1",
+  "mainClass": "com.example.shop.ShopApplication",
+  "applicationPackages": [
+    "com.example.shop"
+  ],
+  "uninitialized": [
+    "dataSourceScriptDatabaseInitializer",
+    "flyway"
+  ],
+  "beans": [
+    {
+      "name": "checkout",
+      "aliases": [
+        "checkoutAlias",
+        "till"
+      ],
+      "type": "com.example.shop.Checkout",
+      "registrationKind": "component",
+      "implementation": {
+        "type": "com.example.shop.Checkout",
+        "label": "Checkout"
+      },
+      "definition": {
+        "scope": "",
+        "primary": true,
+        "qualifiers": [
+          "fast",
+          "main"
+        ],
+        "initializedAfter": [
+          "clock"
+        ],
+        "role": "application",
+        "conditions": [
+          "@ConditionalOnProperty (shop.enabled) matched"
+        ]
+      },
+      "definingClass": "com.example.shop.Checkout",
+      "annotations": [
+        {
+          "type": "org.springframework.stereotype.Service",
+          "distance": 0,
+          "attributes": {
+            "value": ""
+          }
+        }
+      ],
+      "dependencies": [
+        {
+          "point": "constructor:Clock",
+          "injection": "constructor",
+          "requestedType": "java.time.Clock",
+          "targets": [
+            "clock"
+          ],
+          "confidence": "authoritative",
+          "parameter": "clock"
+        },
+        {
+          "point": "field:handlers",
+          "injection": "field",
+          "requestedType": "com.example.shop.Handler",
+          "targets": [
+            "cardHandler",
+            "cashHandler",
+            "𝒜handler",
+            "ｚhandler"
+          ],
+          "confidence": "authoritative",
+          "parameter": "handlers",
+          "collection": true,
+          "optional": false
+        },
+        {
+          "point": "method:setAudit:Audit",
+          "injection": "method",
+          "requestedType": "com.example.shop.Audit",
+          "targets": [
+            "audit"
+          ],
+          "confidence": "derived",
+          "qualifier": "primaryAudit",
+          "optional": true,
+          "lazy": true
+        },
+        {
+          "point": "constructor:Repository",
+          "injection": "constructor",
+          "requestedType": "com.example.shop.Repository",
+          "targets": [
+            "repoA"
+          ],
+          "confidence": "authoritative",
+          "parameter": "repository"
+        },
+        {
+          "point": "constructor:Repository",
+          "injection": "constructor",
+          "requestedType": "com.example.shop.Repository",
+          "targets": [
+            "repoB"
+          ],
+          "confidence": "authoritative",
+          "parameter": "repository"
+        },
+        {
+          "point": "method:setMissing:Missing",
+          "injection": "method",
+          "requestedType": "com.example.shop.Missing",
+          "targets": [],
+          "confidence": "authoritative",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "name": "clock",
+      "type": "java.time.Clock",
+      "registrationKind": "factory-method",
+      "implementation": {
+        "type": "java.time.Clock.SystemClock",
+        "label": "SystemClock"
+      },
+      "factoryMethod": {
+        "declaringClass": "com.example.shop.TimeConfig",
+        "name": "clock",
+        "parameterTypes": [],
+        "annotations": [
+          {
+            "type": "org.springframework.context.annotation.Bean",
+            "distance": 0,
+            "attributes": {}
+          }
+        ]
+      },
+      "definition": {
+        "scope": "singleton",
+        "role": "application",
+        "lazy": true,
+        "fallback": true
+      },
+      "definingClass": "com.example.shop.TimeConfig"
+    },
+    {
+      "name": "audit",
+      "registrationKind": "instance"
+    },
+    {
+      "name": "cardHandler",
+      "type": "com.example.shop.Handler",
+      "registrationKind": "class",
+      "implementation": {
+        "type": "com.example.shopping.Card",
+        "label": "Card"
+      },
+      "definition": {
+        "scope": "prototype"
+      },
+      "definingClass": "com.example.shopping.Card"
+    },
+    {
+      "name": "cashHandler",
+      "type": "com.example.shop.Handler",
+      "registrationKind": "component",
+      "implementation": {
+        "type": "com.example.shop.Cash",
+        "label": "Cash"
+      },
+      "definition": {
+        "scope": "request",
+        "autowireCandidate": false,
+        "role": "application"
+      },
+      "proxied": true,
+      "definingClass": "com.example.shop.Cash"
+    },
+    {
+      "name": "𝒜handler",
+      "type": "com.example.shop.Handler",
+      "registrationKind": "factory-bean",
+      "implementation": {
+        "type": "org.framework.Script",
+        "label": "Script"
+      },
+      "definition": {
+        "scope": "application",
+        "autowireCandidate": false,
+        "role": "infrastructure"
+      },
+      "definingClass": "org.framework.Script"
+    },
+    {
+      "name": "ｚhandler",
+      "type": "com.example.shop.Handler",
+      "registrationKind": "component",
+      "implementation": {
+        "type": "com.example.shop.Zed",
+        "label": "Zed"
+      },
+      "definition": {
+        "scope": "tenant",
+        "role": "support"
+      },
+      "definingClass": "com.example.shop.Zed"
+    },
+    {
+      "name": "repoA",
+      "type": "com.example.shop.Repository",
+      "registrationKind": "factory-method",
+      "factoryMethod": {
+        "declaringClass": "org.framework.RepoConfig",
+        "name": "repo",
+        "parameterTypes": [
+          "DataSource",
+          "Clock"
+        ]
+      },
+      "implementation": {
+        "type": "org.framework.JdbcRepository",
+        "label": "JdbcRepository"
+      },
+      "definition": {},
+      "definingClass": "org.framework.RepoConfig"
+    },
+    {
+      "name": "repoB",
+      "type": "com.example.shop.Repository",
+      "registrationKind": "component",
+      "implementation": {
+        "type": "org.framework.MemoryRepository",
+        "label": "MemoryRepository"
+      },
+      "definingClass": "org.framework.MemoryRepository"
+    },
+    {
+      "name": "unused",
+      "type": "org.framework.Unused",
+      "registrationKind": "component",
+      "implementation": {
+        "type": "org.framework.Unused",
+        "label": "Unused"
+      },
+      "definingClass": "org.framework.Unused",
+      "dependencies": [
+        {
+          "point": "constructor:Checkout",
+          "injection": "constructor",
+          "requestedType": "com.example.shop.Checkout",
+          "targets": [
+            "checkout"
+          ],
+          "confidence": "authoritative",
+          "parameter": "checkout"
+        },
+        {
+          "point": "constructor:Ghost",
+          "injection": "constructor",
+          "requestedType": "org.framework.Ghost",
+          "targets": [
+            "ghost"
+          ],
+          "confidence": "derived",
+          "parameter": "ghost"
+        }
+      ]
+    },
+    {
+      "name": "émile",
+      "type": "com.example.shop.Émile",
+      "registrationKind": "component",
+      "implementation": {
+        "type": "com.example.shop.Émile",
+        "label": "Émile"
+      },
+      "definingClass": "com.example.shop.Émile",
+      "dependencies": [
+        {
+          "point": "field:clock",
+          "injection": "field",
+          "requestedType": "java.time.Clock",
+          "targets": [
+            "clock"
+          ],
+          "confidence": "authoritative"
+        }
+      ]
+    }
+  ]
+}

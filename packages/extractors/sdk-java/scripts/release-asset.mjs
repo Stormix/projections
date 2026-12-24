@@ -1,8 +1,8 @@
 // Packs the Java extractor SDK's artifacts as a Maven repository, the release asset a team adds as a file repository
 // until Maven Central is approved (docs/design/proposals/extractor-sdks.md#per-ecosystem): for each artifact
-// (`projections-extractor`, `projections-extractor-testing`), its jar, sources jar, javadoc jar and published POM, each
-// with the checksums Maven verifies, and the artifact's maven-metadata.xml, zipped as
-// githubnext-projections-maven-VERSION.zip. It builds with the JDK alone (javac, jar, javadoc), for Java 17.
+// (`projections-extractor`, `projections-extractor-testing` and `projections-spring`, spring-di's library), its jar,
+// sources jar, javadoc jar and published POM, each with the checksums Maven verifies, and the artifact's
+// maven-metadata.xml, zipped as githubnext-projections-maven-VERSION.zip. It builds with the JDK alone (javac, jar, javadoc), for Java 17.
 //
 //   node packages/extractors/sdk-java/scripts/release-asset.mjs OUTPUT
 //
@@ -30,6 +30,12 @@ export const artifacts = [
     directory: 'extractor-testing',
     artifactId: 'projections-extractor-testing',
     module: 'com.githubnext.projections.extractor.testing',
+    requires: ['projections-extractor'],
+  },
+  {
+    directory: 'spring',
+    artifactId: 'projections-spring',
+    module: 'com.githubnext.projections.extractors.spring',
     requires: ['projections-extractor'],
   },
 ]

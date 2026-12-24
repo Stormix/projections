@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  The published POM of spring-di's library (.sdks/java.yaml), released with the SDK at Projections' version, which the
+  tools CLI's `version` command sets here and in its dependency on the SDK.
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>com.githubnext.projections</groupId>
+  <artifactId>projections-spring</artifactId>
+  <version>0.12.0</version>
+  <packaging>jar</packaging>
+  <name>Projections extractors: Spring</name>
+  <description>The spring-di extractor built from public parts: a Spring Boot application's beans and the dependencies its own bean factory resolves, as named stages a team composes its conventions on</description>
+  <url>https://github.com/githubnext/projections/tree/main/packages/extractors/sdk-java/spring</url>
+  <licenses>
+    <license>
+      <name>MIT License</name>
+      <url>https://github.com/githubnext/projections/blob/main/LICENSE</url>
+    </license>
+  </licenses>
+  <developers>
+    <developer>
+      <organization>GitHub Next</organization>
+      <organizationUrl>https://githubnext.com</organizationUrl>
+    </developer>
+  </developers>
+  <scm>
+    <connection>scm:git:https://github.com/githubnext/projections.git</connection>
+    <url>https://github.com/githubnext/projections</url>
+  </scm>
+  <properties>
+    <maven.compiler.release>17</maven.compiler.release>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+  </properties>
+  <dependencies>
+    <dependency>
+      <groupId>com.githubnext.projections</groupId>
+      <artifactId>projections-extractor</artifactId>
+      <version>0.12.0</version>
+    </dependency>
+  </dependencies>
+</project>

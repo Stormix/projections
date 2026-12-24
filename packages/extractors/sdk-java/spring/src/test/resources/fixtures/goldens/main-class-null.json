@@ -1,0 +1,1 @@
+{"failure":{"first":{"message":"inputs.mainClass must be a nonempty string"},"summary":"inputs.mainClass isn't a class name: set it to the application's main class, or leave it out to find it"},"protocolVersion":0}

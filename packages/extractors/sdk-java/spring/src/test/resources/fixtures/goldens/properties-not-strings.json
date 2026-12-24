@@ -1,0 +1,1 @@
+{"failure":{"first":{"message":"inputs.properties.a must be a string"},"summary":"inputs.properties isn't a map of property names to single-line values: fix the entry the first error names"},"protocolVersion":0}

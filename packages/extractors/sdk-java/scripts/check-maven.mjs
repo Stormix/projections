@@ -1,8 +1,8 @@
 // Proves the Java extractor SDK's Maven repository (release-asset.mjs) as a team would use it: every artifact's jar,
 // sources jar, javadoc jar and POM are where Maven looks for them, each with checksums that match; each POM carries the
-// SDK's version, and the testing harness depends on the SDK at it; and an extractor and an extension test compiled
-// against the jars alone, for Java 17, run: the extractor writes its extraction for a request, and the harness accepts
-// an extension that keeps its built-in's items.
+// SDK's version, and the testing harness and spring-di's library depend on the SDK at it; and an extractor and an
+// extension test compiled against the jars alone, for Java 17, run: the extractor writes its extraction for a request,
+// the harness accepts an extension that keeps its built-in's items, and spring-di's library composes its stages.
 //
 //   node packages/extractors/sdk-java/scripts/check-maven.mjs [--zip FILE]
 //
@@ -23,6 +23,7 @@ import com.githubnext.projections.extractor.Request;
 import com.githubnext.projections.extractor.schema.Entity;
 import com.githubnext.projections.extractor.schema.Extraction;
 import com.githubnext.projections.extractor.testing.Preservation;
+import com.githubnext.projections.extractors.spring.SpringDi;
 
 public final class Proof {
     static Extraction extract(Request request, boolean extended) {
@@ -37,6 +38,9 @@ public final class Proof {
     }
 
     public static void main(String[] args) {
+        if (!SpringDi.defaults().names().contains(SpringDi.STAGE_METADATA)) {
+            throw new IllegalStateException("spring-di's library composes " + SpringDi.defaults());
+        }
         Extractor.main(request -> {
             Preservation.compose(() -> extract(request, false), () -> extract(request, true));
             return extract(request, false);

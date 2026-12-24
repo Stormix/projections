@@ -1,0 +1,7 @@
+{
+  "mainClass": "com.example.App",
+  "applicationPackages": [
+    "com.example"
+  ],
+  "beans": []
+}

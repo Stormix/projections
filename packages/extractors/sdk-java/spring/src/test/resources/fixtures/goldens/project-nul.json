@@ -1,0 +1,1 @@
+{"failure":{"first":{"message":"inputs.project must be a nonempty string without NULs"},"summary":"inputs.project isn't a directory in the repository: set it to the Spring Boot application's project directory"},"protocolVersion":0}

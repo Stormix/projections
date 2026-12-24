@@ -1,0 +1,1 @@
+{"protocolVersion":0,"schema":"architecture/v0","entities":[],"relationships":[{"id":"a:b","kind":"calls","from":"a","to":"b","data":[]}]}

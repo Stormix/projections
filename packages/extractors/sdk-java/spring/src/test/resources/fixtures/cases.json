@@ -1,0 +1,208 @@
+[
+  {
+    "name": "gradle",
+    "model": "gradle.json",
+    "inputs": {}
+  },
+  {
+    "name": "gradle-all",
+    "model": "gradle.json",
+    "inputs": {
+      "include": "all",
+      "properties": {
+        "spring.docker.compose.enabled": "true"
+      }
+    }
+  },
+  {
+    "name": "branches",
+    "model": "branches.json",
+    "inputs": {}
+  },
+  {
+    "name": "branches-all",
+    "model": "branches.json",
+    "inputs": {
+      "include": "all",
+      "properties": {
+        "spring.kafka.admin.auto-create": "true",
+        "spring.quartz.auto-startup": "false",
+        "app.mode": "x"
+      },
+      "profiles": [
+        "a",
+        "b"
+      ]
+    }
+  },
+  {
+    "name": "empty",
+    "model": "empty.json",
+    "inputs": {
+      "project": "app"
+    }
+  },
+  {
+    "name": "project-absent",
+    "model": "empty.json",
+    "inputs": {
+      "project": "missing"
+    }
+  },
+  {
+    "name": "snapshot",
+    "inputs": {
+      "snapshot": "spring.json"
+    }
+  },
+  {
+    "name": "snapshot-untrusted",
+    "inputs": {
+      "snapshot": "bom.json"
+    },
+    "trusted": false
+  },
+  {
+    "name": "snapshot-absent",
+    "inputs": {
+      "snapshot": "missing.json"
+    }
+  },
+  {
+    "name": "snapshot-envelope",
+    "inputs": {
+      "snapshot": "envelope.json"
+    }
+  },
+  {
+    "name": "snapshot-item",
+    "inputs": {
+      "snapshot": "item.json"
+    }
+  },
+  {
+    "name": "snapshot-data",
+    "inputs": {
+      "snapshot": "data.json"
+    }
+  },
+  {
+    "name": "snapshot-blank",
+    "inputs": {
+      "snapshot": " "
+    }
+  },
+  {
+    "name": "snapshot-number",
+    "inputs": {
+      "snapshot": 3
+    }
+  },
+  {
+    "name": "snapshot-null",
+    "inputs": {
+      "snapshot": null
+    }
+  },
+  {
+    "name": "untrusted",
+    "inputs": {
+      "project": "app"
+    },
+    "trusted": false
+  },
+  {
+    "name": "project-blank",
+    "inputs": {
+      "project": " "
+    }
+  },
+  {
+    "name": "project-nul",
+    "inputs": {
+      "project": "a\u0000b"
+    }
+  },
+  {
+    "name": "build-invalid",
+    "inputs": {
+      "build": "ant"
+    }
+  },
+  {
+    "name": "build-null",
+    "inputs": {
+      "build": null
+    }
+  },
+  {
+    "name": "include-invalid",
+    "inputs": {
+      "include": "some"
+    }
+  },
+  {
+    "name": "include-number",
+    "inputs": {
+      "include": 3
+    }
+  },
+  {
+    "name": "properties-not-object",
+    "inputs": {
+      "properties": []
+    }
+  },
+  {
+    "name": "properties-not-strings",
+    "inputs": {
+      "properties": {
+        "a": 1
+      }
+    }
+  },
+  {
+    "name": "properties-order",
+    "inputs": {
+      "properties": {
+        "z": 1,
+        "a": "x\ny"
+      }
+    }
+  },
+  {
+    "name": "properties-name",
+    "inputs": {
+      "properties": {
+        "a=b": "x"
+      }
+    }
+  },
+  {
+    "name": "profiles-invalid",
+    "inputs": {
+      "profiles": "demo"
+    }
+  },
+  {
+    "name": "profiles-blank",
+    "inputs": {
+      "profiles": [
+        "prod",
+        "　"
+      ]
+    }
+  },
+  {
+    "name": "main-class-blank",
+    "inputs": {
+      "mainClass": " "
+    }
+  },
+  {
+    "name": "main-class-null",
+    "inputs": {
+      "mainClass": null
+    }
+  }
+]
