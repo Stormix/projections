@@ -13,6 +13,9 @@ export const npmSdk = '@githubnext/projections-sdk'
 /** The .NET SDK's directory, whose projects publish the .NET built-ins' libraries, and its core's namespace (and project). */
 export const dotnetSdk = 'packages/extractors/sdk-dotnet'
 export const dotnetSdkNamespace = 'GitHubNext.Projections.Extractor'
+/** The Java SDK's directory, whose projects publish the Java built-ins' libraries, and its core's package. */
+export const javaSdk = 'packages/extractors/sdk-java'
+export const javaSdkPackage = 'com.githubnext.projections.extractor'
 export const firstPartyScope = '@githubnext/projections-'
 
 /** A built-in's own code stays a composition: at most this many code lines per entry file, tests excluded. */
@@ -21,5 +24,5 @@ export const entryLineCeiling = 300
 /** The README heading every built-in with public parts documents its extension point under. */
 export const extendingHeading = /^##\s+Extending\b/mu
 
-export const languages = {go: '.go', rust: '.rs', csharp: '.cs'}
+export const languages = {go: '.go', rust: '.rs', csharp: '.cs', java: '.java'}
 export const scriptFile = /\.[cm]?[jt]sx?$/u

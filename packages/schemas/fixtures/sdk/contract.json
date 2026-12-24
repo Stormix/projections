@@ -544,7 +544,7 @@
         "rust": ["Basis"],
         "go": ["NewBasis"],
         "dotnet": ["Basis.Of()"],
-        "java": {"gap":"not yet: the generated-values tier comes next"}
+        "java": ["Basis.of()"]
       }
     },
     {
@@ -555,7 +555,7 @@
         "rust": ["basis_digest"],
         "go": ["BasisDigest"],
         "dotnet": ["Basis.Digest()"],
-        "java": {"gap":"not yet: the generated-values tier comes next"}
+        "java": ["Basis.digest()"]
       }
     },
     {
@@ -566,7 +566,7 @@
         "rust": ["Context::generations"],
         "go": ["LoadGenerations"],
         "dotnet": ["Generations.Read()"],
-        "java": {"gap":"not yet: the generated-values tier comes next"}
+        "java": ["Generations.read()"]
       }
     },
     {
@@ -577,7 +577,7 @@
         "rust": ["Generations::generate"],
         "go": ["Generate"],
         "dotnet": ["Generations.Generate()"],
-        "java": {"gap":"not yet: the generated-values tier comes next"}
+        "java": ["Generations.generate()"]
       }
     },
     {
@@ -588,7 +588,7 @@
         "rust": ["canonical_json"],
         "go": ["CanonicalJSON"],
         "dotnet": ["CanonicalJson.Write()"],
-        "java": {"gap":"not yet: the generated-values tier comes next"}
+        "java": ["CanonicalJson.write()"]
       }
     },
     {"concept":"The basis limits","constants":["maxBasisParts","maxBasisPartBytes"]},
@@ -611,7 +611,7 @@
         "rust": ["testing::compose"],
         "go": ["pipeline.Preserve"],
         "dotnet": ["Preservation.Compose()"],
-        "java": {"gap":"not yet: the pipeline tier comes next"}
+        "java": ["Preservation.compose()"]
       }
     },
     {
@@ -667,7 +667,7 @@
         "rust": ["Context::estimate_tokens"],
         "go": ["Request.EstimateTokens"],
         "dotnet": ["Request.EstimateTokens()"],
-        "java": {"gap":"not yet: the tokens tier comes next"}
+        "java": ["Request.estimateTokens()"]
       }
     },
     {
@@ -678,7 +678,7 @@
         "rust": ["estimate_tokens"],
         "go": ["EstimateTokens"],
         "dotnet": ["Tokens.Estimate()"],
-        "java": {"gap":"not yet: the tokens tier comes next"}
+        "java": ["Tokens.estimate()"]
       }
     },
     {
@@ -689,7 +689,7 @@
         "rust": ["token_estimators"],
         "go": ["TokenEstimators"],
         "dotnet": ["Tokens.Estimators"],
-        "java": {"gap":"not yet: the tokens tier comes next"}
+        "java": ["Tokens.ESTIMATORS"]
       }
     }
   ],

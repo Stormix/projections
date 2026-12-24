@@ -4,8 +4,6 @@ import type {SdkConcept} from './sdk.js'
 
 const scriptEntry = {gap: 'a script reads `request` and calls `result()`'}
 const scriptFail = {gap: '`fail()` writes it and exits'}
-const javaGenerated = {gap: 'not yet: the generated-values tier comes next'}
-const javaTokens = {gap: 'not yet: the tokens tier comes next'}
 
 /** Each shared concept and each SDK's names for it. */
 export const sdkConcepts: readonly SdkConcept[] = [
@@ -200,7 +198,7 @@ export const sdkConcepts: readonly SdkConcept[] = [
   {concept: 'The default schema', constants: ['defaultSchema']},
   {
     concept: "A generated value's basis",
-    cells: {typescript: ['basis()'], python: ['basis()'], rust: ['Basis'], go: ['NewBasis'], dotnet: ['Basis.Of()'], java: javaGenerated},
+    cells: {typescript: ['basis()'], python: ['basis()'], rust: ['Basis'], go: ['NewBasis'], dotnet: ['Basis.Of()'], java: ['Basis.of()']},
   },
   {
     concept: 'Its digest',
@@ -210,7 +208,7 @@ export const sdkConcepts: readonly SdkConcept[] = [
       rust: ['basis_digest'],
       go: ['BasisDigest'],
       dotnet: ['Basis.Digest()'],
-      java: javaGenerated,
+      java: ['Basis.digest()'],
     },
   },
   {
@@ -221,7 +219,7 @@ export const sdkConcepts: readonly SdkConcept[] = [
       rust: ['Context::generations'],
       go: ['LoadGenerations'],
       dotnet: ['Generations.Read()'],
-      java: javaGenerated,
+      java: ['Generations.read()'],
     },
   },
   {
@@ -232,7 +230,7 @@ export const sdkConcepts: readonly SdkConcept[] = [
       rust: ['Generations::generate'],
       go: ['Generate'],
       dotnet: ['Generations.Generate()'],
-      java: javaGenerated,
+      java: ['Generations.generate()'],
     },
   },
   {
@@ -243,7 +241,7 @@ export const sdkConcepts: readonly SdkConcept[] = [
       rust: ['canonical_json'],
       go: ['CanonicalJSON'],
       dotnet: ['CanonicalJson.Write()'],
-      java: javaGenerated,
+      java: ['CanonicalJson.write()'],
     },
   },
   {concept: 'The basis limits', constants: ['maxBasisParts', 'maxBasisPartBytes']},
@@ -266,7 +264,7 @@ export const sdkConcepts: readonly SdkConcept[] = [
       rust: ['testing::compose'],
       go: ['pipeline.Preserve'],
       dotnet: ['Preservation.Compose()'],
-      java: {gap: 'not yet: the pipeline tier comes next'},
+      java: ['Preservation.compose()'],
     },
   },
   {
@@ -322,7 +320,7 @@ export const sdkConcepts: readonly SdkConcept[] = [
       rust: ['Context::estimate_tokens'],
       go: ['Request.EstimateTokens'],
       dotnet: ['Request.EstimateTokens()'],
-      java: javaTokens,
+      java: ['Request.estimateTokens()'],
     },
   },
   {
@@ -333,7 +331,7 @@ export const sdkConcepts: readonly SdkConcept[] = [
       rust: ['estimate_tokens'],
       go: ['EstimateTokens'],
       dotnet: ['Tokens.Estimate()'],
-      java: javaTokens,
+      java: ['Tokens.estimate()'],
     },
   },
   {
@@ -344,7 +342,7 @@ export const sdkConcepts: readonly SdkConcept[] = [
       rust: ['token_estimators'],
       go: ['TokenEstimators'],
       dotnet: ['Tokens.Estimators'],
-      java: javaTokens,
+      java: ['Tokens.ESTIMATORS'],
     },
   },
 ]

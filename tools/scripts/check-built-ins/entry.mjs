@@ -29,7 +29,7 @@ export function entryProblems(repo, declaration, context, name) {
     const adapter = adapterOfFile(file)
     if (adapter) {
       problems.push(...adapter.entryProblems(repo, file, source, declaration, context, librariesOf(repo, declaration, adapter)))
-    } else problems.push(`${file}: the check reads Go, Rust, C#, TypeScript and JavaScript entries; teach it this language first`)
+    } else problems.push(`${file}: the check reads Go, Rust, C#, Java, TypeScript and JavaScript entries; teach it this language first`)
   }
   return problems
 }

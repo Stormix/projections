@@ -14,6 +14,18 @@ const WEIGHT_PIECE_CHARS = 16 * 1024
 /** The messages the JSON package says itself, which it can't read from the SDK's package-private `Messages`. */
 const jsonMessages = ['numberNotFinite']
 
+/** The messages the extension conformance harness says, in its own package and artifact. */
+const testingMessages = [
+  'extensionLostItem',
+  'extensionChangedItem',
+  'extensionChangedSchema',
+  'extensionNotDeterministic',
+  'extensionAmbiguousPreviousId',
+]
+
+/** Where the extension conformance harness's sources are: the `projections-extractor-testing` artifact. */
+const testingRoot = 'packages/extractors/sdk-java/extractor-testing/src/main/java/com/githubnext/projections/extractor/testing'
+
 /** A constant's Java type: a string, or a whole number (every size fits an `int`). */
 const javaType = ({value}) => (typeof value === 'string' ? 'String' : 'int')
 
@@ -81,6 +93,12 @@ export function java(contract, weights) {
       javadoc('The shared protocol messages the JSON package says, each with `{placeholder}`s it fills.', ''),
       'final class JsonMessages',
       members('JsonMessages', messages(jsonMessages, '')),
+    ),
+    [`${testingRoot}/Messages.java`]: file(
+      `${javaPackage}.testing`,
+      javadoc('The shared protocol messages the extension conformance harness says, each with `{placeholder}`s it fills.', ''),
+      'final class Messages',
+      members('Messages', messages(testingMessages, '')),
     ),
     [`${javaRoot}/TokenWeights.java`]: file(
       javaPackage,

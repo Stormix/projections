@@ -121,6 +121,21 @@ public final class Extractor {
     }
 
     /**
+     * {@code extraction} checked and normalized in place, as {@link Request#finish} does it, without what a request
+     * found of its subject: its {@code protocolVersion} and {@code schema}, its items listed in order of ID and each
+     * checked for its basic shape, no ID shared, and its null optional fields left out. Read an extraction with it to
+     * compare it as the runner reads it.
+     *
+     * @param extraction the extraction
+     * @return the extraction
+     * @throws IllegalArgumentException it isn't a well-formed extraction
+     */
+    public static Extraction normalize(Extraction extraction) {
+        Normalization.normalize(extraction);
+        return extraction;
+    }
+
+    /**
      * The failure to throw when the extractor fails for {@code summary}:
      * {@code throw Extractor.fail("No pom.xml or build.gradle in the project: set inputs.project");}.
      *

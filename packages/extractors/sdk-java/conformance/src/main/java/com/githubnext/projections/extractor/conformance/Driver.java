@@ -46,7 +46,10 @@ public final class Driver {
             "scope-globs", Driver::protocol,
             "round-trip", Driver::roundTrip,
             "contract", Driver::contract,
-            "failures", Driver::failures);
+            "failures", Driver::failures,
+            "composition", PipelineFamilies::composition,
+            "preservation", PipelineFamilies::preservation,
+            "tokens", TokensFamily::answer);
 
     private Driver() {}
 
@@ -68,7 +71,7 @@ public final class Driver {
             try {
                 JsonValue value = run.apply(testCase);
                 answer.put("value", value == null ? JsonNull.NULL : value);
-            } catch (RuntimeException error) {
+            } catch (RuntimeException | AssertionError error) {
                 answer.with("error", String.valueOf(error.getMessage()));
             }
         }

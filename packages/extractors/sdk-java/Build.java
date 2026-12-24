@@ -18,7 +18,7 @@ import javax.tools.ToolProvider;
  * </pre>
  *
  * <p>Every source compiles for Java 17 ({@code --release 17}), the SDK's floor, with every lint as an error. The output
- * directory holds {@code classes/}, the SDK and the driver, and {@code test-classes/}; it is {@code build/} under this
+ * directory holds {@code classes/}, the SDK, its testing harness and the driver, and {@code test-classes/}; it is {@code build/} under this
  * directory unless {@code --out} names another.
  */
 public final class Build {
@@ -40,7 +40,10 @@ public final class Build {
             }
         }
         Path classes = out.resolve("classes");
-        compile(classes, List.of(), sources(sdk.resolve("extractor/src/main/java"), sdk.resolve("conformance/src/main/java")));
+        compile(classes, List.of(), sources(
+                sdk.resolve("extractor/src/main/java"),
+                sdk.resolve("extractor-testing/src/main/java"),
+                sdk.resolve("conformance/src/main/java")));
         switch (command) {
             case "compile" -> {}
             case "test" -> {

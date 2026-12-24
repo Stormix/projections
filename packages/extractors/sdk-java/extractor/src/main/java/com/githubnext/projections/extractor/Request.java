@@ -4,6 +4,12 @@ import com.githubnext.projections.extractor.json.JsonObject;
 import com.githubnext.projections.extractor.schema.Extraction;
 import com.githubnext.projections.extractor.schema.Repository;
 import java.io.File;
+import java.io.IOException;
+import java.nio.ByteBuffer;
+import java.nio.charset.CharacterCodingException;
+import java.nio.charset.CodingErrorAction;
+import java.util.HashSet;
+import java.util.Set;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.io.PrintStream;
@@ -28,6 +34,7 @@ public final class Request {
     /** Where warnings are written: {@code Extractor.run}'s stderr, or this process's when the request is used alone. */
     private PrintStream log = System.err;
     private List<String> listing;
+    private Set<String> revisionFiles;
 
     private Request(com.githubnext.projections.extractor.schema.Request message) {
         this.message = message;
@@ -246,6 +253,118 @@ public final class Request {
         }
     }
 
+    // Paths and reading files.
+
+    /**
+     * {@code relative}, a path in the project, as a repository-relative {@code /}-separated path: {@code ..} may leave
+     * the project, but never the repository.
+     *
+     * @param relative the path, relative to the project
+     * @return the repository-relative path
+     * @throws ExtractorInputException the path leaves the repository
+     */
+    public String repositoryPath(String relative) throws ExtractorInputException {
+        return RepositoryPaths.join(project(), relative);
+    }
+
+    /**
+     * Where {@code relative}, a path in the project, is on disk: in the revision's directory, reached through
+     * directories alone, never a symlink, and existing. Use it for a directory to run a tool in; read files with
+     * {@link #readBytes} or {@link #readText}.
+     *
+     * @param relative the path, relative to the project
+     * @return the path on disk
+     * @throws ExtractorInputException the path leaves the repository, traverses a symlink, or doesn't exist
+     */
+    public Path resolvePath(String relative) throws ExtractorInputException {
+        return resolvePath(relative, false);
+    }
+
+    /**
+     * Where {@code relative}, a path in the project, is on disk, as {@link #resolvePath(String)} finds it, existing
+     * unless {@code allowMissing}.
+     *
+     * @param relative the path, relative to the project
+     * @param allowMissing whether the path may not exist
+     * @return the path on disk
+     * @throws ExtractorInputException the path leaves the repository, traverses a symlink, or doesn't exist
+     */
+    public Path resolvePath(String relative, boolean allowMissing) throws ExtractorInputException {
+        return RepositoryPaths.resolve(RequestPaths.revisionRoot(repositoryRoot()), repositoryPath(relative), false, allowMissing);
+    }
+
+    /**
+     * The bytes of {@code relative}, a file of the revision (a path in the project), at most
+     * {@link RepositoryPaths#MAX_READ_BYTES}. It is never read through a symlink, and only when it is one of the
+     * revision's own files: within the declared scope, and among its files (a file Git ignores in a checkout isn't one).
+     *
+     * @param relative the path, relative to the project
+     * @return its bytes
+     * @throws ExtractorInputException the path is refused, saying why
+     * @throws IOException the file can't be read, or is too large
+     */
+    public byte[] readBytes(String relative) throws IOException {
+        return readBytes(relative, RepositoryPaths.MAX_READ_BYTES);
+    }
+
+    /**
+     * The bytes of {@code relative}, a file of the revision, at most {@code maxBytes}, read as {@link #readBytes(String)}
+     * reads it.
+     *
+     * @param relative the path, relative to the project
+     * @param maxBytes the most it may hold
+     * @return its bytes
+     * @throws ExtractorInputException the path is refused, saying why
+     * @throws IOException the file can't be read, or holds more than {@code maxBytes}
+     */
+    public byte[] readBytes(String relative, int maxBytes) throws IOException {
+        String normalized = RequestPaths.inScope(repositoryPath(relative), relative, repository().scope());
+        Path root = RequestPaths.revisionRoot(repositoryRoot());
+        // A symlink is refused before the listing is read, so the refusal says why.
+        RepositoryPaths.resolve(root, normalized, false, false);
+        if (!revisionFiles().contains(normalized)) {
+            throw new ExtractorInputException(
+                    normalized + " is not a file of the examined revision (it doesn't exist, or Git ignores it)", relative);
+        }
+        return RepositoryPaths.readBeneath(root, normalized, maxBytes);
+    }
+
+    /**
+     * {@code relative}, a UTF-8 file of the revision (a path in the project), read as {@link #readBytes(String)} reads
+     * it. A leading byte order mark is kept.
+     *
+     * @param relative the path, relative to the project
+     * @return its text
+     * @throws ExtractorInputException the path is refused, saying why
+     * @throws IOException the file can't be read, is too large, or isn't UTF-8
+     */
+    public String readText(String relative) throws IOException {
+        byte[] bytes = readBytes(relative);
+        try {
+            return StandardCharsets.UTF_8
+                    .newDecoder()
+                    .onMalformedInput(CodingErrorAction.REPORT)
+                    .onUnmappableCharacter(CodingErrorAction.REPORT)
+                    .decode(ByteBuffer.wrap(bytes))
+                    .toString();
+        } catch (CharacterCodingException notUtf8) {
+            throw new IOException("Cannot read UTF-8 extractor input " + relative, notUtf8);
+        }
+    }
+
+    /** The revision's own files, repository-relative, with the build outputs the definition declares. */
+    private Set<String> revisionFiles() throws ExtractorInputException {
+        if (revisionFiles == null) {
+            Set<String> listed = new HashSet<>(own());
+            List<String> outputs = repository().buildOutputs();
+            for (String output : outputs == null ? List.<String>of() : outputs) {
+                listed.add(RepositoryPaths.normalize(output));
+            }
+            revisionFiles = listed;
+        }
+        return revisionFiles;
+    }
+
     // The subject's anchors.
 
     /**
@@ -381,6 +500,36 @@ public final class Request {
      */
     public JsonObject failureReport(ExtractorFailedException failure) {
         return Output.report(failure, warnings);
+    }
+
+    // Tokens.
+
+    /**
+     * Estimates how many tokens a language model counts in {@code text}, with the estimator version and family the
+     * definition's {@code tokens} names. The version is never implicit, so an extraction's estimates are the same in
+     * every release.
+     *
+     * @param text the text
+     * @return the estimate
+     * @throws IllegalStateException the definition names no token estimator
+     * @throws IllegalArgumentException the version or family is unknown
+     */
+    public TokenEstimate estimateTokens(String text) {
+        return RequestTokens.estimate(definition(), text, null);
+    }
+
+    /**
+     * Estimates how many tokens {@code family}'s models count in {@code text}, with the estimator version the
+     * definition's {@code tokens} names.
+     *
+     * @param text the text
+     * @param family the model family, in place of the definition's
+     * @return the estimate
+     * @throws IllegalStateException the definition names no token estimator
+     * @throws IllegalArgumentException the version or family is unknown
+     */
+    public TokenEstimate estimateTokens(String text, String family) {
+        return RequestTokens.estimate(definition(), text, family);
     }
 
     // Tools.

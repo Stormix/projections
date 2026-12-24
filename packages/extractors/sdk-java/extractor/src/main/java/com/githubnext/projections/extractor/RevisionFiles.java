@@ -86,8 +86,11 @@ final class RevisionFiles {
             if (record.length != 3) {
                 throw new IllegalStateException("Invalid Git tree entry");
             }
-            if (record[1].equals("blob") && FILE_MODES.contains(record[0])) {
-                names.add(entry.substring(tab + 1));
+            // On Windows, only names it can write, as the runner and the other SDKs list them.
+            String name = entry.substring(tab + 1);
+            boolean writable = !ToolPath.windows() || RepositoryPaths.windowsReason(name) == null;
+            if (record[1].equals("blob") && FILE_MODES.contains(record[0]) && writable) {
+                names.add(name);
             }
         }
         return names;
