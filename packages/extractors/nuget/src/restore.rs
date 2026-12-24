@@ -4,11 +4,12 @@
 use crate::assets::Project;
 use crate::constants::{MISSING_WORKLOAD, PROJECT_EXTENSIONS, REFUSED, UNREACHABLE_FEED, WINDOWS_ONLY, WINDOWS_TARGETING};
 use crate::failure::failing;
+use crate::json::parse_assets;
 use crate::options::{ASSETS_PATHS, PROJECTS, check_assets_paths, check_dotnet, check_projects};
 use crate::paths::{located, normalized, unrooted};
 use anyhow::{Result, anyhow};
 use projections_extractor_dotnet_support::Dotnet;
-use projections_extractor_sdk::{Context, Diagnostic, Scratch, fail, path, read_json};
+use projections_extractor_sdk::{Context, Diagnostic, Scratch, fail, path, read_source};
 use serde_json::Value;
 use std::collections::BTreeSet;
 
@@ -35,7 +36,7 @@ pub fn import(cx: &Context, declared: &[String]) -> Result<Vec<Project>> {
         }
         // A revision without a declared assets file (before its project was added) has no packages there.
         if cx.subject_exists(&filename)? {
-            let model = cx.read_json(&filename).map_err(|error| {
+            let model = cx.read_source(&filename).and_then(|text| parse_assets(&text)).map_err(|error| {
                 failing(
                     "An assets file in inputs.assetsPaths can't be read as JSON: restore its project again to write it",
                     Some(&filename),
@@ -190,7 +191,15 @@ pub fn restore(cx: &Context, projects: Option<&[String]>, dotnet: &str) -> Resul
             ));
             continue;
         }
-        let model = read_json(&output, "project.assets.json")?;
+        let model = read_source(&output, "project.assets.json")
+            .and_then(|text| parse_assets(&text))
+            .map_err(|error| {
+                failing(
+                    "Restoring a project wrote an assets file that can't be read as JSON: restore it with dotnet restore and check its obj/project.assets.json",
+                    Some(project),
+                    error,
+                )
+            })?;
         if let Some(error) = logged_error(&model) {
             skipped.push(format!("Skipped {project} ({error}): restoring it failed."));
             continue;

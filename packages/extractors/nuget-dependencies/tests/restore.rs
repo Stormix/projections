@@ -786,3 +786,111 @@ fn a_nested_project_imports_assets_beside_it() {
         "{extraction}"
     );
 }
+
+/// The fixture's assets with `sources` as the restore's sources and `restore` before its other restore settings, as
+/// JSON text: a duplicate key can't be written from a parsed value.
+fn assets_with(sources: &str, restore: &str) -> String {
+    fs::read_to_string(ASSETS).unwrap().replacen(
+        "\"restore\": {",
+        &format!("\"restore\": {{ {restore} \"sources\": {{ {sources} }},"),
+        1,
+    )
+}
+
+/// A trusted context whose `dotnet restore` writes `assets` where it is told to.
+fn restoring_text(root: &Path, assets: String) -> Context {
+    testing::trusted(root, definition(json!({}))).with_tools(move |call| {
+        let stdout = match call.argv[1].as_str() {
+            "nuget" => format!("global-packages: {}/.nuget/packages/\n", call.environment["DOTNET_CLI_HOME"]),
+            "restore" => {
+                let output = call
+                    .argv
+                    .iter()
+                    .find_map(|arg| arg.strip_prefix("-p:MSBuildProjectExtensionsPath="))
+                    .unwrap();
+                fs::create_dir_all(output)?;
+                fs::write(Path::new(output).join("project.assets.json"), &assets)?;
+                String::new()
+            }
+            other => panic!("Unexpected dotnet {other}"),
+        };
+        Ok(Output {
+            stdout,
+            stderr: String::new(),
+        })
+    })
+}
+
+#[test]
+fn a_feed_listed_under_two_names_is_read_once() {
+    // As NuGet writes it for a nuget.config that adds https://api.nuget.org/v3/index.json as `nuget` and `nuget.org`.
+    let assets = assets_with(
+        r#""/usr/share/dotnet/library-packs": {}, "https://api.nuget.org/v3/index.json": {}, "https://api.nuget.org/v3/index.json": {}"#,
+        "",
+    );
+    let fixture = Fixture::new("duplicate-sources");
+    fixture.put("App/App.csproj", "<Project />");
+    let extraction = collect(&restoring_text(&fixture.0, assets.clone())).unwrap();
+    assert!(labels(&extraction).contains(&"Example.Client"), "{extraction}");
+    // An imported assets file is read the same way.
+    fixture.put("App/obj/project.assets.json", &assets);
+    let inputs = json!({"assetsPaths": ["App/obj/project.assets.json"]});
+    let imported = collect(&testing::context(&fixture.0, definition(inputs))).unwrap();
+    assert!(labels(&imported).contains(&"Example.Client"), "{imported}");
+}
+
+/// How restoring `assets` failed: its summary, and its first error's message.
+fn unreadable(name: &str, assets: String) -> (String, String) {
+    let fixture = Fixture::new(name);
+    fixture.put("App/App.csproj", "<Project />");
+    let failed = Failed::summarized(&collect(&restoring_text(&fixture.0, assets)).unwrap_err(), Summaries::Sdk);
+    let first = failed.first.expect("a first error");
+    assert_eq!(first.path.as_deref(), Some("App/App.csproj"), "{first:?}");
+    (failed.summary, first.message)
+}
+
+const UNREADABLE: &str = "Restoring a project wrote an assets file that can't be read as JSON: restore it with dotnet restore and check its obj/project.assets.json";
+
+#[test]
+fn a_source_listed_twice_with_different_values_fails() {
+    let (summary, message) = unreadable(
+        "different-sources",
+        assets_with(
+            r#""https://user:secret@example.test/v3/index.json": {}, "https://user:secret@example.test/v3/index.json": {"protocolVersion": 3}"#,
+            "",
+        ),
+    );
+    assert_eq!(summary, UNREADABLE);
+    assert!(
+        message.starts_with("Duplicate JSON object key with a different value at /project/restore/sources/https:~1~1"),
+        "{message}"
+    );
+    assert!(!message.contains("secret"), "{message}");
+}
+
+#[test]
+fn a_duplicate_key_anywhere_else_fails() {
+    let source = r#""https://api.nuget.org/v3/index.json": {}"#;
+    // Even with the same value as the fixture's own, and after the sources' duplicate is tolerated.
+    let (summary, message) = unreadable(
+        "duplicate-elsewhere",
+        assets_with(&format!("{source}, {source}"), r#""projectName": "Web","#),
+    );
+    assert_eq!(summary, UNREADABLE);
+    assert!(
+        message.starts_with("Duplicate JSON object key at /project/restore/projectName"),
+        "{message}"
+    );
+    // A duplicate in an object inside the sources isn't one of the sources.
+    let (_, message) = unreadable(
+        "duplicate-in-source",
+        assets_with(
+            r#""https://api.nuget.org/v3/index.json": {"protocolVersion": 3, "protocolVersion": 3}"#,
+            "",
+        ),
+    );
+    assert!(
+        message.contains("Duplicate JSON object key at /project/restore/sources/https:~1~1api.nuget.org~1v3~1index.json/protocolVersion"),
+        "{message}"
+    );
+}

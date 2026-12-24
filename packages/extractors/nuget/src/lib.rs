@@ -31,6 +31,7 @@ mod assets;
 mod constants;
 mod failure;
 mod graph;
+mod json;
 mod options;
 mod paths;
 mod pipeline;
@@ -43,6 +44,7 @@ pub use constants::{
     TARGETS,
 };
 pub use graph::{library_id, project_id, target_id};
+pub use json::parse_assets;
 pub use options::{Assets, DEFAULT_DOTNET, Options, options, requires_trust};
 pub use pipeline::{DependenciesFamily, Pipeline, Stage, assets, defaults, graph, limitations};
 pub use restore::{Restored, import, restore};

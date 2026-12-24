@@ -51,6 +51,11 @@ pub const ASSETS_VERSIONS: [u64; 2] = [3, 4];
 /// The version whose project frameworks record their normalized `framework`.
 pub const ALIASED_VERSION: u64 = 4;
 
+/// Where an assets file records the package feeds its restore used, keyed by URL. NuGet writes a feed's URL once per
+/// name a `nuget.config` lists it under, each time with the same value: the only duplicate key it reads
+/// ([`crate::parse_assets`]).
+pub const SOURCES: [&str; 3] = ["project", "restore", "sources"];
+
 /// The project files a restore covers by default: every one in the revision.
 pub const PROJECT_EXTENSIONS: [&str; 3] = [".csproj", ".fsproj", ".vbproj"];
 

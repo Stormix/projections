@@ -42,6 +42,10 @@ serde_json = "1"
   those it skipped, with why. Both check what they're given as
   `inputs.assetsPaths`, `inputs.projects` and `inputs.dotnet` are checked, and
   are described in the [built-in's README](../nuget-dependencies/README.md).
+- `parse_assets(text)` reads an assets file's JSON as both do: as strictly as
+  any JSON input, except that a feed URL NuGet records twice under
+  `project.restore.sources` with the same value (a `nuget.config` that lists one
+  feed under two names) is read once. Any other duplicate key fails.
 - `options(definition)` reads the definition's inputs once into `Options`, whose
   `Assets` is either `Import(paths)` or `Restore { projects, dotnet }`.
   `requires_trust(inputs)` says whether they restore, so need `--trust`;
