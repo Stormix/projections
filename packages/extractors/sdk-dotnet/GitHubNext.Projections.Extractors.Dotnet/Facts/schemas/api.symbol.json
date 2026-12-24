@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:githubnext:projections:dotnet-facts:api.symbol",
   "title": "The .NET extractors' fact: api.symbol",
-  "description": "A public or protected symbol of the assembly: a type or a member, with its signature and contract. Its ID is the drawn symbol's `api/v0` ID: `api:`, the assembly's name and the documentation comment ID, then `|fp`, the position and the contract type of each function pointer parameter, which a documentation ID leaves out.",
+  "description": "A public or protected type or member with its signature and contract. The `api/v0` ID includes the assembly and documentation ID. Direct or nested function pointers append `|fpN:type` for method or indexer parameter N (zero-based), or `|fpReturn:type` for conversion returns. The type is normalized for identity and URI-escaped.",
   "type": "object",
   "required": ["kind", "id", "symbol", "name", "parent", "signature", "contract"],
   "properties": {

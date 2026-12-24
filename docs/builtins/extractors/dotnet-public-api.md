@@ -82,13 +82,25 @@ and each public or protected member becomes a `method`, `property`, `field`, or
 excluded. Entity IDs use XML documentation IDs prefixed with the assembly name
 (`api:Http:M:Http.Client.Send(Http.Request)`), so each overload is its own
 declaration, changing a parameter type appears as a removal plus an addition,
-and renaming a type appears as a removal plus an addition. Every declaration
-records its full contract—visibility, `virtual` and `sealed` modifiers, the
-complete base-type chain, parameter names and `ref` kinds, accessors, generic
-constraints, constant values, and attributes—providing the facts ApiCompat's
-rules inspect. Apart from a Windows-only project that can't be built where the
-extraction runs, any build, generator, or compilation error fails the
-extraction.
+and renaming a type appears as a removal plus an addition.
+
+Roslyn leaves function pointers out of documentation IDs. Identity version 3
+appends `|fp<position>:<type>` for each method or indexer parameter containing
+one, even inside an array, pointer, tuple or generic type. Positions start at
+zero. A conversion to such a type also appends `|fpReturn:<type>`. Ordinary
+method returns do not. The URI-escaped type includes its wrappers, uses generic
+parameter positions instead of names and expands both named and unnamed tuples
+to `System.ValueTuple` without labels. It treats `dynamic` as `object` and
+`nint` and `nuint` as `System.IntPtr` and `System.UIntPtr`. Calling convention
+modifiers are normalized without merging distinct calling conventions. This
+applies even when there is only one overload.
+
+Every declaration records its full contract—visibility, `virtual` and `sealed`
+modifiers, the complete base-type chain, parameter names and `ref` kinds,
+accessors, generic constraints, constant values, and attributes—providing the
+facts ApiCompat's rules inspect. Apart from a Windows-only project that can't be
+built where the extraction runs, any build, generator, or compilation error
+fails the extraction.
 
 ## Options
 

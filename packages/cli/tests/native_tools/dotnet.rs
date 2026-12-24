@@ -1038,7 +1038,7 @@ fn native_nuget_restores_a_windows_only_project_on_any_operating_system() {
     );
 }
 
-/// Direct function pointer overloads retain distinct IDs when reordered or extracted alone.
+/// Function pointer overloads retain distinct symbol and containment IDs regardless of declaration order.
 #[test]
 fn native_dotnet_function_pointer_overloads_keep_stable_ids() {
     if !selected(&["PROJECTIONS_NATIVE_DOTNET", "PROJECTIONS_NATIVE_TESTS"]) {
@@ -1049,11 +1049,15 @@ fn native_dotnet_function_pointer_overloads_keep_stable_ids() {
     let scratch = Scratch::new();
     let root = &scratch.0.join("repository");
     fs::create_dir_all(root).unwrap();
-    fs::write(
-        root.join("Pointers.csproj"),
-        r#"<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net8.0</TargetFramework><AllowUnsafeBlocks>true</AllowUnsafeBlocks></PropertyGroup></Project>"#,
-    ).unwrap();
+    let project = |framework: &str| {
+        fs::write(
+            root.join("Pointers.csproj"),
+            format!(r#"<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup>{framework}<LangVersion>11</LangVersion><AllowUnsafeBlocks>true</AllowUnsafeBlocks></PropertyGroup></Project>"#),
+        ).unwrap();
+    };
+    project("<TargetFrameworks>net8.0;netstandard2.1</TargetFrameworks>");
     let packages = prime_nuget_packages(&dotnet, &scratch.0, root, &["Pointers.csproj"]);
+    project("<TargetFramework>net8.0</TargetFramework>");
     let mut values = std::collections::BTreeMap::new();
     for name in ["HOME", "TMPDIR", "DOTNET_ROOT", "DOTNET_ROLL_FORWARD"] {
         if let Ok(value) = std::env::var(name) {
@@ -1069,8 +1073,12 @@ fn native_dotnet_function_pointer_overloads_keep_stable_ids() {
         json!({"project":"Pointers.csproj","dotnet":dotnet}),
         json!({"timeoutMs":300000,"network":false,"environment":["HOME","TMPDIR","NUGET_PACKAGES","DOTNET_ROOT","DOTNET_ROLL_FORWARD"]}),
     );
-    let read = |methods: &str| {
-        fs::write(root.join("Api.cs"), format!("public static unsafe class Api {{ {methods} }}")).unwrap();
+    let read = |members: &str| {
+        fs::write(
+            root.join("Api.cs"),
+            format!("using System.Collections.Generic; public unsafe class Api {{ {members} }}"),
+        )
+        .unwrap();
         let api = captured(root, &d, &runner).unwrap();
         for field in ["entities", "relationships"] {
             let rows = items(&api, field);
@@ -1080,22 +1088,159 @@ fn native_dotnet_function_pointer_overloads_keep_stable_ids() {
                 .collect::<std::collections::BTreeSet<_>>();
             assert_eq!(rows.len(), ids.len());
         }
+        assert_eq!(items(&api, "relationships").len() + 1, items(&api, "entities").len());
         items(&api, "entities")
             .iter()
-            .filter(|row| row["label"] == "Invoke")
-            .map(|row| (row["data"]["signature"].to_string(), row["id"].to_string()))
+            .map(|row| (row["id"].as_str().unwrap().to_owned(), row["data"]["signature"].clone()))
             .collect::<std::collections::BTreeMap<_, _>>()
     };
-    let c = "public static void Invoke(delegate* unmanaged[Cdecl]<int> p) {}";
-    let s = "public static void Invoke(delegate* unmanaged[Stdcall]<int> p) {}";
+    let overloads = |convention: &str| {
+        let fp = format!("delegate* unmanaged[{convention}]<int, void>");
+        format!(
+            "public void Direct({fp} p) {{}}
+             public void Array({fp}[] p) {{}}
+             public void Ptr({fp}* p) {{}}
+             public int this[{fp} p] => 1;
+             public int this[{fp}[] p] => 1;
+             public int this[{fp}* p] => 1;
+             public static explicit operator {fp}(Api c) => null;
+             public static explicit operator {fp}[](Api c) => null;
+             public static explicit operator Api({fp} p) => null;
+             public void Multi(delegate*<void> first, int n, {fp}[] p) {{}}"
+        )
+    };
+    let c = overloads("Cdecl");
+    let s = overloads("Stdcall");
     let both = read(&format!("{c} {s}"));
-    assert_eq!(both.len(), 2);
+    assert_eq!(both.len(), 23); // assembly, class, default constructor and ten overload pairs
+    // Preserve the exact v2 ID for direct parameters.
+    assert!(
+        both.contains_key("api:Pointers:M:Api.Direct()|fp0:delegate%2A%20unmanaged%5BCdecl%5D%3CSystem.Int32%2C%20System.Void%3E"),
+        "{both:?}"
+    );
     assert_eq!(both, read(&format!("{s} {c}")));
-    let single = read(c);
-    assert_eq!(single.len(), 1);
-    for (signature, id) in single {
-        assert_eq!(both.get(&signature), Some(&id));
+    let renamed = format!("{s} {c}")
+        .replace(" p)", " callback)")
+        .replace(" p]", " callback]")
+        .replace(" c)", " value)");
+    assert!(both.keys().eq(read(&renamed).keys()));
+    let single = read(&c);
+    assert_eq!(single.len(), 13);
+    let direct = "delegate%2A%3CSystem.Void%3E";
+    let cdecl = "delegate%2A%20unmanaged%5BCdecl%5D%3CSystem.Int32%2C%20System.Void%3E";
+    let multi = format!("|fp0:{direct}|fp2:{cdecl}%5B%5D");
+    assert!(single.keys().any(|id| id.contains(".Multi(") && id.ends_with(&multi)));
+    for (id, signature) in single {
+        assert_eq!(both.get(&id), Some(&signature));
     }
+    // Arrays (not bare function pointers) are legal generic arguments. Inner
+    // has no arguments of its own: the pointer lives on its containing type.
+    let wrapped = |convention: &str| {
+        let fp = format!("delegate* unmanaged[{convention}]<int, void>");
+        format!(
+            "public Api(List<{fp}[]> p) {{}}
+             public Api({fp}[] p) {{}}
+             public void InList(List<{fp}[]> p) {{}}
+             public void InSpan(System.Span<{fp}[]> p) {{}}
+             public void InTuple(({fp}[], int) p) {{}}
+             public void NullableTuple(({fp}[], int)? p) {{}}
+             public void Inner(Box<{fp}[]>.Inner p) {{}}
+             public void Lists(List<{fp}[]>[] p) {{}}
+             public void Deep(Dictionary<string, (int, List<{fp}*[]>)> p) {{}}
+             public int this[List<{fp}[]> p] => 1;
+             public static Api operator +(Api c, List<{fp}[]> p) => c;
+             public static explicit operator List<{fp}[]>(Api c) => null;
+             public static explicit operator Api(List<{fp}[]> p) => null;"
+        )
+    };
+    let box_type = "public class Box<T> { public class Inner {} }";
+    let generic = read(&format!("{box_type} {} {}", wrapped("Cdecl"), wrapped("Stdcall")));
+    assert_eq!(generic.len(), 6 + 2 * 13); // assembly, Api, Box, Inner and two default constructors
+    assert_eq!(generic.keys().filter(|id| id.contains("|fp")).count(), 26);
+    assert_eq!(generic, read(&format!("{box_type} {} {}", wrapped("Stdcall"), wrapped("Cdecl"))));
+    for (id, signature) in read(&format!("{box_type} {}", wrapped("Cdecl"))) {
+        assert_eq!(generic.get(&id), Some(&signature));
+    }
+
+    // The first T belongs to the class, the second to the method (CS0693).
+    let shadow = read(
+        "public void Alias(delegate*<dynamic, void>[] p) {}
+         public void TupleNames(delegate*<(int a, int b), void>[] p) {}
+         public void Convention(delegate* unmanaged[Cdecl, SuppressGCTransition, SuppressGCTransition]<int, void>[] p) {}
+         public class Shadow<T> {
+             public void M<U>(delegate*<T, void> p) {}
+             public void M<T>(delegate*<T, void> p) {}
+             public void N<A, B>(delegate*<A, void>[] p) {}
+             public void N<A, B>(delegate*<B, void>[] p) {}
+         }",
+    );
+    let distinct = read(
+        "public void Alias(delegate*<object, void>[] p) {}
+         public void TupleNames(delegate*<(int x, int y), void>[] p) {}
+         public void Convention(delegate* unmanaged[SuppressGCTransition, Cdecl]<int, void>[] p) {}
+         public class Shadow<X> {
+             public void M<Y>(delegate*<Y, void> callback) {}
+             public void M<Y>(delegate*<X, void> callback) {}
+             public void N<U, V>(delegate*<V, void>[] callback) {}
+             public void N<U, V>(delegate*<U, void>[] callback) {}
+         }",
+    );
+    assert_eq!(shadow.keys().filter(|id| id.contains("|fp0:")).count(), 7);
+    assert!(shadow.keys().eq(distinct.keys()));
+    // Equal key sets alone cannot detect swapping the overloads' identities.
+    let nested = read(
+        "public class Outer<A, B> { public class Mid { public class Inner<C> {
+             public void M<X, Y>(delegate*<A, void> p) {}
+             public void M<X, Y>(delegate*<B, void> p) {}
+             public void M<X, Y>(delegate*<C, void> p) {}
+             public void M<X, Y>(delegate*<X, void> p) {}
+             public void M<X, Y>(delegate*<Y, void> p) {}
+         } } }
+         public void Call(delegate* unmanaged[Cdecl]<void> p) {}
+         public void Call(delegate* unmanaged[Cdecl, Cdecl]<void> p) {}",
+    );
+    for (name, ordinal) in [("A", "%600"), ("B", "%601"), ("C", "%602"), ("X", "%60%600"), ("Y", "%60%601")] {
+        let id = format!("api:Pointers:M:Api.Outer`2.Mid.Inner`1.M``2()|fp0:delegate%2A%3C{ordinal}%2C%20System.Void%3E");
+        assert!(
+            nested[&id].as_str().unwrap().contains(&format!("delegate*<{name}, System.Void>")),
+            "{id}"
+        );
+    }
+    assert_eq!(nested.keys().filter(|id| id.contains(".Call(")).count(), 2);
+
+    let controls = read(
+        "public void Plain(int[] p) {}
+         public void Pointer(int* p) {}
+         public void ListArg(List<int[]> p) {}
+         public int this[int n] => n;
+         public delegate*<void> Get() => null;
+         public delegate*<void> Property => null;
+         public delegate*<void> Field;
+         public void Nested(int n, delegate*<void>*[,] p) {}
+         public static implicit operator delegate*<void>[](Api c) => null;
+         public static explicit operator int(Api c) => 0;",
+    );
+    assert!(controls.contains_key("api:Pointers:M:Api.Plain(System.Int32[])"));
+    assert!(controls.contains_key("api:Pointers:M:Api.op_Explicit(Api)~System.Int32"));
+    assert!(controls.contains_key("api:Pointers:M:Api.Pointer(System.Int32*)"));
+    assert!(controls.contains_key("api:Pointers:P:Api.Item(System.Int32)"));
+    assert!(controls.contains_key("api:Pointers:M:Api.Get"));
+    assert!(controls.contains_key("api:Pointers:P:Api.Property"));
+    assert!(controls.contains_key("api:Pointers:F:Api.Field"));
+    assert_eq!(controls.keys().filter(|id| id.contains("|fp")).count(), 2);
+    let nested = format!("|fp1:{direct}%2A%5B%2C%5D");
+    let returned = format!("|fpReturn:{direct}%5B%5D");
+    assert!(controls.keys().any(|id| id.contains("Nested(") && id.ends_with(&nested)));
+    assert!(controls.keys().any(|id| id.contains("op_Implicit(") && id.ends_with(&returned)));
+
+    // Earlier reference assemblies preserve native integer aliases in Roslyn display text.
+    let aliases = "public void M(delegate*<nint, nuint, void>[] p) {}";
+    let modern = read(aliases);
+    project("<TargetFramework>netstandard2.1</TargetFramework>");
+    let legacy = read(aliases);
+    let explicit = read("public void M(delegate*<System.IntPtr, System.UIntPtr, void>[] p) {}");
+    assert!(legacy.keys().eq(explicit.keys()));
+    assert!(modern.keys().eq(legacy.keys()));
 }
 
 /// A Windows-only WPF project's public API is read on every operating system, its

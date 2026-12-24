@@ -23,8 +23,8 @@ type Collect = fn(&Context) -> Result<Value>;
 /// rules exception, say) is never read as naming the same item under another.
 /// Raise an extractor's entry in the same change as its IDs.
 const IDENTITY_VERSIONS: &[(&str, &str)] = &[
-    // Direct function-pointer parameters carry their position and type, missing from Roslyn documentation IDs.
-    ("dotnet-public-api", "2"),
+    // V3 extends v2's function-pointer method IDs to wrapped parameters, indexers and conversion returns.
+    ("dotnet-public-api", "3"),
     // 0.3.4 (#440): every non-local package is `cargo:<name>:<source>@<line>`.
     ("cargo-dependencies", "2"),
     // 0.4.1 (#863): a token Nest makes up on every boot is named by what doesn't change: a `mixin()` class by its

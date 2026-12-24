@@ -39,9 +39,9 @@ internal sealed class ApiAssembly : Fact
 }
 
 /// <summary>
-/// A public or protected symbol of the assembly: a type or a member, with its signature and contract. Its ID is the
-/// drawn symbol's <c>api/v0</c> ID: <c>api:</c>, the assembly's name and the documentation comment ID, then <c>|fp</c>,
-/// the position and the contract type of each function pointer parameter, which a documentation ID leaves out.
+/// A public or protected type or member with its signature and contract. The <c>api/v0</c> ID includes the assembly and
+/// documentation ID. Direct or nested function pointers append <c>|fpN:type</c> for method or indexer parameter N
+/// (zero-based), or <c>|fpReturn:type</c> for conversion returns. The type is normalized for identity and URI-escaped.
 /// </summary>
 internal sealed class ApiSymbol : Fact
 {

@@ -3,17 +3,26 @@
 - **`api/v0`:** assembly, exported type and public/protected member entities all
   have `data.signature` strings. Roslyn supplies overload-aware documentation
   IDs, parameter/default values, generic constraints, nullability, constants,
-  visible property accessors and source attributes. Identity version 2 appends
-  the zero-based position and escaped contract type of each direct function
-  pointer parameter on a method, including its calling convention. Roslyn leaves
-  that type out of its documentation ID. The suffix applies even to single
-  overloads and excludes parameter names. It does not cover function pointers
-  nested inside other types. The compilation replays the build's compiler
-  arguments: sources, references, defines, language version, nullable context,
-  warning options, `.editorconfig`/`.globalconfig` severities and the project's
-  source generators, so generated members are part of the API. As in the
-  compiler, a generator resolves dependencies from its own directory or the
-  build's other analyzer references (such as `Vogen.SharedTypes.dll` for Vogen).
+  visible property accessors and source attributes. Roslyn omits function
+  pointer types from documentation IDs. Identity version 3 extends version 2's
+  `|fp<position>:<type>` suffix to indexer parameters and to function pointers
+  inside arrays, pointers, tuples and generic or containing types. Positions are
+  zero-based, in parameter order. A conversion to such a type appends
+  `|fpReturn:<type>` after any parameter suffixes. Each type is the URI-escaped
+  full type, including wrappers and calling convention. For identity only,
+  generic parameters use documentation-style ordinals, named and unnamed tuples
+  expand to `System.ValueTuple` without labels, `dynamic` becomes
+  `System.Object`, and `nint` and `nuint` become `System.IntPtr` and
+  `System.UIntPtr`. Convention modifiers are sorted and repeated modifiers
+  collapse unless that would turn an extensible convention into a built-in one.
+  These normalizations can change even direct parameter IDs from version 2.
+  Suffixes apply even to a lone overload and exclude parameter names. The
+  compilation replays the build's compiler arguments: sources, references,
+  defines, language version, nullable context, warning options,
+  `.editorconfig`/`.globalconfig` severities and the project's source
+  generators, so generated members are part of the API. As in the compiler, a
+  generator resolves dependencies from its own directory or the build's other
+  analyzer references (such as `Vogen.SharedTypes.dll` for Vogen).
   Namespace/type/member identity includes the assembly's simple name, not its
   version or file path. Nested private/internal types and private/internal
   members are excluded. Method bodies and private setters do not become
