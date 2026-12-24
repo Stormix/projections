@@ -64,6 +64,13 @@ argument list, never through a shell: trust checked first, the runner's
 environment, stdout bounded, and a failure the summary names in the SDK's words,
 led by the `purpose` you give it.
 
+On Windows, a `.cmd` or `.bat` tool refuses arguments containing
+`" % & | < > ^ !` or a line break, identifying the argument's position without
+its contents: those characters cannot be passed literally to a batch file. Use a
+program rather than a batch file, or explicitly run `cmd.exe` with an authored
+command line. Python's shell-free tool lookup does not use `PATHEXT` to turn a
+bare tool name into a batch file.
+
 ## Build it from stages
 
 An extractor that others extend with their own conventions, or that grows past

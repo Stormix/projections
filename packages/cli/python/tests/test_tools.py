@@ -13,7 +13,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 import projections  # noqa: E402
 from projections import Request, ToolFailedError, ToolNotStartedError, ToolOutputTooLargeError  # noqa: E402
 from projections import _report  # noqa: E402
-from projections._tools import _tail  # noqa: E402
+from projections._tools import _check_batch_arguments, _tail  # noqa: E402
 
 
 def request_for(root, execution=None, trusted=True):
@@ -61,6 +61,47 @@ class ToolTest(unittest.TestCase):
         with self.assertRaises(projections.ToolError) as raised:
             request.run(tool, arguments, **options)
         return raised.exception
+
+    def test_batch_arguments_with_shell_syntax_are_refused_without_their_contents_on_every_os(self):
+        for program in ("tool.cmd", "tool.BAT", r"C:\tools\tool.CmD"):
+            for character in '"%&|<>^!\r\n':
+                with self.subTest(program=program, character=repr(character)):
+                    with self.assertRaises(ValueError) as raised:
+                        _check_batch_arguments(program, ["plain", f"private{character}value"])
+                    message = str(raised.exception)
+                    self.assertTrue(message.startswith("Argument 2 of a batch file holds a character cmd.exe reads as syntax"))
+                    self.assertNotIn("private", message)
+
+    def test_batch_arguments_without_shell_syntax_and_native_arguments_are_allowed(self):
+        for program in ("tool.cmd", "tool.bat"):
+            _check_batch_arguments(program, ["", "with spaces", "with\ttabs", "C:\\path with spaces\\", "é"])
+        for program in ("tool.exe", "tool.cmd.exe", "tool"):
+            _check_batch_arguments(program, ['"%&|<>^!\r\n'])
+
+    def test_windows_batch_arguments_are_checked_before_starting(self):
+        with mock.patch("projections._tools.os.name", "nt"), mock.patch("projections._tools.subprocess.Popen") as popen:
+            with self.assertRaisesRegex(ValueError, "Argument 2 of a batch file"):
+                request_for(self.root).run("tool.CMD", ["plain", "private&value"])
+            popen.assert_not_called()
+
+    @unittest.skipUnless(os.name == "nt", "Windows executable lookup")
+    def test_windows_bare_names_do_not_resolve_to_batch_files_through_pathext(self):
+        tool = "projections-batch-only"
+        with open(os.path.join(self.root, tool + ".cmd"), "w", encoding="utf-8") as file:
+            file.write("@exit /b 0\n")
+        environment = {"PATH": self.root, "PATHEXT": ".CMD"}
+        with mock.patch.dict(os.environ, environment):
+            with self.assertRaises(ToolNotStartedError):
+                request_for(self.root).run(tool, ["private&value"], environment=environment)
+
+    @unittest.skipIf(os.name == "nt", "a POSIX executable")
+    def test_a_posix_program_named_as_a_batch_file_keeps_its_literal_arguments(self):
+        tool = os.path.join(self.root, "tool.cmd")
+        with open(tool, "w", encoding="utf-8") as file:
+            file.write('#!/bin/sh\nprintf "%s" "$1"\n')
+        os.chmod(tool, 0o700)
+        literal = '"%&|<>^!\r\n'
+        self.assertEqual(request_for(self.root).run(tool, [literal]).stdout, literal)
 
     def test_a_tool_gets_its_arguments_as_they_are_never_through_a_shell(self):
         literal = "a; echo pwned $(id) `id` * > out | x"

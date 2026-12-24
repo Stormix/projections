@@ -4,6 +4,60 @@ namespace GitHubNext.Projections.Extractor.Tests;
 
 public sealed class ProcessesTests
 {
+    [Theory]
+    [InlineData("tool.cmd")]
+    [InlineData("tool.BAT")]
+    [InlineData(@"C:\tools\tool.CmD")]
+    public void ABatchArgumentWithShellSyntaxIsRefusedWithoutItsContents(string program)
+    {
+        foreach (var character in "\"%&|<>^!\r\n")
+        {
+            var error = Assert.Throws<ArgumentException>(() => ToolRunner.CheckBatchArguments(program, ["plain", $"private{character}value"]));
+
+            Assert.StartsWith("Argument 2 of a batch file holds a character cmd.exe reads as syntax", error.Message, StringComparison.Ordinal);
+            Assert.DoesNotContain("private", error.Message, StringComparison.Ordinal);
+        }
+    }
+
+    [Theory]
+    [InlineData("tool.cmd")]
+    [InlineData("tool.bat")]
+    public void ABatchArgumentWithoutShellSyntaxIsAllowed(string program) =>
+        ToolRunner.CheckBatchArguments(program, ["", "with spaces", "with\ttabs", @"C:\path with spaces\", "é"]);
+
+    [Theory]
+    [InlineData("tool.exe")]
+    [InlineData("tool.cmd.exe")]
+    [InlineData("tool")]
+    public void ANativeProgramMayReceiveBatchSyntax(string program) =>
+        ToolRunner.CheckBatchArguments(program, ["\"%&|<>^!\r\n"]);
+
+    [Fact]
+    public void ABareNameResolvedToABatchFileIsCheckedBeforeStarting()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        var directory = Directory.CreateTempSubdirectory("projections-batch-").FullName;
+        try
+        {
+            File.WriteAllText(Path.Join(directory, "only-here.CMD"), "@exit /b 0\r\n");
+            var environment = new Dictionary<string, string> { ["PATH"] = directory, ["PATHEXT"] = ".CMD" };
+            var command = new ToolCommand("only-here", "plain", "private&value") { Environment = environment };
+
+            var error = Assert.Throws<ArgumentException>(command.Run);
+
+            Assert.StartsWith("Argument 2 of a batch file", error.Message, StringComparison.Ordinal);
+            Assert.DoesNotContain("private", error.Message, StringComparison.Ordinal);
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
     [Fact]
     public void AToolsOutputIsKept()
     {

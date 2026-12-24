@@ -255,6 +255,9 @@ func runTool(command ToolCommand, environment map[string]string, limit, extracti
 		failed.Failure, failed.Err = ToolNotStarted, err
 		return ToolOutput{}, failed
 	}
+	if err := checkWindowsBatchArguments(program, command.Args); err != nil {
+		return ToolOutput{}, err
+	}
 	process := exec.Command(program, command.Args...)
 	// The program as it was named, as a shell would give it.
 	process.Args[0] = command.Tool

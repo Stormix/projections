@@ -69,6 +69,45 @@ func TestAToolGetsItsArgumentsAsTheyAreNeverThroughAShell(t *testing.T) {
 	}
 }
 
+func TestBatchArgumentsAreCheckedOnEveryOS(t *testing.T) {
+	for _, program := range []string{"tool.cmd", "tool.BAT", `C:\tools\tool.CmD`} {
+		for _, character := range "\"%&|<>^!\r\n" {
+			t.Run(fmt.Sprintf("%s/%U", program, character), func(t *testing.T) {
+				err := checkBatchArguments(program, []string{"plain", "private" + string(character) + "value"})
+				if err == nil || !strings.HasPrefix(err.Error(), "Argument 2 of a batch file holds a character cmd.exe reads as syntax") {
+					t.Fatalf("got %v", err)
+				}
+				if strings.Contains(err.Error(), "private") {
+					t.Fatal("the refusal quoted the argument")
+				}
+			})
+		}
+		if err := checkBatchArguments(program, []string{"", "with spaces", "with\ttabs", `C:\path with spaces\`, "é"}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, program := range []string{"tool.exe", "tool.cmd.exe", "tool"} {
+		if err := checkBatchArguments(program, []string{"\"%&|<>^!\r\n"}); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+func TestABareNameResolvedToABatchFileIsCheckedBeforeStarting(t *testing.T) {
+	if runtime.GOOS != "windows" {
+		t.Skip("Windows PATHEXT resolution")
+	}
+	directory := t.TempDir()
+	if err := os.WriteFile(filepath.Join(directory, "only-here.cmd"), []byte("@exit /b 0\r\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	command := ToolCommand{Tool: "only-here", Args: []string{"plain", "private&value"}, Dir: directory}
+	_, err := runTool(command, map[string]string{"PATH": directory, "PATHEXT": ".CMD"}, DefaultStdout, 0)
+	if err == nil || !strings.HasPrefix(err.Error(), "Argument 2 of a batch file") || strings.Contains(err.Error(), "private") {
+		t.Fatalf("got %v", err)
+	}
+}
+
 func TestAToolsStdoutIsBoundedByTheDefinitionsLimitAndItsOwn(t *testing.T) {
 	needsShell(t)
 	writes := shell("head -c 100 /dev/zero")

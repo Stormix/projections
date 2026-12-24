@@ -23,6 +23,9 @@ internal static class ToolRunner
     /// <summary>How much of a pipe one read takes.</summary>
     private const int ChunkBytes = 8 * 1024;
 
+    /// <summary>The characters cmd.exe reads as syntax in a batch file's arguments.</summary>
+    private const string BatchSyntax = "\"%&|<>^!\r\n";
+
     /// <summary>A kibibyte, for sizes said to people.</summary>
     private const long Kibibyte = 1024;
 
@@ -57,6 +60,11 @@ internal static class ToolRunner
 
         // A name without a path is the tool's own PATH's to find, as every SDK finds it, never this process's.
         var program = ToolPath.Resolved(tool, environment) ?? throw new ToolNotStartedException($"Could not start {tool}", tool, null);
+        if (OperatingSystem.IsWindows())
+        {
+            CheckBatchArguments(program, arguments);
+        }
+
         var start = new ProcessStartInfo(program)
         {
             UseShellExecute = false,
@@ -111,6 +119,24 @@ internal static class ToolRunner
         }
 
         return new ToolOutput(text, Encoding.UTF8.GetString(diagnostic));
+    }
+
+    /// <summary>Refuses arguments a resolved Windows batch file could not receive literally, without quoting their contents.</summary>
+    internal static void CheckBatchArguments(string program, IReadOnlyList<string> arguments)
+    {
+        if (!program.EndsWith(".cmd", StringComparison.OrdinalIgnoreCase) && !program.EndsWith(".bat", StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        for (var index = 0; index < arguments.Count; index++)
+        {
+            if (arguments[index].Any(character => BatchSyntax.Contains(character, StringComparison.Ordinal)))
+            {
+                throw new ArgumentException(
+                    $"Argument {index + 1} of a batch file holds a character cmd.exe reads as syntax (\" % & | < > ^ ! or a line break), which no argument list can pass to it as given: run cmd.exe itself with the command line you mean, or a program rather than a batch file");
+            }
+        }
     }
 
     /// <summary>

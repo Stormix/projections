@@ -43,6 +43,13 @@ extractor was doing in your words, leads the summary with it
 (`Building the application failed: dotnet exited with exit code 1`); you are
 responsible for it holding no tool output and no secret.
 
+On Windows, a tool resolved to a `.cmd` or `.bat` file (including a bare name
+found through `PATHEXT`) refuses arguments containing `" % & | < > ^ !` or a
+line break. The error identifies the argument's position, not its contents:
+those characters cannot be passed literally to a batch file. Use a program
+rather than a batch file, or explicitly run `cmd.exe` with an authored command
+line.
+
 - `GitHubNext.Projections.Extractor`: the entry point (`Extractor.Main`,
   `Extractor.Fail`); the request, its accessors, the revision's files and the
   subject's anchors; warnings and failures; paths read inside the revision and
