@@ -118,8 +118,10 @@ rest of the application. A projection without hints, such as one of a custom
 extractor that may read any file, sweeps every change. The sweep says how many
 changes it sampled of those touching each one (`sampled 5 of 49 touching`), and
 judges it by both: a projection that changes whenever its rarely touched files
-do is still rare. A projection that no change touched is quiet, unless every
-extraction the sweep made of it failed: then it is `blocked` (below).
+do is still rare, and its note says why
+(`changes on every change to its files, and only 18 of 296 changes touch them`).
+A projection that no change touched is quiet, unless every extraction the sweep
+made of it failed: then it is `blocked` (below).
 
 Relevance hints are only hints: they never limit what an extractor reads. So a
 projection sampled by them is also tried on a few changes that touch none of

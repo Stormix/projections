@@ -22,6 +22,7 @@ use anyhow::Result;
 use serde_json::{Value, json};
 use std::{path::Path, sync::Arc};
 
+mod advice;
 pub mod blocked;
 pub mod bots;
 mod cache;

@@ -14,8 +14,9 @@
 //! bot changes leaves it quiet. Ranking is all these change: extractions,
 //! comparisons and pictures are the same for every change.
 
+pub use super::advice::advice;
 use super::sample::Touch;
-pub use super::wording::{advice, note};
+pub use super::wording::note;
 use serde_json::Value;
 
 pub use super::constants::{BOT_SHARE, JUDGED_FROM};
@@ -194,8 +195,13 @@ impl Tally {
 
     /// It changes on [`RARE_UP_TO`] of the window's changes or fewer.
     pub fn changes_seldom(&self) -> bool {
-        let (changed, of) = self.rate();
-        changed * RARE_UP_TO.of <= of * RARE_UP_TO.parts
+        seldom(self.rate())
+    }
+
+    /// It changes on [`RARE_UP_TO`] of the changes it was judged on or fewer, however often changes touch it: when it
+    /// doesn't, but [`Tally::changes_seldom`] holds, it is rare only because changes seldom touch its files.
+    pub fn changes_seldom_when_touched(&self) -> bool {
+        seldom((self.weighted_changed(), self.weighted_judged()))
     }
 
     /// How often it changes on the window's changes, as a fraction: (touching / window) × (changed / judged), its
@@ -206,6 +212,11 @@ impl Tally {
             .map_or((self.judged, self.judged), |touch| (touch.touching, touch.window));
         (self.weighted_changed() * touching, self.weighted_judged() * window)
     }
+}
+
+/// Whether `changed` of `of` changes is [`RARE_UP_TO`] of them or fewer.
+fn seldom((changed, of): (usize, usize)) -> bool {
+    changed * RARE_UP_TO.of <= of * RARE_UP_TO.parts
 }
 
 /// A share of changes: `parts` in every `of`.

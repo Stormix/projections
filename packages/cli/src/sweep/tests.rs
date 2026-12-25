@@ -2287,6 +2287,33 @@ fn each_projection_samples_the_changes_that_touch_it_and_is_judged_by_both_rates
     assert_eq!(tally("p", &cells("p", 4, 5), touch(5, 5)).signal, Signal::Noisy);
     // Having swept every change that touches it, it is judged however few: 2 of 10 changes changed it.
     assert_eq!(tally("p", &cells("p", 2, 2), touch(2, 10)).signal, Signal::Rare);
+    // Rare because changes seldom touch it, not because the changes that do seldom change it: its note says both.
+    let note_of = |changed: usize, of: usize, touching: usize, window: usize| {
+        let rare = tally("p", &cells("p", changed, of), touch(touching, window));
+        assert_eq!(rare.signal, Signal::Rare);
+        super::signal::note(&rare).unwrap()
+    };
+    assert_eq!(
+        note_of(18, 18, 18, 296),
+        "changes on every change to its files, and only 18 of 296 changes touch them, so it changes only on a few, likely the structural ones: worth a look"
+    );
+    assert_eq!(
+        note_of(5, 5, 8, 296),
+        "changed on every one of the 5 sampled changes to its files, and only 8 of 296 changes touch them, so it changes only on a few, likely the structural ones: worth a look"
+    );
+    assert_eq!(
+        note_of(3, 5, 8, 296),
+        "changed on 3 of the 5 sampled changes to its files, and only 8 of 296 changes touch them, so it changes only on a few, likely the structural ones: worth a look"
+    );
+    // Rare among the changes that touch it too, it says so as before.
+    assert_eq!(
+        note_of(1, 5, 49, 475),
+        "changes only on a few changes, sampled from the 49 of 475 that touched its files, likely the structural ones: worth a look"
+    );
+    assert_eq!(
+        note_of(1, 5, 5, 5),
+        "changes only on a few changes, likely the structural ones: worth a look"
+    );
     let unknown = tally("p", &cells("p", 2, 2), touch(4, 10));
     assert_eq!(unknown.signal, Signal::Unknown);
     assert_eq!(
@@ -2790,7 +2817,7 @@ fn a_hinted_projection_also_samples_a_few_changes_outside_its_hints_to_check_the
         super::signal::note(&missed)
     );
     let row = json!({"projection": "p"});
-    let advice = super::wording::advice(&[(&row, Some(missed))]);
+    let advice = super::advice::advice(&[(&row, Some(missed))]);
     assert!(
         advice.contains("Changed only outside their relevance hints (widen them and sweep again): p.") && !advice.contains("Never changed"),
         "{advice}"
@@ -2819,7 +2846,7 @@ fn a_hinted_projection_also_samples_a_few_changes_outside_its_hints_to_check_the
         super::blocked::among(&[json!({"projection": "p", "status": "ready"})], std::slice::from_ref(&only)).len(),
         1
     );
-    let advice = super::wording::advice(&[(&row, Some(failed))]);
+    let advice = super::advice::advice(&[(&row, Some(failed))]);
     assert!(
         advice.contains("Blocked (every extraction failed") && !advice.contains("Never changed"),
         "{advice}"
