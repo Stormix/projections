@@ -847,6 +847,128 @@ fn inherited_abstract_property_semantics_are_preserved() {
     assert_eq!(abs_setter["data"]["contract"]["abstract"], true);
 }
 
+#[test]
+fn conditional_all_warns_and_avoids_silently_picking_the_last_branch() {
+    let run_case = |source: &str| {
+        let root = scratch();
+        fs::write(root.join(PYPROJECT), "[project]\nname = \"cond\"\n").unwrap();
+        fs::write(root.join("cond.py"), source).unwrap();
+        let cx = context(&root, json!({}));
+        let extraction = testing::extract(&cx, collect).unwrap();
+        let warnings = cx.warnings();
+        fs::remove_dir_all(&root).unwrap();
+        (extraction, warnings)
+    };
+
+    // Both branch orderings of a version-guarded `__all__` warn and produce the same public names.
+    let (first, first_warnings) = run_case(
+        "import sys\n\n\
+         def new_api() -> int:\n    return 1\n\n\
+         def old_api() -> int:\n    return 2\n\n\
+         def _private() -> None:\n    pass\n\n\
+         if sys.version_info >= (3, 12):\n    __all__ = ['new_api']\nelse:\n    __all__ = ['old_api']\n",
+    );
+    let (swapped, swapped_warnings) = run_case(
+        "import sys\n\n\
+         def new_api() -> int:\n    return 1\n\n\
+         def old_api() -> int:\n    return 2\n\n\
+         def _private() -> None:\n    pass\n\n\
+         if sys.version_info < (3, 12):\n    __all__ = ['old_api']\nelse:\n    __all__ = ['new_api']\n",
+    );
+    assert_eq!(ids(&first), ["python:cond", "python:cond.new_api", "python:cond.old_api"]);
+    assert_eq!(ids(&swapped), ids(&first));
+    assert!(
+        first_warnings.iter().any(|w| w.message.contains("`__all__` is set conditionally")),
+        "{first_warnings:?}"
+    );
+    // The warning names the file and the line of the conditional assignment that set it last.
+    let conditional_at = |warnings: &[projections_extractor_sdk::Diagnostic]| {
+        warnings
+            .iter()
+            .find(|w| w.message.contains("`__all__` is set conditionally"))
+            .map(|w| (w.path.clone(), w.line))
+    };
+    assert_eq!(conditional_at(&first_warnings), Some((Some("cond.py".to_owned()), Some(15))));
+    assert_eq!(conditional_at(&swapped_warnings), Some((Some("cond.py".to_owned()), Some(15))));
+    assert!(
+        swapped_warnings
+            .iter()
+            .any(|w| w.message.contains("`__all__` is set conditionally")),
+        "{swapped_warnings:?}"
+    );
+
+    // Conditional mutations (`append`, `+=` in `if` or `try`/`except`) also warn.
+    let (mutated, mutated_warnings) = run_case(
+        "import sys\n\n\
+         __all__ = ['base']\n\n\
+         def base() -> int:\n    return 1\n\n\
+         def extra() -> int:\n    return 2\n\n\
+         if sys.version_info >= (3, 12):\n    __all__.append('extra')\n",
+    );
+    assert_eq!(ids(&mutated), ["python:cond", "python:cond.base", "python:cond.extra"]);
+    assert!(
+        mutated_warnings
+            .iter()
+            .any(|w| w.message.contains("`__all__` is set conditionally")),
+        "{mutated_warnings:?}"
+    );
+    assert_eq!(conditional_at(&mutated_warnings), Some((Some("cond.py".to_owned()), Some(12))));
+
+    // Control: an unconditional `__all__` beside an unrelated version guard stays quiet and authoritative.
+    let (static_all, static_warnings) = run_case(
+        "import sys\n\n\
+         __all__ = ['keep']\n\n\
+         if sys.version_info >= (3, 12):\n    def keep() -> int:\n        return 1\nelse:\n    def keep() -> int:\n        return 2\n\n\
+         def unlisted() -> None:\n    pass\n",
+    );
+    assert_eq!(ids(&static_all), ["python:cond", "python:cond.keep"]);
+    assert!(static_warnings.is_empty(), "{static_warnings:?}");
+
+    // A later unconditional `__all__` assignment supersedes an earlier conditional assignment without warning.
+    let (overridden, overridden_warnings) = run_case(
+        "feature_enabled = False\n\n\
+         def experimental() -> int:\n    return 1\n\n\
+         def stable() -> int:\n    return 2\n\n\
+         if feature_enabled:\n    __all__ = ['experimental']\n\n\
+         __all__ = ['stable']\n",
+    );
+    assert_eq!(ids(&overridden), ["python:cond", "python:cond.stable"]);
+    assert!(overridden_warnings.is_empty(), "{overridden_warnings:?}");
+
+    // Annotated unconditional reassignment also supersedes an earlier conditional assignment.
+    let (ann_overridden, ann_warnings) = run_case(
+        "feature_enabled = False\n\n\
+         def experimental() -> int:\n    return 1\n\n\
+         def stable() -> int:\n    return 2\n\n\
+         if feature_enabled:\n    __all__ = ['experimental']\n\n\
+         __all__: list[str] = ['stable']\n",
+    );
+    assert_eq!(ids(&ann_overridden), ["python:cond", "python:cond.stable"]);
+    assert!(ann_warnings.is_empty(), "{ann_warnings:?}");
+
+    // A later unconditional `+=` does NOT supersede an earlier conditional assignment; the warning remains.
+    let (aug_after_cond, aug_warnings) = run_case(
+        "feature_enabled = False\n\n\
+         def experimental() -> int:\n    return 1\n\n\
+         def stable() -> int:\n    return 2\n\n\
+         if feature_enabled:\n    __all__ = ['experimental']\n\n\
+         __all__ += ['stable']\n",
+    );
+    assert_eq!(
+        ids(&aug_after_cond),
+        [
+            "python:cond",
+            "python:cond.experimental",
+            "python:cond.feature_enabled",
+            "python:cond.stable"
+        ]
+    );
+    assert!(
+        aug_warnings.iter().any(|w| w.message.contains("`__all__` is set conditionally")),
+        "{aug_warnings:?}"
+    );
+}
+
 fn scratch() -> PathBuf {
     static NEXT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
     let root = Path::new(env!("CARGO_MANIFEST_DIR"))
