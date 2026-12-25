@@ -75,15 +75,21 @@ export function enumsOf(checker: ts.TypeChecker, spelled: (symbol: ts.Symbol) =>
  * the source has them, and its members in source order (across merged declarations) with their values as the compiler
  * evaluates them, as a declaration file writes them. A member whose value isn't constant has none, as in a declaration
  * file. That numeric members map back to their names is what `enum` says, so no index signature is written for it.
+ * `keep` says which members are its API: all of them unless given.
  */
-export function enumDeclaration(checker: ts.TypeChecker, symbol: ts.Symbol, name: string): string {
+export function enumDeclaration(
+  checker: ts.TypeChecker,
+  symbol: ts.Symbol,
+  name: string,
+  keep: (member: ts.EnumMember) => boolean = () => true,
+): string {
   const declarations = (symbol.declarations ?? []).filter(ts.isEnumDeclaration)
   const [first] = declarations
   const keywords = [
     ...(first && declares(first, ts.SyntaxKind.DeclareKeyword) ? ['declare'] : []),
     ...(first && declares(first, ts.SyntaxKind.ConstKeyword) ? ['const'] : []),
   ]
-  const members = declarations.flatMap(declaration => declaration.members.map(member => enumMemberText(checker, member)))
+  const members = declarations.flatMap(declaration => declaration.members.filter(keep).map(member => enumMemberText(checker, member)))
   const body = members.length ? ` { ${members.join(', ')} }` : ' {}'
   return `${[...keywords, 'enum', name].join(' ')}${body}`
 }

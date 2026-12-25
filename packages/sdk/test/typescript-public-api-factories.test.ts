@@ -15,6 +15,7 @@ import {
   type Options,
   options,
   run,
+  stripInternal,
   TYPESCRIPT_PUBLIC_API,
   withOptions,
 } from '@githubnext/projections-sdk/extractors/typescript-public-api'
@@ -62,9 +63,10 @@ test('each stage is made by its factory, and the default composition is made of 
     TYPESCRIPT_PUBLIC_API.EXPORTS,
     TYPESCRIPT_PUBLIC_API.DECLARATIONS,
     TYPESCRIPT_PUBLIC_API.MEMBERS,
+    TYPESCRIPT_PUBLIC_API.STRIP_INTERNAL,
   ]
   assert.deepEqual(
-    [entries(), exportsStage(), declarations(), members()].map(stage => stage.name),
+    [entries(), exportsStage(), declarations(), members(), stripInternal()].map(stage => stage.name),
     names,
   )
   assert.deepEqual(

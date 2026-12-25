@@ -58,21 +58,23 @@ function supertypes(checker: ts.TypeChecker, render: Renderer, declaration: Gene
  * so it is its exports: each described as an export of its own is, in name order, a class's or an interface's with its
  * shape. Unexported members are expanded where an exported one uses them. Every file declaring it or its members (an
  * augmentation elsewhere too) is the API's own, and its members' text is a contract fact, so changing one is a contract
- * change.
+ * change. `keep` says which of its exports, resolved, are its API: all of them unless given.
  */
-function describeNamespace(
+export function describeNamespace(
   checker: ts.TypeChecker,
   render: Renderer,
   symbol: ts.Symbol,
   name: string,
   sources: ReadonlySet<string>,
+  keep: (member: ts.Symbol) => boolean = () => true,
 ): ExportDescription {
   for (const declaration of symbol.declarations ?? []) render.named().add(declaration.getSourceFile().fileName)
   const members = checker
     .getExportsOfModule(symbol)
-    .toSorted((a, b) => textOrder(a.name, b.name))
-    .map(member => {
-      const resolved = member.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(member) : member
+    .map(member => ({member, resolved: member.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(member) : member}))
+    .filter(({resolved}) => keep(resolved))
+    .toSorted((a, b) => textOrder(a.member.name, b.member.name))
+    .map(({member, resolved}) => {
       for (const item of resolved.declarations ?? []) render.named().add(item.getSourceFile().fileName)
       const declaration = resolved.valueDeclaration ?? resolved.declarations?.[0]
       if (!declaration) return member.name

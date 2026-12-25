@@ -82,7 +82,13 @@ test("the team's conventions hide generated, repeated and internal API and mark 
 test('the default composition names its stages, and extensions keep to their own namespaces', async () => {
   assert.deepEqual(
     defaults().stages.map(stage => stage.name),
-    [TYPESCRIPT_PUBLIC_API.ENTRIES, TYPESCRIPT_PUBLIC_API.EXPORTS, TYPESCRIPT_PUBLIC_API.DECLARATIONS, TYPESCRIPT_PUBLIC_API.MEMBERS],
+    [
+      TYPESCRIPT_PUBLIC_API.ENTRIES,
+      TYPESCRIPT_PUBLIC_API.EXPORTS,
+      TYPESCRIPT_PUBLIC_API.DECLARATIONS,
+      TYPESCRIPT_PUBLIC_API.MEMBERS,
+      TYPESCRIPT_PUBLIC_API.STRIP_INTERNAL,
+    ],
   )
   assert.throws(
     () => defaults().before('shop/routes', {name: 'shop/mine', run: () => undefined}),

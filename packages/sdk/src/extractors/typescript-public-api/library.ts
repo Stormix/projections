@@ -33,6 +33,10 @@ export {ELIDED_MODULE, GENERATED_MARKERS, PRINTED_FACT} from './constants.ts'
 export {printed} from './printed.ts'
 export type {PrintedOptions} from './printed.ts'
 export {declaredIn, generatedSource, hasTag, reexported, tagsOf} from './conventions.ts'
+export {internalDeclaration, strippedInternal, strippedMember, stripsInternal} from './internal.ts'
+export {withoutInternal} from './internal-facts.ts'
+export {strippedExport} from './internal-exports.ts'
+export {withoutInternalEnumMembers} from './internal-enums.ts'
 export type {Tag} from './conventions.ts'
 export {
   declarations,
@@ -49,6 +53,7 @@ export {
   members,
   run,
   SCHEMA,
+  stripInternal,
   TYPESCRIPT_PUBLIC_API,
 } from './pipeline.ts'
 export type {ApiStage} from './pipeline.ts'

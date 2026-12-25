@@ -39,6 +39,10 @@ import {inTurn} from '../turns.ts'
 import {analyzeNow, type Analysis} from './analysis.ts'
 import {options, type Options} from './options.ts'
 import {Api, ENTITY, NAMESPACE, RESERVED, type ApiContext, type Export} from './api.ts'
+import {strippedInternal, strippedMember} from './internal.ts'
+import {withoutInternal} from './internal-facts.ts'
+import {newReporters, strippedExport} from './internal-exports.ts'
+import {withoutInternalEnumMembers} from './internal-enums.ts'
 
 /** A named step of typescript-public-api's composition. */
 export type ApiStage = Stage<Api>
@@ -53,6 +57,11 @@ export const TYPESCRIPT_PUBLIC_API = stageNames('typescript-public-api', {
   DECLARATIONS: 'declarations',
   /** Draws the public members of each drawn class and interface. */
   MEMBERS: 'members',
+  /**
+   * Under a tsconfig that sets `stripInternal`, leaves out the exports and members marked `@internal` that the compiler
+   * leaves out of the declaration files it emits, so they are never the package's API.
+   */
+  STRIP_INTERNAL: 'strip-internal',
   /**
    * Records each drawn entity's declaration as TypeScript's declaration emit prints it (`contract.printed`), so a change
    * the other facts miss still shows. Not in `defaults(options)` yet: `printed()` composes it.
@@ -221,11 +230,52 @@ export function drawMembers(api: Api, parent: string): void {
 }
 
 /**
+ * The strip-internal stage (`TYPESCRIPT_PUBLIC_API.STRIP_INTERNAL`): under a tsconfig that sets `stripInternal`, each
+ * export and drawn member the compiler leaves out of its declaration files is left out (`strippedInternal`,
+ * `strippedExport`, `strippedMember`), an export with its members, and a kept export's facts are those its declaration
+ * file gives (`withoutInternal`, `withoutInternalEnumMembers`): a class's nominal brands, a namespace of types' exports,
+ * an enum's members.
+ */
+export function stripInternal(): ApiStage {
+  return own(TYPESCRIPT_PUBLIC_API.STRIP_INTERNAL, context => {
+    const api = context.analysis
+    withoutStrippedExports(api)
+    for (const declaration of api.declarations()) {
+      withoutInternal(api, declaration)
+      withoutInternalEnumMembers(api, declaration)
+    }
+    for (const member of api.members()) {
+      if (strippedMember(api, member)) api.remove(member.entity.id)
+    }
+  })
+}
+
+/**
+ * Leave out the exports the compiler strips, and draw each declaration one of them reported under the export that
+ * reports it now: a public wildcard subpath's, say, in place of an `@internal` re-export's at the root. An export a
+ * stage before this one left out stays out.
+ */
+function withoutStrippedExports(api: Api): void {
+  const stripped = new Set(api.exports.filter(item => strippedInternal(api, item.checker, item.symbol) || strippedExport(api, item)))
+  if (!stripped.size) return
+  // An ID a kept variant shares (a format condition's) is drawn again from it.
+  const removed = new Set([...stripped].map(item => item.id).filter(drawn => api.has(drawn)))
+  for (const drawn of removed) api.remove(drawn)
+  const kept = api.exports.filter(item => !stripped.has(item))
+  api.exports = reporting(kept)
+  const surfaces = new Map<string, string>()
+  for (const item of newReporters(api, kept, removed)) {
+    declare(api, item, surfaces)
+    if (api.declaration(item.id)?.description.structured) drawMembers(api, item.id)
+  }
+}
+
+/**
  * typescript-public-api's default composition, made of its stages' factories. No option changes its stages: the options
  * (the configurations and entry points to read) are the analysis's, and `options` keeps the shape a composition takes.
  */
 export function defaults(_options: Options = {}): Pipeline<Api> {
-  return new Pipeline([entries(), exportsStage(), declarations(), members()])
+  return new Pipeline([entries(), exportsStage(), declarations(), members(), stripInternal()])
 }
 
 /** A failure of an extension's stage, which names the stage and keeps what it threw as its cause. */
