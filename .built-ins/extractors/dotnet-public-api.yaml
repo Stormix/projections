@@ -1,2 +1,8 @@
-parts: {}
-pending: [extractors/dotnet-public-api]
+parts:
+  extractors/dotnet-public-api:
+    library: [packages/extractors/sdk-dotnet/GitHubNext.Projections.Extractors.PublicApi]
+    entry: [packages/extractors/dotnet-public-api/src/lib.rs, packages/extractors/sdk-dotnet/cmd/dotnet-public-api/Program.cs]
+    runtime: packages/extractors/dotnet-support
+    composition: DotnetPublicApi.Defaults()
+    conformance: packages/extractors/sdk-dotnet/test/GitHubNext.Projections.Extractors.PublicApi.Tests/ExtendTests.cs
+pending: []

@@ -48,6 +48,14 @@ internal sealed class SourceLocation : Fact
     public long? Column { get; set; }
 
     /// <summary>
+    /// Its place among the locations of the fact it locates, from 0, when their order matters, such as a partial type's
+    /// declarations in the compiler's order: facts are written sorted, which loses the order they were gathered in.
+    /// </summary>
+    [JsonPropertyName("ordinal")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public long? Ordinal { get; set; }
+
+    /// <summary>
     /// Checks the fact's fields against the constraints of its kind's schema.
     /// </summary>
     protected internal override void Check()
@@ -58,6 +66,7 @@ internal sealed class SourceLocation : Fact
         CheckMaxLength("path", Path, 1024);
         CheckMinimum("line", Line, 1);
         CheckMinimum("column", Column, 1);
+        CheckMinimum("ordinal", Ordinal, 0);
     }
 }
 

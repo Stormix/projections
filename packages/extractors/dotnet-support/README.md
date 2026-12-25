@@ -31,13 +31,13 @@ code**. Everything else it uses already belongs to the examined project:
 This crate runs the helper for those three extractors as
 `dotnet Projections.Dotnet.dll` with the repository's own `dotnet`; extraction
 never restores, builds or downloads anything for the helper. The helper consumes
-one complete protocol-v0 `ExtractorRequest` JSON document on stdin. For
-`dotnet-public-api` it writes one `Extraction` on stdout. For `dotnet-di` and
-`efcore-schema` it writes a facts document instead
-([facts](../../../docs/contracts/facts.md), the .NET extractors' private
-format): the service collection's, which the public
+one complete protocol-v0 `ExtractorRequest` JSON document on stdin, and writes a
+facts document on stdout ([facts](../../../docs/contracts/facts.md), the .NET
+extractors' private format): the public API's, which the public
+[`PublicApi`](../sdk-dotnet/GitHubNext.Projections.Extractors.PublicApi/README.md)
+library draws the extraction from, the service collection's, which
 [`DotnetServices`](../sdk-dotnet/GitHubNext.Projections.Extractors.DotnetServices/README.md)
-library draws the extraction from, or the EF Core model's, which
+draws, or the EF Core model's, which
 [`EfCore`](../sdk-dotnet/GitHubNext.Projections.Extractors.EfCore/README.md)
 draws, so a team composes its own conventions on top. The extractor names what
 the helper reads in `PROJECTIONS_DOTNET_EXTRACTOR`, since an extension that

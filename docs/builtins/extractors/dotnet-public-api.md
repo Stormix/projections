@@ -44,6 +44,12 @@ TypeScript use [`typescript-public-api`](typescript-public-api.md), for Rust use
 You point it at a required `project`, optionally choosing one `framework` in a
 multi-targeted project and a `configuration` (default `Release`):
 
+- **The .NET 10 runtime.** The extractor's prebuilt program, which composes
+  `DotnetPublicApi.Defaults()`, runs on .NET 10 or later, beside the SDK your
+  repository selects: install the .NET 10 runtime alongside your app's SDK (for
+  example with `actions/setup-dotnet` and `dotnet-version: 10.0.x`).
+  `projections doctor` reports it when it's missing. A pre-exported snapshot
+  needs neither.
 - **The project's own build.** It runs `dotnet build` into a scratch directory
   to capture the exact compiler arguments—sources, references, preprocessor
   defines, language version, nullable context, `.editorconfig` severities, and
@@ -115,6 +121,19 @@ fails the extraction.
 | `snapshot`      | Pre-exported graph-backed API state.                                     |
 
 <!-- end generated: inputs -->
+
+## Extending it with your conventions
+
+The built-in is composable: it is composed from the public C#
+[`GitHubNext.Projections.Extractors.PublicApi`](../../../packages/extractors/sdk-dotnet/GitHubNext.Projections.Extractors.PublicApi/README.md)
+library. When your API follows a convention of your own, such as declarations
+you hide from IntelliSense with `[EditorBrowsable(EditorBrowsableState.Never)]`
+or mark `[Experimental]`, write it as a stage of your own and compose it with
+the built-in's stages in a small C# program, run as a custom extractor, without
+forking the built-in. The stage reads the public API the built-in reads (the
+assembly, and each declaration's signature, contract and where it's declared),
+and draws what it means alongside every declaration the built-in draws. See
+[Extending](../../../packages/extractors/dotnet-public-api/README.md#extending).
 
 ## What a comparison shows
 
@@ -256,7 +275,10 @@ you need to review:
 - **Another surface**, such as ASP.NET Core HTTP endpoints, a gRPC contract,
   messages published by a service, or a library written in F# or Visual Basic.
 - **Facts Roslyn does not know**, like preview markers from release notes,
-  `PublicAPI.Shipped.txt` baselines, team ownership, or usage telemetry.
+  `PublicAPI.Shipped.txt` baselines, team ownership, or usage telemetry. When
+  they follow from the declarations, their attributes or their contracts,
+  compose a stage on top of the built-in instead
+  ([Extending it with your conventions](#extending-it-with-your-conventions)).
 - **A different level of detail**, such as one entity per namespace or per
   package in a solution.
 

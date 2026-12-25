@@ -87,10 +87,10 @@ exclude = [
   # with no published schema. `Facts::from_value` reads them into typed values, and django-schema's output test pins
   # them byte for byte.
   "packages/extractors/django-models/tests/fixtures/*.facts.json",
-  # The .NET helper's service facts, which the DotnetServices library's conformance test reads: a facts document of
-  # the .NET extractors' private format, whose schemas live in the .NET SDK (docs/contracts/facts.md), and
-  # dotnet-di's output test pins it byte for byte.
-  "packages/extractors/sdk-dotnet/test/GitHubNext.Projections.Extractors.DotnetServices.Tests/fixtures/*.facts.json",
+  # The .NET helper's facts, which the .NET libraries' tests read (DotnetServices' and PublicApi's): facts documents of
+  # the .NET extractors' private format, whose schemas live in the .NET SDK (docs/contracts/facts.md), and dotnet-di's
+  # and dotnet-public-api's output tests pin them byte for byte.
+  "packages/extractors/sdk-dotnet/test/*/fixtures/*.facts.json",
   # The bean model spring-di's helper writes for its fixture application, beside its extraction goldens: the
   # spring-beans library's `Model` has no published schema, and spring-di's output test reads it into `Model` and
   # checks that the default stages draw it as gradle.json byte for byte.

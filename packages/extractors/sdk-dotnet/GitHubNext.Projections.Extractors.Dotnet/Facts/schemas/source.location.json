@@ -30,6 +30,11 @@
       "description": "The column, from 1.",
       "type": "integer",
       "minimum": 1
+    },
+    "ordinal": {
+      "description": "Its place among the locations of the fact it locates, from 0, when their order matters, such as a partial type's declarations in the compiler's order: facts are written sorted, which loses the order they were gathered in.",
+      "type": "integer",
+      "minimum": 0
     }
   }
 }

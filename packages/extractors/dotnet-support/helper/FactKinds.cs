@@ -23,6 +23,10 @@ internal sealed class SourceLocation
     [JsonPropertyName("column")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public long? Column { get; init; }
+
+    [JsonPropertyName("ordinal")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public long? Ordinal { get; init; }
 }
 
 /// One registration of the application's service collection, as the container holds it: its service, lifetime and key,

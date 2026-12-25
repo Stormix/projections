@@ -1,0 +1,1 @@
+dotnet-public-api requires inputs.project: set it to the .NET project to build

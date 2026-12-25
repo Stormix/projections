@@ -1,5 +1,7 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Microsoft.CodeAnalysis;
+using Projections.Dotnet.Facts;
 using static Projections.Dotnet.Program;
 
 namespace Projections.Dotnet;
@@ -149,12 +151,17 @@ internal static partial class PublicApi
         return id;
     }
 
-    public static Graph Collect(string root, JsonElement options, ProjectBuild build)
+    /// <summary>
+    /// The public API's facts (docs/contracts/facts.md): the assembly (<c>api.assembly</c>), each exported type and member
+    /// (<c>api.symbol</c>) with its signature and contract, and where each is declared (<c>source.location</c>), in the
+    /// compiler's order (<c>ordinal</c>). The <c>dotnet-public-api</c> extractor draws its extraction from them.
+    /// </summary>
+    public static JsonObject Collect(string root, ProjectBuild build)
     {
         var compilation = Compile(build);
-        var graph = new Graph("api/v0");
+        var facts = new List<object>();
         var assemblyId = $"api:{compilation.AssemblyName}";
-        graph.Add(assemblyId, "assembly", compilation.AssemblyName!, new() { ["signature"] = $"assembly {compilation.AssemblyName}" });
+        facts.Add(new ApiAssembly { Id = assemblyId, Name = compilation.AssemblyName! });
         void VisitType(INamedTypeSymbol type, string parent)
         {
             if (!Exported(type)) return;
@@ -169,14 +176,28 @@ internal static partial class PublicApi
         }
         void AddSymbol(ISymbol symbol, string id, string kind, string parent)
         {
-            var data = new Dictionary<string, object?> { ["signature"] = Signature(symbol), ["contract"] = Contract(symbol) };
-            var node = graph.Add(id, kind, symbol.MetadataName, data);
-            node.Evidence = symbol.Locations.Where(location => location.IsInSource).Select(location =>
+            facts.Add(new ApiSymbol
+            {
+                Id = id,
+                Symbol = kind,
+                Name = symbol.MetadataName,
+                Parent = parent,
+                Signature = Signature(symbol),
+                Contract = JsonSerializer.SerializeToNode(Contract(symbol))!.AsObject(),
+            });
+            var ordinal = 0;
+            foreach (var location in symbol.Locations.Where(location => location.IsInSource))
             {
                 var span = location.GetLineSpan();
-                return new Evidence("source", EvidencePath(root, span.Path), new(span.StartLinePosition.Line + 1, span.StartLinePosition.Character + 1));
-            }).ToArray();
-            graph.Link("contains", parent, id);
+                facts.Add(new SourceLocation
+                {
+                    Of = id,
+                    Path = EvidencePath(root, span.Path),
+                    Line = span.StartLinePosition.Line + 1,
+                    Column = span.StartLinePosition.Character + 1,
+                    Ordinal = ordinal++,
+                });
+            }
         }
         void VisitNamespace(INamespaceSymbol ns)
         {
@@ -184,9 +205,7 @@ internal static partial class PublicApi
             foreach (var child in ns.GetNamespaceMembers()) VisitNamespace(child);
         }
         VisitNamespace(compilation.Assembly.GlobalNamespace);
-        graph.Metadata["project"] = Option(options, "project");
-        graph.Metadata["ecosystem"] = "dotnet";
-        return graph;
+        return FactsWriter.Document(facts);
     }
 
     /// <summary>Repository-relative evidence; generated sources keep their generator-relative path.</summary>

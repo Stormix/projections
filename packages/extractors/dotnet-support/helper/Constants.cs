@@ -24,7 +24,7 @@ internal static class Constants
     /// <summary>The public API reader's type, in <see cref="PublicApiAssembly"/>.</summary>
     public const string PublicApiType = "Projections.Dotnet.PublicApi";
 
-    /// <summary>The public API reader's entry point: `Graph Collect(string root, JsonElement options, ProjectBuild build)`.</summary>
+    /// <summary>The public API reader's entry point: `JsonObject Collect(string root, ProjectBuild build)`, which writes its facts.</summary>
     public const string PublicApiCollect = "Collect";
 
     /// <summary>The runtime property naming the `.deps.json` files of the process's dependency context.</summary>
