@@ -1,5 +1,5 @@
 import {balancedWrapLimits, layoutEpsilon} from './constants.js'
-import {cutToken, outsideHashes} from './hash.js'
+import {breakToken, cutToken, keepToken, outsideHashes, type TokenBreak} from './hash.js'
 
 export {isOpaqueHash} from './hash.js'
 
@@ -208,11 +208,32 @@ export function textSegments(text: string): string[] {
  * segments fill each line (`aws_cloudwatch_metric_alarm` reads `aws_cloudwatch_metric_` then `alarm`, and
  * `OrderFulfillmentService` `OrderFulfillment` then `Service`), and spaces at a break stay at the end of their line,
  * not counted against the limit. A line never breaks inside a word: a segment longer than a whole line is cut there
- * with an ellipsis and the text ends, so show the whole text where the reader can find it (a tooltip, the details).
+ * with an ellipsis and the text ends (a title breaks it instead, `wrapTitle`), so show the whole text where the reader
+ * can find it (a tooltip, the details).
  * Otherwise nothing is dropped and joining the lines gives the text back (`wrapCut` says which). An empty text is one
  * empty line.
  */
 export function wrapText(text: string, limit: number): string[] {
+  return wrapLines(text, limit, keepToken)
+}
+
+/**
+ * A title on lines of at most `limit` characters, as `wrapText` wraps data text, except that a segment longer than a
+ * whole line (the first word of `tracingpoliciesnamespaced.cilium.io`) breaks inside itself where its line ends, and
+ * the title goes on wrapping after it, so it keeps the rest (`cilium.io`) rather than ending in an ellipsis: a title is
+ * read whole, and its lines are cut only past their most (`cardLabelLines`). An opaque hash is still cut at its stable
+ * length, ending the text (the hash rule), and a line never splits a grapheme. Joining the lines gives the text back
+ * unless a hash was cut (`wrapCut`).
+ */
+export function wrapTitle(text: string, limit: number): string[] {
+  return wrapLines(text, limit, breakToken(text))
+}
+
+/**
+ * Text on lines of `limit` characters (`wrapText`), a segment longer than a line ending its line where `inside` says
+ * (`breakToken`), else cut there, ending the text (`cutToken`).
+ */
+function wrapLines(text: string, limit: number, inside: TokenBreak): string[] {
   const room = Math.max(1, Math.floor(limit))
   const breaks = textBreaks(text)
   const lines: string[] = []
@@ -223,8 +244,8 @@ export function wrapText(text: string, limit: number): string[] {
   const end = text.trimEnd().length
   while (end - start > room) {
     const line = lineEnd(text, breaks, start, room, next)
-    const cut = line.cut
     next = line.next
+    const cut = line.cut < 0 ? inside(breaks, start, room) : line.cut
     if (cut < 0) {
       lines.push(cutToken(text, breaks, start, room))
       return lines

@@ -1,5 +1,6 @@
 // Opaque hashes (a digest, a commit) as one token, and a word too long for a line cut short.
 import {hashMinLength, hashShownLength} from './constants.js'
+import {graphemeBoundaries} from './graphemes.js'
 
 /**
  * A run of hexadecimal digits as long as a hash, with anything but a letter or digit either side of it: an opening
@@ -82,3 +83,31 @@ export function cutToken(text: string, breaks: readonly number[], start: number,
   const shown = isOpaqueHash(segment) ? Math.min(hashLead(segment) + hashShownLength, room - 1) : room - 1
   return `${text.slice(start, start + Math.max(1, shown))}…`
 }
+
+/** Where a line that a word longer than a whole line starts at `start` ends inside that word, or -1 where it doesn't. */
+export type TokenBreak = (breaks: readonly number[], start: number, room: number) => number
+
+/**
+ * Where, in the title `text` (`wrapTitle`), each line that a word longer than a whole line (`room` characters) starts at
+ * `start` ends inside that word: at the last grapheme boundary that fits (at least one grapheme on), or nowhere (-1)
+ * for a hash, which `cutToken` cuts at its stable start instead (the hash rule). The word is classified whole, from the
+ * break before it, so what is left of a word once broken never reads as a hash. Lines come in order, so the title's
+ * grapheme boundaries and breaks are each read once, with a cursor, and wrapping stays linear in its length.
+ */
+export function breakToken(text: string): TokenBreak {
+  const end = Number.POSITIVE_INFINITY
+  let boundaries: number[] | undefined
+  let boundary = 0
+  let segment = 0
+  return (breaks, start, room) => {
+    while ((breaks[segment] ?? end) <= start) segment++
+    if (isOpaqueHash(text.slice(breaks[segment - 1] ?? 0, breaks[segment] ?? text.length))) return -1
+    boundaries ??= graphemeBoundaries(text)
+    while ((boundaries[boundary] ?? end) <= start) boundary++
+    while ((boundaries[boundary + 1] ?? end) - start <= room) boundary++
+    return boundaries[boundary] ?? -1
+  }
+}
+
+/** No break (-1) inside a word longer than a line, which `wrapText` cuts there (`cutToken`). */
+export const keepToken: TokenBreak = () => -1

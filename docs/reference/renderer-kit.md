@@ -687,9 +687,10 @@ cardLabelLines(label: string, room: number, max?: number): Array<string>
 
 A card's label on lines of `room` characters, by the wrap-before-truncating rule: whole on one when it fits, else
 wrapped between its words, after its dots, slashes and other separators, or before a capital inside a camelCase name
-or an opening bracket (see `wrapText`), onto at most `max` lines (`titleLines` by default). Only a label that needs
-more, or a word longer than a line, is cut, keeping its end (`cutKeepingEnd`), where names that share a start tell
-themselves apart. With `max` 1 (a file's path) a longer label is cut on its one line the same way.
+or an opening bracket, and inside a word only where the word alone is longer than a line (see `wrapTitle`), onto at
+most `max` lines (`titleLines` by default). Only a label that needs more is cut, keeping its end (`cutKeepingEnd`),
+where names that share a start tell themselves apart. With `max` 1 (a file's path) a longer label is cut on its one
+line the same way.
 
 ### `cardLabelRunLines`
 
@@ -7559,8 +7560,9 @@ wrappedLabelRoom(label: string, room: number, max?: number): number
 ```
 
 The fewest characters a line of a label wrapped onto at most `max` lines needs (see `cardLabelLines`): its whole
-length when it fits in `room`, else the narrowest line that wraps it onto no more lines than `room` does, so a long
-name takes a balanced block, not one long line and a short one.
+length when it fits in `room`, else the narrowest line that wraps it onto no more lines than `room` does, between its
+words, so a long name takes a balanced block, not one long line and a short one. A label with a word longer than
+`room` has no narrower block: it takes all of `room`, so the word breaks inside as little as it can.
 
 ### `wrapRows`
 
@@ -7582,9 +7584,23 @@ Data text on lines of at most `limit` characters, broken only where `textBreaks`
 segments fill each line (`aws_cloudwatch_metric_alarm` reads `aws_cloudwatch_metric_` then `alarm`, and
 `OrderFulfillmentService` `OrderFulfillment` then `Service`), and spaces at a break stay at the end of their line,
 not counted against the limit. A line never breaks inside a word: a segment longer than a whole line is cut there
-with an ellipsis and the text ends, so show the whole text where the reader can find it (a tooltip, the details).
+with an ellipsis and the text ends (a title breaks it instead, `wrapTitle`), so show the whole text where the reader
+can find it (a tooltip, the details).
 Otherwise nothing is dropped and joining the lines gives the text back (`wrapCut` says which). An empty text is one
 empty line.
+
+### `wrapTitle`
+
+```ts
+wrapTitle(text: string, limit: number): Array<string>
+```
+
+A title on lines of at most `limit` characters, as `wrapText` wraps data text, except that a segment longer than a
+whole line (the first word of `tracingpoliciesnamespaced.cilium.io`) breaks inside itself where its line ends, and
+the title goes on wrapping after it, so it keeps the rest (`cilium.io`) rather than ending in an ellipsis: a title is
+read whole, and its lines are cut only past their most (`cardLabelLines`). An opaque hash is still cut at its stable
+length, ending the text (the hash rule), and a line never splits a grapheme. Joining the lines gives the text back
+unless a hash was cut (`wrapCut`).
 
 ### `zoomControls`
 

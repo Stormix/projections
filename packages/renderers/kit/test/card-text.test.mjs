@@ -35,7 +35,10 @@ import {
   methodRuns,
   scheduleSteps,
   titleLines,
+  wrapCut,
   wrappedLabelRoom,
+  wrapText,
+  wrapTitle,
 } from '../dist/index.js'
 import {compare, entity, extraction, relationship} from './engine.mjs'
 
@@ -315,6 +318,50 @@ test('a label wraps after its dots onto as many lines as it may, on a card no wi
   // A file's path stays on one line.
   const file = {after: {id: 'f', kind: 'file', label: `src/${'nested/'.repeat(6)}gateway.ts`}}
   assert.equal(graphCardWidth(file, {labelLines: 3}), graphCardWidth(file))
+})
+
+test('a title with a word longer than its line breaks inside that word and keeps wrapping, whole, before it is cut', () => {
+  const widest = labelRoom(cardWidthRange.max, false)
+  // As the widest card draws it, at the card label wrap rule's room.
+  const drawn = name => cardLabelLines(name, cardLabelWrapRoom(name, widest, widest))
+  // A dotted name whose first word alone is longer than a line keeps its group, rather than ending in an ellipsis there.
+  assert.deepEqual(drawn('tracingpoliciesnamespaced.cilium.io'), ['tracingpoliciesnamespace', 'd.cilium.io'])
+  assert.deepEqual(drawn('tracingpolicies.cilium.io'), ['tracingpolicies.', 'cilium.io'])
+  assert.deepEqual(drawn('zoneawarepoddisruptionbudgets.rollout-operator.grafana.com'), [
+    'zoneawarepoddisruptionbu',
+    'dgets.rollout-operator.',
+    'grafana.com',
+  ])
+  // Past its lines it is cut as any title is, keeping its end.
+  assert.deepEqual(cardLabelLines(`${'x'.repeat(80)}.io`, widest), ['x'.repeat(24), 'x'.repeat(24), `${'x'.repeat(21)}…io`])
+  // A hash is still cut at its stable length (the hash rule), never broken across lines.
+  const hash = '9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08'
+  assert.deepEqual(cardLabelLines(hash, widest), wrapText(hash, widest))
+  assert.ok(wrapCut(hash, cardLabelLines(hash, widest)))
+  // What is left of a word once broken is never taken for a hash and cut: the word is classified whole.
+  const word = `x${'a'.repeat(64)}`
+  assert.deepEqual(cardLabelLines(word, widest), [word.slice(0, 24), word.slice(24, 48), word.slice(48)])
+  // A word many lines long breaks at every line, whole, without a line splitting a grapheme.
+  const long = 'é'.repeat(1000)
+  const lines = wrapTitle(long, widest)
+  assert.equal(lines.join(''), long)
+  assert.equal(lines.length, Math.ceil(long.length / widest))
+  assert.ok(lines.every(line => line.length <= widest))
+  assert.deepEqual(wrapTitle(`a${'👍'.repeat(3)}`, 3), ['a👍', '👍', '👍'])
+})
+
+test("a diff card's title with a word longer than its line wraps whole, as the card draws it in the other modes", () => {
+  const name = 'tracingpoliciesnamespaced.cilium.io'
+  const side = {id: name, kind: 'resource', label: name, data: {type: 'CustomResourceDefinition'}}
+  const card = diffCardText({
+    before: side,
+    after: side,
+    kind: {text: 'CustomResourceDefinition'},
+    fields: [{key: 'k', before: '1', after: '2'}],
+  })
+  const labels = card.lines.filter(line => line.className === 'node-label').map(line => line.spans.map(span => span.text).join(''))
+  assert.deepEqual(labels, ['tracingpoliciesnamespace', 'd.cilium.io'])
+  assert.deepEqual(card.cut, [])
 })
 
 test("the card label width rule: a long label's wrapped block, else its whole length", () => {

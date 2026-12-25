@@ -38,9 +38,9 @@ drawn as its old and new routes. Diff cards show their data in full
 (`diffCardText`), wrapped with `wrapText`, the card expanding to hold it. Lines
 break only between words: after a space or one of `, . _ / - :`, or before a
 capital inside a camelCase name or a `(`, `[` or `<` that opens an argument
-list, index or generic. Only a word longer than a line is cut with an ellipsis,
-whole in the card's tooltip; past six lines, the card says the full value is in
-the detail panel.
+list, index or generic. Only a word longer than a line is cut with an ellipsis
+(a title breaks it inside, `wrapTitle`), whole in the card's tooltip; past six
+lines, the card says the full value is in the detail panel.
 
 **Edge labels**: see [Renderer kit: edge labels](renderer-kit-edge-labels.md).
 

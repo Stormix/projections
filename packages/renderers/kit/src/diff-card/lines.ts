@@ -30,9 +30,12 @@ export interface CardLines {
   cut: string[]
 }
 
-/** `text` on lines of `room` characters (see `wrapText`), noting it in the card's `cut` when a word too long is cut. */
-export function wrapIn(card: CardLines, text: string, room: number): string[] {
-  const lines = wrapText(text, room)
+/**
+ * `text` on lines of `room` characters (see `wrapText`, or `wrapTitle` for a title), noting it in the card's `cut` when
+ * a word too long is cut.
+ */
+export function wrapIn(card: CardLines, text: string, room: number, wrap: typeof wrapText = wrapText): string[] {
+  const lines = wrap(text, room)
   if (wrapCut(text, lines) && !card.cut.includes(text)) card.cut.push(text)
   return lines
 }

@@ -62,10 +62,12 @@ item apart.
   item wraps as far as it needs.
 - **Cut last, keeping what differs.** Only text that needs more lines, or a word
   longer than a whole line, is cut, with the whole text in a tooltip or the
-  details. A name cut past its lines keeps its end (`cutKeepingEnd`:
-  `Microsoft.…Abstractions`, `Refresh…missing episodes`), where names sharing a
-  namespace or verb differ; a changed value starts where its two sides differ
-  (`cutChange`).
+  details. A graph card's title is read whole, so it breaks such a word inside
+  where its line ends and goes on wrapping (`wrapTitle`:
+  `tracingpoliciesnamespace` then `d.cilium.io`). A name cut past its lines
+  keeps its end (`cutKeepingEnd`: `Microsoft.…Abstractions`,
+  `Refresh…missing episodes`), where names sharing a namespace or verb differ; a
+  changed value starts where its two sides differ (`cutChange`).
 - **One line by design.** A few pieces are held to one line because their band
   never changes height: change status in its footer band or status cell, a
   card's kind line, its note and the detail beside them, and a graph's footer

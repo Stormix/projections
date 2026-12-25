@@ -3,6 +3,7 @@ import type {Entity, LabelFormat} from '@githubnext/projections-schemas'
 import {normalizedRuns, runsFormat} from '@githubnext/projections-renderer-sdk/presentation'
 import {cardLabelWidth, cardLabelWrapRoom, cardTextWidth, labelRunLines, labelRunsCardWidth} from '../card-text.js'
 import {runStyle, type LabelRun} from '../label-runs.js'
+import {wrapTitle} from '../wrap.js'
 import {wrapIn, type CardLines} from './lines.js'
 import {diffCardMetrics, type DiffCardInput, type DiffCardSpan} from './metrics.js'
 import type {Label} from './method-change.js'
@@ -50,7 +51,7 @@ export function labelWidth(input: DiffCardInput, label: Label, widest: number, l
 /**
  * A label's lines on the card, wrapped whole by the card label wrap rule, so where it breaks depends on the label
  * alone, never on the width its graph's cards share. A label of one format wraps by characters of its style
- * (`cardLabelWrapRoom`, `wrapIn`), each line in that format's font. A mixed one wraps between its runs and at their
+ * (`cardLabelWrapRoom`, `wrapIn`) as a title (`wrapTitle`), each line in that format's font. A mixed one wraps between its runs and at their
  * break opportunities (`labelRunLines`), at the widest line of the block it takes on the widest card, each run a span
  * in its own font; a piece wider than a line is cut and the card's tooltip has the label whole.
  */
@@ -62,7 +63,7 @@ export function labelLines(card: CardLines, input: DiffCardInput, label: Label, 
     const fits = labelRoomOn(input, format, card.cardWidth, left)
     // Declared runs (`labelRuns`) mark their format, as a mixed label's spans and a card's label in the other modes do.
     const declared = input.labelRuns ? {format} : {}
-    return wrapIn(card, label.text, cardLabelWrapRoom(label.text, room, fits, input.labelLines)).map(part => ({
+    return wrapIn(card, label.text, cardLabelWrapRoom(label.text, room, fits, input.labelLines), wrapTitle).map(part => ({
       identifier: format === 'code',
       spans: [{text: part, ...declared, ...tone}],
     }))

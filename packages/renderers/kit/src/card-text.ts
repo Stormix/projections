@@ -1,5 +1,5 @@
 import {normalizedRuns, runsFormat, type LabelRun} from '@githubnext/projections-renderer-sdk/presentation'
-import {wrapCut, wrapText, textSegments} from './wrap.js'
+import {wrapCut, wrapText, wrapTitle, textSegments} from './wrap.js'
 import {cutKeepingEnd} from './cut.js'
 import {graphemeBoundaries} from './graphemes.js'
 import {cutRuns, labelRunsWidth, runAdvance, runStyle, type LabelCut} from './label-runs.js'
@@ -111,33 +111,36 @@ export function labelRoom(width: number, prose: boolean, textScale = 1, reserve 
 /**
  * A card's label on lines of `room` characters, by the wrap-before-truncating rule: whole on one when it fits, else
  * wrapped between its words, after its dots, slashes and other separators, or before a capital inside a camelCase name
- * or an opening bracket (see `wrapText`), onto at most `max` lines (`titleLines` by default). Only a label that needs
- * more, or a word longer than a line, is cut, keeping its end (`cutKeepingEnd`), where names that share a start tell
- * themselves apart. With `max` 1 (a file's path) a longer label is cut on its one line the same way.
+ * or an opening bracket, and inside a word only where the word alone is longer than a line (see `wrapTitle`), onto at
+ * most `max` lines (`titleLines` by default). Only a label that needs more is cut, keeping its end (`cutKeepingEnd`),
+ * where names that share a start tell themselves apart. With `max` 1 (a file's path) a longer label is cut on its one
+ * line the same way.
  */
 export function cardLabelLines(label: string, room: number, max: number = titleLines): string[] {
   if (label.length <= room) return [label]
   if (max <= 1) return [cutKeepingEnd(label, room)]
-  const lines = wrapText(label, room)
+  const lines = wrapTitle(label, room)
   if (lines.length <= max) return lines
-  // The lines before the last are the label's own start, never cut (`wrapText` stops at a line it cuts).
+  // The lines before the last are the label's own start, never cut (`wrapTitle` stops only at a hash it cuts).
   const kept = lines.slice(0, max - 1)
   return [...kept, cutKeepingEnd(label.slice(kept.join('').length), room)]
 }
 
 /**
  * The fewest characters a line of a label wrapped onto at most `max` lines needs (see `cardLabelLines`): its whole
- * length when it fits in `room`, else the narrowest line that wraps it onto no more lines than `room` does, so a long
- * name takes a balanced block, not one long line and a short one.
+ * length when it fits in `room`, else the narrowest line that wraps it onto no more lines than `room` does, between its
+ * words, so a long name takes a balanced block, not one long line and a short one. A label with a word longer than
+ * `room` has no narrower block: it takes all of `room`, so the word breaks inside as little as it can.
  */
 export function wrappedLabelRoom(label: string, room: number, max: number = titleLines): number {
   if (label.length <= room) return label.length
-  if (max <= 1) return room
-  const lines = Math.min(max, wrapText(label, room).length)
+  const widest = wrapText(label, room)
+  if (max <= 1 || wrapCut(label, widest)) return room
+  const lines = Math.min(max, widest.length)
   for (let narrower = Math.ceil(label.length / lines); narrower < room; narrower++) {
     const wrapped = wrapText(label, narrower)
     // A narrower line that cuts a word the room keeps whole is no narrower block.
-    if (wrapped.length <= lines && wrapCut(label, wrapped) === wrapCut(label, wrapText(label, room))) return narrower
+    if (wrapped.length <= lines && !wrapCut(label, wrapped)) return narrower
   }
   return room
 }
