@@ -33,4 +33,7 @@ editing = []
 
 [dev-dependencies]
 projections-comparator-runtime = { path = "../runtime" }
+projections-extractor-graphql-schema = { path = "../../extractors/graphql-schema" }
+projections-extractor-sdk = { path = "../../extractors/sdk", features = ["testing"] }
 proptest = { version = "1.12.0", default-features = false, features = ["std"] }
+tempfile = "3"

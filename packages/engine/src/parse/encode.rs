@@ -156,22 +156,50 @@ entries!(Declaration, |this| [
     ("tolerance", this.tolerance.as_ref().map(Field::Tolerance)),
 ]);
 
-entries!(Extraction, |this| [
-    ("protocolVersion", Some(Field::Number(this.protocol_version))),
-    ("schema", Some(Field::Text(this.schema))),
-    ("vocabularies", nonempty(&this.vocabularies).map(Field::Names)),
-    ("missingInputs", nonempty(&this.missing_inputs).map(Field::Texts)),
-    ("presence", this.presence.map(|presence| Field::Text(presence.name()))),
-    ("metadata", this.metadata.as_ref().map(Field::Fields)),
-    ("volatile", nonempty(&this.volatile).map(Field::Declarations)),
-    ("entities", Some(Field::Entities(&this.entities))),
-    ("relationships", Some(Field::Relationships(&this.relationships))),
-]);
+/// An extraction's entries other than its items.
+fn extraction_fields(this: &Extraction) -> [Entry<'_>; 7] {
+    [
+        ("protocolVersion", Some(Field::Number(this.protocol_version))),
+        ("schema", Some(Field::Text(this.schema))),
+        ("vocabularies", nonempty(&this.vocabularies).map(Field::Names)),
+        ("missingInputs", nonempty(&this.missing_inputs).map(Field::Texts)),
+        ("presence", this.presence.map(|presence| Field::Text(presence.name()))),
+        ("metadata", this.metadata.as_ref().map(Field::Fields)),
+        ("volatile", nonempty(&this.volatile).map(Field::Declarations)),
+    ]
+}
+
+entries!(Extraction, |this| {
+    let [protocol_version, schema, vocabularies, missing_inputs, presence, metadata, volatile] = extraction_fields(this);
+    [
+        protocol_version,
+        schema,
+        vocabularies,
+        missing_inputs,
+        presence,
+        metadata,
+        volatile,
+        ("entities", Some(Field::Entities(&this.entities))),
+        ("relationships", Some(Field::Relationships(&this.relationships))),
+    ]
+});
+
+/// An extraction without its items.
+struct ExtractionFields<'a>(&'a Extraction);
+
+entries!(ExtractionFields<'_>, |this| extraction_fields(this.0));
 
 impl Extraction {
     /// The normalized extraction as JSON.
     pub fn to_json(&self) -> Value {
         to_value(self)
+    }
+
+    /// The normalized extraction's fields other than `entities` and
+    /// `relationships`, as JSON: what [`Extraction::to_json`] writes without
+    /// building every item's JSON.
+    pub fn fields_to_json(&self) -> Value {
+        to_value(&ExtractionFields(self))
     }
 }
 

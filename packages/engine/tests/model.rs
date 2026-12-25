@@ -28,6 +28,19 @@ fn extractions_list_their_items_sorted() {
 }
 
 #[test]
+fn an_extractions_fields_are_its_json_without_its_items() {
+    let value = json!({"protocolVersion": 0, "schema": "graph/v0", "metadata": {"tool": "fixture"},
+        "entities": [{"id": "a", "kind": "k", "label": "A"}],
+        "relationships": [{"id": "a->a", "kind": "uses", "from": "a", "to": "a"}]});
+    let extraction = Extraction::from_json(&value, "").unwrap();
+    let mut expected = extraction.to_json();
+    let fields = expected.as_object_mut().unwrap();
+    assert!(fields.remove("entities").is_some() && fields.remove("relationships").is_some());
+    assert_eq!(extraction.fields_to_json(), expected);
+    assert_eq!(extraction.fields_to_json()["metadata"], json!({"tool": "fixture"}));
+}
+
+#[test]
 fn numbers_from_rust_values_follow_the_strict_parsers_rules() {
     for (data, path) in [
         (json!({"big": 9_007_199_254_740_992_i64}), "/entities/0/data/big"),

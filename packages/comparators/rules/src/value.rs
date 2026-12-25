@@ -5,8 +5,6 @@
 //! work without conversions. Objects become CEL maps with string keys.
 
 use cel::Value as Cel;
-use cel::common::types::{CelBool, CelDouble, CelInt, CelList, CelMap, CelMapKey, CelNull, CelString};
-use cel::common::value::Val;
 use cel::objects::{Key, Map};
 use serde_json::{Map as JsonMap, Number, Value as Json};
 use std::collections::HashMap;
@@ -40,39 +38,6 @@ pub fn item_to_cel(item: &Json) -> Cel {
             .map(|(key, value)| (key.clone(), to_cel(value)))
             .chain([("data".to_owned(), data.map_or_else(|| object([]), to_cel))]),
     )
-}
-
-/// `value` as [`to_cel`] makes it, ready to evaluate, borrowing its text (object keys included) rather than copying
-/// it, in one pass. An extraction the Engine normalized lists every item with its `data` map, so its items read as
-/// [`item_to_cel`] makes them. Converting a [`Cel`] for evaluation copies it whole, its text too, however much of it the [`Cel`]
-/// shared: a large extraction's `before`, `after` and `lookup` held every item's text three times over, besides the
-/// JSON they were made from.
-pub fn borrowed(value: &Json) -> Box<dyn Val + '_> {
-    match value {
-        Json::Null => Box::new(CelNull),
-        Json::Bool(value) => Box::new(CelBool::from(*value)),
-        Json::Number(number) => match number.as_i64() {
-            Some(integer) => Box::new(CelInt::from(integer)),
-            None => Box::new(CelDouble::from(number.as_f64().unwrap_or(f64::NAN))),
-        },
-        Json::String(text) => Box::new(CelString::from(text.as_str())),
-        Json::Array(items) => Box::new(CelList::from(items.iter().map(borrowed).collect::<Vec<_>>())),
-        Json::Object(fields) => borrowed_object(fields.iter().map(|(key, value)| (key.as_str(), borrowed(value)))),
-    }
-}
-
-/// A CEL map of `fields`, keyed by their borrowed names.
-pub fn borrowed_object<'v>(fields: impl IntoIterator<Item = (&'v str, Box<dyn Val + 'v>)>) -> Box<dyn Val + 'v> {
-    let map: HashMap<CelMapKey<'v>, Box<dyn Val + 'v>> = fields
-        .into_iter()
-        .map(|(key, value)| (CelMapKey::String(CelString::from(key)), value))
-        .collect();
-    Box::new(CelMap::from(map))
-}
-
-/// A CEL list of `items`.
-pub fn borrowed_list<'v>(items: impl IntoIterator<Item = Box<dyn Val + 'v>>) -> Box<dyn Val + 'v> {
-    Box::new(CelList::from(items.into_iter().collect::<Vec<_>>()))
 }
 
 pub fn object(fields: impl IntoIterator<Item = (String, Cel)>) -> Cel {

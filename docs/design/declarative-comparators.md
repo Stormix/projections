@@ -924,6 +924,22 @@ sandbox: copying values once across function calls and variables (avoiding
 double conversions/rehashes in `cel` 0.15) and splitting YAML lines once instead
 of per block scalar.
 
+Memory follows what the rules read, not how many inputs list an item. `before`,
+`after` and `lookup` are built straight from the Engine's typed extractions,
+item by item, with values for only the parts the file's expressions can reach
+(the others are `null`, so every map keeps its size and a file costs what it
+did): a path of fields and indexes from an input reads what is at its end, a
+path passed to one of the file's functions reads what the function reads of that
+parameter, and any other use (an argument to a library function, a
+comprehension's range) reads the whole value. The API compatibility comparator
+reads `before.schema`, each revision's `metadata.ecosystem` and
+`lookup.*.entities`, so it builds those and not every relationship three more
+times; a change's items are converted when it is evaluated. In the sandbox, an
+11,800-declaration GraphQL schema now peaks at 157 MB (was 468 MB) and a
+25,500-declaration TypeScript API (29 MB a side) at 510 MB (was 1,351 MB), about
+12 and 9 bytes per byte of input against the 24 the CLI grants;
+`tests/module.rs` holds both under 16.
+
 Measurements on an Apple Silicon laptop under heavy load (sandbox = best of 3):
 
 <!-- prettier-ignore -->

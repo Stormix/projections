@@ -2,6 +2,7 @@ use super::Base;
 use crate::core::{Change, change_of};
 use crate::eval::{Vars, bind, evaluate, json, run};
 use crate::rules::Steps;
+use crate::sides::Sides;
 use crate::value::{list, object};
 use crate::{Comparator, steps};
 use cel::{Context, Value as Cel};
@@ -16,7 +17,7 @@ impl Comparator {
         &self,
         scope: &Context,
         typed: [&projections_engine::Extraction; 2],
-        sides: [&Value; 2],
+        sides: &Sides,
         changes: &mut [Change],
         pairs: Cel,
         baseline: Base,

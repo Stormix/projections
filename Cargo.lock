@@ -1466,11 +1466,14 @@ dependencies = [
  "projections-comparator-default",
  "projections-comparator-runtime",
  "projections-engine",
+ "projections-extractor-graphql-schema",
+ "projections-extractor-sdk",
  "projections-rules-yaml",
  "projections-tokens",
  "proptest",
  "serde_json",
  "sha2",
+ "tempfile",
 ]
 
 [[package]]

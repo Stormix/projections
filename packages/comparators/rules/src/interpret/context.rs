@@ -2,15 +2,15 @@
 //! add. Rules only add: they never remove the core's context, and they
 //! never hide a change.
 
-use super::classify::{Index, bind_change, bind_items, index};
+use super::classify::{bind_change, bind_items};
 use crate::Comparator;
 use crate::core::Change;
 use crate::eval::{bind, run};
 use crate::rules::{ContextRule, Expression};
+use crate::sides::Sides;
 use cel::{Context, Value as Cel};
 use projections_engine::context::{Budget, Core, MAX_CONTEXT, MAX_CONTEXT_BYTES, MAX_CONTEXT_TOTAL, extend};
-use projections_engine::{Extraction, Failure, Side};
-use serde_json::Value;
+use projections_engine::{Collection, Extraction, Failure, Side};
 use std::collections::{HashMap, HashSet};
 
 impl Comparator {
@@ -20,7 +20,7 @@ impl Comparator {
         &self,
         typed: [&Extraction; 2],
         staged: &Context,
-        sides: [&Value; 2],
+        sides: &Sides,
         changes: &mut [Change],
         annotations: &HashMap<String, Cel>,
     ) -> Result<(), Failure> {
@@ -33,15 +33,14 @@ impl Comparator {
         if self.rules.context.is_empty() {
             return Ok(());
         }
-        let index = index(sides);
         for change in changes.iter_mut().filter(|change| change.is_scope_change()) {
             let mut child = staged.new_inner_scope();
             bind_change(&mut child, change);
-            bind_items(&mut child, &index, change);
+            bind_items(&mut child, sides, change);
             child.add_variable_from_value("annotation", annotations.get(&change.id).cloned().unwrap_or(Cel::Null));
             for rule in &self.rules.context {
                 let had = change.context.clone();
-                add_context(rule, &child, &index, change)?;
+                add_context(rule, &child, sides, change)?;
                 // The comparison's context stays within its bound as it grows, not only when it is checked.
                 if !spend(&mut budget, change.context.as_ref(), had.as_ref()) {
                     let expression = rule
@@ -80,7 +79,7 @@ fn spend(budget: &mut Budget, context: Option<&projections_engine::Context>, had
 
 /// Adds what one rule says to a change's context, when its `where` selects
 /// the change, and names the rule when it added an ID.
-fn add_context(rule: &ContextRule, scope: &Context, index: &Index, change: &mut Change) -> Result<(), Failure> {
+fn add_context(rule: &ContextRule, scope: &Context, sides: &Sides, change: &mut Change) -> Result<(), Failure> {
     let mut child = scope.new_inner_scope();
     if let Some(when) = &rule.when {
         match run(&child, when)? {
@@ -94,7 +93,7 @@ fn add_context(rule: &ContextRule, scope: &Context, index: &Index, change: &mut 
     let mut added = false;
     for (side, expression) in [(Side::Before, &rule.before), (Side::After, &rule.after)] {
         let Some(expression) = expression else { continue };
-        let ids = context_ids(&run(&child, expression)?, expression, index, side, change)?;
+        let ids = context_ids(&run(&child, expression)?, expression, sides, side, change)?;
         let list = match side {
             Side::Before => &mut context.before,
             Side::After => &mut context.after,
@@ -122,7 +121,7 @@ fn add_context(rule: &ContextRule, scope: &Context, index: &Index, change: &mut 
 
 /// The IDs one of a rule's lists names: items of that revision, the change's
 /// own items left out.
-fn context_ids(value: &Cel, expression: &Expression, index: &Index, side: Side, change: &Change) -> Result<Vec<String>, Failure> {
+fn context_ids(value: &Cel, expression: &Expression, sides: &Sides, side: Side, change: &Change) -> Result<Vec<String>, Failure> {
     let Cel::List(values) = value else {
         return Err(expression.fail("rules-evaluation", "Expected a list of IDs"));
     };
@@ -135,10 +134,7 @@ fn context_ids(value: &Cel, expression: &Expression, index: &Index, side: Side, 
             return Err(expression.fail("rules-evaluation", "Expected a list of IDs"));
         };
         let id = id.as_ref();
-        if !["entities", "relationships"]
-            .iter()
-            .any(|collection| index[at].contains_key(&(*collection, id.as_str())))
-        {
+        if !Collection::ALL.into_iter().any(|collection| sides[at].has(collection, id)) {
             return Err(expression.fail(
                 "invalid-context",
                 &format!("{id:?} is no item {}, so it can't be context of {}", side.name(), change.id),

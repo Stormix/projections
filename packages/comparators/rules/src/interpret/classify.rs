@@ -2,30 +2,10 @@ use crate::Comparator;
 use crate::core::Change;
 use crate::eval::{Vars, bind, run};
 use crate::rules::Classify;
-use crate::value::{self, item_to_cel, list};
+use crate::sides::Sides;
+use crate::value::{self, list};
 use cel::{Context, Value as Cel};
 use projections_engine::Failure;
-use serde_json::Value;
-use std::collections::HashMap;
-
-/// Each side's items by collection and ID.
-pub(super) type Index<'a> = [HashMap<(&'a str, &'a str), &'a Value>; 2];
-
-/// Each side's items, indexed by collection and ID.
-pub(super) fn index(sides: [&Value; 2]) -> Index<'_> {
-    sides.map(|side| {
-        ["entities", "relationships"]
-            .into_iter()
-            .flat_map(|collection| {
-                side[collection]
-                    .as_array()
-                    .into_iter()
-                    .flatten()
-                    .map(move |item| ((collection, item["id"].as_str().unwrap_or_default()), item))
-            })
-            .collect()
-    })
-}
 
 impl Comparator {
     /// Runs `classify` over every change that isn't only expected variation,
@@ -34,7 +14,7 @@ impl Comparator {
         &self,
         classify: &Classify,
         scope: &Context,
-        sides: [&Value; 2],
+        sides: &Sides,
         changes: &mut [Change],
         pairs: &Cel,
         change_of: &Cel,
@@ -45,11 +25,10 @@ impl Comparator {
             Cel::Null
         };
         let stage = Vars::new([("changes", all), ("pairs", pairs.clone()), ("changeOf", change_of.clone())]);
-        let index = index(sides);
         let mut annotations = Vec::new();
         // Expected variation needs no summary or annotation.
         for change in changes.iter_mut().filter(|change| !change.is_variation()) {
-            if let Some(annotation) = classify_change(classify, scope, &stage, &index, change)? {
+            if let Some(annotation) = classify_change(classify, scope, &stage, sides, change)? {
                 annotations.push(annotation);
             }
         }
@@ -63,7 +42,7 @@ fn classify_change(
     classify: &Classify,
     scope: &Context,
     stage: &Vars,
-    index: &Index,
+    sides: &Sides,
     change: &mut Change,
 ) -> Result<Option<(String, Cel)>, Failure> {
     let mut stage_scope = scope.new_inner_scope();
@@ -74,7 +53,7 @@ fn classify_change(
     let mut ensure_items = |child: &mut Context| {
         if !items_bound {
             items_bound = true;
-            bind_items(child, index, change);
+            bind_items(child, sides, change);
         }
     };
     if let Some(when) = &classify.when {
@@ -118,14 +97,10 @@ pub(super) fn bind_change(child: &mut Context, change: &Change) {
 
 /// Binds a change's items: `item`, `beforeItem`, `afterItem`, `befores` and
 /// `afters`.
-pub(super) fn bind_items(child: &mut Context, index: &Index, change: &Change) {
+pub(super) fn bind_items(child: &mut Context, sides: &Sides, change: &Change) {
     let items = |side: usize, ids: &[String]| -> Vec<Cel> {
         ids.iter()
-            .map(|id| {
-                index[side]
-                    .get(&(change.collection.name(), id.as_str()))
-                    .map_or(Cel::Null, |item| item_to_cel(item))
-            })
+            .map(|id| sides[side].item(change.collection, id).unwrap_or(Cel::Null))
             .collect()
     };
     let befores = items(0, &change.before);

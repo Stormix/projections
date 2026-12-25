@@ -33,6 +33,10 @@ and the equivalence results); the
   `template`), expanded when a file loads.
 - [`src/interpret/`](src/interpret): Interpreting a file over two extractions:
   baseline, inputs, checks, matching, classification, steps and metadata.
+- [`src/sides.rs`](src/sides.rs): The revisions as rules read them: `before`,
+  `after` and `lookup` built with values for only the fields the file's
+  expressions reach (`Reads`, found when a file loads; the others are `null`),
+  and each change's items converted when it is evaluated.
 - [`src/cost.rs`](src/cost.rs): The deterministic cost meter.
 - [`src/coverage/`](src/coverage): Rule coverage, opt-in: probes compiled into
   every expression of a file read with `Comparator::with_coverage`, counting its
