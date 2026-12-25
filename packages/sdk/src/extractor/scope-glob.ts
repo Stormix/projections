@@ -10,6 +10,12 @@ import {type Token, Unparsed} from './scope-glob-token.ts'
 /** The characters that make a scope's path a glob rather than a file or directory, as the runner reads them. */
 const GLOB_CHARACTERS = /[*?[{]/u
 
+/**
+ * The endings of a glob that hold every path inside the directory the rest of it names, so a subject anchor may name
+ * that directory: `notes/**`, `packages/*` and `src/**\/*` each hold anything inside theirs.
+ */
+const COVERING_ENDINGS = ['/**/*', '/**', '/*']
+
 /** `glob` as a matcher of a path, or `undefined` when the runner's matcher doesn't compile it. */
 function matcher(glob: string): ((path: string) => boolean) | undefined {
   let tokens: Token[]
@@ -29,15 +35,25 @@ function inside(entry: string, path: string): boolean {
 }
 
 /**
+ * Whether the glob `entry` holds everything inside the directory `path`: it ends in one of `COVERING_ENDINGS` and the
+ * rest of it, as a glob (a path without a wildcard matches only itself), matches `path` (`notes/**` covers `notes`, but
+ * not `notesx`).
+ */
+function covers(entry: string, path: string): boolean {
+  return COVERING_ENDINGS.some(ending => entry.endsWith(ending) && matcher(entry.slice(0, -ending.length))?.(path) === true)
+}
+
+/**
  * Whether `path` (repository-relative) is within `scope` as the runner reads a declared one: it is, or is inside, one
- * of its files or directories, or it or a directory holding it matches one of its globs.
+ * of its files or directories, or it or a directory holding it matches one of its globs, or it is a directory one of
+ * its globs covers, whose files the revision's listing then holds every one of.
  */
 export function withinDeclared(scope: readonly string[], path: string): boolean {
   return scope.some(entry => {
     if (inside(entry, path)) return true
     const matches = GLOB_CHARACTERS.test(entry) ? matcher(entry) : undefined
     if (!matches) return false
-    if (matches(path)) return true
+    if (matches(path) || covers(entry, path)) return true
     for (let at = path.indexOf('/'); at >= 0; at = path.indexOf('/', at + 1)) {
       if (matches(path.slice(0, at))) return true
     }

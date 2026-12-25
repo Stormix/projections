@@ -385,14 +385,15 @@ that finds none of its subject but still returns items fails with a message
 naming the anchors. A path, or a glob without a wildcard, outside the
 definition's declared scope is an error, not a missing anchor, since the
 revision's files there aren't listed. An anchor a scope glob holds
-(`repository.declaredScope`) is absent at a revision without it. An anchor
-exists when the revision's listing (`repository.files`, with
-`repository.buildOutputs`) holds it, never because a prepare step left it on
-disk. A glob with a wildcard is matched within the scope's listing. Check
-auxiliary inputs, whose absence leaves the subject in place, with Rust's
-`input_exists` instead; they never affect `presence`. An extractor that checks
-no anchor reports no `presence` unless it sets it itself, and hosts read an
-unreported presence as unknown.
+(`repository.declaredScope`) is absent at a revision without it, and so is the
+directory a glob ending in `/**`, `/*` or `/**/*` names before that ending
+(`notes/**` holds `notes`, not `notesx`). An anchor exists when the revision's
+listing (`repository.files`, with `repository.buildOutputs`) holds it, never
+because a prepare step left it on disk. A glob with a wildcard is matched within
+the scope's listing. Check auxiliary inputs, whose absence leaves the subject in
+place, with Rust's `input_exists` instead; they never affect `presence`. An
+extractor that checks no anchor reports no `presence` unless it sets it itself,
+and hosts read an unreported presence as unknown.
 
 ## SDK consistency
 

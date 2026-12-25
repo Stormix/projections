@@ -6,6 +6,10 @@ by the runner's matcher, hold this port and the other SDKs' to its answers."""
 # The characters that make a scope's path a glob rather than a file or directory, as the runner reads them.
 _GLOB_CHARACTERS = frozenset("*?[{")
 
+# The endings of a glob that hold every path inside the directory the rest of it names, so a subject anchor may name
+# that directory: `notes/**`, `packages/*` and `src/**/*` each hold anything inside theirs.
+_COVERING_ENDINGS = ("/**/*", "/**", "/*")
+
 
 class _Unparsed(Exception):
     """A glob the runner's matcher doesn't compile, which then matches nothing."""
@@ -293,9 +297,22 @@ def _inside(entry, path):
     return entry == "" or path == entry or path.startswith(entry + "/")
 
 
+def _covers(entry, encoded):
+    """Whether the glob `entry` holds everything inside the directory whose path's bytes are `encoded`: it ends in one
+    of `_COVERING_ENDINGS` and the rest of it, as a glob (a path without a wildcard matches only itself), matches the
+    path (`notes/**` covers `notes`, but not `notesx`)."""
+    for ending in _COVERING_ENDINGS:
+        if entry.endswith(ending):
+            matches = _matcher(entry[: -len(ending)])
+            if matches is not None and matches(encoded):
+                return True
+    return False
+
+
 def _within_declared(scope, path):
     """Whether `path` (repository-relative) is within `scope` as the runner reads a declared one: it is, or is inside,
-    one of its files or directories, or it or a directory holding it matches one of its globs."""
+    one of its files or directories, or it or a directory holding it matches one of its globs, or it is a directory one
+    of its globs covers, whose files the revision's listing then holds every one of."""
     for entry in scope:
         if _inside(entry, path):
             return True
@@ -303,6 +320,6 @@ def _within_declared(scope, path):
         if matches is None:
             continue
         encoded = path.encode("utf-8", "surrogateescape")
-        if matches(encoded) or any(matches(encoded[:at]) for at, byte in enumerate(encoded) if byte == _SEPARATOR):
+        if matches(encoded) or _covers(entry, encoded) or any(matches(encoded[:at]) for at, byte in enumerate(encoded) if byte == _SEPARATOR):
             return True
     return False

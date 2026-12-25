@@ -43,8 +43,32 @@ final class ScopeGlob {
     }
 
     /**
+     * The endings of a glob that hold every path inside the directory the rest of it names, so a subject anchor may name
+     * that directory: {@code notes/**}, {@code packages/*} and {@code src/**}{@code /*} each hold anything inside theirs.
+     */
+    private static final List<String> COVERING_ENDINGS = List.of("/**/*", "/**", "/*");
+
+    /**
+     * Whether the glob {@code entry} holds everything inside the directory {@code path}: it ends in one of
+     * {@link #COVERING_ENDINGS} and the rest of it, as a glob (a path without a wildcard matches only itself), matches
+     * {@code path} ({@code notes/**} covers {@code notes}, but not {@code notesx}).
+     */
+    private static boolean covers(String entry, String path) {
+        for (String ending : COVERING_ENDINGS) {
+            if (entry.endsWith(ending)) {
+                Predicate<String> matches = matcher(entry.substring(0, entry.length() - ending.length()));
+                if (matches != null && matches.test(path)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /**
      * Whether {@code path} (repository-relative) is within {@code scope} as the runner reads a declared one: it is, or is
-     * inside, one of its files or directories, or it or a directory holding it matches one of its globs.
+     * inside, one of its files or directories, or it or a directory holding it matches one of its globs, or it is a
+     * directory one of its globs covers, whose files the revision's listing then holds every one of.
      */
     static boolean withinDeclared(List<String> scope, String path) {
         for (String entry : scope) {
@@ -58,7 +82,7 @@ final class ScopeGlob {
             if (matches == null) {
                 continue;
             }
-            if (matches.test(path)) {
+            if (matches.test(path) || covers(entry, path)) {
                 return true;
             }
             for (int at = path.indexOf('/'); at >= 0; at = path.indexOf('/', at + 1)) {

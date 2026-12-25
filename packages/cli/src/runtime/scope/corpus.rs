@@ -1,7 +1,8 @@
 //! The extractor SDKs' `scope-globs` conformance cases (`packages/schemas/fixtures/sdk/scope-globs.json`), generated
-//! from [`CORPUS`] by this runner's own scope matcher ([`super::within`]): each SDK checks a subject anchor against
-//! `repository.declaredScope` with a port of it, and these cases hold every port to its answers. An anchor the scopes
-//! hold is absent at a revision that lacks it; checking any other fails with the shared message.
+//! from [`CORPUS`] by this runner's own scope matcher ([`super::holds_anchor`]): each SDK checks a subject anchor
+//! against `repository.declaredScope` with a port of it, and these cases hold every port to its answers. An anchor the
+//! scopes hold, a directory a glob covers among them, is absent at a revision that lacks it; checking any other fails
+//! with the shared message.
 //! `PROJECTIONS_UPDATE_GOLDEN=1 cargo test -p projections-cli scope_glob` rewrites the file.
 
 use super::{NOTHING, within};
@@ -42,7 +43,7 @@ const CORPUS: &[Entry] = &[
     entry(
         "a-matched-folder-holds-what-is-under-it",
         &["packages/*"],
-        &["packages/a", "packages/a/src/x.ts", "packages", "other/x.ts"],
+        &["packages/a", "packages/a/src/x.ts", "packages", "other/x.ts", "packagesx"],
     ),
     entry(
         "a-leading-double-star",
@@ -63,12 +64,25 @@ const CORPUS: &[Entry] = &[
     entry(
         "a-trailing-double-star",
         &["notes/**"],
-        &["notes/a.txt", "notes/a/b.txt", "notes", "note/a.txt"],
+        &["notes/a.txt", "notes/a/b.txt", "notes", "note/a.txt", "notesx"],
     ),
     entry(
         "a-double-star-then-a-star",
         &["src/**/*.rs"],
-        &["src/a.rs", "src/a/b.rs", "src.rs", "lib/a.rs"],
+        &["src/a.rs", "src/a/b.rs", "src.rs", "lib/a.rs", "src"],
+    ),
+    entry(
+        "a-directory-a-glob-covers",
+        &["app/serializers/rest/**", "src/**/*", "{apps,libs}/*/**"],
+        &[
+            "app/serializers/rest",
+            "src",
+            "apps/a",
+            "app/serializers/restful",
+            "app/serializers",
+            "srcs",
+            "apps",
+        ],
     ),
     entry(
         "a-double-star-within-a-name",
@@ -209,7 +223,7 @@ fn cases(entry: &Entry) -> Vec<Value> {
     };
     let (inside, outside): (Vec<&str>, Vec<&str>) = entry.anchors.iter().partition(|anchor| {
         let path = repository_path(anchor);
-        within(&scope, &path) || within(&declared, &path)
+        within(&scope, &path) || super::holds_anchor(&declared, &path)
     });
     let mut cases = vec![];
     if !inside.is_empty() {

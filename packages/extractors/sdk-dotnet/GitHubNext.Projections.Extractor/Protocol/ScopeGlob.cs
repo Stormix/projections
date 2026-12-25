@@ -20,6 +20,12 @@ internal static class ScopeGlob
     /// <summary>The characters that make a scope's path a glob rather than a file or directory, as the runner reads them.</summary>
     private static readonly char[] GlobCharacters = ['*', '?', '[', '{'];
 
+    /// <summary>
+    /// The endings of a glob that hold every path inside the directory the rest of it names, so a subject anchor may
+    /// name that directory: <c>notes/**</c>, <c>packages/*</c> and <c>src/**/*</c> each hold anything inside theirs.
+    /// </summary>
+    private static readonly string[] CoveringEndings = ["/**/*", "/**", "/*"];
+
     private enum Kind
     {
         Literal,
@@ -40,7 +46,8 @@ internal static class ScopeGlob
     /// <summary>
     /// Whether <paramref name="path"/> (repository-relative) is within <paramref name="scope"/> as the runner reads a
     /// declared one: it is, or is inside, one of its files or directories, or it or a directory holding it matches one
-    /// of its globs.
+    /// of its globs, or it is a directory one of its globs covers, whose files the revision's listing then holds every
+    /// one of.
     /// </summary>
     internal static bool WithinDeclared(IEnumerable<string> scope, string path)
     {
@@ -56,7 +63,7 @@ internal static class ScopeGlob
                 continue;
             }
 
-            if (matches(path))
+            if (matches(path) || Covers(entry, path))
             {
                 return true;
             }
@@ -72,6 +79,15 @@ internal static class ScopeGlob
 
         return false;
     }
+
+    /// <summary>
+    /// Whether the glob <paramref name="entry"/> holds everything inside the directory <paramref name="path"/>: it
+    /// ends in one of <see cref="CoveringEndings"/> and the rest of it, as a glob (a path without a wildcard matches
+    /// only itself), matches the path (<c>notes/**</c> covers <c>notes</c>, but not <c>notesx</c>).
+    /// </summary>
+    private static bool Covers(string entry, string path) =>
+        CoveringEndings.Any(ending =>
+            entry.EndsWith(ending, StringComparison.Ordinal) && Matcher(entry[..^ending.Length]) is { } matches && matches(path));
 
     /// <summary><paramref name="glob"/> as a matcher of a path, or null when the runner's matcher doesn't compile it.</summary>
     private static Func<string, bool>? Matcher(string glob)
