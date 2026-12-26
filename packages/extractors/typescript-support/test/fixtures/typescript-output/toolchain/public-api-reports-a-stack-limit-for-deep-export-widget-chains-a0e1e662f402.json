@@ -1,0 +1,104 @@
+{
+  "test": "public API reports a stack limit for deep export {Widget} chains",
+  "runs": [
+    {
+      "status": 0,
+      "stdout": {
+        "protocolVersion": 0,
+        "schema": "api/v0",
+        "entities": [
+          {
+            "id": "ts-api:%40example%2Fapp:.:Widget",
+            "kind": "export",
+            "label": "Widget",
+            "data": {
+              "signature": "class Widget",
+              "package": "@example/app",
+              "subpath": ".",
+              "contract": {
+                "declaration": "class",
+                "term": "class",
+                "visibility": "public"
+              }
+            },
+            "evidence": [
+              {
+                "kind": "typescript",
+                "source": "m3.ts",
+                "location": {
+                  "line": 1,
+                  "column": 1
+                }
+              }
+            ],
+            "confidence": "authoritative"
+          },
+          {
+            "id": "ts-api:%40example%2Fapp:.:Widget:constructor",
+            "kind": "member",
+            "label": "constructor",
+            "data": {
+              "signature": "new (): Widget",
+              "contract": {
+                "declaration": "constructor",
+                "term": "constructor",
+                "visibility": "public",
+                "signatures": [
+                  {
+                    "parameters": [],
+                    "returns": {
+                      "text": "Widget",
+                      "union": [
+                        {
+                          "text": "Widget"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            "evidence": [
+              {
+                "kind": "typescript",
+                "source": "m3.ts",
+                "location": {
+                  "line": 1,
+                  "column": 1
+                }
+              }
+            ],
+            "confidence": "authoritative"
+          }
+        ],
+        "relationships": [
+          {
+            "id": "contains:ts-api:%40example%2Fapp:.:Widget:ts-api:%40example%2Fapp:.:Widget:constructor",
+            "kind": "contains",
+            "from": "ts-api:%40example%2Fapp:.:Widget",
+            "to": "ts-api:%40example%2Fapp:.:Widget:constructor"
+          }
+        ],
+        "metadata": {
+          "ecosystem": "typescript",
+          "analysis": "TypeScript checker public exports; implementation bodies and private members excluded",
+          "limitations": [
+            "Format conditions (`import`, `require`) are combined; conflicting surfaces require explicit subpath entrypoints. Other conditions reaching different sources are their own entries.",
+            "Declaration merging and structural types use checker-visible public shape."
+          ]
+        }
+      },
+      "stderr": ""
+    },
+    {
+      "status": 1,
+      "stdout": {
+        "protocolVersion": 0,
+        "failure": {
+          "summary": "TypeScript public API analysis exceeded the Node.js call stack limit."
+        }
+      },
+      "stderr": "TypeScript public API analysis exceeded the Node.js call stack limit. Try shortening deep import or re-export chains.\n"
+    }
+  ]
+}
