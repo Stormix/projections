@@ -23,8 +23,7 @@ function ownTypeParameters(checker: ts.TypeChecker, node: ts.Node): readonly ts.
  */
 export function typeParameterScopes(checker: ts.TypeChecker) {
   const scopes: (readonly ts.Symbol[])[] = []
-  const withScope = <T>(node: ts.Node | undefined, render: () => T): T => {
-    const declared = node ? ownTypeParameters(checker, node) : []
+  const withParameters = <T>(declared: readonly ts.Symbol[], render: () => T): T => {
     if (!declared.length) return render()
     scopes.push(declared)
     try {
@@ -33,6 +32,8 @@ export function typeParameterScopes(checker: ts.TypeChecker) {
       scopes.pop()
     }
   }
+  const withScope = <T>(node: ts.Node | undefined, render: () => T): T =>
+    withParameters(node ? ownTypeParameters(checker, node) : [], render)
   /** Active type-parameter scopes from innermost pushed signature outward through `outermost`'s enclosing AST. */
   const activeScopes = (outermost: ts.Node | undefined): readonly (readonly ts.Symbol[])[] => {
     const result: (readonly ts.Symbol[])[] = []
@@ -67,5 +68,5 @@ export function typeParameterScopes(checker: ts.TypeChecker) {
   }
   /** The type-parameter scopes pushed while rendering, outermost first, which `nameOf` reads besides `outermost`'s. */
   const pushed = (): readonly (readonly ts.Symbol[])[] => scopes
-  return {withScope, nameOf, pushed}
+  return {withScope, withParameters, nameOf, pushed}
 }

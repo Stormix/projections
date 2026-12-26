@@ -294,7 +294,7 @@ export function typeText(
   // The compiler printer handles conditional/mapped/template-literal and primitive types, in canonical order and with
   // no host path in an import type (see `canonicalTypeText`).
   const printed = (value: ts.Type): string => {
-    const {text, bare} = canonicalTypeText(checker, value)
+    const {text, bare} = canonicalTypeText(checker, value, {scopes, outermost: frames[0]})
     return bare ? text : grouped(text)
   }
   /** An object type's members, or the checker's text for any other type (and for a mapped type, which it keeps whole). */

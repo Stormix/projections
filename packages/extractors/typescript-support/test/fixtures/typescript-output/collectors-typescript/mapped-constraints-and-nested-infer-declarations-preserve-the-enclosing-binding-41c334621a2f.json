@@ -1,0 +1,777 @@
+{
+  "test": "mapped constraints and nested infer declarations preserve the enclosing binding",
+  "runs": [
+    {
+      "status": 0,
+      "stdout": {
+        "protocolVersion": 0,
+        "schema": "api/v0",
+        "entities": [
+          {
+            "id": "ts-api:%40example%2Fapp:.:Outer",
+            "kind": "export",
+            "label": "Outer",
+            "data": {
+              "signature": "class Outer<T>",
+              "package": "@example/app",
+              "subpath": ".",
+              "contract": {
+                "declaration": "class",
+                "term": "class",
+                "visibility": "public",
+                "typeParameters": [
+                  {
+                    "name": "T",
+                    "constraints": []
+                  }
+                ]
+              }
+            },
+            "evidence": [
+              {
+                "kind": "typescript",
+                "source": "index.ts",
+                "location": {
+                  "line": 6,
+                  "column": 7
+                }
+              }
+            ],
+            "confidence": "authoritative"
+          },
+          {
+            "id": "ts-api:%40example%2Fapp:.:Outer:constructor",
+            "kind": "member",
+            "label": "constructor",
+            "data": {
+              "signature": "new (): Outer<T>",
+              "contract": {
+                "declaration": "constructor",
+                "term": "constructor",
+                "visibility": "public",
+                "signatures": [
+                  {
+                    "parameters": [],
+                    "returns": {
+                      "text": "Outer<T>",
+                      "union": [
+                        {
+                          "text": "Outer<T>"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            "evidence": [
+              {
+                "kind": "typescript",
+                "source": "index.ts",
+                "location": {
+                  "line": 6,
+                  "column": 7
+                }
+              }
+            ],
+            "confidence": "authoritative"
+          },
+          {
+            "id": "ts-api:%40example%2Fapp:.:Outer:instance:constrained",
+            "kind": "member",
+            "label": "constrained",
+            "data": {
+              "signature": "constrained<U>(u: U): U extends Promise<infer A extends Promise<infer T>> ? T#1 : never",
+              "contract": {
+                "declaration": "method",
+                "term": "method",
+                "visibility": "public",
+                "signatures": [
+                  {
+                    "parameters": [
+                      {
+                        "name": "u",
+                        "type": {
+                          "text": "U",
+                          "union": [
+                            {
+                              "text": "U"
+                            }
+                          ]
+                        },
+                        "optional": false,
+                        "variadic": false,
+                        "passing": "value"
+                      }
+                    ],
+                    "returns": {
+                      "text": "U extends Promise<infer A extends Promise<infer T>> ? T#1 : never",
+                      "union": [
+                        {
+                          "text": "U extends Promise<infer A extends Promise<infer T>> ? T#1 : never"
+                        }
+                      ]
+                    },
+                    "typeParameters": [
+                      {
+                        "name": "U",
+                        "constraints": []
+                      }
+                    ]
+                  }
+                ]
+              }
+            },
+            "evidence": [
+              {
+                "kind": "typescript",
+                "source": "index.ts",
+                "location": {
+                  "line": 9,
+                  "column": 9
+                }
+              }
+            ],
+            "confidence": "authoritative"
+          },
+          {
+            "id": "ts-api:%40example%2Fapp:.:Outer:instance:isolated",
+            "kind": "member",
+            "label": "isolated",
+            "data": {
+              "signature": "isolated<U>(u: U): U extends (infer T)[] ? U extends [infer T] ? T#2 : T#1 : T",
+              "contract": {
+                "declaration": "method",
+                "term": "method",
+                "visibility": "public",
+                "signatures": [
+                  {
+                    "parameters": [
+                      {
+                        "name": "u",
+                        "type": {
+                          "text": "U",
+                          "union": [
+                            {
+                              "text": "U"
+                            }
+                          ]
+                        },
+                        "optional": false,
+                        "variadic": false,
+                        "passing": "value"
+                      }
+                    ],
+                    "returns": {
+                      "text": "U extends (infer T)[] ? U extends [infer T] ? T#2 : T#1 : T",
+                      "union": [
+                        {
+                          "text": "U extends (infer T)[] ? U extends [infer T] ? T#2 : T#1 : T"
+                        }
+                      ]
+                    },
+                    "typeParameters": [
+                      {
+                        "name": "U",
+                        "constraints": []
+                      }
+                    ]
+                  }
+                ]
+              }
+            },
+            "evidence": [
+              {
+                "kind": "typescript",
+                "source": "index.ts",
+                "location": {
+                  "line": 11,
+                  "column": 9
+                }
+              }
+            ],
+            "confidence": "authoritative"
+          },
+          {
+            "id": "ts-api:%40example%2Fapp:.:Outer:instance:map",
+            "kind": "member",
+            "label": "map",
+            "data": {
+              "signature": "map(): { [T in keyof T#1]: T#1; }",
+              "contract": {
+                "declaration": "method",
+                "term": "method",
+                "visibility": "public",
+                "signatures": [
+                  {
+                    "parameters": [],
+                    "returns": {
+                      "text": "{ [T in keyof T#1]: T#1; }",
+                      "union": [
+                        {
+                          "text": "{ [T in keyof T#1]: T#1; }"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            "evidence": [
+              {
+                "kind": "typescript",
+                "source": "index.ts",
+                "location": {
+                  "line": 8,
+                  "column": 9
+                }
+              }
+            ],
+            "confidence": "authoritative"
+          },
+          {
+            "id": "ts-api:%40example%2Fapp:.:Outer:instance:nested",
+            "kind": "member",
+            "label": "nested",
+            "data": {
+              "signature": "nested<U, W>(u: U, w: W): U extends (W extends string ? (infer T)[] : never) ? T#1 : never",
+              "contract": {
+                "declaration": "method",
+                "term": "method",
+                "visibility": "public",
+                "signatures": [
+                  {
+                    "parameters": [
+                      {
+                        "name": "u",
+                        "type": {
+                          "text": "U",
+                          "union": [
+                            {
+                              "text": "U"
+                            }
+                          ]
+                        },
+                        "optional": false,
+                        "variadic": false,
+                        "passing": "value"
+                      },
+                      {
+                        "name": "w",
+                        "type": {
+                          "text": "W",
+                          "union": [
+                            {
+                              "text": "W"
+                            }
+                          ]
+                        },
+                        "optional": false,
+                        "variadic": false,
+                        "passing": "value"
+                      }
+                    ],
+                    "returns": {
+                      "text": "U extends (W extends string ? (infer T)[] : never) ? T#1 : never",
+                      "union": [
+                        {
+                          "text": "U extends (W extends string ? (infer T)[] : never) ? T#1 : never"
+                        }
+                      ]
+                    },
+                    "typeParameters": [
+                      {
+                        "name": "U",
+                        "constraints": []
+                      },
+                      {
+                        "name": "W",
+                        "constraints": []
+                      }
+                    ]
+                  }
+                ]
+              }
+            },
+            "evidence": [
+              {
+                "kind": "typescript",
+                "source": "index.ts",
+                "location": {
+                  "line": 10,
+                  "column": 9
+                }
+              }
+            ],
+            "confidence": "authoritative"
+          },
+          {
+            "id": "ts-api:%40example%2Fapp:.:Outer:instance:value",
+            "kind": "member",
+            "label": "value",
+            "data": {
+              "signature": "value: T",
+              "contract": {
+                "declaration": "property",
+                "term": "property",
+                "visibility": "public",
+                "type": {
+                  "text": "T",
+                  "union": [
+                    {
+                      "text": "T"
+                    }
+                  ]
+                }
+              }
+            },
+            "evidence": [
+              {
+                "kind": "typescript",
+                "source": "index.ts",
+                "location": {
+                  "line": 7,
+                  "column": 9
+                }
+              }
+            ],
+            "confidence": "authoritative"
+          }
+        ],
+        "relationships": [
+          {
+            "id": "contains:ts-api:%40example%2Fapp:.:Outer:ts-api:%40example%2Fapp:.:Outer:constructor",
+            "kind": "contains",
+            "from": "ts-api:%40example%2Fapp:.:Outer",
+            "to": "ts-api:%40example%2Fapp:.:Outer:constructor"
+          },
+          {
+            "id": "contains:ts-api:%40example%2Fapp:.:Outer:ts-api:%40example%2Fapp:.:Outer:instance:constrained",
+            "kind": "contains",
+            "from": "ts-api:%40example%2Fapp:.:Outer",
+            "to": "ts-api:%40example%2Fapp:.:Outer:instance:constrained"
+          },
+          {
+            "id": "contains:ts-api:%40example%2Fapp:.:Outer:ts-api:%40example%2Fapp:.:Outer:instance:isolated",
+            "kind": "contains",
+            "from": "ts-api:%40example%2Fapp:.:Outer",
+            "to": "ts-api:%40example%2Fapp:.:Outer:instance:isolated"
+          },
+          {
+            "id": "contains:ts-api:%40example%2Fapp:.:Outer:ts-api:%40example%2Fapp:.:Outer:instance:map",
+            "kind": "contains",
+            "from": "ts-api:%40example%2Fapp:.:Outer",
+            "to": "ts-api:%40example%2Fapp:.:Outer:instance:map"
+          },
+          {
+            "id": "contains:ts-api:%40example%2Fapp:.:Outer:ts-api:%40example%2Fapp:.:Outer:instance:nested",
+            "kind": "contains",
+            "from": "ts-api:%40example%2Fapp:.:Outer",
+            "to": "ts-api:%40example%2Fapp:.:Outer:instance:nested"
+          },
+          {
+            "id": "contains:ts-api:%40example%2Fapp:.:Outer:ts-api:%40example%2Fapp:.:Outer:instance:value",
+            "kind": "contains",
+            "from": "ts-api:%40example%2Fapp:.:Outer",
+            "to": "ts-api:%40example%2Fapp:.:Outer:instance:value"
+          }
+        ],
+        "metadata": {
+          "ecosystem": "typescript",
+          "analysis": "TypeScript checker public exports; implementation bodies and private members excluded",
+          "limitations": [
+            "Format conditions (`import`, `require`) are combined; conflicting surfaces require explicit subpath entrypoints. Other conditions reaching different sources are their own entries.",
+            "Declaration merging and structural types use checker-visible public shape."
+          ]
+        }
+      },
+      "stderr": ""
+    },
+    {
+      "status": 0,
+      "stdout": {
+        "protocolVersion": 0,
+        "schema": "api/v0",
+        "entities": [
+          {
+            "id": "ts-api:%40example%2Fapp:.:Outer",
+            "kind": "export",
+            "label": "Outer",
+            "data": {
+              "signature": "class Outer<T>",
+              "package": "@example/app",
+              "subpath": ".",
+              "contract": {
+                "declaration": "class",
+                "term": "class",
+                "visibility": "public",
+                "typeParameters": [
+                  {
+                    "name": "T",
+                    "constraints": []
+                  }
+                ]
+              }
+            },
+            "evidence": [
+              {
+                "kind": "typescript",
+                "source": "index.ts",
+                "location": {
+                  "line": 6,
+                  "column": 7
+                }
+              }
+            ],
+            "confidence": "authoritative"
+          },
+          {
+            "id": "ts-api:%40example%2Fapp:.:Outer:constructor",
+            "kind": "member",
+            "label": "constructor",
+            "data": {
+              "signature": "new (): Outer<T>",
+              "contract": {
+                "declaration": "constructor",
+                "term": "constructor",
+                "visibility": "public",
+                "signatures": [
+                  {
+                    "parameters": [],
+                    "returns": {
+                      "text": "Outer<T>",
+                      "union": [
+                        {
+                          "text": "Outer<T>"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            "evidence": [
+              {
+                "kind": "typescript",
+                "source": "index.ts",
+                "location": {
+                  "line": 6,
+                  "column": 7
+                }
+              }
+            ],
+            "confidence": "authoritative"
+          },
+          {
+            "id": "ts-api:%40example%2Fapp:.:Outer:instance:constrained",
+            "kind": "member",
+            "label": "constrained",
+            "data": {
+              "signature": "constrained<U>(u: U): U extends Promise<infer A extends Promise<infer T>> ? T : never",
+              "contract": {
+                "declaration": "method",
+                "term": "method",
+                "visibility": "public",
+                "signatures": [
+                  {
+                    "parameters": [
+                      {
+                        "name": "u",
+                        "type": {
+                          "text": "U",
+                          "union": [
+                            {
+                              "text": "U"
+                            }
+                          ]
+                        },
+                        "optional": false,
+                        "variadic": false,
+                        "passing": "value"
+                      }
+                    ],
+                    "returns": {
+                      "text": "U extends Promise<infer A extends Promise<infer T>> ? T : never",
+                      "union": [
+                        {
+                          "text": "U extends Promise<infer A extends Promise<infer T>> ? T : never"
+                        }
+                      ]
+                    },
+                    "typeParameters": [
+                      {
+                        "name": "U",
+                        "constraints": []
+                      }
+                    ]
+                  }
+                ]
+              }
+            },
+            "evidence": [
+              {
+                "kind": "typescript",
+                "source": "index.ts",
+                "location": {
+                  "line": 9,
+                  "column": 9
+                }
+              }
+            ],
+            "confidence": "authoritative"
+          },
+          {
+            "id": "ts-api:%40example%2Fapp:.:Outer:instance:isolated",
+            "kind": "member",
+            "label": "isolated",
+            "data": {
+              "signature": "isolated<U>(u: U): U extends (infer T)[] ? U extends [infer T] ? T#2 : T#1 : T",
+              "contract": {
+                "declaration": "method",
+                "term": "method",
+                "visibility": "public",
+                "signatures": [
+                  {
+                    "parameters": [
+                      {
+                        "name": "u",
+                        "type": {
+                          "text": "U",
+                          "union": [
+                            {
+                              "text": "U"
+                            }
+                          ]
+                        },
+                        "optional": false,
+                        "variadic": false,
+                        "passing": "value"
+                      }
+                    ],
+                    "returns": {
+                      "text": "U extends (infer T)[] ? U extends [infer T] ? T#2 : T#1 : T",
+                      "union": [
+                        {
+                          "text": "U extends (infer T)[] ? U extends [infer T] ? T#2 : T#1 : T"
+                        }
+                      ]
+                    },
+                    "typeParameters": [
+                      {
+                        "name": "U",
+                        "constraints": []
+                      }
+                    ]
+                  }
+                ]
+              }
+            },
+            "evidence": [
+              {
+                "kind": "typescript",
+                "source": "index.ts",
+                "location": {
+                  "line": 11,
+                  "column": 9
+                }
+              }
+            ],
+            "confidence": "authoritative"
+          },
+          {
+            "id": "ts-api:%40example%2Fapp:.:Outer:instance:map",
+            "kind": "member",
+            "label": "map",
+            "data": {
+              "signature": "map(): { [T in keyof T#1]: T#1; }",
+              "contract": {
+                "declaration": "method",
+                "term": "method",
+                "visibility": "public",
+                "signatures": [
+                  {
+                    "parameters": [],
+                    "returns": {
+                      "text": "{ [T in keyof T#1]: T#1; }",
+                      "union": [
+                        {
+                          "text": "{ [T in keyof T#1]: T#1; }"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            "evidence": [
+              {
+                "kind": "typescript",
+                "source": "index.ts",
+                "location": {
+                  "line": 8,
+                  "column": 9
+                }
+              }
+            ],
+            "confidence": "authoritative"
+          },
+          {
+            "id": "ts-api:%40example%2Fapp:.:Outer:instance:nested",
+            "kind": "member",
+            "label": "nested",
+            "data": {
+              "signature": "nested<U, W>(u: U, w: W): U extends (W extends string ? (infer T)[] : never) ? T : never",
+              "contract": {
+                "declaration": "method",
+                "term": "method",
+                "visibility": "public",
+                "signatures": [
+                  {
+                    "parameters": [
+                      {
+                        "name": "u",
+                        "type": {
+                          "text": "U",
+                          "union": [
+                            {
+                              "text": "U"
+                            }
+                          ]
+                        },
+                        "optional": false,
+                        "variadic": false,
+                        "passing": "value"
+                      },
+                      {
+                        "name": "w",
+                        "type": {
+                          "text": "W",
+                          "union": [
+                            {
+                              "text": "W"
+                            }
+                          ]
+                        },
+                        "optional": false,
+                        "variadic": false,
+                        "passing": "value"
+                      }
+                    ],
+                    "returns": {
+                      "text": "U extends (W extends string ? (infer T)[] : never) ? T : never",
+                      "union": [
+                        {
+                          "text": "U extends (W extends string ? (infer T)[] : never) ? T : never"
+                        }
+                      ]
+                    },
+                    "typeParameters": [
+                      {
+                        "name": "U",
+                        "constraints": []
+                      },
+                      {
+                        "name": "W",
+                        "constraints": []
+                      }
+                    ]
+                  }
+                ]
+              }
+            },
+            "evidence": [
+              {
+                "kind": "typescript",
+                "source": "index.ts",
+                "location": {
+                  "line": 10,
+                  "column": 9
+                }
+              }
+            ],
+            "confidence": "authoritative"
+          },
+          {
+            "id": "ts-api:%40example%2Fapp:.:Outer:instance:value",
+            "kind": "member",
+            "label": "value",
+            "data": {
+              "signature": "value: T",
+              "contract": {
+                "declaration": "property",
+                "term": "property",
+                "visibility": "public",
+                "type": {
+                  "text": "T",
+                  "union": [
+                    {
+                      "text": "T"
+                    }
+                  ]
+                }
+              }
+            },
+            "evidence": [
+              {
+                "kind": "typescript",
+                "source": "index.ts",
+                "location": {
+                  "line": 7,
+                  "column": 9
+                }
+              }
+            ],
+            "confidence": "authoritative"
+          }
+        ],
+        "relationships": [
+          {
+            "id": "contains:ts-api:%40example%2Fapp:.:Outer:ts-api:%40example%2Fapp:.:Outer:constructor",
+            "kind": "contains",
+            "from": "ts-api:%40example%2Fapp:.:Outer",
+            "to": "ts-api:%40example%2Fapp:.:Outer:constructor"
+          },
+          {
+            "id": "contains:ts-api:%40example%2Fapp:.:Outer:ts-api:%40example%2Fapp:.:Outer:instance:constrained",
+            "kind": "contains",
+            "from": "ts-api:%40example%2Fapp:.:Outer",
+            "to": "ts-api:%40example%2Fapp:.:Outer:instance:constrained"
+          },
+          {
+            "id": "contains:ts-api:%40example%2Fapp:.:Outer:ts-api:%40example%2Fapp:.:Outer:instance:isolated",
+            "kind": "contains",
+            "from": "ts-api:%40example%2Fapp:.:Outer",
+            "to": "ts-api:%40example%2Fapp:.:Outer:instance:isolated"
+          },
+          {
+            "id": "contains:ts-api:%40example%2Fapp:.:Outer:ts-api:%40example%2Fapp:.:Outer:instance:map",
+            "kind": "contains",
+            "from": "ts-api:%40example%2Fapp:.:Outer",
+            "to": "ts-api:%40example%2Fapp:.:Outer:instance:map"
+          },
+          {
+            "id": "contains:ts-api:%40example%2Fapp:.:Outer:ts-api:%40example%2Fapp:.:Outer:instance:nested",
+            "kind": "contains",
+            "from": "ts-api:%40example%2Fapp:.:Outer",
+            "to": "ts-api:%40example%2Fapp:.:Outer:instance:nested"
+          },
+          {
+            "id": "contains:ts-api:%40example%2Fapp:.:Outer:ts-api:%40example%2Fapp:.:Outer:instance:value",
+            "kind": "contains",
+            "from": "ts-api:%40example%2Fapp:.:Outer",
+            "to": "ts-api:%40example%2Fapp:.:Outer:instance:value"
+          }
+        ],
+        "metadata": {
+          "ecosystem": "typescript",
+          "analysis": "TypeScript checker public exports; implementation bodies and private members excluded",
+          "limitations": [
+            "Format conditions (`import`, `require`) are combined; conflicting surfaces require explicit subpath entrypoints. Other conditions reaching different sources are their own entries.",
+            "Declaration merging and structural types use checker-visible public shape."
+          ]
+        }
+      },
+      "stderr": ""
+    }
+  ]
+}

@@ -1,6 +1,8 @@
 import path from 'node:path'
 import ts from 'typescript'
 import {memberName} from './symbols.js'
+import {printedBindings, printedParameter} from './synthetic.js'
+import type {typeParameterScopes} from './type-parameters.js'
 import {MAX_SINGLE_UNIT_CODE_POINT} from '../constants.js'
 
 /** Text in code-unit order: the order union constituents and object members are written in. */
@@ -65,6 +67,11 @@ function hostFreeText(text: string): string {
   )
 }
 
+interface PrintingScope {
+  scopes: ReturnType<typeof typeParameterScopes>
+  outermost: ts.Node | undefined
+}
+
 /**
  * A printed type node with what the checker orders by type ID in text order: a union's constituents, and an object
  * type's properties and methods, which follow its keys' union when the type is a mapped one resolved (`Pick<T, K>`).
@@ -72,8 +79,23 @@ function hostFreeText(text: string): string {
  * overloads and call, construct and index signatures keep their order, which overload resolution depends on. An import
  * type naming a host path names its module instead (`hostFreeImport`).
  */
-function canonicalNode(node: ts.Node): ts.Node {
-  const visited = ts.visitEachChild(node, canonicalNode, undefined)
+function canonicalNode(node: ts.Node, scope: PrintingScope | undefined): ts.Node {
+  const bindings = scope ? printedBindings(node) : []
+  const visit = (child: ts.Node): ts.Node => {
+    if (!scope || bindings.length === 0) return canonicalNode(child, scope)
+    if (ts.isConditionalTypeNode(node) && child !== node.trueType) return canonicalNode(child, scope)
+    return scope.scopes.withParameters(bindings, () => canonicalNode(child, scope))
+  }
+  const visited = ts.visitEachChild(node, visit, undefined)
+  if (scope && ts.isTypeReferenceNode(visited) && ts.isIdentifier(visited.typeName)) {
+    const symbol = printedParameter(visited.typeName)
+    if (symbol) {
+      const name = scope.scopes.nameOf(symbol, scope.outermost)
+      if (name !== symbol.name) {
+        return ts.factory.updateTypeReferenceNode(visited, ts.factory.createIdentifier(name), visited.typeArguments)
+      }
+    }
+  }
   if (ts.isImportTypeNode(visited)) return hostFreeImport(visited)
   if (ts.isUnionTypeNode(visited)) {
     return ts.factory.updateUnionTypeNode(visited, ts.factory.createNodeArray(byKey(visited.types, printNode)))
@@ -92,7 +114,7 @@ function canonicalNode(node: ts.Node): ts.Node {
  * text is the same however unrelated code shifts the checker's type IDs, and a declaration it names by its file's host
  * path named by its module instead (see `importedModule`).
  */
-export function canonicalTypeText(checker: ts.TypeChecker, value: ts.Type): {text: string; bare: boolean} {
+export function canonicalTypeText(checker: ts.TypeChecker, value: ts.Type, scope?: PrintingScope): {text: string; bare: boolean} {
   const node = checker.typeToTypeNode(
     value,
     undefined,
@@ -104,7 +126,7 @@ export function canonicalTypeText(checker: ts.TypeChecker, value: ts.Type): {tex
   }
   // A function or conditional type is written in parentheses inside a union or intersection.
   const bare = !(ts.isFunctionTypeNode(node) || ts.isConstructorTypeNode(node) || ts.isConditionalTypeNode(node))
-  return {text: printNode(canonicalNode(node)), bare}
+  return {text: printNode(canonicalNode(node, scope)), bare}
 }
 
 /**
