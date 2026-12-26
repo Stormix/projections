@@ -471,6 +471,20 @@ test('test --filter narrows each runner to the matching tests, and needs a targe
   assert.throws(() => testPlan(fixture, {filter: 'parses'}), /needs a target/u)
 })
 
+test("test runs the built-in extractors' end-to-end cases through the CLI it builds first: all of them, or one extractor's", () => {
+  const planned = (target: string) =>
+    testPlan(workspaceRoot, {target, filter: 'chi'}).runs.map(run => [run.command.argv.join(' '), run.prepares ?? ''])
+  const [runnerTests, cases] = planned('extractor-cases')
+  assert.match(runnerTests?.[0] ?? '', /^node --test tools\/scripts\/extractor-cases\/\S+\.test\.mjs/u)
+  assert.deepEqual(cases, ['node tools/scripts/extractor-cases.mjs --filter chi', 'packages/cli'])
+  assert.deepEqual(planned('packages/extractors/go-request-flows'), [
+    ['cargo test --locked -p projections-extractor-go-request-flows chi', ''],
+    ['node tools/scripts/extractor-cases.mjs --extractor go-request-flows --allow-none --filter chi', 'packages/cli'],
+  ])
+  // An extractor without cases runs its crate's tests alone.
+  assert.equal(planned('packages/extractors/sql-schema').length, 1)
+})
+
 test("test: a failed build of out-of-date output fails the run with the build's problems, and the tests never run", async () => {
   const root = mkdtempSync(join(tmpdir(), 'tools-test-build-'))
   writeFileSync(join(root, 'package.json'), JSON.stringify({name: 'fixture', private: true, workspaces: ['lib']}))

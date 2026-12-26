@@ -15,7 +15,7 @@ first.
 <!-- prettier-ignore -->
 | Directory | Contents |
 | --- | --- |
-| `<id>/` | One built-in extractor: `src/lib.rs` (descriptor, trust rule, `collect`), `README.md`, `tests/fixtures/` and, when it runs an ecosystem program, `helper/` |
+| `<id>/` | One built-in extractor: `src/lib.rs` (descriptor, trust rule, `collect`), `README.md`, `tests/cases/` (its [end-to-end cases](#end-to-end-cases)), `tests/fixtures/` and, when it runs an ecosystem program, `helper/` |
 | `<library>/` | A composable built-in's public library, its core and stages: each one is named under `library:` in `.built-ins/extractors/<id>.yaml` and linked from the built-in's README |
 | `sdk/` | The public Rust [extractor SDK](sdk/README.md), the only Projections library extractors depend on |
 | `sdk-go/` | The public [Go extractor SDK](sdk-go/README.md), a Go module for custom extractors written in Go |
@@ -38,6 +38,66 @@ runs as its own process, `projections __extract <id>`, which reads the public
 extractor request, dispatches through `catalog` and writes the extraction; the
 runner starts it, supervises it and normalizes its extraction exactly as it does
 a custom extractor's.
+
+## End-to-end cases
+
+A built-in's end-to-end tests are data, so a contributor adds one by adding
+files, whatever language the extractor is written in. Rust test code is for the
+CLI and for what a case can't express
+([decision 0065](../../.decisions/0065-end-to-end-tests-are-data-cases.md)). One
+runner, `tools/scripts/extractor-cases.mjs`, runs every case through the
+`projections` CLI, as a user runs it: it copies the repository to a scratch
+directory, commits it, writes a definition beside its files and runs
+`projections show` offline, without the extraction cache. It compares the
+outcome with the files the case expects, byte for byte. A case is a directory
+`<id>/tests/cases/<case>/`:
+
+<!-- prettier-ignore -->
+| File | What it holds |
+| --- | --- |
+| `case.yaml` | `description` (what the case shows, and why its outcome is right), and optionally `requires`, `trust`, `inputs`, `execution`, `repository` and `expected` |
+| `repo/` | The repository it examines; or `before/` and `after/`, two revisions it compares |
+| `expected.json` | The extraction, as `projections show --json` gives it |
+| `expected-failure.json` | Instead, the failure: the CLI's error `code`, the extractor's `summary` and its `first` error |
+| `expected-warnings.json` | The warnings the extractor reported, when it reported any |
+| `expected-before.json`, `expected-after.json`, `expected-comparison.json` | For `before/` and `after/`: each side's extraction (or `expected-<side>-failure.json`, `expected-<side>-warnings.json`) and `projections compare`'s comparison of the two |
+
+In `case.yaml`:
+
+- `requires` lists the toolchains it runs, each alone or with its oldest version
+  (`go>=1.24`, `python>=3.9`, `java>=17`, `dotnet`, `node`). Where one isn't
+  installed the case is skipped, and the runner says why; where
+  `PROJECTIONS_REQUIRE_TOOLCHAINS` names it (comma-separated, as the CI jobs
+  that install it set it), the case fails instead.
+- `trust: true` runs it with `--trust`.
+- `inputs` and `execution` go into the definition, over the extractor's template
+  (`projections extractor view <id> --json`).
+- `repository` names another directory under the extractor's `tests/`, relative
+  to the case (`../flags/repo`), or one for each side, so cases can share one.
+- `expected` names the file that holds the expected extraction when it isn't
+  beside the case: a renderer's scenario fixture that is the extractor's own
+  output, say.
+
+The runner copies the extractor's `tests/` directory, so a repository's relative
+paths resolve as they do in the checkout: a `go.mod` in `tests/cases/chi/repo/`
+can replace a module with a stand-in in `tests/fixtures/stubs/`. What differs
+from machine to machine is written as a placeholder: the scratch repository as
+`<repository>`, and the home directory as `~`.
+
+```sh
+npm run tools -- test packages/extractors/<id>                        # its crate's tests, then its cases
+npm run tools -- test extractor-cases                                 # every built-in's cases
+PROJECTIONS_UPDATE_GOLDEN=1 npm run tools -- test extractor-cases --filter <id>/<case>   # write what a case expects
+```
+
+`tools test` builds the CLI first when it is out of date (`--no-build` uses it
+as it is), so bless through it. The runner alone
+(`node tools/scripts/extractor-cases.mjs`, with `--bless` to write) runs
+`packages/cli/dist/projections` as it is, holding the extractors as they were
+when it was built, or the CLI `--cli` or `PROJECTIONS_CLI` names; `--keep` keeps
+each case's scratch copy.
+[Contribute a built-in extractor](../../docs/guides/contribute-a-built-in-extractor.md#what-the-tests-cover)
+says how a case fits a built-in's tests.
 
 ## Embedded helpers
 

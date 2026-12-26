@@ -198,6 +198,36 @@ schema = "https://schemas.projections.githubnext.com/extraction/v0.json"
 file = "packages/extractors/*/tests/fixtures/goldens/*.json"
 schema = "https://schemas.projections.githubnext.com/extraction/v0.json"
 
+# A built-in extractor's end-to-end cases (tools/scripts/extractor-cases.mjs): each case, the extractions it expects
+# and their comparison, and the failure and warnings it expects.
+[[schemas.associations]]
+file = "packages/extractors/*/tests/cases/*/case.yaml"
+schema = "./packages/schemas/internal/extractor-case.json"
+
+[[schemas.associations]]
+file = "packages/extractors/*/tests/cases/*/expected.json"
+schema = "https://schemas.projections.githubnext.com/extraction/v0.json"
+
+[[schemas.associations]]
+file = "packages/extractors/*/tests/cases/*/expected-before.json"
+schema = "https://schemas.projections.githubnext.com/extraction/v0.json"
+
+[[schemas.associations]]
+file = "packages/extractors/*/tests/cases/*/expected-after.json"
+schema = "https://schemas.projections.githubnext.com/extraction/v0.json"
+
+[[schemas.associations]]
+file = "packages/extractors/*/tests/cases/*/expected-comparison.json"
+schema = "https://schemas.projections.githubnext.com/comparison/v0.json"
+
+[[schemas.associations]]
+file = "packages/extractors/*/tests/cases/*/expected*-failure.json"
+schema = "./packages/schemas/internal/extractor-case-failure.json"
+
+[[schemas.associations]]
+file = "packages/extractors/*/tests/cases/*/expected*-warnings.json"
+schema = "./packages/schemas/internal/extractor-case-warnings.json"
+
 [[schemas.associations]]
 file = "examples/extractors/*/test/fixtures/*.expected.json"
 schema = "https://schemas.projections.githubnext.com/extraction/v0.json"

@@ -1,0 +1,775 @@
+{
+  "entities": [
+    {
+      "data": {
+        "function": "example.com/chi.admin",
+        "implementationDigest": "8eb95bcbc154530931e15fc418c8b1fe991095671409552099ea1aa596999ede"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 69
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "func:example.com/chi.admin",
+      "kind": "handler",
+      "label": "admin"
+    },
+    {
+      "data": {
+        "function": "example.com/chi.auth",
+        "implementationDigest": "c47e9a26718f5b08b887fbdaa4117679ec137ae74ca0ad9382d423f4415e34e3"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 61
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "func:example.com/chi.auth",
+      "kind": "middleware",
+      "label": "auth"
+    },
+    {
+      "data": {
+        "function": "example.com/chi.cors",
+        "implementationDigest": "c47e9a26718f5b08b887fbdaa4117679ec137ae74ca0ad9382d423f4415e34e3"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 62
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "func:example.com/chi.cors",
+      "kind": "middleware",
+      "label": "cors"
+    },
+    {
+      "data": {
+        "function": "example.com/chi.daily",
+        "implementationDigest": "8eb95bcbc154530931e15fc418c8b1fe991095671409552099ea1aa596999ede"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 70
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "func:example.com/chi.daily",
+      "kind": "handler",
+      "label": "daily"
+    },
+    {
+      "data": {
+        "function": "example.com/chi.get",
+        "implementationDigest": "8eb95bcbc154530931e15fc418c8b1fe991095671409552099ea1aa596999ede"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 67
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "func:example.com/chi.get",
+      "kind": "handler",
+      "label": "get"
+    },
+    {
+      "data": {
+        "function": "example.com/chi.index",
+        "implementationDigest": "8eb95bcbc154530931e15fc418c8b1fe991095671409552099ea1aa596999ede"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 65
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "func:example.com/chi.index",
+      "kind": "handler",
+      "label": "index"
+    },
+    {
+      "data": {
+        "function": "example.com/chi.list",
+        "implementationDigest": "8eb95bcbc154530931e15fc418c8b1fe991095671409552099ea1aa596999ede"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 66
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "func:example.com/chi.list",
+      "kind": "handler",
+      "label": "list"
+    },
+    {
+      "data": {
+        "function": "example.com/chi.live",
+        "implementationDigest": "8eb95bcbc154530931e15fc418c8b1fe991095671409552099ea1aa596999ede"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 72
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "func:example.com/chi.live",
+      "kind": "handler",
+      "label": "live"
+    },
+    {
+      "data": {
+        "function": "example.com/chi.metrics",
+        "implementationDigest": "8eb95bcbc154530931e15fc418c8b1fe991095671409552099ea1aa596999ede"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 73
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "func:example.com/chi.metrics",
+      "kind": "handler",
+      "label": "metrics"
+    },
+    {
+      "data": {
+        "function": "example.com/chi.noCache",
+        "implementationDigest": "c47e9a26718f5b08b887fbdaa4117679ec137ae74ca0ad9382d423f4415e34e3"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 63
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "func:example.com/chi.noCache",
+      "kind": "middleware",
+      "label": "noCache"
+    },
+    {
+      "data": {
+        "function": "example.com/chi.remove",
+        "implementationDigest": "8eb95bcbc154530931e15fc418c8b1fe991095671409552099ea1aa596999ede"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 68
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "func:example.com/chi.remove",
+      "kind": "handler",
+      "label": "remove"
+    },
+    {
+      "data": {
+        "function": "example.com/chi.settings",
+        "implementationDigest": "8eb95bcbc154530931e15fc418c8b1fe991095671409552099ea1aa596999ede"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 71
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "func:example.com/chi.settings",
+      "kind": "handler",
+      "label": "settings"
+    },
+    {
+      "data": {
+        "importPath": "example.com/chi"
+      },
+      "id": "package:example.com/chi",
+      "kind": "package",
+      "label": "chi"
+    },
+    {
+      "data": {
+        "framework": "chi",
+        "handler": "chi.remove",
+        "method": "DELETE",
+        "middleware": [
+          "middleware.RequestID"
+        ],
+        "path": "/accounts/{id}"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 20
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "route:DELETE /accounts/{id}",
+      "kind": "route",
+      "label": "DELETE /accounts/{id}"
+    },
+    {
+      "data": {
+        "framework": "chi",
+        "handler": "chi.index",
+        "method": "GET",
+        "middleware": [
+          "middleware.RequestID"
+        ],
+        "path": "/"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 15
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "route:GET /",
+      "kind": "route",
+      "label": "GET /"
+    },
+    {
+      "data": {
+        "framework": "chi",
+        "handler": "chi.list",
+        "method": "GET",
+        "middleware": [
+          "middleware.RequestID"
+        ],
+        "path": "/accounts"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 17
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "route:GET /accounts",
+      "kind": "route",
+      "label": "GET /accounts"
+    },
+    {
+      "data": {
+        "framework": "chi",
+        "handler": "chi.get",
+        "method": "GET",
+        "middleware": [
+          "middleware.RequestID"
+        ],
+        "path": "/accounts/{id}"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 19
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "route:GET /accounts/{id}",
+      "kind": "route",
+      "label": "GET /accounts/{id}"
+    },
+    {
+      "data": {
+        "framework": "chi",
+        "handler": "chi.metrics",
+        "method": "GET",
+        "middleware": [
+          "middleware.RequestID"
+        ],
+        "path": "/internal/metrics"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 43
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "route:GET /internal/metrics",
+      "kind": "route",
+      "label": "GET /internal/metrics"
+    },
+    {
+      "data": {
+        "framework": "chi",
+        "handler": "chi.daily",
+        "method": "GET",
+        "middleware": [
+          "middleware.RequestID"
+        ],
+        "path": "/reports/daily"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 57
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "route:GET /reports/daily",
+      "kind": "route",
+      "label": "GET /reports/daily"
+    },
+    {
+      "data": {
+        "framework": "chi",
+        "handler": "chi.live",
+        "method": "GET",
+        "middleware": [
+          "middleware.RequestID",
+          "chi.cors",
+          "chi.noCache",
+          "chi.auth"
+        ],
+        "path": "/status/live"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 37
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "route:GET /status/live",
+      "kind": "route",
+      "label": "GET /status/live"
+    },
+    {
+      "data": {
+        "framework": "chi",
+        "handler": "chi.settings",
+        "method": "PATCH",
+        "middleware": [
+          "middleware.RequestID"
+        ],
+        "path": "/settings"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 28
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "route:PATCH /settings",
+      "kind": "route",
+      "label": "PATCH /settings"
+    },
+    {
+      "data": {
+        "framework": "chi",
+        "handler": "chi.admin",
+        "method": "POST",
+        "middleware": [
+          "middleware.RequestID",
+          "chi.auth"
+        ],
+        "path": "/admin"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 25
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "route:POST /admin",
+      "kind": "route",
+      "label": "POST /admin"
+    },
+    {
+      "data": {
+        "prefix": "/accounts"
+      },
+      "id": "routes:/accounts",
+      "kind": "module",
+      "label": "/accounts"
+    },
+    {
+      "data": {
+        "prefix": "/admin"
+      },
+      "id": "routes:/admin",
+      "kind": "module",
+      "label": "/admin"
+    },
+    {
+      "data": {
+        "prefix": "/internal"
+      },
+      "id": "routes:/internal",
+      "kind": "module",
+      "label": "/internal"
+    },
+    {
+      "data": {
+        "prefix": "/reports"
+      },
+      "id": "routes:/reports",
+      "kind": "module",
+      "label": "/reports"
+    },
+    {
+      "data": {
+        "prefix": "/settings"
+      },
+      "id": "routes:/settings",
+      "kind": "module",
+      "label": "/settings"
+    },
+    {
+      "data": {
+        "prefix": "/status"
+      },
+      "id": "routes:/status",
+      "kind": "module",
+      "label": "/status"
+    }
+  ],
+  "metadata": {
+    "detail": "functions",
+    "ecosystem": "go",
+    "frameworks": [
+      "chi"
+    ],
+    "limitations": [
+      "Routes are those registered with a constant path through net/http, chi, gorilla/mux, gin, echo or fiber; a path built at run time is shown as the expression in braces, and routes registered by reflection or from configuration aren't found.",
+      "Router values are followed through variables, fields, parameters, results and interface methods without regard to order, so a router passed to the same function from two places gets both prefixes; middleware added with Use applies to every route of its router (below its prefix, for fiber), wherever it was registered.",
+      "Flows follow static calls, function values the code refers to (a closure or method value is taken to run), interface calls resolved to every module type that implements the interface in the packages the serving main packages import, and calls through a struct field, a package variable, a module function's parameter or a constructor's http.Handler result to everything the module stores, passes or returns there; a call through a function-typed local reaches the module functions assigned to it, and other calls through locals, and reflection, aren't followed.",
+      "A flow ends where it leaves the module at a known client library; the module's own packages are followed only where inputs.patterns matches them. An HTTP client call names the host of a constant URL among its arguments, or else of those the calling function spells, or else of the one its package spells, and never a host on this machine (localhost, 127.0.0.1, ::1); a package whose name ends in test is test support and skipped.",
+      "A function with one caller in its own package is folded into that caller; a call reads or writes a store by its client method's name (an unrecognized method only calls), and a feature flag is named only by a constant key; a package-level variable's initializer isn't followed."
+    ],
+    "module": "example.com/chi",
+    "reaches": {
+      "route:DELETE /accounts/{id}": [],
+      "route:GET /": [],
+      "route:GET /accounts": [],
+      "route:GET /accounts/{id}": [],
+      "route:GET /internal/metrics": [],
+      "route:GET /reports/daily": [],
+      "route:GET /status/live": [],
+      "route:PATCH /settings": [],
+      "route:POST /admin": []
+    }
+  },
+  "presence": "present",
+  "protocolVersion": 0,
+  "relationships": [
+    {
+      "data": {
+        "role": "handler"
+      },
+      "from": "route:DELETE /accounts/{id}",
+      "id": "calls:route:DELETE /accounts/{id}->func:example.com/chi.remove",
+      "kind": "calls",
+      "to": "func:example.com/chi.remove"
+    },
+    {
+      "data": {
+        "role": "handler"
+      },
+      "from": "route:GET /",
+      "id": "calls:route:GET /->func:example.com/chi.index",
+      "kind": "calls",
+      "to": "func:example.com/chi.index"
+    },
+    {
+      "data": {
+        "role": "handler"
+      },
+      "from": "route:GET /accounts",
+      "id": "calls:route:GET /accounts->func:example.com/chi.list",
+      "kind": "calls",
+      "to": "func:example.com/chi.list"
+    },
+    {
+      "data": {
+        "role": "handler"
+      },
+      "from": "route:GET /accounts/{id}",
+      "id": "calls:route:GET /accounts/{id}->func:example.com/chi.get",
+      "kind": "calls",
+      "to": "func:example.com/chi.get"
+    },
+    {
+      "data": {
+        "role": "handler"
+      },
+      "from": "route:GET /internal/metrics",
+      "id": "calls:route:GET /internal/metrics->func:example.com/chi.metrics",
+      "kind": "calls",
+      "to": "func:example.com/chi.metrics"
+    },
+    {
+      "data": {
+        "role": "handler"
+      },
+      "from": "route:GET /reports/daily",
+      "id": "calls:route:GET /reports/daily->func:example.com/chi.daily",
+      "kind": "calls",
+      "to": "func:example.com/chi.daily"
+    },
+    {
+      "data": {
+        "role": "middleware"
+      },
+      "from": "route:GET /status/live",
+      "id": "calls:route:GET /status/live->func:example.com/chi.auth",
+      "kind": "calls",
+      "to": "func:example.com/chi.auth"
+    },
+    {
+      "data": {
+        "role": "middleware"
+      },
+      "from": "route:GET /status/live",
+      "id": "calls:route:GET /status/live->func:example.com/chi.cors",
+      "kind": "calls",
+      "to": "func:example.com/chi.cors"
+    },
+    {
+      "data": {
+        "role": "handler"
+      },
+      "from": "route:GET /status/live",
+      "id": "calls:route:GET /status/live->func:example.com/chi.live",
+      "kind": "calls",
+      "to": "func:example.com/chi.live"
+    },
+    {
+      "data": {
+        "role": "middleware"
+      },
+      "from": "route:GET /status/live",
+      "id": "calls:route:GET /status/live->func:example.com/chi.noCache",
+      "kind": "calls",
+      "to": "func:example.com/chi.noCache"
+    },
+    {
+      "data": {
+        "role": "handler"
+      },
+      "from": "route:PATCH /settings",
+      "id": "calls:route:PATCH /settings->func:example.com/chi.settings",
+      "kind": "calls",
+      "to": "func:example.com/chi.settings"
+    },
+    {
+      "data": {
+        "role": "handler"
+      },
+      "from": "route:POST /admin",
+      "id": "calls:route:POST /admin->func:example.com/chi.admin",
+      "kind": "calls",
+      "to": "func:example.com/chi.admin"
+    },
+    {
+      "data": {
+        "role": "middleware"
+      },
+      "from": "route:POST /admin",
+      "id": "calls:route:POST /admin->func:example.com/chi.auth",
+      "kind": "calls",
+      "to": "func:example.com/chi.auth"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/chi",
+      "id": "contains:package:example.com/chi->func:example.com/chi.admin",
+      "kind": "contains",
+      "to": "func:example.com/chi.admin"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/chi",
+      "id": "contains:package:example.com/chi->func:example.com/chi.auth",
+      "kind": "contains",
+      "to": "func:example.com/chi.auth"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/chi",
+      "id": "contains:package:example.com/chi->func:example.com/chi.cors",
+      "kind": "contains",
+      "to": "func:example.com/chi.cors"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/chi",
+      "id": "contains:package:example.com/chi->func:example.com/chi.daily",
+      "kind": "contains",
+      "to": "func:example.com/chi.daily"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/chi",
+      "id": "contains:package:example.com/chi->func:example.com/chi.get",
+      "kind": "contains",
+      "to": "func:example.com/chi.get"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/chi",
+      "id": "contains:package:example.com/chi->func:example.com/chi.index",
+      "kind": "contains",
+      "to": "func:example.com/chi.index"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/chi",
+      "id": "contains:package:example.com/chi->func:example.com/chi.list",
+      "kind": "contains",
+      "to": "func:example.com/chi.list"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/chi",
+      "id": "contains:package:example.com/chi->func:example.com/chi.live",
+      "kind": "contains",
+      "to": "func:example.com/chi.live"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/chi",
+      "id": "contains:package:example.com/chi->func:example.com/chi.metrics",
+      "kind": "contains",
+      "to": "func:example.com/chi.metrics"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/chi",
+      "id": "contains:package:example.com/chi->func:example.com/chi.noCache",
+      "kind": "contains",
+      "to": "func:example.com/chi.noCache"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/chi",
+      "id": "contains:package:example.com/chi->func:example.com/chi.remove",
+      "kind": "contains",
+      "to": "func:example.com/chi.remove"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/chi",
+      "id": "contains:package:example.com/chi->func:example.com/chi.settings",
+      "kind": "contains",
+      "to": "func:example.com/chi.settings"
+    },
+    {
+      "data": {},
+      "from": "routes:/accounts",
+      "id": "contains:routes:/accounts->route:DELETE /accounts/{id}",
+      "kind": "contains",
+      "to": "route:DELETE /accounts/{id}"
+    },
+    {
+      "data": {},
+      "from": "routes:/accounts",
+      "id": "contains:routes:/accounts->route:GET /accounts",
+      "kind": "contains",
+      "to": "route:GET /accounts"
+    },
+    {
+      "data": {},
+      "from": "routes:/accounts",
+      "id": "contains:routes:/accounts->route:GET /accounts/{id}",
+      "kind": "contains",
+      "to": "route:GET /accounts/{id}"
+    },
+    {
+      "data": {},
+      "from": "routes:/admin",
+      "id": "contains:routes:/admin->route:POST /admin",
+      "kind": "contains",
+      "to": "route:POST /admin"
+    },
+    {
+      "data": {},
+      "from": "routes:/internal",
+      "id": "contains:routes:/internal->route:GET /internal/metrics",
+      "kind": "contains",
+      "to": "route:GET /internal/metrics"
+    },
+    {
+      "data": {},
+      "from": "routes:/reports",
+      "id": "contains:routes:/reports->route:GET /reports/daily",
+      "kind": "contains",
+      "to": "route:GET /reports/daily"
+    },
+    {
+      "data": {},
+      "from": "routes:/settings",
+      "id": "contains:routes:/settings->route:PATCH /settings",
+      "kind": "contains",
+      "to": "route:PATCH /settings"
+    },
+    {
+      "data": {},
+      "from": "routes:/status",
+      "id": "contains:routes:/status->route:GET /status/live",
+      "kind": "contains",
+      "to": "route:GET /status/live"
+    }
+  ],
+  "schema": "architecture/v0"
+}

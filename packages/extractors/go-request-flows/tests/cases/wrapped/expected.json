@@ -1,0 +1,643 @@
+{
+  "entities": [
+    {
+      "data": {
+        "function": "(*example.com/wrapped/mcp.server).ServeHTTP",
+        "implementationDigest": "1688c43a8b7385c3c069924234bbae977b59c78a88e5441262e57b6712a7b972"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 17
+          },
+          "source": "mcp/mcp.go"
+        }
+      ],
+      "id": "func:(*example.com/wrapped/mcp.server).ServeHTTP",
+      "kind": "function",
+      "label": "server.ServeHTTP"
+    },
+    {
+      "data": {
+        "function": "(*example.com/wrapped/reports.Receiver).ServeHTTP",
+        "implementationDigest": "2dc23d3cf7ee755cf4cf70208bc18f570b86ad722dd6af6a9b0eb3909b05e16b"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 36
+          },
+          "source": "reports/reports.go"
+        }
+      ],
+      "id": "func:(*example.com/wrapped/reports.Receiver).ServeHTTP",
+      "kind": "handler",
+      "label": "Receiver.ServeHTTP"
+    },
+    {
+      "data": {
+        "function": "(*example.com/wrapped/reports.cached).ServeHTTP",
+        "implementationDigest": "883cb59bd19232635c1f4055bcab29b33dc878243fbda5c6bd1291c6bfa95037"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 26
+          },
+          "source": "reports/reports.go"
+        }
+      ],
+      "id": "func:(*example.com/wrapped/reports.cached).ServeHTTP",
+      "kind": "handler",
+      "label": "cached.ServeHTTP"
+    },
+    {
+      "data": {
+        "function": "(*example.com/wrapped/reports.handler).ServeHTTP",
+        "implementationDigest": "b401c78cede9c965467fbbe470d4c64de461dab63b85ec84d4152e188d7a5bfc"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 14
+          },
+          "source": "reports/reports.go"
+        }
+      ],
+      "id": "func:(*example.com/wrapped/reports.handler).ServeHTTP",
+      "kind": "handler",
+      "label": "handler.ServeHTTP"
+    },
+    {
+      "data": {
+        "function": "(*example.com/wrapped/server.Checker).Allowed",
+        "implementationDigest": "b177e1aebe4add164766969bd3f1786b45f42e2b2d38d8dbec332920af749f81"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 19
+          },
+          "source": "server/server.go"
+        }
+      ],
+      "id": "func:(*example.com/wrapped/server.Checker).Allowed",
+      "kind": "function",
+      "label": "Checker.Allowed"
+    },
+    {
+      "data": {
+        "function": "example.com/wrapped/audit.Authenticate",
+        "implementationDigest": "f75a8564cba9ee8d157ee2a5dfe830be5116f0f5288ee866f876340bcb231c73"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 13
+          },
+          "source": "audit/audit.go"
+        }
+      ],
+      "id": "func:example.com/wrapped/audit.Authenticate",
+      "kind": "function",
+      "label": "Authenticate"
+    },
+    {
+      "data": {
+        "function": "example.com/wrapped/mcp.Wrap",
+        "implementationDigest": "3bd9a9aab525690e6de4418029af3ee8018a9550f7bf1b35e630ab859bfd54ce"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 15
+          },
+          "source": "mcp/mcp.go"
+        }
+      ],
+      "id": "func:example.com/wrapped/mcp.Wrap",
+      "kind": "function",
+      "label": "Wrap"
+    },
+    {
+      "data": {
+        "function": "example.com/wrapped/reports.NewCached",
+        "implementationDigest": "4fec0d4a0496118279b0bdbed34db046834401a65f4237b34589e91bc8d304c4"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 24
+          },
+          "source": "reports/reports.go"
+        }
+      ],
+      "id": "func:example.com/wrapped/reports.NewCached",
+      "kind": "function",
+      "label": "NewCached"
+    },
+    {
+      "data": {
+        "importPath": "example.com/wrapped/audit"
+      },
+      "id": "package:example.com/wrapped/audit",
+      "kind": "package",
+      "label": "audit"
+    },
+    {
+      "data": {
+        "importPath": "example.com/wrapped/mcp"
+      },
+      "id": "package:example.com/wrapped/mcp",
+      "kind": "package",
+      "label": "mcp"
+    },
+    {
+      "data": {
+        "importPath": "example.com/wrapped/reports"
+      },
+      "id": "package:example.com/wrapped/reports",
+      "kind": "package",
+      "label": "reports"
+    },
+    {
+      "data": {
+        "importPath": "example.com/wrapped/server"
+      },
+      "id": "package:example.com/wrapped/server",
+      "kind": "package",
+      "label": "server"
+    },
+    {
+      "data": {
+        "framework": "net/http",
+        "handler": "inline",
+        "method": "ANY",
+        "middleware": [],
+        "path": "/mcp"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 28
+          },
+          "source": "server/server.go"
+        }
+      ],
+      "id": "route:ANY /mcp",
+      "kind": "route",
+      "label": "ANY /mcp"
+    },
+    {
+      "data": {
+        "framework": "net/http",
+        "handler": "handler.ServeHTTP",
+        "method": "GET",
+        "middleware": [],
+        "path": "/forwarded"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 45
+          },
+          "source": "server/server.go"
+        }
+      ],
+      "id": "route:GET /forwarded",
+      "kind": "route",
+      "label": "GET /forwarded"
+    },
+    {
+      "data": {
+        "framework": "net/http",
+        "handler": "cached.ServeHTTP",
+        "method": "GET",
+        "middleware": [],
+        "path": "/named"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 50
+          },
+          "source": "server/server.go"
+        }
+      ],
+      "id": "route:GET /named",
+      "kind": "route",
+      "label": "GET /named"
+    },
+    {
+      "data": {
+        "framework": "net/http",
+        "handler": "inline",
+        "method": "GET",
+        "middleware": [],
+        "path": "/preview"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 52
+          },
+          "source": "server/server.go"
+        }
+      ],
+      "id": "route:GET /preview",
+      "kind": "route",
+      "label": "GET /preview"
+    },
+    {
+      "data": {
+        "framework": "net/http",
+        "handler": "cached.ServeHTTP | handler.ServeHTTP",
+        "method": "GET",
+        "middleware": [],
+        "path": "/reports"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 33
+          },
+          "source": "server/server.go"
+        }
+      ],
+      "id": "route:GET /reports",
+      "kind": "route",
+      "label": "GET /reports"
+    },
+    {
+      "data": {
+        "framework": "net/http",
+        "handler": "Receiver.ServeHTTP",
+        "method": "POST",
+        "middleware": [],
+        "path": "/receive"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 39
+          },
+          "source": "server/server.go"
+        }
+      ],
+      "id": "route:POST /receive",
+      "kind": "route",
+      "label": "POST /receive"
+    },
+    {
+      "data": {
+        "prefix": "/forwarded"
+      },
+      "id": "routes:/forwarded",
+      "kind": "module",
+      "label": "/forwarded"
+    },
+    {
+      "data": {
+        "prefix": "/mcp"
+      },
+      "id": "routes:/mcp",
+      "kind": "module",
+      "label": "/mcp"
+    },
+    {
+      "data": {
+        "prefix": "/named"
+      },
+      "id": "routes:/named",
+      "kind": "module",
+      "label": "/named"
+    },
+    {
+      "data": {
+        "prefix": "/preview"
+      },
+      "id": "routes:/preview",
+      "kind": "module",
+      "label": "/preview"
+    },
+    {
+      "data": {
+        "prefix": "/receive"
+      },
+      "id": "routes:/receive",
+      "kind": "module",
+      "label": "/receive"
+    },
+    {
+      "data": {
+        "prefix": "/reports"
+      },
+      "id": "routes:/reports",
+      "kind": "module",
+      "label": "/reports"
+    },
+    {
+      "data": {
+        "clients": [
+          "database/sql"
+        ]
+      },
+      "id": "sink:database:sql-database",
+      "kind": "database",
+      "label": "SQL database"
+    }
+  ],
+  "metadata": {
+    "detail": "functions",
+    "ecosystem": "go",
+    "frameworks": [
+      "net/http"
+    ],
+    "limitations": [
+      "Routes are those registered with a constant path through net/http, chi, gorilla/mux, gin, echo or fiber; a path built at run time is shown as the expression in braces, and routes registered by reflection or from configuration aren't found.",
+      "Router values are followed through variables, fields, parameters, results and interface methods without regard to order, so a router passed to the same function from two places gets both prefixes; middleware added with Use applies to every route of its router (below its prefix, for fiber), wherever it was registered.",
+      "Flows follow static calls, function values the code refers to (a closure or method value is taken to run), interface calls resolved to every module type that implements the interface in the packages the serving main packages import, and calls through a struct field, a package variable, a module function's parameter or a constructor's http.Handler result to everything the module stores, passes or returns there; a call through a function-typed local reaches the module functions assigned to it, and other calls through locals, and reflection, aren't followed.",
+      "A flow ends where it leaves the module at a known client library; the module's own packages are followed only where inputs.patterns matches them. An HTTP client call names the host of a constant URL among its arguments, or else of those the calling function spells, or else of the one its package spells, and never a host on this machine (localhost, 127.0.0.1, ::1); a package whose name ends in test is test support and skipped.",
+      "A function with one caller in its own package is folded into that caller; a call reads or writes a store by its client method's name (an unrecognized method only calls), and a feature flag is named only by a constant key; a package-level variable's initializer isn't followed."
+    ],
+    "module": "example.com/wrapped",
+    "reaches": {
+      "route:ANY /mcp": [
+        "SQL database"
+      ],
+      "route:GET /forwarded": [
+        "SQL database"
+      ],
+      "route:GET /named": [
+        "SQL database"
+      ],
+      "route:GET /preview": [
+        "SQL database"
+      ],
+      "route:GET /reports": [
+        "SQL database"
+      ],
+      "route:POST /receive": [
+        "SQL database"
+      ]
+    }
+  },
+  "presence": "present",
+  "protocolVersion": 0,
+  "relationships": [
+    {
+      "data": {},
+      "from": "route:ANY /mcp",
+      "id": "calls:route:ANY /mcp->func:(*example.com/wrapped/mcp.server).ServeHTTP",
+      "kind": "calls",
+      "to": "func:(*example.com/wrapped/mcp.server).ServeHTTP"
+    },
+    {
+      "data": {},
+      "from": "route:ANY /mcp",
+      "id": "calls:route:ANY /mcp->func:(*example.com/wrapped/server.Checker).Allowed",
+      "kind": "calls",
+      "to": "func:(*example.com/wrapped/server.Checker).Allowed"
+    },
+    {
+      "data": {},
+      "from": "route:ANY /mcp",
+      "id": "calls:route:ANY /mcp->func:example.com/wrapped/audit.Authenticate",
+      "kind": "calls",
+      "to": "func:example.com/wrapped/audit.Authenticate"
+    },
+    {
+      "data": {},
+      "from": "route:ANY /mcp",
+      "id": "calls:route:ANY /mcp->func:example.com/wrapped/mcp.Wrap",
+      "kind": "calls",
+      "to": "func:example.com/wrapped/mcp.Wrap"
+    },
+    {
+      "data": {
+        "role": "handler"
+      },
+      "from": "route:GET /forwarded",
+      "id": "calls:route:GET /forwarded->func:(*example.com/wrapped/reports.handler).ServeHTTP",
+      "kind": "calls",
+      "to": "func:(*example.com/wrapped/reports.handler).ServeHTTP"
+    },
+    {
+      "data": {
+        "role": "handler"
+      },
+      "from": "route:GET /named",
+      "id": "calls:route:GET /named->func:(*example.com/wrapped/reports.cached).ServeHTTP",
+      "kind": "calls",
+      "to": "func:(*example.com/wrapped/reports.cached).ServeHTTP"
+    },
+    {
+      "data": {},
+      "from": "route:GET /preview",
+      "id": "calls:route:GET /preview->func:(*example.com/wrapped/reports.cached).ServeHTTP",
+      "kind": "calls",
+      "to": "func:(*example.com/wrapped/reports.cached).ServeHTTP"
+    },
+    {
+      "data": {},
+      "from": "route:GET /preview",
+      "id": "calls:route:GET /preview->func:example.com/wrapped/reports.NewCached",
+      "kind": "calls",
+      "to": "func:example.com/wrapped/reports.NewCached"
+    },
+    {
+      "data": {
+        "role": "handler"
+      },
+      "from": "route:GET /reports",
+      "id": "calls:route:GET /reports->func:(*example.com/wrapped/reports.cached).ServeHTTP",
+      "kind": "calls",
+      "to": "func:(*example.com/wrapped/reports.cached).ServeHTTP"
+    },
+    {
+      "data": {
+        "role": "handler"
+      },
+      "from": "route:GET /reports",
+      "id": "calls:route:GET /reports->func:(*example.com/wrapped/reports.handler).ServeHTTP",
+      "kind": "calls",
+      "to": "func:(*example.com/wrapped/reports.handler).ServeHTTP"
+    },
+    {
+      "data": {
+        "role": "handler"
+      },
+      "from": "route:POST /receive",
+      "id": "calls:route:POST /receive->func:(*example.com/wrapped/reports.Receiver).ServeHTTP",
+      "kind": "calls",
+      "to": "func:(*example.com/wrapped/reports.Receiver).ServeHTTP"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/wrapped/audit",
+      "id": "contains:package:example.com/wrapped/audit->func:example.com/wrapped/audit.Authenticate",
+      "kind": "contains",
+      "to": "func:example.com/wrapped/audit.Authenticate"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/wrapped/mcp",
+      "id": "contains:package:example.com/wrapped/mcp->func:(*example.com/wrapped/mcp.server).ServeHTTP",
+      "kind": "contains",
+      "to": "func:(*example.com/wrapped/mcp.server).ServeHTTP"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/wrapped/mcp",
+      "id": "contains:package:example.com/wrapped/mcp->func:example.com/wrapped/mcp.Wrap",
+      "kind": "contains",
+      "to": "func:example.com/wrapped/mcp.Wrap"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/wrapped/reports",
+      "id": "contains:package:example.com/wrapped/reports->func:(*example.com/wrapped/reports.Receiver).ServeHTTP",
+      "kind": "contains",
+      "to": "func:(*example.com/wrapped/reports.Receiver).ServeHTTP"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/wrapped/reports",
+      "id": "contains:package:example.com/wrapped/reports->func:(*example.com/wrapped/reports.cached).ServeHTTP",
+      "kind": "contains",
+      "to": "func:(*example.com/wrapped/reports.cached).ServeHTTP"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/wrapped/reports",
+      "id": "contains:package:example.com/wrapped/reports->func:(*example.com/wrapped/reports.handler).ServeHTTP",
+      "kind": "contains",
+      "to": "func:(*example.com/wrapped/reports.handler).ServeHTTP"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/wrapped/reports",
+      "id": "contains:package:example.com/wrapped/reports->func:example.com/wrapped/reports.NewCached",
+      "kind": "contains",
+      "to": "func:example.com/wrapped/reports.NewCached"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/wrapped/server",
+      "id": "contains:package:example.com/wrapped/server->func:(*example.com/wrapped/server.Checker).Allowed",
+      "kind": "contains",
+      "to": "func:(*example.com/wrapped/server.Checker).Allowed"
+    },
+    {
+      "data": {},
+      "from": "routes:/forwarded",
+      "id": "contains:routes:/forwarded->route:GET /forwarded",
+      "kind": "contains",
+      "to": "route:GET /forwarded"
+    },
+    {
+      "data": {},
+      "from": "routes:/mcp",
+      "id": "contains:routes:/mcp->route:ANY /mcp",
+      "kind": "contains",
+      "to": "route:ANY /mcp"
+    },
+    {
+      "data": {},
+      "from": "routes:/named",
+      "id": "contains:routes:/named->route:GET /named",
+      "kind": "contains",
+      "to": "route:GET /named"
+    },
+    {
+      "data": {},
+      "from": "routes:/preview",
+      "id": "contains:routes:/preview->route:GET /preview",
+      "kind": "contains",
+      "to": "route:GET /preview"
+    },
+    {
+      "data": {},
+      "from": "routes:/receive",
+      "id": "contains:routes:/receive->route:POST /receive",
+      "kind": "contains",
+      "to": "route:POST /receive"
+    },
+    {
+      "data": {},
+      "from": "routes:/reports",
+      "id": "contains:routes:/reports->route:GET /reports",
+      "kind": "contains",
+      "to": "route:GET /reports"
+    },
+    {
+      "data": {
+        "sink": "database"
+      },
+      "from": "func:(*example.com/wrapped/mcp.server).ServeHTTP",
+      "id": "reads:func:(*example.com/wrapped/mcp.server).ServeHTTP->sink:database:sql-database",
+      "kind": "reads",
+      "to": "sink:database:sql-database"
+    },
+    {
+      "data": {
+        "sink": "database"
+      },
+      "from": "func:(*example.com/wrapped/reports.handler).ServeHTTP",
+      "id": "reads:func:(*example.com/wrapped/reports.handler).ServeHTTP->sink:database:sql-database",
+      "kind": "reads",
+      "to": "sink:database:sql-database"
+    },
+    {
+      "data": {
+        "sink": "database"
+      },
+      "from": "func:(*example.com/wrapped/reports.Receiver).ServeHTTP",
+      "id": "writes:func:(*example.com/wrapped/reports.Receiver).ServeHTTP->sink:database:sql-database",
+      "kind": "writes",
+      "to": "sink:database:sql-database"
+    },
+    {
+      "data": {
+        "sink": "database"
+      },
+      "from": "func:(*example.com/wrapped/reports.cached).ServeHTTP",
+      "id": "writes:func:(*example.com/wrapped/reports.cached).ServeHTTP->sink:database:sql-database",
+      "kind": "writes",
+      "to": "sink:database:sql-database"
+    },
+    {
+      "data": {
+        "sink": "database"
+      },
+      "from": "func:example.com/wrapped/audit.Authenticate",
+      "id": "writes:func:example.com/wrapped/audit.Authenticate->sink:database:sql-database",
+      "kind": "writes",
+      "to": "sink:database:sql-database"
+    },
+    {
+      "data": {
+        "sink": "database"
+      },
+      "from": "route:ANY /mcp",
+      "id": "writes:route:ANY /mcp->sink:database:sql-database",
+      "kind": "writes",
+      "to": "sink:database:sql-database"
+    }
+  ],
+  "schema": "architecture/v0"
+}

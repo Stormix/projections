@@ -1,0 +1,7 @@
+description: >-
+  gorilla/mux's routes, methods and subrouters. A route built across statements on a local (Methods, then the handler)
+  and the handler then Methods on the route it returned both register; one registration for two methods is a route each;
+  and a subrouter of a GET route answers GET only, so its POST route isn't reachable.
+requires: [go>=1.24]
+trust: true
+execution: {timeoutMs: 300000}

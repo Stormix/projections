@@ -1,0 +1,9 @@
+description: >-
+  Each client call names its own host. A function calling two hosts reaches each by the URL its own call names, so the
+  sidecar on this machine is Outbound HTTP, never dropped for the outside host the other call names. Only a call's URL
+  argument names its host, not a URL in the form it posts, and a request it sends names the host of the URL it was built
+  with, not one a header names. A sink lists the clients the drawn functions reach it with: not resty, which only an
+  unreachable function uses.
+requires: [go>=1.24]
+trust: true
+execution: {timeoutMs: 300000}

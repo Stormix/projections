@@ -1,0 +1,204 @@
+{
+  "entities": [
+    {
+      "data": {
+        "function": "example.com/fiberv3.auth",
+        "implementationDigest": "642a44ec6070ee42bffd1bd5bc6a1ad21dfeb58519d2b75d80f241a7133228d2"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 14
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "func:example.com/fiberv3.auth",
+      "kind": "middleware",
+      "label": "auth"
+    },
+    {
+      "data": {
+        "function": "example.com/fiberv3.createOrder",
+        "implementationDigest": "642a44ec6070ee42bffd1bd5bc6a1ad21dfeb58519d2b75d80f241a7133228d2"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 16
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "func:example.com/fiberv3.createOrder",
+      "kind": "handler",
+      "label": "createOrder"
+    },
+    {
+      "data": {
+        "function": "example.com/fiberv3.listOrders",
+        "implementationDigest": "642a44ec6070ee42bffd1bd5bc6a1ad21dfeb58519d2b75d80f241a7133228d2"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 15
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "func:example.com/fiberv3.listOrders",
+      "kind": "handler",
+      "label": "listOrders"
+    },
+    {
+      "data": {
+        "importPath": "example.com/fiberv3"
+      },
+      "id": "package:example.com/fiberv3",
+      "kind": "package",
+      "label": "fiberv3"
+    },
+    {
+      "data": {
+        "framework": "fiber",
+        "handler": "fiberv3.listOrders",
+        "method": "GET",
+        "middleware": [
+          "fiberv3.auth"
+        ],
+        "path": "/orders"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 9
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "route:GET /orders",
+      "kind": "route",
+      "label": "GET /orders"
+    },
+    {
+      "data": {
+        "framework": "fiber",
+        "handler": "fiberv3.createOrder",
+        "method": "POST",
+        "middleware": [],
+        "path": "/orders"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 10
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "route:POST /orders",
+      "kind": "route",
+      "label": "POST /orders"
+    },
+    {
+      "data": {
+        "prefix": "/orders"
+      },
+      "id": "routes:/orders",
+      "kind": "module",
+      "label": "/orders"
+    }
+  ],
+  "metadata": {
+    "detail": "functions",
+    "ecosystem": "go",
+    "frameworks": [
+      "fiber"
+    ],
+    "limitations": [
+      "Routes are those registered with a constant path through net/http, chi, gorilla/mux, gin, echo or fiber; a path built at run time is shown as the expression in braces, and routes registered by reflection or from configuration aren't found.",
+      "Router values are followed through variables, fields, parameters, results and interface methods without regard to order, so a router passed to the same function from two places gets both prefixes; middleware added with Use applies to every route of its router (below its prefix, for fiber), wherever it was registered.",
+      "Flows follow static calls, function values the code refers to (a closure or method value is taken to run), interface calls resolved to every module type that implements the interface in the packages the serving main packages import, and calls through a struct field, a package variable, a module function's parameter or a constructor's http.Handler result to everything the module stores, passes or returns there; a call through a function-typed local reaches the module functions assigned to it, and other calls through locals, and reflection, aren't followed.",
+      "A flow ends where it leaves the module at a known client library; the module's own packages are followed only where inputs.patterns matches them. An HTTP client call names the host of a constant URL among its arguments, or else of those the calling function spells, or else of the one its package spells, and never a host on this machine (localhost, 127.0.0.1, ::1); a package whose name ends in test is test support and skipped.",
+      "A function with one caller in its own package is folded into that caller; a call reads or writes a store by its client method's name (an unrecognized method only calls), and a feature flag is named only by a constant key; a package-level variable's initializer isn't followed."
+    ],
+    "module": "example.com/fiberv3",
+    "reaches": {
+      "route:GET /orders": [],
+      "route:POST /orders": []
+    }
+  },
+  "presence": "present",
+  "protocolVersion": 0,
+  "relationships": [
+    {
+      "data": {
+        "role": "middleware"
+      },
+      "from": "route:GET /orders",
+      "id": "calls:route:GET /orders->func:example.com/fiberv3.auth",
+      "kind": "calls",
+      "to": "func:example.com/fiberv3.auth"
+    },
+    {
+      "data": {
+        "role": "handler"
+      },
+      "from": "route:GET /orders",
+      "id": "calls:route:GET /orders->func:example.com/fiberv3.listOrders",
+      "kind": "calls",
+      "to": "func:example.com/fiberv3.listOrders"
+    },
+    {
+      "data": {
+        "role": "handler"
+      },
+      "from": "route:POST /orders",
+      "id": "calls:route:POST /orders->func:example.com/fiberv3.createOrder",
+      "kind": "calls",
+      "to": "func:example.com/fiberv3.createOrder"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/fiberv3",
+      "id": "contains:package:example.com/fiberv3->func:example.com/fiberv3.auth",
+      "kind": "contains",
+      "to": "func:example.com/fiberv3.auth"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/fiberv3",
+      "id": "contains:package:example.com/fiberv3->func:example.com/fiberv3.createOrder",
+      "kind": "contains",
+      "to": "func:example.com/fiberv3.createOrder"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/fiberv3",
+      "id": "contains:package:example.com/fiberv3->func:example.com/fiberv3.listOrders",
+      "kind": "contains",
+      "to": "func:example.com/fiberv3.listOrders"
+    },
+    {
+      "data": {},
+      "from": "routes:/orders",
+      "id": "contains:routes:/orders->route:GET /orders",
+      "kind": "contains",
+      "to": "route:GET /orders"
+    },
+    {
+      "data": {},
+      "from": "routes:/orders",
+      "id": "contains:routes:/orders->route:POST /orders",
+      "kind": "contains",
+      "to": "route:POST /orders"
+    }
+  ],
+  "schema": "architecture/v0"
+}

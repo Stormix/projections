@@ -1,0 +1,10 @@
+description: >-
+  The module's own flag checks, named in inputs.flagChecks: a flag type's method, and a method that asks a rollout
+  function it was given. The first string parameter is the key, also when a context comes first, so the callers that
+  name a flag are gated by it, and a flag a check names is provided by that check (Flags.Enabled).
+requires: [go>=1.24]
+trust: true
+repository: ../flags/repo
+inputs:
+  flagChecks: [rollout.(*Flags).Enabled, auth.(*Service).rolloutEnabled]
+execution: {timeoutMs: 300000}

@@ -77,6 +77,8 @@ export default defineConfig(
       '**/target/**',
       '**/node_modules/**',
       '**/fixtures/**',
+      // Built-in extractors' end-to-end cases: fixture repositories and the outputs they expect, inert data.
+      '**/tests/cases/**',
       '**/bin/**',
       '**/obj/**',
       '**/.data/**',

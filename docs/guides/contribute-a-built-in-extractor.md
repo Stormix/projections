@@ -168,7 +168,7 @@ Every built-in's entry is a Rust crate under `packages/extractors/`. Look at
 <!-- prettier-ignore -->
 | Path | Holds |
 |---|---|
-| `packages/extractors/<id>/` | The built-in itself, crate `projections-extractor-<id>`: `src/lib.rs` (its descriptor, trust rule, relevance and `collect`), `README.md` and `tests/` with `tests/fixtures/` |
+| `packages/extractors/<id>/` | The built-in itself, crate `projections-extractor-<id>`: `src/lib.rs` (its descriptor, trust rule, relevance and `collect`), `README.md` and `tests/`, with its end-to-end cases in `tests/cases/` and shared fixtures in `tests/fixtures/` |
 | Its public library | The reader (the code that reads the source), the typed model it returns, the named stages and the default pipeline, with an extension conformance test: a Rust crate under `packages/extractors/<library>/` (with `tests/extend.rs`), a Go package in the [Go SDK module](../../packages/extractors/sdk-go/README.md), or an export of `@githubnext/projections-sdk` |
 | `packages/extractors/<id>/helper/`, or a shared `*-support` crate | A program in the ecosystem's language, when the source of truth is the ecosystem's runtime |
 | `.built-ins/extractors/<id>.yaml` | Its declaration: library, entry, composition and conformance test |
@@ -453,19 +453,19 @@ Register it in the [catalog](../../packages/extractors/catalog/README.md)'s
 
 ### Fixtures
 
-Fixtures are small synthetic projects under `tests/fixtures/`, written for the
-test. Never copy files from a real project, open source or not: fixtures carry
-the repository's license, and must hold no third-party code, credentials or
-machine state ([invariants](../../CONTRIBUTING.md#invariants)). Name things in
-them generically (a storefront, a billing service), and put a project at two
-revisions (`v1/` and `v2/`) so a comparison exercises each kind of change.
+Fixtures are small synthetic projects written for the test, in each case's
+directory under `tests/cases/` and, when cases share them, `tests/fixtures/`.
+Never copy files from a real project, open source or not: fixtures carry the
+repository's license, and must hold no third-party code, credentials or machine
+state ([invariants](../../CONTRIBUTING.md#invariants)). Name things generically
+(a storefront, a billing service), and compare two revisions of a project.
 
 ### What the tests cover
 
-- **Golden output.** A `tests/output.rs` that pins, byte for byte, the
-  extraction (or failure) and the diagnostics for every fixture, every input and
-  every error the extractor reports, as `sql-schema`'s does.
-  `PROJECTIONS_UPDATE_GOLDEN=1` rewrites the goldens; review each difference.
+- **End-to-end cases**, pinned byte for byte, for every fixture, input and error
+  ([format](../../packages/extractors/README.md#end-to-end-cases)). Write and
+  review a case's outcome with
+  `PROJECTIONS_UPDATE_GOLDEN=1 npm run tools -- test extractor-cases --filter <id>/<case>`.
 - **Focused tests** for each rule the reading code applies, in the extractor's
   or the library's tests.
 - **The conformance test** in the library, composing a sample convention.
@@ -481,9 +481,9 @@ revisions (`v1/` and `v2/`) so a comparison exercises each kind of change.
   subject is present), the missing-input case in
   `packages/cli/tests/extractors.rs`, and the extractor list in
   `packages/cli/test/cli.test.mjs`.
-- **Native tests**, when it runs a toolchain. Ordinary tests never run ecosystem
-  tools. An opt-in native suite does, and fails rather than skips when a tool is
-  missing ([runner coverage](../maintainers/runner-coverage.md)).
+- **Native tests** in Rust only for what a case can't express
+  ([0065](../../.decisions/0065-end-to-end-tests-are-data-cases.md)), failing
+  rather than skipping without their tool.
 
 No line or branch coverage threshold applies to extractor crates today. The
 built-in rules comparators (comparators written as rule files) do have one: if
@@ -494,7 +494,7 @@ comparator's 100% coverage.
 
 ```sh
 npm run tools -- check --fast
-npm run tools -- test projections-extractor-<id>
+npm run tools -- test packages/extractors/<id>   # its crate's tests and its cases
 npm run tools -- test projections-extractor-<library>
 npm run check:built-ins
 ```
@@ -562,7 +562,7 @@ A pull request that adds a built-in extractor merges when it has:
       class, `volatile` data, generated values); no network access by default
       and no silent fallbacks: clear failures, warnings for what it skipped and
       an absent extraction for a missing subject.
-- [ ] Synthetic fixtures at two revisions, golden output for every fixture,
+- [ ] Synthetic fixtures at two revisions, an end-to-end case for every fixture,
       input and error, and its place in the shared suites and its renderer's
       scenarios.
 - [ ] A page under `docs/builtins/extractors/`, regenerated reference docs,

@@ -1,0 +1,461 @@
+{
+  "entities": [
+    {
+      "data": {
+        "function": "example.com/dispatch/jobs.audit",
+        "implementationDigest": "8eb95bcbc154530931e15fc418c8b1fe991095671409552099ea1aa596999ede"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 46
+          },
+          "source": "jobs/jobs.go"
+        }
+      ],
+      "id": "func:example.com/dispatch/jobs.audit",
+      "kind": "function",
+      "label": "audit"
+    },
+    {
+      "data": {
+        "function": "example.com/dispatch/jobs.backup",
+        "implementationDigest": "8eb95bcbc154530931e15fc418c8b1fe991095671409552099ea1aa596999ede"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 42
+          },
+          "source": "jobs/jobs.go"
+        }
+      ],
+      "id": "func:example.com/dispatch/jobs.backup",
+      "kind": "function",
+      "label": "backup"
+    },
+    {
+      "data": {
+        "function": "example.com/dispatch/jobs.compact",
+        "implementationDigest": "8eb95bcbc154530931e15fc418c8b1fe991095671409552099ea1aa596999ede"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 41
+          },
+          "source": "jobs/jobs.go"
+        }
+      ],
+      "id": "func:example.com/dispatch/jobs.compact",
+      "kind": "function",
+      "label": "compact"
+    },
+    {
+      "data": {
+        "function": "example.com/dispatch/jobs.export",
+        "implementationDigest": "8eb95bcbc154530931e15fc418c8b1fe991095671409552099ea1aa596999ede"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 38
+          },
+          "source": "jobs/jobs.go"
+        }
+      ],
+      "id": "func:example.com/dispatch/jobs.export",
+      "kind": "function",
+      "label": "export"
+    },
+    {
+      "data": {
+        "function": "example.com/dispatch/jobs.importAll",
+        "implementationDigest": "8eb95bcbc154530931e15fc418c8b1fe991095671409552099ea1aa596999ede"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 39
+          },
+          "source": "jobs/jobs.go"
+        }
+      ],
+      "id": "func:example.com/dispatch/jobs.importAll",
+      "kind": "function",
+      "label": "importAll"
+    },
+    {
+      "data": {
+        "function": "example.com/dispatch/jobs.notify",
+        "implementationDigest": "8eb95bcbc154530931e15fc418c8b1fe991095671409552099ea1aa596999ede"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 44
+          },
+          "source": "jobs/jobs.go"
+        }
+      ],
+      "id": "func:example.com/dispatch/jobs.notify",
+      "kind": "function",
+      "label": "notify"
+    },
+    {
+      "data": {
+        "function": "example.com/dispatch/jobs.prune",
+        "implementationDigest": "8eb95bcbc154530931e15fc418c8b1fe991095671409552099ea1aa596999ede"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 45
+          },
+          "source": "jobs/jobs.go"
+        }
+      ],
+      "id": "func:example.com/dispatch/jobs.prune",
+      "kind": "function",
+      "label": "prune"
+    },
+    {
+      "data": {
+        "function": "example.com/dispatch/jobs.reindex",
+        "implementationDigest": "8eb95bcbc154530931e15fc418c8b1fe991095671409552099ea1aa596999ede"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 40
+          },
+          "source": "jobs/jobs.go"
+        }
+      ],
+      "id": "func:example.com/dispatch/jobs.reindex",
+      "kind": "function",
+      "label": "reindex"
+    },
+    {
+      "data": {
+        "function": "example.com/dispatch/jobs.restore",
+        "implementationDigest": "8eb95bcbc154530931e15fc418c8b1fe991095671409552099ea1aa596999ede"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 43
+          },
+          "source": "jobs/jobs.go"
+        }
+      ],
+      "id": "func:example.com/dispatch/jobs.restore",
+      "kind": "function",
+      "label": "restore"
+    },
+    {
+      "data": {
+        "function": "example.com/dispatch/jobs.run",
+        "implementationDigest": "de7964d979fb281c9606ff903456fe3518e4f33ce5c5c5acec343d14529d8828"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 15
+          },
+          "source": "jobs/jobs.go"
+        }
+      ],
+      "id": "func:example.com/dispatch/jobs.run",
+      "kind": "handler",
+      "label": "run"
+    },
+    {
+      "data": {
+        "folds": [
+          "format",
+          "load",
+          "retry"
+        ],
+        "function": "example.com/dispatch/jobs.status",
+        "implementationDigest": "def49a84f891770ab9951fdfb5585cf797f837685bc08d7f2240c7b3424028a2"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 49
+          },
+          "source": "jobs/jobs.go"
+        }
+      ],
+      "id": "func:example.com/dispatch/jobs.status",
+      "kind": "handler",
+      "label": "status"
+    },
+    {
+      "data": {
+        "importPath": "example.com/dispatch/jobs"
+      },
+      "id": "package:example.com/dispatch/jobs",
+      "kind": "package",
+      "label": "jobs"
+    },
+    {
+      "data": {
+        "framework": "net/http",
+        "handler": "jobs.status",
+        "method": "GET",
+        "middleware": [],
+        "path": "/jobs/{id}"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 12
+          },
+          "source": "jobs/jobs.go"
+        }
+      ],
+      "id": "route:GET /jobs/{id}",
+      "kind": "route",
+      "label": "GET /jobs/{id}"
+    },
+    {
+      "data": {
+        "framework": "net/http",
+        "handler": "jobs.run",
+        "method": "POST",
+        "middleware": [],
+        "path": "/jobs/{kind}"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 11
+          },
+          "source": "jobs/jobs.go"
+        }
+      ],
+      "id": "route:POST /jobs/{kind}",
+      "kind": "route",
+      "label": "POST /jobs/{kind}"
+    },
+    {
+      "data": {
+        "prefix": "/jobs"
+      },
+      "id": "routes:/jobs",
+      "kind": "module",
+      "label": "/jobs"
+    }
+  ],
+  "metadata": {
+    "detail": "functions",
+    "ecosystem": "go",
+    "frameworks": [
+      "net/http"
+    ],
+    "limitations": [
+      "Routes are those registered with a constant path through net/http, chi, gorilla/mux, gin, echo or fiber; a path built at run time is shown as the expression in braces, and routes registered by reflection or from configuration aren't found.",
+      "Router values are followed through variables, fields, parameters, results and interface methods without regard to order, so a router passed to the same function from two places gets both prefixes; middleware added with Use applies to every route of its router (below its prefix, for fiber), wherever it was registered.",
+      "Flows follow static calls, function values the code refers to (a closure or method value is taken to run), interface calls resolved to every module type that implements the interface in the packages the serving main packages import, and calls through a struct field, a package variable, a module function's parameter or a constructor's http.Handler result to everything the module stores, passes or returns there; a call through a function-typed local reaches the module functions assigned to it, and other calls through locals, and reflection, aren't followed.",
+      "A flow ends where it leaves the module at a known client library; the module's own packages are followed only where inputs.patterns matches them. An HTTP client call names the host of a constant URL among its arguments, or else of those the calling function spells, or else of the one its package spells, and never a host on this machine (localhost, 127.0.0.1, ::1); a package whose name ends in test is test support and skipped.",
+      "A function with one caller in its own package is folded into that caller; a call reads or writes a store by its client method's name (an unrecognized method only calls), and a feature flag is named only by a constant key; a package-level variable's initializer isn't followed."
+    ],
+    "module": "example.com/dispatch",
+    "reaches": {
+      "route:GET /jobs/{id}": [],
+      "route:POST /jobs/{kind}": []
+    }
+  },
+  "presence": "present",
+  "protocolVersion": 0,
+  "relationships": [
+    {
+      "data": {},
+      "from": "func:example.com/dispatch/jobs.run",
+      "id": "calls:func:example.com/dispatch/jobs.run->func:example.com/dispatch/jobs.audit",
+      "kind": "calls",
+      "to": "func:example.com/dispatch/jobs.audit"
+    },
+    {
+      "data": {},
+      "from": "func:example.com/dispatch/jobs.run",
+      "id": "calls:func:example.com/dispatch/jobs.run->func:example.com/dispatch/jobs.backup",
+      "kind": "calls",
+      "to": "func:example.com/dispatch/jobs.backup"
+    },
+    {
+      "data": {},
+      "from": "func:example.com/dispatch/jobs.run",
+      "id": "calls:func:example.com/dispatch/jobs.run->func:example.com/dispatch/jobs.compact",
+      "kind": "calls",
+      "to": "func:example.com/dispatch/jobs.compact"
+    },
+    {
+      "data": {},
+      "from": "func:example.com/dispatch/jobs.run",
+      "id": "calls:func:example.com/dispatch/jobs.run->func:example.com/dispatch/jobs.export",
+      "kind": "calls",
+      "to": "func:example.com/dispatch/jobs.export"
+    },
+    {
+      "data": {},
+      "from": "func:example.com/dispatch/jobs.run",
+      "id": "calls:func:example.com/dispatch/jobs.run->func:example.com/dispatch/jobs.importAll",
+      "kind": "calls",
+      "to": "func:example.com/dispatch/jobs.importAll"
+    },
+    {
+      "data": {},
+      "from": "func:example.com/dispatch/jobs.run",
+      "id": "calls:func:example.com/dispatch/jobs.run->func:example.com/dispatch/jobs.notify",
+      "kind": "calls",
+      "to": "func:example.com/dispatch/jobs.notify"
+    },
+    {
+      "data": {},
+      "from": "func:example.com/dispatch/jobs.run",
+      "id": "calls:func:example.com/dispatch/jobs.run->func:example.com/dispatch/jobs.prune",
+      "kind": "calls",
+      "to": "func:example.com/dispatch/jobs.prune"
+    },
+    {
+      "data": {},
+      "from": "func:example.com/dispatch/jobs.run",
+      "id": "calls:func:example.com/dispatch/jobs.run->func:example.com/dispatch/jobs.reindex",
+      "kind": "calls",
+      "to": "func:example.com/dispatch/jobs.reindex"
+    },
+    {
+      "data": {},
+      "from": "func:example.com/dispatch/jobs.run",
+      "id": "calls:func:example.com/dispatch/jobs.run->func:example.com/dispatch/jobs.restore",
+      "kind": "calls",
+      "to": "func:example.com/dispatch/jobs.restore"
+    },
+    {
+      "data": {
+        "role": "handler"
+      },
+      "from": "route:GET /jobs/{id}",
+      "id": "calls:route:GET /jobs/{id}->func:example.com/dispatch/jobs.status",
+      "kind": "calls",
+      "to": "func:example.com/dispatch/jobs.status"
+    },
+    {
+      "data": {
+        "role": "handler"
+      },
+      "from": "route:POST /jobs/{kind}",
+      "id": "calls:route:POST /jobs/{kind}->func:example.com/dispatch/jobs.run",
+      "kind": "calls",
+      "to": "func:example.com/dispatch/jobs.run"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/dispatch/jobs",
+      "id": "contains:package:example.com/dispatch/jobs->func:example.com/dispatch/jobs.audit",
+      "kind": "contains",
+      "to": "func:example.com/dispatch/jobs.audit"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/dispatch/jobs",
+      "id": "contains:package:example.com/dispatch/jobs->func:example.com/dispatch/jobs.backup",
+      "kind": "contains",
+      "to": "func:example.com/dispatch/jobs.backup"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/dispatch/jobs",
+      "id": "contains:package:example.com/dispatch/jobs->func:example.com/dispatch/jobs.compact",
+      "kind": "contains",
+      "to": "func:example.com/dispatch/jobs.compact"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/dispatch/jobs",
+      "id": "contains:package:example.com/dispatch/jobs->func:example.com/dispatch/jobs.export",
+      "kind": "contains",
+      "to": "func:example.com/dispatch/jobs.export"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/dispatch/jobs",
+      "id": "contains:package:example.com/dispatch/jobs->func:example.com/dispatch/jobs.importAll",
+      "kind": "contains",
+      "to": "func:example.com/dispatch/jobs.importAll"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/dispatch/jobs",
+      "id": "contains:package:example.com/dispatch/jobs->func:example.com/dispatch/jobs.notify",
+      "kind": "contains",
+      "to": "func:example.com/dispatch/jobs.notify"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/dispatch/jobs",
+      "id": "contains:package:example.com/dispatch/jobs->func:example.com/dispatch/jobs.prune",
+      "kind": "contains",
+      "to": "func:example.com/dispatch/jobs.prune"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/dispatch/jobs",
+      "id": "contains:package:example.com/dispatch/jobs->func:example.com/dispatch/jobs.reindex",
+      "kind": "contains",
+      "to": "func:example.com/dispatch/jobs.reindex"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/dispatch/jobs",
+      "id": "contains:package:example.com/dispatch/jobs->func:example.com/dispatch/jobs.restore",
+      "kind": "contains",
+      "to": "func:example.com/dispatch/jobs.restore"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/dispatch/jobs",
+      "id": "contains:package:example.com/dispatch/jobs->func:example.com/dispatch/jobs.run",
+      "kind": "contains",
+      "to": "func:example.com/dispatch/jobs.run"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/dispatch/jobs",
+      "id": "contains:package:example.com/dispatch/jobs->func:example.com/dispatch/jobs.status",
+      "kind": "contains",
+      "to": "func:example.com/dispatch/jobs.status"
+    },
+    {
+      "data": {},
+      "from": "routes:/jobs",
+      "id": "contains:routes:/jobs->route:GET /jobs/{id}",
+      "kind": "contains",
+      "to": "route:GET /jobs/{id}"
+    },
+    {
+      "data": {},
+      "from": "routes:/jobs",
+      "id": "contains:routes:/jobs->route:POST /jobs/{kind}",
+      "kind": "contains",
+      "to": "route:POST /jobs/{kind}"
+    }
+  ],
+  "schema": "architecture/v0"
+}

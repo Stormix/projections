@@ -1,0 +1,10 @@
+description: >-
+  Handlers built in one package and registered from another through a struct's fields, a function-typed field, a package
+  variable and a constructor's result resolve to what the module stores there, whichever package is visited first. The
+  cache interface resolves only to the implementation the server links, not to test support (gatewaytest) nor to a
+  package the server never imports (offline); the cache's sidecar on 127.0.0.1 isn't an outside service, nor named after
+  the warming service no route reaches; and building a handler only to check its constructor's error serves nothing
+  with it, so GET /ready reaches nothing.
+requires: [go>=1.24]
+trust: true
+execution: {timeoutMs: 300000}

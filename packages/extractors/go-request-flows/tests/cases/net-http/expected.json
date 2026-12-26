@@ -1,0 +1,898 @@
+{
+  "entities": [
+    {
+      "data": {
+        "function": "(example.com/nethttp.files).ServeHTTP",
+        "implementationDigest": "8eb95bcbc154530931e15fc418c8b1fe991095671409552099ea1aa596999ede"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 63
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "func:(example.com/nethttp.files).ServeHTTP",
+      "kind": "handler",
+      "label": "files.ServeHTTP"
+    },
+    {
+      "data": {
+        "function": "(example.com/nethttp.items).List",
+        "implementationDigest": "8eb95bcbc154530931e15fc418c8b1fe991095671409552099ea1aa596999ede"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 59
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "func:(example.com/nethttp.items).List",
+      "kind": "handler",
+      "label": "items.List"
+    },
+    {
+      "data": {
+        "function": "example.com/nethttp.adminUsers",
+        "implementationDigest": "8eb95bcbc154530931e15fc418c8b1fe991095671409552099ea1aa596999ede"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 67
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "func:example.com/nethttp.adminUsers",
+      "kind": "handler",
+      "label": "adminUsers"
+    },
+    {
+      "data": {
+        "function": "example.com/nethttp.createUser",
+        "implementationDigest": "8eb95bcbc154530931e15fc418c8b1fe991095671409552099ea1aa596999ede"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 71
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "func:example.com/nethttp.createUser",
+      "kind": "handler",
+      "label": "createUser"
+    },
+    {
+      "data": {
+        "function": "example.com/nethttp.getUser",
+        "implementationDigest": "8eb95bcbc154530931e15fc418c8b1fe991095671409552099ea1aa596999ede"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 70
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "func:example.com/nethttp.getUser",
+      "kind": "handler",
+      "label": "getUser"
+    },
+    {
+      "data": {
+        "function": "example.com/nethttp.invoices",
+        "implementationDigest": "8eb95bcbc154530931e15fc418c8b1fe991095671409552099ea1aa596999ede"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 76
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "func:example.com/nethttp.invoices",
+      "kind": "handler",
+      "label": "invoices"
+    },
+    {
+      "data": {
+        "function": "example.com/nethttp.legacy",
+        "implementationDigest": "8eb95bcbc154530931e15fc418c8b1fe991095671409552099ea1aa596999ede"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 68
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "func:example.com/nethttp.legacy",
+      "kind": "handler",
+      "label": "legacy"
+    },
+    {
+      "data": {
+        "function": "example.com/nethttp.legacyHealth",
+        "implementationDigest": "8eb95bcbc154530931e15fc418c8b1fe991095671409552099ea1aa596999ede"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 79
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "func:example.com/nethttp.legacyHealth",
+      "kind": "handler",
+      "label": "legacyHealth"
+    },
+    {
+      "data": {
+        "function": "example.com/nethttp.ping",
+        "implementationDigest": "8eb95bcbc154530931e15fc418c8b1fe991095671409552099ea1aa596999ede"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 74
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "func:example.com/nethttp.ping",
+      "kind": "handler",
+      "label": "ping"
+    },
+    {
+      "data": {
+        "function": "example.com/nethttp.ready",
+        "implementationDigest": "8eb95bcbc154530931e15fc418c8b1fe991095671409552099ea1aa596999ede"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 77
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "func:example.com/nethttp.ready",
+      "kind": "handler",
+      "label": "ready"
+    },
+    {
+      "data": {
+        "function": "example.com/nethttp.requireAdmin",
+        "implementationDigest": "c47e9a26718f5b08b887fbdaa4117679ec137ae74ca0ad9382d423f4415e34e3"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 65
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "func:example.com/nethttp.requireAdmin",
+      "kind": "middleware",
+      "label": "requireAdmin"
+    },
+    {
+      "data": {
+        "function": "example.com/nethttp.status",
+        "implementationDigest": "8eb95bcbc154530931e15fc418c8b1fe991095671409552099ea1aa596999ede"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 69
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "func:example.com/nethttp.status",
+      "kind": "handler",
+      "label": "status"
+    },
+    {
+      "data": {
+        "function": "example.com/nethttp.uptime",
+        "implementationDigest": "8eb95bcbc154530931e15fc418c8b1fe991095671409552099ea1aa596999ede"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 73
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "func:example.com/nethttp.uptime",
+      "kind": "handler",
+      "label": "uptime"
+    },
+    {
+      "data": {
+        "importPath": "example.com/nethttp"
+      },
+      "id": "package:example.com/nethttp",
+      "kind": "package",
+      "label": "nethttp"
+    },
+    {
+      "data": {
+        "framework": "net/http",
+        "handler": "nethttp.legacy",
+        "method": "ANY",
+        "middleware": [],
+        "path": "/legacy"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 7
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "route:ANY /legacy",
+      "kind": "route",
+      "label": "ANY /legacy"
+    },
+    {
+      "data": {
+        "framework": "net/http",
+        "handler": "nethttp.adminUsers",
+        "method": "GET",
+        "middleware": [
+          "nethttp.requireAdmin"
+        ],
+        "path": "/admin/users"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 19
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "route:GET /admin/users",
+      "kind": "route",
+      "label": "GET /admin/users"
+    },
+    {
+      "data": {
+        "framework": "net/http",
+        "handler": "nethttp.invoices",
+        "method": "GET",
+        "middleware": [],
+        "path": "/billing/invoices"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 29
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "route:GET /billing/invoices",
+      "kind": "route",
+      "label": "GET /billing/invoices"
+    },
+    {
+      "data": {
+        "framework": "net/http",
+        "handler": "files.ServeHTTP",
+        "method": "GET",
+        "middleware": [],
+        "path": "/files/"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 50
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "route:GET /files/",
+      "kind": "route",
+      "label": "GET /files/"
+    },
+    {
+      "data": {
+        "framework": "net/http",
+        "handler": "itemService.List",
+        "method": "GET",
+        "middleware": [],
+        "path": "/items"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 43
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "route:GET /items",
+      "kind": "route",
+      "label": "GET /items"
+    },
+    {
+      "data": {
+        "framework": "net/http",
+        "handler": "nethttp.legacyHealth",
+        "method": "GET",
+        "middleware": [],
+        "path": "/legacy/health"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 39
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "route:GET /legacy/health",
+      "kind": "route",
+      "label": "GET /legacy/health"
+    },
+    {
+      "data": {
+        "framework": "net/http",
+        "handler": "nethttp.ping",
+        "method": "GET",
+        "middleware": [],
+        "path": "/ops/ping"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 24
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "route:GET /ops/ping",
+      "kind": "route",
+      "label": "GET /ops/ping"
+    },
+    {
+      "data": {
+        "framework": "net/http",
+        "handler": "nethttp.uptime",
+        "method": "GET",
+        "middleware": [],
+        "path": "/ops/uptime"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 23
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "route:GET /ops/uptime",
+      "kind": "route",
+      "label": "GET /ops/uptime"
+    },
+    {
+      "data": {
+        "framework": "net/http",
+        "handler": "nethttp.getUser",
+        "method": "GET",
+        "middleware": [],
+        "path": "/users/{id}"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 48
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "route:GET /users/{id}",
+      "kind": "route",
+      "label": "GET /users/{id}"
+    },
+    {
+      "data": {
+        "framework": "net/http",
+        "handler": "nethttp.status",
+        "method": "GET",
+        "middleware": [],
+        "path": "/v2/status"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 15
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "route:GET /v2/status",
+      "kind": "route",
+      "label": "GET /v2/status"
+    },
+    {
+      "data": {
+        "framework": "net/http",
+        "handler": "nethttp.ready",
+        "method": "HEAD",
+        "middleware": [],
+        "path": "/probe/ready"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 34
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "route:HEAD /probe/ready",
+      "kind": "route",
+      "label": "HEAD /probe/ready"
+    },
+    {
+      "data": {
+        "framework": "net/http",
+        "handler": "nethttp.createUser",
+        "method": "POST",
+        "middleware": [],
+        "path": "/users"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 49
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "route:POST /users",
+      "kind": "route",
+      "label": "POST /users"
+    },
+    {
+      "data": {
+        "prefix": "/admin"
+      },
+      "id": "routes:/admin",
+      "kind": "module",
+      "label": "/admin"
+    },
+    {
+      "data": {
+        "prefix": "/billing"
+      },
+      "id": "routes:/billing",
+      "kind": "module",
+      "label": "/billing"
+    },
+    {
+      "data": {
+        "prefix": "/files"
+      },
+      "id": "routes:/files",
+      "kind": "module",
+      "label": "/files"
+    },
+    {
+      "data": {
+        "prefix": "/items"
+      },
+      "id": "routes:/items",
+      "kind": "module",
+      "label": "/items"
+    },
+    {
+      "data": {
+        "prefix": "/legacy"
+      },
+      "id": "routes:/legacy",
+      "kind": "module",
+      "label": "/legacy"
+    },
+    {
+      "data": {
+        "prefix": "/ops"
+      },
+      "id": "routes:/ops",
+      "kind": "module",
+      "label": "/ops"
+    },
+    {
+      "data": {
+        "prefix": "/probe"
+      },
+      "id": "routes:/probe",
+      "kind": "module",
+      "label": "/probe"
+    },
+    {
+      "data": {
+        "prefix": "/users"
+      },
+      "id": "routes:/users",
+      "kind": "module",
+      "label": "/users"
+    },
+    {
+      "data": {
+        "prefix": "/v2/status"
+      },
+      "id": "routes:/v2/status",
+      "kind": "module",
+      "label": "/v2/status"
+    }
+  ],
+  "metadata": {
+    "detail": "functions",
+    "ecosystem": "go",
+    "frameworks": [
+      "net/http"
+    ],
+    "limitations": [
+      "Routes are those registered with a constant path through net/http, chi, gorilla/mux, gin, echo or fiber; a path built at run time is shown as the expression in braces, and routes registered by reflection or from configuration aren't found.",
+      "Router values are followed through variables, fields, parameters, results and interface methods without regard to order, so a router passed to the same function from two places gets both prefixes; middleware added with Use applies to every route of its router (below its prefix, for fiber), wherever it was registered.",
+      "Flows follow static calls, function values the code refers to (a closure or method value is taken to run), interface calls resolved to every module type that implements the interface in the packages the serving main packages import, and calls through a struct field, a package variable, a module function's parameter or a constructor's http.Handler result to everything the module stores, passes or returns there; a call through a function-typed local reaches the module functions assigned to it, and other calls through locals, and reflection, aren't followed.",
+      "A flow ends where it leaves the module at a known client library; the module's own packages are followed only where inputs.patterns matches them. An HTTP client call names the host of a constant URL among its arguments, or else of those the calling function spells, or else of the one its package spells, and never a host on this machine (localhost, 127.0.0.1, ::1); a package whose name ends in test is test support and skipped.",
+      "A function with one caller in its own package is folded into that caller; a call reads or writes a store by its client method's name (an unrecognized method only calls), and a feature flag is named only by a constant key; a package-level variable's initializer isn't followed."
+    ],
+    "module": "example.com/nethttp",
+    "reaches": {
+      "route:ANY /legacy": [],
+      "route:GET /admin/users": [],
+      "route:GET /billing/invoices": [],
+      "route:GET /files/": [],
+      "route:GET /items": [],
+      "route:GET /legacy/health": [],
+      "route:GET /ops/ping": [],
+      "route:GET /ops/uptime": [],
+      "route:GET /users/{id}": [],
+      "route:GET /v2/status": [],
+      "route:HEAD /probe/ready": [],
+      "route:POST /users": []
+    }
+  },
+  "presence": "present",
+  "protocolVersion": 0,
+  "relationships": [
+    {
+      "data": {
+        "role": "handler"
+      },
+      "from": "route:ANY /legacy",
+      "id": "calls:route:ANY /legacy->func:example.com/nethttp.legacy",
+      "kind": "calls",
+      "to": "func:example.com/nethttp.legacy"
+    },
+    {
+      "data": {
+        "role": "handler"
+      },
+      "from": "route:GET /admin/users",
+      "id": "calls:route:GET /admin/users->func:example.com/nethttp.adminUsers",
+      "kind": "calls",
+      "to": "func:example.com/nethttp.adminUsers"
+    },
+    {
+      "data": {
+        "role": "middleware"
+      },
+      "from": "route:GET /admin/users",
+      "id": "calls:route:GET /admin/users->func:example.com/nethttp.requireAdmin",
+      "kind": "calls",
+      "to": "func:example.com/nethttp.requireAdmin"
+    },
+    {
+      "data": {
+        "role": "handler"
+      },
+      "from": "route:GET /billing/invoices",
+      "id": "calls:route:GET /billing/invoices->func:example.com/nethttp.invoices",
+      "kind": "calls",
+      "to": "func:example.com/nethttp.invoices"
+    },
+    {
+      "data": {
+        "role": "handler"
+      },
+      "from": "route:GET /files/",
+      "id": "calls:route:GET /files/->func:(example.com/nethttp.files).ServeHTTP",
+      "kind": "calls",
+      "to": "func:(example.com/nethttp.files).ServeHTTP"
+    },
+    {
+      "data": {
+        "role": "handler"
+      },
+      "from": "route:GET /items",
+      "id": "calls:route:GET /items->func:(example.com/nethttp.items).List",
+      "kind": "calls",
+      "to": "func:(example.com/nethttp.items).List"
+    },
+    {
+      "data": {
+        "role": "handler"
+      },
+      "from": "route:GET /legacy/health",
+      "id": "calls:route:GET /legacy/health->func:example.com/nethttp.legacyHealth",
+      "kind": "calls",
+      "to": "func:example.com/nethttp.legacyHealth"
+    },
+    {
+      "data": {
+        "role": "handler"
+      },
+      "from": "route:GET /ops/ping",
+      "id": "calls:route:GET /ops/ping->func:example.com/nethttp.ping",
+      "kind": "calls",
+      "to": "func:example.com/nethttp.ping"
+    },
+    {
+      "data": {
+        "role": "handler"
+      },
+      "from": "route:GET /ops/uptime",
+      "id": "calls:route:GET /ops/uptime->func:example.com/nethttp.uptime",
+      "kind": "calls",
+      "to": "func:example.com/nethttp.uptime"
+    },
+    {
+      "data": {
+        "role": "handler"
+      },
+      "from": "route:GET /users/{id}",
+      "id": "calls:route:GET /users/{id}->func:example.com/nethttp.getUser",
+      "kind": "calls",
+      "to": "func:example.com/nethttp.getUser"
+    },
+    {
+      "data": {
+        "role": "handler"
+      },
+      "from": "route:GET /v2/status",
+      "id": "calls:route:GET /v2/status->func:example.com/nethttp.status",
+      "kind": "calls",
+      "to": "func:example.com/nethttp.status"
+    },
+    {
+      "data": {
+        "role": "handler"
+      },
+      "from": "route:HEAD /probe/ready",
+      "id": "calls:route:HEAD /probe/ready->func:example.com/nethttp.ready",
+      "kind": "calls",
+      "to": "func:example.com/nethttp.ready"
+    },
+    {
+      "data": {
+        "role": "handler"
+      },
+      "from": "route:POST /users",
+      "id": "calls:route:POST /users->func:example.com/nethttp.createUser",
+      "kind": "calls",
+      "to": "func:example.com/nethttp.createUser"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/nethttp",
+      "id": "contains:package:example.com/nethttp->func:(example.com/nethttp.files).ServeHTTP",
+      "kind": "contains",
+      "to": "func:(example.com/nethttp.files).ServeHTTP"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/nethttp",
+      "id": "contains:package:example.com/nethttp->func:(example.com/nethttp.items).List",
+      "kind": "contains",
+      "to": "func:(example.com/nethttp.items).List"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/nethttp",
+      "id": "contains:package:example.com/nethttp->func:example.com/nethttp.adminUsers",
+      "kind": "contains",
+      "to": "func:example.com/nethttp.adminUsers"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/nethttp",
+      "id": "contains:package:example.com/nethttp->func:example.com/nethttp.createUser",
+      "kind": "contains",
+      "to": "func:example.com/nethttp.createUser"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/nethttp",
+      "id": "contains:package:example.com/nethttp->func:example.com/nethttp.getUser",
+      "kind": "contains",
+      "to": "func:example.com/nethttp.getUser"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/nethttp",
+      "id": "contains:package:example.com/nethttp->func:example.com/nethttp.invoices",
+      "kind": "contains",
+      "to": "func:example.com/nethttp.invoices"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/nethttp",
+      "id": "contains:package:example.com/nethttp->func:example.com/nethttp.legacy",
+      "kind": "contains",
+      "to": "func:example.com/nethttp.legacy"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/nethttp",
+      "id": "contains:package:example.com/nethttp->func:example.com/nethttp.legacyHealth",
+      "kind": "contains",
+      "to": "func:example.com/nethttp.legacyHealth"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/nethttp",
+      "id": "contains:package:example.com/nethttp->func:example.com/nethttp.ping",
+      "kind": "contains",
+      "to": "func:example.com/nethttp.ping"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/nethttp",
+      "id": "contains:package:example.com/nethttp->func:example.com/nethttp.ready",
+      "kind": "contains",
+      "to": "func:example.com/nethttp.ready"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/nethttp",
+      "id": "contains:package:example.com/nethttp->func:example.com/nethttp.requireAdmin",
+      "kind": "contains",
+      "to": "func:example.com/nethttp.requireAdmin"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/nethttp",
+      "id": "contains:package:example.com/nethttp->func:example.com/nethttp.status",
+      "kind": "contains",
+      "to": "func:example.com/nethttp.status"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/nethttp",
+      "id": "contains:package:example.com/nethttp->func:example.com/nethttp.uptime",
+      "kind": "contains",
+      "to": "func:example.com/nethttp.uptime"
+    },
+    {
+      "data": {},
+      "from": "routes:/admin",
+      "id": "contains:routes:/admin->route:GET /admin/users",
+      "kind": "contains",
+      "to": "route:GET /admin/users"
+    },
+    {
+      "data": {},
+      "from": "routes:/billing",
+      "id": "contains:routes:/billing->route:GET /billing/invoices",
+      "kind": "contains",
+      "to": "route:GET /billing/invoices"
+    },
+    {
+      "data": {},
+      "from": "routes:/files",
+      "id": "contains:routes:/files->route:GET /files/",
+      "kind": "contains",
+      "to": "route:GET /files/"
+    },
+    {
+      "data": {},
+      "from": "routes:/items",
+      "id": "contains:routes:/items->route:GET /items",
+      "kind": "contains",
+      "to": "route:GET /items"
+    },
+    {
+      "data": {},
+      "from": "routes:/legacy",
+      "id": "contains:routes:/legacy->route:ANY /legacy",
+      "kind": "contains",
+      "to": "route:ANY /legacy"
+    },
+    {
+      "data": {},
+      "from": "routes:/legacy",
+      "id": "contains:routes:/legacy->route:GET /legacy/health",
+      "kind": "contains",
+      "to": "route:GET /legacy/health"
+    },
+    {
+      "data": {},
+      "from": "routes:/ops",
+      "id": "contains:routes:/ops->route:GET /ops/ping",
+      "kind": "contains",
+      "to": "route:GET /ops/ping"
+    },
+    {
+      "data": {},
+      "from": "routes:/ops",
+      "id": "contains:routes:/ops->route:GET /ops/uptime",
+      "kind": "contains",
+      "to": "route:GET /ops/uptime"
+    },
+    {
+      "data": {},
+      "from": "routes:/probe",
+      "id": "contains:routes:/probe->route:HEAD /probe/ready",
+      "kind": "contains",
+      "to": "route:HEAD /probe/ready"
+    },
+    {
+      "data": {},
+      "from": "routes:/users",
+      "id": "contains:routes:/users->route:GET /users/{id}",
+      "kind": "contains",
+      "to": "route:GET /users/{id}"
+    },
+    {
+      "data": {},
+      "from": "routes:/users",
+      "id": "contains:routes:/users->route:POST /users",
+      "kind": "contains",
+      "to": "route:POST /users"
+    },
+    {
+      "data": {},
+      "from": "routes:/v2/status",
+      "id": "contains:routes:/v2/status->route:GET /v2/status",
+      "kind": "contains",
+      "to": "route:GET /v2/status"
+    }
+  ],
+  "schema": "architecture/v0"
+}

@@ -1,0 +1,6 @@
+description: >-
+  echo's routes, groups and route middleware. The handler comes first and middleware after it; route middleware wraps
+  the handler argument, so it runs before a wrapper applied inline there.
+requires: [go>=1.24]
+trust: true
+execution: {timeoutMs: 300000}

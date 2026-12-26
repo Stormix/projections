@@ -16,6 +16,7 @@
     "packages/schemas/fixtures/**",
     "**/tests/**/fixtures/**",
     "**/test/**/fixtures/**",
+    "**/tests/cases/**",
     "packages/comparators/rules/tests/golden/**",
     "**/snapshots/*.json",
     "packages/comparators/rules/language.json",

@@ -1,0 +1,6 @@
+description: >-
+  gin's routes, groups and handler chains. A route registers in a function the engine is passed to, or chained on the
+  group the registration before it returns; the last handler handles, and those before it are middleware.
+requires: [go>=1.24]
+trust: true
+execution: {timeoutMs: 300000}

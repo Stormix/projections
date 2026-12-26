@@ -1,0 +1,4 @@
+description: fiber v3 runs a route's handlers in order, as v2 does; the last handler handles and those before it are middleware.
+requires: [go>=1.24]
+trust: true
+execution: {timeoutMs: 300000}

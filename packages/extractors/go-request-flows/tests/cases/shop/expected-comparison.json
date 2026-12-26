@@ -1,0 +1,364 @@
+{
+  "changes": [
+    {
+      "after": [
+        "func:(*example.com/shop/internal/api.Handler).createOrder"
+      ],
+      "before": [
+        "func:(*example.com/shop/internal/api.Handler).createOrder"
+      ],
+      "collection": "entities",
+      "context": {
+        "after": [
+          "contains:package:example.com/shop/internal/api->func:(*example.com/shop/internal/api.Handler).createOrder",
+          "package:example.com/shop/internal/api"
+        ],
+        "before": [
+          "contains:package:example.com/shop/internal/api->func:(*example.com/shop/internal/api.Handler).createOrder",
+          "package:example.com/shop/internal/api"
+        ]
+      },
+      "correspondence": "exact",
+      "id": "func:(*example.com/shop/internal/api.Handler).createOrder",
+      "status": "modified"
+    },
+    {
+      "after": [
+        "func:(*example.com/shop/internal/api.Handler).getOrder"
+      ],
+      "before": [],
+      "collection": "entities",
+      "context": {
+        "after": [
+          "contains:package:example.com/shop/internal/api->func:(*example.com/shop/internal/api.Handler).getOrder",
+          "package:example.com/shop/internal/api"
+        ],
+        "before": []
+      },
+      "correspondence": "none",
+      "id": "func:(*example.com/shop/internal/api.Handler).getOrder",
+      "status": "added"
+    },
+    {
+      "after": [
+        "func:(*example.com/shop/internal/payments.Client).Charge"
+      ],
+      "before": [],
+      "collection": "entities",
+      "context": {
+        "after": [
+          "contains:package:example.com/shop/internal/payments->func:(*example.com/shop/internal/payments.Client).Charge",
+          "package:example.com/shop/internal/payments"
+        ],
+        "before": []
+      },
+      "correspondence": "none",
+      "id": "func:(*example.com/shop/internal/payments.Client).Charge",
+      "status": "added"
+    },
+    {
+      "after": [
+        "func:(*example.com/shop/internal/store.Orders).Get"
+      ],
+      "before": [],
+      "collection": "entities",
+      "context": {
+        "after": [
+          "contains:package:example.com/shop/internal/store->func:(*example.com/shop/internal/store.Orders).Get",
+          "package:example.com/shop/internal/store"
+        ],
+        "before": []
+      },
+      "correspondence": "none",
+      "id": "func:(*example.com/shop/internal/store.Orders).Get",
+      "status": "added"
+    },
+    {
+      "after": [
+        "package:example.com/shop/internal/payments"
+      ],
+      "before": [],
+      "collection": "entities",
+      "correspondence": "none",
+      "id": "package:example.com/shop/internal/payments",
+      "status": "added"
+    },
+    {
+      "after": [
+        "route:GET /api/orders/{id}"
+      ],
+      "before": [],
+      "collection": "entities",
+      "context": {
+        "after": [
+          "contains:routes:/api/orders->route:GET /api/orders/{id}",
+          "routes:/api/orders"
+        ],
+        "before": []
+      },
+      "correspondence": "none",
+      "id": "route:GET /api/orders/{id}",
+      "status": "added"
+    },
+    {
+      "after": [
+        "sink:web-service:api.payments.example"
+      ],
+      "before": [],
+      "collection": "entities",
+      "correspondence": "none",
+      "id": "sink:web-service:api.payments.example",
+      "status": "added"
+    },
+    {
+      "after": [
+        "calls:func:(*example.com/shop/internal/api.Handler).createOrder->func:(*example.com/shop/internal/payments.Client).Charge"
+      ],
+      "before": [],
+      "collection": "relationships",
+      "context": {
+        "after": [
+          "contains:package:example.com/shop/internal/api->func:(*example.com/shop/internal/api.Handler).createOrder",
+          "contains:package:example.com/shop/internal/payments->func:(*example.com/shop/internal/payments.Client).Charge",
+          "func:(*example.com/shop/internal/api.Handler).createOrder",
+          "func:(*example.com/shop/internal/payments.Client).Charge",
+          "package:example.com/shop/internal/api",
+          "package:example.com/shop/internal/payments"
+        ],
+        "before": []
+      },
+      "correspondence": "none",
+      "id": "calls:func:(*example.com/shop/internal/api.Handler).createOrder->func:(*example.com/shop/internal/payments.Client).Charge",
+      "status": "added"
+    },
+    {
+      "after": [
+        "calls:func:(*example.com/shop/internal/api.Handler).getOrder->func:(*example.com/shop/internal/store.Orders).Get"
+      ],
+      "before": [],
+      "collection": "relationships",
+      "context": {
+        "after": [
+          "contains:package:example.com/shop/internal/api->func:(*example.com/shop/internal/api.Handler).getOrder",
+          "contains:package:example.com/shop/internal/store->func:(*example.com/shop/internal/store.Orders).Get",
+          "func:(*example.com/shop/internal/api.Handler).getOrder",
+          "func:(*example.com/shop/internal/store.Orders).Get",
+          "package:example.com/shop/internal/api",
+          "package:example.com/shop/internal/store"
+        ],
+        "before": []
+      },
+      "correspondence": "none",
+      "id": "calls:func:(*example.com/shop/internal/api.Handler).getOrder->func:(*example.com/shop/internal/store.Orders).Get",
+      "status": "added"
+    },
+    {
+      "after": [
+        "calls:func:(*example.com/shop/internal/api.Handler).getOrder->func:example.com/shop/internal/api.respond"
+      ],
+      "before": [],
+      "collection": "relationships",
+      "context": {
+        "after": [
+          "contains:package:example.com/shop/internal/api->func:(*example.com/shop/internal/api.Handler).getOrder",
+          "contains:package:example.com/shop/internal/api->func:example.com/shop/internal/api.respond",
+          "func:(*example.com/shop/internal/api.Handler).getOrder",
+          "func:example.com/shop/internal/api.respond",
+          "package:example.com/shop/internal/api"
+        ],
+        "before": []
+      },
+      "correspondence": "none",
+      "id": "calls:func:(*example.com/shop/internal/api.Handler).getOrder->func:example.com/shop/internal/api.respond",
+      "status": "added"
+    },
+    {
+      "after": [
+        "calls:func:(*example.com/shop/internal/payments.Client).Charge->sink:web-service:api.payments.example"
+      ],
+      "before": [],
+      "collection": "relationships",
+      "context": {
+        "after": [
+          "contains:package:example.com/shop/internal/payments->func:(*example.com/shop/internal/payments.Client).Charge",
+          "func:(*example.com/shop/internal/payments.Client).Charge",
+          "package:example.com/shop/internal/payments",
+          "sink:web-service:api.payments.example"
+        ],
+        "before": []
+      },
+      "correspondence": "none",
+      "id": "calls:func:(*example.com/shop/internal/payments.Client).Charge->sink:web-service:api.payments.example",
+      "status": "added"
+    },
+    {
+      "after": [
+        "calls:route:GET /api/orders/{id}->func:(*example.com/shop/internal/api.Handler).authenticate"
+      ],
+      "before": [],
+      "collection": "relationships",
+      "context": {
+        "after": [
+          "contains:package:example.com/shop/internal/api->func:(*example.com/shop/internal/api.Handler).authenticate",
+          "contains:routes:/api/orders->route:GET /api/orders/{id}",
+          "func:(*example.com/shop/internal/api.Handler).authenticate",
+          "package:example.com/shop/internal/api",
+          "route:GET /api/orders/{id}",
+          "routes:/api/orders"
+        ],
+        "before": []
+      },
+      "correspondence": "none",
+      "id": "calls:route:GET /api/orders/{id}->func:(*example.com/shop/internal/api.Handler).authenticate",
+      "status": "added"
+    },
+    {
+      "after": [
+        "calls:route:GET /api/orders/{id}->func:(*example.com/shop/internal/api.Handler).getOrder"
+      ],
+      "before": [],
+      "collection": "relationships",
+      "context": {
+        "after": [
+          "contains:package:example.com/shop/internal/api->func:(*example.com/shop/internal/api.Handler).getOrder",
+          "contains:routes:/api/orders->route:GET /api/orders/{id}",
+          "func:(*example.com/shop/internal/api.Handler).getOrder",
+          "package:example.com/shop/internal/api",
+          "route:GET /api/orders/{id}",
+          "routes:/api/orders"
+        ],
+        "before": []
+      },
+      "correspondence": "none",
+      "id": "calls:route:GET /api/orders/{id}->func:(*example.com/shop/internal/api.Handler).getOrder",
+      "status": "added"
+    },
+    {
+      "after": [
+        "contains:package:example.com/shop/internal/api->func:(*example.com/shop/internal/api.Handler).getOrder"
+      ],
+      "before": [],
+      "collection": "relationships",
+      "context": {
+        "after": [
+          "func:(*example.com/shop/internal/api.Handler).getOrder",
+          "package:example.com/shop/internal/api"
+        ],
+        "before": []
+      },
+      "correspondence": "none",
+      "id": "contains:package:example.com/shop/internal/api->func:(*example.com/shop/internal/api.Handler).getOrder",
+      "status": "added"
+    },
+    {
+      "after": [
+        "contains:package:example.com/shop/internal/payments->func:(*example.com/shop/internal/payments.Client).Charge"
+      ],
+      "before": [],
+      "collection": "relationships",
+      "context": {
+        "after": [
+          "func:(*example.com/shop/internal/payments.Client).Charge",
+          "package:example.com/shop/internal/payments"
+        ],
+        "before": []
+      },
+      "correspondence": "none",
+      "id": "contains:package:example.com/shop/internal/payments->func:(*example.com/shop/internal/payments.Client).Charge",
+      "status": "added"
+    },
+    {
+      "after": [
+        "contains:package:example.com/shop/internal/store->func:(*example.com/shop/internal/store.Orders).Get"
+      ],
+      "before": [],
+      "collection": "relationships",
+      "context": {
+        "after": [
+          "func:(*example.com/shop/internal/store.Orders).Get",
+          "package:example.com/shop/internal/store"
+        ],
+        "before": []
+      },
+      "correspondence": "none",
+      "id": "contains:package:example.com/shop/internal/store->func:(*example.com/shop/internal/store.Orders).Get",
+      "status": "added"
+    },
+    {
+      "after": [
+        "contains:routes:/api/orders->route:GET /api/orders/{id}"
+      ],
+      "before": [],
+      "collection": "relationships",
+      "context": {
+        "after": [
+          "route:GET /api/orders/{id}",
+          "routes:/api/orders"
+        ],
+        "before": []
+      },
+      "correspondence": "none",
+      "id": "contains:routes:/api/orders->route:GET /api/orders/{id}",
+      "status": "added"
+    },
+    {
+      "after": [
+        "reads:func:(*example.com/shop/internal/store.Orders).Get->sink:database:postgresql"
+      ],
+      "before": [],
+      "collection": "relationships",
+      "context": {
+        "after": [
+          "contains:package:example.com/shop/internal/store->func:(*example.com/shop/internal/store.Orders).Get",
+          "func:(*example.com/shop/internal/store.Orders).Get",
+          "package:example.com/shop/internal/store",
+          "sink:database:postgresql"
+        ],
+        "before": []
+      },
+      "correspondence": "none",
+      "id": "reads:func:(*example.com/shop/internal/store.Orders).Get->sink:database:postgresql",
+      "status": "added"
+    }
+  ],
+  "groups": [],
+  "order": {
+    "reverse": "mirror"
+  },
+  "protocolVersion": 0,
+  "steps": [
+    {
+      "changes": [
+        "func:(*example.com/shop/internal/api.Handler).createOrder"
+      ],
+      "kind": "restructure"
+    },
+    {
+      "changes": [
+        "package:example.com/shop/internal/payments",
+        "func:(*example.com/shop/internal/payments.Client).Charge",
+        "sink:web-service:api.payments.example",
+        "calls:func:(*example.com/shop/internal/api.Handler).createOrder->func:(*example.com/shop/internal/payments.Client).Charge",
+        "calls:func:(*example.com/shop/internal/payments.Client).Charge->sink:web-service:api.payments.example",
+        "contains:package:example.com/shop/internal/payments->func:(*example.com/shop/internal/payments.Client).Charge"
+      ],
+      "kind": "add"
+    },
+    {
+      "changes": [
+        "route:GET /api/orders/{id}",
+        "func:(*example.com/shop/internal/api.Handler).getOrder",
+        "func:(*example.com/shop/internal/store.Orders).Get",
+        "calls:func:(*example.com/shop/internal/api.Handler).getOrder->func:(*example.com/shop/internal/store.Orders).Get",
+        "calls:func:(*example.com/shop/internal/api.Handler).getOrder->func:example.com/shop/internal/api.respond",
+        "calls:route:GET /api/orders/{id}->func:(*example.com/shop/internal/api.Handler).authenticate",
+        "calls:route:GET /api/orders/{id}->func:(*example.com/shop/internal/api.Handler).getOrder",
+        "contains:package:example.com/shop/internal/api->func:(*example.com/shop/internal/api.Handler).getOrder",
+        "contains:package:example.com/shop/internal/store->func:(*example.com/shop/internal/store.Orders).Get",
+        "contains:routes:/api/orders->route:GET /api/orders/{id}",
+        "reads:func:(*example.com/shop/internal/store.Orders).Get->sink:database:postgresql"
+      ],
+      "kind": "add"
+    }
+  ]
+}

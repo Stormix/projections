@@ -1,0 +1,330 @@
+{
+  "entities": [
+    {
+      "data": {
+        "function": "example.com/hosts/sync.prices",
+        "implementationDigest": "9ffa43d2c4061185066870f5a7627fd9d49ff9d64aaf497a03a64abaa142bdd5"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 32
+          },
+          "source": "sync/sync.go"
+        }
+      ],
+      "id": "func:example.com/hosts/sync.prices",
+      "kind": "handler",
+      "label": "prices"
+    },
+    {
+      "data": {
+        "function": "example.com/hosts/sync.registerHook",
+        "implementationDigest": "5173437684f0b34b1ce3703838c55be3254086d7d5e73b0d6c9de708a2ba931d"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 27
+          },
+          "source": "sync/sync.go"
+        }
+      ],
+      "id": "func:example.com/hosts/sync.registerHook",
+      "kind": "handler",
+      "label": "registerHook"
+    },
+    {
+      "data": {
+        "function": "example.com/hosts/sync.syncInventory",
+        "implementationDigest": "cc7d8204a931091264f7a4d4ca97aac003e359a174ef262d15a8f8f7339729f0"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 17
+          },
+          "source": "sync/sync.go"
+        }
+      ],
+      "id": "func:example.com/hosts/sync.syncInventory",
+      "kind": "handler",
+      "label": "syncInventory"
+    },
+    {
+      "data": {
+        "importPath": "example.com/hosts/sync"
+      },
+      "id": "package:example.com/hosts/sync",
+      "kind": "package",
+      "label": "sync"
+    },
+    {
+      "data": {
+        "framework": "net/http",
+        "handler": "sync.prices",
+        "method": "GET",
+        "middleware": [],
+        "path": "/prices"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 13
+          },
+          "source": "sync/sync.go"
+        }
+      ],
+      "id": "route:GET /prices",
+      "kind": "route",
+      "label": "GET /prices"
+    },
+    {
+      "data": {
+        "framework": "net/http",
+        "handler": "sync.registerHook",
+        "method": "POST",
+        "middleware": [],
+        "path": "/hooks"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 12
+          },
+          "source": "sync/sync.go"
+        }
+      ],
+      "id": "route:POST /hooks",
+      "kind": "route",
+      "label": "POST /hooks"
+    },
+    {
+      "data": {
+        "framework": "net/http",
+        "handler": "sync.syncInventory",
+        "method": "POST",
+        "middleware": [],
+        "path": "/sync"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 11
+          },
+          "source": "sync/sync.go"
+        }
+      ],
+      "id": "route:POST /sync",
+      "kind": "route",
+      "label": "POST /sync"
+    },
+    {
+      "data": {
+        "prefix": "/hooks"
+      },
+      "id": "routes:/hooks",
+      "kind": "module",
+      "label": "/hooks"
+    },
+    {
+      "data": {
+        "prefix": "/prices"
+      },
+      "id": "routes:/prices",
+      "kind": "module",
+      "label": "/prices"
+    },
+    {
+      "data": {
+        "prefix": "/sync"
+      },
+      "id": "routes:/sync",
+      "kind": "module",
+      "label": "/sync"
+    },
+    {
+      "data": {
+        "clients": [
+          "net/http"
+        ]
+      },
+      "id": "sink:web-service:hooks.example.com",
+      "kind": "web-service",
+      "label": "hooks.example.com"
+    },
+    {
+      "data": {
+        "clients": [
+          "net/http"
+        ]
+      },
+      "id": "sink:web-service:inventory.example.com",
+      "kind": "web-service",
+      "label": "inventory.example.com"
+    },
+    {
+      "data": {
+        "clients": [
+          "net/http"
+        ]
+      },
+      "id": "sink:web-service:outbound-http",
+      "kind": "web-service",
+      "label": "Outbound HTTP"
+    },
+    {
+      "data": {
+        "clients": [
+          "net/http"
+        ]
+      },
+      "id": "sink:web-service:pricing.example.com",
+      "kind": "web-service",
+      "label": "pricing.example.com"
+    }
+  ],
+  "metadata": {
+    "detail": "functions",
+    "ecosystem": "go",
+    "frameworks": [
+      "net/http"
+    ],
+    "limitations": [
+      "Routes are those registered with a constant path through net/http, chi, gorilla/mux, gin, echo or fiber; a path built at run time is shown as the expression in braces, and routes registered by reflection or from configuration aren't found.",
+      "Router values are followed through variables, fields, parameters, results and interface methods without regard to order, so a router passed to the same function from two places gets both prefixes; middleware added with Use applies to every route of its router (below its prefix, for fiber), wherever it was registered.",
+      "Flows follow static calls, function values the code refers to (a closure or method value is taken to run), interface calls resolved to every module type that implements the interface in the packages the serving main packages import, and calls through a struct field, a package variable, a module function's parameter or a constructor's http.Handler result to everything the module stores, passes or returns there; a call through a function-typed local reaches the module functions assigned to it, and other calls through locals, and reflection, aren't followed.",
+      "A flow ends where it leaves the module at a known client library; the module's own packages are followed only where inputs.patterns matches them. An HTTP client call names the host of a constant URL among its arguments, or else of those the calling function spells, or else of the one its package spells, and never a host on this machine (localhost, 127.0.0.1, ::1); a package whose name ends in test is test support and skipped.",
+      "A function with one caller in its own package is folded into that caller; a call reads or writes a store by its client method's name (an unrecognized method only calls), and a feature flag is named only by a constant key; a package-level variable's initializer isn't followed."
+    ],
+    "module": "example.com/hosts",
+    "reaches": {
+      "route:GET /prices": [
+        "pricing.example.com"
+      ],
+      "route:POST /hooks": [
+        "hooks.example.com"
+      ],
+      "route:POST /sync": [
+        "Outbound HTTP",
+        "inventory.example.com"
+      ]
+    }
+  },
+  "presence": "present",
+  "protocolVersion": 0,
+  "relationships": [
+    {
+      "data": {
+        "sink": "web-service"
+      },
+      "from": "func:example.com/hosts/sync.prices",
+      "id": "calls:func:example.com/hosts/sync.prices->sink:web-service:pricing.example.com",
+      "kind": "calls",
+      "to": "sink:web-service:pricing.example.com"
+    },
+    {
+      "data": {
+        "sink": "web-service"
+      },
+      "from": "func:example.com/hosts/sync.registerHook",
+      "id": "calls:func:example.com/hosts/sync.registerHook->sink:web-service:hooks.example.com",
+      "kind": "calls",
+      "to": "sink:web-service:hooks.example.com"
+    },
+    {
+      "data": {
+        "sink": "web-service"
+      },
+      "from": "func:example.com/hosts/sync.syncInventory",
+      "id": "calls:func:example.com/hosts/sync.syncInventory->sink:web-service:inventory.example.com",
+      "kind": "calls",
+      "to": "sink:web-service:inventory.example.com"
+    },
+    {
+      "data": {
+        "sink": "web-service"
+      },
+      "from": "func:example.com/hosts/sync.syncInventory",
+      "id": "calls:func:example.com/hosts/sync.syncInventory->sink:web-service:outbound-http",
+      "kind": "calls",
+      "to": "sink:web-service:outbound-http"
+    },
+    {
+      "data": {
+        "role": "handler"
+      },
+      "from": "route:GET /prices",
+      "id": "calls:route:GET /prices->func:example.com/hosts/sync.prices",
+      "kind": "calls",
+      "to": "func:example.com/hosts/sync.prices"
+    },
+    {
+      "data": {
+        "role": "handler"
+      },
+      "from": "route:POST /hooks",
+      "id": "calls:route:POST /hooks->func:example.com/hosts/sync.registerHook",
+      "kind": "calls",
+      "to": "func:example.com/hosts/sync.registerHook"
+    },
+    {
+      "data": {
+        "role": "handler"
+      },
+      "from": "route:POST /sync",
+      "id": "calls:route:POST /sync->func:example.com/hosts/sync.syncInventory",
+      "kind": "calls",
+      "to": "func:example.com/hosts/sync.syncInventory"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/hosts/sync",
+      "id": "contains:package:example.com/hosts/sync->func:example.com/hosts/sync.prices",
+      "kind": "contains",
+      "to": "func:example.com/hosts/sync.prices"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/hosts/sync",
+      "id": "contains:package:example.com/hosts/sync->func:example.com/hosts/sync.registerHook",
+      "kind": "contains",
+      "to": "func:example.com/hosts/sync.registerHook"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/hosts/sync",
+      "id": "contains:package:example.com/hosts/sync->func:example.com/hosts/sync.syncInventory",
+      "kind": "contains",
+      "to": "func:example.com/hosts/sync.syncInventory"
+    },
+    {
+      "data": {},
+      "from": "routes:/hooks",
+      "id": "contains:routes:/hooks->route:POST /hooks",
+      "kind": "contains",
+      "to": "route:POST /hooks"
+    },
+    {
+      "data": {},
+      "from": "routes:/prices",
+      "id": "contains:routes:/prices->route:GET /prices",
+      "kind": "contains",
+      "to": "route:GET /prices"
+    },
+    {
+      "data": {},
+      "from": "routes:/sync",
+      "id": "contains:routes:/sync->route:POST /sync",
+      "kind": "contains",
+      "to": "route:POST /sync"
+    }
+  ],
+  "schema": "architecture/v0"
+}

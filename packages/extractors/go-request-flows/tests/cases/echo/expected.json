@@ -1,0 +1,571 @@
+{
+  "entities": [
+    {
+      "data": {
+        "function": "example.com/echo.audit",
+        "implementationDigest": "c47e9a26718f5b08b887fbdaa4117679ec137ae74ca0ad9382d423f4415e34e3"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 22
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "func:example.com/echo.audit",
+      "kind": "middleware",
+      "label": "audit"
+    },
+    {
+      "data": {
+        "function": "example.com/echo.cache",
+        "implementationDigest": "c47e9a26718f5b08b887fbdaa4117679ec137ae74ca0ad9382d423f4415e34e3"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 23
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "func:example.com/echo.cache",
+      "kind": "middleware",
+      "label": "cache"
+    },
+    {
+      "data": {
+        "function": "example.com/echo.config",
+        "implementationDigest": "642a44ec6070ee42bffd1bd5bc6a1ad21dfeb58519d2b75d80f241a7133228d2"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 27
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "func:example.com/echo.config",
+      "kind": "handler",
+      "label": "config"
+    },
+    {
+      "data": {
+        "function": "example.com/echo.home",
+        "implementationDigest": "642a44ec6070ee42bffd1bd5bc6a1ad21dfeb58519d2b75d80f241a7133228d2"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 25
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "func:example.com/echo.home",
+      "kind": "handler",
+      "label": "home"
+    },
+    {
+      "data": {
+        "function": "example.com/echo.logger",
+        "implementationDigest": "c47e9a26718f5b08b887fbdaa4117679ec137ae74ca0ad9382d423f4415e34e3"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 20
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "func:example.com/echo.logger",
+      "kind": "middleware",
+      "label": "logger"
+    },
+    {
+      "data": {
+        "function": "example.com/echo.patchItem",
+        "implementationDigest": "642a44ec6070ee42bffd1bd5bc6a1ad21dfeb58519d2b75d80f241a7133228d2"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 28
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "func:example.com/echo.patchItem",
+      "kind": "handler",
+      "label": "patchItem"
+    },
+    {
+      "data": {
+        "function": "example.com/echo.reports",
+        "implementationDigest": "642a44ec6070ee42bffd1bd5bc6a1ad21dfeb58519d2b75d80f241a7133228d2"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 29
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "func:example.com/echo.reports",
+      "kind": "handler",
+      "label": "reports"
+    },
+    {
+      "data": {
+        "function": "example.com/echo.requireAdmin",
+        "implementationDigest": "c47e9a26718f5b08b887fbdaa4117679ec137ae74ca0ad9382d423f4415e34e3"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 21
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "func:example.com/echo.requireAdmin",
+      "kind": "middleware",
+      "label": "requireAdmin"
+    },
+    {
+      "data": {
+        "function": "example.com/echo.stats",
+        "implementationDigest": "642a44ec6070ee42bffd1bd5bc6a1ad21dfeb58519d2b75d80f241a7133228d2"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 26
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "func:example.com/echo.stats",
+      "kind": "handler",
+      "label": "stats"
+    },
+    {
+      "data": {
+        "importPath": "example.com/echo"
+      },
+      "id": "package:example.com/echo",
+      "kind": "package",
+      "label": "echo"
+    },
+    {
+      "data": {
+        "framework": "echo",
+        "handler": "echo.home",
+        "method": "GET",
+        "middleware": [
+          "echo.logger"
+        ],
+        "path": "/"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 10
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "route:GET /",
+      "kind": "route",
+      "label": "GET /"
+    },
+    {
+      "data": {
+        "framework": "echo",
+        "handler": "echo.stats",
+        "method": "GET",
+        "middleware": [
+          "echo.logger",
+          "echo.requireAdmin"
+        ],
+        "path": "/admin/stats"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 12
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "route:GET /admin/stats",
+      "kind": "route",
+      "label": "GET /admin/stats"
+    },
+    {
+      "data": {
+        "framework": "echo",
+        "handler": "echo.reports",
+        "method": "GET",
+        "middleware": [
+          "echo.logger",
+          "echo.audit",
+          "echo.cache"
+        ],
+        "path": "/reports"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 16
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "route:GET /reports",
+      "kind": "route",
+      "label": "GET /reports"
+    },
+    {
+      "data": {
+        "framework": "echo",
+        "handler": "echo.patchItem",
+        "method": "PATCH",
+        "middleware": [
+          "echo.logger"
+        ],
+        "path": "/items/:id"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 14
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "route:PATCH /items/:id",
+      "kind": "route",
+      "label": "PATCH /items/:id"
+    },
+    {
+      "data": {
+        "framework": "echo",
+        "handler": "echo.config",
+        "method": "PUT",
+        "middleware": [
+          "echo.logger",
+          "echo.requireAdmin",
+          "echo.audit"
+        ],
+        "path": "/admin/config"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 13
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "route:PUT /admin/config",
+      "kind": "route",
+      "label": "PUT /admin/config"
+    },
+    {
+      "data": {
+        "prefix": "/admin"
+      },
+      "id": "routes:/admin",
+      "kind": "module",
+      "label": "/admin"
+    },
+    {
+      "data": {
+        "prefix": "/items"
+      },
+      "id": "routes:/items",
+      "kind": "module",
+      "label": "/items"
+    },
+    {
+      "data": {
+        "prefix": "/reports"
+      },
+      "id": "routes:/reports",
+      "kind": "module",
+      "label": "/reports"
+    }
+  ],
+  "metadata": {
+    "detail": "functions",
+    "ecosystem": "go",
+    "frameworks": [
+      "echo"
+    ],
+    "limitations": [
+      "Routes are those registered with a constant path through net/http, chi, gorilla/mux, gin, echo or fiber; a path built at run time is shown as the expression in braces, and routes registered by reflection or from configuration aren't found.",
+      "Router values are followed through variables, fields, parameters, results and interface methods without regard to order, so a router passed to the same function from two places gets both prefixes; middleware added with Use applies to every route of its router (below its prefix, for fiber), wherever it was registered.",
+      "Flows follow static calls, function values the code refers to (a closure or method value is taken to run), interface calls resolved to every module type that implements the interface in the packages the serving main packages import, and calls through a struct field, a package variable, a module function's parameter or a constructor's http.Handler result to everything the module stores, passes or returns there; a call through a function-typed local reaches the module functions assigned to it, and other calls through locals, and reflection, aren't followed.",
+      "A flow ends where it leaves the module at a known client library; the module's own packages are followed only where inputs.patterns matches them. An HTTP client call names the host of a constant URL among its arguments, or else of those the calling function spells, or else of the one its package spells, and never a host on this machine (localhost, 127.0.0.1, ::1); a package whose name ends in test is test support and skipped.",
+      "A function with one caller in its own package is folded into that caller; a call reads or writes a store by its client method's name (an unrecognized method only calls), and a feature flag is named only by a constant key; a package-level variable's initializer isn't followed."
+    ],
+    "module": "example.com/echo",
+    "reaches": {
+      "route:GET /": [],
+      "route:GET /admin/stats": [],
+      "route:GET /reports": [],
+      "route:PATCH /items/:id": [],
+      "route:PUT /admin/config": []
+    }
+  },
+  "presence": "present",
+  "protocolVersion": 0,
+  "relationships": [
+    {
+      "data": {
+        "role": "handler"
+      },
+      "from": "route:GET /",
+      "id": "calls:route:GET /->func:example.com/echo.home",
+      "kind": "calls",
+      "to": "func:example.com/echo.home"
+    },
+    {
+      "data": {
+        "role": "middleware"
+      },
+      "from": "route:GET /",
+      "id": "calls:route:GET /->func:example.com/echo.logger",
+      "kind": "calls",
+      "to": "func:example.com/echo.logger"
+    },
+    {
+      "data": {
+        "role": "middleware"
+      },
+      "from": "route:GET /admin/stats",
+      "id": "calls:route:GET /admin/stats->func:example.com/echo.logger",
+      "kind": "calls",
+      "to": "func:example.com/echo.logger"
+    },
+    {
+      "data": {
+        "role": "middleware"
+      },
+      "from": "route:GET /admin/stats",
+      "id": "calls:route:GET /admin/stats->func:example.com/echo.requireAdmin",
+      "kind": "calls",
+      "to": "func:example.com/echo.requireAdmin"
+    },
+    {
+      "data": {
+        "role": "handler"
+      },
+      "from": "route:GET /admin/stats",
+      "id": "calls:route:GET /admin/stats->func:example.com/echo.stats",
+      "kind": "calls",
+      "to": "func:example.com/echo.stats"
+    },
+    {
+      "data": {
+        "role": "middleware"
+      },
+      "from": "route:GET /reports",
+      "id": "calls:route:GET /reports->func:example.com/echo.audit",
+      "kind": "calls",
+      "to": "func:example.com/echo.audit"
+    },
+    {
+      "data": {
+        "role": "middleware"
+      },
+      "from": "route:GET /reports",
+      "id": "calls:route:GET /reports->func:example.com/echo.cache",
+      "kind": "calls",
+      "to": "func:example.com/echo.cache"
+    },
+    {
+      "data": {
+        "role": "middleware"
+      },
+      "from": "route:GET /reports",
+      "id": "calls:route:GET /reports->func:example.com/echo.logger",
+      "kind": "calls",
+      "to": "func:example.com/echo.logger"
+    },
+    {
+      "data": {
+        "role": "handler"
+      },
+      "from": "route:GET /reports",
+      "id": "calls:route:GET /reports->func:example.com/echo.reports",
+      "kind": "calls",
+      "to": "func:example.com/echo.reports"
+    },
+    {
+      "data": {
+        "role": "middleware"
+      },
+      "from": "route:PATCH /items/:id",
+      "id": "calls:route:PATCH /items/:id->func:example.com/echo.logger",
+      "kind": "calls",
+      "to": "func:example.com/echo.logger"
+    },
+    {
+      "data": {
+        "role": "handler"
+      },
+      "from": "route:PATCH /items/:id",
+      "id": "calls:route:PATCH /items/:id->func:example.com/echo.patchItem",
+      "kind": "calls",
+      "to": "func:example.com/echo.patchItem"
+    },
+    {
+      "data": {
+        "role": "middleware"
+      },
+      "from": "route:PUT /admin/config",
+      "id": "calls:route:PUT /admin/config->func:example.com/echo.audit",
+      "kind": "calls",
+      "to": "func:example.com/echo.audit"
+    },
+    {
+      "data": {
+        "role": "handler"
+      },
+      "from": "route:PUT /admin/config",
+      "id": "calls:route:PUT /admin/config->func:example.com/echo.config",
+      "kind": "calls",
+      "to": "func:example.com/echo.config"
+    },
+    {
+      "data": {
+        "role": "middleware"
+      },
+      "from": "route:PUT /admin/config",
+      "id": "calls:route:PUT /admin/config->func:example.com/echo.logger",
+      "kind": "calls",
+      "to": "func:example.com/echo.logger"
+    },
+    {
+      "data": {
+        "role": "middleware"
+      },
+      "from": "route:PUT /admin/config",
+      "id": "calls:route:PUT /admin/config->func:example.com/echo.requireAdmin",
+      "kind": "calls",
+      "to": "func:example.com/echo.requireAdmin"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/echo",
+      "id": "contains:package:example.com/echo->func:example.com/echo.audit",
+      "kind": "contains",
+      "to": "func:example.com/echo.audit"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/echo",
+      "id": "contains:package:example.com/echo->func:example.com/echo.cache",
+      "kind": "contains",
+      "to": "func:example.com/echo.cache"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/echo",
+      "id": "contains:package:example.com/echo->func:example.com/echo.config",
+      "kind": "contains",
+      "to": "func:example.com/echo.config"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/echo",
+      "id": "contains:package:example.com/echo->func:example.com/echo.home",
+      "kind": "contains",
+      "to": "func:example.com/echo.home"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/echo",
+      "id": "contains:package:example.com/echo->func:example.com/echo.logger",
+      "kind": "contains",
+      "to": "func:example.com/echo.logger"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/echo",
+      "id": "contains:package:example.com/echo->func:example.com/echo.patchItem",
+      "kind": "contains",
+      "to": "func:example.com/echo.patchItem"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/echo",
+      "id": "contains:package:example.com/echo->func:example.com/echo.reports",
+      "kind": "contains",
+      "to": "func:example.com/echo.reports"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/echo",
+      "id": "contains:package:example.com/echo->func:example.com/echo.requireAdmin",
+      "kind": "contains",
+      "to": "func:example.com/echo.requireAdmin"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/echo",
+      "id": "contains:package:example.com/echo->func:example.com/echo.stats",
+      "kind": "contains",
+      "to": "func:example.com/echo.stats"
+    },
+    {
+      "data": {},
+      "from": "routes:/admin",
+      "id": "contains:routes:/admin->route:GET /admin/stats",
+      "kind": "contains",
+      "to": "route:GET /admin/stats"
+    },
+    {
+      "data": {},
+      "from": "routes:/admin",
+      "id": "contains:routes:/admin->route:PUT /admin/config",
+      "kind": "contains",
+      "to": "route:PUT /admin/config"
+    },
+    {
+      "data": {},
+      "from": "routes:/items",
+      "id": "contains:routes:/items->route:PATCH /items/:id",
+      "kind": "contains",
+      "to": "route:PATCH /items/:id"
+    },
+    {
+      "data": {},
+      "from": "routes:/reports",
+      "id": "contains:routes:/reports->route:GET /reports",
+      "kind": "contains",
+      "to": "route:GET /reports"
+    }
+  ],
+  "schema": "architecture/v0"
+}

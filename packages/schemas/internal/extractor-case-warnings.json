@@ -1,0 +1,8 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "The warnings an end-to-end case expects (internal)",
+  "description": "Generated from packages/schemas/src/repository; internal and unversioned, never published. Validates packages/extractors/*/tests/cases/*/expected*-warnings.json (see .dollarlint.toml).",
+  "type": "array",
+  "items": {"type": "string"},
+  "minItems": 1
+}

@@ -1,0 +1,7 @@
+description: >-
+  A dispatcher with more private callees than one component folds in keeps them drawn (jobs.run calls each of its nine
+  jobs), and a drawn function lists what it folds in, so a private helper added to one is a change to its owner:
+  jobs.status, which folds in retry too, is the comparison's only change.
+requires: [go>=1.24]
+trust: true
+execution: {timeoutMs: 300000}

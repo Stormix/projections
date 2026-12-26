@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "A built-in extractor's end-to-end case (internal)",
+  "description": "Generated from packages/schemas/src/repository; internal and unversioned, never published. Validates packages/extractors/*/tests/cases/*/case.yaml (see .dollarlint.toml).",
+  "type": "object",
+  "required": ["description"],
+  "properties": {
+    "description": {"type": "string", "minLength": 1, "pattern": "\\S"},
+    "requires": {
+      "type": "array",
+      "items": {"type": "string", "pattern": "^(go|python|java|dotnet|node)(\\s*>=\\s*[0-9]+(\\.[0-9]+)*)?$"},
+      "description": "The toolchains it needs, each alone or with its oldest version (go>=1.24)."
+    },
+    "trust": {"type": "boolean", "description": "Run it with --trust."},
+    "inputs": {"$ref": "https://schemas.projections.githubnext.com/definition/v0.json#/properties/inputs"},
+    "execution": {"$ref": "https://schemas.projections.githubnext.com/definition/v0.json#/properties/execution"},
+    "repository": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "description": "A path relative to the case's directory, inside the extractor's tests/."
+        },
+        {
+          "type": "object",
+          "required": ["before", "after"],
+          "properties": {
+            "before": {
+              "type": "string",
+              "minLength": 1,
+              "description": "A path relative to the case's directory, inside the extractor's tests/."
+            },
+            "after": {
+              "type": "string",
+              "minLength": 1,
+              "description": "A path relative to the case's directory, inside the extractor's tests/."
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "expected": {
+      "anyOf": [
+        {
+          "type": "object",
+          "required": ["extraction"],
+          "properties": {"extraction": {"type": "string", "minLength": 1, "pattern": "\\S"}},
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["before", "after"],
+          "properties": {
+            "before": {"type": "string", "minLength": 1, "pattern": "\\S"},
+            "after": {"type": "string", "minLength": 1, "pattern": "\\S"}
+          },
+          "additionalProperties": false
+        }
+      ]
+    }
+  },
+  "additionalProperties": false
+}

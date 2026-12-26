@@ -1,0 +1,75 @@
+{
+  "changes": [
+    {
+      "after": [
+        "func:(*example.com/inline/files.Handler).archive"
+      ],
+      "before": [
+        "func:(*example.com/inline/files.Handler).archive"
+      ],
+      "collection": "entities",
+      "context": {
+        "after": [
+          "contains:package:example.com/inline/files->func:(*example.com/inline/files.Handler).archive",
+          "package:example.com/inline/files"
+        ],
+        "before": [
+          "contains:package:example.com/inline/files->func:(*example.com/inline/files.Handler).archive",
+          "package:example.com/inline/files"
+        ]
+      },
+      "correspondence": "exact",
+      "id": "func:(*example.com/inline/files.Handler).archive",
+      "status": "modified"
+    },
+    {
+      "after": [
+        "sink:database:sql-database"
+      ],
+      "before": [],
+      "collection": "entities",
+      "correspondence": "none",
+      "id": "sink:database:sql-database",
+      "status": "added"
+    },
+    {
+      "after": [
+        "writes:func:(*example.com/inline/files.Handler).archive->sink:database:sql-database"
+      ],
+      "before": [],
+      "collection": "relationships",
+      "context": {
+        "after": [
+          "contains:package:example.com/inline/files->func:(*example.com/inline/files.Handler).archive",
+          "func:(*example.com/inline/files.Handler).archive",
+          "package:example.com/inline/files",
+          "sink:database:sql-database"
+        ],
+        "before": []
+      },
+      "correspondence": "none",
+      "id": "writes:func:(*example.com/inline/files.Handler).archive->sink:database:sql-database",
+      "status": "added"
+    }
+  ],
+  "groups": [],
+  "order": {
+    "reverse": "mirror"
+  },
+  "protocolVersion": 0,
+  "steps": [
+    {
+      "changes": [
+        "func:(*example.com/inline/files.Handler).archive"
+      ],
+      "kind": "restructure"
+    },
+    {
+      "changes": [
+        "sink:database:sql-database",
+        "writes:func:(*example.com/inline/files.Handler).archive->sink:database:sql-database"
+      ],
+      "kind": "add"
+    }
+  ]
+}

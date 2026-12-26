@@ -1,5 +1,5 @@
-// `test`: workspace suites, Rust crates and, only when asked, one browser project.
-import {mkdtempSync, rmSync} from 'node:fs'
+// `test`: workspace suites, Rust crates, built-in extractors' end-to-end cases and, only when asked, one browser project.
+import {existsSync, mkdtempSync, readdirSync, rmSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {coverageTable, measure, writeSummary, type WorkspaceCoverage} from '../../lib/coverage.ts'
@@ -37,6 +37,8 @@ export interface TestOptions {
 export interface Run {
   target: string
   command: Command
+  /** The workspace to build first when it is out of date, when not `target`: the CLI, which an end-to-end case runs. */
+  prepares?: string
   /** Measure the run's coverage: its Node processes record it (NODE_V8_COVERAGE) for `measure` to read. */
   coverage?: boolean
 }
@@ -114,6 +116,41 @@ function javaTest(unit: Unit, filter: string | undefined): Run {
 /** The target that runs the extractor SDKs' conformance suite (tools/scripts/sdk-conformance.mjs). */
 export const SDK_CONFORMANCE = 'sdk-conformance'
 
+/** The target that runs every built-in extractor's end-to-end cases (tools/scripts/extractor-cases.mjs). */
+export const EXTRACTOR_CASES = 'extractor-cases'
+
+/** The workspace whose build is the CLI the end-to-end cases run. */
+const CLI_WORKSPACE = 'packages/cli'
+
+/** Where a built-in extractor's end-to-end cases are, in its directory. */
+const CASES_DIRECTORY = 'tests/cases'
+
+/** The end-to-end cases' runner, run with `args`, after building the CLI it runs when it is out of date. */
+function casesRun(target: string, args: string[], filter: string | undefined): Run {
+  return {
+    target,
+    command: {argv: ['node', 'tools/scripts/extractor-cases.mjs', ...args, ...(filter === undefined ? [] : ['--filter', filter])]},
+    prepares: CLI_WORKSPACE,
+  }
+}
+
+/** The end-to-end cases of `unit`, when it is a built-in extractor that has them: the runner for its ID alone. */
+function extractorCases(root: string, unit: Unit, filter: string | undefined): Run | undefined {
+  const match = /^packages\/extractors\/([^/]+)$/u.exec(unit.path)
+  if (!match?.[1] || !existsSync(join(root, unit.path, CASES_DIRECTORY))) return undefined
+  // Beside the crate's tests, a filter may name only those: selecting no case then passes, as cargo's does.
+  return casesRun(`${unit.path} (cases)`, ['--extractor', match[1], ...(filter === undefined ? [] : ['--allow-none'])], filter)
+}
+
+/** The end-to-end cases runner's own tests. */
+function casesRunnerTests(root: string): string[] {
+  const directory = 'tools/scripts/extractor-cases'
+  return readdirSync(join(root, directory))
+    .filter(name => name.endsWith('.test.mjs'))
+    .toSorted()
+    .map(name => `${directory}/${name}`)
+}
+
 /**
  * A .NET solution's tests (dotnet test on Microsoft.Testing.Platform, which its global.json selects), restored with its
  * lock files enforced, the test methods whose name contains `filter` when there is one.
@@ -161,6 +198,16 @@ export function testPlan(root: string, options: TestOptions): {runs: Run[]; note
       runs: [
         {target: SDK_CONFORMANCE, command: {argv: tests}},
         {target: SDK_CONFORMANCE, command: {argv}},
+      ],
+      notes,
+    }
+  }
+  if (options.target === EXTRACTOR_CASES) {
+    // Every built-in extractor's end-to-end cases, through the built CLI: the runner's own tests first, then the runner.
+    return {
+      runs: [
+        {target: EXTRACTOR_CASES, command: {argv: ['node', '--test', ...casesRunnerTests(root)]}},
+        casesRun(EXTRACTOR_CASES, [], filter),
       ],
       notes,
     }
@@ -217,6 +264,7 @@ export function testPlan(root: string, options: TestOptions): {runs: Run[]; note
     return {runs, notes}
   }
   const crates: string[] = []
+  const cases: Run[] = []
   for (const unit of targets) {
     if (unit.kinds.includes('go') && !options.coverage) runs.push(goTest(unit, filter))
     if (unit.kinds.includes('dotnet') && !options.coverage) runs.push(dotnetTest(root, unit, filter))
@@ -237,6 +285,8 @@ export function testPlan(root: string, options: TestOptions): {runs: Run[]; note
     // A crate-only target, or any crate when Rust is asked for or affected.
     const rust = options.rust === true || !unit.kinds.includes('npm') || options.affected === true || options.since !== undefined
     if (unit.kinds.includes('crate') && rust) crates.push(crateName(unit))
+    const extractor = extractorCases(root, unit, filter)
+    if (extractor) cases.push(extractor)
   }
   if (crates.length) {
     runs.push({
@@ -244,6 +294,8 @@ export function testPlan(root: string, options: TestOptions): {runs: Run[]; note
       command: {argv: ['cargo', 'test', '--locked', ...crates.flatMap(crate => ['-p', crate]), ...(filter === undefined ? [] : [filter])]},
     })
   }
+  // After the crates' tests: the cases run the CLI, which builds the extractors in again.
+  runs.push(...cases)
   if (
     options.coverage &&
     targets.some(unit => unit.kinds.some(kind => kind === 'crate' || kind === 'go' || kind === 'dotnet' || kind === 'java'))
@@ -280,23 +332,29 @@ export async function testReport(root: string, options: TestOptions, progress?: 
   const results: TestRun[] = []
   // Every run's workspace is built before any test runs: a suite may read another selected workspace's output, as the
   // renderer SDK's notices test reads each built-in renderer's.
+  // A workspace two runs read (the CLI every end-to-end cases run runs) builds once, and each run sees how it went.
+  const preparedBuilds = new Map<string, Awaited<ReturnType<typeof prepare>>>()
   const prepared = []
-  for (const {target} of runs) {
-    prepared.push(
-      options.browser
-        ? undefined
-        : await prepare(
-            root,
-            units.find(unit => unit.path === target),
-            options,
-            progress,
-          ),
-    )
+  for (const {target, prepares} of runs) {
+    const workspace = prepares ?? target
+    if (!options.browser && !preparedBuilds.has(workspace)) {
+      preparedBuilds.set(
+        workspace,
+        await prepare(
+          root,
+          units.find(unit => unit.path === workspace),
+          options,
+          progress,
+        ),
+      )
+    }
+    prepared.push(preparedBuilds.get(workspace))
   }
   for (const [index, {target, command, coverage}] of runs.entries()) {
     const steps = prepared[index]
     for (const step of steps ?? []) {
-      if (step.status === 'built') notes.push(`Built ${step.workspace} first (${step.reason}).`)
+      const built = `Built ${step.workspace} first (${step.reason}).`
+      if (step.status === 'built' && !notes.includes(built)) notes.push(built)
       if (step.status !== 'planned' || step.reason === cargoDecides) continue
       notes.push(`${step.workspace} is out of date (${step.reason}): ${target}'s tests ran against its old output.`)
     }
