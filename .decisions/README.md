@@ -69,12 +69,6 @@ Every change must uphold these. CI, lint or a test enforces most of them.
   ([0014](0014-failing-check-is-evidence.md))
 - Fixtures stay synthetic and reproducible, with no credentials, private source
   or machine state. ([0015](0015-synthetic-fixtures.md))
-- Projections never parses shell command strings. It launches tools with an
-  argument list, never through a shell, and reads anything about a command (its
-  program, its arguments) only from an argument list it holds. A command that
-  exists only as a string is opaque. An extractor SDK names a failed program
-  only from its own tool runner: another library's error doesn't reliably say
-  whether a shell ran the command. ([0033](0033-no-shell-string-parsing.md))
 - Every network access the Projections CLI and hosts start is part of an
   obviously remote command or sits behind a named flag or setting, through one
   lint-enforced gate. `--trust` isn't network permission: built-ins declare
@@ -86,6 +80,13 @@ Every change must uphold these. CI, lint or a test enforces most of them.
   libraries. No extractor runs downstream of another, receives another's
   extraction or reads another's output.
   ([0045](0045-extractions-combine-within-one-extractor.md))
+- Projections never parses a shell command string to run a command, propose one,
+  or name one in a failure. It launches tools with an argument list, never
+  through a shell, and reads anything about a command it runs (its program, its
+  arguments) only from an argument list it holds. An extractor may statically
+  read shell text that a repository file contains, such as a Containerfile's
+  `RUN` lines, as data to extract, provided it never runs that text and redacts
+  what it puts in the extraction. ([0055](0055-shell-text-as-data.md))
 
 <!-- end generated: invariants -->
 
