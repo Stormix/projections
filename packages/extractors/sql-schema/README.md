@@ -180,7 +180,12 @@ changes nothing.
   MySQL's `MODIFY` and `CHANGE` with `FIRST`/`AFTER`), set and drop defaults and
   `NOT NULL`, add and drop constraints, foreign keys, indexes and the primary
   key, rename constraints and the table. Keys to a renamed table or column
-  follow it, and a dropped column takes its indexes and keys with it.
+  follow it, and a dropped column takes its indexes and keys with it. For
+  PostgreSQL, `DROP CONSTRAINT ... CASCADE` follows the index a foreign key
+  bound to at declaration. A table rename keeps the generated primary key name.
+  Extractions from v0.12.0 can still show keys that the database dropped. For
+  histories with these drops, re-extract both revisions with the same updated
+  CLI so a replay correction doesn't look like a new schema change.
 - `CREATE INDEX` (unique, partial, expression, `USING`, `INCLUDE`, per-column
   order and collation), `ALTER INDEX ... RENAME`, `DROP INDEX`. A key's columns
   may have an order and a collation too.

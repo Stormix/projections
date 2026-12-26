@@ -1,11 +1,12 @@
 //! `CREATE INDEX`, and the drops and renames of indexes and constraints.
 
 use super::Applier;
+use super::lookup::drop_matches;
 use crate::dialect::Dialect;
-use crate::names::{qualify, quoted, split, unquoted};
-use crate::schema::{Constraint, same};
+use crate::names::{qualify, split, unquoted};
+use crate::schema::{Constraint, STANDALONE_UNIQUE_INDEX, same};
 use serde_json::json;
-use sqlparser::ast::{AlterIndexOperation, CreateIndex, IndexType, ObjectName};
+use sqlparser::ast::{CreateIndex, IndexType};
 use sqlparser::keywords::Keyword;
 
 impl<'x, 's, 'a> Applier<'x, 's, 'a> {
@@ -65,17 +66,29 @@ impl<'x, 's, 'a> Applier<'x, 's, 'a> {
         if let Some((at, index)) = existing {
             // The existing one by the name it has, which in Oracle may be without its owner.
             let existing = &self.schema.tables[at];
+            if self.dialect == Dialect::Postgres && !existing.constraints[index].standalone_index() {
+                let name = name.as_deref().unwrap_or_default();
+                self.note(line, format!("creates index {name}, which backs a constraint"));
+                return true;
+            }
             let (owner, stored) = (existing.name.clone(), existing.constraints[index].name.clone().unwrap_or_default());
             let name = name.clone().unwrap_or_default();
             self.note(
                 line,
                 format!("creates index {name}, which already exists; the new definition replaces it"),
             );
-            self.drop_constraint(&owner, &stored, true, line);
+            if self.dialect == Dialect::Postgres {
+                self.schema.tables[at].constraints.remove(index);
+            } else {
+                self.drop_constraint(&owner, &stored, true, line);
+            }
         }
         let Some(target) = self.schema.table_mut(&table) else {
             return false;
         };
+        if self.dialect == Dialect::Postgres && index.unique {
+            data.insert(STANDALONE_UNIQUE_INDEX.to_owned(), json!(true));
+        }
         target.constraints.push(Constraint {
             kind: if index.unique { "unique" } else { "index" },
             name,
@@ -100,11 +113,10 @@ impl<'x, 's, 'a> Applier<'x, 's, 'a> {
         let mut dropped = self.schema.foreign_keys.len() != before;
         let target = &mut self.schema.tables[at];
         let before = target.constraints.len();
-        let unnamed_key = format!("{}_pkey", unquoted(split(&owner).1));
-        target.constraints.retain(|c| {
-            let primary = c.kind == "primary-key" && c.name.is_none() && name == unnamed_key;
-            !named(c.name.as_deref()) && !primary
-        });
+        let postgres = self.dialect == Dialect::Postgres;
+        target
+            .constraints
+            .retain(|c| (postgres && c.standalone_index()) || !drop_matches(c, &owner, name, case_insensitive));
         // SQL Server's default constraints.
         for column in &mut target.columns {
             if column.default.as_ref().is_some_and(|d| named(d.name.as_deref())) {
@@ -148,49 +160,22 @@ impl<'x, 's, 'a> Applier<'x, 's, 'a> {
             key.name = Some(to.to_owned());
             return true;
         }
-        match self.schema.tables[at].constraint_mut(from) {
+        let postgres = self.dialect == Dialect::Postgres;
+        let target = &mut self.schema.tables[at];
+        let constraint = if postgres {
+            target
+                .constraints
+                .iter_mut()
+                .find(|c| !c.standalone_index() && drop_matches(c, &owner, from, case_insensitive))
+        } else {
+            target.constraint_mut(from)
+        };
+        match constraint {
             Some(constraint) => {
                 constraint.name = Some(to.to_owned());
                 true
             }
             None => false,
-        }
-    }
-
-    /// `ALTER INDEX ... RENAME TO`: the index alone, never a foreign key, which has no index of its own.
-    pub(super) fn alter_index(&mut self, name: &ObjectName, operation: &AlterIndexOperation) -> bool {
-        let AlterIndexOperation::RenameIndex { index_name } = operation;
-        let to = self.name(index_name);
-        let to = unquoted(split(&to).1).into_owned();
-        let Some((table, at)) = self.index_named(&self.name(name), None) else {
-            return false;
-        };
-        let constraint = &mut self.schema.tables[table].constraints[at];
-        // An Oracle index is named as written, and one named with its owner stays its owner's.
-        constraint.name = Some(match self.dialect {
-            Dialect::Oracle => qualify(constraint.name.as_deref().and_then(|n| split(n).0), &quoted(&to)),
-            _ => to,
-        });
-        true
-    }
-
-    /// `DROP INDEX`: the index named `name`, on `table` when MySQL or SQL Server names it, else in its schema.
-    pub(super) fn drop_index(&mut self, name: &str, table: Option<&str>, if_exists: bool, line: usize) -> bool {
-        // The index's table and the name it has there.
-        let found = self.index_named(name, table).map(|(at, index)| {
-            let table = &self.schema.tables[at];
-            (table.name.clone(), table.constraints[index].name.clone().unwrap_or_default())
-        });
-        let local = || unquoted(split(name).1).into_owned();
-        match found.or_else(|| table.map(|table| (table.to_owned(), local()))) {
-            Some((table, _)) if self.excluded(&table) => true,
-            Some((table, index)) => self.drop_constraint(&table, &index, if_exists, line),
-            None => {
-                if !if_exists && !table.is_some_and(|t| self.excluded(t)) {
-                    self.note(line, format!("drops index {name}, which doesn't exist"));
-                }
-                true
-            }
         }
     }
 }

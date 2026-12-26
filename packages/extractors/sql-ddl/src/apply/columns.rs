@@ -252,17 +252,21 @@ impl<'x, 's, 'a> Applier<'x, 's, 'a> {
         let (name, key, origin) = (column.name.clone(), column.primary_key, column.origin.clone());
         let primary_name = declared.primary_name.take();
         let (constraints, foreign_keys) = declared.keys(self, table);
-        let Some(target) = self.schema.table_mut(table) else { return false };
-        place(target, column, position);
-        if key {
-            target.constraints.retain(|c| c.kind != "primary-key");
+        let primary_key = key.then(|| {
             let mut key = primary(vec![name], origin);
             key.name = primary_name;
+            self.name_primary(table, &mut key, &[]);
+            key
+        });
+        let Some(target) = self.schema.table_mut(table) else { return false };
+        place(target, column, position);
+        if let Some(key) = primary_key {
+            target.constraints.retain(|c| c.kind != "primary-key");
             target.constraints.insert(0, key);
             super::tables::sqlite_keys(target, self.dialect);
         }
         target.constraints.extend(constraints);
-        self.schema.foreign_keys.extend(foreign_keys);
+        self.add_foreign_keys(foreign_keys);
         true
     }
 
@@ -326,7 +330,7 @@ impl<'x, 's, 'a> Applier<'x, 's, 'a> {
             }
         }
         target.constraints.extend(constraints);
-        self.schema.foreign_keys.extend(foreign_keys);
+        self.add_foreign_keys(foreign_keys);
         true
     }
 

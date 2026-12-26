@@ -7,6 +7,13 @@ use serde_json::{Map, Value};
 use sqlparser::ast::{DataType, Expr};
 use std::collections::BTreeMap;
 
+// Reserved keys used only while applying statements. Finalized schemas and projections omit them.
+pub(crate) const STANDALONE_UNIQUE_INDEX: &str = "\0sql-ddl:standalone-unique-index";
+
+pub(crate) fn clear_replay_data(data: &mut Map<String, Value>) {
+    data.retain(|key, _| !key.starts_with("\0sql-ddl:"));
+}
+
 /// Where something was declared: the file and the line.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Origin {
@@ -90,6 +97,10 @@ pub struct Constraint {
 }
 
 impl Constraint {
+    pub(crate) fn standalone_index(&self) -> bool {
+        self.kind == "index" || self.data.contains_key(STANDALONE_UNIQUE_INDEX)
+    }
+
     /// Renames its column `from` to `to`, in its columns and its options by column ([`BY_COLUMN`]).
     pub fn rename_column(&mut self, from: &str, to: &str, case_insensitive: bool) {
         let renamed = |name: String| if same(&name, from, case_insensitive) { to.to_owned() } else { name };
@@ -280,6 +291,7 @@ impl Schema {
         let (tables, case_insensitive) = (&self.tables, self.case_insensitive);
         let table = |name: &str| tables.iter().find(|t| same(&t.name, name, case_insensitive));
         for key in &mut self.foreign_keys {
+            clear_replay_data(&mut key.data);
             if let Some(from) = table(&key.from) {
                 key.from.clone_from(&from.name);
                 declared(from, &mut key.columns);
@@ -294,6 +306,12 @@ impl Schema {
             declared(target, &mut key.references);
         }
         for table in &mut self.tables {
+            clear_replay_data(&mut table.data);
+            // PostgreSQL needs creation order to bind foreign keys during replay. Consumers
+            // such as Rails expect the primary key first, with every other constraint in order.
+            if let Some(at) = table.constraints.iter().position(|c| c.kind == "primary-key") {
+                table.constraints[..=at].rotate_right(1);
+            }
             let Table {
                 columns,
                 constraints,
@@ -305,6 +323,7 @@ impl Schema {
                 column.map_or_else(|| name.to_owned(), |c| c.name.clone())
             };
             for constraint in constraints {
+                clear_replay_data(&mut constraint.data);
                 for name in &mut constraint.columns {
                     *name = spelled(name);
                 }

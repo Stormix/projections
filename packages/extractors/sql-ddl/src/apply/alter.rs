@@ -1,7 +1,8 @@
 //! `ALTER TABLE` and MySQL's `RENAME TABLE`: each of a statement's changes, or, when one of them isn't read, none.
 
 use super::Applier;
-use sqlparser::ast::{AlterTable, AlterTableOperation, RenameTableNameKind};
+use crate::dialect::Dialect;
+use sqlparser::ast::{AlterTable, AlterTableOperation, DropBehavior, RenameTableNameKind};
 
 impl<'x, 's, 'a> Applier<'x, 's, 'a> {
     /// `ALTER TABLE`: each of its operations, in order, or, when one of them isn't read, none.
@@ -73,6 +74,11 @@ impl<'x, 's, 'a> Applier<'x, 's, 'a> {
                 options,
                 column_position,
             } => self.redefine_column(table, (col_name, col_name), data_type, options, column_position.as_ref(), item),
+            AlterTableOperation::DropConstraint {
+                name,
+                if_exists,
+                drop_behavior: Some(DropBehavior::Cascade),
+            } if self.dialect == Dialect::Postgres => self.drop_constraint_cascade(table, &name.value, *if_exists, line),
             AlterTableOperation::DropConstraint { name, if_exists, .. } => self.drop_constraint(table, &name.value, *if_exists, line),
             AlterTableOperation::DropForeignKey { name, .. } | AlterTableOperation::DropIndex { name } => {
                 self.drop_constraint(table, &name.value, false, line)

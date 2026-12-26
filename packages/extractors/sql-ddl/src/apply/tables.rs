@@ -220,8 +220,9 @@ impl<'x, 's, 'a> Applier<'x, 's, 'a> {
             );
             self.drop_table(&name);
         }
+        self.name_created_primary(&mut table);
         self.schema.tables.push(table);
-        self.schema.foreign_keys.extend(foreign_keys);
+        self.add_foreign_keys(foreign_keys);
         true
     }
 

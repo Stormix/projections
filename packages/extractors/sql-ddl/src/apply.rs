@@ -3,8 +3,10 @@
 //! part of one that isn't known, is reported as not read, for the caller to list.
 
 mod alter;
+mod cascade;
 mod columns;
 mod constraints;
+mod index_changes;
 mod indexes;
 mod lookup;
 mod objects;

@@ -149,6 +149,7 @@ fn with_namespace(mut data: Map<String, Value>, name: &str) -> Map<String, Value
 /// written (`options`).
 pub fn table_data(table: &Table) -> Map<String, Value> {
     let mut data = with_namespace(table.data.clone(), &table.name);
+    crate::schema::clear_replay_data(&mut data);
     if !table.settings.is_empty() {
         data.insert("options".into(), json!(table.settings.join(" ")));
     }
@@ -174,6 +175,7 @@ pub fn constraint(item: &Constraint) -> db::Constraint<'_> {
     let mut data = Map::new();
     data.insert("databaseName".into(), json!(item.name));
     data.extend(item.data.clone());
+    crate::schema::clear_replay_data(&mut data);
     drawn.data = data;
     drawn
 }
@@ -275,6 +277,7 @@ pub fn foreign_key_data(key: &ForeignKey) -> Map<String, Value> {
     data.insert("onDelete".into(), json!(key.on_delete));
     data.insert("onUpdate".into(), json!(key.on_update));
     data.extend(key.data.clone());
+    crate::schema::clear_replay_data(&mut data);
     data
 }
 
@@ -390,6 +393,16 @@ pub fn extraction(schema: &Schema, evidence: &str) -> (Vec<Value>, Vec<Value>) {
 #[cfg(test)]
 mod tests {
     use super::namespace;
+
+    #[test]
+    fn table_data_omits_replay_state_even_before_finish() {
+        let mut table = super::Table::default();
+        table.data.insert("\0sql-ddl:last-key-id".into(), 1.into());
+        table.data.insert("temporary".into(), true.into());
+        let data = super::table_data(&table);
+        assert_eq!(data.len(), 1);
+        assert_eq!(data["temporary"], true);
+    }
 
     #[test]
     fn a_name_s_namespace_is_its_schema_or_its_qualified_schema() {
