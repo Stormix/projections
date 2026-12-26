@@ -121,8 +121,8 @@ impl<'x, 's, 'a> Applier<'x, 's, 'a> {
             let at = tokens.find_keyword(start, end, keyword)?;
             Some((at, end))
         };
-        for (name, option) in options {
-            let name = name.map(|name| name.value.clone());
+        for (option_name, option) in options {
+            let name = option_name.map(|name| name.value.clone());
             match option {
                 ColumnOption::Null => column.nullable = true,
                 ColumnOption::NotNull => column.nullable = false,
@@ -156,7 +156,11 @@ impl<'x, 's, 'a> Applier<'x, 's, 'a> {
                     origin: column.origin.clone(),
                     data: Map::new(),
                 }),
-                ColumnOption::ForeignKey(key) => declared.foreign_keys.push((column.name.clone(), column.origin.line, key.clone())),
+                ColumnOption::ForeignKey(key) => {
+                    let mut key = key.clone();
+                    key.name = option_name.cloned().or(key.name);
+                    declared.foreign_keys.push((column.name.clone(), column.origin.line, key));
+                }
                 ColumnOption::Check(check) => {
                     let nested = matches!(*check.expr, Expr::Nested(_));
                     let expression = after(Keyword::CHECK)

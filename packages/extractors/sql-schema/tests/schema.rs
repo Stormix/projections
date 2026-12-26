@@ -1079,6 +1079,52 @@ CREATE TABLE a (u int, CONSTRAINT to_quoted FOREIGN KEY (u) REFERENCES \"Users\"
 }
 
 #[test]
+fn named_inline_foreign_key_preserves_the_name_without_requiring_drop_support() {
+    for dialect in ["sqlite", "oracle"] {
+        let (extraction, diagnostics) = extract(
+            &[(
+                "schema.sql",
+                r#"CREATE TABLE p(id int PRIMARY KEY);
+CREATE TABLE c(pid int CONSTRAINT "ChildRef" REFERENCES p(id));"#,
+            )],
+            json!({"dialect": dialect}),
+        );
+        assert!(diagnostics.is_empty(), "{dialect}: {diagnostics}");
+        let all = entities(&extraction);
+        let key = all.values().find(|e| e["data"]["type"] == "foreign-key").unwrap();
+        assert_eq!(key["data"]["databaseName"], "ChildRef", "{dialect}");
+    }
+}
+
+#[test]
+fn named_inline_foreign_keys_can_be_dropped_like_table_constraints() {
+    for dialect in ["postgresql", "sqlserver"] {
+        for child in [
+            "CREATE TABLE c(pid int CONSTRAINT c_fk REFERENCES p(id));",
+            "CREATE TABLE c(pid int, CONSTRAINT c_fk FOREIGN KEY(pid) REFERENCES p(id));",
+        ] {
+            let initial = format!("CREATE TABLE p(id int PRIMARY KEY);\n{child}");
+            let (before, diagnostics) = extract(&[("schema.sql", &initial)], json!({"dialect": dialect}));
+            assert!(diagnostics.is_empty(), "{diagnostics}");
+            assert_eq!(
+                constraint(&before, "c", "c_fk").unwrap()["data"]["type"],
+                "foreign-key",
+                "{dialect}: {child}"
+            );
+            let (after, diagnostics) = extract(
+                &[("schema.sql", format!("{initial}\nALTER TABLE c DROP CONSTRAINT c_fk;"))],
+                json!({"dialect": dialect}),
+            );
+            assert!(
+                !entities(&after).values().any(|e| e["data"]["type"] == "foreign-key"),
+                "{dialect}: {child}"
+            );
+            assert!(diagnostics.is_empty(), "{diagnostics}");
+        }
+    }
+}
+
+#[test]
 fn leaves_out_only_each_dialect_s_own_default_schema() {
     // #1468: dbo is an ordinary schema in PostgreSQL.
     let (postgres, _) = extract(
