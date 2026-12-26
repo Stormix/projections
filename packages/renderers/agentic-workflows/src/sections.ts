@@ -10,6 +10,8 @@ export interface Value {
   key: string
   /** Text with inline code. */
   text: string
+  /** Prose a person wrote (a description), drawn as a passage, so a reworded one reads as a word diff (`ProseDiff`). */
+  prose?: true
 }
 
 export type SectionId =

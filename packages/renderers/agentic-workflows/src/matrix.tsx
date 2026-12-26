@@ -20,6 +20,7 @@ import type {AgenticModel, Column, GroupView, MatrixCategory, WorkflowItem} from
 import type {Frame} from './frame.js'
 import {useWorkflowFolds} from './folds.js'
 import {facts, lockText, messagesOf} from './facts.js'
+import {proseItem} from './card.js'
 
 type Cell = 'present' | 'added' | 'removed' | 'absent'
 
@@ -77,11 +78,13 @@ function RowChanges({item}: {item: WorkflowItem}) {
       ? [{key: 'lock', label: <ValueChange variant="text" before={lockText(was.lock)} after={lockText(now.lock)} />}]
       : []),
   ]
-  const listed: ValueItem[] = entries.map(entry =>
-    entry.mark === 'modified' && entry.was !== undefined
-      ? {key: entry.key, label: <ValueChange variant="text" before={plainProse(entry.was)} after={plainProse(entry.text)} />}
-      : {key: entry.key, label: plainProse(entry.text), change: entry.mark},
-  )
+  const listed: ValueItem[] = entries
+    .filter(entry => !entry.prose)
+    .map(entry =>
+      entry.mark === 'modified' && entry.was !== undefined
+        ? {key: entry.key, label: <ValueChange variant="text" before={plainProse(entry.was)} after={plainProse(entry.text)} />}
+        : {key: entry.key, label: plainProse(entry.text), change: entry.mark},
+    )
   // Then the extractor's warnings it gained and the ones the change resolved.
   const [warned, warns] = [messagesOf(item.before), messagesOf(item.after)]
   const warnings: ValueItem[] = [
@@ -92,9 +95,22 @@ function RowChanges({item}: {item: WorkflowItem}) {
       .filter(message => !warns.includes(message))
       .map(message => ({key: `warning-${message}`, label: `Warning: ${message}`, change: 'removed' as const})),
   ]
-  const items = [...changedFacts, ...listed, ...warnings]
-  if (!items.length) return null
-  return <ValueList className="aw-matrix-changes" items={items} label="What changed" layout="stack" />
+  // Prose a person wrote, as passages: a reworded one a word diff of its two wordings.
+  const passages = entries.filter(entry => entry.prose).map(entry => proseItem(entry, 'diff'))
+  const lists = (
+    [
+      ['stack', [...changedFacts, ...listed, ...warnings]],
+      ['lines', passages],
+    ] as const
+  ).filter(([, items]) => items.length > 0)
+  if (!lists.length) return null
+  return (
+    <>
+      {lists.map(([layout, items]) => (
+        <ValueList key={layout} className="aw-matrix-changes" items={items} label="What changed" layout={layout} />
+      ))}
+    </>
+  )
 }
 
 function Row({item, view, frame, group}: {item: WorkflowItem; view: AgenticModel; frame: Frame; group?: string | undefined}) {

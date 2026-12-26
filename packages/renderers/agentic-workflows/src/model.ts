@@ -16,6 +16,8 @@ export interface Entry {
   mark: Mark
   /** The other revision's text of an entry that changed in place, in the diff. */
   was?: string
+  /** Prose a person wrote, in either revision (`Value.prose`). */
+  prose?: true
 }
 
 /** What the agentic-workflows comparator found (`metadata.agenticWorkflows.interpretations`). */
@@ -131,11 +133,20 @@ export function directionOf(finding: Finding): Direction {
 
 const byKey = (values: readonly Value[]) => new Map(values.map(value => [value.key, value.text]))
 
+/** The keys of entries that are prose in either revision. */
+const proseKeys = (...sides: (readonly Value[] | undefined)[]) =>
+  new Set(sides.flatMap(values => (values ?? []).filter(value => value.prose).map(value => value.key)))
+
 /**
  * A section's entries for the frame. The diff lists the after revision's, then those that left; a pane lists its
  * own, marked against the other revision. A workflow on one side only marks nothing: the card states its change.
  */
 export function entries(before: readonly Value[] | undefined, after: readonly Value[] | undefined, side: Side): Entry[] {
+  const prose = proseKeys(before, after)
+  return marked(before, after, side).map(entry => (prose.has(entry.key) ? {...entry, prose: true} : entry))
+}
+
+function marked(before: readonly Value[] | undefined, after: readonly Value[] | undefined, side: Side): Entry[] {
   if (side !== 'diff') {
     const own = (side === 'before' ? before : after) ?? []
     const other = side === 'before' ? after : before

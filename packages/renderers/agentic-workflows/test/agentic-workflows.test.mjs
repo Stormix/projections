@@ -416,3 +416,42 @@ test('scalar settings, import details and resolved warnings stay visible, and lo
     marks.map(([mark]) => mark).join('\n'),
   )
 })
+
+test('a reworded description is a word diff in the body font, not two struck and added blocks of code', async () => {
+  const extraction = description => ({
+    protocolVersion: 0,
+    schema: 'architecture/v0',
+    vocabularies: ['agentic-workflows/v0'],
+    entities: [
+      {
+        id: 'workflow:.github/workflows/review.md',
+        kind: 'workflow',
+        label: 'review',
+        data: {path: '.github/workflows/review.md', description},
+      },
+    ],
+    relationships: [],
+  })
+  const old = extraction(
+    'Reviews each pull request against the quality scale, and runs after the daily AI-credit budget is used up, then comments with `/review` findings.',
+  )
+  const now = extraction('Reviews each pull request against the quality scale, then comments with `/review` findings.')
+  const comparison = await interpreted(old, now)
+  const model = comparisonModel(old, now, comparison)
+  const init = {mode: 'comparison', comparisonMode: 'diff', comparison, before: old, after: now}
+  const markup = renderToStaticMarkup(createElement(AgenticWorkflowsView, props(model, init)))
+  const section = markup.match(/<div class="aw-section" data-section="other">.*?<\/dd>/u)[0]
+  // A word diff: only the dropped clause is struck, the words both revisions share are drawn once.
+  assert.match(section, /pk-prose-diff/u)
+  assert.equal(plain(section).match(/Reviews each pull request/gu)?.length, 1, plain(section))
+  const struck = [...section.matchAll(/<del[^>]*data-change="removed"[^>]*>((?:(?!<\/del>).)*)<\/del>/gu)].map(([, text]) => plain(text))
+  assert.deepEqual(struck, ['Removed: and runs after the daily AI-credit budget is used up,'])
+  // Prose in the body font: the description's words aren't set as code, only its own inline code is.
+  const codes = [...section.matchAll(/<code[^>]*>(.*?)<\/code>/gu)].map(([, text]) => plain(text))
+  assert.deepEqual(codes, ['description', '/review'])
+  // The matrix row says the same.
+  const matrix = renderToStaticMarkup(createElement(AgenticWorkflowsView, props(model, init, {controls: {view: 'matrix'}})))
+  const changes = matrix.match(/<td class="aw-matrix-status">.*?<\/td>/u)[0]
+  assert.match(changes, /pk-prose-diff/u)
+  assert.equal(plain(changes).match(/Reviews each pull request/gu)?.length, 1, plain(changes))
+})

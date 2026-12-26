@@ -66,10 +66,21 @@ function items(entry: Entry, side: Side): ValueItem[] {
   return [{key: entry.key, label: <Words>{entry.text}</Words>, change: entry.mark}]
 }
 
+/** A prose entry as a line of a `layout="lines"` list: in the diff, one reworded in place is a word diff of its two wordings. */
+export function proseItem(entry: Entry, side: Side): ValueItem {
+  if (side === 'diff' && entry.mark === 'modified' && entry.was !== undefined) {
+    return {key: entry.key, label: entry.text, was: entry.was, change: 'modified'}
+  }
+  return {key: entry.key, label: entry.text, change: entry.mark}
+}
+
 function SectionRow({section, strength, frame}: {section: Section; strength: number; frame: Frame}) {
   // What a section shows depends only on the revisions drawn, never on emphasis or the comparator.
   const shown = section.entries
   if (!shown.length && !always.has(section.spec.id)) return null
+  // Prose a person wrote (a description) reads as passages, after the section's other entries.
+  const listed = shown.filter(entry => !entry.prose)
+  const passages = shown.filter(entry => entry.prose)
   return (
     <div className="aw-section" data-section={section.spec.id}>
       <dt className="aw-section-title">
@@ -78,11 +89,13 @@ function SectionRow({section, strength, frame}: {section: Section; strength: num
         <Directions directions={section.directions} strength={strength} />
       </dt>
       <dd className="aw-section-body">
-        {shown.length ? (
-          <ValueList items={shown.flatMap(entry => items(entry, frame.side))} label={section.spec.title} layout="stack" />
-        ) : (
-          <span className="aw-muted">{section.spec.empty}</span>
+        {listed.length > 0 && (
+          <ValueList items={listed.flatMap(entry => items(entry, frame.side))} label={section.spec.title} layout="stack" />
         )}
+        {passages.length > 0 && (
+          <ValueList items={passages.map(entry => proseItem(entry, frame.side))} label={section.spec.title} layout="lines" />
+        )}
+        {!shown.length && <span className="aw-muted">{section.spec.empty}</span>}
       </dd>
     </div>
   )

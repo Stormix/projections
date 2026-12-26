@@ -52,12 +52,13 @@ Diff (the default) and Side by side. In the diff each entry that arrives or
 leaves is a pill with its sign, `+` or `−`, in its change's hue; one that
 changes in place reads old → new, or, when that's too long for a line, as the
 old pill leaving and the new one arriving; so does a card's engine, strict mode
-or lock state. Each card and group carries its change, filled and edged as a kit
-region, and states it in words; one that shows changes inside it stays neutral
-(change colours never nest), its status words keeping their hue. With the
-comparator, a section whose change it interpreted says **Widened** (a warning
-icon) or **Narrowed** (an info icon) at the end of its title. Side by side, each
-pane draws its own revision, tinting the entries that differ from the other
+or lock state. A reworded description reads as a word diff in the body font.
+Each card and group carries its change, filled and edged as a kit region, and
+states it in words; one that shows changes inside it stays neutral (change
+colours never nest), its status words keeping their hue. With the comparator, a
+section whose change it interpreted says **Widened** (a warning icon) or
+**Narrowed** (an info icon) at the end of its title. Side by side, each pane
+draws its own revision, tinting the entries that differ from the other
 (arriving, leaving or changed in place) while the host highlights the change.
 Change decoration never moves anything: the same entries are laid out at every
 emphasis, and the direction labels sit out of the flow.
