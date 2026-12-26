@@ -52,6 +52,9 @@ pub struct Results {
     /// until a sweep of that project finds otherwise. The file is the repository's, so another project's ID is another
     /// candidate.
     pub blocked: BTreeMap<String, BTreeMap<String, String>>,
+    /// Of `blocked`, those an offline sweep found blocked, by project: a network need explore reported for one may be
+    /// why it failed, as it can't be online ([`super::needs::applying`]). Older files have none.
+    pub blocked_offline: BTreeMap<String, std::collections::BTreeSet<String>>,
     /// The projections the sweep these were just made from tried, whose `blocked` entries replace older ones. Never
     /// written to the file.
     pub swept: std::collections::BTreeSet<String>,
@@ -60,7 +63,8 @@ pub struct Results {
 /// Results are the same when what the file keeps is: which projections a sweep just tried isn't kept.
 impl PartialEq for Results {
     fn eq(&self, other: &Self) -> bool {
-        (&self.cli_version, &self.projections, &self.blocked) == (&other.cli_version, &other.projections, &other.blocked)
+        (&self.cli_version, &self.projections, &self.blocked, &self.blocked_offline)
+            == (&other.cli_version, &other.projections, &other.blocked, &other.blocked_offline)
     }
 }
 
@@ -108,8 +112,9 @@ fn change_key(before: &str, after: &str) -> String {
 }
 
 impl Results {
-    /// The results of a sweep that just ran: each ready projection's `digests`, and its cells that didn't fail.
-    pub fn new(digests: &[(String, String)], cells: &[Value]) -> Self {
+    /// The results of a sweep that just ran, `offline` or not: each ready projection's `digests`, and its cells that
+    /// didn't fail.
+    pub fn new(digests: &[(String, String)], cells: &[Value], offline: bool) -> Self {
         let mut projections: BTreeMap<String, Kept> = digests
             .iter()
             .map(|(id, digest)| {
@@ -141,13 +146,18 @@ impl Results {
             .filter_map(|cell| cell["projection"].as_str().map(str::to_owned))
             .collect();
         let ids: Vec<String> = swept.iter().cloned().collect();
+        let blocked: BTreeMap<String, String> = super::blocked::of(&ids, cells).into_iter().collect();
+        let blocked_offline = if offline {
+            blocked.keys().cloned().collect()
+        } else {
+            std::collections::BTreeSet::new()
+        };
+        let project = crate::project::prefix().to_owned();
         Self {
             cli_version: cli_version().to_owned(),
             projections,
-            blocked: BTreeMap::from([(
-                crate::project::prefix().to_owned(),
-                super::blocked::of(&ids, cells).into_iter().collect(),
-            )]),
+            blocked: BTreeMap::from([(project.clone(), blocked)]),
+            blocked_offline: BTreeMap::from([(project, blocked_offline)]),
             swept,
         }
     }
@@ -176,7 +186,13 @@ impl Results {
             mine.retain(|id, _| !newer.swept.contains(id));
             mine.extend(blocked);
         }
+        for (project, offline) in newer.blocked_offline {
+            let mine = self.blocked_offline.entry(project).or_default();
+            mine.retain(|id| !newer.swept.contains(id));
+            mine.extend(offline);
+        }
         self.blocked.retain(|_, blocked| !blocked.is_empty());
+        self.blocked_offline.retain(|_, offline| !offline.is_empty());
         self
     }
 
@@ -210,7 +226,8 @@ impl Results {
                 )
             })
             .collect();
-        json!({"format": FORMAT, "version": 0, "cliVersion": self.cli_version, "projections": projections, "blocked": self.blocked})
+        json!({"format": FORMAT, "version": 0, "cliVersion": self.cli_version, "projections": projections, "blocked": self.blocked,
+            "blockedOffline": self.blocked_offline})
     }
 
     fn from_json(value: &Value) -> Option<Self> {
@@ -247,10 +264,21 @@ impl Results {
                 )
             })
             .collect();
+        // Older files have none, as a sweep online.
+        let blocked_offline = value["blockedOffline"]
+            .as_object()
+            .into_iter()
+            .flatten()
+            .map(|(project, ids)| {
+                let ids = ids.as_array().into_iter().flatten();
+                (project.clone(), ids.filter_map(|id| id.as_str().map(str::to_owned)).collect())
+            })
+            .collect();
         Some(Self {
             cli_version: value["cliVersion"].as_str()?.to_owned(),
             projections,
             blocked,
+            blocked_offline,
             swept: std::collections::BTreeSet::new(),
         })
     }
@@ -356,5 +384,12 @@ impl Results {
     /// The candidates of this project (`crate::project::prefix`) found blocked, with their first errors.
     pub fn blocked_here(&self) -> BTreeMap<String, String> {
         self.blocked.get(crate::project::prefix()).cloned().unwrap_or_default()
+    }
+
+    /// Whether an offline sweep found `id`, of this project, blocked.
+    pub fn blocked_offline_here(&self, id: &str) -> bool {
+        self.blocked_offline
+            .get(crate::project::prefix())
+            .is_some_and(|offline| offline.contains(id))
     }
 }

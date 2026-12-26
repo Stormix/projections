@@ -53,6 +53,12 @@ pub fn offline(runner: &Runner) -> bool {
     super::refusal(runner, super::Basis::PartialClone).is_some()
 }
 
+/// Whether a command with `runner` runs offline as configured, whatever network policy the runner itself was given:
+/// `--offline`, `PROJECTIONS_OFFLINE` or the configuration's `"network": "off"`.
+pub fn configured_offline(runner: &Runner) -> bool {
+    runner.configured_network(super::Remote::Off, false).offline || super::offline()
+}
+
 /// Fails when `runner` is offline and `definition`'s extractor can't run without the network: the definition says it
 /// uses it, or its built-in's tools reach it with no offline mode.
 pub fn refuse_offline(runner: &Runner, definition: &Value) -> Result<()> {

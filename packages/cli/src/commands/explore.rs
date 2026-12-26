@@ -129,7 +129,9 @@ pub fn adopt(directory: &Path, args: Adopt) -> Result<()> {
     let mut notes = Vec::new();
     // The candidates found blocked, with their first errors: by the latest sweep, whatever adopt sweeps itself, then by
     // adopt's own sweep of those it sweeps.
-    let mut blocked: Vec<(String, String, sweep::blocked::Swept)> = sweep::results::latest(&runner)
+    let latest = sweep::results::latest(&runner);
+    let mut blocked: Vec<(String, String, sweep::blocked::Swept)> = latest
+        .as_ref()
         .map(|results| results.blocked_here())
         .unwrap_or_default()
         .into_iter()
@@ -213,7 +215,7 @@ pub fn adopt(directory: &Path, args: Adopt) -> Result<()> {
             let cells = cells.into_inner().unwrap();
             // What adopt swept itself is kept beside the sweep's results, so running it again (after --dry-run,
             // say) reuses it.
-            let kept = sweep::Results::new(&swept.digests, &cells);
+            let kept = sweep::Results::new(&swept.digests, &cells, crate::network::declared::offline(&trial));
             let kept = results.clone().map_or(kept.clone(), |results| results.with(kept));
             if let Err(error) = sweep::results::keep(&runner, &kept) {
                 eprintln!("projections: warning: {error:#}");
@@ -267,8 +269,14 @@ pub fn adopt(directory: &Path, args: Adopt) -> Result<()> {
     if crate::signals::received_code().is_some() {
         return Err(crate::signals::Interrupted::new("Interrupted, so nothing was adopted or bookmarked").into());
     }
+    // A network need explore reported may be why a candidate's extractions failed only when they ran offline
+    // ([`sweep::needs::applying`]): in the kept sweep that found it blocked, or in this adopt's own
+    // ([`sweep::needs::told`]).
+    let offline_now = crate::network::declared::configured_offline(&runner);
+    let kept_offline = |id: &str| latest.as_ref().is_some_and(|results| results.blocked_offline_here(id));
+    let told = sweep::needs::told(&candidates, &blocked, kept_offline, offline_now);
     // Each candidate left out, in the order it was named: for an unmet need, or because every extraction of it failed.
-    let not_adopted = onboard::not_adopted(&args.projections, &unmet, &blocked, &candidates);
+    let not_adopted = onboard::not_adopted(&args.projections, &unmet, &blocked, &told);
     let adopted: Vec<String> = projections
         .iter()
         .filter(|id| !blocked.iter().any(|(blocked, _, _)| blocked == *id))
@@ -413,12 +421,14 @@ fn explore_sweep(root: &Path, args: Explore, candidates: Vec<Value>, not_propose
     );
     let rows = std::sync::Mutex::new(Vec::new());
     let cells = std::sync::Mutex::new(Vec::new());
+    // Online, a network need explore reported isn't why its extractions failed ([`sweep::needs::applying`]).
+    let offline = crate::network::declared::offline(&runner);
     for row in unmet {
         lines.row(&row);
         sweep::keep_row(&rows, row);
     }
     let on_row = |row: Value| {
-        let row = sweep::needs::annotate(&candidates, sampling.annotate(row));
+        let row = sweep::needs::annotate(&candidates, sampling.annotate(row), offline);
         // A row a shutdown request stopped preparing failed for that, not for anything about the projection.
         if crate::signals::received_code().is_none() {
             lines.row(&row);
@@ -477,7 +487,7 @@ fn explore_sweep(root: &Path, args: Explore, candidates: Vec<Value>, not_propose
     notes.extend(swept.notes.iter().cloned());
     // For `adopt`, which reuses the cells that still match rather than sweeping them again: beside the earlier sweeps'
     // results for the projections this one didn't sweep.
-    let kept = sweep::Results::new(&swept.digests, &cells);
+    let kept = sweep::Results::new(&swept.digests, &cells, offline);
     let kept = sweep::results::latest(&runner).map_or(kept.clone(), |results| results.with(kept));
     if let Err(error) = sweep::results::keep(&runner, &kept) {
         eprintln!("projections: warning: {error:#}");

@@ -229,6 +229,8 @@ pub(super) fn start_sweep(state: &Arc<ServiceState>, body: &Value) -> Result<Val
                 sweep.changes = listed.clone();
                 sweep.swept = changes.clone();
             });
+            // Online, a network need explore reported isn't why its extractions failed ([`crate::sweep::needs::applying`]).
+            let offline = crate::network::declared::offline(&runner);
             crate::sweep::run(
                 &runner,
                 crate::sweep::Request {
@@ -241,7 +243,7 @@ pub(super) fn start_sweep(state: &Arc<ServiceState>, body: &Value) -> Result<Val
                     sampling: None,
                 },
                 &|row| {
-                    let row = crate::sweep::needs::annotate(&current, row);
+                    let row = crate::sweep::needs::annotate(&current, row, offline);
                     update(&|sweep| sweep.rows.push(row.clone()))
                 },
                 &|cell| {
