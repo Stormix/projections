@@ -4,7 +4,6 @@ import com.githubnext.projections.extractor.json.Json;
 import com.githubnext.projections.extractor.json.JsonArray;
 import com.githubnext.projections.extractor.json.JsonParseException;
 import com.githubnext.projections.extractor.json.JsonString;
-import com.githubnext.projections.extractor.schema.GitObjects;
 import java.io.File;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -13,19 +12,27 @@ import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Stream;
 
 /**
  * The examined revision's own files, as {@link Request#files()} lists them before it filters them: the runner's listing,
- * a commit's tree given as Git objects, a materialized copy walked, or what Git lists in a checkout.
+ * a materialized copy walked, or what Git lists in a checkout ({@link GitTree} lists a commit's tree given as Git
+ * objects).
  */
 final class RevisionFiles {
-    /** The tree entry modes of a file: regular, executable, symlink. */
-    private static final Set<String> FILE_MODES = Set.of("100644", "100755", "120000");
-
     private RevisionFiles() {}
+
+    /** {@code own}, the revision's own files, with {@code outputs}, the build outputs the definition declares, if any. */
+    static Set<String> withOutputs(List<String> own, List<String> outputs) throws ExtractorInputException {
+        Set<String> listed = new HashSet<>(own);
+        for (String output : outputs == null ? List.<String>of() : outputs) {
+            listed.add(RepositoryPaths.normalize(output));
+        }
+        return listed;
+    }
 
     /** The revision's files the runner listed in {@code file}: a JSON array of paths. */
     static List<String> listed(String file) {
@@ -70,26 +77,6 @@ final class RevisionFiles {
             Path path = Path.of(directory, name);
             // A tracked file deleted from the working tree is listed too, and a nested repository as `name/`.
             if (!name.endsWith("/") && (Files.isRegularFile(path) || Files.isSymbolicLink(path))) {
-                names.add(name);
-            }
-        }
-        return names;
-    }
-
-    /** The files of the commit's tree the runner gave as Git objects: its regular files, executables and symlinks. */
-    static List<String> tree(GitObjects git) {
-        List<String> names = new ArrayList<>();
-        String here = Path.of("").toAbsolutePath().toString();
-        for (String entry : gitNames(here, "--git-dir", git.directory(), "ls-tree", "-r", "-z", "--full-tree", git.tree())) {
-            int tab = entry.indexOf('\t');
-            String[] record = tab < 0 ? new String[0] : entry.substring(0, tab).trim().split(" +");
-            if (record.length != 3) {
-                throw new IllegalStateException("Invalid Git tree entry");
-            }
-            // On Windows, only names it can write, as the runner and the other SDKs list them.
-            String name = entry.substring(tab + 1);
-            boolean writable = !ToolPath.windows() || RepositoryPaths.windowsReason(name) == null;
-            if (record[1].equals("blob") && FILE_MODES.contains(record[0]) && writable) {
                 names.add(name);
             }
         }

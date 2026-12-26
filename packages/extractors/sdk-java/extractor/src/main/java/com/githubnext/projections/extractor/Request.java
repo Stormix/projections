@@ -8,7 +8,6 @@ import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.charset.CharacterCodingException;
 import java.nio.charset.CodingErrorAction;
-import java.util.HashSet;
 import java.util.Set;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -35,6 +34,7 @@ public final class Request {
     private PrintStream log = System.err;
     private List<String> listing;
     private Set<String> revisionFiles;
+    private final GitTree.Opening gitTree = new GitTree.Opening();
 
     private Request(com.githubnext.projections.extractor.schema.Request message) {
         this.message = message;
@@ -245,7 +245,7 @@ public final class Request {
         if (repository.files() != null && repository.files().file() != null) {
             return RevisionFiles.listed(repository.files().file());
         } else if (repository.git() != null) {
-            return RevisionFiles.tree(repository.git());
+            return gitTree.of(repository.git()).files();
         } else if ("materialized".equals(repository.mode())) {
             return RevisionFiles.walked(Path.of(repositoryRoot()));
         } else {
@@ -297,6 +297,8 @@ public final class Request {
      * The bytes of {@code relative}, a file of the revision (a path in the project), at most
      * {@link RepositoryPaths#MAX_READ_BYTES}. It is never read through a symlink, and only when it is one of the
      * revision's own files: within the declared scope, and among its files (a file Git ignores in a checkout isn't one).
+     * A commit the runner gives as Git objects ({@code repository.mode} {@code git-objects}), with nothing on disk, is
+     * read from them with {@code git}: a symbolic link is listed but never read, and a submodule isn't a file.
      *
      * @param relative the path, relative to the project
      * @return its bytes
@@ -319,14 +321,24 @@ public final class Request {
      */
     public byte[] readBytes(String relative, int maxBytes) throws IOException {
         String normalized = RequestPaths.inScope(repositoryPath(relative), relative, repository().scope());
+        if (repository().git() != null) {
+            // Git objects, with nothing on disk: a symlink is refused when it is read.
+            requireRevisionFile(normalized, relative);
+            return gitTree.of(repository().git()).read(normalized, maxBytes);
+        }
         Path root = RequestPaths.revisionRoot(repositoryRoot());
         // A symlink is refused before the listing is read, so the refusal says why.
         RepositoryPaths.resolve(root, normalized, false, false);
+        requireRevisionFile(normalized, relative);
+        return RepositoryPaths.readBeneath(root, normalized, maxBytes);
+    }
+
+    /** Refuses {@code normalized} ({@code relative}, as the extractor gave it) unless it is one of the revision's files. */
+    private void requireRevisionFile(String normalized, String relative) throws ExtractorInputException {
         if (!revisionFiles().contains(normalized)) {
             throw new ExtractorInputException(
                     normalized + " is not a file of the examined revision (it doesn't exist, or Git ignores it)", relative);
         }
-        return RepositoryPaths.readBeneath(root, normalized, maxBytes);
     }
 
     /**
@@ -355,12 +367,7 @@ public final class Request {
     /** The revision's own files, repository-relative, with the build outputs the definition declares. */
     private Set<String> revisionFiles() throws ExtractorInputException {
         if (revisionFiles == null) {
-            Set<String> listed = new HashSet<>(own());
-            List<String> outputs = repository().buildOutputs();
-            for (String output : outputs == null ? List.<String>of() : outputs) {
-                listed.add(RepositoryPaths.normalize(output));
-            }
-            revisionFiles = listed;
+            revisionFiles = RevisionFiles.withOutputs(own(), repository().buildOutputs());
         }
         return revisionFiles;
     }
