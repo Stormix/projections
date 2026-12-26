@@ -1256,7 +1256,7 @@ fn explore_excludes_prisma_8_contracts_from_proposals() {
         .iter()
         .find(|item| item["extractor"] == "prisma-schema")
         .unwrap();
-    assert!(omitted["reason"].as_str().unwrap().contains("Prisma 8 schemas aren't read yet"));
+    assert!(omitted["reason"].as_str().unwrap().contains("which explore doesn't propose yet"));
 
     fs::write(
         root.join("db/schema.prisma"),

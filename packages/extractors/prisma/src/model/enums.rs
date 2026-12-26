@@ -26,6 +26,7 @@ pub(super) fn resolve_enum(context: &Context, block: &Block) -> Result<Enum> {
         db_name: mapped(context, &block.attributes)?,
         namespace: namespace(context, &block.attributes)?,
         values,
+        stored_values: None,
         span: block.span,
         docs: block.docs.clone(),
     })

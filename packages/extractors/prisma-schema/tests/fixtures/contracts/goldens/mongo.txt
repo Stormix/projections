@@ -1,0 +1,1 @@
+prisma-schema reads Prisma 8 contracts for SQL databases (PostgreSQL, MySQL and SQLite), and this one isn't: MongoDB contracts aren't supported. First: prisma/contract.json: The contract has "mongo" targetFamily

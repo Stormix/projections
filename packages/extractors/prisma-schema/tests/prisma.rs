@@ -463,7 +463,7 @@ fn prisma_8_contracts_fail_with_an_actionable_file_diagnostic() {
     )
     .with_files(vec!["contract.prisma".into()]);
     let message = format!("{:#}", collect(&cx).unwrap_err());
-    assert!(message.contains("Prisma 8 schemas aren't supported yet"), "{message}");
+    assert!(message.contains("commit the contract.json it writes"), "{message}");
     assert!(message.contains("contract.prisma"), "{message}");
     assert!(!message.contains("unexpected character"), "{message}");
 }

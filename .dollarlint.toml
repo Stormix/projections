@@ -74,10 +74,12 @@ exclude = [
   # Its renderer.json is a package's source (renderer-source/v0.json, with `build`), not a built manifest, and its
   # {{name}} interpolation is replaced when the template is copied; scaffold tests parse the copy.
   "packages/cli/templates/renderer/renderer.json",
-  # Prisma 8 contracts, as Prisma 8.0.0-rc.28 emitted them for @githubnext/projections-prisma's tests (sorted-indexes' and one
-  # prisma7-indexes index edited by hand into the form 8.0.0-rc.29 and later emit): Prisma's own format, which the extractor's
-  # `parseContract` reads; Prisma publishes no JSON Schema for it.
+  # Prisma 8 contracts, as Prisma 8.0.0-rc.28 emitted them for @githubnext/projections-prisma's and prisma-schema's tests
+  # (sorted-indexes' and one prisma7-indexes index edited by hand into the form 8.0.0-rc.29 and later emit): Prisma's own
+  # format, which @githubnext/projections-prisma's `parseContract` and prisma-schema's contract reader read; Prisma
+  # publishes no JSON Schema for it.
   "packages/extractors/prisma-typescript/test/fixtures/**/contract.json",
+  "packages/extractors/prisma-schema/tests/fixtures/contracts/**/contract.json",
   # effect-di helper output goldens: their test-only status/stdout envelope has no published schema, and the tests
   # verify each complete helper result byte for byte.
   "packages/extractors/typescript-support/test/fixtures/effect-output/*.json",
@@ -199,6 +201,13 @@ schema = "https://schemas.projections.githubnext.com/extraction/v0.json"
 # prisma-schema's extraction of the prisma7-indexes schema, which @githubnext/projections-prisma's IDs are checked against.
 [[schemas.associations]]
 file = "packages/extractors/prisma-typescript/test/fixtures/prisma7-indexes/prisma-schema.json"
+schema = "https://schemas.projections.githubnext.com/extraction/v0.json"
+[[schemas.associations]]
+file = "packages/extractors/prisma-schema/tests/fixtures/contracts/prisma7-indexes/prisma-schema.json"
+schema = "https://schemas.projections.githubnext.com/extraction/v0.json"
+# prisma-schema's goldens of the Prisma 8 projects whose contract.json it reads.
+[[schemas.associations]]
+file = "packages/extractors/prisma-schema/tests/fixtures/contracts/goldens/*.json"
 schema = "https://schemas.projections.githubnext.com/extraction/v0.json"
 
 [[schemas.associations]]

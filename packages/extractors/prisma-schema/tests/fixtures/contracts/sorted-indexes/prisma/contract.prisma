@@ -1,0 +1,50 @@
+// use prisma-8
+
+capabilities {
+  +postgres18
+  +postgresDriver
+}
+
+enum OrderStatus {
+  pending
+  paid
+  shipped
+}
+
+model Customer {
+  id        Uuid                   @id @onCreate(uuid())
+  email     String                 @unique(map: "customers_email_key")
+  name      String?
+  createdAt DateTime(as: temporal) @default(now()) @map("created_at")
+  deletedAt DateTime(as: temporal)? @map("deleted_at")
+  orders    Order[]
+
+  @@index([sort(name, nulls: First)], map: "customers_name_idx")
+  @@index([sort(name, Desc)])
+  @@map("customers")
+}
+
+model Order {
+  id         Uuid        @id @onCreate(uuid())
+  customerId Uuid        @map("customer_id")
+  status     OrderStatus @default(pending)
+  total      Decimal(precision: 10, scale: 2)
+  placedAt   DateTime(as: temporal) @default(now()) @map("placed_at")
+  customer   Customer    @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  lines      OrderLine[]
+
+  @@index([sort(placedAt, Desc, nulls: Last)])
+  @@index([placedAt])
+  @@map("orders")
+}
+
+model OrderLine {
+  orderId  Uuid   @map("order_id")
+  sku      String
+  quantity Int    @default(1)
+  order    Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId, sort(quantity, Desc)])
+  @@id([orderId, sku], map: "order_lines_pkey")
+  @@map("order_lines")
+}

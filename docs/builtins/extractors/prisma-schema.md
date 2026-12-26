@@ -46,6 +46,20 @@ use [`django-schema`](django-schema.md).
   schema on its own. Without a named schema or datasource, it proposes all
   files, unless detected Prisma 8 or unreadable files require an explicit
   selection.
+- For a Prisma 8 project, the `contract.json` it commits. Prisma 8 writes its
+  schema in a new language, marked `// use prisma-8` (or the legacy
+  `// use prisma-next`) on its first line, and `prisma contract emit` writes a
+  deterministic, versioned description of the database from it, which the
+  project commits. When the schema files it reads are marked, it reads that
+  contract instead of parsing them: the one Prisma writes beside them by default
+  (`prisma/contract.prisma` emits `prisma/contract.json`), else the revision's
+  only `contract.json` outside `migrations/` and `node_modules/` (one a config's
+  `output` puts elsewhere). It runs neither Node nor Prisma, so it still needs
+  no `--trust`. It reads SQL contracts (PostgreSQL, MySQL and SQLite) of format
+  version 1, and refuses a MongoDB contract. Without the contract, it fails and
+  says to commit it. An explicit `execution.scope` must include both the schema
+  and its contract. Default relevance hints include possible contract files, so
+  contract-only changes are sampled by `explore --sweep`.
 - `datasource` (its `provider`), `model`, `view`, `enum`, and composite `type`
   blocks, along with field types, modifiers, and database-shaping attributes:
   `@id`, `@unique`, `@default`, `@relation`, `@map`, `@updatedAt`, `@ignore`,
@@ -71,6 +85,32 @@ foreign keys recording their target, columns, and referential actions. Each
 If you prefer, pass `snapshot` to read a previously exported `database/v0`
 extraction instead. Snapshot files are read from each revision being extracted,
 so every compared revision needs its own.
+
+A Prisma 8 contract gives each table, column, key and enum the ID the same model
+gets from a Prisma 7 schema, so a project that moves from Prisma 7 to Prisma 8
+keeps its history: a contract Prisma 8 emits from a Prisma 7 schema
+(`prisma7Schema`) extracts the same items as that schema. Each column's codec
+reads as its Prisma scalar (`pg/int4@1` is `Int`), with a native type only when
+its database type isn't that scalar's default, as a Prisma 7 schema writes
+`@db.*`. A key with Prisma 7's conventional name (`users_email_key`) is
+identified by its columns, as an unnamed one is; one the schema named (`map:`)
+by its name. An index Prisma 8 named itself (written without `map:`, so Prisma
+hashes its content into the name) is identified by its columns, each its name as
+JSON with its order after the quotes (`["placed_at" desc nulls last]`), then
+` using <type>`, ` with <options>` (JSON with its keys sorted) and
+` where <predicate>` when it has them (`["slug"] using hash`,
+`["slug"] using btree with {"fillfactor":"70"}`), as Prisma tells its indexes
+apart, so indexes on the same columns stay apart, and a column named
+`placed_at desc` (`["placed_at desc"]`) stays apart from a sorted one; an
+expression index by its SQL, as JSON (`unique/"lower(handle)"`). A partial
+index's predicate is `data.where`, an expression index's SQL `data.expression`,
+and an index type's options `data.options`. Its SQL and option values are
+compared as Prisma compares them: whitespace collapsed, `70` and `"70"` one
+value, `true` and `on` one value, so respelling them keeps the ID; the label and
+data keep the contract's spelling. One case still collides: an index with Prisma
+7's conventional name, written with `map:`, beside an index Prisma 8 named on
+the same columns with no order, type, options or predicate. The extraction keeps
+the first; give it another `map:` name, or drop its `map:`.
 
 ## Options
 
@@ -169,10 +209,18 @@ Because IDs come from database names, changing a table's or column's mapped name
 
 ## Limitations
 
-- Prisma 8 contracts marked `// use prisma-8` (or its legacy
-  `// use prisma-next` form) are not supported yet. Explore leaves them out; an
-  extraction that reads one fails with its path. Select supported schema files
-  instead.
+- A Prisma 8 project is read from the `contract.json` it commits, as it is in
+  the revision: if the contract is out of date with its schema source, so is the
+  projection. Prisma 8's documentation has CI check it with
+  `prisma contract emit` and `git diff --exit-code`. A Prisma 8 schema written
+  in TypeScript (`contract.ts`) has no `.prisma` file, so it isn't detected.
+  Explore doesn't propose Prisma 8 schemas yet; name one with `schema`.
+- A Prisma 8 contract records no source lines or documentation comments, so
+  evidence names the contract without a line, and documentation-tag conventions
+  find nothing. It can't tell a native type that restates its scalar's default
+  (`@db.Text` on a String) from none, a key named with its conventional name
+  from an unnamed one, or a model's `@@schema("public")` from none. A list
+  column is never nullable, as in Prisma 7.
 - Implicit many-to-many relations are modeled as relationships between the two
   tables (named after the relation) rather than as Prisma's generated join
   tables; the `database` renderer links the two table headers without an

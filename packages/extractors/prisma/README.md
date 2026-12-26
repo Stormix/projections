@@ -49,6 +49,33 @@ serde_json = "1"
 - `schema_files(cx, files, selected)` finds the schema files as the built-in
   does.
 
+### Prisma 8 contracts
+
+A Prisma 8 schema (its first line `// use prisma-8`, or the legacy
+`// use prisma-next`; `is_prisma_8(source)`) isn't parsed. The files stage reads
+the `contract.json` Prisma emits from it, which the project commits: the one
+Prisma writes beside it by default (`prisma/contract.prisma` emits
+`prisma/contract.json`), else the revision's only `contract.json` outside
+`migrations/` and `node_modules/`. Then `sources` is that contract alone. The
+parse stage reads it (format version 1, SQL targets only; no `files`), and the
+resolve stage resolves it into the `Schema` a Prisma 7 schema with the same
+tables resolves to: each table a `Model` by its domain model's name, each column
+a `ModelField` with the Prisma scalar its codec reads, its native type when that
+isn't the scalar's default, and its default; each foreign key a relation field,
+and each implicit many-to-many relation's join table the relation. So the
+entities stage draws it with the same IDs. Items' `Span`s have line 0, and their
+evidence names the contract without a line. An `Index` Prisma 8 named itself has
+the `prefix` it hashed into its name, and is identified by its columns with
+their orders (`IndexField::sort`, `desc nulls last`), its `method` and its
+`options` and its `predicate` (`["placed_at" desc nulls last] using btree`,
+`["slug"] using btree with {"fillfactor":"70"}`), as Prisma tells its indexes
+apart; an expression index has its SQL as `expression` and no fields, and is
+identified by that SQL (`"lower(handle)"`). The SQL and option values in an
+identity are compared as Prisma compares them (its `normalizeSqlBody` and
+`normalizeIndexOptionValue`), so a respelling keeps the ID. `Index` and
+`Database` are `#[non_exhaustive]`: build an `Index` with `Index::new` and set
+its fields.
+
 ### Documentation comments
 
 Prisma accepts no attributes of a team's own, so teams write their conventions
@@ -67,13 +94,13 @@ context (`cx`), the schema files' `sources`, their parsed `files`, the resolved
 conventions' hooks share and the entities as `drawn` before them, which those
 hooks see. `defaults(options)` is, in order:
 
-| Stage                       | What it does                                                                                       |
-| --------------------------- | -------------------------------------------------------------------------------------------------- |
-| `prisma-schema/files`       | Finds the schema files (`inputs.schema`, `inputs.schemas` or every `.prisma` file) and reads them. |
-| `prisma-schema/parse`       | Parses each file into its blocks, with their documentation comments.                               |
-| `prisma-schema/resolve`     | Resolves the blocks into one validated data model.                                                 |
-| `prisma-schema/entities`    | Draws each table and view, its columns, keys and indexes, the relations, and the enums.            |
-| `prisma-schema/conventions` | Draws the definition's `inputs.conventions` on the entities; nothing without them.                 |
+| Stage                       | What it does                                                                                                                        |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `prisma-schema/files`       | Finds the schema files (`inputs.schema`, `inputs.schemas` or every `.prisma` file) and reads them, or a Prisma 8 schema's contract. |
+| `prisma-schema/parse`       | Parses each file into its blocks, with their documentation comments, or reads the contract.                                         |
+| `prisma-schema/resolve`     | Resolves the blocks, or the contract, into one validated data model.                                                                |
+| `prisma-schema/entities`    | Draws each table and view, its columns, keys and indexes, the relations, and the enums.                                             |
+| `prisma-schema/conventions` | Draws the definition's `inputs.conventions` on the entities; nothing without them.                                                  |
 
 Each stage has a factory that makes it: `files(schemas)`, `parse_stage()`,
 `resolve_stage()`, `entities()` and `conventions(fields)`. `defaults(options)`

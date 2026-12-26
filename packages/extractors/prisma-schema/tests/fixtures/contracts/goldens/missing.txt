@@ -1,0 +1,1 @@
+A Prisma 8 schema is read from the contract Prisma emits from it, which the revision doesn't have: run `prisma contract emit` and commit the contract.json it writes. First: prisma/contract.prisma: This file opts into Prisma 8, and its contract, prisma/contract.json, isn't committed

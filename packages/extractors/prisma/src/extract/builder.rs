@@ -9,6 +9,8 @@ use std::collections::BTreeSet;
 
 pub(super) struct Builder<'a> {
     paths: &'a [String],
+    /// Whether the items come from a Prisma 8 contract, which records no source lines.
+    pub(super) contract: bool,
     pub(super) entities: Vec<Value>,
     pub(super) relationships: Vec<Value>,
     pub(super) ids: BTreeSet<String>,
@@ -16,6 +18,9 @@ pub(super) struct Builder<'a> {
 
 impl Builder<'_> {
     fn evidence(&self, span: Span) -> Value {
+        if self.contract {
+            return json!([{"kind":"prisma-contract","source":self.paths[span.file]}]);
+        }
         json!([{"kind":"prisma-schema","source":self.paths[span.file],"location":{"line":span.line}}])
     }
     fn claim(&mut self, identity: &str, span: Span) -> Result<()> {
@@ -60,6 +65,7 @@ impl<'a> Builder<'a> {
     pub(super) fn new(paths: &'a [String]) -> Self {
         Builder {
             paths,
+            contract: false,
             entities: vec![],
             relationships: vec![],
             ids: BTreeSet::new(),

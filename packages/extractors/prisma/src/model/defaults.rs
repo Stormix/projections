@@ -7,7 +7,7 @@ use crate::parse::{Arity, Expr, Span};
 use anyhow::Result;
 use serde_json::{Number, Value, json};
 
-const DEFAULT_FUNCTIONS: [&str; 9] = [
+pub(super) const DEFAULT_FUNCTIONS: [&str; 9] = [
     "autoincrement",
     "now",
     "uuid",
@@ -23,22 +23,23 @@ fn safe_integer(value: i64) -> bool {
     value.unsigned_abs() < (1u64 << 53)
 }
 
-/// A numeric literal as a JSON number: integers stay integers, as in Prisma's DMMF.
-fn number(context: &Context, span: Span, literal: &str) -> Result<Value> {
+/// A numeric literal as a JSON number: integers stay integers, as in Prisma's DMMF. `None` when it isn't a number.
+pub(super) fn number_value(literal: &str) -> Option<Value> {
     if let Ok(integer) = literal.parse::<i64>()
         && safe_integer(integer)
     {
-        return Ok(json!(integer));
+        return Some(json!(integer));
     }
-    let float: f64 = match literal.parse() {
-        Ok(value) => value,
-        Err(_) => return context.fail(span, format!("invalid number {literal}")),
-    };
+    let float: f64 = literal.parse().ok()?;
     if float.fract() == 0.0 && float.abs() < 9_007_199_254_740_992.0 {
-        return Ok(json!(float as i64));
+        return Some(json!(float as i64));
     }
-    match Number::from_f64(float) {
-        Some(number) => Ok(Value::Number(number)),
+    Number::from_f64(float).map(Value::Number)
+}
+
+fn number(context: &Context, span: Span, literal: &str) -> Result<Value> {
+    match number_value(literal) {
+        Some(value) => Ok(value),
         None => context.fail(span, format!("invalid number {literal}")),
     }
 }

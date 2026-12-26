@@ -47,10 +47,46 @@ pub fn check_inputs(inputs: &Value) -> Result<(), projections_extractor_prisma::
 pub fn relevance(inputs: &Value) -> Vec<String> {
     use projections_extractor_sdk::relevance::*;
 
-    named_or(inputs, &["schema", "schemas", "snapshot"], under(".", &["**/*.prisma"]))
+    if inputs.get("snapshot").is_some() {
+        return named(inputs, &["snapshot"]);
+    }
+    let schemas = named(inputs, &["schema", "schemas"]);
+    if schemas.is_empty() {
+        return under(".", &["**/*.prisma", "**/*.json"]);
+    }
+    let mut hints = schemas.clone();
+    hints.extend(
+        schemas
+            .iter()
+            .filter_map(|path| path.strip_suffix(".prisma").map(|stem| format!("{stem}.json"))),
+    );
+    hints.push("**/contract.json".to_owned());
+    hints
 }
 
 /// The default pipeline of the `prisma` library's stages.
 pub fn collect(cx: &Context) -> Result<Value> {
     extract(cx, defaults)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn review_contract_files_are_relevant_with_and_without_schema_selection() {
+        let default = relevance(&json!({}));
+        assert!(default.contains(&"**/*.json".to_owned()));
+        let selected = relevance(&json!({"schema": "prisma/custom.prisma"}));
+        assert!(selected.contains(&"prisma/custom.prisma".to_owned()));
+        assert!(selected.contains(&"prisma/custom.json".to_owned()));
+        assert!(selected.contains(&"**/contract.json".to_owned()));
+        let folder = relevance(&json!({"schemas": ["prisma"]}));
+        assert!(folder.contains(&"prisma".to_owned()));
+        assert!(folder.contains(&"**/contract.json".to_owned()));
+        let paths = relevance(&json!({"schemas": ["schema.prisma", "apps/[api]/db.prisma"]}));
+        assert!(paths.contains(&"schema.json".to_owned()));
+        assert!(paths.contains(&"apps/[[]api[]]/db.json".to_owned()));
+        assert_eq!(relevance(&json!({"snapshot": "snapshot.json"})), ["snapshot.json"]);
+    }
 }

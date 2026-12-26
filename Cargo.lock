@@ -2348,6 +2348,7 @@ dependencies = [
  "anyhow",
  "projections-extractor-conventions",
  "projections-extractor-sdk",
+ "ryu-js",
  "serde_json",
  "tempfile",
 ]

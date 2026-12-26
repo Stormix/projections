@@ -467,9 +467,8 @@ pub fn scope(id: &str, inputs: &Value) -> Option<Vec<String>> {
     };
     match id {
         "github-actions-jobs" => paths(&inputs["workflowPath"]),
-        "prisma-schema" => ["snapshot", "schemas", "schema"]
-            .iter()
-            .find_map(|name| inputs.get(*name).and_then(paths)),
+        // A selected Prisma 8 schema may read a sibling JSON file or the only contract.json anywhere in the revision.
+        "prisma-schema" => inputs.get("snapshot").and_then(paths),
         // Globs select files anywhere, so only named files and folders scope the sources.
         "jpa-schema" => inputs.get("snapshot").and_then(paths).or_else(|| {
             inputs
