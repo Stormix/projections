@@ -26,6 +26,8 @@ export async function rustApi() {
       'rustdoc',
       '--quiet',
       '--locked',
+      // The pinned nightly can predate the workspace's rust-version: it's pinned for its rustdoc JSON format.
+      '--ignore-rust-version',
       '-p',
       crate.name,
       '--lib',

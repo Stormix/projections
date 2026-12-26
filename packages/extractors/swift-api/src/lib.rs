@@ -186,7 +186,7 @@ impl<'c> Database<'c> {
             .iter()
             .flat_map(|graph| graph["symbols"].as_array().into_iter().flatten())
         {
-            if symbol["location"]["uri"].as_str().is_some_and(&in_files) {
+            if symbol["location"]["uri"].as_str().is_some_and(in_files) {
                 sourced.extend(declaring_module(symbol));
             }
         }
