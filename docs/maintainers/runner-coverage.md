@@ -78,6 +78,44 @@ tampered cached helper. Setting
 mandatory, and `--gh-extension` installs the binary as an offline local GitHub
 CLI extension and invokes it through `gh`.
 
+## An older release's extractions
+
+A pull request's base is often extracted by an older release than its head,
+since CI publishes each commit's extractions with the release it ran, and one
+CLI compares both. The upgrade test, `npm run tools -- test upgrade`
+([`tools/scripts/upgrade.mjs`](../../tools/scripts/upgrade.mjs)), checks that
+this works for every built-in extractor with fixtures
+([`cases.yaml`](../../tools/scripts/upgrade/cases.yaml)). It extracts each
+fixture with the release
+[`release.json`](../../tools/scripts/upgrade/release.json) pins and with this
+checkout's CLI, then compares them with this checkout's:
+
+- **Identity.** The same files, released extraction before, new after: no
+  change, and nothing `unknown`.
+- **Pair.** A fixture's before and after revisions, with real changes: the
+  released before against the new after gives every change the same verdict
+  (status, correspondence, and the comparator's level and each finding's level
+  and rule) as new against new.
+
+A failure names each disagreeing item and the data paths in which the two CLIs'
+extractions differ, so a fact an older extractor didn't record shows as `absent`
+on one side. A CLI that can't extract or compare is always a failure, never a
+known one. Failures on `main` are listed in
+[`known.json`](../../tools/scripts/upgrade/known.json), each with a reason and
+the items that fail with their verdicts, so a known failure hides no other
+item's regression; the list only shrinks
+([0011](../../.decisions/0011-debt-only-steps-down.md)). Both CLIs extract the
+fixtures the run checked out, so it checks out and extracts no other commit
+([0003](../../.decisions/0003-ci-job-projects-own-commit.md)).
+
+The release is downloaded from its GitHub Release once per pin, checked against
+the pinned SHA-256 and cached (`PROJECTIONS_UPGRADE_CACHE`, else
+`~/.cache/projections-upgrade`); `--from <executable>` uses another. A case
+whose toolchain is missing is skipped, and CI's `--strict` fails instead. CI
+runs it as `public-product (ubuntu-latest, upgrade)` when a change reaches what
+extracts or compares, and every night, which also fails while the pin is behind
+the latest release ([releasing](releasing.md#cutting-a-release), step 6).
+
 ## Platform coverage
 
 Because Projections ships on Linux, macOS, and Windows, CI runs each test suite

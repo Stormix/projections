@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Upgrade test known failures (internal)",
+  "description": "Generated from packages/schemas/src/repository; internal and unversioned, never published. Validates tools/scripts/upgrade/known.json (see .dollarlint.toml).",
+  "type": "object",
+  "required": ["from", "known"],
+  "properties": {
+    "from": {
+      "type": "string",
+      "pattern": "^v[0-9]",
+      "description": "The release the failures were recorded against."
+    },
+    "known": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["extractor", "check", "reason", "items"],
+        "properties": {
+          "extractor": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "description": "A built-in extractor ID."
+          },
+          "check": {
+            "anyOf": [
+              {"type": "string", "const": "identity"},
+              {"type": "string", "const": "pair"}
+            ]
+          },
+          "reason": {"type": "string", "minLength": 1, "pattern": "\\S"},
+          "items": {
+            "type": "object",
+            "minProperties": 1,
+            "description": "Each item that fails, by `<collection> <id>`, with its verdict in words: any other fails the test.",
+            "additionalProperties": {"type": "string", "minLength": 1, "pattern": "\\S"}
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

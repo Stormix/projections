@@ -266,7 +266,7 @@ cli.command('test', {
   description:
     "Run workspace unit tests and Rust tests, and a built-in extractor's end-to-end cases, summarising failures, first building what each workspace tests that is out of date. Browser suites run only with --browser: one project, at most 2 workers",
   args: z.object({
-    target: z.string().optional().describe('A workspace or crate (path, npm or crate name), sdk-conformance or extractor-cases'),
+    target: z.string().optional().describe('A workspace or crate (path, npm or crate name), sdk-conformance, extractor-cases or upgrade'),
   }),
   options: z.object({
     affected: z.boolean().default(false).describe("The changed workspaces and crates and their dependants (crates' Rust tests included)"),
@@ -289,6 +289,7 @@ cli.command('test', {
     {args: {target: 'packages/renderers/graph'}, description: 'One workspace'},
     {args: {target: 'sdk-conformance'}, description: "The extractor SDKs' shared conformance cases"},
     {args: {target: 'extractor-cases'}, description: "Every built-in extractor's end-to-end cases, through the built CLI"},
+    {args: {target: 'upgrade'}, description: "The latest release's extractions of each built-in's fixtures, compared by this checkout"},
     {args: {target: 'packages/extractors/go-request-flows'}, description: "One built-in extractor's tests and end-to-end cases"},
     {args: {target: 'packages/engine'}, options: {rust: true}, description: 'One crate'},
     {args: {target: 'packages/renderers/graph'}, options: {filter: 'layout'}, description: 'The tests whose name matches'},

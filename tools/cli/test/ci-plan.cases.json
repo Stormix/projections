@@ -29,6 +29,16 @@
       }
     },
     {
+      "name": "A change to a built-in extractor runs the upgrade test",
+      "files": ["packages/extractors/kubernetes-resources/src/lib.rs"],
+      "expect": {"productIncludes": ["ubuntu-latest, upgrade"]}
+    },
+    {
+      "name": "A change to a renderer alone leaves the upgrade test out",
+      "files": ["packages/renderers/graph/src/constants.ts"],
+      "expect": {"jobs": {"public-product": ["ubuntu-latest, checks", "ubuntu-latest, Node", "ubuntu-latest, Rust"]}}
+    },
+    {
       "name": "A change to the .NET extractor SDK runs the .NET job",
       "files": ["packages/extractors/sdk-dotnet/GitHubNext.Projections.Extractor/Contract/Say.cs"],
       "expect": {
@@ -156,7 +166,13 @@
       "expect": {
         "full": false,
         "jobs": {
-          "public-product": ["ubuntu-latest, checks", "ubuntu-latest, Node", "ubuntu-latest, Rust", "ubuntu-latest, Rust offline"],
+          "public-product": [
+            "ubuntu-latest, checks",
+            "ubuntu-latest, Node",
+            "ubuntu-latest, Rust",
+            "ubuntu-latest, Rust offline",
+            "ubuntu-latest, upgrade"
+          ],
           "windows": false,
           "windows-node": false,
           "windows-integration": [],
@@ -668,14 +684,22 @@
     {
       "name": "With the platforms, macOS doesn't run for other code, though Windows does",
       "each": true,
-      "files": [
-        "packages/sdk/src/extractor.ts",
-        "packages/cli/src/headless.js",
-        "packages/extractors/agentic-workflows/vendor/gh-aw/fields.json"
-      ],
+      "files": ["packages/cli/src/headless.js"],
       "expect": {
         "jobs": {
           "public-product": ["ubuntu-latest, checks", "ubuntu-latest, Node", "ubuntu-latest, Rust"],
+          "windows-node": true
+        }
+      },
+      "labels": ["ci:platforms"]
+    },
+    {
+      "name": "With the platforms, macOS doesn't run for other code that extracts, though Windows and the upgrade test do",
+      "each": true,
+      "files": ["packages/sdk/src/extractor.ts", "packages/extractors/agentic-workflows/vendor/gh-aw/fields.json"],
+      "expect": {
+        "jobs": {
+          "public-product": ["ubuntu-latest, checks", "ubuntu-latest, Node", "ubuntu-latest, Rust", "ubuntu-latest, upgrade"],
           "windows-node": true
         }
       },

@@ -333,6 +333,17 @@ first release:
    yet. If you ever need to re-run it for a release, invoke:
    `gh workflow run move-major-tag.yml --ref v0.2.0 -f tag=v0.2.0`.
 
+6. Once the stable release is published, move the upgrade test to it: the
+   release its extractions come from is pinned in
+   `tools/scripts/upgrade/release.json`, so a new release never changes an
+   unrelated pull request's result, and the nightly run fails while the pin is
+   behind the latest release. In a pull request, run
+   `node tools/scripts/upgrade.mjs --pin-latest`, then
+   `tools build packages/cli` and `node tools/scripts/upgrade.mjs --record`,
+   which rewrites `tools/scripts/upgrade/known.json` from the new pin's run:
+   remove the entries the new release fixed, and give each new failure a reason
+   (see [the upgrade test](../../tools/scripts/upgrade.mjs)).
+
 Prerelease tags like `v0.2.0-beta.1` publish as GitHub prereleases under npm's
 `next` tag, tag the Go module `packages/extractors/sdk-go/v0.2.0-beta.1`, and
 leave `v0` untouched.

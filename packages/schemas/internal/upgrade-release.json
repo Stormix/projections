@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Upgrade test release (internal)",
+  "description": "Generated from packages/schemas/src/repository; internal and unversioned, never published. Validates tools/scripts/upgrade/release.json (see .dollarlint.toml).",
+  "type": "object",
+  "required": ["repository", "tag", "assets"],
+  "properties": {
+    "repository": {
+      "type": "string",
+      "pattern": "^[^/\\s]+/[^/\\s]+$",
+      "description": "The GitHub repository whose release it is."
+    },
+    "tag": {"type": "string", "pattern": "^v[0-9]", "description": "The release's tag."},
+    "assets": {
+      "type": "object",
+      "minProperties": 1,
+      "description": "Each target's `projections-cli-<target>.tar.xz` SHA-256, by Rust target.",
+      "additionalProperties": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+    }
+  },
+  "additionalProperties": false
+}

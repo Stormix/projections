@@ -1,0 +1,321 @@
+# The upgrade test's cases (tools/scripts/upgrade.mjs), one per built-in extractor the CLI lists, or an `uncovered` entry
+# with a reason. A case names:
+#
+#   inputs      its definition's inputs; the rest of the definition is the built-in's own template
+#   after       the files of the revision the identity check extracts with both CLIs (destination: source, from the
+#               repository root; a directory is copied whole)
+#   before      when present, the files of an earlier revision with real changes, for the pair check
+#   strip       a suffix removed from the copied files' names (fixtures kept as `go.mod.fixture`)
+#   toolchains  what it runs: a case whose toolchain is missing is skipped, or fails with --strict
+#   packages    node_modules packages copied in from this workspace, for the TypeScript built-ins
+#   online      runs without --offline: its tools restore packages (dotnet build), through the copied nuget.config
+cases:
+  - extractor: workspace-dependencies
+    inputs: {'root': 'npm'}
+    after:
+      'npm': packages/extractors/workspace-dependencies/tests/fixtures/npm
+  - extractor: repository-map
+    inputs: {}
+    after:
+      'deploy': packages/extractors/kubernetes-resources/tests/fixtures/shop/after
+    before:
+      'deploy': packages/extractors/kubernetes-resources/tests/fixtures/shop/before
+  - extractor: code-statistics
+    inputs: {}
+    after:
+      'src': packages/extractors/go-public-api/tests/fixtures/compatibility/after
+    before:
+      'src': packages/extractors/go-public-api/tests/fixtures/compatibility/before
+  - extractor: cargo-dependencies
+    inputs: {'metadataPath': 'cargo/cargo-metadata.json'}
+    after:
+      'cargo': packages/extractors/cargo-dependencies/tests/fixtures
+  - extractor: swift-package-dependencies
+    inputs: {'root': 'swift'}
+    after:
+      'swift': packages/extractors/swift-package-dependencies/tests/fixtures/harbor
+  - extractor: xcode-modules
+    inputs: {'projects': ['xcode/Harbor.xcodeproj']}
+    after:
+      'xcode': packages/extractors/xcode-modules/tests/fixtures/harbor-app
+  - extractor: openrewrite-data-tables
+    inputs: {'tables': 'openrewrite'}
+    after:
+      'openrewrite': packages/extractors/openrewrite-data-tables/tests/fixtures/junit5-migration/after/rewrite
+    before:
+      'openrewrite': packages/extractors/openrewrite-data-tables/tests/fixtures/junit5-migration/before/rewrite
+  - extractor: swift-public-api
+    inputs: {'symbolGraphPath': 'swift-api', 'modules': ['Ledger']}
+    after:
+      'swift-api': packages/extractors/swift-public-api/tests/fixtures/compatibility/after.symbols
+    before:
+      'swift-api': packages/extractors/swift-public-api/tests/fixtures/compatibility/before.symbols
+  - extractor: nuget-dependencies
+    inputs: {'assetsPaths': ['nuget/nuget/project.assets.json']}
+    after:
+      'nuget': packages/extractors/nuget-dependencies/tests/fixtures
+  - extractor: python-dependencies
+    inputs: {'root': 'python'}
+    after:
+      'python': packages/extractors/python-dependencies/tests/fixtures/uv-workspace
+  - extractor: bundler-dependencies
+    strip: '.fixture'
+    inputs: {'lockfile': 'bundler/Gemfile.lock'}
+    after:
+      'bundler': packages/extractors/bundler-dependencies/tests/fixtures/rails-app/v2
+    before:
+      'bundler': packages/extractors/bundler-dependencies/tests/fixtures/rails-app/v1
+  - extractor: go-dependencies
+    strip: '.fixture'
+    inputs: {'module': 'go'}
+    after:
+      'go/go.mod.fixture': packages/extractors/go-dependencies/tests/fixtures/go-cli/v2/go.mod.fixture
+    before:
+      'go/go.mod.fixture': packages/extractors/go-dependencies/tests/fixtures/go-cli/v1/go.mod.fixture
+  - extractor: mix-dependencies
+    inputs: {'root': 'mix'}
+    after:
+      'mix': packages/extractors/mix-dependencies/tests/fixtures/phoenix-app/v2
+    before:
+      'mix': packages/extractors/mix-dependencies/tests/fixtures/phoenix-app/v1
+  - extractor: composer-dependencies
+    strip: '.fixture'
+    inputs: {'root': 'composer'}
+    after:
+      'composer': packages/extractors/composer-dependencies/tests/fixtures/storefront/v2
+    before:
+      'composer': packages/extractors/composer-dependencies/tests/fixtures/storefront/v1
+  - extractor: php-public-api
+    inputs: {'root': 'php-api'}
+    after:
+      'php-api': packages/extractors/php-public-api/tests/fixtures/ledgerkit/v2
+    before:
+      'php-api': packages/extractors/php-public-api/tests/fixtures/ledgerkit/v1
+  - extractor: terraform-infrastructure
+    inputs: {'planJsonPath': 'terraform/plan.json'}
+    after:
+      'terraform/plan.json': packages/extractors/terraform-infrastructure/tests/fixtures/aws/head.plan.json
+    before:
+      'terraform/plan.json': packages/extractors/terraform-infrastructure/tests/fixtures/aws/base.plan.json
+  - extractor: terraform-modules
+    inputs: {'include': ['terraform-modules/**/*.tf']}
+    after:
+      'terraform-modules': packages/extractors/terraform-modules/tests/fixtures/network/after
+    before:
+      'terraform-modules': packages/extractors/terraform-modules/tests/fixtures/network/before
+  - extractor: kubernetes-resources
+    inputs: {'paths': ['kubernetes/**/*.yaml']}
+    after:
+      'kubernetes': packages/extractors/kubernetes-resources/tests/fixtures/shop/after
+    before:
+      'kubernetes': packages/extractors/kubernetes-resources/tests/fixtures/shop/before
+  - extractor: azure-what-if
+    inputs: {'whatIfJsonPath': 'azure/what-if.json', 'templateJsonPath': 'azure/main.json'}
+    after:
+      'azure': packages/extractors/azure-what-if/tests/fixtures/head
+    before:
+      'azure': packages/extractors/azure-what-if/tests/fixtures/base
+  - extractor: aspire-app-model
+    inputs: {'include': ['aspire/**/*.cs']}
+    after:
+      'aspire': packages/extractors/aspire-app-model/tests/fixtures/shop/after
+    before:
+      'aspire': packages/extractors/aspire-app-model/tests/fixtures/shop/before
+  - extractor: rust-public-api
+    inputs: {'rustdocJson': 'rust/rustdoc.json'}
+    after:
+      'rust/rustdoc.json': packages/extractors/rust-public-api/tests/fixtures/minimal.json
+  - extractor: github-actions-jobs
+    inputs: {'workflowPath': '.github/workflows/delivery.yml'}
+    after:
+      '.github': packages/extractors/github-actions-jobs/tests/fixtures/delivery/after/.github
+    before:
+      '.github': packages/extractors/github-actions-jobs/tests/fixtures/delivery/before/.github
+  - extractor: github-agentic-workflows
+    inputs: {'groups': 'prefix', 'classes': {'guardrail': ['skills/check-*']}}
+    after:
+      '.github': packages/extractors/github-agentic-workflows/tests/fixtures/docs-bot/after/.github
+      'skills': packages/extractors/github-agentic-workflows/tests/fixtures/docs-bot/after/skills
+    before:
+      '.github': packages/extractors/github-agentic-workflows/tests/fixtures/docs-bot/before/.github
+      'skills': packages/extractors/github-agentic-workflows/tests/fixtures/docs-bot/before/skills
+  - extractor: prisma-schema
+    inputs: {'schema': 'prisma/schema.prisma'}
+    after:
+      'prisma/schema.prisma': packages/extractors/prisma-schema/tests/fixtures/schema.prisma
+  - extractor: jpa-schema
+    inputs: {'sources': ['jpa']}
+    after:
+      'jpa': packages/extractors/jpa-schema/tests/fixtures/clinic/src/main
+  - extractor: django-migrations
+    inputs: {'apps': ['django/**'], 'userModel': 'accounts.User'}
+    after:
+      'django': packages/extractors/django-migrations/tests/fixtures/bookshop
+  - extractor: rails-schema
+    inputs: {'schema': 'rails/db/schema.rb'}
+    after:
+      'rails/db': packages/extractors/rails-schema/tests/fixtures/storefront/db
+  - extractor: rails-routes
+    inputs: {'routes': 'rails/config/routes.rb'}
+    after:
+      'rails/config': packages/extractors/rails-routes/tests/fixtures/storefront/config
+  - extractor: ecto-schema
+    inputs: {'paths': ['phoenix/lib'], 'migrations': 'phoenix/priv/repo/migrations'}
+    after:
+      'phoenix': packages/extractors/ecto-schema/tests/fixtures/storefront/v2
+    before:
+      'phoenix': packages/extractors/ecto-schema/tests/fixtures/storefront/v1
+  - extractor: phoenix-routes
+    inputs: {'router': 'phoenix/lib/storefront_web/router.ex'}
+    after:
+      'phoenix/lib': packages/extractors/phoenix-routes/tests/fixtures/storefront/v2/lib
+    before:
+      'phoenix/lib': packages/extractors/phoenix-routes/tests/fixtures/storefront/v1/lib
+  - extractor: laravel-schema
+    inputs: {'application': 'laravel'}
+    after:
+      'laravel': packages/extractors/laravel-schema/tests/fixtures/helpdesk/v2
+    before:
+      'laravel': packages/extractors/laravel-schema/tests/fixtures/helpdesk/v1
+  - extractor: laravel-routes
+    inputs: {'application': 'laravel'}
+    after:
+      'laravel': packages/extractors/laravel-routes/tests/fixtures/helpdesk/v2
+    before:
+      'laravel': packages/extractors/laravel-routes/tests/fixtures/helpdesk/v1
+  - extractor: nestjs-routes
+    inputs: {'sources': 'nestjs/src'}
+    after:
+      'nestjs': packages/extractors/nestjs-routes/tests/fixtures/orders/v2
+    before:
+      'nestjs': packages/extractors/nestjs-routes/tests/fixtures/orders/v1
+  - extractor: go-orm-schema
+    inputs: {'paths': ['go-orm']}
+    after:
+      'go-orm': packages/extractors/go-orm-schema/tests/fixtures/forge/v2
+    before:
+      'go-orm': packages/extractors/go-orm-schema/tests/fixtures/forge/v1
+  - extractor: sql-schema
+    inputs: {'migrations': 'sql/db/migrations'}
+    after:
+      'sql': packages/extractors/sql-schema/tests/fixtures/billing/v2
+    before:
+      'sql': packages/extractors/sql-schema/tests/fixtures/billing/v1
+  - extractor: drizzle-schema
+    inputs: {'out': 'drizzle/migrations'}
+    after:
+      'drizzle/migrations': packages/extractors/drizzle-schema/tests/fixtures/library/postgresql/1.0/drizzle
+  - extractor: openapi-spec
+    inputs: {'document': 'openapi/openapi.yaml'}
+    after:
+      'openapi': packages/extractors/openapi-spec/tests/fixtures/petstore/after
+    before:
+      'openapi': packages/extractors/openapi-spec/tests/fixtures/petstore/before
+  - extractor: graphql-schema
+    inputs: {'paths': ['graphql/schema/*.graphql']}
+    after:
+      'graphql': packages/extractors/graphql-schema/tests/fixtures/storefront/after
+    before:
+      'graphql': packages/extractors/graphql-schema/tests/fixtures/storefront/before
+  - extractor: scip-file-references
+    inputs: {'index': 'scip/index.scip', 'root': 'scip'}
+    after:
+      'scip': packages/extractors/scip-file-references/tests/fixtures/scip-typescript
+  - extractor: tetragon-policies
+    inputs:
+      {
+        'paths': ['deploy/tetragon/*.yaml'],
+        'crdPath': 'deploy/crds/tracingpolicies.yaml',
+        'agentValuesPath': 'deploy/tetragon-values.yaml',
+        'kernelProfilesPath': 'deploy/kernels/profiles.yaml',
+        'workloadPaths': ['deploy/apps/*.yaml'],
+      }
+    after:
+      'deploy': packages/extractors/tetragon-policies/tests/fixtures/deployment/after/deploy
+    before:
+      'deploy': packages/extractors/tetragon-policies/tests/fixtures/deployment/before/deploy
+  - extractor: renderer-scenarios
+    inputs: {'include': ['scenarios/**/scenarios.json']}
+    after:
+      'scenarios/file-packing/scenarios.json': packages/renderers/file-packing/scenarios.json
+      'scenarios/file-packing/fixtures': packages/renderers/file-packing/fixtures
+  - extractor: dotnet-public-api
+    toolchains: ['dotnet', 'dotnet-programs']
+    online: true
+    inputs: {'project': 'src/Payments.csproj'}
+    after:
+      'src': packages/extractors/dotnet-public-api/tests/fixtures/compatibility/after
+      'nuget.config': nuget.config
+    before:
+      'src': packages/extractors/dotnet-public-api/tests/fixtures/compatibility/before
+      'nuget.config': nuget.config
+  - extractor: dotnet-di
+    inputs: {'snapshot': 'snapshots/di.json'}
+    after:
+      'snapshots/di.json': packages/extractors/dotnet-di/tests/fixtures/di.json
+  - extractor: efcore-schema
+    inputs: {'snapshot': 'snapshots/schema.json'}
+    after:
+      'snapshots/schema.json': packages/extractors/efcore-schema/tests/fixtures/schema.json
+  - extractor: nestjs-di
+    inputs: {'snapshot': 'snapshots/nestjs.json'}
+    after:
+      'snapshots/nestjs.json': packages/extractors/nestjs-di/tests/fixtures/nestjs.json
+  - extractor: spring-di
+    inputs: {'snapshot': 'snapshots/spring.json'}
+    after:
+      'snapshots/spring.json': packages/extractors/spring-di/tests/fixtures/spring.json
+  - extractor: django-schema
+    inputs: {'snapshot': 'snapshots/django.extraction.json'}
+    after:
+      'snapshots/django.extraction.json': packages/extractors/django-schema/tests/fixtures/django.extraction.json
+  - extractor: go-public-api
+    toolchains: ['go']
+    inputs: {'module': 'go'}
+    after:
+      'go': packages/extractors/go-public-api/tests/fixtures/compatibility/after
+    before:
+      'go': packages/extractors/go-public-api/tests/fixtures/compatibility/before
+  - extractor: go-request-flows
+    toolchains: ['go']
+    inputs: {'module': 'go/cases/shop/app'}
+    after:
+      'go/cases/shop/app': packages/extractors/go-request-flows/tests/cases/shop/after
+      'go/fixtures/stubs': packages/extractors/go-request-flows/tests/fixtures/stubs
+    before:
+      'go/cases/shop/app': packages/extractors/go-request-flows/tests/cases/shop/before
+      'go/fixtures/stubs': packages/extractors/go-request-flows/tests/fixtures/stubs
+  - extractor: command-output
+    toolchains: ['sh']
+    inputs: {'commands': [{'id': 'greeting', 'label': 'Greeting', 'command': ['/bin/sh', '-c', "printf 'hello\\n'"]}]}
+    after:
+      'README.md': packages/extractors/README.md
+  - extractor: mcp-server
+    toolchains: ['node']
+    inputs: {'command': ['node', 'server.mjs'], 'directory': 'mcp'}
+    after:
+      'mcp': packages/extractors/mcp-server/tests/fixtures/notes/after
+    before:
+      'mcp': packages/extractors/mcp-server/tests/fixtures/notes/before
+  - extractor: python-public-api
+    toolchains: ['python']
+    inputs: {'root': 'python-api'}
+    after:
+      'python-api': packages/extractors/python-public-api/tests/fixtures/ledgerkit/v2
+    before:
+      'python-api': packages/extractors/python-public-api/tests/fixtures/ledgerkit/v1
+  - extractor: typescript-public-api
+    toolchains: ['node']
+    packages: ['typescript']
+    inputs: {'tsconfig': 'api/tsconfig.json', 'entrypoints': {'.': 'api/index.ts'}}
+    after:
+      'api': packages/extractors/typescript-support/test/fixtures/compatibility/after
+    before:
+      'api': packages/extractors/typescript-support/test/fixtures/compatibility/before
+  - extractor: effect-di
+    toolchains: ['node']
+    packages: ['typescript', 'effect', '@standard-schema/spec', 'fast-check', 'pure-rand']
+    inputs: {'tsconfig': 'effects/tsconfig.json'}
+    after:
+      'effects': packages/extractors/typescript-support/test/fixtures/effect
+uncovered: []

@@ -1,0 +1,98 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Upgrade test cases (internal)",
+  "description": "Generated from packages/schemas/src/repository; internal and unversioned, never published. Validates tools/scripts/upgrade/cases.yaml (see .dollarlint.toml).",
+  "type": "object",
+  "required": ["cases", "uncovered"],
+  "properties": {
+    "cases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["extractor", "inputs", "after"],
+        "properties": {
+          "extractor": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "description": "A built-in extractor ID."
+          },
+          "toolchains": {
+            "type": "array",
+            "items": {
+              "anyOf": [
+                {"type": "string", "const": "node"},
+                {"type": "string", "const": "sh"},
+                {"type": "string", "const": "python"},
+                {"type": "string", "const": "go"},
+                {"type": "string", "const": "dotnet"},
+                {"type": "string", "const": "dotnet-programs"}
+              ]
+            },
+            "minItems": 1,
+            "uniqueItems": true,
+            "description": "What the case runs; a case whose toolchain is missing is skipped, or fails with --strict."
+          },
+          "packages": {
+            "type": "array",
+            "items": {"type": "string", "minLength": 1, "pattern": "\\S"},
+            "minItems": 1,
+            "uniqueItems": true,
+            "description": "node_modules packages copied from this workspace."
+          },
+          "online": {
+            "type": "boolean",
+            "const": true,
+            "description": "Run without --offline: its tools restore packages."
+          },
+          "strip": {
+            "type": "string",
+            "minLength": 1,
+            "description": "A suffix removed from the copied files' names."
+          },
+          "inputs": {"type": "object", "properties": {}, "description": "The definition's inputs."},
+          "after": {
+            "type": "object",
+            "minProperties": 1,
+            "description": "Each destination in the case repository, by the repository-relative file or folder copied there.",
+            "additionalProperties": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^[^/\\\\][^\\\\]*$",
+              "description": "A repository-relative path."
+            }
+          },
+          "before": {
+            "type": "object",
+            "minProperties": 1,
+            "description": "Each destination in the case repository, by the repository-relative file or folder copied there.",
+            "additionalProperties": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^[^/\\\\][^\\\\]*$",
+              "description": "A repository-relative path."
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "minItems": 1
+    },
+    "uncovered": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["extractor", "reason"],
+        "properties": {
+          "extractor": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "description": "A built-in extractor ID."
+          },
+          "reason": {"type": "string", "minLength": 1, "pattern": "\\S"}
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

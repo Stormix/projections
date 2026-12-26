@@ -423,6 +423,18 @@ file = ".silent-failures.yaml"
 schema = "./packages/schemas/internal/silent-failures.json"
 
 [[schemas.associations]]
+file = "tools/scripts/upgrade/cases.yaml"
+schema = "./packages/schemas/internal/upgrade-cases.json"
+
+[[schemas.associations]]
+file = "tools/scripts/upgrade/known.json"
+schema = "./packages/schemas/internal/upgrade-known.json"
+
+[[schemas.associations]]
+file = "tools/scripts/upgrade/release.json"
+schema = "./packages/schemas/internal/upgrade-release.json"
+
+[[schemas.associations]]
 file = "packages/cli/clippy.toml"
 schema = "./packages/schemas/internal/clippy.json"
 

@@ -119,6 +119,9 @@ export const SDK_CONFORMANCE = 'sdk-conformance'
 /** The target that runs every built-in extractor's end-to-end cases (tools/scripts/extractor-cases.mjs). */
 export const EXTRACTOR_CASES = 'extractor-cases'
 
+/** The target that runs the upgrade test (tools/scripts/upgrade.mjs): the latest release's extractions, compared by this checkout. */
+export const UPGRADE = 'upgrade'
+
 /** The workspace whose build is the CLI the end-to-end cases run. */
 const CLI_WORKSPACE = 'packages/cli'
 
@@ -198,6 +201,20 @@ export function testPlan(root: string, options: TestOptions): {runs: Run[]; note
       runs: [
         {target: SDK_CONFORMANCE, command: {argv: tests}},
         {target: SDK_CONFORMANCE, command: {argv}},
+      ],
+      notes,
+    }
+  }
+  if (options.target === UPGRADE) {
+    // The runner's own tests, then the runner, on the CLI this checkout builds first; --filter picks one extractor.
+    const argv = ['node', 'tools/scripts/upgrade.mjs', ...(filter === undefined ? [] : ['--extractor', filter])]
+    return {
+      runs: [
+        {
+          target: UPGRADE,
+          command: {argv: ['node', '--test', 'tools/scripts/upgrade/verdicts.test.mjs', 'tools/scripts/upgrade/suite.test.mjs']},
+        },
+        {target: UPGRADE, command: {argv}, prepares: CLI_WORKSPACE},
       ],
       notes,
     }
