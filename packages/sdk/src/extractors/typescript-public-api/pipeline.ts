@@ -9,7 +9,7 @@ import {
   evidence,
   exportedSymbols,
   extraction,
-  ExtractorFailure,
+  ExtractorError,
   foundPackage,
   hasRuntimeSurface,
   id,
@@ -311,7 +311,7 @@ function failed(analysis: Analysis, error: unknown): unknown {
   const {project, scoped} = analysis
   if (!project.errors.length || !(error instanceof Error) || error instanceof StageFailure) return error
   const failure = analysisFailure(project, project.errors, scoped)
-  return new ExtractorFailure(failure.summary, failure.first, `${error.message}\n${failure.message}`, {cause: error})
+  return new ExtractorError(failure.summary, failure.first, `${error.message}\n${failure.message}`, {cause: error})
 }
 
 /**

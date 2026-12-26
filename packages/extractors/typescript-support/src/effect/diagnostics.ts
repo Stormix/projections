@@ -1,7 +1,7 @@
 import path from 'node:path'
 import type ts from 'typescript'
 import {MAX_WARNINGS} from '../constants.js'
-import {ExtractorFailure, type Diagnostic} from '../report.js'
+import {ExtractorError, type Diagnostic} from '../report.js'
 import {unresolvedModule} from '../typescript/missing.js'
 import {code, slash, type Project} from '../typescript/model.js'
 import {attributed, located} from '../typescript/programs.js'
@@ -12,7 +12,7 @@ const effectModule = (module: string | undefined): boolean => module === 'effect
 export function requireEffect(project: Project): void {
   const missing = project.errors.find(error => effectModule(unresolvedModule(error)))
   if (!missing) return
-  throw new ExtractorFailure(
+  throw new ExtractorError(
     "effect-di could not resolve Effect's declarations",
     located(project.root, missing),
     "effect-di could not resolve Effect's declarations. Install the project's dependencies first.",

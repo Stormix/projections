@@ -3,7 +3,7 @@
 import {
   defaults,
   extract,
-  ExtractorFailure,
+  ExtractorError,
   type Extraction,
   type ExtractorContext,
   type Warned,
@@ -17,6 +17,6 @@ export async function collectTypeScript(context: ExtractorContext): Promise<Warn
     // The compiler can exhaust the stack during module resolution, before we can walk the exports.
     if (!(error instanceof RangeError && error.message === 'Maximum call stack size exceeded')) throw error
     const summary = 'TypeScript public API analysis exceeded the Node.js call stack limit.'
-    throw new ExtractorFailure(summary, undefined, `${summary} Try shortening deep import or re-export chains.`, {cause: error})
+    throw new ExtractorError(summary, undefined, `${summary} Try shortening deep import or re-export chains.`, {cause: error})
   }
 }

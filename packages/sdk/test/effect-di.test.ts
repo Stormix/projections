@@ -157,11 +157,11 @@ await main()`,
 
 test('main preserves a throwing stage diagnostic and its stage name', () => {
   const {status, stderr, output} =
-    runExtractor(`import {defaults, EFFECT_DI, ExtractorFailure, main} from '@githubnext/projections-sdk/extractors/effect-di'
+    runExtractor(`import {defaults, EFFECT_DI, ExtractorError, main} from '@githubnext/projections-sdk/extractors/effect-di'
 await main(options => defaults(options).after(EFFECT_DI.SERVICES, {
   name: 'house-rules',
   run() {
-    throw new ExtractorFailure('A service needs an owner', {message: 'Missing owner', path: 'shop.ts', line: 1}, 'Add an owner to the service')
+    throw new ExtractorError('A service needs an owner', {message: 'Missing owner', path: 'shop.ts', line: 1}, 'Add an owner to the service')
   },
 }))`)
   assert.equal(status, 1)
@@ -178,11 +178,11 @@ await main(options => defaults(options).after(EFFECT_DI.SERVICES, {
 
 test('main flushes a complete long explanation to piped stderr before failing', () => {
   const {status, stderr} =
-    runExtractor(`import {defaults, EFFECT_DI, ExtractorFailure, main} from '@githubnext/projections-sdk/extractors/effect-di'
+    runExtractor(`import {defaults, EFFECT_DI, ExtractorError, main} from '@githubnext/projections-sdk/extractors/effect-di'
 await main(options => defaults(options).after(EFFECT_DI.SERVICES, {
   name: 'house-rules',
   run() {
-    throw new ExtractorFailure('A service needs an owner', undefined, 'Add an owner to the service\\n'.repeat(8192))
+    throw new ExtractorError('A service needs an owner', undefined, 'Add an owner to the service\\n'.repeat(8192))
   },
 }))`)
   assert.equal(status, 1)

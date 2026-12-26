@@ -9,7 +9,7 @@ export {
   declaredTag,
   effectOperation,
   enclosingName,
-  ExtractorFailure,
+  ExtractorError,
   failureOf,
   layerBindings,
   layerName,

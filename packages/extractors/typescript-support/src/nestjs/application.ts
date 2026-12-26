@@ -3,7 +3,7 @@ import path from 'node:path'
 import {fileURLToPath, pathToFileURL} from 'node:url'
 import type {ResolvedPackage} from '../toolchain.js'
 import type {Format} from './loader.js'
-import {ExtractorFailure} from '../report.js'
+import {ExtractorError} from '../report.js'
 import {describe, slash, type Graph, type NestModule, type SerializedGraph} from './model.js'
 import {thrownAt, withRealPaths, type Place} from './thrown.js'
 
@@ -86,9 +86,9 @@ function typeImport(error: unknown): string {
  * its configuration, located at `place`, where the repository threw it, when known. `explained` adds what else the log
  * says, which the summary can't quote either.
  */
-function applicationFailure(summary: string, error: unknown, explained = '', place: Place = {}): ExtractorFailure {
+function applicationFailure(summary: string, error: unknown, explained = '', place: Place = {}): ExtractorError {
   const said = describe(error)
-  return new ExtractorFailure(summary, {message: said, ...place}, `${summary}: ${said}${explained}`, {cause: error})
+  return new ExtractorError(summary, {message: said, ...place}, `${summary}: ${said}${explained}`, {cause: error})
 }
 
 /** Loads the root module, composes it in preview mode with the repository's `@nestjs/core`, and reads its container. */

@@ -1,6 +1,6 @@
 import path from 'node:path'
 import ts from 'typescript'
-import {ExtractorFailure} from '../report.js'
+import {ExtractorError} from '../report.js'
 import {slash, type Project} from '../typescript/model.js'
 
 /** What effect-di reads differently in each Effect major it supports. */
@@ -162,7 +162,7 @@ export function detectReleases(project: Project): Installed[] {
       const manifest = slash(path.relative(project.root, path.join(installed.directory, 'package.json')))
       const inside = !manifest.startsWith('../') && !path.isAbsolute(manifest)
       const summary = `effect-di reads Effect ${supported}; this project resolves effect ${installed.version}`
-      throw new ExtractorFailure(
+      throw new ExtractorError(
         summary,
         {message: summary, ...(inside ? {path: manifest} : {})},
         `${summary}. Upgrade Effect to a supported major, or point inputs.tsconfig at a project that uses one.`,

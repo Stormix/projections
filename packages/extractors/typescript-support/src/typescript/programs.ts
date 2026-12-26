@@ -6,7 +6,7 @@ import type {Unresolved} from './unresolved.js'
 import {missingModules, type MissingModule} from './missing.js'
 import type {SourceFiles} from './files.js'
 import type {Hosts} from './hosts.js'
-import {ExtractorFailure, type Diagnostic} from '../report.js'
+import {ExtractorError, type Diagnostic} from '../report.js'
 import {
   MAX_DIAGNOSTICS_LISTED,
   MAX_RESOLUTION_PASSES,
@@ -234,7 +234,7 @@ export function analysisFailure(
   scoped: boolean,
   unresolvedTypes: readonly Unresolved[] = [],
   fatal: readonly ts.Diagnostic[] = errors,
-): ExtractorFailure {
+): ExtractorError {
   // Without entry points the program is everything the tsconfig includes, so its tests and scripts fail it too.
   const guidance = [
     'Public API collection requires resolved dependencies and valid types.',
@@ -250,7 +250,7 @@ export function analysisFailure(
           'If the errors are in files the public API doesn\'t import, such as tests or scripts, set `inputs.entrypoints` to its source entry points (for example `{".": "src/index.ts"}`), so the program holds only what they import.',
         ]),
   ].join(' ')
-  return new ExtractorFailure(
+  return new ExtractorError(
     // The summary and first error are of what fails the API (`fatal`), not errors elsewhere listed beside them.
     failureSummary(fatal.length, missingModules(fatal, programs), unresolvedTypes.length),
     firstError(root, fatal, unresolvedTypes),

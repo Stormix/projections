@@ -1,6 +1,6 @@
 // The NestJS container and the facts nestjs-di reads from it, which `@githubnext/projections-sdk/extractors/nestjs-di`
 // (packages/sdk/src/extractors/nestjs-di) composes into its stages and publishes. Internal: the SDK bundles it.
-export {ExtractorFailure, failureOf} from '../report.js'
+export {ExtractorError, failureOf} from '../report.js'
 export {extraction} from '../shared.js'
 export type {ExtractorContext} from '../shared.js'
 export type {Toolchain} from '../toolchain.js'

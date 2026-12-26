@@ -5,7 +5,7 @@
 // bundles this module too, so it imports nothing a self-contained helper can't hold.
 export {Context, Graph, Pipeline} from '../../extractor/pipeline.ts'
 export type {Edge, Node, Stage} from '../../extractor/pipeline.ts'
-export {child, ExtractorFailure, failureOf} from '@githubnext/projections-typescript-support/api'
+export {child, ExtractorError, failureOf} from '@githubnext/projections-typescript-support/api'
 export type {
   Diagnostic,
   Entity,
