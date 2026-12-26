@@ -11,7 +11,7 @@ use projections_extractor_go_orm::{defaults, extract};
 use projections_extractor_sdk::{Context, Descriptor, Trust};
 use serde_json::{Value, json};
 
-pub use projections_extractor_go_orm::registers_models;
+pub use projections_extractor_go_orm::registering_sources;
 
 pub const ID: &str = "go-orm-schema";
 

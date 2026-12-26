@@ -131,6 +131,28 @@ pub struct Module {
     pub path: String,
 }
 
+/// The directory of the package an import path names: under the module whose path it starts with (the longest
+/// such), else the directory of `directories` the import path ends with, the longest such.
+pub(crate) fn package_directory(path: &str, modules: &[Module], directories: &BTreeSet<&str>) -> Option<String> {
+    let module = modules
+        .iter()
+        .filter(|module| path == module.path || path.starts_with(&format!("{}/", module.path)))
+        .max_by_key(|module| module.path.len());
+    if let Some(module) = module {
+        let inner = path[module.path.len()..].trim_start_matches('/');
+        return Some(match (module.directory.as_str(), inner) {
+            ("", inner) => inner.to_owned(),
+            (directory, "") => directory.to_owned(),
+            (directory, inner) => format!("{directory}/{inner}"),
+        });
+    }
+    directories
+        .iter()
+        .filter(|directory| !directory.is_empty() && (path == **directory || path.ends_with(&format!("/{directory}"))))
+        .max_by_key(|directory| directory.len())
+        .map(|directory| (*directory).to_owned())
+}
+
 struct Resolver<'a> {
     structs: BTreeMap<Key, (&'a File, &'a Struct)>,
     /// Each `TableName()` method's table, by its package's directory and its receiver, whichever file declares it.
@@ -229,30 +251,7 @@ impl Resolver<'_> {
             return Some((file.directory.clone(), name.to_owned()));
         };
         let path = file.imports.get(qualifier)?;
-        Some((self.package_directory(path)?, name.to_owned()))
-    }
-
-    /// The directory of the package an import path names: under the module whose path it starts with (the longest
-    /// such), else the directory the import path ends with, the longest such.
-    fn package_directory(&self, path: &str) -> Option<String> {
-        let module = self
-            .modules
-            .iter()
-            .filter(|module| path == module.path || path.starts_with(&format!("{}/", module.path)))
-            .max_by_key(|module| module.path.len());
-        if let Some(module) = module {
-            let inner = path[module.path.len()..].trim_start_matches('/');
-            return Some(match (module.directory.as_str(), inner) {
-                ("", inner) => inner.to_owned(),
-                (directory, "") => directory.to_owned(),
-                (directory, inner) => format!("{directory}/{inner}"),
-            });
-        }
-        self.directories
-            .iter()
-            .filter(|directory| !directory.is_empty() && (path == **directory || path.ends_with(&format!("/{directory}"))))
-            .max_by_key(|directory| directory.len())
-            .map(|directory| (*directory).to_owned())
+        Some((package_directory(path, self.modules, &self.directories)?, name.to_owned()))
     }
 
     fn model(&self, key: &Key, unresolved: &mut Vec<(String, usize, String)>) -> Model {

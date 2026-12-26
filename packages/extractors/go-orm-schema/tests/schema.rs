@@ -231,6 +231,84 @@ fn a_revision_that_registers_no_models_is_absent() {
     assert_eq!(extraction["entities"], json!([]));
 }
 
+/// Writes `files` (path, contents) under a fresh scratch directory named for `name`, and extracts it.
+fn extract_files(name: &str, files: &[(&str, &str)]) -> Value {
+    let root = std::env::temp_dir().join(format!("go-orm-schema-{name}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    for (path, contents) in files {
+        let path = root.join(path);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(path, contents).unwrap();
+    }
+    let extraction = extract(&root, json!({}));
+    std::fs::remove_dir_all(&root).unwrap();
+    extraction
+}
+
+/// A function of the application's own named `Sync`, called with composite literals as xorm's would be, in code that
+/// imports no ORM.
+const PROXY_AGENT: &str = r#"package agent
+
+import (
+	"example.com/proxy/lib"
+	localproxycfg "example.com/proxy/agent/proxycfg-sources/local"
+)
+
+func (a *Agent) Start() {
+	go localproxycfg.Sync(&lib.StopChannelContext{StopCh: a.shutdownCh}, localproxycfg.SyncConfig{Manager: a.proxyConfig, NodeName: a.config.NodeName})
+}
+"#;
+
+const PROXY_SYNC: &str = r#"package local
+
+import "context"
+
+type SyncConfig struct {
+	Manager  any
+	NodeName string
+}
+
+func Sync(ctx context.Context, cfg SyncConfig) {}
+"#;
+
+const PROXY_LIB: &str = "package lib\n\ntype StopChannelContext struct {\n\tStopCh <-chan struct{}\n}\n";
+
+#[test]
+fn a_function_named_sync_that_isnt_the_orm_s_registers_no_models() {
+    let extraction = extract_files(
+        "proxy",
+        &[
+            ("go.mod", "module example.com/proxy\n"),
+            ("agent/agent.go", PROXY_AGENT),
+            ("agent/proxycfg-sources/local/sync.go", PROXY_SYNC),
+            ("lib/stop.go", PROXY_LIB),
+        ],
+    );
+    assert_eq!(extraction["presence"], "absent");
+    assert_eq!(extraction["entities"], json!([]));
+}
+
+#[test]
+fn an_xorm_engine_s_sync_still_registers_its_models() {
+    let main = "package main\n\nimport \"xorm.io/xorm\"\n\ntype User struct {\n\tID   int64 `xorm:\"pk autoincr\"`\n\tName string\n}\n\nfunc main() {\n\tengine, err := xorm.NewEngine(\"sqlite3\", \"app.db\")\n\tif err != nil {\n\t\treturn\n\t}\n\tengine.Sync(new(User))\n}\n";
+    let extraction = extract_files("engine", &[("go.mod", "module example.com/app\n"), ("main.go", main)]);
+    assert_eq!(labels(&extraction, "table"), ["user"]);
+    assert_eq!(extraction["metadata"]["framework"], "xorm");
+    // The application's own Sync beside it still registers nothing.
+    let extraction = extract_files(
+        "engine-and-proxy",
+        &[
+            ("go.mod", "module example.com/proxy\n"),
+            ("main.go", main),
+            ("agent/agent.go", PROXY_AGENT),
+            ("agent/proxycfg-sources/local/sync.go", PROXY_SYNC),
+            ("lib/stop.go", PROXY_LIB),
+        ],
+    );
+    assert_eq!(labels(&extraction, "table"), ["user"]);
+    assert_eq!(extraction["metadata"]["sources"], json!(["main.go"]));
+}
+
 /// Copies a fixture into a scratch directory, under `prefix`, with `changes` applied (path, contents).
 fn scratch(fixture: &str, prefix: &str, changes: &[(&str, &str)]) -> PathBuf {
     fn copy(from: &Path, to: &Path) {

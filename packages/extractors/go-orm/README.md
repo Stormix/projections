@@ -35,11 +35,19 @@ projections-extractor-sdk = { git = "https://github.com/githubnext/projections",
 ## The core
 
 - `read(path, source)` reads a Go file into a `File`: its package, imports,
-  `Struct`s and their `Field`s, `TableName()` methods, `Registration`s and the
-  ORM naming it configures (`MapperTarget`). `declares(files)` says which
-  registrations declare models, and `registers_models(source)` whether a file
-  registers any. A stage after `files` can add the registrations a house wrapper
-  makes to `Database::sources`.
+  `Struct`s and their `Field`s, `TableName()` methods, the `Call`s that may
+  register models or set xorm's mappers (each with the `Step`s of the expression
+  it's called on), the names it binds in each block or the package (`Binding`s,
+  by `Scope`, with the file's `blocks`), the `Type`s of its struct fields and of
+  what its functions and methods return, and GORM's naming.
+  `prove(files, modules)` keeps, as each file's `Registration`s and mappers
+  (`MapperTarget`), only the calls made on the ORM: on a value of its package's
+  types or one obtained from one, and `RegisterModel` as a function of a package
+  that imports xorm; a function of another package named `Sync` registers
+  nothing. `declares(files)` says which registrations declare models, and
+  `registering_sources(files)` which of a project's Go sources register any. A
+  stage after `files` can add the registrations a house wrapper makes to
+  `Database::sources`.
 - `tag_value(tag, key)` reads a struct tag's key as Go does, `orm_of(tag)` the
   ORM it is written for, and `tag_spec(tag, orm)` the `Spec` it declares.
 - `models(files, modules)` resolves the registered models through each file's
