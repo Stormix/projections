@@ -198,7 +198,10 @@ Java 17 (`--release 17`) with every lint as an error, and on JDK 22 or newer the
 jar's Java 22 classes (`extractor/src/main/java22`) compile for Java 22 and
 replace their Java 17 versions, as the jar's would on that Java. Packing the jar
 (`scripts/release-asset.mjs`) needs JDK 22 or newer; on an older JDK the `java`
-gate skips it, and CI, on JDK 25, never does.
+gate skips it, and CI, on JDK 25, never does. Where CI installs Java 17 beside
+it (`JAVA_HOME_17_X64` or `JAVA_HOME_17_AARCH64`), `tools test` runs the tests
+on Java 17 too, into `build/java-17`: there macOS and Windows refuse to read a
+revision on disk, as the libraries' tests then assert.
 
 ```sh
 tools test packages/extractors/sdk-java     # java Build.java test: the SDK's tests

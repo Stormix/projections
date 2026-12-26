@@ -9,6 +9,17 @@ import {git, onPath} from './repo.ts'
 /** A Java project's build: a program the JDK's source launcher runs (`java Build.java compile`, `test`). */
 export const javaBuild = 'Build.java'
 
+/**
+ * The JDK of the Java projects' floor (Java 17) where CI installed it beside a newer one, as setup-java names it on x64
+ * and on Arm; undefined elsewhere.
+ */
+export function floorJdk(env: NodeJS.ProcessEnv = process.env): string | undefined {
+  return env.JAVA_HOME_17_X64 ?? env.JAVA_HOME_17_AARCH64
+}
+
+/** Where a project builds on the floor JDK: apart from the newer JDK's build, whose classes hold the jar's Java 22 ones. */
+export const floorOutput = 'build/java-17'
+
 /** Directories of the Java projects under packages/ that Git tracks or would add, outside `inside`. */
 export function javaProjects(root: string, inside: readonly string[]): string[] {
   const listed = git(root, [

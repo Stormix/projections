@@ -34,7 +34,7 @@ runs:
         cache: npm
         cache-dependency-path: package-lock.json
     # The Java extractor SDK's tests (windows-node) on Windows' own file APIs: JDK 25 builds its Java 17 classes and the
-    # jar's Java 22 ones (.decisions/0060), whose Windows reads run nowhere else.
+    # jar's Java 22 ones (.decisions/0060), whose Windows reads run nowhere else; on Java 17 they run again, refused.
     - uses: actions/setup-java@v6.2.0
       with:
         distribution: temurin

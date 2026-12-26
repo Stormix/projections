@@ -14,7 +14,7 @@ import {changeSet, UsageError} from './change-set.ts'
 import {failedStepTailLines, lowMemoryBytes, millisecondsPerSecond, testFailureLimit, testNextCommands} from '../../constants.ts'
 import {present} from '../../lib/guards.ts'
 import {solutionIn} from '../../lib/dotnet.ts'
-import {javaBuild} from '../../lib/java.ts'
+import {floorJdk, floorOutput, javaBuild} from '../../lib/java.ts'
 
 export interface TestOptions {
   target?: string | undefined
@@ -108,9 +108,24 @@ function goTest(unit: Unit, filter: string | undefined): Run {
   }
 }
 
-/** A Java project's tests, by its own JDK-only build (`java Build.java test`), those whose name holds `filter`. */
-function javaTest(unit: Unit, filter: string | undefined): Run {
-  return {target: unit.path, command: {argv: ['java', javaBuild, 'test', ...(filter === undefined ? [] : [filter])], cwd: unit.path}}
+/**
+ * A Java project's tests, by its own JDK-only build (`java Build.java test`), those whose name holds `filter`; and again
+ * on the floor JDK where CI installed it, where macOS and Windows refuse to read a revision on disk, as the libraries' tests then assert.
+ */
+function javaTests(unit: Unit, filter: string | undefined): Run[] {
+  const filtered = filter === undefined ? [] : [filter]
+  const floor = floorJdk()
+  return [
+    {target: unit.path, command: {argv: ['java', javaBuild, 'test', ...filtered], cwd: unit.path}},
+    ...(floor === undefined
+      ? []
+      : [
+          {
+            target: unit.path,
+            command: {argv: [join(floor, 'bin', 'java'), javaBuild, 'test', '--out', floorOutput, ...filtered], cwd: unit.path},
+          },
+        ]),
+  ]
 }
 
 /** The target that runs the extractor SDKs' conformance suite (tools/scripts/sdk-conformance.mjs). */
@@ -277,7 +292,7 @@ export function testPlan(root: string, options: TestOptions): {runs: Run[]; note
     if (options.rust) runs.push({target: 'all crates', command: {argv: ['cargo', 'test', '--locked', '--workspace']}})
     runs.push(...units.filter(unit => unit.kinds.includes('go')).map(unit => goTest(unit, filter)))
     runs.push(...units.filter(unit => unit.kinds.includes('dotnet')).map(unit => dotnetTest(root, unit, filter)))
-    runs.push(...units.filter(unit => unit.kinds.includes('java')).map(unit => javaTest(unit, filter)))
+    runs.push(...units.filter(unit => unit.kinds.includes('java')).flatMap(unit => javaTests(unit, filter)))
     return {runs, notes}
   }
   const crates: string[] = []
@@ -285,7 +300,7 @@ export function testPlan(root: string, options: TestOptions): {runs: Run[]; note
   for (const unit of targets) {
     if (unit.kinds.includes('go') && !options.coverage) runs.push(goTest(unit, filter))
     if (unit.kinds.includes('dotnet') && !options.coverage) runs.push(dotnetTest(root, unit, filter))
-    if (unit.kinds.includes('java') && !options.coverage) runs.push(javaTest(unit, filter))
+    if (unit.kinds.includes('java') && !options.coverage) runs.push(...javaTests(unit, filter))
     if (unit.kinds.includes('npm') && unit.scripts.includes('test')) {
       runs.push({
         target: unit.path,
