@@ -33,6 +33,8 @@ from ._files import _listed, _listed_before, _walk
 from ._generations import Generations, basis, basis_digest, generations, sha256
 from . import _paths
 from ._messages import _quoted, _say
+from ._objects import _OBJECTS_LOCK
+from ._objects import GitObjects as _GitObjects
 from ._paths import MAX_READ_BYTES, ExtractorInputError
 from ._pipeline import Context, Entry, Graph, Namespace, Pipeline, Stage, StageFailedError, relationship_id, stage_names
 from ._report import _extracted, _report_failures, _stdout_lock, _warnings, fail, set_summaries, warn
@@ -90,6 +92,10 @@ __all__ = [
     "warn",
 ]
 
+# The mode in which the runner gives the revision as Git objects, with nothing on disk.
+_GIT_OBJECTS = "git-objects"
+
+
 class Request(dict):
     """The extractor request: the protocol's JSON object, as a dict, with accessors.
 
@@ -128,6 +134,8 @@ class Request(dict):
         any prepare step runs (`repository.files`), so they are the same in every workspace mode, and installed
         dependencies and generated files are never among them, though they stay on disk to read by path. List the
         revision's files with this rather than walking `root` or running `git ls-files` yourself, which fails in a copy.
+        A commit the runner gives as Git objects (`repository.mode` `git-objects`), with no `root`, is listed from its
+        tree, and `read_bytes()` and `read_text()` read its files from the same objects.
         """
         # Listed from the repository's root, so a revision from before a nested project existed has no files in it.
         names = self._revision_names()
@@ -143,14 +151,15 @@ class Request(dict):
     def _revision_names(self):
         """The revision's own files, repository-relative, with the build outputs the definition declares: what `files()`
         lists, before it narrows them to the project and the scope."""
-        root = self.repository_root
         listing = (self.repository.get("files") or {}).get("file")
         if listing:
             names = _listed_before(listing)
+        elif self.repository.get("mode") == _GIT_OBJECTS:
+            names = self._objects().files()
         elif self.repository.get("mode") == "materialized":
-            names = _walk(root)
+            names = _walk(self.repository_root)
         else:
-            names = _listed(root)
+            names = _listed(self.repository_root)
         return [*names, *(self.repository.get("buildOutputs") or [])]
 
     def repository_path(self, relative):
@@ -187,15 +196,28 @@ class Request(dict):
                     "declare it in the definition's scope",
                     relative,
                 )
-        # A symlink is refused before the listing is read, so the refusal says why.
-        _paths.resolve(self.repository_root, normalized, given=relative)
+        objects = self.repository.get("mode") == _GIT_OBJECTS
+        # A symlink is refused before the listing is read, so the refusal says why; Git objects refuse one when read.
+        if not objects:
+            _paths.resolve(self.repository_root, normalized, given=relative)
         if not hasattr(self, "_revision"):
             self._revision = {_paths.normalize(name) for name in self._revision_names()}
         if normalized not in self._revision:
             raise _paths.ExtractorInputError(
                 f"{normalized} is not a file of the examined revision (it doesn't exist, or Git ignores it)", relative
             )
+        if objects:
+            return self._objects().read(normalized, max_bytes)
         return _paths.read_beneath(self.repository_root, normalized, max_bytes)
+
+    def _objects(self):
+        """The examined commit's Git objects, in `git-objects` mode (`repository.git`), opened once, whichever thread
+        asks first."""
+        with _OBJECTS_LOCK:
+            if not hasattr(self, "_git_objects"):
+                git = self.repository.get("git") or {}
+                self._git_objects = _GitObjects(git.get("directory"), git.get("tree"))
+        return self._git_objects
 
     def read_text(self, relative):
         """`relative`, a UTF-8 file of the revision (a path in the project, at most `MAX_READ_BYTES`), read as

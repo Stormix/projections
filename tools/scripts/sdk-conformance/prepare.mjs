@@ -1,5 +1,6 @@
 // How the conformance runner (../sdk-conformance.mjs) readies a case for a driver: what its family needs on disk (a
 // revision) under a fresh temporary directory, with the paths the case names filled in.
+import {spawnSync} from 'node:child_process'
 import {chmodSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
@@ -28,12 +29,35 @@ function written(directory, names = []) {
   }
 }
 
+/** What `git` writes for `args` in `directory`, run without the user's configuration; throws when it fails. */
+function git(directory, args) {
+  const environment = {...process.env, GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: process.platform === 'win32' ? 'NUL' : '/dev/null'}
+  const run = spawnSync('git', args, {cwd: directory, env: environment, encoding: 'utf8'})
+  if (run.status !== 0) throw new Error(`git ${args.join(' ')} failed: ${run.stderr}`)
+  return run.stdout.trim()
+}
+
+/**
+ * A protocol case in `git-objects` mode ready for a driver: its `files` committed to the tree of a fresh repository,
+ * which its request's `repository.git` names in place of the one written.
+ */
+function preparedObjects(testCase) {
+  const {directory, cleanup} = temporary()
+  written(directory, testCase.files)
+  git(directory, ['init', '-q'])
+  git(directory, ['add', '-A'])
+  const tree = git(directory, ['write-tree'])
+  const repository = {...testCase.stdin.repository, git: {directory: join(directory, '.git'), tree}}
+  return {testCase: {...testCase, stdin: {...testCase.stdin, repository}}, cleanup}
+}
+
 /**
  * A protocol case ready for a driver: its revision, a fresh directory holding its `files`, in place of the root its
  * request names, in the request and in what it expects, so an SDK that opens the revision when it reads the request
  * opens a real one.
  */
 function preparedProtocol(testCase) {
+  if (testCase.stdin.repository.mode === 'git-objects' && testCase.files) return preparedObjects(testCase)
   const {directory, cleanup} = temporary()
   written(directory, testCase.files)
   const named = testCase.stdin.repository.root

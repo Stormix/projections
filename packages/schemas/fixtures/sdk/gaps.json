@@ -1,7 +1,7 @@
 {
   "version": 0,
   "description": "Per SDK, each conformance case it does not run (<family>/<case>) and why: a case about values its types rule out, or behaviour it does not implement yet. The runner (tools/scripts/sdk-conformance.mjs) fails a gap for a case that no longer exists. ceiling is how many there are: a gap can only be removed, lowering it.",
-  "ceiling": 54,
+  "ceiling": 58,
   "gaps": {
     "go": {
       "protocol/items-that-are-a-string": "Extraction.Entities is a slice",
@@ -16,7 +16,9 @@
       "protocol/an-entity-without-a-label": "Label is a string, and an empty label is allowed",
       "protocol/a-field-an-extraction-has-not": "Extraction is a struct",
       "protocol/missing-inputs-that-are-not-an-array-are-left-for-the-runner": "MissingInputs is a []string",
-      "protocol/missing-inputs-that-are-not-all-strings-are-left-for-the-runner": "MissingInputs is a []string"
+      "protocol/missing-inputs-that-are-not-all-strings-are-left-for-the-runner": "MissingInputs is a []string",
+      "protocol/a-commit-read-from-git-objects-is-its-tree": "The Go SDK reads a revision only from a directory on disk, not yet from Git objects",
+      "protocol/a-nested-project-read-from-git-objects-is-its-part-of-the-tree": "The Go SDK reads a revision only from a directory on disk, not yet from Git objects"
     },
     "rust": {
       "protocol/items-that-are-a-string": "The Rust SDK leaves an extraction's items to the Engine, which checks their shape when the runner reads them",
@@ -59,7 +61,10 @@
       "failures/a-tool-the-sdk-ran-that-a-signal-stopped": "The .NET runtime gives a process a signal stopped an exit code (128 and the signal's number), never which signal it was"
     },
     "python": {},
-    "typescript": {},
+    "typescript": {
+      "protocol/a-commit-read-from-git-objects-is-its-tree": "The TypeScript SDK reads a revision only from a directory on disk, not yet from Git objects",
+      "protocol/a-nested-project-read-from-git-objects-is-its-part-of-the-tree": "The TypeScript SDK reads a revision only from a directory on disk, not yet from Git objects"
+    },
     "java": {
       "failures/failed-tools-held-together": "Java has no error that holds several: an exception holds one cause, and its suppressed ones aren't in its message",
       "failures/failed-tools-whose-output-overlaps": "Java has no error that holds several: an exception holds one cause, and its suppressed ones aren't in its message",
