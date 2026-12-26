@@ -1,0 +1,39 @@
+{
+  "changes": [
+    {
+      "after": [
+        "func:example.com/dispatch/jobs.status"
+      ],
+      "before": [
+        "func:example.com/dispatch/jobs.status"
+      ],
+      "collection": "entities",
+      "context": {
+        "after": [
+          "contains:package:example.com/dispatch/jobs->func:example.com/dispatch/jobs.status",
+          "package:example.com/dispatch/jobs"
+        ],
+        "before": [
+          "contains:package:example.com/dispatch/jobs->func:example.com/dispatch/jobs.status",
+          "package:example.com/dispatch/jobs"
+        ]
+      },
+      "correspondence": "exact",
+      "id": "func:example.com/dispatch/jobs.status",
+      "status": "modified"
+    }
+  ],
+  "groups": [],
+  "order": {
+    "reverse": "mirror"
+  },
+  "protocolVersion": 0,
+  "steps": [
+    {
+      "changes": [
+        "func:example.com/dispatch/jobs.status"
+      ],
+      "kind": "restructure"
+    }
+  ]
+}

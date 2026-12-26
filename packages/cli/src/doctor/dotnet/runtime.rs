@@ -17,7 +17,7 @@ const MAX_PROJECTS: usize = 64;
 
 /// The .NET built-ins whose extraction a prebuilt C# program draws, and the .NET major version it runs on, or any later
 /// one. Interim, while the CLI bundles them (`.decisions/0036-dotnet-extractors-bundled-until-nuget.md`).
-const PROGRAMS: [&str; 2] = ["dotnet-di", "efcore-schema"];
+const PROGRAMS: [&str; 3] = ["dotnet-di", "dotnet-public-api", "efcore-schema"];
 const PROGRAM_RUNTIME: u64 = 10;
 
 /// Whether the checkout at `project` may have what `inputs` name for a program to read: its project, when it names one.
@@ -310,8 +310,11 @@ mod tests {
         assert_eq!(skipped(json!({"project": "Missing/Missing.csproj"})), None);
         // An assembly read alone may be a prepare step's output, not yet built: its runtime is checked all the same.
         assert!(skipped(json!({"assembly": "bin/Missing.dll"})).is_some());
-        // The built-ins the helper alone draws need only the SDK.
-        assert_eq!(need("dotnet-public-api", &["Microsoft.NETCore.App 8.0.12"], "helper"), None);
+        assert!(
+            need("dotnet-public-api", &["Microsoft.NETCore.App 8.0.12"], "api")
+                .unwrap()
+                .starts_with("dotnet-public-api runs on the .NET 10 runtime, but ")
+        );
     }
 
     #[cfg(unix)]
@@ -421,13 +424,18 @@ mod tests {
         )
         .unwrap();
         assert_eq!(apphost(&later), None);
-        // A project two paths build for different frameworks is read for each.
+        // A project two paths build for different frameworks is read for each. Its 11.0 runtime runs the built-in's
+        // program, but no net10.0 build.
         let eight = tools.path().join("eight");
         std::fs::create_dir_all(&eight).unwrap();
         let eight = fake_dotnet(
             &eight,
             "11.0.100",
-            &["Microsoft.AspNetCore.App 8.0.10", "Microsoft.NETCore.App 8.0.10"],
+            &[
+                "Microsoft.AspNetCore.App 8.0.10",
+                "Microsoft.NETCore.App 8.0.10",
+                "Microsoft.NETCore.App 11.0.0",
+            ],
         );
         std::fs::create_dir_all(checkout.join("src/Old")).unwrap();
         std::fs::create_dir_all(checkout.join("src/New")).unwrap();

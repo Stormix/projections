@@ -18,13 +18,17 @@ import javax.tools.ToolProvider;
  *                                                                         whose name holds FILTER
  * </pre>
  *
- * <p>Every source compiles for Java 17 ({@code --release 17}), the SDK's floor, with every lint as an error. The output
- * directory holds {@code classes/}, the SDK, its testing harness, the built-ins' libraries ({@code spring/}) and the
- * driver, and {@code test-classes/}; it is {@code build/} under this directory unless {@code --out} names another.
+ * <p>Every source compiles for Java 17 ({@code --release 17}), the SDK's floor, with every lint as an error; on Java 22
+ * or newer, the classes the jar keeps for Java 22 ({@code src/main/java22}) compile too, for Java 22, and replace their
+ * Java 17 versions in {@code classes/}, as the jar's would on that Java. The output directory holds {@code classes/},
+ * the SDK, its testing harness, the built-ins' libraries ({@code spring/} and {@code jpa/}) and the driver, and
+ * {@code test-classes/}; it is {@code build/} under this directory unless {@code --out} names another.
  */
 public final class Build {
     /** The Java release every source compiles for: the SDK's floor. */
     private static final String RELEASE = "17";
+    /** The Java release the jar's versioned classes compile for: the first with the foreign function API. */
+    private static final int VERSIONED = 22;
 
     private Build() {}
 
@@ -45,18 +49,31 @@ public final class Build {
                 sdk.resolve("extractor/src/main/java"),
                 sdk.resolve("extractor-testing/src/main/java"),
                 sdk.resolve("spring/src/main/java"),
+                sdk.resolve("jpa/src/main/java"),
                 sdk.resolve("conformance/src/main/java")));
+        overlay(classes, out.resolve("classes-" + VERSIONED), List.of(classes), sdk.resolve("extractor/src/main/java" + VERSIONED));
         switch (command) {
             case "compile" -> {}
             case "test" -> {
                 Path tests = out.resolve("test-classes");
                 compile(tests, List.of(classes), sources(
-                        sdk.resolve("extractor/src/test/java"), sdk.resolve("spring/src/test/java")));
+                        sdk.resolve("extractor/src/test/java"),
+                        sdk.resolve("spring/src/test/java"),
+                        sdk.resolve("jpa/src/test/java")));
+                overlay(tests, out.resolve("test-classes-" + VERSIONED), List.of(classes, tests),
+                        sdk.resolve("extractor/src/test/java" + VERSIONED));
+                List<String> run = new ArrayList<>(List.of(java()));
+                if (Runtime.version().feature() >= VERSIONED) {
+                    // The Java 22 classes call the operating system: quiet the JDK's warning that they do.
+                    run.add("--enable-native-access=ALL-UNNAMED");
+                }
                 String classpath = String.join(java.io.File.pathSeparator,
-                        classes.toString(), tests.toString(), sdk.resolve("spring/src/test/resources").toString());
-                int status = new ProcessBuilder(
-                                java(), "-cp", classpath,
-                                "com.githubnext.projections.extractor.TestRunner", filter)
+                        classes.toString(),
+                        tests.toString(),
+                        sdk.resolve("spring/src/test/resources").toString(),
+                        sdk.resolve("jpa/src/test/resources").toString());
+                run.addAll(List.of("-cp", classpath, "com.githubnext.projections.extractor.TestRunner", filter));
+                int status = new ProcessBuilder(run)
                         .inheritIO()
                         .start()
                         .waitFor();
@@ -65,6 +82,25 @@ public final class Build {
             default -> {
                 System.err.println("Build.java: no command " + command + "; it has compile and test");
                 System.exit(2);
+            }
+        }
+    }
+
+    /**
+     * On Java 22 or newer, compiles {@code sources} (the Java 22 versions of some classes) for Java 22 into {@code
+     * versioned}, against {@code classpath}, and puts them in place of their Java 17 versions in {@code classes}, as a
+     * multi-release jar's would on that Java. On an older Java, leaves the Java 17 versions.
+     */
+    private static void overlay(Path classes, Path versioned, List<Path> classpath, Path sources) throws IOException {
+        if (Runtime.version().feature() < VERSIONED) {
+            return;
+        }
+        compile(versioned, classpath, sources(sources), VERSIONED);
+        try (Stream<Path> files = Files.walk(versioned)) {
+            for (Path file : files.filter(Files::isRegularFile).toList()) {
+                Path target = classes.resolve(versioned.relativize(file));
+                Files.createDirectories(target.getParent());
+                Files.copy(file, target, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
             }
         }
     }
@@ -99,6 +135,11 @@ public final class Build {
 
     /** Compiles {@code sources} into {@code output}, against {@code classpath}, failing on any warning. */
     private static void compile(Path output, List<Path> classpath, List<Path> sources) throws IOException {
+        compile(output, classpath, sources, Integer.parseInt(RELEASE));
+    }
+
+    /** Compiles {@code sources} for {@code release} into {@code output}, against {@code classpath}, failing on any warning. */
+    private static void compile(Path output, List<Path> classpath, List<Path> sources, int release) throws IOException {
         JavaCompiler compiler = ToolProvider.getSystemJavaCompiler();
         if (compiler == null) {
             throw new IllegalStateException("This Java has no compiler: run the build with a JDK, not a JRE");
@@ -113,7 +154,7 @@ public final class Build {
         }
         Files.createDirectories(output);
         List<String> arguments = new ArrayList<>(List.of(
-                "--release", RELEASE, "-encoding", "UTF-8", "-Xlint:all", "-Werror", "-d", output.toString()));
+                "--release", String.valueOf(release), "-encoding", "UTF-8", "-Xlint:all", "-Werror", "-d", output.toString()));
         if (!classpath.isEmpty()) {
             arguments.add("-cp");
             arguments.add(String.join(java.io.File.pathSeparator, classpath.stream().map(Path::toString).toList()));

@@ -62,10 +62,11 @@ line.
   `.PublicApi`: the libraries of the .NET built-ins (`dotnet-di`,
   `efcore-schema` and `dotnet-public-api`). Each holds the
   [fact kinds](../../../docs/contracts/facts.md#kinds) the .NET helper gathers
-  for it, typed (`EfCoreFacts.Kinds`). `.EfCore` also has the built-in's named
-  stages and `Defaults`
-  ([its README](GitHubNext.Projections.Extractors.EfCore/README.md)); the
-  others' come next.
+  for it, typed (`EfCoreFacts.Kinds`), the built-in's named stages and
+  `Defaults` (the READMEs of
+  [`.DotnetServices`](GitHubNext.Projections.Extractors.DotnetServices/README.md),
+  [`.EfCore`](GitHubNext.Projections.Extractors.EfCore/README.md) and
+  [`.PublicApi`](GitHubNext.Projections.Extractors.PublicApi/README.md)).
 - [`GitHubNext.Projections.Extractors.Dotnet/`](GitHubNext.Projections.Extractors.Dotnet/README.md):
   the orchestration the .NET built-ins' libraries will share around the prebuilt
   helper (the project's build, the helper in its own process and failure

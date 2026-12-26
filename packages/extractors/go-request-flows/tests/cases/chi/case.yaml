@@ -1,0 +1,8 @@
+description: >-
+  chi's routes, groups and mounts. A route registered on the router an interface method returns is its implementation's,
+  mounted below /internal; a router a function returns mounts below a prefix. A route reached through two routers runs
+  their middleware in the order they were made, the same in every extraction, and a group's own middleware applies to
+  its routes only.
+requires: [go>=1.24]
+trust: true
+execution: {timeoutMs: 300000}

@@ -444,6 +444,15 @@ pub const EXTRACTOR_CACHE: &str = "PROJECTIONS_EXTRACTOR_CACHE"
 The variable naming a custom extractor's own cache directory for its projection, the request's
 `cache.directory`: kept across runs and revisions for what it builds and downloads, never its extractions.
 
+### `OFFLINE_FROM_SNAPSHOT`
+
+```rust
+pub const OFFLINE_FROM_SNAPSHOT: &str = "set inputs.snapshot to a previously exported extraction that each revision commits; reading it runs nothing"
+```
+
+What to do instead of reaching the network, for an extractor whose `snapshot` input reads an extraction exported
+beforehand: its `Offline::Unavailable` hint, which `--offline`'s refusal ends with.
+
 ### `OFFLINE_VARIABLES`
 
 ```rust

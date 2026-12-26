@@ -57,6 +57,24 @@ export const repositorySchemas: RepositorySchema[] = [
     schema: fixtures.ExampleCasesSchema,
   },
   {
+    name: 'extractor-case',
+    title: "A built-in extractor's end-to-end case",
+    files: 'packages/extractors/*/tests/cases/*/case.yaml',
+    schema: fixtures.ExtractorCaseSchema,
+  },
+  {
+    name: 'extractor-case-failure',
+    title: 'The failure an end-to-end case expects',
+    files: 'packages/extractors/*/tests/cases/*/expected*-failure.json',
+    schema: fixtures.ExtractorCaseFailureSchema,
+  },
+  {
+    name: 'extractor-case-warnings',
+    title: 'The warnings an end-to-end case expects',
+    files: 'packages/extractors/*/tests/cases/*/expected*-warnings.json',
+    schema: fixtures.ExtractorCaseWarningsSchema,
+  },
+  {
     name: 'comparator-golden',
     title: "An original comparator's recorded verdicts",
     files: 'packages/comparators/rules/tests/golden/*.json',

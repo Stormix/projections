@@ -1,0 +1,1 @@
+import jakarta.persistence.*; @Entity @Table(name = "\"OrderLine\"") class OrderLine { @Id Long lineId; }

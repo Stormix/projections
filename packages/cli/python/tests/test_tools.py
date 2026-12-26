@@ -196,6 +196,17 @@ class ToolTest(unittest.TestCase):
         self.assertEqual(said, ("granted", "own", "UTC"))
         self.assertNotIn("PROJECTIONS_TEST_NOT_GRANTED", environment)
 
+    def test_an_offline_run_passes_the_offline_variables_to_its_tools(self):
+        offline = {"PIP_NO_INDEX": "1", "UV_OFFLINE": "1", "npm_config_offline": "true", "GIT_NO_LAZY_FETCH": "1"}
+        for name, value in offline.items():
+            os.environ[name] = value
+            self.addCleanup(os.environ.pop, name, None)
+        script = "import json, os, sys; sys.stdout.write(json.dumps(dict(os.environ)))"
+        environment = json.loads(request_for(self.root).run(*python(script)).stdout)
+        # Windows' variable names are case-insensitive, and Python lists them uppercased there.
+        listed = str.upper if os.name == "nt" else str
+        self.assertEqual({name: environment.get(listed(name)) for name in offline}, offline)
+
     def test_a_tool_runs_only_in_a_trusted_run_unless_it_runs_no_repository_code(self):
         untrusted = request_for(self.root, trusted=False)
         with self.assertRaisesRegex(PermissionError, "review it and pass --trust"):

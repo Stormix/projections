@@ -1,0 +1,12 @@
+description: >-
+  net/http's routes, patterns and stripped prefixes. A package-level HandleFunc registers on the default ServeMux, and
+  a pattern without a method serves any. A mux mounted through http.StripPrefix inside middleware runs the middleware
+  before its routes, inline or kept in a variable first. A value whose type serves HTTP is handled by its ServeHTTP, and
+  an interface's method value keeps its name, handled by the module type that implements it (GET /items calls
+  items.List). Mounted without StripPrefix, only a route under the mount's pattern is reachable (not GET /status). A mux
+  mounted for GET serves its routes for any method as GET and doesn't reach its POST route; a HEAD mount answers HEAD
+  with the child's GET route. Go 1.22 method patterns register in a function the mux is passed to, and a mux mounts
+  below another through http.StripPrefix.
+requires: [go>=1.24]
+trust: true
+execution: {timeoutMs: 300000}

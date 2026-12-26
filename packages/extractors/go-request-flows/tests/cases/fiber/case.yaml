@@ -1,0 +1,7 @@
+description: >-
+  fiber's routes, groups and mounted apps. Middleware Use adds for a prefix runs only below it; an app mounted below a
+  prefix keeps the parent's middleware; a middleware held in a field and used for two prefixes resolves for each; an app
+  used at a slice of prefixes is mounted at each; and a route chains on the group the registration before it returns.
+requires: [go>=1.24]
+trust: true
+execution: {timeoutMs: 300000}

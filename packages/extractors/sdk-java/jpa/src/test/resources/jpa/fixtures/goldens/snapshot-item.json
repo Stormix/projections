@@ -1,0 +1,1 @@
+{"failure":{"first":{"message":"Exported item requires id and kind","path":"item.json"},"summary":"The schema snapshot can't be read: fix the file inputs.snapshot names, or export it again"},"protocolVersion":0}

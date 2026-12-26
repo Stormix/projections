@@ -1,6 +1,7 @@
 using System.Reflection;
 using System.Runtime.Loader;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 
 namespace Projections.Dotnet;
 
@@ -38,15 +39,10 @@ internal static class Program
             var extractor = Environment.GetEnvironmentVariable(Constants.ExtractorVariable) ?? definition.GetProperty("extractor").GetString();
             var read = extractor switch
             {
-                "dotnet-public-api" => PublicApi(root, options),
+                "dotnet-public-api" => PublicApi(root),
                 "dotnet-di" or "efcore-schema" => await Composition.Collect(extractor, root, options, input),
                 _ => throw new InvalidOperationException($"Unsupported extractor: {extractor}"),
             };
-            if (read is Graph graph)
-            {
-                graph.Entities.Sort((a, b) => StringComparer.Ordinal.Compare(a.Id, b.Id));
-                graph.Relationships.Sort((a, b) => StringComparer.Ordinal.Compare(a.Id, b.Id));
-            }
             await output.WriteLineAsync(JsonSerializer.Serialize(read, read.GetType(), JsonOptions));
             return 0;
         }
@@ -63,7 +59,7 @@ internal static class Program
     /// Loads the public API reader (<see cref="Constants.PublicApiAssembly"/>), the helper's only Roslyn code, and
     /// registers the SDK's Roslyn for it before any Roslyn type is touched. dotnet-di and efcore-schema never load it.
     /// </summary>
-    private static Graph PublicApi(string root, JsonElement options)
+    private static JsonObject PublicApi(string root)
     {
         var build = ProjectBuild.FromEnvironment()
             ?? throw new InvalidOperationException("`PROJECTIONS_DOTNET_BUILD` must identify the project's build results");
@@ -73,8 +69,8 @@ internal static class Program
         Toolchain.UseRoslyn(build.Property("RoslynTargetsPath"), reader);
         var collect = reader.GetType(Constants.PublicApiType, throwOnError: true)!
             .GetMethod(Constants.PublicApiCollect, BindingFlags.Public | BindingFlags.Static)!
-            .CreateDelegate<Func<string, JsonElement, ProjectBuild, Graph>>();
-        return collect(root, options, build);
+            .CreateDelegate<Func<string, ProjectBuild, JsonObject>>();
+        return collect(root, build);
     }
 
     internal static string Option(JsonElement options, string name, string? fallback = null) =>
@@ -98,32 +94,3 @@ internal static class Program
         return resolved;
     }
 }
-
-internal sealed class Graph(string schema)
-{
-    public int ProtocolVersion => 0;
-    public string Schema { get; } = schema;
-    public List<Node> Entities { get; } = [];
-    public List<Edge> Relationships { get; } = [];
-    public Dictionary<string, object?> Metadata { get; } = [];
-    public Node Add(string id, string kind, string label, Dictionary<string, object?> data)
-    {
-        var node = new Node(id, kind, label, data);
-        Entities.Add(node);
-        return node;
-    }
-    public void Link(string kind, string from, string to) =>
-        Relationships.Add(new($"edge:{kind}:{JsonSerializer.Serialize(new[] { from, to })}", kind, from, to, []));
-}
-
-internal sealed record Node(string Id, string Kind, string Label, Dictionary<string, object?> Data)
-{
-    public string Confidence => "authoritative";
-    public Evidence[] Evidence { get; set; } = [];
-}
-internal sealed record Edge(string Id, string Kind, string From, string To, Dictionary<string, object?> Data)
-{
-    public string Confidence => "authoritative";
-}
-internal sealed record Evidence(string Kind, string Source, Location Location);
-internal sealed record Location(int Line, int Column);

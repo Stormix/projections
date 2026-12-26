@@ -8,7 +8,7 @@ mod common;
 
 use common::{canonicalize, read, root, rules_text};
 use projections_comparator_rules::compare;
-use projections_comparator_runtime::{ComparatorError, ComparatorModule, Limits};
+use projections_comparator_runtime::{ComparatorError, ComparatorModule, Limits, MEMORY_PER_INPUT_BYTE};
 use serde_json::{Value, json};
 use std::path::PathBuf;
 use std::process::Command;
@@ -265,6 +265,169 @@ fn rules_stay_within_their_sandboxed_regression_ceilings_() {
             ceiling.as_millis()
         );
     }
+}
+
+/// The memory a large comparison may use per byte of its input, well under
+/// what the runtime grants ([`MEMORY_PER_INPUT_BYTE`]). The API compatibility
+/// rules hold each revision once, not once for each input that lists its
+/// items; they used to take 23 to 35 bytes per byte of these inputs, and so
+/// failed on large APIs.
+const MEMORY_BOUND_PER_INPUT_BYTE: usize = 16;
+const _: () = assert!(MEMORY_BOUND_PER_INPUT_BYTE < MEMORY_PER_INPUT_BYTE);
+
+/// The API compatibility rules' comparison of two large extractions in the
+/// sandbox, with the limits the CLI fits to their size but at most
+/// [`MEMORY_BOUND_PER_INPUT_BYTE`] of memory.
+fn compare_large_api(before: Value, after: Value) -> Value {
+    let interpreter = ComparatorModule::load(&std::fs::read(build()).unwrap()).unwrap();
+    let rules = ComparatorModule::rules(&interpreter, rules_text("api-compatibility").as_bytes()).unwrap();
+    let input = json!({"protocolVersion": 0, "before": before, "after": after,
+        "baseline": {"protocolVersion": 0, "changes": [], "steps": []}, "options": {}});
+    let bytes = serde_json::to_vec(&input).unwrap().len();
+    let bounded = Limits {
+        max_memory_bytes: MEMORY_BOUND_PER_INPUT_BYTE * bytes,
+        ..Limits::rules().for_input(bytes)
+    };
+    rules.compare(&input, &bounded).unwrap_or_else(|error| panic!("{error}"))
+}
+
+/// A large GraphQL schema's SDL (about 11,800 declarations: 800 object types
+/// with their fields and arguments, 300 inputs, 100 enums and a query and a
+/// mutation of 400 fields each), before or after seven inputs gain two fields
+/// each and 22 mutations an optional argument, their `id` made optional.
+fn graphql_schema(changed: bool) -> String {
+    let mut sdl = String::from("schema { query: Query, mutation: Mutation }\n\ninterface Node {\n  id: ID!\n}\n\n");
+    for thing in 0..800 {
+        let (next, related, filter) = ((thing + 1) % 800, (thing * 7) % 800, thing % 300);
+        sdl +=
+            &format!("\"\"\"Thing {thing}, shown with the things it relates to.\"\"\"\ntype Thing{thing} implements Node {{\n  id: ID!\n");
+        sdl += "  \"Its name, as customers see it.\"\n  name: String!\n";
+        sdl += &format!("  \"The next thing in the catalog.\"\n  next: Thing{next}\n");
+        sdl += &format!(
+            "  \"Related things, a page at a time.\"\n  related(first: Int = 20, after: String, filter: Filter{filter}): [Thing{related}!]!\n"
+        );
+        for attribute in 0..4 {
+            sdl += &format!(
+                "  \"Attribute {attribute}.\"\n  attribute{attribute}: Kind{}\n",
+                (thing + attribute) % 100
+            );
+        }
+        sdl += "  metadata: [String!]! @deprecated(reason: \"Use `attribute0`.\")\n}\n\n";
+    }
+    for filter in 0..300 {
+        sdl += &format!("\"Filters things by attribute {filter}.\"\ninput Filter{filter} {{\n");
+        for field in 0..6 {
+            sdl += &format!("  \"Field {field}.\"\n  field{field}: String\n");
+        }
+        if changed && filter < 7 {
+            sdl += "  metadata: [String!]\n  privateMetadata: [String!]\n";
+        }
+        sdl += "}\n\n";
+    }
+    for kind in 0..100 {
+        sdl += &format!("\"Kind {kind}.\"\nenum Kind{kind} {{\n");
+        for value in 0..8 {
+            sdl += &format!("  VALUE_{value}\n");
+        }
+        sdl += "}\n\n";
+    }
+    sdl += "type Query {\n";
+    for thing in 0..400 {
+        sdl += &format!("  \"Looks up thing {thing}.\"\n  thing{thing}(id: ID!): Thing{thing}\n");
+    }
+    sdl += "}\n\ntype Mutation {\n";
+    for thing in 0..400 {
+        let id = if changed && thing < 22 {
+            "id: ID, externalReference: String"
+        } else {
+            "id: ID!"
+        };
+        sdl += &format!(
+            "  \"Updates thing {thing}.\"\n  updateThing{thing}({id}, input: Filter{}!): Thing{thing}\n",
+            thing % 300
+        );
+    }
+    sdl + "}\n"
+}
+
+/// The `graphql-schema` built-in's extraction of [`graphql_schema`].
+fn graphql_api(changed: bool) -> Value {
+    use projections_extractor_sdk::testing::{Process, extract};
+    let directory = tempfile::tempdir().unwrap();
+    std::fs::write(directory.path().join("schema.graphql"), graphql_schema(changed)).unwrap();
+    let definition = json!({"id": "graphql", "extractor": "graphql-schema", "inputs": {}});
+    let process = Process::new(directory.path())
+        .context(directory.path(), definition)
+        .with_files(vec!["schema.graphql".into()]);
+    extract(&process, projections_extractor_graphql_schema::collect).unwrap()
+}
+
+#[test]
+fn a_large_graphql_schema_compares_well_within_the_sandboxs_memory() {
+    common::with_stack(a_large_graphql_schema_compares_well_within_the_sandboxs_memory_);
+}
+
+fn a_large_graphql_schema_compares_well_within_the_sandboxs_memory_() {
+    let before = graphql_api(false);
+    assert!(before["entities"].as_array().unwrap().len() > 11_000);
+    let comparison = compare_large_api(before, graphql_api(true));
+    // The 14 input fields are added, with the relationships that contain
+    // them, and the 22 mutations modified: each is additive.
+    assert_eq!(comparison["changes"].as_array().unwrap().len(), 14 + 14 + 22);
+    assert_eq!(
+        comparison["metadata"]["compatibility"]["counts"],
+        json!({"additive": 14 + 22, "breaking": 0, "compatible": 0, "unknown": 0})
+    );
+    let mutation = comparison["changes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|change| change["after"] == json!(["type:Mutation.updateThing0"]))
+        .unwrap();
+    assert_eq!(mutation["summary"], "Additive: Optional argument `externalReference` was added.");
+}
+
+/// A TypeScript package's public API at the size of a large library's (about
+/// 25,500 declarations and 29 MB a side): the `typescript-public-api`
+/// fixture's declarations in `packages` packages, each documented, 20 of
+/// which change as the fixture does.
+fn typescript_api(packages: usize, changed: bool) -> Value {
+    let fixtures = root().join("packages/renderers/api/fixtures");
+    let revisions = ["typescript-before.json", "typescript-after.json"].map(|name| std::fs::read_to_string(fixtures.join(name)).unwrap());
+    let mut api = read(&fixtures.join("typescript-before.json"));
+    let (mut entities, mut relationships) = (Vec::new(), Vec::new());
+    for package in 0..packages {
+        let revision = &revisions[usize::from(changed && package < 20)];
+        let copied: Value = serde_json::from_str(&revision.replace("acme", &format!("acme{package}"))).unwrap();
+        for mut entity in copied["entities"].as_array().unwrap().clone() {
+            let label = entity["label"].as_str().unwrap().to_owned();
+            entity["data"]["description"] = json!(format!("{label}: {}", "As its comment documents it. ".repeat(15)));
+            entities.push(entity);
+        }
+        relationships.extend(copied["relationships"].as_array().unwrap().clone());
+    }
+    api["entities"] = Value::Array(entities);
+    api["relationships"] = Value::Array(relationships);
+    api
+}
+
+#[test]
+fn a_large_typescript_api_compares_well_within_the_sandboxs_memory() {
+    common::with_stack(a_large_typescript_api_compares_well_within_the_sandboxs_memory_);
+}
+
+fn a_large_typescript_api_compares_well_within_the_sandboxs_memory_() {
+    // A quick run compares a quarter of it (about 6,400 declarations), which took 25 bytes per byte too.
+    let packages = if common::quick() { 335 } else { 1340 };
+    let before = typescript_api(packages, false);
+    assert!(before["entities"].as_array().unwrap().len() > packages * 19 - 1);
+    let comparison = compare_large_api(before, typescript_api(packages, true));
+    // Each of the 20 packages changes as the fixture does.
+    assert_eq!(comparison["changes"].as_array().unwrap().len(), 20 * 22);
+    assert_eq!(
+        comparison["metadata"]["compatibility"]["counts"],
+        json!({"additive": 20 * 9, "breaking": 20 * 6, "compatible": 20, "unknown": 0})
+    );
 }
 
 /// Structural rules run in the same module and sandbox, with the same results as natively.

@@ -18,11 +18,11 @@ use projections_engine::Failure;
 use std::collections::HashMap;
 use std::sync::Arc;
 
-/// Variables lent to expressions without copying, which may borrow what they hold for `'v`.
+/// Variables lent to expressions without copying.
 #[derive(Default)]
-pub struct Vars<'v>(HashMap<String, Box<dyn Val + 'v>>);
+pub struct Vars(HashMap<String, Box<dyn Val>>);
 
-impl<'v> Vars<'v> {
+impl Vars {
     pub fn new<'a>(values: impl IntoIterator<Item = (&'a str, Cel)>) -> Self {
         let mut vars = Vars::default();
         for (name, value) in values {
@@ -32,17 +32,16 @@ impl<'v> Vars<'v> {
     }
 
     pub fn insert(&mut self, name: &str, value: Cel) {
-        let value: Box<dyn Val> = value.try_into().expect("JSON values convert");
-        self.0.insert(name.to_owned(), value);
+        self.insert_val(name, value.try_into().expect("JSON values convert"));
     }
 
-    /// Lends `value`, ready to evaluate, as `name`, without converting it.
-    pub fn lend(&mut self, name: &str, value: Box<dyn Val + 'v>) {
+    /// Binds a value already in the form expressions see.
+    pub fn insert_val(&mut self, name: &str, value: Box<dyn Val>) {
         self.0.insert(name.to_owned(), value);
     }
 }
 
-impl VariableResolver for Vars<'_> {
+impl VariableResolver for Vars {
     fn resolve<'b>(&'b self, variable: &str) -> Option<CowVal<'b, 'b>> {
         self.0.get(variable).map(|value| CowVal::Borrowed(value.as_ref()))
     }

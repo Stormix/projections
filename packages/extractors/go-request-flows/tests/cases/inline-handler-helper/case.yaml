@@ -1,0 +1,9 @@
+description: >-
+  An inline handler and a named handler share a helper, which gains a write. The helper is drawn once, called by both,
+  so the write is one changed relationship (to the database, new to the service); and the inline handler is gated by
+  the flag it names through the module's own check, features.Enabled.
+requires: [go>=1.24]
+trust: true
+inputs:
+  flagChecks: [features.Enabled]
+execution: {timeoutMs: 300000}

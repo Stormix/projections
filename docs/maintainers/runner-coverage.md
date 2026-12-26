@@ -85,22 +85,24 @@ on the platforms where behavior can actually differ. Text-only checks (format,
 lint, types, file standards, generated docs) behave identically everywhere and
 run on Linux and macOS.
 
-| What                                                       | Linux                                  | macOS                      | Windows                                             |
-| ---------------------------------------------------------- | -------------------------------------- | -------------------------- | --------------------------------------------------- |
-| Rust suites (`cargo test --workspace`)                     | `public-product`                       | `public-product`           | `windows`                                           |
-| Node suites (`npm test`)                                   | `public-product`                       | `public-product`           | `windows-node`                                      |
-| Installed-package proof (`test:installed`)                 | `public-product`                       | `public-product`           | `windows-node`                                      |
-| `gh` extension proof (`test:gh`)                           | `public-product`                       | `public-product`           | release proof (`test:binary --gh-extension`)        |
-| Release executable without Node (`test:binary`)            | release proof                          | release proof              | release proof                                       |
-| Portability, boundaries, casing, links and READMEs         | `public-product`                       | `public-product`           | `windows-node`                                      |
-| Format, lint, types, file standards, TSDoc and notices     | `public-product`                       | `public-product`           | —                                                   |
-| Generated reference documentation                          | `public-product`                       | —                          | —                                                   |
-| .NET extractor SDK (build, `dotnet format`, tests)         | `dotnet (ubuntu-24.04)`                | —                          | `dotnet (windows-2025)`                             |
-| Native tool suites (.NET, Django, Spring, SCIP) and Docker | `public-product`                       | —                          | —                                                   |
-| Browser suites, Chromium                                   | `browser`, every suite                 | —                          | `windows-integration`: the CLI's and one renderer's |
-| Browser suites, WebKit                                     | `browser`, every suite                 | `browser-macos`: renderers | —                                                   |
-| VS Code extension                                          | unit suites; release proof installs it | the same                   | unit suites; smoke test in VS Code (`test:vscode`)  |
-| GitHub Action end to end (`.github/actions/action-e2e`)    | `public-product`                       | `public-product`           | `windows-integration`                               |
+| What                                                           | Linux                                  | macOS                      | Windows                                             |
+| -------------------------------------------------------------- | -------------------------------------- | -------------------------- | --------------------------------------------------- |
+| Rust suites (`cargo test --workspace`)                         | `public-product`                       | `public-product`           | `windows`                                           |
+| Node suites (`npm test`)                                       | `public-product`                       | `public-product`           | `windows-node`                                      |
+| Installed-package proof (`test:installed`)                     | `public-product`                       | `public-product`           | `windows-node`                                      |
+| Java extractor SDK's tests (`test:java`)                       | `public-product`                       | `public-product`           | `windows-node`                                      |
+| `gh` extension proof (`test:gh`)                               | `public-product`                       | `public-product`           | release proof (`test:binary --gh-extension`)        |
+| Release executable without Node (`test:binary`)                | release proof                          | release proof              | release proof                                       |
+| Portability, boundaries, casing, links and READMEs             | `public-product`                       | `public-product`           | `windows-node`                                      |
+| Format, lint, types, file standards, TSDoc and notices         | `public-product`                       | `public-product`           | —                                                   |
+| Generated reference documentation                              | `public-product`                       | —                          | —                                                   |
+| .NET extractor SDK (build, `dotnet format`, tests)             | `dotnet (ubuntu-24.04)`                | —                          | `dotnet (windows-2025)`                             |
+| Native tool suites (.NET, Django, Spring, SCIP) and Docker     | `public-product`                       | —                          | —                                                   |
+| Built-in extractors' end-to-end cases (`test:extractor-cases`) | `public-product`                       | `public-product`           | —                                                   |
+| Browser suites, Chromium                                       | `browser`, every suite                 | —                          | `windows-integration`: the CLI's and one renderer's |
+| Browser suites, WebKit                                         | `browser`, every suite                 | `browser-macos`: renderers | —                                                   |
+| VS Code extension                                              | unit suites; release proof installs it | the same                   | unit suites; smoke test in VS Code (`test:vscode`)  |
+| GitHub Action end to end (`.github/actions/action-e2e`)        | `public-product`                       | `public-product`           | `windows-integration`                               |
 
 `public-product` runs as parallel jobs, each building the workspace first: on
 Linux, `ubuntu-latest, checks` (static checks, types, lint and the
@@ -419,7 +421,7 @@ the public root:
 
 ```sh
 python3 -m venv .venv
-.venv/bin/python -m pip install -r packages/extractors/django-models/helper/requirements.txt
+.venv/bin/python -m pip install -r packages/extractors/sdk-python/django/projections_django/schema/helper/requirements.txt
 PROJECTIONS_DJANGO_PYTHON="$PWD/.venv/bin/python" \
   cargo test -p projections-cli --test native_tools native_django
 ```

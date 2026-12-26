@@ -1,11 +1,8 @@
-//! A failed build, reported as the extractor protocol's failure report (docs/contracts/extractors.md#failures-and-warnings):
-//! which project failed to build, how many errors, and the first of them at its file and line relative to the project,
-//! rather than the raw MSBuild line with the workspace's absolute paths. Errors a build can't resolve names for are
-//! often code the repository generates before it builds, which a workspace doesn't run unless prepare steps do.
+//! Failures of .NET extraction's inputs, and the errors a failed `dotnet` command reported, read from all it said:
+//! each `CODE: message`, without the paths MSBuild puts around it ([`reported_errors`]).
 
-use projections_extractor_sdk::{Context, Diagnostic, Failed, Failure, fail, slashed};
+use projections_extractor_sdk::{Diagnostic, Failed, fail};
 use std::collections::BTreeSet;
-use std::path::Path;
 
 /// `error` reported as failing for `summary`, its own text the first error's message, at `path` when it names one. An
 /// error that already reports a failure is kept, so the more precise summary wins
@@ -27,89 +24,11 @@ pub(crate) fn invalid_input(name: &str, error: anyhow::Error) -> anyhow::Error {
     failing(&format!("inputs.{name} isn't a nonempty string: set it to one"), None, error)
 }
 
-/// The summary of a build that failed without an error MSBuild located.
-const BUILD_FAILED: &str = "The project's build failed: make it build with this dotnet where extraction runs";
-
-/// Compiler errors that a name the sources use doesn't exist: C#'s missing name (`CS0103`), type or namespace
-/// (`CS0246`, `CS0234`), and Visual Basic's and F#'s. Most often the name is one the repository generates before it
-/// builds (resource classes, a type catalog), which [`GENERATED_HINT`] says.
-const MISSING_NAMES: [&str; 5] = ["CS0103", "CS0246", "CS0234", "BC30451", "FS0039"];
-
-/// What a build whose first error is a missing name ([`MISSING_NAMES`]) adds to its summary.
-const GENERATED_HINT: &str = "a name its sources use doesn't exist, which the repository may generate before it builds (resource classes, a build script): run that generation in prepare steps in .github/projections/environment.json so a workspace has it";
-
-/// One MSBuild error line, parsed: `path(line,column): error CODE: message [project]`, each part but the message
-/// optional.
+/// One MSBuild error line, parsed: its code, if any, and its message.
 #[derive(Debug, PartialEq, Eq)]
 struct Error {
-    path: Option<String>,
-    line: Option<u64>,
-    column: Option<u64>,
     code: Option<String>,
     message: String,
-    project: Option<String>,
-}
-
-/// The failure report for the failed build in `error`'s chain of `project` (relative to the project directory), when
-/// MSBuild reported an error line; `error`, abridged, otherwise. What the build said stays on stderr, as diagnostics.
-pub(crate) fn build(cx: &Context, project: &str, error: anyhow::Error) -> anyhow::Error {
-    let Some(failure) = error.chain().find_map(|cause| cause.downcast_ref::<Failure>()) else {
-        return unlocated(project, error);
-    };
-    let said = format!(
-        "{}\n{}",
-        String::from_utf8_lossy(&failure.stdout),
-        String::from_utf8_lossy(&failure.stderr)
-    );
-    let errors = errors(&said);
-    let Some(first) = errors.first() else {
-        return unlocated(project, error);
-    };
-    let roots = Roots {
-        project: cx.root(),
-        repository: cx.repository_root(),
-    };
-    // A path a compiler reported relative (`GenerateFullPaths=false`) is relative to the project that built it: the
-    // one the line names, else the one requested.
-    let requested = cx.root().join(project);
-    let base = first
-        .project
-        .as_deref()
-        .map_or(requested.as_path(), Path::new)
-        .parent()
-        .unwrap_or(cx.root());
-    let failed = first
-        .project
-        .as_deref()
-        .map_or_else(|| project.to_owned(), |path| roots.relative(path));
-    let mut summary = format!(
-        "The build of {failed} failed with {} {}",
-        errors.len(),
-        if errors.len() == 1 { "error" } else { "errors" }
-    );
-    if first.code.as_deref().is_some_and(|code| MISSING_NAMES.contains(&code)) {
-        summary.push_str(&format!(": {GENERATED_HINT}"));
-    }
-    let mut located = Diagnostic::new(&first.message);
-    if let Some(path) = &first.path {
-        located = located.at(roots.relative(&base.join(path).to_string_lossy()), first.line);
-        if let Some(column) = first.column {
-            located = located.column(column);
-        }
-    }
-    if let Some(code) = &first.code {
-        located = located.code(code);
-    }
-    // What MSBuild said, errors first, for the log.
-    cx.diagnose(&format!("{:#}", crate::abridged(error)));
-    fail(summary, Some(located))
-}
-
-/// The failure of the build of `project` whose `error` locates no error: a requirement of the toolchain's as the
-/// toolchain reports it ([`crate::reported`]), else that the build failed, at the project, with what `dotnet` said.
-fn unlocated(project: &str, error: anyhow::Error) -> anyhow::Error {
-    let error = crate::toolchain::reported(crate::abridged(error));
-    failing(BUILD_FAILED, Some(project), error)
 }
 
 /// The distinct errors the failed `dotnet` command in `error`'s chain reported, in order, from all it said
@@ -137,15 +56,13 @@ fn errors(said: &str) -> Vec<Error> {
 }
 
 /// An MSBuild error line, parsed; `None` for any other line, a warning that quotes an error (`warning : error: …`)
-/// included: a line is what its first marker says it is ([`crate::output::kind`]).
+/// included: a line is what its first marker says it is ([`crate::output::kind`]). The project MSBuild names at its end
+/// is no part of its message.
 fn parse(line: &str) -> Option<Error> {
     if crate::output::kind(line) != crate::output::Kind::Error {
         return None;
     }
-    let (line, project) = match project_suffix(line) {
-        Some((rest, project)) => (rest.trim_end(), Some(project.to_owned())),
-        None => (line, None),
-    };
+    let line = project_suffix(line).map_or(line, |(rest, _)| rest.trim_end());
     let at = crate::output::marker(line, "error")?;
     let rest = line[at + "error".len()..].trim_start();
     let (code, message) = rest.split_once(':')?;
@@ -154,18 +71,9 @@ fn parse(line: &str) -> Option<Error> {
     if message.is_empty() {
         return None;
     }
-    let location = line[..at].trim_end().trim_end_matches(':').trim_end();
-    let (path, line_number, column) = match location_parts(location) {
-        (Some(path), ..) if tool_origin(&path) => (None, None, None),
-        parts => parts,
-    };
     Some(Error {
-        path,
-        line: line_number,
-        column,
         code: (!code.is_empty()).then(|| code.to_owned()),
         message: crate::without_credentials(message),
-        project,
     })
 }
 
@@ -206,59 +114,9 @@ fn project_file(path: &str) -> bool {
     path.ends_with("proj") || [".sln", ".slnx", ".slnf"].iter().any(|extension| path.ends_with(extension))
 }
 
-/// Whether a diagnostic's origin is a tool rather than a file (`MSBUILD : error MSB1009`, `CSC : error CS0006`): it
-/// has neither a directory nor an extension.
-fn tool_origin(location: &str) -> bool {
-    !location.contains(['/', '\\']) && Path::new(location).extension().is_none()
-}
-
-/// A location's path and, when it says them, line and column: `src/App.cs(12,7)`, `src/App.cs(12,7,12,20)`, `src/App.cs(12)`
-/// or `src/App.csproj`.
-fn location_parts(location: &str) -> (Option<String>, Option<u64>, Option<u64>) {
-    if location.is_empty() {
-        return (None, None, None);
-    }
-    let Some((path, numbers)) = location.strip_suffix(')').and_then(|rest| rest.rsplit_once('(')) else {
-        return (Some(location.to_owned()), None, None);
-    };
-    let mut numbers = numbers.split(',').map(|number| number.trim().parse::<u64>().ok());
-    match (numbers.next().flatten(), numbers.next().flatten()) {
-        (Some(line), column) => (Some(path.to_owned()), Some(line), column),
-        _ => (Some(location.to_owned()), None, None),
-    }
-}
-
-/// Where a failed build's paths are made relative to: the project, else the repository.
-struct Roots<'a> {
-    project: &'a Path,
-    repository: Option<&'a Path>,
-}
-
-impl Roots<'_> {
-    /// `path` relative to the project directory, `/`-separated; one outside it, relative through the repository's root
-    /// (`../shared/Common.cs`); one outside both, as it is.
-    fn relative(&self, path: &str) -> String {
-        let path = Path::new(path);
-        if let Ok(inside) = path.strip_prefix(self.project) {
-            return slashed(inside);
-        }
-        match self
-            .repository
-            .map(|repository| (path.strip_prefix(repository), self.project.strip_prefix(repository)))
-        {
-            Some((Ok(from_root), Ok(project))) => {
-                let up = "../".repeat(project.components().count());
-                format!("{up}{}", slashed(from_root))
-            }
-            _ => slashed(path),
-        }
-    }
-}
-
 #[cfg(test)]
 mod tests {
-    use super::{Error, Roots, errors, parse};
-    use std::path::Path;
+    use super::{Error, errors, parse};
 
     #[test]
     fn msbuild_error_lines_are_parsed_and_warnings_and_repeats_left_out() {
@@ -274,20 +132,19 @@ error MSB1009: Project file does not exist.
         assert_eq!(
             found[0],
             Error {
-                path: Some("/w/checkout/src/Engine/namespaces/VariableProvider.cs".into()),
-                line: Some(54),
-                column: Some(34),
                 code: Some("CS0103".into()),
                 message: "The name 'SessionStateStrings' does not exist in the current context".into(),
-                project: Some("/w/checkout/src/Engine/Engine.csproj".into()),
             }
         );
-        assert_eq!(
-            (found[1].path.as_deref(), found[1].line),
-            (Some("/w/checkout/src/App/App.csproj"), None)
-        );
+        assert_eq!(found[1].code.as_deref(), Some("NU1301"));
         assert!(!found[1].message.contains("secret"), "{}", found[1].message);
-        assert_eq!((found[2].path.as_deref(), found[2].code.as_deref()), (None, Some("MSB1009")));
+        assert_eq!(
+            found[2],
+            Error {
+                code: Some("MSB1009".into()),
+                message: "Project file does not exist.".into(),
+            }
+        );
         assert_eq!(parse("Build FAILED."), None);
         assert_eq!(
             parse("App.csproj(8,5): warning : error: optional generator unavailable [App.csproj]"),
@@ -296,44 +153,28 @@ error MSB1009: Project file does not exist.
         // Brackets in the project's path or the message don't move the project suffix.
         let bracketed =
             parse("/w/src/App [test]/X.cs(1,2): error CS0103: The name 'a[0]' does not exist [/w/src/App [test]/App.csproj]").unwrap();
-        assert_eq!(bracketed.project.as_deref(), Some("/w/src/App [test]/App.csproj"));
         assert_eq!(bracketed.message, "The name 'a[0]' does not exist");
         // A bracketed path the message ends with stays the message's.
         let referenced = parse("error MSB3245: Could not resolve the reference [/w/lib/A.dll] [/w/app/App.csproj]").unwrap();
-        assert_eq!(referenced.project.as_deref(), Some("/w/app/App.csproj"));
         assert_eq!(referenced.message, "Could not resolve the reference [/w/lib/A.dll]");
         // A ` [` inside the project's path is the path's.
         let opened = parse("error MSB4018: Failed [/work/App [/src/App.csproj]").unwrap();
-        assert_eq!(opened.project.as_deref(), Some("/work/App [/src/App.csproj"));
         assert_eq!(opened.message, "Failed");
         // Adjacent bracketed folders are the path's too.
         let adjacent = parse("error MSB4018: Failed [/w/Lib [test] [net8]/Lib.csproj]").unwrap();
-        assert_eq!(adjacent.project.as_deref(), Some("/w/Lib [test] [net8]/Lib.csproj"));
+        assert_eq!(adjacent.message, "Failed");
         // A multi-targeted dependency's suffix names it with the target framework it was built for.
         let targeted = parse(
             "Lib.cs(3,1): error CS0246: The type 'Gen' could not be found [/w/src/Dependency/Dependency.csproj::TargetFramework=net8.0]",
         )
         .unwrap();
-        assert_eq!(targeted.project.as_deref(), Some("/w/src/Dependency/Dependency.csproj"));
         assert_eq!(targeted.message, "The type 'Gen' could not be found");
-        // A tool, not a file, is no location.
-        for line in [
-            "MSBUILD : error MSB1009: Project file does not exist.",
-            "CSC : error CS0006: Metadata file 'x.dll' could not be found",
+        // A tool, not a file, names the error as a file does.
+        for (line, code) in [
+            ("MSBUILD : error MSB1009: Project file does not exist.", "MSB1009"),
+            ("CSC : error CS0006: Metadata file 'x.dll' could not be found", "CS0006"),
         ] {
-            let parsed = parse(line).unwrap();
-            assert_eq!((parsed.path, parsed.line), (None, None), "{line}");
+            assert_eq!(parse(line).unwrap().code.as_deref(), Some(code), "{line}");
         }
-    }
-
-    #[test]
-    fn paths_are_made_relative_to_the_project_else_through_the_repository() {
-        let roots = Roots {
-            project: Path::new("/w/checkout/src/Engine"),
-            repository: Some(Path::new("/w/checkout")),
-        };
-        assert_eq!(roots.relative("/w/checkout/src/Engine/namespaces/A.cs"), "namespaces/A.cs");
-        assert_eq!(roots.relative("/w/checkout/shared/Common.cs"), "../../shared/Common.cs");
-        assert_eq!(roots.relative("/elsewhere/B.cs"), "/elsewhere/B.cs");
     }
 }

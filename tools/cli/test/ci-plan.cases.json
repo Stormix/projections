@@ -220,7 +220,7 @@
         "packages/engine/Cargo.toml",
         "packages/extractors/sdk-dotnet/GitHubNext.Projections.Extractor/packages.lock.json",
         "packages/extractors/sdk-go/go.mod",
-        "packages/extractors/django-models/helper/requirements.txt"
+        "packages/extractors/sdk-python/django/projections_django/schema/helper/requirements.txt"
       ],
       "expect": {
         "full": false,
@@ -395,6 +395,39 @@
       }
     },
     {
+      "name": "The Java SDK's no-follow reads, processes and their tests run the platforms, so their Windows walk runs on Windows",
+      "each": true,
+      "files": [
+        "packages/extractors/sdk-java/extractor/src/main/java22/com/githubnext/projections/extractor/WindowsReads.java",
+        "packages/extractors/sdk-java/extractor/src/main/java/com/githubnext/projections/extractor/NoFollow.java",
+        "packages/extractors/sdk-java/extractor/src/main/java/com/githubnext/projections/extractor/ToolRunner.java",
+        "packages/extractors/sdk-java/extractor/src/test/java/com/githubnext/projections/extractor/PathsTest.java",
+        "packages/extractors/sdk-java/extractor/src/test/java22/com/githubnext/projections/extractor/Junctions.java"
+      ],
+      "expect": {
+        "full": false,
+        "platforms": true,
+        "jobs": {
+          "windows-node": true
+        }
+      }
+    },
+    {
+      "name": "The Java SDK's no-follow reads, processes and their tests run the macOS checks, where Java reads through openat, but not the macOS Rust suites",
+      "each": true,
+      "files": [
+        "packages/extractors/sdk-java/extractor/src/main/java22/com/githubnext/projections/extractor/PosixReads.java",
+        "packages/extractors/sdk-java/extractor/src/main/java/com/githubnext/projections/extractor/NoFollow.java",
+        "packages/extractors/sdk-java/extractor/src/main/java/com/githubnext/projections/extractor/ToolRunner.java",
+        "packages/extractors/sdk-java/extractor/src/test/java/com/githubnext/projections/extractor/PathsTest.java"
+      ],
+      "expect": {
+        "jobs": {
+          "public-product": ["ubuntu-latest, checks", "ubuntu-latest, Node", "ubuntu-latest, Rust", "macos-latest, Node"]
+        }
+      }
+    },
+    {
       "name": "A changed code file with OS-conditional code runs the platforms",
       "each": true,
       "files": ["packages/cli/src/footprint.rs", "packages/cli/test/binary.mjs"],
@@ -409,7 +442,12 @@
     {
       "name": "Code without OS-conditional code runs neither macOS, Windows nor WebKit",
       "each": true,
-      "files": ["packages/cli/src/main.rs", "packages/cli/src/doctor.rs", "packages/engine/src/lib.rs"],
+      "files": [
+        "packages/cli/src/main.rs",
+        "packages/cli/src/doctor.rs",
+        "packages/engine/src/lib.rs",
+        "packages/extractors/sdk-java/extractor/src/main/java/com/githubnext/projections/extractor/json/Json.java"
+      ],
       "expect": {
         "platforms": false,
         "jobs": {

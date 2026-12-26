@@ -135,3 +135,40 @@ class PathsTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SubjectMatchesAnyTest(unittest.TestCase):
+    def setUp(self):
+        self.root = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.root)
+        os.makedirs(os.path.join(self.root, "src", "shop"))
+        with open(os.path.join(self.root, "src", "shop", "other.py"), "w") as file:
+            file.write("")
+
+    def matched(self, request, patterns):
+        """Whether `patterns` match, and the extraction's missing inputs and presence."""
+        import projections
+        from projections.testing import isolated
+
+        def check():
+            found = request.subject_matches_any(patterns)
+            written = projections.extraction()
+            return found, written.get("missingInputs"), written.get("presence")
+
+        return isolated(check)
+
+    def test_an_alternative_outside_the_scope_is_left_out_unless_every_one_is(self):
+        alternatives = ["src/shop/settings.py", "src/shop/settings/__init__.py"]
+        # The scope lists one alternative's file: the other isn't checked, and the subject is absent, not an error.
+        scoped = request_for(self.root, scope=["src/shop/settings.py", "src/shop/other.py"])
+        self.assertEqual(self.matched(scoped, alternatives), (False, ["src/shop/settings.py"], "absent"))
+        # Without a scope, each alternative the revision lacks is missing.
+        self.assertEqual(
+            self.matched(request_for(self.root), alternatives), (False, sorted(alternatives), "absent")
+        )
+        # Only a matching alternative is an anchor.
+        self.assertEqual(
+            self.matched(request_for(self.root), ["src/shop/other.py", "src/shop/missing.py"]), (True, None, "present")
+        )
+        with self.assertRaisesRegex(ValueError, "is outside the declared scope"):
+            self.matched(request_for(self.root, scope=["web"]), alternatives)

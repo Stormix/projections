@@ -1,0 +1,595 @@
+{
+  "entities": [
+    {
+      "data": {
+        "function": "(*example.com/held/internal/audit.Log).Record",
+        "implementationDigest": "038b63c41515d973280831bc11e410c01d426f3ce4abb24ada6438cf9f2390d6"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 17
+          },
+          "source": "internal/audit/audit.go"
+        }
+      ],
+      "id": "func:(*example.com/held/internal/audit.Log).Record",
+      "kind": "function",
+      "label": "Log.Record"
+    },
+    {
+      "data": {
+        "function": "(*example.com/held/internal/gateway.Gateway).ServeHTTP",
+        "implementationDigest": "bacaa010e8bf528cfcf55d77f9cea67b96a7428ce0903fd1a44f2c7de18cbd44"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 21
+          },
+          "source": "internal/gateway/gateway.go"
+        }
+      ],
+      "id": "func:(*example.com/held/internal/gateway.Gateway).ServeHTTP",
+      "kind": "handler",
+      "label": "Gateway.ServeHTTP"
+    },
+    {
+      "data": {
+        "function": "(*example.com/held/internal/memcache.Cache).Get",
+        "implementationDigest": "2f0785ca0575dcecb85880ea7fe08cf2d5c0f62be52107d8716bbd445271cd86"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 18
+          },
+          "source": "internal/memcache/memcache.go"
+        }
+      ],
+      "id": "func:(*example.com/held/internal/memcache.Cache).Get",
+      "kind": "function",
+      "label": "Cache.Get"
+    },
+    {
+      "data": {
+        "function": "(*example.com/held/internal/reports.handler).ServeHTTP",
+        "implementationDigest": "b401c78cede9c965467fbbe470d4c64de461dab63b85ec84d4152e188d7a5bfc"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 14
+          },
+          "source": "internal/reports/reports.go"
+        }
+      ],
+      "id": "func:(*example.com/held/internal/reports.handler).ServeHTTP",
+      "kind": "function",
+      "label": "handler.ServeHTTP"
+    },
+    {
+      "data": {
+        "function": "(*example.com/held/internal/reports.status).ServeHTTP",
+        "implementationDigest": "e6d73dbbffb9bc9e3913b05595deeb61c980710a3f2eee0fdbb0934f5cf835da"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 26
+          },
+          "source": "internal/reports/reports.go"
+        }
+      ],
+      "id": "func:(*example.com/held/internal/reports.status).ServeHTTP",
+      "kind": "function",
+      "label": "status.ServeHTTP"
+    },
+    {
+      "data": {
+        "function": "example.com/held/internal/audit.Authenticate",
+        "implementationDigest": "b1134547bf5087addb74c7ad3f03d0891b013289dabdbda2c57562200f7774bd"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 23
+          },
+          "source": "internal/audit/audit.go"
+        }
+      ],
+      "id": "func:example.com/held/internal/audit.Authenticate",
+      "kind": "middleware",
+      "label": "Authenticate"
+    },
+    {
+      "data": {
+        "function": "example.com/held/internal/reports.NewChecked",
+        "implementationDigest": "4bfeec53244edc2355fe9d661a50c28b5baaeff00b2e971a313efe002870902c"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 24
+          },
+          "source": "internal/reports/reports.go"
+        }
+      ],
+      "id": "func:example.com/held/internal/reports.NewChecked",
+      "kind": "function",
+      "label": "NewChecked"
+    },
+    {
+      "data": {
+        "function": "example.com/held/internal/wiring.gone",
+        "implementationDigest": "501c05fa7d349e7deb828fcf3de3b71679ddb702d67722c4391d67063634809b"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 43
+          },
+          "source": "internal/wiring/wiring.go"
+        }
+      ],
+      "id": "func:example.com/held/internal/wiring.gone",
+      "kind": "handler",
+      "label": "gone"
+    },
+    {
+      "data": {
+        "importPath": "example.com/held/internal/audit"
+      },
+      "id": "package:example.com/held/internal/audit",
+      "kind": "package",
+      "label": "internal/audit"
+    },
+    {
+      "data": {
+        "importPath": "example.com/held/internal/gateway"
+      },
+      "id": "package:example.com/held/internal/gateway",
+      "kind": "package",
+      "label": "internal/gateway"
+    },
+    {
+      "data": {
+        "importPath": "example.com/held/internal/memcache"
+      },
+      "id": "package:example.com/held/internal/memcache",
+      "kind": "package",
+      "label": "internal/memcache"
+    },
+    {
+      "data": {
+        "importPath": "example.com/held/internal/reports"
+      },
+      "id": "package:example.com/held/internal/reports",
+      "kind": "package",
+      "label": "internal/reports"
+    },
+    {
+      "data": {
+        "importPath": "example.com/held/internal/wiring"
+      },
+      "id": "package:example.com/held/internal/wiring",
+      "kind": "package",
+      "label": "internal/wiring"
+    },
+    {
+      "data": {
+        "framework": "net/http",
+        "handler": "Gateway.ServeHTTP",
+        "method": "ANY",
+        "middleware": [],
+        "path": "/hosted/"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 21
+          },
+          "source": "internal/server/server.go"
+        }
+      ],
+      "id": "route:ANY /hosted/",
+      "kind": "route",
+      "label": "ANY /hosted/"
+    },
+    {
+      "data": {
+        "framework": "net/http",
+        "handler": "wiring.gone",
+        "method": "ANY",
+        "middleware": [],
+        "path": "/legacy"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 25
+          },
+          "source": "internal/server/server.go"
+        }
+      ],
+      "id": "route:ANY /legacy",
+      "kind": "route",
+      "label": "ANY /legacy"
+    },
+    {
+      "data": {
+        "framework": "net/http",
+        "handler": "Gateway.ServeHTTP",
+        "method": "ANY",
+        "middleware": [
+          "audit.Authenticate"
+        ],
+        "path": "/private/"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 22
+          },
+          "source": "internal/server/server.go"
+        }
+      ],
+      "id": "route:ANY /private/",
+      "kind": "route",
+      "label": "ANY /private/"
+    },
+    {
+      "data": {
+        "framework": "net/http",
+        "handler": "inline",
+        "method": "GET",
+        "middleware": [],
+        "path": "/health"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 23
+          },
+          "source": "internal/server/server.go"
+        }
+      ],
+      "id": "route:GET /health",
+      "kind": "route",
+      "label": "GET /health"
+    },
+    {
+      "data": {
+        "framework": "net/http",
+        "handler": "inline",
+        "method": "GET",
+        "middleware": [],
+        "path": "/ready"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 24
+          },
+          "source": "internal/server/server.go"
+        }
+      ],
+      "id": "route:GET /ready",
+      "kind": "route",
+      "label": "GET /ready"
+    },
+    {
+      "data": {
+        "prefix": "/health"
+      },
+      "id": "routes:/health",
+      "kind": "module",
+      "label": "/health"
+    },
+    {
+      "data": {
+        "prefix": "/hosted"
+      },
+      "id": "routes:/hosted",
+      "kind": "module",
+      "label": "/hosted"
+    },
+    {
+      "data": {
+        "prefix": "/legacy"
+      },
+      "id": "routes:/legacy",
+      "kind": "module",
+      "label": "/legacy"
+    },
+    {
+      "data": {
+        "prefix": "/private"
+      },
+      "id": "routes:/private",
+      "kind": "module",
+      "label": "/private"
+    },
+    {
+      "data": {
+        "prefix": "/ready"
+      },
+      "id": "routes:/ready",
+      "kind": "module",
+      "label": "/ready"
+    },
+    {
+      "data": {
+        "clients": [
+          "database/sql"
+        ]
+      },
+      "id": "sink:database:sql-database",
+      "kind": "database",
+      "label": "SQL database"
+    },
+    {
+      "data": {
+        "clients": [
+          "net/http"
+        ]
+      },
+      "id": "sink:web-service:outbound-http",
+      "kind": "web-service",
+      "label": "Outbound HTTP"
+    }
+  ],
+  "metadata": {
+    "detail": "functions",
+    "ecosystem": "go",
+    "frameworks": [
+      "net/http"
+    ],
+    "limitations": [
+      "Routes are those registered with a constant path through net/http, chi, gorilla/mux, gin, echo or fiber; a path built at run time is shown as the expression in braces, and routes registered by reflection or from configuration aren't found.",
+      "Router values are followed through variables, fields, parameters, results and interface methods without regard to order, so a router passed to the same function from two places gets both prefixes; middleware added with Use applies to every route of its router (below its prefix, for fiber), wherever it was registered.",
+      "Flows follow static calls, function values the code refers to (a closure or method value is taken to run), interface calls resolved to every module type that implements the interface in the packages the serving main packages import, and calls through a struct field, a package variable, a module function's parameter or a constructor's http.Handler result to everything the module stores, passes or returns there; a call through a function-typed local reaches the module functions assigned to it, and other calls through locals, and reflection, aren't followed.",
+      "A flow ends where it leaves the module at a known client library; the module's own packages are followed only where inputs.patterns matches them. An HTTP client call names the host of a constant URL among its arguments, or else of those the calling function spells, or else of the one its package spells, and never a host on this machine (localhost, 127.0.0.1, ::1); a package whose name ends in test is test support and skipped.",
+      "A function with one caller in its own package is folded into that caller; a call reads or writes a store by its client method's name (an unrecognized method only calls), and a feature flag is named only by a constant key; a package-level variable's initializer isn't followed."
+    ],
+    "module": "example.com/held",
+    "reaches": {
+      "route:ANY /hosted/": [
+        "Outbound HTTP",
+        "SQL database"
+      ],
+      "route:ANY /legacy": [],
+      "route:ANY /private/": [
+        "Outbound HTTP",
+        "SQL database"
+      ],
+      "route:GET /health": [
+        "SQL database"
+      ],
+      "route:GET /ready": []
+    }
+  },
+  "presence": "present",
+  "protocolVersion": 0,
+  "relationships": [
+    {
+      "data": {},
+      "from": "func:(*example.com/held/internal/gateway.Gateway).ServeHTTP",
+      "id": "calls:func:(*example.com/held/internal/gateway.Gateway).ServeHTTP->func:(*example.com/held/internal/audit.Log).Record",
+      "kind": "calls",
+      "to": "func:(*example.com/held/internal/audit.Log).Record"
+    },
+    {
+      "data": {},
+      "from": "func:(*example.com/held/internal/gateway.Gateway).ServeHTTP",
+      "id": "calls:func:(*example.com/held/internal/gateway.Gateway).ServeHTTP->func:(*example.com/held/internal/memcache.Cache).Get",
+      "kind": "calls",
+      "to": "func:(*example.com/held/internal/memcache.Cache).Get"
+    },
+    {
+      "data": {},
+      "from": "func:(*example.com/held/internal/gateway.Gateway).ServeHTTP",
+      "id": "calls:func:(*example.com/held/internal/gateway.Gateway).ServeHTTP->func:(*example.com/held/internal/reports.handler).ServeHTTP",
+      "kind": "calls",
+      "to": "func:(*example.com/held/internal/reports.handler).ServeHTTP"
+    },
+    {
+      "data": {
+        "sink": "web-service"
+      },
+      "from": "func:(*example.com/held/internal/memcache.Cache).Get",
+      "id": "calls:func:(*example.com/held/internal/memcache.Cache).Get->sink:web-service:outbound-http",
+      "kind": "calls",
+      "to": "sink:web-service:outbound-http"
+    },
+    {
+      "data": {
+        "role": "handler"
+      },
+      "from": "route:ANY /hosted/",
+      "id": "calls:route:ANY /hosted/->func:(*example.com/held/internal/gateway.Gateway).ServeHTTP",
+      "kind": "calls",
+      "to": "func:(*example.com/held/internal/gateway.Gateway).ServeHTTP"
+    },
+    {
+      "data": {
+        "role": "handler"
+      },
+      "from": "route:ANY /legacy",
+      "id": "calls:route:ANY /legacy->func:example.com/held/internal/wiring.gone",
+      "kind": "calls",
+      "to": "func:example.com/held/internal/wiring.gone"
+    },
+    {
+      "data": {
+        "role": "handler"
+      },
+      "from": "route:ANY /private/",
+      "id": "calls:route:ANY /private/->func:(*example.com/held/internal/gateway.Gateway).ServeHTTP",
+      "kind": "calls",
+      "to": "func:(*example.com/held/internal/gateway.Gateway).ServeHTTP"
+    },
+    {
+      "data": {
+        "role": "middleware"
+      },
+      "from": "route:ANY /private/",
+      "id": "calls:route:ANY /private/->func:example.com/held/internal/audit.Authenticate",
+      "kind": "calls",
+      "to": "func:example.com/held/internal/audit.Authenticate"
+    },
+    {
+      "data": {},
+      "from": "route:GET /health",
+      "id": "calls:route:GET /health->func:(*example.com/held/internal/reports.status).ServeHTTP",
+      "kind": "calls",
+      "to": "func:(*example.com/held/internal/reports.status).ServeHTTP"
+    },
+    {
+      "data": {},
+      "from": "route:GET /health",
+      "id": "calls:route:GET /health->func:example.com/held/internal/reports.NewChecked",
+      "kind": "calls",
+      "to": "func:example.com/held/internal/reports.NewChecked"
+    },
+    {
+      "data": {},
+      "from": "route:GET /ready",
+      "id": "calls:route:GET /ready->func:example.com/held/internal/reports.NewChecked",
+      "kind": "calls",
+      "to": "func:example.com/held/internal/reports.NewChecked"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/held/internal/audit",
+      "id": "contains:package:example.com/held/internal/audit->func:(*example.com/held/internal/audit.Log).Record",
+      "kind": "contains",
+      "to": "func:(*example.com/held/internal/audit.Log).Record"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/held/internal/audit",
+      "id": "contains:package:example.com/held/internal/audit->func:example.com/held/internal/audit.Authenticate",
+      "kind": "contains",
+      "to": "func:example.com/held/internal/audit.Authenticate"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/held/internal/gateway",
+      "id": "contains:package:example.com/held/internal/gateway->func:(*example.com/held/internal/gateway.Gateway).ServeHTTP",
+      "kind": "contains",
+      "to": "func:(*example.com/held/internal/gateway.Gateway).ServeHTTP"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/held/internal/memcache",
+      "id": "contains:package:example.com/held/internal/memcache->func:(*example.com/held/internal/memcache.Cache).Get",
+      "kind": "contains",
+      "to": "func:(*example.com/held/internal/memcache.Cache).Get"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/held/internal/reports",
+      "id": "contains:package:example.com/held/internal/reports->func:(*example.com/held/internal/reports.handler).ServeHTTP",
+      "kind": "contains",
+      "to": "func:(*example.com/held/internal/reports.handler).ServeHTTP"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/held/internal/reports",
+      "id": "contains:package:example.com/held/internal/reports->func:(*example.com/held/internal/reports.status).ServeHTTP",
+      "kind": "contains",
+      "to": "func:(*example.com/held/internal/reports.status).ServeHTTP"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/held/internal/reports",
+      "id": "contains:package:example.com/held/internal/reports->func:example.com/held/internal/reports.NewChecked",
+      "kind": "contains",
+      "to": "func:example.com/held/internal/reports.NewChecked"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/held/internal/wiring",
+      "id": "contains:package:example.com/held/internal/wiring->func:example.com/held/internal/wiring.gone",
+      "kind": "contains",
+      "to": "func:example.com/held/internal/wiring.gone"
+    },
+    {
+      "data": {},
+      "from": "routes:/health",
+      "id": "contains:routes:/health->route:GET /health",
+      "kind": "contains",
+      "to": "route:GET /health"
+    },
+    {
+      "data": {},
+      "from": "routes:/hosted",
+      "id": "contains:routes:/hosted->route:ANY /hosted/",
+      "kind": "contains",
+      "to": "route:ANY /hosted/"
+    },
+    {
+      "data": {},
+      "from": "routes:/legacy",
+      "id": "contains:routes:/legacy->route:ANY /legacy",
+      "kind": "contains",
+      "to": "route:ANY /legacy"
+    },
+    {
+      "data": {},
+      "from": "routes:/private",
+      "id": "contains:routes:/private->route:ANY /private/",
+      "kind": "contains",
+      "to": "route:ANY /private/"
+    },
+    {
+      "data": {},
+      "from": "routes:/ready",
+      "id": "contains:routes:/ready->route:GET /ready",
+      "kind": "contains",
+      "to": "route:GET /ready"
+    },
+    {
+      "data": {
+        "sink": "database"
+      },
+      "from": "func:(*example.com/held/internal/reports.handler).ServeHTTP",
+      "id": "reads:func:(*example.com/held/internal/reports.handler).ServeHTTP->sink:database:sql-database",
+      "kind": "reads",
+      "to": "sink:database:sql-database"
+    },
+    {
+      "data": {
+        "sink": "database"
+      },
+      "from": "func:(*example.com/held/internal/audit.Log).Record",
+      "id": "writes:func:(*example.com/held/internal/audit.Log).Record->sink:database:sql-database",
+      "kind": "writes",
+      "to": "sink:database:sql-database"
+    },
+    {
+      "data": {
+        "sink": "database"
+      },
+      "from": "func:(*example.com/held/internal/reports.status).ServeHTTP",
+      "id": "writes:func:(*example.com/held/internal/reports.status).ServeHTTP->sink:database:sql-database",
+      "kind": "writes",
+      "to": "sink:database:sql-database"
+    }
+  ],
+  "schema": "architecture/v0"
+}

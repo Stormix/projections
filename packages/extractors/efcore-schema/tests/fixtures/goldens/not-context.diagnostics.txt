@@ -1,0 +1,9 @@
+Application composition logs must not corrupt JSON stdout.
+Projections.Dotnet trace:
+System.InvalidOperationException: Factory must return DbContext or an initialized relational IModel
+Projections.Dotnet failure:
+System.InvalidOperationException: Factory must return DbContext or an initialized relational IModel
+<dotnet> exited with exit code 1: System.InvalidOperationException: Factory must return DbContext or an initialized relational IModel
+System.InvalidOperationException: Factory must return DbContext or an initialized relational IModel
+[lines of output omitted; the whole error is in the run's log]
+error: GitHubNext.Projections.Extractor.ExtractorFailedException: The .NET helper failed with System.InvalidOperationException. First: System.InvalidOperationException: Factory must return DbContext or an initialized relational IModel

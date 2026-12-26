@@ -179,3 +179,20 @@ groups:
         [Some(8), Some(8), Some(2)]
     );
 }
+
+#[test]
+fn a_groups_condition_is_a_bool_and_a_summary_a_string_at_run_time() {
+    let compare = |rules: &str, options: Value| {
+        let comparator = Comparator::from_yaml(&format!("format: projections.comparator\nversion: 0\n{rules}")).unwrap();
+        let (before, after) = every_route_calls();
+        comparator
+            .compare(&before, &after, &options)
+            .map_err(|failure| format!("{failure:?}"))
+    };
+    let error = compare("groups:\n  where: options.where\n", json!({"where": "yes"})).unwrap_err();
+    assert!(error.contains("Expected a bool"), "{error}");
+    let error = compare("groups:\n  summary: options.summary\n", json!({"summary": 1})).unwrap_err();
+    assert!(error.contains("Expected a string or null summary for group"), "{error}");
+    let comparison = compare("groups:\n  summary: options.summary\n", json!({"summary": "shared"})).unwrap();
+    assert!(groups(&comparison).iter().all(|(_, summary)| summary.as_deref() == Some("shared")));
+}

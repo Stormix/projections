@@ -1,0 +1,30 @@
+{
+  "entities": [
+    {
+      "id": "table:customers",
+      "kind": "table",
+      "label": "customers"
+    },
+    {
+      "data": {
+        "maxLength": 100,
+        "nullable": false,
+        "type": "TEXT"
+      },
+      "id": "column:customers:name",
+      "kind": "column",
+      "label": "name"
+    }
+  ],
+  "presence": "present",
+  "protocolVersion": 0,
+  "relationships": [
+    {
+      "from": "table:customers",
+      "id": "contains:customers:name",
+      "kind": "contains",
+      "to": "column:customers:name"
+    }
+  ],
+  "schema": "database/v0"
+}

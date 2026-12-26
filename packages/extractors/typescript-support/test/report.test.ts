@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import {ExtractorFailure, failureOf} from '../src/report.ts'
+import {ExtractorError, failureOf} from '../src/report.ts'
 
 test('a wrapped failure keeps its summary, location and explanation with the wrapper context', () => {
   const first = {message: 'Missing owner', path: 'shop.ts', line: 1}
-  const cause = new ExtractorFailure('A service needs an owner', first, 'Add an owner to the service')
+  const cause = new ExtractorError('A service needs an owner', first, 'Add an owner to the service')
   const error = new Error('Pass "house-rules" failed', {cause})
   const failure = failureOf(error)
   assert.equal(failure.summary, 'A service needs an owner')
@@ -32,7 +32,7 @@ test('cyclic error causes terminate without losing their messages', () => {
 
 test('multiline contexts and causes stay in the explanation, not the one-line summary', () => {
   const first = {message: 'Missing owner', path: 'shop.ts', line: 1}
-  const cause = new ExtractorFailure('Missing owner\r\nCause details', first, 'Full explanation')
+  const cause = new ExtractorError('Missing owner\r\nCause details', first, 'Full explanation')
   const failure = failureOf(new Error('Pass failed\nPass details', {cause}))
   assert.equal(failure.summary, 'Missing owner')
   assert.deepEqual(failure.first, first)

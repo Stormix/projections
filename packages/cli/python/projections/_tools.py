@@ -35,7 +35,7 @@ ToolOutput.__doc__ = """What a tool wrote, when it ran to a usable result: its `
 # the Windows directory, the temporary directory the runner gives the extractor, the toolchain caches the runner gives
 # every extractor (Go's build and module caches, Cargo's target directory, and the list of those it set), and on Windows
 # the machine's locations and settings the runner gives every extractor and the empty stand-ins for the user's data
-# folders it gives one unless the definition grants the real ones.
+# folders it gives one unless the definition grants the real ones, and the ecosystems' offline variables the runner sets.
 _BASE_VARIABLES = (
     "PATH",
     "SystemRoot",
@@ -64,6 +64,17 @@ _BASE_VARIABLES = (
     "OS",
     "APPDATA",
     "LOCALAPPDATA",
+    # Set only offline (--offline), by the runner, so the tools an extractor runs download nothing where they can.
+    "CARGO_NET_OFFLINE",
+    "GOPROXY",
+    "GONOPROXY",
+    "npm_config_offline",
+    "YARN_ENABLE_OFFLINE_MODE",
+    "PIP_NO_INDEX",
+    "UV_OFFLINE",
+    "COMPOSER_DISABLE_NETWORK",
+    "MAVEN_ARGS",
+    "GIT_NO_LAZY_FETCH",
 )
 
 

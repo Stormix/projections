@@ -1,6 +1,7 @@
 use super::{arity, side, strings};
-use crate::value::{list, object, string};
+use crate::value::{item_to_cel, list, object, string};
 use cel::Value as Cel;
+use projections_engine::Extraction;
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
@@ -10,40 +11,40 @@ use std::sync::Arc;
 pub struct Graph {
     parents: [HashMap<(String, String), Vec<Cel>>; 2],
     children: [HashMap<(String, String), Vec<Cel>>; 2],
-    /// Items by collection and ID, converted when a rule asks for one.
-    items: [HashMap<(bool, String), serde_json::Value>; 2],
+    /// Items by collection and ID, converted for rules.
+    items: [HashMap<(bool, String), Cel>; 2],
 }
 
 impl Graph {
     /// The index a comparison's rules need: relationship sources and targets
     /// for `graph.parents` and `graph.children`, and entities and
     /// relationships by ID for `graph.entity` and `graph.relationship`.
-    pub fn new(before: &serde_json::Value, after: &serde_json::Value, related: bool, entities: bool, relationships: bool) -> Self {
+    pub fn new(extractions: [&Extraction; 2], related: bool, entities: bool, relationships: bool) -> Self {
         let mut graph = Graph::default();
-        for (side, extraction) in [before, after].into_iter().enumerate() {
-            for (relationship, collection, wanted) in [(false, "entities", entities), (true, "relationships", relationships)] {
-                if !wanted {
-                    continue;
+        for (side, extraction) in extractions.into_iter().enumerate() {
+            if entities {
+                for entity in extraction.entities() {
+                    graph.items[side].insert((false, entity.id.clone()), item_to_cel(&entity.view().to_json()));
                 }
-                for item in extraction[collection].as_array().into_iter().flatten() {
-                    let id = item["id"].as_str().unwrap_or_default().to_owned();
-                    graph.items[side].insert((relationship, id), item.clone());
+            }
+            if relationships {
+                for relationship in extraction.relationships() {
+                    graph.items[side].insert((true, relationship.id.clone()), item_to_cel(&relationship.view().to_json()));
                 }
             }
             if !related {
                 continue;
             }
-            for relationship in extraction["relationships"].as_array().into_iter().flatten() {
-                let text = |key: &str| relationship[key].as_str().unwrap_or_default().to_owned();
-                let kind = text("kind");
+            for relationship in extraction.relationships() {
+                let (from, to, kind) = (&relationship.shape.from, &relationship.shape.to, &relationship.kind);
                 graph.parents[side]
-                    .entry((text("to"), kind.clone()))
+                    .entry((to.clone(), kind.clone()))
                     .or_default()
-                    .push(string(&text("from")));
+                    .push(string(from));
                 graph.children[side]
-                    .entry((text("from"), kind))
+                    .entry((from.clone(), kind.clone()))
                     .or_default()
-                    .push(string(&text("to")));
+                    .push(string(to));
             }
         }
         graph
@@ -58,7 +59,8 @@ impl Graph {
         };
         Ok(self.items[side]
             .get(&(relationship, id.as_ref().clone()))
-            .map_or(Cel::Null, crate::value::item_to_cel))
+            .cloned()
+            .unwrap_or(Cel::Null))
     }
 
     pub fn related(&self, children: bool, args: &[Cel]) -> Result<Cel, String> {

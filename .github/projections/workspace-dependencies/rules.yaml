@@ -93,6 +93,7 @@ tables:
           - packages/comparators/runtime/js
       - {key: 'examples/renderers/*', production: [packages/sdk]}
       # Separately versioned extractors a project installs, built on the published SDK.
+      - {key: packages/extractors/drizzle-typescript, production: [packages/sdk]}
       - {key: packages/extractors/prisma-typescript, production: [packages/sdk]}
       - key: packages/host/core
         production: [packages/schemas, packages/machine, packages/renderers/sdk]

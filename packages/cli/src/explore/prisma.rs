@@ -114,7 +114,7 @@ pub(super) fn candidates(
                         "projection": id,
                         "extractor": EXTRACTOR,
                         "project": schema.shown(),
-                        "reason": "Prisma 8 schemas aren't read yet; select a supported Prisma schema instead",
+                        "reason": "Prisma 8 schemas are read from the contract.json the project commits, which explore doesn't propose yet: name the schema with inputs.schema",
                     });
                 }
                 let filtered;

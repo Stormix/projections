@@ -1,0 +1,1 @@
+Model construction logs belong on stderr.

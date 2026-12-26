@@ -1,4 +1,4 @@
-use super::model::{Check, Classify, ContextRule, Function, Groups, Match, Metadata, NewStep, Pass, Rules, Steps};
+use super::model::{Check, Classify, ContextRule, Function, Groups, Match, Metadata, NewStep, Pass, Reads, Rules, Steps};
 use super::reader::Reader;
 use super::walk::names;
 use super::{COLLECTIONS, DEFAULT_PASSES, FORMAT, identifier};
@@ -25,6 +25,7 @@ impl Reader<'_> {
             metadata: None,
             defaults: serde_json::Map::new(),
             uses: BTreeSet::new(),
+            reads: Reads::None,
             warnings: Vec::new(),
             chains: 0,
             coverage: None,

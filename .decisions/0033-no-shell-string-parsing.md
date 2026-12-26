@@ -1,11 +1,11 @@
 ---
 id: '0033'
 title: Projections never parses shell command strings
-status: accepted
+status: superseded
 date: 2026-12-19
 kind: invariant
 supersedes: []
-superseded_by: []
+superseded_by: ['0055']
 keywords:
   - shell
   - shell string

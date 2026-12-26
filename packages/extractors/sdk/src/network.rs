@@ -54,6 +54,11 @@ impl Network {
     }
 }
 
+/// What to do instead of reaching the network, for an extractor whose `snapshot` input reads an extraction exported
+/// beforehand: its [`Offline::Unavailable`] hint, which `--offline`'s refusal ends with.
+pub const OFFLINE_FROM_SNAPSHOT: &str =
+    "set inputs.snapshot to a previously exported extraction that each revision commits; reading it runs nothing";
+
 /// The variables that turn ecosystem tools' downloads off, which the runner sets for every extractor, prepare step and
 /// renderer build when it is offline, and which [`crate::Context::environment`] passes on to the tools an extractor
 /// runs. Best effort outside a container: a tool that reads none of them still reaches the network.

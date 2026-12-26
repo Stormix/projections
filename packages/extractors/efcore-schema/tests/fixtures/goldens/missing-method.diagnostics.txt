@@ -1,0 +1,3 @@
+<dotnet> exited with exit code 1: System.InvalidOperationException: Factory must identify exactly one public static method accepting no arguments or a JsonElement CollectorInput
+System.InvalidOperationException: Factory must identify exactly one public static method accepting no arguments or a JsonElement CollectorInput
+error: GitHubNext.Projections.Extractor.ExtractorFailedException: The .NET helper failed with System.InvalidOperationException. First: System.InvalidOperationException: Factory must identify exactly one public static method accepting no arguments or a JsonElement CollectorInput

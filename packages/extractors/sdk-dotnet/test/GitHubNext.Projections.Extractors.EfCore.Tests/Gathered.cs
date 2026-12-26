@@ -1,10 +1,16 @@
+using System.Reflection;
 using GitHubNext.Projections.Extractors.EfCore;
 
 namespace GitHubNext.Projections.Extractors.Tests.EfCore;
 
-/// <summary>Two tables, with one of each thing the relational model holds, as the helper reads them.</summary>
+/// <summary>
+/// EF Core models as the helper reads them: two tables built here, with one of each thing the relational model holds, and
+/// the application fixture's database, read from the facts the helper gathered.
+/// </summary>
 internal static class Gathered
 {
+    private const BindingFlags Internal = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static;
+
     /// <summary>The <c>customers</c> table's ID, without a schema.</summary>
     public const string Customers = "table:[null,\"customers\"]";
 
@@ -46,4 +52,22 @@ internal static class Gathered
             new(Orders + ":foreign-key:\"FK_orders_customers_CustomerId\"", Orders, "FK_orders_customers_CustomerId", Customers, ["CustomerId"], ["Id"], "Cascade"),
         ],
     };
+
+    /// <summary>Where the test's fixtures are copied.</summary>
+    public static string Fixture(string name) => Path.Combine(AppContext.BaseDirectory, "fixtures", name);
+
+    /// <summary>
+    /// The EF Core model the .NET helper read from the application fixture's database (<c>fixtures/database.facts.json</c>,
+    /// pinned by efcore-schema's native output test), read by the library itself, as <see cref="EfCoreSchema.ReadModel"/>
+    /// reads the helper's facts. The format is private, so its reader is internal, and the library gives no assembly its
+    /// internals: this reaches the reader by reflection, and the tests use the model's public API alone.
+    /// </summary>
+    public static SchemaModel Database()
+    {
+        var library = typeof(SchemaModel).Assembly;
+        var kinds = library.GetType("GitHubNext.Projections.Extractors.Dotnet.EfCoreFacts", throwOnError: true)!.GetProperty("Kinds", Internal)!.GetValue(null)!;
+        var read = library.GetType("GitHubNext.Projections.Extractors.Dotnet.Facts", throwOnError: true)!.GetMethod("Read", Internal, [typeof(string), kinds.GetType()])!;
+        var facts = read.Invoke(null, [File.ReadAllText(Fixture("database.facts.json")), kinds]);
+        return (SchemaModel)typeof(SchemaModel).GetMethod("Of", Internal)!.Invoke(null, [facts])!;
+    }
 }

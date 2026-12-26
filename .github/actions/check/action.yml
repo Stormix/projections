@@ -89,13 +89,16 @@ runs:
       uses: actions/setup-dotnet@v6.0.0
       with:
         global-json-file: ${{ inputs.workspace }}/packages/extractors/sdk-dotnet/global.json
-    # The Java SDK's checks (checks: the java gate) and tests and conformance driver (node) build and run on Java 17, its
-    # floor; the native suites' Java 21, below, replaces it on a job that runs both.
+    # The Java SDK's checks (checks: the java gate) and tests and conformance driver (node) build with JDK 25, the newest
+    # long-term release: every class for --release 17, its floor, and the jar's Java 22 classes (.decisions/0060). The
+    # java gate also runs the packed jar on Java 17 (JAVA_HOME_17_X64).
     - if: contains(inputs.part, 'checks') || contains(inputs.part, 'node')
       uses: actions/setup-java@v6.2.0
       with:
         distribution: temurin
-        java-version: '17'
+        java-version: |
+          17
+          25
     - if: inputs.native == 'true'
       uses: actions/setup-python@v7.0.0
       with:
@@ -134,7 +137,7 @@ runs:
         if [ "$PROJECTIONS_CHECK_NATIVE" = true ]; then
           python -m venv "$RUNNER_TEMP/projections-public-django"
           "$RUNNER_TEMP/projections-public-django/bin/python" -m pip install \
-            -r packages/extractors/django-models/helper/requirements.txt
+            -r packages/extractors/sdk-python/django/projections_django/schema/helper/requirements.txt
           # The build must publish the prebuilt .NET helper rather than omit it.
           export PROJECTIONS_REQUIRE_HELPERS=1
           # The SCIP suite runs the project's indexer. The fixture was written with 0.6.1, which the package proxy
@@ -172,6 +175,9 @@ runs:
           npm run test:java
           # Every extractor SDK against the shared conformance cases (.sdks/, docs/contracts/extractors.md#conformance).
           npm run test:sdk-conformance
+          # Every built-in extractor's end-to-end cases (packages/extractors/<id>/tests/cases), through the CLI the build
+          # made. This part installs Go, Java 17 and .NET, so a case needing one of them fails here rather than skipping.
+          PROJECTIONS_REQUIRE_TOOLCHAINS=go,java,dotnet,node npm run test:extractor-cases
         fi
         # The opt-in native tool suites (packages/cli/tests/native_tools/) run once, with the Rust tests.
         if [ "$PROJECTIONS_CHECK_NATIVE" = true ]; then

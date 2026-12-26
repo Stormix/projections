@@ -2,11 +2,17 @@
 # own process, in parallel across the workspace's test binaries.
 
 [test-groups]
-# The .NET suites publish the prebuilt helper once per process, to one directory: one at a time.
+# The .NET suites publish the prebuilt helper and the built-ins' programs once per process, to one directory each: one
+# at a time.
 dotnet-helper = { max-threads = 1 }
 
 [[profile.default.overrides]]
-filter = 'binary(native_tools) & test(/^dotnet::/)'
+filter = '''
+(binary(native_tools) & test(/^dotnet::/))
+| binary_id(projections-extractor-dotnet-di::output)
+| binary_id(projections-extractor-dotnet-public-api::output)
+| binary_id(projections-extractor-efcore-schema::output)
+'''
 test-group = 'dotnet-helper'
 
 # The slowest tests start first (https://nexte.st/docs/configuration/test-priorities/), so none starts late and runs on
@@ -31,6 +37,8 @@ filter = '''
     test(=dotnet::native_dotnet_host_and_design_time_conventions)
     | test(=spring::native_spring_boot_context_through_gradle_and_maven)))
 | (binary_id(projections-extractor-dotnet-di::output) & test(=native_dotnet_di_output_is_pinned))
+| (binary_id(projections-extractor-dotnet-public-api::output) & test(=native_dotnet_public_api_output_is_pinned))
+| (binary_id(projections-extractor-efcore-schema::output) & test(=native_efcore_schema_output_is_pinned))
 | (binary_id(projections-extractor-spring-di::output) & test(=native_spring_boot_contexts))
 | (binary_id(projections-cli::first_party) & test(=every_built_in_extractor_runs_identically_as_a_custom_extractor_command))
 '''

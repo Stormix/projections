@@ -99,8 +99,8 @@ typing specification's library interface):
   (`from .app import Flask as Flask`), or, in a package's `__init__`, anything
   it imports from its own submodules (`from .views import View`). Other imports
   (`import typing as t`, `from os import path`) are for the module's own use. A
-  computed `__all__` is reported as a warning and the naming rule is applied
-  instead.
+  computed or conditional `__all__` is reported as a warning and the naming rule
+  is applied instead.
 - **Re-exports**: a declaration reachable by several public paths is shown once,
   at the shortest (`flask.Flask` rather than `flask.app.Flask`), with every path
   in `contract.native.paths`. A name re-exported from another distribution is a
@@ -209,9 +209,9 @@ shares.
 ## Limitations
 
 - Names are read statically. A module `__getattr__` that serves names lazily, an
-  `__all__` computed at import time, and names created by `exec`, `globals()` or
-  decorators that replace a function aren't seen; the first two are reported as
-  warnings.
+  `__all__` computed or set conditionally at import time, and names created by
+  `exec`, `globals()` or decorators that replace a function aren't seen; the
+  first two are reported as warnings.
 - Markers your team gives its API (an `@internal` decorator, an `experimental`
   subpackage) don't change what is public, unless you add them as a convention
   (see [Extending](#extending-it-with-your-conventions)).

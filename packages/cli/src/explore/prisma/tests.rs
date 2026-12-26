@@ -65,7 +65,7 @@ fn prisma_8_schemas_are_not_proposed() {
         not_proposed[0]["reason"]
             .as_str()
             .unwrap()
-            .contains("Prisma 8 schemas aren't read yet")
+            .contains("which explore doesn't propose yet")
     );
 }
 

@@ -121,8 +121,8 @@ impl<'x, 's, 'a> Applier<'x, 's, 'a> {
             let at = tokens.find_keyword(start, end, keyword)?;
             Some((at, end))
         };
-        for (name, option) in options {
-            let name = name.map(|name| name.value.clone());
+        for (option_name, option) in options {
+            let name = option_name.map(|name| name.value.clone());
             match option {
                 ColumnOption::Null => column.nullable = true,
                 ColumnOption::NotNull => column.nullable = false,
@@ -156,7 +156,11 @@ impl<'x, 's, 'a> Applier<'x, 's, 'a> {
                     origin: column.origin.clone(),
                     data: Map::new(),
                 }),
-                ColumnOption::ForeignKey(key) => declared.foreign_keys.push((column.name.clone(), column.origin.line, key.clone())),
+                ColumnOption::ForeignKey(key) => {
+                    let mut key = key.clone();
+                    key.name = option_name.cloned().or(key.name);
+                    declared.foreign_keys.push((column.name.clone(), column.origin.line, key));
+                }
                 ColumnOption::Check(check) => {
                     let nested = matches!(*check.expr, Expr::Nested(_));
                     let expression = after(Keyword::CHECK)
@@ -327,8 +331,7 @@ impl<'x, 's, 'a> Applier<'x, 's, 'a> {
 
     pub(super) fn drop_column(&mut self, table: &str, name: &str, if_exists: bool, line: usize) -> bool {
         let mysql = self.dialect == Dialect::Mysql;
-        // A key that names no columns references the primary key as it is before the drop.
-        self.schema.resolve_references(table);
+        self.resolve_before_column_change(table, Some(name));
         let Some(target) = self.schema.table_mut(table) else { return false };
         let case_insensitive = target.case_insensitive;
         let is = |column: &String| crate::schema::same(column, name, case_insensitive);
@@ -365,8 +368,7 @@ impl<'x, 's, 'a> Applier<'x, 's, 'a> {
             return false;
         };
         column.name = to.to_owned();
-        // Before its key is renamed with it: a foreign key that names no columns references the key as it is.
-        self.schema.resolve_references(table);
+        self.resolve_before_column_change(table, None);
         let Some(target) = self.schema.table_mut(table) else { return false };
         let case_insensitive = target.case_insensitive;
         let rename = |columns: &mut Vec<String>| {

@@ -1,0 +1,1 @@
+{"protocolVersion": 0, "schema": "database/v0", "entities": [{"id": "table:/t", "kind": "table", "label": "t", "data": [1]}], "relationships": []}

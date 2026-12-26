@@ -1,0 +1,16 @@
+datasource db {
+  provider = "postgresql"
+}
+
+model Post {
+  id        Int      @id @default(autoincrement())
+  slug      String
+  title     String   @unique
+  createdAt DateTime @default(now())
+  authorId  Int
+
+  @@index([slug], type: Hash)
+  @@index([createdAt(sort: Desc)])
+  @@index([authorId, title], map: "posts_author_title")
+  @@map("posts")
+}

@@ -1,0 +1,1 @@
+inputs.factoryType and inputs.factoryMethod go together: set both, or neither to use the application's host. First: efcore-schema requires inputs.factoryType and inputs.factoryMethod together, or neither to use the application's host

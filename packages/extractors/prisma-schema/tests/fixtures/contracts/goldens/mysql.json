@@ -1,0 +1,654 @@
+{
+  "entities": [
+    {
+      "confidence": "authoritative",
+      "data": {
+        "values": [
+          "small",
+          "large"
+        ]
+      },
+      "evidence": [
+        {
+          "kind": "prisma-contract",
+          "source": "prisma/contract.json"
+        }
+      ],
+      "id": "enum:Kind",
+      "kind": "enum",
+      "label": "Kind"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "namespace": null,
+        "provider": "mysql"
+      },
+      "evidence": [
+        {
+          "kind": "prisma-contract",
+          "source": "prisma/contract.json"
+        }
+      ],
+      "id": "table:/Account",
+      "kind": "table",
+      "label": "Account"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "databaseType": null,
+        "default": null,
+        "hasDefault": false,
+        "list": false,
+        "nativeType": null,
+        "nullable": false,
+        "table": "table:/Account",
+        "type": "Decimal",
+        "updatedAt": false
+      },
+      "evidence": [
+        {
+          "kind": "prisma-contract",
+          "source": "prisma/contract.json"
+        }
+      ],
+      "id": "column:table%3A%2FAccount/amount",
+      "kind": "column",
+      "label": "amount"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "databaseType": null,
+        "default": null,
+        "hasDefault": false,
+        "list": false,
+        "nativeType": null,
+        "nullable": true,
+        "table": "table:/Account",
+        "type": "String",
+        "updatedAt": false
+      },
+      "evidence": [
+        {
+          "kind": "prisma-contract",
+          "source": "prisma/contract.json"
+        }
+      ],
+      "id": "column:table%3A%2FAccount/bio",
+      "kind": "column",
+      "label": "bio"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "databaseType": null,
+        "default": {
+          "args": [],
+          "name": "now"
+        },
+        "hasDefault": true,
+        "list": false,
+        "nativeType": null,
+        "nullable": false,
+        "table": "table:/Account",
+        "type": "DateTime",
+        "updatedAt": false
+      },
+      "evidence": [
+        {
+          "kind": "prisma-contract",
+          "source": "prisma/contract.json"
+        }
+      ],
+      "id": "column:table%3A%2FAccount/createdAt",
+      "kind": "column",
+      "label": "createdAt"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "databaseType": null,
+        "default": null,
+        "hasDefault": false,
+        "list": false,
+        "nativeType": null,
+        "nullable": false,
+        "table": "table:/Account",
+        "type": "String",
+        "updatedAt": false
+      },
+      "evidence": [
+        {
+          "kind": "prisma-contract",
+          "source": "prisma/contract.json"
+        }
+      ],
+      "id": "column:table%3A%2FAccount/handle",
+      "kind": "column",
+      "label": "handle"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "databaseType": null,
+        "default": {
+          "args": [],
+          "name": "autoincrement"
+        },
+        "hasDefault": true,
+        "list": false,
+        "nativeType": null,
+        "nullable": false,
+        "table": "table:/Account",
+        "type": "Int",
+        "updatedAt": false
+      },
+      "evidence": [
+        {
+          "kind": "prisma-contract",
+          "source": "prisma/contract.json"
+        }
+      ],
+      "id": "column:table%3A%2FAccount/id",
+      "kind": "column",
+      "label": "id"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "databaseType": null,
+        "default": "small",
+        "hasDefault": true,
+        "list": false,
+        "nativeType": null,
+        "nullable": false,
+        "table": "table:/Account",
+        "type": "enum:Kind",
+        "updatedAt": false
+      },
+      "evidence": [
+        {
+          "kind": "prisma-contract",
+          "source": "prisma/contract.json"
+        }
+      ],
+      "id": "column:table%3A%2FAccount/kind",
+      "kind": "column",
+      "label": "kind"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "namespace": null,
+        "provider": "mysql"
+      },
+      "evidence": [
+        {
+          "kind": "prisma-contract",
+          "source": "prisma/contract.json"
+        }
+      ],
+      "id": "table:/Post",
+      "kind": "table",
+      "label": "Post"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "databaseType": null,
+        "default": null,
+        "hasDefault": false,
+        "list": false,
+        "nativeType": null,
+        "nullable": false,
+        "table": "table:/Post",
+        "type": "Int",
+        "updatedAt": false
+      },
+      "evidence": [
+        {
+          "kind": "prisma-contract",
+          "source": "prisma/contract.json"
+        }
+      ],
+      "id": "column:table%3A%2FPost/accountId",
+      "kind": "column",
+      "label": "accountId"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "databaseType": null,
+        "default": {
+          "args": [],
+          "name": "autoincrement"
+        },
+        "hasDefault": true,
+        "list": false,
+        "nativeType": null,
+        "nullable": false,
+        "table": "table:/Post",
+        "type": "Int",
+        "updatedAt": false
+      },
+      "evidence": [
+        {
+          "kind": "prisma-contract",
+          "source": "prisma/contract.json"
+        }
+      ],
+      "id": "column:table%3A%2FPost/id",
+      "kind": "column",
+      "label": "id"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "databaseName": null,
+        "fields": [
+          {
+            "name": "id"
+          }
+        ],
+        "table": "table:/Account",
+        "type": "primary-key"
+      },
+      "evidence": [
+        {
+          "kind": "prisma-contract",
+          "source": "prisma/contract.json"
+        }
+      ],
+      "id": "constraint:table%3A%2FAccount/primary-key/%5B%22id%22%5D",
+      "kind": "constraint",
+      "label": "primary-key (id)"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "databaseName": "Account_handle_idx_b5b249e4",
+        "fields": [
+          {
+            "name": "handle"
+          }
+        ],
+        "indexType": "normal",
+        "table": "table:/Account",
+        "type": "index"
+      },
+      "evidence": [
+        {
+          "kind": "prisma-contract",
+          "source": "prisma/contract.json"
+        }
+      ],
+      "id": "constraint:table%3A%2FAccount/index/%5B%22handle%22%5D",
+      "kind": "constraint",
+      "label": "index (handle)"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "databaseName": null,
+        "fields": [
+          {
+            "name": "id"
+          }
+        ],
+        "table": "table:/Post",
+        "type": "primary-key"
+      },
+      "evidence": [
+        {
+          "kind": "prisma-contract",
+          "source": "prisma/contract.json"
+        }
+      ],
+      "id": "constraint:table%3A%2FPost/primary-key/%5B%22id%22%5D",
+      "kind": "constraint",
+      "label": "primary-key (id)"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "databaseName": "Post_accountId_idx_cbfb3085",
+        "fields": [
+          {
+            "name": "accountId"
+          }
+        ],
+        "indexType": "normal",
+        "table": "table:/Post",
+        "type": "index"
+      },
+      "evidence": [
+        {
+          "kind": "prisma-contract",
+          "source": "prisma/contract.json"
+        }
+      ],
+      "id": "constraint:table%3A%2FPost/index/%5B%22accountId%22%5D",
+      "kind": "constraint",
+      "label": "index (accountId)"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "columns": [
+          "accountId"
+        ],
+        "onDelete": "NoAction",
+        "onUpdate": "NoAction",
+        "references": [
+          "id"
+        ],
+        "table": "table:/Post",
+        "target": "table:/Account",
+        "type": "foreign-key"
+      },
+      "evidence": [
+        {
+          "kind": "prisma-contract",
+          "source": "prisma/contract.json"
+        }
+      ],
+      "id": "constraint:table%3A%2FPost/foreign-key/%5B%22accountId%22%5D/table%3A%2FAccount",
+      "kind": "constraint",
+      "label": "foreign-key (accountId)"
+    }
+  ],
+  "metadata": {
+    "authority": "Prisma 8 contract (formatVersion 1), as Prisma emitted it",
+    "framework": "prisma",
+    "limitations": [
+      "Prisma 8's committed contract (contract.json), not a live database, migration history or the schema source: nothing is emitted, run or connected to, so a contract out of date with its schema gives an extraction out of date too.",
+      "The contract records no source locations or documentation comments: evidence names the contract without a line, and conventions read no documentation tags.",
+      "Native types are inferred from the database types the contract records: one that restates its Prisma scalar's default (a String's text on PostgreSQL) reads as none.",
+      "Implicit many-to-many relations are relationships, not their join tables.",
+      "Keys with Prisma 7's conventional names are identified by their columns, as unnamed ones; an index Prisma 8 named itself by its content: its columns and their orders (or an expression index's SQL), type, options and predicate."
+    ],
+    "sources": [
+      "prisma/contract.json"
+    ]
+  },
+  "presence": "present",
+  "protocolVersion": 0,
+  "relationships": [
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "prisma-contract",
+          "source": "prisma/contract.json"
+        }
+      ],
+      "from": "table:/Account",
+      "id": "contains:table%3A%2FAccount/column%3Atable%253A%252FAccount%2Famount/",
+      "kind": "contains",
+      "to": "column:table%3A%2FAccount/amount"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "prisma-contract",
+          "source": "prisma/contract.json"
+        }
+      ],
+      "from": "table:/Account",
+      "id": "contains:table%3A%2FAccount/column%3Atable%253A%252FAccount%2Fbio/",
+      "kind": "contains",
+      "to": "column:table%3A%2FAccount/bio"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "prisma-contract",
+          "source": "prisma/contract.json"
+        }
+      ],
+      "from": "table:/Account",
+      "id": "contains:table%3A%2FAccount/column%3Atable%253A%252FAccount%2FcreatedAt/",
+      "kind": "contains",
+      "to": "column:table%3A%2FAccount/createdAt"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "prisma-contract",
+          "source": "prisma/contract.json"
+        }
+      ],
+      "from": "table:/Account",
+      "id": "contains:table%3A%2FAccount/column%3Atable%253A%252FAccount%2Fhandle/",
+      "kind": "contains",
+      "to": "column:table%3A%2FAccount/handle"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "prisma-contract",
+          "source": "prisma/contract.json"
+        }
+      ],
+      "from": "table:/Account",
+      "id": "contains:table%3A%2FAccount/column%3Atable%253A%252FAccount%2Fid/",
+      "kind": "contains",
+      "to": "column:table%3A%2FAccount/id"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "prisma-contract",
+          "source": "prisma/contract.json"
+        }
+      ],
+      "from": "table:/Account",
+      "id": "contains:table%3A%2FAccount/column%3Atable%253A%252FAccount%2Fkind/",
+      "kind": "contains",
+      "to": "column:table%3A%2FAccount/kind"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "prisma-contract",
+          "source": "prisma/contract.json"
+        }
+      ],
+      "from": "column:table%3A%2FAccount/kind",
+      "id": "enum-type:column%3Atable%253A%252FAccount%2Fkind/enum%3AKind/",
+      "kind": "enum-type",
+      "to": "enum:Kind"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "prisma-contract",
+          "source": "prisma/contract.json"
+        }
+      ],
+      "from": "table:/Post",
+      "id": "contains:table%3A%2FPost/column%3Atable%253A%252FPost%2FaccountId/",
+      "kind": "contains",
+      "to": "column:table%3A%2FPost/accountId"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "prisma-contract",
+          "source": "prisma/contract.json"
+        }
+      ],
+      "from": "table:/Post",
+      "id": "contains:table%3A%2FPost/column%3Atable%253A%252FPost%2Fid/",
+      "kind": "contains",
+      "to": "column:table%3A%2FPost/id"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "prisma-contract",
+          "source": "prisma/contract.json"
+        }
+      ],
+      "from": "table:/Account",
+      "id": "contains:table%3A%2FAccount/constraint%3Atable%253A%252FAccount%2Fprimary-key%2F%255B%2522id%2522%255D/",
+      "kind": "contains",
+      "to": "constraint:table%3A%2FAccount/primary-key/%5B%22id%22%5D"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "prisma-contract",
+          "source": "prisma/contract.json"
+        }
+      ],
+      "from": "constraint:table%3A%2FAccount/primary-key/%5B%22id%22%5D",
+      "id": "constrains:constraint%3Atable%253A%252FAccount%2Fprimary-key%2F%255B%2522id%2522%255D/column%3Atable%253A%252FAccount%2Fid/",
+      "kind": "constrains",
+      "to": "column:table%3A%2FAccount/id"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "prisma-contract",
+          "source": "prisma/contract.json"
+        }
+      ],
+      "from": "table:/Account",
+      "id": "contains:table%3A%2FAccount/constraint%3Atable%253A%252FAccount%2Findex%2F%255B%2522handle%2522%255D/",
+      "kind": "contains",
+      "to": "constraint:table%3A%2FAccount/index/%5B%22handle%22%5D"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "prisma-contract",
+          "source": "prisma/contract.json"
+        }
+      ],
+      "from": "constraint:table%3A%2FAccount/index/%5B%22handle%22%5D",
+      "id": "constrains:constraint%3Atable%253A%252FAccount%2Findex%2F%255B%2522handle%2522%255D/column%3Atable%253A%252FAccount%2Fhandle/",
+      "kind": "constrains",
+      "to": "column:table%3A%2FAccount/handle"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "prisma-contract",
+          "source": "prisma/contract.json"
+        }
+      ],
+      "from": "table:/Post",
+      "id": "contains:table%3A%2FPost/constraint%3Atable%253A%252FPost%2Fprimary-key%2F%255B%2522id%2522%255D/",
+      "kind": "contains",
+      "to": "constraint:table%3A%2FPost/primary-key/%5B%22id%22%5D"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "prisma-contract",
+          "source": "prisma/contract.json"
+        }
+      ],
+      "from": "constraint:table%3A%2FPost/primary-key/%5B%22id%22%5D",
+      "id": "constrains:constraint%3Atable%253A%252FPost%2Fprimary-key%2F%255B%2522id%2522%255D/column%3Atable%253A%252FPost%2Fid/",
+      "kind": "constrains",
+      "to": "column:table%3A%2FPost/id"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "prisma-contract",
+          "source": "prisma/contract.json"
+        }
+      ],
+      "from": "table:/Post",
+      "id": "contains:table%3A%2FPost/constraint%3Atable%253A%252FPost%2Findex%2F%255B%2522accountId%2522%255D/",
+      "kind": "contains",
+      "to": "constraint:table%3A%2FPost/index/%5B%22accountId%22%5D"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "prisma-contract",
+          "source": "prisma/contract.json"
+        }
+      ],
+      "from": "constraint:table%3A%2FPost/index/%5B%22accountId%22%5D",
+      "id": "constrains:constraint%3Atable%253A%252FPost%2Findex%2F%255B%2522accountId%2522%255D/column%3Atable%253A%252FPost%2FaccountId/",
+      "kind": "constrains",
+      "to": "column:table%3A%2FPost/accountId"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "prisma-contract",
+          "source": "prisma/contract.json"
+        }
+      ],
+      "from": "table:/Post",
+      "id": "contains:table%3A%2FPost/constraint%3Atable%253A%252FPost%2Fforeign-key%2F%255B%2522accountId%2522%255D%2Ftable%253A%252FAccount/",
+      "kind": "contains",
+      "to": "constraint:table%3A%2FPost/foreign-key/%5B%22accountId%22%5D/table%3A%2FAccount"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "prisma-contract",
+          "source": "prisma/contract.json"
+        }
+      ],
+      "from": "constraint:table%3A%2FPost/foreign-key/%5B%22accountId%22%5D/table%3A%2FAccount",
+      "id": "references:constraint%3Atable%253A%252FPost%2Fforeign-key%2F%255B%2522accountId%2522%255D%2Ftable%253A%252FAccount/table%3A%2FAccount/",
+      "kind": "references",
+      "to": "table:/Account"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "prisma-contract",
+          "source": "prisma/contract.json"
+        }
+      ],
+      "from": "constraint:table%3A%2FPost/foreign-key/%5B%22accountId%22%5D/table%3A%2FAccount",
+      "id": "constrains:constraint%3Atable%253A%252FPost%2Fforeign-key%2F%255B%2522accountId%2522%255D%2Ftable%253A%252FAccount/column%3Atable%253A%252FPost%2FaccountId/",
+      "kind": "constrains",
+      "to": "column:table%3A%2FPost/accountId"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "prisma-contract",
+          "source": "prisma/contract.json"
+        }
+      ],
+      "from": "column:table%3A%2FPost/accountId",
+      "id": "foreign-key:column%3Atable%253A%252FPost%2FaccountId/column%3Atable%253A%252FAccount%2Fid/constraint%3Atable%253A%252FPost%2Fforeign-key%2F%255B%2522accountId%2522%255D%2Ftable%253A%252FAccount",
+      "kind": "foreign-key",
+      "to": "column:table%3A%2FAccount/id"
+    }
+  ],
+  "schema": "database/v0"
+}

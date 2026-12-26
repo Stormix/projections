@@ -3655,6 +3655,101 @@ test('shadowed generic type parameters preserve outer versus inner binding ident
   assert.equal(comparison.changed, true)
   assert.deepEqual([...modifiedLabels(comparison, after)], ['shadow'])
 })
+test('composite shadow bindings distinguish inferred outer and inner type parameters', async t => {
+  const cases = {
+    keys: 'keyof T',
+    indexed: 'T["a"]',
+    conditional: 'T extends string ? 1 : 2',
+    mapped: '{ [K in keyof T]: T[K] }',
+    object: '{ T: keyof T; label: "T" }',
+  }
+  const collect = async (result: string) => {
+    const members = Object.entries(cases).map(
+      ([name, type]) => `
+      ${name}Field!: ${type};
+      ${name}<T extends { a: string }>(inner: ${type}) { return ${result || `this.${name}Field`}; }
+    `,
+    )
+    const source = `export class Outer<T extends { a: string }> { ${members.join('\n')} }`
+    return collectTypeScript(await fixture(t, {'index.ts': source}, 'typescript-public-api'))
+  }
+  const before = await collect('')
+  const after = await collect('inner')
+  const signature = (state: Extraction, name: string) =>
+    stringData(
+      state.entities.find(node => node.id.endsWith(`:Outer:instance:${name}`)),
+      'signature',
+    )
+  for (const name of Object.keys(cases)) {
+    assert.match(signature(before, name), /T#1/u, name)
+    assert.doesNotMatch(signature(after, name), /T#1/u, name)
+  }
+  assert.match(signature(before, 'object'), /T: keyof T#1; label: "T"/u)
+  assert.deepEqual(new Set(modifiedLabels(await compareExtractions(before, after), after)), new Set(Object.keys(cases)))
+})
+test('inferred composite types count their own shadowing binders', async t => {
+  const collect = async (outer: boolean) => {
+    const source = `
+      declare function mapped<U, V>(u: U, v: V): { [T in keyof U]: V };
+      declare function keys<U>(u: U): { [T in keyof U]: T };
+      declare function inferred<U, V>(u: U, v: V): U extends (infer T)[] ? ${outer ? 'V' : 'T'} : V;
+      declare function callable<U, V>(u: U, v: V): U extends string ? <T>(x: T) => ${outer ? 'V' : 'T'} : never;
+      export class Outer<T> {
+        value!: T;
+        map<U>(u: U) { return ${outer ? 'mapped(u, this.value)' : 'keys(u)'}; }
+        double<T, U>(u: U, v: T) { return mapped(u, ${outer ? 'this.value' : 'v'}); }
+        infer<U>(u: U) { return inferred(u, this.value); }
+        fn<U>(u: U) { return callable(u, this.value); }
+      }`
+    return collectTypeScript(await fixture(t, {'index.ts': source}, 'typescript-public-api'))
+  }
+  const before = await collect(true)
+  const after = await collect(false)
+  const signature = (state: Extraction, name: string) =>
+    stringData(
+      state.entities.find(node => node.id.endsWith(`:Outer:instance:${name}`)),
+      'signature',
+    )
+  assert.match(signature(before, 'map'), /\[T in keyof U\]: T#1;/u)
+  assert.match(signature(before, 'double'), /\[T in keyof U\]: T#2;/u)
+  assert.match(signature(after, 'double'), /\[T in keyof U\]: T#1;/u)
+  assert.match(signature(before, 'infer'), /\? T#1 : T$/u)
+  assert.match(signature(before, 'fn'), /<T>\(x: T\) => T#1 : never$/u)
+  for (const name of ['map', 'infer', 'fn']) assert.doesNotMatch(signature(after, name), /T#1/u)
+  assert.deepEqual(new Set(modifiedLabels(await compareExtractions(before, after), after)), new Set(['map', 'double', 'infer', 'fn']))
+})
+test('mapped constraints and nested infer declarations preserve the enclosing binding', async t => {
+  const collect = async (outer: boolean) => {
+    const result = outer ? 'V' : 'T'
+    const source = `
+      declare function mapped<U, V>(u: U, v: V): { [T in keyof U]: V };
+      declare function constrained<U, V>(u: U, v: V): U extends Promise<infer A extends Promise<infer T>> ? ${result} : never;
+      declare function nested<U, W, V>(u: U, w: W, v: V): U extends (W extends string ? (infer T)[] : never) ? ${result} : never;
+      declare function isolated<U, V>(u: U, v: V): U extends (infer T)[] ? U extends [infer T] ? V : V : V;
+      export class Outer<T> {
+        value!: T;
+        map() { return mapped(this.value, this.value); }
+        constrained<U>(u: U) { return constrained(u, this.value); }
+        nested<U, W>(u: U, w: W) { return nested(u, w, this.value); }
+        isolated<U>(u: U) { return isolated(u, this.value); }
+      }`
+    return collectTypeScript(await fixture(t, {'index.ts': source}, 'typescript-public-api'))
+  }
+  const before = await collect(true)
+  const after = await collect(false)
+  const signature = (state: Extraction, name: string) =>
+    stringData(
+      state.entities.find(node => node.id.endsWith(`:Outer:instance:${name}`)),
+      'signature',
+    )
+  assert.match(signature(before, 'map'), /\[T in keyof T#1\]: T#1;/u)
+  assert.match(signature(before, 'isolated'), /\? T#2 : T#1 : T$/u)
+  for (const name of ['constrained', 'nested']) {
+    assert.match(signature(before, name), /\? T#1 : never$/u)
+    assert.match(signature(after, name), /\? T : never$/u)
+  }
+  assert.deepEqual(new Set(modifiedLabels(await compareExtractions(before, after), after)), new Set(['constrained', 'nested']))
+})
 test('readonly arrays of shadowed generic type parameters keep readonly and inner/outer identity', async t => {
   const source = (modifier: string) =>
     [

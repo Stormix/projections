@@ -53,6 +53,27 @@ const source = {
   'index.ts': 'export function greet(name: string): string { return name; }\n',
 }
 
+for (const clause of ['*', '{Widget}']) {
+  test(`public API reports a stack limit for deep export ${clause} chains`, async t => {
+    // Force an overflow in the child without assuming a particular default stack or imposing a module count limit.
+    const installed = await toolchain()
+    const chain = async (depth: number) => {
+      const files: Record<string, string> = {...source, 'index.ts': `export ${clause} from './m0'`}
+      for (let i = 0; i < depth; i++) files[`m${i}.ts`] = `export ${clause} from './m${i + 1}'`
+      files[`m${depth}.ts`] = 'export class Widget {}'
+      const input = request('typescript-public-api', await checkout(t, files))
+      return runHelper('typescript-public-api', input, installed, {args: ['--stack-size=512']})
+    }
+    const shallow = await chain(3)
+    assert.equal(shallow.status, 0, shallow.stderr)
+    assert.match(shallow.stdout, /"label":"Widget"/u)
+    const deep = await chain(1200)
+    assert.equal(deep.status, 1, deep.stderr)
+    assert.match(reported(deep.stdout), /call stack limit/u)
+    assert.match(deep.stderr, /re-export/u)
+  })
+}
+
 test("the helper requires the repository's own typescript and never falls back to a bundled compiler", async t => {
   const root = await checkout(t, source)
   const result = await runHelper('typescript-public-api', request('typescript-public-api', root), root)

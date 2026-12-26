@@ -127,7 +127,9 @@ to the extractor ([facts](../contracts/facts.md)), and its stages draw from the
 model's public types. Its entry is its Rust crate and a C# `Program.cs` that
 composes `EfCoreSchema.Defaults()`. `dotnet-di`'s is
 `GitHubNext.Projections.Extractors.DotnetServices`, the same way, over the
-application's service collection (`DotnetDi.Defaults()`). When a built-in's
+application's service collection (`DotnetDi.Defaults()`), and
+`dotnet-public-api`'s is `GitHubNext.Projections.Extractors.PublicApi`, over the
+project's Roslyn compilation (`DotnetPublicApi.Defaults()`). When a built-in's
 library moves to its ecosystem's SDK, the Rust library it replaces is removed in
 the same release, with a migration note.
 
@@ -284,7 +286,7 @@ the `graph` renderer's architecture layout without forking it.
 | `go-public-api`              | Rust runner + Go (`go-support` helper)             | loader (shared with the pilot), exported-symbol model → packages, declarations, methods, fields               | M      |
 | `go-orm-schema`              | Rust (reads Go source without Go)                  | Go lexer, struct-tag reader, model, ORM naming → files, models, entities                                      | L      |
 | `go-dependencies`            | Rust                                               | `go.mod` model → requirements, replacements, graph                                                            | S      |
-| `dotnet-public-api`          | Rust runner + .NET (`dotnet-support`)              | project/assembly loader, API model → visibility, symbols                                                      | M      |
+| `dotnet-public-api`          | Rust runner + C# (`sdk-dotnet`'s `PublicApi`)      | .NET helper's Roslyn compilation → assembly, declarations                                                     | M      |
 | `dotnet-di`                  | Rust runner + C# (`sdk-dotnet`'s `DotnetServices`) | .NET helper's service collection → registrations, service graph                                               | M      |
 | `efcore-schema`              | Rust runner + C# (`sdk-dotnet`'s `EfCore`)         | .NET helper's EF Core model → tables, columns, keys, indexes, checks, foreign keys                            | M      |
 | `nuget-dependencies`         | Rust (+ `dotnet` when restoring)                   | restore/assets reader, package graph → assets, graph, limitations                                             | M      |

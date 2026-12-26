@@ -1,0 +1,5 @@
+<dotnet> exited with exit code 1: System.IO.FileNotFoundException: Configured application assembly was not built. inputs.assembly is relative to --artifacts-path when inputs.project is set.
+File: <temp>/.projections-dotnet-<extraction>/application/bin/Missing.dll
+System.IO.FileNotFoundException: Configured application assembly was not built. inputs.assembly is relative to --artifacts-path when inputs.project is set.
+File name: '<temp>/.projections-dotnet-<extraction>/application/bin/Missing.dll'
+error: GitHubNext.Projections.Extractor.ExtractorFailedException: The .NET helper failed with System.IO.FileNotFoundException. First: System.IO.FileNotFoundException: Configured application assembly was not built. inputs.assembly is relative to --artifacts-path when inputs.project is set.

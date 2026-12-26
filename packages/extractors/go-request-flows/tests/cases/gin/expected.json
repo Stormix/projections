@@ -1,0 +1,631 @@
+{
+  "entities": [
+    {
+      "data": {
+        "function": "example.com/gin.authenticate",
+        "implementationDigest": "8eb95bcbc154530931e15fc418c8b1fe991095671409552099ea1aa596999ede"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 28
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "func:example.com/gin.authenticate",
+      "kind": "middleware",
+      "label": "authenticate"
+    },
+    {
+      "data": {
+        "function": "example.com/gin.authors",
+        "implementationDigest": "8eb95bcbc154530931e15fc418c8b1fe991095671409552099ea1aa596999ede"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 35
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "func:example.com/gin.authors",
+      "kind": "handler",
+      "label": "authors"
+    },
+    {
+      "data": {
+        "function": "example.com/gin.books",
+        "implementationDigest": "8eb95bcbc154530931e15fc418c8b1fe991095671409552099ea1aa596999ede"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 31
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "func:example.com/gin.books",
+      "kind": "handler",
+      "label": "books"
+    },
+    {
+      "data": {
+        "function": "example.com/gin.createAuthor",
+        "implementationDigest": "8eb95bcbc154530931e15fc418c8b1fe991095671409552099ea1aa596999ede"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 36
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "func:example.com/gin.createAuthor",
+      "kind": "handler",
+      "label": "createAuthor"
+    },
+    {
+      "data": {
+        "function": "example.com/gin.createBook",
+        "implementationDigest": "8eb95bcbc154530931e15fc418c8b1fe991095671409552099ea1aa596999ede"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 32
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "func:example.com/gin.createBook",
+      "kind": "handler",
+      "label": "createBook"
+    },
+    {
+      "data": {
+        "function": "example.com/gin.deleteBook",
+        "implementationDigest": "8eb95bcbc154530931e15fc418c8b1fe991095671409552099ea1aa596999ede"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 33
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "func:example.com/gin.deleteBook",
+      "kind": "handler",
+      "label": "deleteBook"
+    },
+    {
+      "data": {
+        "function": "example.com/gin.ping",
+        "implementationDigest": "8eb95bcbc154530931e15fc418c8b1fe991095671409552099ea1aa596999ede"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 30
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "func:example.com/gin.ping",
+      "kind": "handler",
+      "label": "ping"
+    },
+    {
+      "data": {
+        "function": "example.com/gin.proxy",
+        "implementationDigest": "8eb95bcbc154530931e15fc418c8b1fe991095671409552099ea1aa596999ede"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 34
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "func:example.com/gin.proxy",
+      "kind": "handler",
+      "label": "proxy"
+    },
+    {
+      "data": {
+        "function": "example.com/gin.rateLimit",
+        "implementationDigest": "8eb95bcbc154530931e15fc418c8b1fe991095671409552099ea1aa596999ede"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 29
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "func:example.com/gin.rateLimit",
+      "kind": "middleware",
+      "label": "rateLimit"
+    },
+    {
+      "data": {
+        "importPath": "example.com/gin"
+      },
+      "id": "package:example.com/gin",
+      "kind": "package",
+      "label": "gin"
+    },
+    {
+      "data": {
+        "framework": "gin",
+        "handler": "gin.proxy",
+        "method": "ANY",
+        "middleware": [
+          "gin.Logger"
+        ],
+        "path": "/proxy"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 25
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "route:ANY /proxy",
+      "kind": "route",
+      "label": "ANY /proxy"
+    },
+    {
+      "data": {
+        "framework": "gin",
+        "handler": "gin.deleteBook",
+        "method": "DELETE",
+        "middleware": [
+          "gin.Logger",
+          "gin.authenticate"
+        ],
+        "path": "/v1/admin/books/:id"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 17
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "route:DELETE /v1/admin/books/:id",
+      "kind": "route",
+      "label": "DELETE /v1/admin/books/:id"
+    },
+    {
+      "data": {
+        "framework": "gin",
+        "handler": "gin.ping",
+        "method": "GET",
+        "middleware": [
+          "gin.Logger"
+        ],
+        "path": "/ping"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 10
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "route:GET /ping",
+      "kind": "route",
+      "label": "GET /ping"
+    },
+    {
+      "data": {
+        "framework": "gin",
+        "handler": "gin.authors",
+        "method": "GET",
+        "middleware": [
+          "gin.Logger",
+          "gin.authenticate"
+        ],
+        "path": "/v1/admin/authors"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 19
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "route:GET /v1/admin/authors",
+      "kind": "route",
+      "label": "GET /v1/admin/authors"
+    },
+    {
+      "data": {
+        "framework": "gin",
+        "handler": "gin.books",
+        "method": "GET",
+        "middleware": [
+          "gin.Logger",
+          "gin.authenticate"
+        ],
+        "path": "/v1/books"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 13
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "route:GET /v1/books",
+      "kind": "route",
+      "label": "GET /v1/books"
+    },
+    {
+      "data": {
+        "framework": "gin",
+        "handler": "gin.createAuthor",
+        "method": "POST",
+        "middleware": [
+          "gin.Logger",
+          "gin.authenticate"
+        ],
+        "path": "/v1/admin/authors"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 19
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "route:POST /v1/admin/authors",
+      "kind": "route",
+      "label": "POST /v1/admin/authors"
+    },
+    {
+      "data": {
+        "framework": "gin",
+        "handler": "gin.createBook",
+        "method": "POST",
+        "middleware": [
+          "gin.Logger",
+          "gin.authenticate",
+          "gin.rateLimit"
+        ],
+        "path": "/v1/books"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 14
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "route:POST /v1/books",
+      "kind": "route",
+      "label": "POST /v1/books"
+    },
+    {
+      "data": {
+        "prefix": "/ping"
+      },
+      "id": "routes:/ping",
+      "kind": "module",
+      "label": "/ping"
+    },
+    {
+      "data": {
+        "prefix": "/proxy"
+      },
+      "id": "routes:/proxy",
+      "kind": "module",
+      "label": "/proxy"
+    },
+    {
+      "data": {
+        "prefix": "/v1/admin"
+      },
+      "id": "routes:/v1/admin",
+      "kind": "module",
+      "label": "/v1/admin"
+    },
+    {
+      "data": {
+        "prefix": "/v1/books"
+      },
+      "id": "routes:/v1/books",
+      "kind": "module",
+      "label": "/v1/books"
+    }
+  ],
+  "metadata": {
+    "detail": "functions",
+    "ecosystem": "go",
+    "frameworks": [
+      "gin"
+    ],
+    "limitations": [
+      "Routes are those registered with a constant path through net/http, chi, gorilla/mux, gin, echo or fiber; a path built at run time is shown as the expression in braces, and routes registered by reflection or from configuration aren't found.",
+      "Router values are followed through variables, fields, parameters, results and interface methods without regard to order, so a router passed to the same function from two places gets both prefixes; middleware added with Use applies to every route of its router (below its prefix, for fiber), wherever it was registered.",
+      "Flows follow static calls, function values the code refers to (a closure or method value is taken to run), interface calls resolved to every module type that implements the interface in the packages the serving main packages import, and calls through a struct field, a package variable, a module function's parameter or a constructor's http.Handler result to everything the module stores, passes or returns there; a call through a function-typed local reaches the module functions assigned to it, and other calls through locals, and reflection, aren't followed.",
+      "A flow ends where it leaves the module at a known client library; the module's own packages are followed only where inputs.patterns matches them. An HTTP client call names the host of a constant URL among its arguments, or else of those the calling function spells, or else of the one its package spells, and never a host on this machine (localhost, 127.0.0.1, ::1); a package whose name ends in test is test support and skipped.",
+      "A function with one caller in its own package is folded into that caller; a call reads or writes a store by its client method's name (an unrecognized method only calls), and a feature flag is named only by a constant key; a package-level variable's initializer isn't followed."
+    ],
+    "module": "example.com/gin",
+    "reaches": {
+      "route:ANY /proxy": [],
+      "route:DELETE /v1/admin/books/:id": [],
+      "route:GET /ping": [],
+      "route:GET /v1/admin/authors": [],
+      "route:GET /v1/books": [],
+      "route:POST /v1/admin/authors": [],
+      "route:POST /v1/books": []
+    }
+  },
+  "presence": "present",
+  "protocolVersion": 0,
+  "relationships": [
+    {
+      "data": {
+        "role": "handler"
+      },
+      "from": "route:ANY /proxy",
+      "id": "calls:route:ANY /proxy->func:example.com/gin.proxy",
+      "kind": "calls",
+      "to": "func:example.com/gin.proxy"
+    },
+    {
+      "data": {
+        "role": "middleware"
+      },
+      "from": "route:DELETE /v1/admin/books/:id",
+      "id": "calls:route:DELETE /v1/admin/books/:id->func:example.com/gin.authenticate",
+      "kind": "calls",
+      "to": "func:example.com/gin.authenticate"
+    },
+    {
+      "data": {
+        "role": "handler"
+      },
+      "from": "route:DELETE /v1/admin/books/:id",
+      "id": "calls:route:DELETE /v1/admin/books/:id->func:example.com/gin.deleteBook",
+      "kind": "calls",
+      "to": "func:example.com/gin.deleteBook"
+    },
+    {
+      "data": {
+        "role": "handler"
+      },
+      "from": "route:GET /ping",
+      "id": "calls:route:GET /ping->func:example.com/gin.ping",
+      "kind": "calls",
+      "to": "func:example.com/gin.ping"
+    },
+    {
+      "data": {
+        "role": "middleware"
+      },
+      "from": "route:GET /v1/admin/authors",
+      "id": "calls:route:GET /v1/admin/authors->func:example.com/gin.authenticate",
+      "kind": "calls",
+      "to": "func:example.com/gin.authenticate"
+    },
+    {
+      "data": {
+        "role": "handler"
+      },
+      "from": "route:GET /v1/admin/authors",
+      "id": "calls:route:GET /v1/admin/authors->func:example.com/gin.authors",
+      "kind": "calls",
+      "to": "func:example.com/gin.authors"
+    },
+    {
+      "data": {
+        "role": "middleware"
+      },
+      "from": "route:GET /v1/books",
+      "id": "calls:route:GET /v1/books->func:example.com/gin.authenticate",
+      "kind": "calls",
+      "to": "func:example.com/gin.authenticate"
+    },
+    {
+      "data": {
+        "role": "handler"
+      },
+      "from": "route:GET /v1/books",
+      "id": "calls:route:GET /v1/books->func:example.com/gin.books",
+      "kind": "calls",
+      "to": "func:example.com/gin.books"
+    },
+    {
+      "data": {
+        "role": "middleware"
+      },
+      "from": "route:POST /v1/admin/authors",
+      "id": "calls:route:POST /v1/admin/authors->func:example.com/gin.authenticate",
+      "kind": "calls",
+      "to": "func:example.com/gin.authenticate"
+    },
+    {
+      "data": {
+        "role": "handler"
+      },
+      "from": "route:POST /v1/admin/authors",
+      "id": "calls:route:POST /v1/admin/authors->func:example.com/gin.createAuthor",
+      "kind": "calls",
+      "to": "func:example.com/gin.createAuthor"
+    },
+    {
+      "data": {
+        "role": "middleware"
+      },
+      "from": "route:POST /v1/books",
+      "id": "calls:route:POST /v1/books->func:example.com/gin.authenticate",
+      "kind": "calls",
+      "to": "func:example.com/gin.authenticate"
+    },
+    {
+      "data": {
+        "role": "handler"
+      },
+      "from": "route:POST /v1/books",
+      "id": "calls:route:POST /v1/books->func:example.com/gin.createBook",
+      "kind": "calls",
+      "to": "func:example.com/gin.createBook"
+    },
+    {
+      "data": {
+        "role": "middleware"
+      },
+      "from": "route:POST /v1/books",
+      "id": "calls:route:POST /v1/books->func:example.com/gin.rateLimit",
+      "kind": "calls",
+      "to": "func:example.com/gin.rateLimit"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/gin",
+      "id": "contains:package:example.com/gin->func:example.com/gin.authenticate",
+      "kind": "contains",
+      "to": "func:example.com/gin.authenticate"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/gin",
+      "id": "contains:package:example.com/gin->func:example.com/gin.authors",
+      "kind": "contains",
+      "to": "func:example.com/gin.authors"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/gin",
+      "id": "contains:package:example.com/gin->func:example.com/gin.books",
+      "kind": "contains",
+      "to": "func:example.com/gin.books"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/gin",
+      "id": "contains:package:example.com/gin->func:example.com/gin.createAuthor",
+      "kind": "contains",
+      "to": "func:example.com/gin.createAuthor"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/gin",
+      "id": "contains:package:example.com/gin->func:example.com/gin.createBook",
+      "kind": "contains",
+      "to": "func:example.com/gin.createBook"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/gin",
+      "id": "contains:package:example.com/gin->func:example.com/gin.deleteBook",
+      "kind": "contains",
+      "to": "func:example.com/gin.deleteBook"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/gin",
+      "id": "contains:package:example.com/gin->func:example.com/gin.ping",
+      "kind": "contains",
+      "to": "func:example.com/gin.ping"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/gin",
+      "id": "contains:package:example.com/gin->func:example.com/gin.proxy",
+      "kind": "contains",
+      "to": "func:example.com/gin.proxy"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/gin",
+      "id": "contains:package:example.com/gin->func:example.com/gin.rateLimit",
+      "kind": "contains",
+      "to": "func:example.com/gin.rateLimit"
+    },
+    {
+      "data": {},
+      "from": "routes:/ping",
+      "id": "contains:routes:/ping->route:GET /ping",
+      "kind": "contains",
+      "to": "route:GET /ping"
+    },
+    {
+      "data": {},
+      "from": "routes:/proxy",
+      "id": "contains:routes:/proxy->route:ANY /proxy",
+      "kind": "contains",
+      "to": "route:ANY /proxy"
+    },
+    {
+      "data": {},
+      "from": "routes:/v1/admin",
+      "id": "contains:routes:/v1/admin->route:DELETE /v1/admin/books/:id",
+      "kind": "contains",
+      "to": "route:DELETE /v1/admin/books/:id"
+    },
+    {
+      "data": {},
+      "from": "routes:/v1/admin",
+      "id": "contains:routes:/v1/admin->route:GET /v1/admin/authors",
+      "kind": "contains",
+      "to": "route:GET /v1/admin/authors"
+    },
+    {
+      "data": {},
+      "from": "routes:/v1/admin",
+      "id": "contains:routes:/v1/admin->route:POST /v1/admin/authors",
+      "kind": "contains",
+      "to": "route:POST /v1/admin/authors"
+    },
+    {
+      "data": {},
+      "from": "routes:/v1/books",
+      "id": "contains:routes:/v1/books->route:GET /v1/books",
+      "kind": "contains",
+      "to": "route:GET /v1/books"
+    },
+    {
+      "data": {},
+      "from": "routes:/v1/books",
+      "id": "contains:routes:/v1/books->route:POST /v1/books",
+      "kind": "contains",
+      "to": "route:POST /v1/books"
+    }
+  ],
+  "schema": "architecture/v0"
+}

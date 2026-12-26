@@ -1,0 +1,17 @@
+// use prisma-8
+
+capabilities {
+  +postgres18
+  +postgresDriver
+}
+
+model Account {
+  id     Int    @id @default(autoincrement())
+  handle String
+  email  String
+
+  @@index(expression: sql`lower(handle)`, unique: true, name: "accounts_handle_lower")
+  @@index(expression: sql`upper(handle)`, unique: true, name: "accounts_handle_lower")
+  @@index(expression: sql`lower(email)`, map: "accounts_email_lower_idx")
+  @@map("accounts")
+}

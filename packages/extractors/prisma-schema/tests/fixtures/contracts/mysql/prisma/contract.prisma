@@ -1,0 +1,24 @@
+// use prisma-8
+
+enum Kind {
+  small
+  large
+}
+
+model Account {
+  id        Int       @id @default(autoincrement())
+  handle    String
+  kind      Kind      @default(small)
+  createdAt DateTime  @default(now())
+  bio       String?
+  amount    Decimal
+  posts     Post[]
+
+  @@index([handle])
+}
+
+model Post {
+  id        Int     @id @default(autoincrement())
+  accountId Int
+  account   Account @relation(fields: [accountId], references: [id])
+}

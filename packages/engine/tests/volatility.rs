@@ -492,6 +492,60 @@ fn a_printed_declaration_on_one_side_only_is_no_change() {
     assert!(!assess(declared(None), grown).unchanged());
 }
 
+#[test]
+fn placed_generic_parameters_on_one_side_only_are_no_change() {
+    let declarations = declarations_of(&normalized(json!([]), json!([])), &normalized(json!([]), json!([])));
+    let declared = |native: Value| {
+        let mut contract = json!({"declaration": "property", "type": {"text": "System.Int32"}});
+        if native != json!({}) {
+            contract["native"] = native;
+        }
+        item(json!({"contract": contract}))
+    };
+    let assess = |a: Value, b: Value| assessed(&declarations, &a, &b);
+    let placed = json!({"type": "System.Int32"});
+    // An older extraction writes no `native` at all, or one without `placed`.
+    assert!(assess(declared(json!({})), declared(json!({"placed": placed}))).unchanged());
+    assert!(assess(declared(json!({"placed": placed})), declared(json!({}))).unchanged());
+    assert!(
+        assess(
+            declared(json!({"virtual": true})),
+            declared(json!({"virtual": true, "placed": placed}))
+        )
+        .unchanged()
+    );
+    // Both sides placed: it compares like any other fact.
+    let moved = assess(declared(json!({"placed": placed})), declared(json!({"placed": {"type": "`1.0"}})));
+    assert!(!moved.unchanged());
+    // Another native fact on one side is still a change, beside `placed` or not.
+    assert!(!assess(declared(json!({})), declared(json!({"virtual": true, "placed": placed}))).unchanged());
+}
+
+#[test]
+fn placed_generic_parameters_of_generated_members_on_one_side_only_are_no_change() {
+    let declarations = declarations_of(&normalized(json!([]), json!([])), &normalized(json!([]), json!([])));
+    let generated = |id: &str, native: Value| {
+        let mut contract = json!({"declaration": "property", "type": {"text": "T"}});
+        if native != json!({}) {
+            contract["native"] = native;
+        }
+        json!({"id": id, "kind": "property", "label": "Value", "data": {"contract": contract}})
+    };
+    let record =
+        |members: Vec<Value>| item(json!({"contract": {"declaration": "class", "term": "record class", "native": {"generated": members}}}));
+    let assess = |a: Value, b: Value| assessed(&declarations, &a, &b);
+    let older = record(vec![generated("P:Box`1.Value", json!({}))]);
+    let placed = record(vec![generated("P:Box`1.Value", json!({"placed": {"type": "`1.0"}}))]);
+    assert!(assess(older.clone(), placed.clone()).unchanged());
+    assert!(assess(placed.clone(), older.clone()).unchanged());
+    // Both sides placed: a generic parameter that moved is a change.
+    let moved = record(vec![generated("P:Box`1.Value", json!({"placed": {"type": "`1.1"}}))]);
+    assert!(!assess(placed, moved).unchanged());
+    // A generated member that differs in `id` isn't paired: the record changed.
+    let other = record(vec![generated("P:Box`1.Other", json!({"placed": {"type": "`1.0"}}))]);
+    assert!(!assess(older, other).unchanged());
+}
+
 fn results(duration: i64, status: &str) -> Value {
     normalized(
         json!([

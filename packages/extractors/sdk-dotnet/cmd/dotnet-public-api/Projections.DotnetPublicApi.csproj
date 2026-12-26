@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The dotnet-public-api built-in's program: DotnetPublicApi.Defaults() as an extractor process. It ships prebuilt and
+       framework-dependent with the CLI, beside the .NET helper, and the dotnet-public-api crate runs it with the
+       repository's own dotnet (packages/extractors/dotnet-support/scripts/publish.mjs publishes it). -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <AssemblyName>Projections.DotnetPublicApi</AssemblyName>
+    <RootNamespace>Projections.DotnetPublicApi</RootNamespace>
+    <UseAppHost>false</UseAppHost>
+    <!-- .NET 10 or the newest major after it, whichever the repository's dotnet has. -->
+    <RollForward>Major</RollForward>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <DebugType>embedded</DebugType>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../GitHubNext.Projections.Extractors.PublicApi/GitHubNext.Projections.Extractors.PublicApi.csproj" />
+  </ItemGroup>
+</Project>

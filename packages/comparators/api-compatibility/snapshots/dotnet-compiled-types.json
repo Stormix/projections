@@ -117,6 +117,52 @@
     },
     {
       "after": [
+        "M:Lib.GenericGlobalCapture`1.Get"
+      ],
+      "before": [
+        "M:Lib.GenericGlobalCapture`1.Get"
+      ],
+      "collection": "entities",
+      "context": {
+        "after": [
+          "T:Lib.GenericGlobalCapture`1",
+          "contains:T:Lib.GenericGlobalCapture`1:M:Lib.GenericGlobalCapture`1.Get"
+        ],
+        "before": [
+          "T:Lib.GenericGlobalCapture`1",
+          "contains:T:Lib.GenericGlobalCapture`1:M:Lib.GenericGlobalCapture`1.Get"
+        ]
+      },
+      "correspondence": "exact",
+      "id": "M:Lib.GenericGlobalCapture`1.Get",
+      "status": "modified",
+      "summary": "Breaking (binary, source): Return type `Item` kept its text but names something else: `Item` was not a generic parameter and is now generic parameter 1 of the declaring type."
+    },
+    {
+      "after": [
+        "M:Lib.GenericGlobalRename`1.Get"
+      ],
+      "before": [
+        "M:Lib.GenericGlobalRename`1.Get"
+      ],
+      "collection": "entities",
+      "context": {
+        "after": [
+          "T:Lib.GenericGlobalRename`1",
+          "contains:T:Lib.GenericGlobalRename`1:M:Lib.GenericGlobalRename`1.Get"
+        ],
+        "before": [
+          "T:Lib.GenericGlobalRename`1",
+          "contains:T:Lib.GenericGlobalRename`1:M:Lib.GenericGlobalRename`1.Get"
+        ]
+      },
+      "correspondence": "exact",
+      "id": "M:Lib.GenericGlobalRename`1.Get",
+      "status": "modified",
+      "summary": "Compatible: Only nullable annotations or formatting changed."
+    },
+    {
+      "after": [
         "M:Lib.GenericKeywordRename.M``1(``0)"
       ],
       "before": [
@@ -175,6 +221,29 @@
     },
     {
       "after": [
+        "M:Lib.GenericScopeMove`1.Read``1"
+      ],
+      "before": [
+        "M:Lib.GenericScopeMove`1.Read``1"
+      ],
+      "collection": "entities",
+      "context": {
+        "after": [
+          "T:Lib.GenericScopeMove`1",
+          "contains:T:Lib.GenericScopeMove`1:M:Lib.GenericScopeMove`1.Read``1"
+        ],
+        "before": [
+          "T:Lib.GenericScopeMove`1",
+          "contains:T:Lib.GenericScopeMove`1:M:Lib.GenericScopeMove`1.Read``1"
+        ]
+      },
+      "correspondence": "exact",
+      "id": "M:Lib.GenericScopeMove`1.Read``1",
+      "status": "modified",
+      "summary": "Breaking (binary, source): Return type `T` kept its text but names something else: `T` was generic parameter 1 of the declaring type and is now generic parameter 1 of the method."
+    },
+    {
+      "after": [
         "M:Lib.GenericSecondRename.M``2(``1)"
       ],
       "before": [
@@ -195,6 +264,52 @@
       "id": "M:Lib.GenericSecondRename.M``2(``1)",
       "status": "modified",
       "summary": "Compatible: Return type changed from `V` to `W` only in the names of generic parameters; Parameter `p`'s type changed from `V` to `W` only in the names of generic parameters; Type parameter `V` was renamed to `W`."
+    },
+    {
+      "after": [
+        "M:Lib.GenericSlotKeep`2.Get(`0)"
+      ],
+      "before": [
+        "M:Lib.GenericSlotKeep`2.Get(`0)"
+      ],
+      "collection": "entities",
+      "context": {
+        "after": [
+          "T:Lib.GenericSlotKeep`2",
+          "contains:T:Lib.GenericSlotKeep`2:M:Lib.GenericSlotKeep`2.Get(`0)"
+        ],
+        "before": [
+          "T:Lib.GenericSlotKeep`2",
+          "contains:T:Lib.GenericSlotKeep`2:M:Lib.GenericSlotKeep`2.Get(`0)"
+        ]
+      },
+      "correspondence": "exact",
+      "id": "M:Lib.GenericSlotKeep`2.Get(`0)",
+      "status": "modified",
+      "summary": "Compatible: Return type changed from `A` to `T` only in the names of generic parameters; Parameter `p`'s type changed from `A` to `T` only in the names of generic parameters."
+    },
+    {
+      "after": [
+        "M:Lib.GenericSlotMove`2.Get(`0)"
+      ],
+      "before": [
+        "M:Lib.GenericSlotMove`2.Get(`0)"
+      ],
+      "collection": "entities",
+      "context": {
+        "after": [
+          "T:Lib.GenericSlotMove`2",
+          "contains:T:Lib.GenericSlotMove`2:M:Lib.GenericSlotMove`2.Get(`0)"
+        ],
+        "before": [
+          "T:Lib.GenericSlotMove`2",
+          "contains:T:Lib.GenericSlotMove`2:M:Lib.GenericSlotMove`2.Get(`0)"
+        ]
+      },
+      "correspondence": "exact",
+      "id": "M:Lib.GenericSlotMove`2.Get(`0)",
+      "status": "modified",
+      "summary": "Breaking (binary, source): Return type `A` kept its text but names something else: `A` was generic parameter 1 of the declaring type and is now generic parameter 2 of the declaring type."
     },
     {
       "after": [
@@ -428,6 +543,29 @@
     },
     {
       "after": [
+        "P:Lib.GenericSlotMoveProperty`2.Value"
+      ],
+      "before": [
+        "P:Lib.GenericSlotMoveProperty`2.Value"
+      ],
+      "collection": "entities",
+      "context": {
+        "after": [
+          "T:Lib.GenericSlotMoveProperty`2",
+          "contains:T:Lib.GenericSlotMoveProperty`2:P:Lib.GenericSlotMoveProperty`2.Value"
+        ],
+        "before": [
+          "T:Lib.GenericSlotMoveProperty`2",
+          "contains:T:Lib.GenericSlotMoveProperty`2:P:Lib.GenericSlotMoveProperty`2.Value"
+        ]
+      },
+      "correspondence": "exact",
+      "id": "P:Lib.GenericSlotMoveProperty`2.Value",
+      "status": "modified",
+      "summary": "Breaking (binary, source): Type `A` kept its text but names something else: `A` was generic parameter 1 of the declaring type and is now generic parameter 2 of the declaring type."
+    },
+    {
+      "after": [
         "P:Lib.ITupleIndexer.Item(System.ValueTuple{System.Int32,System.Int32})"
       ],
       "before": [
@@ -566,6 +704,19 @@
     },
     {
       "after": [
+        "T:Lib.GenericGlobalRename`1"
+      ],
+      "before": [
+        "T:Lib.GenericGlobalRename`1"
+      ],
+      "collection": "entities",
+      "correspondence": "exact",
+      "id": "T:Lib.GenericGlobalRename`1",
+      "status": "modified",
+      "summary": "Compatible: Type parameter `Item` was renamed to `T`."
+    },
+    {
+      "after": [
         "T:Lib.GenericNested`1"
       ],
       "before": [
@@ -657,6 +808,58 @@
       "id": "T:Lib.GenericNested`1.A.B.C",
       "status": "modified",
       "summary": "Compatible: Only nullable annotations or formatting changed."
+    },
+    {
+      "after": [
+        "T:Lib.GenericScopeMove`1"
+      ],
+      "before": [
+        "T:Lib.GenericScopeMove`1"
+      ],
+      "collection": "entities",
+      "correspondence": "exact",
+      "id": "T:Lib.GenericScopeMove`1",
+      "status": "modified",
+      "summary": "Compatible: Type parameter `T` was renamed to `V`."
+    },
+    {
+      "after": [
+        "T:Lib.GenericSlotKeep`2"
+      ],
+      "before": [
+        "T:Lib.GenericSlotKeep`2"
+      ],
+      "collection": "entities",
+      "correspondence": "exact",
+      "id": "T:Lib.GenericSlotKeep`2",
+      "status": "modified",
+      "summary": "Compatible: Type parameter `A` was renamed to `T`."
+    },
+    {
+      "after": [
+        "T:Lib.GenericSlotMoveProperty`2"
+      ],
+      "before": [
+        "T:Lib.GenericSlotMoveProperty`2"
+      ],
+      "collection": "entities",
+      "correspondence": "exact",
+      "id": "T:Lib.GenericSlotMoveProperty`2",
+      "status": "modified",
+      "summary": "Compatible: Type parameter `A` was renamed to `T`; Type parameter `B` was renamed to `A`."
+    },
+    {
+      "after": [
+        "T:Lib.GenericSlotMove`2"
+      ],
+      "before": [
+        "T:Lib.GenericSlotMove`2"
+      ],
+      "collection": "entities",
+      "correspondence": "exact",
+      "id": "T:Lib.GenericSlotMove`2",
+      "status": "modified",
+      "summary": "Compatible: Type parameter `A` was renamed to `T`; Type parameter `B` was renamed to `A`."
     },
     {
       "after": [
@@ -763,6 +966,36 @@
           "level": "breaking",
           "reason": "Return type changed from `dynamic` to `System.Object`; code compiled earlier still runs"
         },
+        "M:Lib.GenericGlobalCapture`1.Get": {
+          "findings": [
+            {
+              "kinds": [
+                "binary",
+                "source"
+              ],
+              "level": "breaking",
+              "reason": "Return type `Item` kept its text but names something else: `Item` was not a generic parameter and is now generic parameter 1 of the declaring type",
+              "rule": "CP0002"
+            }
+          ],
+          "kinds": [
+            "binary",
+            "source"
+          ],
+          "level": "breaking",
+          "reason": "Return type `Item` kept its text but names something else: `Item` was not a generic parameter and is now generic parameter 1 of the declaring type"
+        },
+        "M:Lib.GenericGlobalRename`1.Get": {
+          "findings": [
+            {
+              "level": "compatible",
+              "reason": "Only nullable annotations or formatting changed",
+              "rule": "annotations"
+            }
+          ],
+          "level": "compatible",
+          "reason": "Only nullable annotations or formatting changed"
+        },
         "M:Lib.GenericKeywordRename.M``1(``0)": {
           "findings": [
             {
@@ -795,6 +1028,30 @@
           "level": "compatible",
           "reason": "Return type changed from `T` to `U` only in the names of generic parameters"
         },
+        "M:Lib.GenericScopeMove`1.Read``1": {
+          "findings": [
+            {
+              "kinds": [
+                "binary",
+                "source"
+              ],
+              "level": "breaking",
+              "reason": "Return type `T` kept its text but names something else: `T` was generic parameter 1 of the declaring type and is now generic parameter 1 of the method",
+              "rule": "CP0002"
+            },
+            {
+              "level": "compatible",
+              "reason": "Type parameter `U` was renamed to `T`",
+              "rule": "type-parameter-name"
+            }
+          ],
+          "kinds": [
+            "binary",
+            "source"
+          ],
+          "level": "breaking",
+          "reason": "Return type `T` kept its text but names something else: `T` was generic parameter 1 of the declaring type and is now generic parameter 1 of the method"
+        },
         "M:Lib.GenericSecondRename.M``2(``1)": {
           "findings": [
             {
@@ -815,6 +1072,46 @@
           ],
           "level": "compatible",
           "reason": "Return type changed from `V` to `W` only in the names of generic parameters; Parameter `p`'s type changed from `V` to `W` only in the names of generic parameters; Type parameter `V` was renamed to `W`"
+        },
+        "M:Lib.GenericSlotKeep`2.Get(`0)": {
+          "findings": [
+            {
+              "level": "compatible",
+              "reason": "Return type changed from `A` to `T` only in the names of generic parameters",
+              "rule": "type-parameter-name"
+            },
+            {
+              "level": "compatible",
+              "reason": "Parameter `p`'s type changed from `A` to `T` only in the names of generic parameters",
+              "rule": "type-parameter-name"
+            }
+          ],
+          "level": "compatible",
+          "reason": "Return type changed from `A` to `T` only in the names of generic parameters; Parameter `p`'s type changed from `A` to `T` only in the names of generic parameters"
+        },
+        "M:Lib.GenericSlotMove`2.Get(`0)": {
+          "findings": [
+            {
+              "kinds": [
+                "binary",
+                "source"
+              ],
+              "level": "breaking",
+              "reason": "Return type `A` kept its text but names something else: `A` was generic parameter 1 of the declaring type and is now generic parameter 2 of the declaring type",
+              "rule": "CP0002"
+            },
+            {
+              "level": "compatible",
+              "reason": "Parameter `p`'s type changed from `A` to `T` only in the names of generic parameters",
+              "rule": "type-parameter-name"
+            }
+          ],
+          "kinds": [
+            "binary",
+            "source"
+          ],
+          "level": "breaking",
+          "reason": "Return type `A` kept its text but names something else: `A` was generic parameter 1 of the declaring type and is now generic parameter 2 of the declaring type"
         },
         "M:Lib.GenericTypePointerRename`1.M()|fp0:delegate%2A%3C%600%2C%20System.Void%3E": {
           "findings": [
@@ -981,6 +1278,25 @@
           "level": "breaking",
           "reason": "Return type changed from `(System.Int32 a, System.Int32 b)` to `(System.Int32 x, System.Int32 y)`; code compiled earlier still runs"
         },
+        "P:Lib.GenericSlotMoveProperty`2.Value": {
+          "findings": [
+            {
+              "kinds": [
+                "binary",
+                "source"
+              ],
+              "level": "breaking",
+              "reason": "Type `A` kept its text but names something else: `A` was generic parameter 1 of the declaring type and is now generic parameter 2 of the declaring type",
+              "rule": "CP0002"
+            }
+          ],
+          "kinds": [
+            "binary",
+            "source"
+          ],
+          "level": "breaking",
+          "reason": "Type `A` kept its text but names something else: `A` was generic parameter 1 of the declaring type and is now generic parameter 2 of the declaring type"
+        },
         "P:Lib.ITupleIndexer.Item(System.ValueTuple{System.Int32,System.Int32})": {
           "findings": [
             {
@@ -1077,6 +1393,17 @@
           "level": "breaking",
           "reason": "Parameter `p`'s type changed from `(System.Int32 a, System.Int32 b)` to `(System.Int32 x, System.Int32 y)`; code compiled earlier still runs"
         },
+        "T:Lib.GenericGlobalRename`1": {
+          "findings": [
+            {
+              "level": "compatible",
+              "reason": "Type parameter `Item` was renamed to `T`",
+              "rule": "type-parameter-name"
+            }
+          ],
+          "level": "compatible",
+          "reason": "Type parameter `Item` was renamed to `T`"
+        },
         "T:Lib.GenericNested`1": {
           "findings": [
             {
@@ -1121,6 +1448,60 @@
           "level": "compatible",
           "reason": "Only nullable annotations or formatting changed"
         },
+        "T:Lib.GenericScopeMove`1": {
+          "findings": [
+            {
+              "level": "compatible",
+              "reason": "Type parameter `T` was renamed to `V`",
+              "rule": "type-parameter-name"
+            }
+          ],
+          "level": "compatible",
+          "reason": "Type parameter `T` was renamed to `V`"
+        },
+        "T:Lib.GenericSlotKeep`2": {
+          "findings": [
+            {
+              "level": "compatible",
+              "reason": "Type parameter `A` was renamed to `T`",
+              "rule": "type-parameter-name"
+            }
+          ],
+          "level": "compatible",
+          "reason": "Type parameter `A` was renamed to `T`"
+        },
+        "T:Lib.GenericSlotMoveProperty`2": {
+          "findings": [
+            {
+              "level": "compatible",
+              "reason": "Type parameter `A` was renamed to `T`",
+              "rule": "type-parameter-name"
+            },
+            {
+              "level": "compatible",
+              "reason": "Type parameter `B` was renamed to `A`",
+              "rule": "type-parameter-name"
+            }
+          ],
+          "level": "compatible",
+          "reason": "Type parameter `A` was renamed to `T`; Type parameter `B` was renamed to `A`"
+        },
+        "T:Lib.GenericSlotMove`2": {
+          "findings": [
+            {
+              "level": "compatible",
+              "reason": "Type parameter `A` was renamed to `T`",
+              "rule": "type-parameter-name"
+            },
+            {
+              "level": "compatible",
+              "reason": "Type parameter `B` was renamed to `A`",
+              "rule": "type-parameter-name"
+            }
+          ],
+          "level": "compatible",
+          "reason": "Type parameter `A` was renamed to `T`; Type parameter `B` was renamed to `A`"
+        },
         "T:Lib.GenericTypePointerRename`1": {
           "findings": [
             {
@@ -1135,8 +1516,8 @@
       },
       "counts": {
         "additive": 0,
-        "breaking": 18,
-        "compatible": 11,
+        "breaking": 22,
+        "compatible": 18,
         "unknown": 0
       },
       "ecosystem": "dotnet",
@@ -1157,9 +1538,14 @@
         "M:Lib.ControlReturn.M",
         "M:Lib.ConventionOrderParameter.M([])|fp0:delegate%2A%20unmanaged%5BCdecl%2C%20SuppressGCTransition%5D%3CSystem.Int32%2C%20System.Void%3E%5B%5D",
         "M:Lib.DynamicReturn.M",
+        "M:Lib.GenericGlobalCapture`1.Get",
+        "M:Lib.GenericGlobalRename`1.Get",
         "M:Lib.GenericKeywordRename.M``1(``0)",
         "M:Lib.GenericNested`1.A.B.C.M",
+        "M:Lib.GenericScopeMove`1.Read``1",
         "M:Lib.GenericSecondRename.M``2(``1)",
+        "M:Lib.GenericSlotKeep`2.Get(`0)",
+        "M:Lib.GenericSlotMove`2.Get(`0)",
         "M:Lib.GenericTypePointerRename`1.M()|fp0:delegate%2A%3C%600%2C%20System.Void%3E",
         "M:Lib.Mixed.#ctor(System.ValueTuple{System.Object,System.Int32})",
         "M:Lib.Mixed.Reordered([])",
@@ -1170,16 +1556,22 @@
         "M:Lib.TupleNamedLikeGeneric.M``1",
         "M:Lib.TupleRefParameter.M(System.ValueTuple{System.Int32,System.Int32}@)",
         "M:Lib.TupleReturn.M",
+        "P:Lib.GenericSlotMoveProperty`2.Value",
         "P:Lib.ITupleIndexer.Item(System.ValueTuple{System.Int32,System.Int32})",
         "P:Lib.TupleIndexerParameter.Item(System.ValueTuple{System.Int32,System.Int32})",
         "P:Lib.TupleOverrideIndexer.Item(System.ValueTuple{System.Int32,System.Int32})",
         "P:Lib.TupleSealedOverrideIndexer.Item(System.ValueTuple{System.Int32,System.Int32})",
         "P:Lib.TupleUnderivableIndexer.Item(System.ValueTuple{System.Int32,System.Int32})",
         "P:Lib.TupleVirtualIndexer.Item(System.ValueTuple{System.Int32,System.Int32})",
+        "T:Lib.GenericGlobalRename`1",
         "T:Lib.GenericNested`1",
         "T:Lib.GenericNested`1.A",
         "T:Lib.GenericNested`1.A.B",
         "T:Lib.GenericNested`1.A.B.C",
+        "T:Lib.GenericScopeMove`1",
+        "T:Lib.GenericSlotKeep`2",
+        "T:Lib.GenericSlotMoveProperty`2",
+        "T:Lib.GenericSlotMove`2",
         "T:Lib.GenericTypePointerRename`1"
       ],
       "kind": "restructure"

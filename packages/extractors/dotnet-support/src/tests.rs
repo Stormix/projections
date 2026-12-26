@@ -6,9 +6,10 @@ const FAKE_DOTNET: &str = if cfg!(windows) {
 };
 
 use super::*;
-use projections_extractor_sdk::{Failure, Output, testing};
+use projections_extractor_sdk::{Failure, Output, Scratch, testing};
 use serde_json::json;
 use std::collections::BTreeMap;
+use std::fs;
 use std::io::ErrorKind;
 use std::sync::{Arc, Mutex};
 
@@ -31,17 +32,11 @@ struct Fake {
     user: Environment,
     /// What `dotnet nuget locals` reports when the repository configures a folder.
     repository_packages: Option<String>,
-    msbuild: &'static str,
-    frameworks: &'static str,
-    framework: &'static str,
     /// What a failing `dotnet build` writes to stdout.
     failed_build: Option<String>,
-    /// Whether the project is Windows-only: its build without EnableWindowsTargeting fails with NETSDK1100, and with
-    /// it writes this failure, if any.
-    windows: Option<Option<String>>,
-    /// What the helper writes to stderr when it fails.
+    /// What a built-in's program writes to stderr when it fails.
     failed_helper: Option<String>,
-    /// What the helper (or a built-in's program) writes to stdout when it fails: a failure report.
+    /// What a built-in's program writes to stdout when it fails: a failure report.
     failed_report: Option<String>,
 }
 
@@ -54,11 +49,7 @@ impl Fake {
             environments: Arc::default(),
             user: BTreeMap::new(),
             repository_packages: None,
-            msbuild: "17.11.48.46605",
-            frameworks: "",
-            framework: "",
             failed_build: None,
-            windows: None,
             failed_helper: None,
             failed_report: None,
         }
@@ -77,10 +68,9 @@ impl Fake {
         definition["execution"] = json!({"environment": self.user.keys().collect::<Vec<_>>()});
         let assets = self.assets.clone();
         let (runs, environments) = (self.runs.clone(), self.environments.clone());
-        let (missing, msbuild, frameworks, framework) = (self.missing, self.msbuild, self.frameworks, self.framework);
+        let missing = self.missing;
         let repository_packages = self.repository_packages.clone();
         let failed_build = self.failed_build.clone();
-        let windows = self.windows.clone();
         let failed_helper = self.failed_helper.clone();
         let failed_report = self.failed_report.clone();
         testing::trusted(root, definition)
@@ -96,10 +86,6 @@ impl Fake {
                     );
                 }
                 let stdout = match argv.get(1).map(String::as_str) {
-                    Some("msbuild") if argv.iter().any(|arg| arg.starts_with("-getProperty:")) => {
-                        json!({"Properties":{"TargetFramework":framework,"TargetFrameworks":frameworks}}).to_string()
-                    }
-                    Some("msbuild") => format!("MSBuild version {msbuild}\n{msbuild}\n"),
                     Some("nuget") => format!(
                         "global-packages: {}/\n",
                         repository_packages.clone().unwrap_or_else(|| {
@@ -109,29 +95,6 @@ impl Fake {
                                 .into_owned()
                         })
                     ),
-                    Some("build") if windows.is_some() => {
-                        let said = match &windows {
-                            Some(Some(failure)) if argv.contains(&WINDOWS_TARGETING.to_owned()) => Some(failure.clone()),
-                            Some(_) if argv.contains(&WINDOWS_TARGETING.to_owned()) => None,
-                            _ => Some(format!("{NETSDK1100} [{}]\n", argv[2])),
-                        };
-                        if let Some(said) = said {
-                            return Err(Failure {
-                                message: format!("{} exited with exit code 1", argv[0]),
-                                stdout: said.into_bytes(),
-                                stderr: Vec::new(),
-                            }
-                            .into());
-                        }
-                        let results = r#"{"Properties":{},"Items":{}}"#;
-                        match argv.iter().find_map(|arg| arg.strip_prefix("-getResultOutputFile:")) {
-                            Some(file) => {
-                                fs::write(file, results)?;
-                                "Build succeeded.".into()
-                            }
-                            None => results.into(),
-                        }
-                    }
                     Some("build") if failed_build.is_some() => {
                         return Err(Failure {
                             message: format!("{} exited with exit code 1", argv[0]),
@@ -140,16 +103,7 @@ impl Fake {
                         }
                         .into());
                     }
-                    Some("build") => {
-                        let results = r#"{"Properties":{},"Items":{}}"#;
-                        match argv.iter().find_map(|arg| arg.strip_prefix("-getResultOutputFile:")) {
-                            Some(file) => {
-                                fs::write(file, results)?;
-                                "Build succeeded.".into()
-                            }
-                            None => results.into(),
-                        }
-                    }
+                    Some("build") => "Build succeeded.".into(),
                     _ if failed_helper.is_some() => {
                         return Err(Failure {
                             message: format!("{} exited with exit code 1", argv[0]),
@@ -183,10 +137,18 @@ impl Fixture {
         fs::write(root.join("repository/App.csproj"), "<Project />").unwrap();
         Self(root)
     }
-    fn collect(&self, fake: &Fake) -> Result<Value> {
-        let definition = json!({"id":"api","extractor":"dotnet-public-api",
-                "inputs":{"project":"App.csproj","dotnet":FAKE_DOTNET}});
-        collect(&fake.context(&self.0.join("repository"), definition), &CONTRACT)
+    /// Builds the project with the packages folders [`Dotnet::use_packages`] chooses for it, as `nuget-dependencies`
+    /// restores a project, its failures reported as the requirements they say.
+    fn restore(&self, fake: &Fake) -> Result<String> {
+        let root = self.0.join("repository");
+        let definition = json!({"id":"deps","extractor":"nuget-dependencies","inputs":{"dotnet":FAKE_DOTNET}});
+        let cx = fake.context(&root, definition);
+        let scratch = Scratch::temporary("dotnet")?;
+        let mut dotnet = Dotnet::new(&cx, &scratch.0)?;
+        dotnet
+            .use_packages(&cx, &root, &scratch.0)
+            .and_then(|()| dotnet.run(&cx, &root, vec!["build".into(), "App.csproj".into()], None))
+            .map_err(reported)
     }
 }
 
@@ -196,131 +158,12 @@ impl Drop for Fixture {
     }
 }
 
-#[test]
-fn installed_helper_runs_prebuilt_without_restoring_or_building_it() {
-    let fixture = Fixture::new("installed");
-    let helper = fixture.0.join("collectors/helpers/dotnet");
-    fs::create_dir_all(&helper).unwrap();
-    fs::write(helper.join(HELPER), "").unwrap();
-    let fake = Fake::new(Some(fixture.0.join("collectors")), false);
-    fixture.collect(&fake).unwrap();
-    let runs = fake.runs();
-    let commands = runs.iter().map(|argv| argv[1].as_str()).collect::<Vec<_>>();
-    assert_eq!(commands[1..], ["msbuild", "msbuild", "build", commands[4]], "{runs:?}");
-    assert_eq!(commands[0], "nuget");
-    let build = &runs[3];
-    assert!(build[2].ends_with("App.csproj"));
-    assert!(build.contains(&NO_AUDIT.to_owned()), "{build:?}");
-    // It would make the restore download the Windows targeting packs, which only a Windows-only project needs.
-    assert!(!build.contains(&WINDOWS_TARGETING.to_owned()), "{build:?}");
-    // Build output goes outside the checkout, so a stopped run leaves nothing there.
-    let artifacts = &build[build.iter().position(|arg| arg == "--artifacts-path").unwrap() + 1];
-    assert!(!Path::new(artifacts).starts_with(&fixture.0), "{artifacts}");
-    assert!(
-        DESIGN_TIME.iter().all(|flag| build.contains(&flag.to_string())),
-        "the public API build reports its compiler invocation: {build:?}"
-    );
-    assert_eq!(
-        runs[4],
-        [
-            FAKE_DOTNET.to_owned(),
-            fixture
-                .0
-                .join("collectors")
-                .join("helpers/dotnet")
-                .join(HELPER)
-                .to_string_lossy()
-                .into_owned()
-        ]
-    );
-    assert!(
-        !runs
-            .iter()
-            .flatten()
-            .any(|arg| arg.contains("Projections.Dotnet.csproj") || arg == "restore" || arg == "publish")
-    );
-}
-
 fn installed(name: &str) -> Fixture {
     let fixture = Fixture::new(name);
     let helper = fixture.0.join("collectors/helpers/dotnet");
     fs::create_dir_all(&helper).unwrap();
     fs::write(helper.join(HELPER), "").unwrap();
     fixture
-}
-
-#[test]
-fn single_plural_target_framework_is_selected_for_the_build() {
-    for (single, plural, expected) in [
-        ("", "net8.0", Some("net8.0")),
-        ("", " net8.0 ; ", Some("net8.0")),
-        ("", "net8.0;net9.0", None),
-        ("net8.0", "", None),
-        ("net8.0", "net8.0", None),
-        ("", "", None),
-    ] {
-        let fixture = installed("single-plural-framework");
-        let mut fake = Fake::new(Some(fixture.0.join("collectors")), false);
-        fake.framework = single;
-        fake.frameworks = plural;
-        fixture.collect(&fake).unwrap();
-        let runs = fake.runs();
-        let build = runs.iter().find(|argv| argv[1] == "build").unwrap();
-        let selected = build.windows(2).find(|pair| pair[0] == "--framework").map(|pair| pair[1].as_str());
-        assert_eq!(selected, expected, "{build:?}");
-    }
-}
-
-#[test]
-fn native_single_plural_framework_supplies_compiler_arguments() {
-    if std::env::var("PROJECTIONS_NATIVE_DOTNET").as_deref() != Ok("1") {
-        return;
-    }
-    let framework = std::env::var("PROJECTIONS_DOTNET_TEST_FRAMEWORK").unwrap_or_else(|_| "net8.0".into());
-    let fixture = installed("native-single-plural");
-    let root = fixture.0.join("repository");
-    fs::write(
-        root.join("App.csproj"),
-        format!(
-            "<Project Sdk=\"Microsoft.NET.Sdk\"><PropertyGroup><TargetFrameworks>{framework}</TargetFrameworks></PropertyGroup></Project>"
-        ),
-    )
-    .unwrap();
-    fs::write(root.join("Api.cs"), "public class Api { public int Value { get; set; } }").unwrap();
-    let assets = fixture.0.join("collectors");
-    let definition = json!({"id":"api","extractor":"dotnet-public-api","inputs":{"project":"App.csproj"}});
-    let cx = testing::trusted(&root, definition)
-        .with_environment(testing::tool_environment())
-        .with_helpers(move || Ok(Some(assets.clone())))
-        .with_tools(|call| {
-            if call.argv[1].ends_with(HELPER) {
-                let results = fs::read_to_string(&call.environment["PROJECTIONS_DOTNET_BUILD"])?;
-                let results: Value = serde_json::from_str(&results)?;
-                assert!(!results["Items"]["CscCommandLineArgs"].as_array().unwrap().is_empty());
-                return Ok(Output {
-                    stdout: r#"{"protocolVersion":0,"schema":"api/v0","entities":[],"relationships":[],"metadata":{}}"#.into(),
-                    stderr: String::new(),
-                });
-            }
-            let output = std::process::Command::new(&call.argv[0])
-                .args(&call.argv[1..])
-                .current_dir(call.cwd)
-                .envs(call.environment)
-                .output()?;
-            if !output.status.success() {
-                return Err(Failure {
-                    message: format!("{} exited with {}", call.argv[0], output.status),
-                    stdout: output.stdout,
-                    stderr: output.stderr,
-                }
-                .into());
-            }
-            Ok(Output {
-                stdout: String::from_utf8(output.stdout)?,
-                stderr: String::from_utf8(output.stderr)?,
-            })
-        });
-    collect(&cx, &CONTRACT).unwrap();
 }
 
 #[test]
@@ -333,11 +176,10 @@ fn every_dotnet_command_turns_off_the_sdks_first_run_changes_to_the_machine() {
         .flat_map(|(name, _)| [name.to_string(), name.to_lowercase()])
         .map(|name| (name, "1".to_owned()))
         .collect();
-    fixture.collect(&fake).unwrap();
+    fixture.restore(&fake).unwrap();
     let (runs, environments) = (fake.runs(), fake.environments());
     let commands = runs.iter().map(|argv| argv[1].as_str()).collect::<Vec<_>>();
-    assert_eq!(commands[..4], ["nuget", "msbuild", "msbuild", "build"], "{runs:?}");
-    assert!(runs[4][1].ends_with(HELPER), "{runs:?}");
+    assert_eq!(commands, ["nuget", "build"], "{runs:?}");
     for (argv, environment) in runs.iter().zip(&environments) {
         for (name, value) in FIRST_RUN {
             let spellings = environment
@@ -354,88 +196,32 @@ fn every_dotnet_command_turns_off_the_sdks_first_run_changes_to_the_machine() {
 fn composition_needs_only_the_project_and_pairs_factory_inputs() {
     const COMPOSITION_CONTRACT: Contract = Contract {
         id: "dotnet-di",
-        // The fake helper output's schema; only the orchestration is under test.
+        // The fake program's output's schema; only the inputs are under test.
         schema: "api/v0",
         composition: true,
         validate: |_| Ok(()),
     };
-    let fixture = installed("composition");
+    let fixture = with_programs("composition", "Projections.Program.dll");
     let fake = Fake::new(Some(fixture.0.join("collectors")), false);
-    let collect = |inputs: Value| {
+    let run = |inputs: Value| {
         let definition = json!({"id":"services","extractor":"dotnet-di","inputs":inputs});
-        collect(&fake.context(&fixture.0.join("repository"), definition), &COMPOSITION_CONTRACT)
+        program(
+            &fake.context(&fixture.0.join("repository"), definition),
+            &COMPOSITION_CONTRACT,
+            "Projections.Program.dll",
+        )
     };
-    collect(json!({"project":"App.csproj","dotnet":FAKE_DOTNET})).unwrap();
-    let runs = fake.runs();
-    let build = runs.iter().find(|argv| argv[1] == "build").unwrap();
-    assert!(
-        COMPOSITION.iter().all(|flag| build.contains(&flag.to_string())),
-        "the application build reports its assembly: {build:?}"
-    );
-    assert!(!build.iter().any(|arg| arg.starts_with("-getItem")));
-    assert!(
-        !runs
-            .iter()
-            .any(|argv| argv[1] == "msbuild" && argv.contains(&"-version".to_owned())),
-        "small property results stay on stdout"
-    );
+    run(json!({"project":"App.csproj","dotnet":FAKE_DOTNET})).unwrap();
     let error = format!(
         "{:#}",
-        collect(json!({"project":"App.csproj","factoryType":"App.Adapter"})).unwrap_err()
+        run(json!({"project":"App.csproj","factoryType":"App.Adapter"})).unwrap_err()
     );
     assert!(error.contains("together, or neither"), "{error}");
     let error = format!(
         "{:#}",
-        collect(json!({"factoryType":"App.Adapter","factoryMethod":"Services"})).unwrap_err()
+        run(json!({"factoryType":"App.Adapter","factoryMethod":"Services"})).unwrap_err()
     );
     assert!(error.contains("inputs.assembly"), "{error}");
-}
-
-#[test]
-fn a_failed_helper_leads_with_its_exception_whatever_came_before_and_after_it() {
-    let fixture = installed("helper-failure");
-    let mut fake = Fake::new(Some(fixture.0.join("collectors")), false);
-    let requested = "System.Diagnostics.DiagnosticSource, Version=11.0.0.0, Culture=neutral, PublicKeyToken=cc7b13ffcd2ddd51";
-    let summary = format!(
-        "System.TypeInitializationException: The type initializer for 'OpenTelemetry.Sdk' threw an exception.\n\
-         Caused by System.IO.FileLoadException: Could not load file or assembly '{requested}'.\n\
-         Requested assembly: {requested}"
-    );
-    let trace = "   at Projections.Dotnet.Hosting.RunEntryPoint(Assembly application, String[] args)\n".repeat(80);
-    let logs = "info: Microsoft.Hosting.Lifetime[0] The application wrote this while starting.\n".repeat(60);
-    fake.failed_helper = Some(format!(
-        "{logs}Projections.Dotnet trace:\n{summary}\n{trace}Projections.Dotnet failure:\n{summary}\n"
-    ));
-    let error = format!("{:#}", fixture.collect(&fake).unwrap_err());
-    assert!(error.contains(&summary), "{error}");
-    assert!(
-        error.contains("Hosting.RunEntryPoint"),
-        "as much of the trace as fits follows: {error}"
-    );
-    assert!(!error.contains("The application wrote this"), "{error}");
-    assert!(error.contains("more lines of output omitted"), "{error}");
-}
-
-#[test]
-fn a_failed_helpers_summary_survives_a_trace_longer_than_the_stderr_kept() {
-    let fixture = installed("helper-failure");
-    let mut fake = Fake::new(Some(fixture.0.join("collectors")), false);
-    let summary = "System.AggregateException: One or more errors occurred.\n\
-                   Caused by System.InvalidOperationException: The application's factory failed.";
-    let frame = "   at Projections.Dotnet.Composition.Collect(String extractor, String root)\n";
-    let trace = frame.repeat(2 * projections_extractor_sdk::MAX_STDERR / frame.len());
-    let written = format!("Projections.Dotnet trace:\n{summary}\n{trace}Projections.Dotnet failure:\n{summary}\n");
-    // What the extractor SDK keeps of the helper's stderr: its end.
-    let kept = &written[written.len() - projections_extractor_sdk::MAX_STDERR..];
-    assert!(!kept.contains("Projections.Dotnet trace:"), "the trace cuts its own marker");
-    fake.failed_helper = Some(kept.to_owned());
-    let error = format!("{:#}", fixture.collect(&fake).unwrap_err());
-    let shown = error.find(summary).unwrap_or_else(|| panic!("the summary leads: {error}"));
-    assert!(
-        error[shown..].contains("Composition.Collect"),
-        "as much of the trace as fits follows: {error}"
-    );
-    assert!(error.contains("more lines of output omitted"), "{error}");
 }
 
 /// The build's NUGET_PACKAGES, if any, and whether NuGet was asked about the repository.
@@ -444,7 +230,7 @@ fn restore_packages(user: &[(&str, &str)], repository: Option<&str>) -> (Option<
     let mut fake = Fake::new(Some(fixture.0.join("collectors")), false);
     fake.user = user.iter().map(|(name, value)| (name.to_string(), value.to_string())).collect();
     fake.repository_packages = repository.map(str::to_owned);
-    fixture.collect(&fake).unwrap();
+    fixture.restore(&fake).unwrap();
     let runs = fake.runs();
     let environments = fake.environments();
     let build = runs.iter().position(|argv| argv[1] == "build").unwrap();
@@ -506,7 +292,7 @@ fn concurrent_extractions_share_nugets_locks() {
         let fixture = installed("scratch");
         let mut fake = Fake::new(Some(fixture.0.join("collectors")), false);
         fake.user = user.iter().map(|(name, value)| (name.to_string(), value.to_string())).collect();
-        fixture.collect(&fake).unwrap();
+        fixture.restore(&fake).unwrap();
         let environments = fake.environments();
         // The restores share one scratch folder; commands before them (the configuration probe) take no locks.
         let mut scratch: Vec<_> = environments.iter().filter_map(|env| env.get("NUGET_SCRATCH").cloned()).collect();
@@ -545,10 +331,9 @@ fn a_failure_is_told_by_its_first_error_even_past_the_end_its_message_keeps() {
         stderr: Vec::new(),
     }
     .into();
-    assert!(
-        windows_skip("App.csproj", &error).starts_with("Skipped App.csproj (NU1101: Unable to find package First.)"),
-        "{}",
-        windows_skip("App.csproj", &error)
+    assert_eq!(
+        reported_errors(&error),
+        ["NU1101: Unable to find package First.", "NU1102: Unable to find package Later."]
     );
 }
 
@@ -586,18 +371,16 @@ fn a_warning_that_says_error_is_no_error() {
         "/r/App.csproj : warning NU1801: An error occurred while retrieving package metadata for 'Example'.\n\
          /r/App.csproj : error NU1101: Unable to find package Example. [/r/App.csproj]\n",
     );
-    assert!(
-        windows_skip("App.csproj", &error).starts_with("Skipped App.csproj (NU1101: Unable to find package Example.)"),
-        "{}",
-        windows_skip("App.csproj", &error)
-    );
+    assert_eq!(reported_errors(&error), ["NU1101: Unable to find package Example."]);
     // A warning quoting NETSDK1100 isn't the SDK refusing the project.
     let error = failed(
         "/r/App.csproj : warning MSB3277: error NETSDK1100: To build a project targeting Windows, set it.\n\
          /r/Program.cs(1,1): error CS0103: The name 'x' does not exist in the current context [/r/App.csproj]\n",
     );
-    assert!(!windows_only(&error));
-    assert!(windows_only(&failed(&format!("{NETSDK1100} [/r/App.csproj]\n"))));
+    assert_eq!(
+        reported_errors(&error),
+        ["CS0103: The name 'x' does not exist in the current context"]
+    );
 }
 
 #[test]
@@ -678,7 +461,7 @@ fn without_shared_locks_the_http_cache_stays_nugets_own() {
     fs::set_permissions(&locks, fs::Permissions::from_mode(0o555)).unwrap();
     let mut fake = Fake::new(Some(fixture.0.join("collectors")), false);
     fake.user = BTreeMap::from([("NUGET_PACKAGES".to_owned(), packages.to_string_lossy().into_owned())]);
-    let collected = fixture.collect(&fake);
+    let collected = fixture.restore(&fake);
     fs::set_permissions(&locks, fs::Permissions::from_mode(0o755)).unwrap();
     collected.unwrap();
     let runs = fake.runs();
@@ -706,7 +489,7 @@ fn a_read_only_packages_folder_leaves_nugets_locks_and_http_cache_to_it() {
     }
     let mut fake = Fake::new(Some(fixture.0.join("collectors")), false);
     fake.user = BTreeMap::from([("NUGET_PACKAGES".to_owned(), packages.to_string_lossy().into_owned())]);
-    let collected = fixture.collect(&fake);
+    let collected = fixture.restore(&fake);
     for folder in folders.iter().rev() {
         fs::set_permissions(folder, fs::Permissions::from_mode(0o755)).unwrap();
     }
@@ -733,7 +516,7 @@ fn only_the_folders_extraction_chooses_are_tried() {
         ("NUGET_PACKAGES".to_owned(), packages.to_string_lossy().into_owned()),
         ("NUGET_HTTP_CACHE_PATH".to_owned(), "/ci/http".to_owned()),
     ]);
-    let collected = fixture.collect(&fake);
+    let collected = fixture.restore(&fake);
     fs::set_permissions(&unused, fs::Permissions::from_mode(0o755)).unwrap();
     collected.unwrap();
     let runs = fake.runs();
@@ -751,7 +534,7 @@ fn nugets_http_cache_goes_with_the_packages_folder() {
         let fixture = installed("http-cache");
         let mut fake = Fake::new(Some(fixture.0.join("collectors")), false);
         fake.user = user.iter().map(|(name, value)| (name.to_string(), value.to_string())).collect();
-        fixture.collect(&fake).unwrap();
+        fixture.restore(&fake).unwrap();
         let runs = fake.runs();
         let build = runs.iter().position(|argv| argv[1] == "build").unwrap();
         fake.environments()[build].get("NUGET_HTTP_CACHE_PATH").cloned()
@@ -769,30 +552,11 @@ fn nugets_http_cache_goes_with_the_packages_folder() {
 }
 
 #[test]
-fn compiler_arguments_go_to_a_file_where_msbuild_supports_it() {
-    for (msbuild, to_file) in [("17.11.48.46605", true), ("17.8.43.35803", false)] {
-        let fixture = installed("results");
-        let mut fake = Fake::new(Some(fixture.0.join("collectors")), false);
-        fake.msbuild = msbuild;
-        fixture.collect(&fake).unwrap();
-        let runs = fake.runs();
-        let build = runs.iter().find(|argv| argv[1] == "build").unwrap();
-        assert_eq!(
-            build.iter().any(|arg| arg.starts_with("-getResultOutputFile:")),
-            to_file,
-            "MSBuild {msbuild}: {build:?}"
-        );
-        let helper = fake.environments().pop().unwrap();
-        assert!(helper["PROJECTIONS_DOTNET_BUILD"].ends_with("build.json"));
-    }
-}
-
-#[test]
 fn distribution_without_the_prebuilt_helper_fails_explicitly() {
     let fixture = Fixture::new("incomplete");
     fs::create_dir_all(fixture.0.join("collectors/helpers")).unwrap();
     let fake = Fake::new(Some(fixture.0.join("collectors")), false);
-    let error = format!("{:#}", fixture.collect(&fake).unwrap_err());
+    let error = format!("{:#}", fixture.program(&fake).unwrap_err());
     assert!(error.contains("built without the prebuilt .NET helper"), "{error}");
     assert!(fake.runs().is_empty());
 }
@@ -800,11 +564,8 @@ fn distribution_without_the_prebuilt_helper_fails_explicitly() {
 #[test]
 fn missing_dotnet_reports_the_runtime_requirement() {
     let fixture = Fixture::new("missing");
-    let helper = fixture.0.join("collectors/helpers/dotnet");
-    fs::create_dir_all(&helper).unwrap();
-    fs::write(helper.join(HELPER), "").unwrap();
-    let fake = Fake::new(Some(fixture.0.join("collectors")), true);
-    let error = fixture.collect(&fake).unwrap_err();
+    let fake = Fake::new(None, true);
+    let error = fixture.restore(&fake).unwrap_err();
     // The requirement is the shared summary; what couldn't be run is its first error, in the run's log.
     let failed = projections_extractor_sdk::Failed::summarized(&error, projections_extractor_sdk::Summaries::Sdk);
     assert_eq!(
@@ -838,23 +599,20 @@ fn a_missing_sdk_leads_with_the_version_global_json_requests() {
 }
 
 #[test]
-fn a_failed_build_names_its_errors_before_the_warnings_after_them() {
-    let fixture = installed("errors");
-    let mut fake = Fake::new(Some(fixture.0.join("collectors")), false);
-    // MSBuild names files by their absolute paths in the workspace.
-    let root = projections_extractor_sdk::canonical(&fixture.0.join("repository")).unwrap();
-    let r = root.display();
-    // As a large project's build fails: its errors early, then thousands of analyzer warnings and the summary.
+fn a_failed_build_says_its_errors_before_the_warnings_after_them() {
+    let fixture = Fixture::new("errors");
+    let mut fake = Fake::new(None, false);
     let error = |name: &str| {
         format!(
-            "{r}/src/Api/Handlers.cs(12,9): error CS0103: The name '{name}' does not exist in the current context [{r}/src/Api/Api.csproj]\n"
+            "/r/src/Api/Handlers.cs(12,9): error CS0103: The name '{name}' does not exist in the current context [/r/src/Api/Api.csproj]\n"
         )
     };
     let warning = |index: usize| {
         format!(
-            "{r}/src/Api/Model{index}.cs(4,17): warning CA1822: Member 'Run' does not access instance data and can be marked as static [{r}/src/Api/Api.csproj]\n"
+            "/r/src/Api/Model{index}.cs(4,17): warning CA1822: Member 'Run' does not access instance data and can be marked as static [/r/src/Api/Api.csproj]\n"
         )
     };
+    // As a large project's build fails: its errors early, then thousands of analyzer warnings and the summary.
     let mut output = String::from("  Determining projects to restore...\n");
     output.extend((0..300).map(|index| error(&format!("value{index}"))));
     output.extend((0..4000).map(warning));
@@ -862,27 +620,8 @@ fn a_failed_build_names_its_errors_before_the_warnings_after_them() {
     // MSBuild's summary repeats them.
     output.push_str(&error("value0"));
     fake.failed_build = Some(output);
-    let definition = json!({"id":"api","extractor":"dotnet-public-api","inputs":{"project":"App.csproj","dotnet":FAKE_DOTNET}});
-    let cx = fake.context(&fixture.0.join("repository"), definition);
-    let failure = collect(&cx, &CONTRACT).unwrap_err();
-    // Reported as the extractor protocol's failure: the project, how many errors, and the first, located, and since a
-    // name doesn't exist, that the repository may generate it. Its paths are the workspace's, relative to the project.
-    let failed = failure
-        .downcast_ref::<projections_extractor_sdk::Failed>()
-        .expect("a failure report");
-    assert!(
-        failed.summary.starts_with("The build of src/Api/Api.csproj failed with 300 errors: a name its sources use doesn't exist, which the repository may generate before it builds"),
-        "{}",
-        failed.summary
-    );
-    let first = failed.first.as_ref().expect("its first error");
-    assert_eq!(
-        first.to_string(),
-        "src/Api/Handlers.cs:12:9 CS0103: The name 'value0' does not exist in the current context"
-    );
-    // What the build said, errors first, stays on stderr.
-    let shown = cx.diagnostics();
-    let said = shown.split_once("exited with exit code 1: ").unwrap().1;
+    let failure = format!("{:#}", fixture.restore(&fake).unwrap_err());
+    let said = failure.split_once("exited with exit code 1: ").unwrap().1;
     assert!(said.starts_with(error("value0").trim_end()), "{said}");
     assert!(said.contains("error CS0103: The name 'value1' does not exist"), "{said}");
     assert!(!said.contains("[earlier output omitted]"), "it fits whole: {said}");
@@ -891,93 +630,6 @@ fn a_failed_build_names_its_errors_before_the_warnings_after_them() {
     // Then how the output ended.
     assert!(said.trim_end().ends_with("Build FAILED."), "{said}");
     assert!(said.len() < 3 * 1024, "{}", said.len());
-}
-
-/// As `dotnet build` reports a Windows-only project off Windows, with the SDK's path before it.
-const NETSDK1100: &str = "/usr/share/dotnet/sdk/8.0.100/Sdks/Microsoft.NET.Sdk/targets/Microsoft.NET.Sdk.FrameworkReferenceResolution.targets(90,5): error NETSDK1100: To build a project targeting Windows on this operating system, set the EnableWindowsTargeting property to true.";
-
-#[test]
-fn a_windows_only_project_builds_again_with_windows_targeting() {
-    let fixture = installed("windows");
-    let mut fake = Fake::new(Some(fixture.0.join("collectors")), false);
-    fake.windows = Some(None);
-    fixture.collect(&fake).unwrap();
-    let runs = fake.runs();
-    let builds: Vec<bool> = runs
-        .iter()
-        .filter(|argv| argv[1] == "build")
-        .map(|argv| argv.contains(&WINDOWS_TARGETING.to_owned()))
-        .collect();
-    assert_eq!(builds, [false, true], "{runs:?}");
-    assert!(runs.last().unwrap()[1].ends_with(HELPER), "the helper reads the build: {runs:?}");
-}
-
-#[test]
-fn a_windows_only_project_that_still_cannot_be_built_is_skipped_with_a_limitation() {
-    // A project that overrides EnableWindowsTargeting (TreatAsLocalProperty) still refuses this operating system.
-    let fixture = installed("windows-refused");
-    let mut fake = Fake::new(Some(fixture.0.join("collectors")), false);
-    fake.windows = Some(Some(format!("{NETSDK1100} [/r/App.csproj]\n")));
-    let extraction = fixture.collect(&fake).unwrap();
-    assert_eq!(extraction["entities"], json!([]));
-    assert_eq!(
-        extraction["metadata"]["limitations"],
-        json!([
-            "Skipped App.csproj (NETSDK1100): it targets Windows, which this operating system can't build it for even with EnableWindowsTargeting."
-        ])
-    );
-    assert!(
-        !fake.runs().iter().any(|argv| argv[1].ends_with(HELPER)),
-        "nothing was built to read"
-    );
-    // Building it with EnableWindowsTargeting needs the Windows targeting packs, which the feeds may not have.
-    fake.windows = Some(Some(
-        "/r/App.csproj : error NU1101: Unable to find package Microsoft.WindowsDesktop.App.Ref. No packages exist with this id in source(s): offline [/r/App.csproj]\n".into(),
-    ));
-    let extraction = fixture.collect(&fake).unwrap();
-    assert_eq!(
-        extraction["metadata"]["limitations"][0],
-        "Skipped App.csproj (NU1101: Unable to find package Microsoft.WindowsDesktop.App.Ref. No packages exist with this id in source(s): offline): it targets Windows, and building it on this operating system with EnableWindowsTargeting failed."
-    );
-}
-
-#[test]
-fn an_application_that_targets_windows_keeps_the_sdks_error() {
-    // Its services and model are read by running it, which the Windows desktop runtime it needs can't off Windows.
-    const COMPOSITION_CONTRACT: Contract = Contract {
-        id: "dotnet-di",
-        schema: "api/v0",
-        composition: true,
-        validate: |_| Ok(()),
-    };
-    let fixture = installed("windows-application");
-    let mut fake = Fake::new(Some(fixture.0.join("collectors")), false);
-    fake.windows = Some(None);
-    let definition = json!({"id":"services","extractor":"dotnet-di","inputs":{"project":"App.csproj","dotnet":FAKE_DOTNET}});
-    let error = format!(
-        "{:#}",
-        collect(&fake.context(&fixture.0.join("repository"), definition), &COMPOSITION_CONTRACT).unwrap_err()
-    );
-    assert!(error.contains("NETSDK1100: To build a project targeting Windows"), "{error}");
-    assert_eq!(fake.runs().iter().filter(|argv| argv[1] == "build").count(), 1);
-}
-
-#[test]
-fn a_source_path_the_compiler_reported_relative_is_resolved_against_the_project_that_built_it() {
-    let fixture = installed("relative");
-    let mut fake = Fake::new(Some(fixture.0.join("collectors")), false);
-    let root = projections_extractor_sdk::canonical(&fixture.0.join("repository")).unwrap();
-    // With `GenerateFullPaths=false`, the file is relative to the project's directory.
-    fake.failed_build = Some(format!(
-        "Program.cs(12,9): error CS0103: The name 'value' does not exist in the current context [{}/src/Api/Api.csproj]\n",
-        root.display()
-    ));
-    let definition = json!({"id":"api","extractor":"dotnet-public-api","inputs":{"project":"App.csproj","dotnet":FAKE_DOTNET}});
-    let failure = collect(&fake.context(&fixture.0.join("repository"), definition), &CONTRACT).unwrap_err();
-    let failed = failure
-        .downcast_ref::<projections_extractor_sdk::Failed>()
-        .expect("a failure report");
-    assert_eq!(failed.first.as_ref().unwrap().path.as_deref(), Some("src/Api/Program.cs"));
 }
 
 /// The SDK's real first run, which a private CLI home starts every time, on the Windows machine that runs it.

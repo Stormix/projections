@@ -1,5 +1,5 @@
 name: Projections Windows build
-description: Node, the pinned Rust toolchain and its build cache, the install and the build, for the native Windows jobs
+description: Node, Java, the pinned Rust toolchain and its build cache, the install and the build, for the native Windows jobs
 inputs:
   cache-key:
     description: >-
@@ -33,6 +33,14 @@ runs:
         node-version-file: .node-version
         cache: npm
         cache-dependency-path: package-lock.json
+    # The Java extractor SDK's tests (windows-node) on Windows' own file APIs: JDK 25 builds its Java 17 classes and the
+    # jar's Java 22 ones (.decisions/0060), whose Windows reads run nowhere else.
+    - uses: actions/setup-java@v6.2.0
+      with:
+        distribution: temurin
+        java-version: |
+          17
+          25
     - shell: bash
       run: rustup toolchain install
     # The dependencies' build output, as in .github/actions/check: keyed on the toolchain, Cargo.lock and what the job

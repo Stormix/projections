@@ -9,7 +9,7 @@ name: Release proof
 # on by the release asset's URL until npm publishing is approved
 # (docs/contracts/packages.md), and proves it with the release's Linux executable;
 # it too is attached with its .sha256. The maven-package job packs the Java extractor SDK's artifacts as a Maven
-# repository, a team's file repository until Maven Central is approved, proves it on Java 17 and attaches it as
+# repository, a team's file repository until Maven Central is approved, proves it on Java 25 and 17 and attaches it as
 # githubnext-projections-maven-<version>.zip with its .sha256. dist hosts and announces the release only
 # after every proof passes and a person approves it (release-approval.yml, which
 # attests every asset); a dry run runs the proofs without publishing.
@@ -185,11 +185,13 @@ jobs:
       - uses: actions/setup-node@v6.5.0
         with:
           node-version-file: .node-version
-      # The SDK's floor, which every artifact is compiled for and proved on.
+      # JDK 25 packs every artifact for Java 17, the SDK's floor, and the jar's Java 22 classes; the proof runs on both.
       - uses: actions/setup-java@v6.2.0
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: |
+            17
+            25
       - name: Check the version
         shell: bash
         env:

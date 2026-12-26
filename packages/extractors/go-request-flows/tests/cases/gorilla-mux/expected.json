@@ -1,0 +1,597 @@
+{
+  "entities": [
+    {
+      "data": {
+        "function": "example.com/gorilla.auth",
+        "implementationDigest": "c47e9a26718f5b08b887fbdaa4117679ec137ae74ca0ad9382d423f4415e34e3"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 32
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "func:example.com/gorilla.auth",
+      "kind": "middleware",
+      "label": "auth"
+    },
+    {
+      "data": {
+        "function": "example.com/gorilla.cart",
+        "implementationDigest": "8eb95bcbc154530931e15fc418c8b1fe991095671409552099ea1aa596999ede"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 38
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "func:example.com/gorilla.cart",
+      "kind": "handler",
+      "label": "cart"
+    },
+    {
+      "data": {
+        "function": "example.com/gorilla.create",
+        "implementationDigest": "8eb95bcbc154530931e15fc418c8b1fe991095671409552099ea1aa596999ede"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 35
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "func:example.com/gorilla.create",
+      "kind": "handler",
+      "label": "create"
+    },
+    {
+      "data": {
+        "function": "example.com/gorilla.health",
+        "implementationDigest": "8eb95bcbc154530931e15fc418c8b1fe991095671409552099ea1aa596999ede"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 37
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "func:example.com/gorilla.health",
+      "kind": "handler",
+      "label": "health"
+    },
+    {
+      "data": {
+        "function": "example.com/gorilla.list",
+        "implementationDigest": "8eb95bcbc154530931e15fc418c8b1fe991095671409552099ea1aa596999ede"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 34
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "func:example.com/gorilla.list",
+      "kind": "handler",
+      "label": "list"
+    },
+    {
+      "data": {
+        "function": "example.com/gorilla.listJobs",
+        "implementationDigest": "8eb95bcbc154530931e15fc418c8b1fe991095671409552099ea1aa596999ede"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 41
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "func:example.com/gorilla.listJobs",
+      "kind": "handler",
+      "label": "listJobs"
+    },
+    {
+      "data": {
+        "function": "example.com/gorilla.order",
+        "implementationDigest": "8eb95bcbc154530931e15fc418c8b1fe991095671409552099ea1aa596999ede"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 36
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "func:example.com/gorilla.order",
+      "kind": "handler",
+      "label": "order"
+    },
+    {
+      "data": {
+        "function": "example.com/gorilla.pay",
+        "implementationDigest": "8eb95bcbc154530931e15fc418c8b1fe991095671409552099ea1aa596999ede"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 39
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "func:example.com/gorilla.pay",
+      "kind": "handler",
+      "label": "pay"
+    },
+    {
+      "data": {
+        "importPath": "example.com/gorilla"
+      },
+      "id": "package:example.com/gorilla",
+      "kind": "package",
+      "label": "gorilla"
+    },
+    {
+      "data": {
+        "framework": "gorilla/mux",
+        "handler": "gorilla.order",
+        "method": "GET",
+        "middleware": [
+          "gorilla.auth"
+        ],
+        "path": "/api/orders/{id}"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 17
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "route:GET /api/orders/{id}",
+      "kind": "route",
+      "label": "GET /api/orders/{id}"
+    },
+    {
+      "data": {
+        "framework": "gorilla/mux",
+        "handler": "gorilla.cart",
+        "method": "GET",
+        "middleware": [],
+        "path": "/carts"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 22
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "route:GET /carts",
+      "kind": "route",
+      "label": "GET /carts"
+    },
+    {
+      "data": {
+        "framework": "gorilla/mux",
+        "handler": "gorilla.health",
+        "method": "GET",
+        "middleware": [],
+        "path": "/health"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 18
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "route:GET /health",
+      "kind": "route",
+      "label": "GET /health"
+    },
+    {
+      "data": {
+        "framework": "gorilla/mux",
+        "handler": "gorilla.listJobs",
+        "method": "GET",
+        "middleware": [],
+        "path": "/jobs/list"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 27
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "route:GET /jobs/list",
+      "kind": "route",
+      "label": "GET /jobs/list"
+    },
+    {
+      "data": {
+        "framework": "gorilla/mux",
+        "handler": "gorilla.list",
+        "method": "GET",
+        "middleware": [],
+        "path": "/products"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 13
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "route:GET /products",
+      "kind": "route",
+      "label": "GET /products"
+    },
+    {
+      "data": {
+        "framework": "gorilla/mux",
+        "handler": "gorilla.pay",
+        "method": "POST",
+        "middleware": [],
+        "path": "/checkout"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 23
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "route:POST /checkout",
+      "kind": "route",
+      "label": "POST /checkout"
+    },
+    {
+      "data": {
+        "framework": "gorilla/mux",
+        "handler": "gorilla.create",
+        "method": "POST",
+        "middleware": [],
+        "path": "/products"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 14
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "route:POST /products",
+      "kind": "route",
+      "label": "POST /products"
+    },
+    {
+      "data": {
+        "framework": "gorilla/mux",
+        "handler": "gorilla.create",
+        "method": "PUT",
+        "middleware": [],
+        "path": "/products"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 14
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "route:PUT /products",
+      "kind": "route",
+      "label": "PUT /products"
+    },
+    {
+      "data": {
+        "prefix": "/api/orders"
+      },
+      "id": "routes:/api/orders",
+      "kind": "module",
+      "label": "/api/orders"
+    },
+    {
+      "data": {
+        "prefix": "/carts"
+      },
+      "id": "routes:/carts",
+      "kind": "module",
+      "label": "/carts"
+    },
+    {
+      "data": {
+        "prefix": "/checkout"
+      },
+      "id": "routes:/checkout",
+      "kind": "module",
+      "label": "/checkout"
+    },
+    {
+      "data": {
+        "prefix": "/health"
+      },
+      "id": "routes:/health",
+      "kind": "module",
+      "label": "/health"
+    },
+    {
+      "data": {
+        "prefix": "/jobs"
+      },
+      "id": "routes:/jobs",
+      "kind": "module",
+      "label": "/jobs"
+    },
+    {
+      "data": {
+        "prefix": "/products"
+      },
+      "id": "routes:/products",
+      "kind": "module",
+      "label": "/products"
+    }
+  ],
+  "metadata": {
+    "detail": "functions",
+    "ecosystem": "go",
+    "frameworks": [
+      "gorilla/mux"
+    ],
+    "limitations": [
+      "Routes are those registered with a constant path through net/http, chi, gorilla/mux, gin, echo or fiber; a path built at run time is shown as the expression in braces, and routes registered by reflection or from configuration aren't found.",
+      "Router values are followed through variables, fields, parameters, results and interface methods without regard to order, so a router passed to the same function from two places gets both prefixes; middleware added with Use applies to every route of its router (below its prefix, for fiber), wherever it was registered.",
+      "Flows follow static calls, function values the code refers to (a closure or method value is taken to run), interface calls resolved to every module type that implements the interface in the packages the serving main packages import, and calls through a struct field, a package variable, a module function's parameter or a constructor's http.Handler result to everything the module stores, passes or returns there; a call through a function-typed local reaches the module functions assigned to it, and other calls through locals, and reflection, aren't followed.",
+      "A flow ends where it leaves the module at a known client library; the module's own packages are followed only where inputs.patterns matches them. An HTTP client call names the host of a constant URL among its arguments, or else of those the calling function spells, or else of the one its package spells, and never a host on this machine (localhost, 127.0.0.1, ::1); a package whose name ends in test is test support and skipped.",
+      "A function with one caller in its own package is folded into that caller; a call reads or writes a store by its client method's name (an unrecognized method only calls), and a feature flag is named only by a constant key; a package-level variable's initializer isn't followed."
+    ],
+    "module": "example.com/gorilla",
+    "reaches": {
+      "route:GET /api/orders/{id}": [],
+      "route:GET /carts": [],
+      "route:GET /health": [],
+      "route:GET /jobs/list": [],
+      "route:GET /products": [],
+      "route:POST /checkout": [],
+      "route:POST /products": [],
+      "route:PUT /products": []
+    }
+  },
+  "presence": "present",
+  "protocolVersion": 0,
+  "relationships": [
+    {
+      "data": {
+        "role": "middleware"
+      },
+      "from": "route:GET /api/orders/{id}",
+      "id": "calls:route:GET /api/orders/{id}->func:example.com/gorilla.auth",
+      "kind": "calls",
+      "to": "func:example.com/gorilla.auth"
+    },
+    {
+      "data": {
+        "role": "handler"
+      },
+      "from": "route:GET /api/orders/{id}",
+      "id": "calls:route:GET /api/orders/{id}->func:example.com/gorilla.order",
+      "kind": "calls",
+      "to": "func:example.com/gorilla.order"
+    },
+    {
+      "data": {
+        "role": "handler"
+      },
+      "from": "route:GET /carts",
+      "id": "calls:route:GET /carts->func:example.com/gorilla.cart",
+      "kind": "calls",
+      "to": "func:example.com/gorilla.cart"
+    },
+    {
+      "data": {
+        "role": "handler"
+      },
+      "from": "route:GET /health",
+      "id": "calls:route:GET /health->func:example.com/gorilla.health",
+      "kind": "calls",
+      "to": "func:example.com/gorilla.health"
+    },
+    {
+      "data": {
+        "role": "handler"
+      },
+      "from": "route:GET /jobs/list",
+      "id": "calls:route:GET /jobs/list->func:example.com/gorilla.listJobs",
+      "kind": "calls",
+      "to": "func:example.com/gorilla.listJobs"
+    },
+    {
+      "data": {
+        "role": "handler"
+      },
+      "from": "route:GET /products",
+      "id": "calls:route:GET /products->func:example.com/gorilla.list",
+      "kind": "calls",
+      "to": "func:example.com/gorilla.list"
+    },
+    {
+      "data": {
+        "role": "handler"
+      },
+      "from": "route:POST /checkout",
+      "id": "calls:route:POST /checkout->func:example.com/gorilla.pay",
+      "kind": "calls",
+      "to": "func:example.com/gorilla.pay"
+    },
+    {
+      "data": {
+        "role": "handler"
+      },
+      "from": "route:POST /products",
+      "id": "calls:route:POST /products->func:example.com/gorilla.create",
+      "kind": "calls",
+      "to": "func:example.com/gorilla.create"
+    },
+    {
+      "data": {
+        "role": "handler"
+      },
+      "from": "route:PUT /products",
+      "id": "calls:route:PUT /products->func:example.com/gorilla.create",
+      "kind": "calls",
+      "to": "func:example.com/gorilla.create"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/gorilla",
+      "id": "contains:package:example.com/gorilla->func:example.com/gorilla.auth",
+      "kind": "contains",
+      "to": "func:example.com/gorilla.auth"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/gorilla",
+      "id": "contains:package:example.com/gorilla->func:example.com/gorilla.cart",
+      "kind": "contains",
+      "to": "func:example.com/gorilla.cart"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/gorilla",
+      "id": "contains:package:example.com/gorilla->func:example.com/gorilla.create",
+      "kind": "contains",
+      "to": "func:example.com/gorilla.create"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/gorilla",
+      "id": "contains:package:example.com/gorilla->func:example.com/gorilla.health",
+      "kind": "contains",
+      "to": "func:example.com/gorilla.health"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/gorilla",
+      "id": "contains:package:example.com/gorilla->func:example.com/gorilla.list",
+      "kind": "contains",
+      "to": "func:example.com/gorilla.list"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/gorilla",
+      "id": "contains:package:example.com/gorilla->func:example.com/gorilla.listJobs",
+      "kind": "contains",
+      "to": "func:example.com/gorilla.listJobs"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/gorilla",
+      "id": "contains:package:example.com/gorilla->func:example.com/gorilla.order",
+      "kind": "contains",
+      "to": "func:example.com/gorilla.order"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/gorilla",
+      "id": "contains:package:example.com/gorilla->func:example.com/gorilla.pay",
+      "kind": "contains",
+      "to": "func:example.com/gorilla.pay"
+    },
+    {
+      "data": {},
+      "from": "routes:/api/orders",
+      "id": "contains:routes:/api/orders->route:GET /api/orders/{id}",
+      "kind": "contains",
+      "to": "route:GET /api/orders/{id}"
+    },
+    {
+      "data": {},
+      "from": "routes:/carts",
+      "id": "contains:routes:/carts->route:GET /carts",
+      "kind": "contains",
+      "to": "route:GET /carts"
+    },
+    {
+      "data": {},
+      "from": "routes:/checkout",
+      "id": "contains:routes:/checkout->route:POST /checkout",
+      "kind": "contains",
+      "to": "route:POST /checkout"
+    },
+    {
+      "data": {},
+      "from": "routes:/health",
+      "id": "contains:routes:/health->route:GET /health",
+      "kind": "contains",
+      "to": "route:GET /health"
+    },
+    {
+      "data": {},
+      "from": "routes:/jobs",
+      "id": "contains:routes:/jobs->route:GET /jobs/list",
+      "kind": "contains",
+      "to": "route:GET /jobs/list"
+    },
+    {
+      "data": {},
+      "from": "routes:/products",
+      "id": "contains:routes:/products->route:GET /products",
+      "kind": "contains",
+      "to": "route:GET /products"
+    },
+    {
+      "data": {},
+      "from": "routes:/products",
+      "id": "contains:routes:/products->route:POST /products",
+      "kind": "contains",
+      "to": "route:POST /products"
+    },
+    {
+      "data": {},
+      "from": "routes:/products",
+      "id": "contains:routes:/products->route:PUT /products",
+      "kind": "contains",
+      "to": "route:PUT /products"
+    }
+  ],
+  "schema": "architecture/v0"
+}

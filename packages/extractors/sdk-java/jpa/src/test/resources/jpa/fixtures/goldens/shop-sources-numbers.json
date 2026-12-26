@@ -1,0 +1,1 @@
+{"failure":{"first":{"message":"JPA sources must be a nonempty string"},"summary":"inputs.sources isn't a list of sources: set it to Java or Kotlin files, folders or globs"},"protocolVersion":0}

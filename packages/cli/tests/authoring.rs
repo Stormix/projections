@@ -847,10 +847,14 @@ fn doctor_and_explore_report_an_sdk_global_json_pins_that_isnt_installed() {
     .unwrap();
     git(root, &["add", "-A"]);
     git(root, &["commit", "--quiet", "-m", "Start"]);
-    // Only SDK 11 is installed.
+    // Only SDK 11 is installed, with its runtime, which runs the built-in's program.
     let tools = tempfile::tempdir().unwrap();
     let dotnet = tools.path().join("dotnet");
-    fs::write(&dotnet, "#!/bin/sh\necho '11.0.100 [/opt/dotnet/sdk]'\n").unwrap();
+    fs::write(
+        &dotnet,
+        "#!/bin/sh\ncase \"$1\" in\n--list-runtimes) echo 'Microsoft.NETCore.App 11.0.0 [/opt/dotnet/shared]';;\n*) echo '11.0.100 [/opt/dotnet/sdk]';;\nesac\n",
+    )
+    .unwrap();
     fs::set_permissions(&dotnet, fs::Permissions::from_mode(0o755)).unwrap();
     let path =
         std::env::join_paths(std::iter::once(tools.path().to_owned()).chain(std::env::split_paths(&std::env::var_os("PATH").unwrap())))
@@ -1252,7 +1256,7 @@ fn explore_excludes_prisma_8_contracts_from_proposals() {
         .iter()
         .find(|item| item["extractor"] == "prisma-schema")
         .unwrap();
-    assert!(omitted["reason"].as_str().unwrap().contains("Prisma 8 schemas aren't read yet"));
+    assert!(omitted["reason"].as_str().unwrap().contains("which explore doesn't propose yet"));
 
     fs::write(
         root.join("db/schema.prisma"),

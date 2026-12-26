@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The dotnet-public-api extractor: its model of a C# project's public API, which the prebuilt .NET helper reads with the SDK's Roslyn, the stages that draw it, Defaults and Main. -->
+  <PropertyGroup>
+    <RootNamespace>GitHubNext.Projections.Extractors.PublicApi</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- The orchestration the .NET built-ins share around the prebuilt helper, compiled in. -->
+    <Compile Include="../GitHubNext.Projections.Extractors.Dotnet/**/*.cs" LinkBase="Dotnet" />
+  </ItemGroup>
+  <!-- The prebuilt .NET helper (dotnet-support/scripts/publish.mjs) beside every program that composes this library, as
+       DotnetHelper.Locate finds it: copied into a referencing project's output, and packed so a package's consumer gets
+       it too. The CLI's own programs run the helper it ships instead (ProjectionsHelperBeside=false). -->
+  <ItemGroup Condition="'$(ProjectionsHelperBeside)' != 'false'">
+    <None Include="../../dotnet-support/helper/publish/**" LinkBase="projections-dotnet-helper" CopyToOutputDirectory="PreserveNewest" Pack="true" PackagePath="contentFiles/any/net10.0/projections-dotnet-helper" PackageCopyToOutput="true" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../GitHubNext.Projections.Extractor/GitHubNext.Projections.Extractor.csproj" />
+  </ItemGroup>
+</Project>

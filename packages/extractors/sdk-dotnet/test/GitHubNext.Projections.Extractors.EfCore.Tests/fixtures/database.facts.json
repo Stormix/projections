@@ -1,0 +1,183 @@
+{
+  "facts": [
+    {
+      "id": "table:[null,\"customers\"]:check:\"CK_customers_name\"",
+      "kind": "efcore.check-constraint",
+      "name": "CK_customers_name",
+      "sql": "length(name) > 0",
+      "table": "table:[null,\"customers\"]"
+    },
+    {
+      "id": "table:[null,\"customers\"]:column:\"Id\"",
+      "kind": "efcore.column",
+      "name": "Id",
+      "nullable": false,
+      "storeType": "INTEGER",
+      "table": "table:[null,\"customers\"]",
+      "valueGeneration": [
+        "OnAdd"
+      ]
+    },
+    {
+      "id": "table:[null,\"customers\"]:column:\"name\"",
+      "kind": "efcore.column",
+      "maxLength": 100,
+      "name": "name",
+      "nullable": false,
+      "storeType": "TEXT",
+      "table": "table:[null,\"customers\"]",
+      "valueGeneration": [
+        "Never"
+      ]
+    },
+    {
+      "id": "table:[null,\"orders\"]:column:\"CustomerId\"",
+      "kind": "efcore.column",
+      "name": "CustomerId",
+      "nullable": false,
+      "storeType": "INTEGER",
+      "table": "table:[null,\"orders\"]",
+      "valueGeneration": [
+        "Never"
+      ]
+    },
+    {
+      "id": "table:[null,\"orders\"]:column:\"Id\"",
+      "kind": "efcore.column",
+      "name": "Id",
+      "nullable": false,
+      "storeType": "INTEGER",
+      "table": "table:[null,\"orders\"]",
+      "valueGeneration": [
+        "OnAdd"
+      ]
+    },
+    {
+      "clrType": "Fixture.Customer",
+      "id": "entity:Fixture.Customer",
+      "kind": "efcore.entity",
+      "name": "Fixture.Customer",
+      "tables": [
+        "table:[null,\"customers\"]"
+      ]
+    },
+    {
+      "clrType": "Fixture.Order",
+      "id": "entity:Fixture.Order",
+      "kind": "efcore.entity",
+      "name": "Fixture.Order",
+      "tables": [
+        "table:[null,\"orders\"]"
+      ]
+    },
+    {
+      "columns": [
+        "CustomerId"
+      ],
+      "id": "table:[null,\"orders\"]:foreign-key:\"FK_orders_customers_CustomerId\"",
+      "kind": "efcore.foreign-key",
+      "name": "FK_orders_customers_CustomerId",
+      "onDelete": "Cascade",
+      "principalColumns": [
+        "Id"
+      ],
+      "principalTable": "table:[null,\"customers\"]",
+      "table": "table:[null,\"orders\"]"
+    },
+    {
+      "columns": [
+        "name"
+      ],
+      "id": "table:[null,\"customers\"]:index:\"IX_customers_name\"",
+      "kind": "efcore.index",
+      "name": "IX_customers_name",
+      "table": "table:[null,\"customers\"]",
+      "unique": false
+    },
+    {
+      "columns": [
+        "CustomerId"
+      ],
+      "id": "table:[null,\"orders\"]:index:\"IX_orders_CustomerId\"",
+      "kind": "efcore.index",
+      "name": "IX_orders_CustomerId",
+      "table": "table:[null,\"orders\"]",
+      "unique": false
+    },
+    {
+      "columns": [
+        "Id"
+      ],
+      "id": "table:[null,\"customers\"]:key:\"PK_customers\"",
+      "kind": "efcore.key",
+      "name": "PK_customers",
+      "primary": true,
+      "table": "table:[null,\"customers\"]"
+    },
+    {
+      "columns": [
+        "Id"
+      ],
+      "id": "table:[null,\"orders\"]:key:\"PK_orders\"",
+      "kind": "efcore.key",
+      "name": "PK_orders",
+      "primary": true,
+      "table": "table:[null,\"orders\"]"
+    },
+    {
+      "clrType": "System.Int32",
+      "columns": [
+        "table:[null,\"customers\"]:column:\"Id\""
+      ],
+      "entity": "entity:Fixture.Customer",
+      "id": "property:[\"Fixture.Customer\",\"Id\"]",
+      "kind": "efcore.property",
+      "name": "Id"
+    },
+    {
+      "clrType": "System.String",
+      "columns": [
+        "table:[null,\"customers\"]:column:\"name\""
+      ],
+      "entity": "entity:Fixture.Customer",
+      "id": "property:[\"Fixture.Customer\",\"Name\"]",
+      "kind": "efcore.property",
+      "name": "Name"
+    },
+    {
+      "clrType": "System.Int32",
+      "columns": [
+        "table:[null,\"orders\"]:column:\"CustomerId\""
+      ],
+      "entity": "entity:Fixture.Order",
+      "id": "property:[\"Fixture.Order\",\"CustomerId\"]",
+      "kind": "efcore.property",
+      "name": "CustomerId"
+    },
+    {
+      "clrType": "System.Int32",
+      "columns": [
+        "table:[null,\"orders\"]:column:\"Id\""
+      ],
+      "entity": "entity:Fixture.Order",
+      "id": "property:[\"Fixture.Order\",\"Id\"]",
+      "kind": "efcore.property",
+      "name": "Id"
+    },
+    {
+      "id": "table:[null,\"customers\"]",
+      "kind": "efcore.table",
+      "name": "customers"
+    },
+    {
+      "id": "table:[null,\"orders\"]",
+      "kind": "efcore.table",
+      "name": "orders"
+    }
+  ],
+  "factsVersion": 0,
+  "gatherer": {
+    "name": "dotnet-helper",
+    "version": "unknown"
+  }
+}

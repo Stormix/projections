@@ -1,0 +1,10 @@
+{
+  "entities": [],
+  "missingInputs": [
+    "exports/missing.json"
+  ],
+  "presence": "absent",
+  "protocolVersion": 0,
+  "relationships": [],
+  "schema": "database/v0"
+}

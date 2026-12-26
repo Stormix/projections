@@ -8,6 +8,7 @@
 
 mod attributes;
 mod context;
+mod contract;
 mod datetime;
 mod defaults;
 mod enums;
@@ -17,6 +18,7 @@ mod relations;
 mod resolve;
 mod types;
 
+pub(crate) use contract::resolve_contract;
 pub use resolve::resolve;
 pub use types::*;
 

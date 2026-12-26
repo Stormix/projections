@@ -1,0 +1,3 @@
+<dotnet> exited with exit code 1: System.TypeLoadException: Could not load type 'Fixture.Missing' from assembly 'Fixture, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null'.
+System.TypeLoadException: Could not load type 'Fixture.Missing' from assembly 'Fixture, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null'.
+error: GitHubNext.Projections.Extractor.ExtractorFailedException: The .NET helper failed with System.TypeLoadException. First: System.TypeLoadException: Could not load type 'Fixture.Missing' from assembly 'Fixture, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null'.

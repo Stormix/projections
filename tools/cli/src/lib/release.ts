@@ -4,14 +4,14 @@
 // `packages/`. Workspaces and crates elsewhere (`tools/`, `examples/`) are never released: they stay private at 0.0.0.
 // Workspaces and crates depend on each other at exact versions, and both lockfiles record them. The workspaces and
 // crates come from the root package.json's `workspaces` and Cargo.toml's `members`, the Python packages from the
-// `pyproject.toml` manifests `.sdks/` names, and the Maven artifacts from the `pom.xml` files of an SDK whose manifest
-// is one, so nothing here lists paths.
+// `pyproject.toml` manifests `.sdks/` names and the distributions of the Python libraries `.built-ins/` declares, and
+// the Maven artifacts from the `pom.xml` files of an SDK whose manifest is one, so nothing here lists paths.
 import {existsSync, readdirSync} from 'node:fs'
 import {join} from 'node:path'
 import {parse} from 'yaml'
 import {cargoMembers, npmWorkspaces} from './packages.ts'
 import {readText} from './repo.ts'
-import {isRecord, isString, optional, parseJson, shape} from './guards.ts'
+import {arrayOf, either, isRecord, isString, optional, parseJson, recordOf, shape} from './guards.ts'
 
 /** The version of everything that is never released. */
 export const unreleasedVersion = '0.0.0'
@@ -195,8 +195,8 @@ export function mavenPackages(root: string): MavenPackage[] {
     })
 }
 
-/** The Python packages that release: each `pyproject.toml` in `packages/` an extractor SDK (`.sdks/`) names as its manifest. */
-export function pythonPackages(root: string): PythonPackage[] {
+/** The `pyproject.toml` of each extractor SDK (`.sdks/`) that names one as its manifest. */
+function sdkManifests(root: string): string[] {
   const directory = join(root, '.sdks')
   if (!existsSync(directory)) return []
   return readdirSync(directory)
@@ -205,12 +205,51 @@ export function pythonPackages(root: string): PythonPackage[] {
     .flatMap(name => {
       const declared: unknown = parse(readText(root, `.sdks/${name}`) ?? '')
       const file = isSdkDeclaration(declared) ? declared.manifest : undefined
-      if (file === undefined || !isReleased(file) || !file.endsWith('pyproject.toml')) return []
-      const text = readText(root, file)
-      if (text === undefined) return []
-      const version = tableVersion(text, 'project')
-      return [{file, text, version: typeof version === 'object' ? version : undefined}]
+      return file?.endsWith('pyproject.toml') ? [file] : []
     })
+}
+
+const isBuiltInDeclaration = shape({parts: optional(recordOf(shape({library: optional(either(isString, arrayOf(isString)))})))})
+
+/**
+ * The `pyproject.toml` of each distribution that ships a Python library a built-in declares (`.built-ins/`): the nearest
+ * one above a library that is a package (it has an `__init__.py`).
+ */
+function builtInDistributions(root: string): string[] {
+  const directory = join(root, '.built-ins', 'extractors')
+  if (!existsSync(directory)) return []
+  const libraries = readdirSync(directory)
+    .filter(name => name.endsWith('.yaml'))
+    .toSorted()
+    .flatMap(name => {
+      const declared: unknown = parse(readText(root, `.built-ins/extractors/${name}`) ?? '')
+      if (!isBuiltInDeclaration(declared)) return []
+      return Object.values(declared.parts ?? {}).flatMap(part => [part.library ?? []].flat())
+    })
+  return libraries.flatMap(library => {
+    if (readText(root, `${library}/__init__.py`) === undefined) return []
+    const parts = library.split('/')
+    for (let length = parts.length - 1; length > 0; length--) {
+      const file = `${parts.slice(0, length).join('/')}/pyproject.toml`
+      if (readText(root, file) !== undefined) return [file]
+    }
+    return []
+  })
+}
+
+/**
+ * The Python packages that release: each `pyproject.toml` in `packages/` an extractor SDK (`.sdks/`) names as its
+ * manifest, or that ships a built-in's Python library (`.built-ins/`).
+ */
+export function pythonPackages(root: string): PythonPackage[] {
+  const files = [...new Set([...sdkManifests(root), ...builtInDistributions(root)])]
+  return files.flatMap(file => {
+    if (!isReleased(file)) return []
+    const text = readText(root, file)
+    if (text === undefined) return []
+    const version = tableVersion(text, 'project')
+    return [{file, text, version: typeof version === 'object' ? version : undefined}]
+  })
 }
 
 /** The release version in a Cargo.toml's text: its `[workspace.package] version`. */

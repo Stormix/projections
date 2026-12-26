@@ -43,6 +43,7 @@ pub mod macros;
 mod module_abi;
 #[doc(hidden)]
 pub mod rules;
+mod sides;
 mod steps;
 pub mod structural;
 pub mod types;

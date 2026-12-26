@@ -1,0 +1,1 @@
+{"failure":{"first":{"message":"Not a .java or .kt file","path":"README.md"},"summary":"inputs.sources names a file that isn't a Java or Kotlin source: name .java or .kt files, folders or globs"},"protocolVersion":0}

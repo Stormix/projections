@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- The EfCore library's tests: its Defaults, and the README's Extending example as an extension builds it, through the
-       library and the SDK's public API alone. -->
+  <!-- The EfCore library's tests: its Defaults, over a model built here and the facts the helper gathered, and the
+       README's Extending example as an extension builds it, through the library and the SDK's public API alone. -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <IsPackable>false</IsPackable>
@@ -13,6 +13,11 @@
   </ItemGroup>
   <ItemGroup>
     <Using Include="Xunit" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="fixtures/**" CopyToOutputDirectory="PreserveNewest" />
+    <!-- What efcore-schema's native output test pins for the application fixture's database, whose facts fixtures/ holds. -->
+    <None Include="../../../efcore-schema/tests/fixtures/goldens/database.json" Link="fixtures/database.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../GitHubNext.Projections.Extractor/GitHubNext.Projections.Extractor.csproj" />

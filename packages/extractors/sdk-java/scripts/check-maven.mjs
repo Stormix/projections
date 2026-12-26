@@ -15,7 +15,7 @@ import {tmpdir} from 'node:os'
 import {delimiter, join, resolve} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {parseArgs} from 'node:util'
-import {artifacts, checksums, groupId, packMaven, pomVersion, sdkVersion} from './release-asset.mjs'
+import {artifacts, checksums, groupId, jdkFeature, packMaven, pomVersion, sdkVersion, versionedRelease} from './release-asset.mjs'
 
 /** The extractor the proof compiles against the jars: an entity per file, and an extension that adds one more. */
 const proof = `import com.githubnext.projections.extractor.Extractor;
@@ -135,6 +135,25 @@ function artifactProblems(repository, artifact, version) {
       }
     }
   }
+  const jar = join(directory, `${base}.jar`)
+  if (artifact.directory === 'extractor' && existsSync(jar)) {
+    const listed = execFileSync('jar', ['--list', '--file', jar], {encoding: 'utf8'}).split(/\r?\n/u)
+    const native = `META-INF/versions/${versionedRelease}/com/githubnext/projections/extractor/NativeReads.class`
+    if (!listed.includes(native)) {
+      problems.push(`${artifact.artifactId}: its jar has no ${native}, which Java ${versionedRelease} reads with`)
+    }
+    const unpacked = mkdtempSync(join(tmpdir(), 'projections-manifest-'))
+    try {
+      execFileSync('jar', ['--extract', '--file', jar, 'META-INF/MANIFEST.MF'], {cwd: unpacked})
+      if (!/^Multi-Release: true$/mu.test(readFileSync(join(unpacked, 'META-INF/MANIFEST.MF'), 'utf8'))) {
+        problems.push(
+          `${artifact.artifactId}: its jar isn't marked Multi-Release, so Java ${versionedRelease} wouldn't read its versioned classes`,
+        )
+      }
+    } finally {
+      rmSync(unpacked, {recursive: true, force: true})
+    }
+  }
   const pom = join(directory, `${base}.pom`)
   if (existsSync(pom)) problems.push(...pomProblems(readFileSync(pom, 'utf8'), artifact, version))
   return problems
@@ -160,17 +179,28 @@ function runProblems(repository, version, scratch) {
   const revision = join(scratch, 'revision')
   mkdirSync(revision, {recursive: true})
   writeFileSync(join(revision, 'README.md'), '# Proof\n')
-  const output = execFileSync('java', ['-cp', [classes, classpath].join(delimiter), 'Proof'], {
-    input: request(revision),
-    encoding: 'utf8',
+  // This JDK's java, and the floor's too where CI installed it beside a newer one, as setup-java names it.
+  const floor = process.env.JAVA_HOME_17_X64 ?? process.env.JAVA_HOME_17_ARM64
+  const javas = ['java', ...(floor ? [join(floor, 'bin', 'java')] : [])]
+  return javas.flatMap(java => {
+    const output = execFileSync(java, ['-cp', [classes, classpath].join(delimiter), 'Proof'], {
+      input: request(revision),
+      encoding: 'utf8',
+    })
+    const ids = JSON.parse(output).entities?.map(entity => entity.id)
+    return JSON.stringify(ids) === JSON.stringify(['file:README.md'])
+      ? []
+      : [`The proof extractor on ${java} wrote ${output}, not the README's entity`]
   })
-  const extraction = JSON.parse(output)
-  const ids = extraction.entities?.map(entity => entity.id)
-  return JSON.stringify(ids) === JSON.stringify(['file:README.md']) ? [] : [`The proof extractor wrote ${output}, not the README's entity`]
 }
 
 function main() {
   const {values} = parseArgs({options: {zip: {type: 'string'}}})
+  // Packing the jar's Java 22 classes needs JDK 22: on an older one, a developer's gate skips what CI proves.
+  if (!values.zip && !process.env.CI && jdkFeature() < versionedRelease) {
+    console.log(`Skipped: packing the SDK needs JDK ${versionedRelease} or newer, and this is JDK ${jdkFeature()}`)
+    return
+  }
   const scratch = mkdtempSync(join(tmpdir(), 'projections-maven-check-'))
   try {
     const zip = values.zip ? resolve(values.zip) : join(scratch, packMaven(scratch))

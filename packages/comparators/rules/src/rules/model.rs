@@ -114,6 +114,10 @@ pub struct Param {
     pub values: Option<Vec<Value>>,
 }
 
+fn variables(list: &[Variable]) -> impl Iterator<Item = &Expression> {
+    list.iter().map(|variable| &variable.expression)
+}
+
 pub struct Function {
     pub name: String,
     pub params: Vec<Param>,
@@ -121,6 +125,103 @@ pub struct Function {
     pub variables: Vec<Variable>,
     pub body: Expression,
     pub location: Location,
+}
+
+impl Function {
+    /// Its body and its variables' expressions, which see its parameters.
+    pub(super) fn expressions(&self) -> impl Iterator<Item = &Expression> {
+        std::iter::once(&self.body).chain(variables(&self.variables))
+    }
+}
+
+/// What expressions read of a value: all of it, or some of its fields, each
+/// read in its own way. [`Reads::ANY`] stands for every field, as an index
+/// computed at run time reads. Reading a field of a value that is read whole
+/// reads it whole.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub enum Reads {
+    All,
+    /// Nothing: the value isn't read.
+    #[default]
+    None,
+    Fields(BTreeMap<String, Reads>),
+}
+
+impl Reads {
+    /// The field name that stands for every field.
+    pub const ANY: &str = "*";
+    /// The most fields one record of reads keeps before it reads everything
+    /// instead. A function's reads graft into its callers', so without a bound a
+    /// chain of functions that each pass two fields of their parameter to the
+    /// next would double them at every step.
+    pub const MAX_FIELDS: usize = 1024;
+
+    /// How many fields it records, at every depth.
+    pub fn fields(&self) -> usize {
+        match self {
+            Reads::All | Reads::None => 0,
+            Reads::Fields(fields) => fields.values().map(|reads| 1 + reads.fields()).sum(),
+        }
+    }
+
+    /// Reads all of it once it records more than [`Reads::MAX_FIELDS`]
+    /// fields, which only ever reads more than is read.
+    pub fn bound(&mut self) {
+        if self.fields() > Reads::MAX_FIELDS {
+            *self = Reads::All;
+        }
+    }
+
+    /// Records that what is at `path` below this value is read as `reads` says.
+    pub fn read(&mut self, path: &[&str], reads: &Reads) {
+        if !reads.any() {
+            return;
+        }
+        let Some((first, rest)) = path.split_first() else {
+            self.merge(reads);
+            return;
+        };
+        if *self == Reads::None {
+            *self = Reads::Fields(BTreeMap::new());
+        }
+        if let Reads::Fields(fields) = self {
+            fields.entry((*first).to_owned()).or_default().read(rest, reads);
+        }
+    }
+
+    /// Adds what `other` reads.
+    pub fn merge(&mut self, other: &Reads) {
+        match (&mut *self, other) {
+            (Reads::All, _) | (_, Reads::None) => {}
+            (_, Reads::All) | (Reads::None, _) => *self = other.clone(),
+            (Reads::Fields(fields), Reads::Fields(others)) => {
+                for (name, reads) in others {
+                    fields.entry(name.clone()).or_default().merge(reads);
+                }
+            }
+        }
+    }
+
+    /// What is read of the field `name`: what is read of it by name and as
+    /// any field, all of it when this value is read whole.
+    pub fn field(&self, name: &str) -> Reads {
+        match self {
+            Reads::All => Reads::All,
+            Reads::None => Reads::None,
+            Reads::Fields(fields) => {
+                let mut reads = fields.get(name).cloned().unwrap_or_default();
+                if let Some(any) = fields.get(Reads::ANY) {
+                    reads.merge(any);
+                }
+                reads
+            }
+        }
+    }
+
+    /// Whether any of it is read.
+    pub fn any(&self) -> bool {
+        *self != Reads::None
+    }
 }
 
 pub struct Check {
@@ -235,6 +336,10 @@ pub struct Rules {
     /// Every identifier and function name an expression mentions, so a
     /// comparison only builds the values its rules read.
     pub uses: BTreeSet<String>,
+    /// What the expressions read of each variable, by field: so a comparison
+    /// builds only the fields of a large input (`lookup`, `before`) its rules
+    /// can read.
+    pub reads: Reads,
     /// Lint findings: the file loads, but should change.
     pub warnings: Vec<Diagnostic>,
     /// How many chains of two or more conditionals the file has, as written.
@@ -245,14 +350,14 @@ pub struct Rules {
 
 impl Rules {
     pub(super) fn expressions(&self) -> Vec<&Expression> {
+        let mut all: Vec<&Expression> = self.functions.iter().flat_map(Function::expressions).collect();
+        all.extend(self.section_expressions());
+        all
+    }
+
+    /// Every expression outside the functions.
+    pub(super) fn section_expressions(&self) -> Vec<&Expression> {
         let mut all: Vec<&Expression> = Vec::new();
-        fn variables(list: &[Variable]) -> impl Iterator<Item = &Expression> {
-            list.iter().map(|variable| &variable.expression)
-        }
-        for function in &self.functions {
-            all.push(&function.body);
-            all.extend(variables(&function.variables));
-        }
         for check in &self.checks {
             all.extend([&check.assert, &check.message]);
             all.extend(check.path.as_ref());
@@ -310,5 +415,41 @@ impl Rules {
             all.extend(metadata.values.iter().map(|(_, value)| value));
         }
         all
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Reads;
+    use std::collections::BTreeMap;
+
+    #[test]
+    fn reading_nothing_at_a_path_records_nothing() {
+        let mut reads = Reads::None;
+        reads.read(&["entities", "label"], &Reads::None);
+        assert_eq!(reads, Reads::None);
+        let mut fields = Reads::Fields(BTreeMap::from([("id".to_owned(), Reads::All)]));
+        let before = fields.clone();
+        fields.read(&["label"], &Reads::None);
+        assert_eq!(fields, before);
+        fields.read(&["label"], &Reads::All);
+        assert_eq!(fields.field("label"), Reads::All);
+    }
+
+    #[test]
+    fn a_record_reads_everything_only_past_its_bound() {
+        let mut reads = Reads::None;
+        for index in 0..Reads::MAX_FIELDS {
+            reads.read(&[format!("field{index}").as_str()], &Reads::All);
+        }
+        assert_eq!(reads.fields(), Reads::MAX_FIELDS);
+        reads.bound();
+        assert!(
+            matches!(reads, Reads::Fields(_)),
+            "a record of exactly MAX_FIELDS fields keeps them"
+        );
+        reads.read(&["one more"], &Reads::All);
+        reads.bound();
+        assert_eq!(reads, Reads::All);
     }
 }

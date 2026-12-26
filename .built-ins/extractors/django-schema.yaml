@@ -1,7 +1,8 @@
 parts:
   extractors/django-schema:
-    library: [packages/extractors/django-models]
-    entry: [packages/extractors/django-schema/src/lib.rs]
+    library: [packages/extractors/sdk-python/django/projections_django/schema]
+    entry: [packages/extractors/django-schema/src/lib.rs, packages/extractors/sdk-python/cmd/django-schema/main.py]
+    runtime: packages/extractors/python-support
     composition: defaults
-    conformance: packages/extractors/django-models/tests/extend.rs
+    conformance: packages/extractors/sdk-python/django/tests/test_extend.py
 pending: []

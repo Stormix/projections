@@ -124,6 +124,33 @@ schema files, comments, and renaming a model or field while keeping its
 Each item's evidence names its schema file and line. Metadata records the schema
 files and the extraction's limitations.
 
+## Prisma 8
+
+A Prisma 8 schema, marked `// use prisma-8` (or the legacy `// use prisma-next`)
+on its first line, is read from the `contract.json` Prisma emits from it
+(`prisma contract emit`), which the project commits: the one beside it, where
+Prisma writes it by default, else the revision's only `contract.json` outside
+`migrations/` and `node_modules/`. The contract is deterministic and versioned
+(`formatVersion` 1), so reading it runs nothing: no Node, no Prisma, no
+`--trust`. Its tables, columns, keys and enums get the IDs and data the same
+model gets from a Prisma 7 schema, so a project moving from Prisma 7 keeps its
+history: a codec reads as its Prisma scalar, a database type other than the
+scalar's default as a native type, a key with Prisma 7's conventional name as an
+unnamed one, and an implicit many-to-many relation's join table as the relation.
+The late-bound namespace (`unbound`) is the default database schema. An index
+Prisma 8 named itself is identified by its content, as Prisma tells its indexes
+apart: its columns with their orders (or an expression index's SQL), its type,
+its options and its predicate (`index/["placed_at" desc nulls last]`,
+`index/["slug"] using hash`, `unique/"lower(handle)"`), as
+`@githubnext/projections-prisma` identifies it, with its SQL and option values
+compared as Prisma compares them. Evidence names the contract without a line,
+and metadata the contract as its source.
+
+It reads SQL contracts (PostgreSQL, MySQL and SQLite) and refuses a MongoDB one,
+one of a newer format version, and a Prisma 8 schema without its contract,
+saying what to commit. It reads what is committed: if `contract.json` is out of
+date with its schema source, so is the extraction.
+
 ## Pre-exported extractions
 
 `inputs.snapshot` names a repository-relative, pre-exported `database/v0`

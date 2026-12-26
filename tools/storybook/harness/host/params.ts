@@ -76,6 +76,23 @@ function withLongIds(extraction: Extraction): Extraction {
   }
 }
 
+/** `?inertUrls=<JSON string[]>` puts repository-like URLs in labels and data for renderer isolation tests. */
+function withInertUrls(extraction: Extraction): Extraction {
+  const text = params.get('inertUrls')
+  if (!text) return extraction
+  const urls: unknown = JSON.parse(text)
+  if (!Array.isArray(urls) || !urls.every((url): url is string => typeof url === 'string')) {
+    throw new Error('inertUrls must be an array of strings')
+  }
+  return {
+    ...extraction,
+    entities: extraction.entities.map((entity, index) => {
+      const url = urls[index % urls.length]
+      return url ? {...entity, label: url, data: {...entity.data, url}} : entity
+    }),
+  }
+}
+
 export function documents(
   schema: DomainSchema,
   presentation: string | undefined,
@@ -98,7 +115,7 @@ export function documents(
     format: 'projections.extraction',
     version: 0,
     projection: {id: 'checkout', title: 'Checkout evolution', renderer},
-    extraction: params.has('longIds') ? withLongIds(extraction) : extraction,
+    extraction: withInertUrls(params.has('longIds') ? withLongIds(extraction) : extraction),
     provenance: {
       revision: {kind: 'commit', ref: commit, commit: commit.padEnd(commitHexLength, '0'), dirty: false},
       extractor: {id: 'synthetic', version: '0'},

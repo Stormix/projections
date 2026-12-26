@@ -24,13 +24,13 @@ export interface Diagnostic {
  * A failure the helper understood: a summary and the first error it found, with the full explanation (every error and
  * what to do about them) as its message, which goes to stderr.
  */
-export class ExtractorFailure extends Error {
+export class ExtractorError extends Error {
   readonly summary: string
   readonly first: Diagnostic | undefined
   constructor(summary: string, first: Diagnostic | undefined, explanation: string, options?: ErrorOptions) {
     const bounded = failureSummary(summary)
     super(bounded === summary || summary === explanation ? explanation : `${summary}\n${explanation}`, options)
-    this.name = 'ExtractorFailure'
+    this.name = 'ExtractorError'
     this.summary = bounded
     this.first = first
   }
@@ -47,20 +47,20 @@ export class ExtractorFailure extends Error {
  * Wrapping errors retain the cause's summary and diagnostic, adding their messages to the full explanation on stderr,
  * not the report's one-line summary.
  */
-export function failureOf(error: unknown): ExtractorFailure {
-  if (error instanceof ExtractorFailure) return error
+export function failureOf(error: unknown): ExtractorError {
+  if (error instanceof ExtractorError) return error
   const contexts: string[] = []
   const seen = new Set<unknown>()
   let cause = error
-  while (cause instanceof Error && !(cause instanceof ExtractorFailure) && cause.cause !== undefined && !seen.has(cause.cause)) {
+  while (cause instanceof Error && !(cause instanceof ExtractorError) && cause.cause !== undefined && !seen.has(cause.cause)) {
     seen.add(cause)
     contexts.push(cause.message)
     cause = cause.cause
   }
   const explanation = cause instanceof Error ? cause.message : String(cause)
-  const failure = cause instanceof ExtractorFailure ? cause : new ExtractorFailure(explanation, undefined, explanation, {cause})
+  const failure = cause instanceof ExtractorError ? cause : new ExtractorError(explanation, undefined, explanation, {cause})
   if (!contexts.length) return failure
-  return new ExtractorFailure(failure.summary, failure.first, [...contexts, failure.message].join('\n'), {
+  return new ExtractorError(failure.summary, failure.first, [...contexts, failure.message].join('\n'), {
     cause: error,
   })
 }

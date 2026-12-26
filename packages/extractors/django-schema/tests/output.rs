@@ -7,13 +7,14 @@
 //! test says so and checks nothing. The Django and Python versions in the metadata are written as `<django>` and
 //! `<python>`, and the scratch project and the interpreter as `<root>` and `<python-path>`.
 
-use projections_extractor_django_models::{Read, options, read};
 use projections_extractor_django_schema::collect;
-use projections_extractor_sdk::{Context, repository_files, testing};
+use projections_extractor_sdk::{Context, Failed, Summaries, repository_files, testing};
 use serde_json::{Value, json};
+use std::collections::BTreeMap;
 use std::fs;
+use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::process::{Command, Stdio};
 
 /// The Django release the goldens were written with.
 const GOLDEN_DJANGO: &str = "5.2";
@@ -125,8 +126,11 @@ class Club(models.Model):
     sponsors = models.ManyToManyField(Author, related_name="sponsored", db_table="club_sponsors")
 "#;
 
-/// The facts the `django-models` library's extension conformance test reads: the helper's of [`THISTLEDOWN`].
-const LIBRARY_FACTS: &str = "../django-models/tests/fixtures/thistledown.facts.json";
+/// The facts the `projections_django` library's extension conformance test reads: the helper's of [`THISTLEDOWN`].
+const LIBRARY_FACTS: &str = "../sdk-python/django/tests/fixtures/thistledown.facts.json";
+
+/// The helper that loads the models, which the library runs with the project's Python.
+const HELPER: &str = "../sdk-python/django/projections_django/schema/helper/django_schema.py";
 
 /// An invented company's ledger, with conventions of its own: an encrypted field type, a soft-delete mixin and a table
 /// naming rule.
@@ -230,23 +234,39 @@ impl Suite {
     fn context(&self, root: &Path, inputs: Value, trusted: bool) -> Context {
         let definition = json!({"id": "schema", "extractor": "django-schema", "inputs": inputs});
         let request = testing::request(root, definition, trusted);
+        // Only the search path, on which the built-in finds the machine's Python to run its program.
+        let environment = BTreeMap::from([("PATH".to_owned(), std::env::var("PATH").unwrap_or_default())]);
         Context::new("django-schema", request)
             .unwrap()
-            .with_environment(Default::default())
+            .with_environment(environment)
             .with_files(repository_files(root).unwrap())
     }
 
-    /// Pins what collecting `root` with `inputs` writes: the extraction as `<name>.json`, or the failure as
-    /// `<name>.txt`.
     /// Pins the facts the helper writes for `root` with `inputs` as [`LIBRARY_FACTS`], its versions written as
     /// placeholders.
-    fn facts(&self, root: &Path, mut inputs: Value) {
-        inputs["python"] = json!(self.python);
+    fn facts(&self, root: &Path, settings: &str) {
         let root = root.canonicalize().unwrap();
-        let cx = self.context(&root, inputs, true);
-        let Read::Facts(mut facts) = read(&cx, &options(cx.definition()).unwrap()).unwrap() else {
-            panic!("{} has no facts", root.display());
-        };
+        let definition = json!({"id": "schema", "extractor": "django-schema", "inputs": {"settings": settings}});
+        let request = serde_json::to_string(&testing::request(&root, definition, true)).unwrap();
+        let mut helper = Command::new(&self.python)
+            .arg(manifest().join(HELPER))
+            .current_dir(&root)
+            .env_clear()
+            .envs([
+                ("LANG", "C.UTF-8"),
+                ("LC_ALL", "C.UTF-8"),
+                ("TZ", "UTC"),
+                ("PYTHONDONTWRITEBYTECODE", "1"),
+            ])
+            .env("DJANGO_SETTINGS_MODULE", settings)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .spawn()
+            .unwrap();
+        helper.stdin.take().unwrap().write_all(request.as_bytes()).unwrap();
+        let output = helper.wait_with_output().unwrap();
+        assert!(output.status.success(), "{} has no facts", root.display());
+        let mut facts: Value = serde_json::from_slice(&output.stdout).unwrap();
         facts["django"] = json!("<django>");
         facts["python"] = json!("<python>");
         golden(
@@ -255,6 +275,8 @@ impl Suite {
         );
     }
 
+    /// Pins what collecting `root` with `inputs` writes: the extraction as `<name>.json`, or the failure report's
+    /// summary and first error as `<name>.txt`.
     fn check(&self, name: &str, root: &Path, inputs: Value) {
         self.check_with(name, root, inputs, true);
     }
@@ -274,9 +296,10 @@ impl Suite {
                     &self.python,
                 ),
             ),
+            // What the failure report says, as users read it: its summary and its first error.
             Err(error) => golden(
                 &goldens().join(format!("{name}.txt")),
-                &normalized(&format!("{error:#}\n"), &root, &self.python),
+                &normalized(&format!("{}\n", Failed::summarized(&error, Summaries::Sdk)), &root, &self.python),
             ),
         }
     }
@@ -315,6 +338,10 @@ fn django_schema_output_is_pinned() {
 
     let access = project("\nfrom django.db import connection\nconnection.cursor()\n");
     suite.check("database-access", access.path(), settings.clone());
+
+    // Code that writes to the process's stdout as Django loads it leaves the helper's output no extraction.
+    let noisy = project("\nimport os\nos.write(1, b\"loaded\\n\")\n");
+    suite.check("noisy-import", noisy.path(), settings.clone());
 
     let failing_field = project(
         r#"
@@ -403,7 +430,7 @@ class Second(models.Model):
     let thistledown = tempfile::tempdir().unwrap();
     copy(&manifest().join(THISTLEDOWN), thistledown.path());
     suite.check("thistledown", thistledown.path(), settings.clone());
-    suite.facts(thistledown.path(), settings.clone());
+    suite.facts(thistledown.path(), "settings");
 
     let snapshot = tempfile::tempdir().unwrap();
     fs::copy(

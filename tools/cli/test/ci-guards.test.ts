@@ -40,7 +40,7 @@ test("an edit deep inside code guarded for one OS runs the platforms, though Git
 })
 
 test('an edit outside every OS guard of a file that has some runs neither macOS nor Windows', () => {
-  // python.rs guards lines 467-470 and tests cfg!(windows) on 125 and 480; line 30 is none of them. checks.spec.ts
+  // python.rs guards lines 471-474 and tests cfg!(windows) on 129 and 484; line 30 is none of them. checks.spec.ts
   // reads process.platform on line 82 alone.
   for (const [path, line] of [
     ['packages/cli/src/python.rs', 30],
@@ -49,7 +49,7 @@ test('an edit outside every OS guard of a file that has some runs neither macOS 
   ] as const) {
     assert.deepEqual(plan(path, line).platforms, [], `${path}:${line}`)
   }
-  assert.ok(plan('packages/cli/src/python.rs', 125).platforms.length > 0)
+  assert.ok(plan('packages/cli/src/python.rs', 129).platforms.length > 0)
 })
 
 test('a guard spans its whole item: a multi-line attribute, a same-line item, a block, and a whole file', () => {

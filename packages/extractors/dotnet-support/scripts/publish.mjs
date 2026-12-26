@@ -165,6 +165,7 @@ export const programsDirectory = path.join(sdkDirectory, 'cmd', 'publish')
  */
 export const programs = [
   {builtIn: 'dotnet-di', project: 'cmd/dotnet-di/Projections.DotnetDi.csproj'},
+  {builtIn: 'dotnet-public-api', project: 'cmd/dotnet-public-api/Projections.DotnetPublicApi.csproj'},
   {builtIn: 'efcore-schema', project: 'cmd/efcore-schema/Projections.EfCoreSchema.csproj'},
 ]
 
@@ -179,6 +180,7 @@ export const programFiles = [
   'GitHubNext.Projections.Extractor.dll',
   'GitHubNext.Projections.Extractors.DotnetServices.dll',
   'GitHubNext.Projections.Extractors.EfCore.dll',
+  'GitHubNext.Projections.Extractors.PublicApi.dll',
   ...programs.flatMap(program => {
     const name = path.basename(program.project, '.csproj')
     return [`${name}.deps.json`, `${name}.dll`, `${name}.runtimeconfig.json`]

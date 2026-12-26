@@ -6,7 +6,8 @@
 //   node packages/cli/test/binary.mjs [--binary PATH] [--gh-extension]
 //
 // Optional ecosystem helpers are proved when their tools are on PATH: `dotnet` (.NET 8+
-// SDK), `go`, `python` and `node` with this checkout's `typescript`. Name tools that must
+// SDK and the .NET 10 runtime, for a binary that ships the .NET built-ins' programs), `go`,
+// `python` and `node` with this checkout's `typescript`. Name tools that must
 // be proved in PROJECTIONS_PROOF_REQUIRE (comma-separated: dotnet,go,python,typescript);
 // PROJECTIONS_REQUIRE_HELPERS=1 requires the .NET proof as before.
 import assert from 'node:assert/strict'
@@ -286,7 +287,7 @@ try {
     commit('Django')
     const result = run(['show', '-p', 'django', '--trust', '--json'], {status: 1})
     assert.match(result.stderr, /[Dd]jango/u)
-    assert.ok(existsSync(path.join(await cached(), 'python/django_schema.py')))
+    assert.ok(existsSync(path.join(await cached(), 'python-extractors/django/projections_django/schema/helper/django_schema.py')))
     proved.python = true
   }
 
@@ -309,10 +310,14 @@ try {
     proved.typescript = true
   }
 
-  // .NET: the slim first-party helper on the repository's own SDK.
+  // .NET: dotnet-public-api's prebuilt C# program on the .NET 10 runtime or later, with the slim first-party helper on
+  // the repository's own SDK beside it.
   const dotnetDirectory = await toolDirectory('dotnet')
   const sdk = dotnetDirectory && spawnSync('dotnet', ['--version'], {encoding: 'utf8'}).stdout?.trim()
+  const runtimes = (dotnetDirectory && spawnSync('dotnet', ['--list-runtimes'], {encoding: 'utf8'}).stdout) || ''
+  const programRuntime = [...runtimes.matchAll(/^Microsoft\.NETCore\.App (\d+)\./gmu)].some(([, major]) => Number(major) >= 10)
   if (!sdk || !(Number.parseInt(sdk, 10) >= 8)) skip('dotnet', 'no .NET 8+ SDK on PATH')
+  else if (!programRuntime) skip('dotnet', "no .NET 10 runtime for the .NET built-ins' programs")
   else {
     await mkdir(path.join(repo, 'dotnet'))
     await writeFile(
@@ -368,7 +373,10 @@ try {
       maxBuffer: 64 * 1024 * 1024,
       env: dotnetEnvironment,
     })
-    if (result.status !== 0) {
+    // A binary built without the .NET 10 SDK leaves the programs out, and says so.
+    const programsShipped = !result.stderr.includes("built without the prebuilt .NET built-ins' programs")
+    if (!programsShipped) skip('dotnet', "this binary was built without the .NET built-ins' programs")
+    else if (result.status !== 0) {
       // The extractor's raw tool output, which the Inspector's jobs report.
       const jobBackend = await startBackend(binary, ['-C', repo, '--trust'], {cwd: repo, env: dotnetEnvironment})
       let outputs
@@ -380,19 +388,20 @@ try {
         await jobBackend.close()
       }
       assert.fail(`${result.stderr}\n--- extractor outputs ---\n${outputs.slice(0, 16000)}`)
+    } else {
+      const api = JSON.parse(result.stdout).extraction
+      const signatures = api.entities.map(entity => entity.data.signature).join('\n')
+      assert.match(signatures, /Binary\.Greeter\.Greet\(System\.String\? name = null\)/u)
+      assert.doesNotMatch(signatures, /Hidden/u)
+      const helper = path.join(await cached(), 'dotnet')
+      assert.deepEqual((await readdir(helper)).toSorted(), [
+        'Projections.Dotnet.PublicApi.dll',
+        'Projections.Dotnet.deps.json',
+        'Projections.Dotnet.dll',
+        'Projections.Dotnet.runtimeconfig.json',
+      ])
+      proved.dotnet = true
     }
-    const api = JSON.parse(result.stdout).extraction
-    const signatures = api.entities.map(entity => entity.data.signature).join('\n')
-    assert.match(signatures, /Binary\.Greeter\.Greet\(System\.String\? name = null\)/u)
-    assert.doesNotMatch(signatures, /Hidden/u)
-    const helper = path.join(await cached(), 'dotnet')
-    assert.deepEqual((await readdir(helper)).toSorted(), [
-      'Projections.Dotnet.PublicApi.dll',
-      'Projections.Dotnet.deps.json',
-      'Projections.Dotnet.dll',
-      'Projections.Dotnet.runtimeconfig.json',
-    ])
-    proved.dotnet = true
   }
 
   if (values['gh-extension']) {

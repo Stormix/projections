@@ -17,6 +17,17 @@ public class DefaultsTests
             ?? extraction.Relationships.Single(relationship => relationship.Id == id))!.AsObject();
 
     [Fact]
+    public void TheDefaultsDrawWhatEfCoreSchemaDrawsFromTheHelpersFacts()
+    {
+        var drawn = JsonSerializer.SerializeToNode(EfCoreSchema.Draw(Gathered.Database()));
+        var pinned = JsonNode.Parse(File.ReadAllText(Gathered.Fixture("database.json")))!.AsObject();
+        // The extractor's entry says it is present when it writes the extraction, after the stages draw it.
+        pinned.Remove("presence");
+
+        Assert.True(JsonNode.DeepEquals(pinned, drawn), drawn!.ToJsonString());
+    }
+
+    [Fact]
     public void TheDefaultsDrawTheRelationalModelAsTheHelperDoes()
     {
         var extraction = EfCoreSchema.Draw(Gathered.Model());

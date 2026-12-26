@@ -1,6 +1,7 @@
 package com.githubnext.projections.extractors.spring;
 
 import com.githubnext.projections.extractor.Extractor;
+import com.githubnext.projections.extractor.Request;
 import com.githubnext.projections.extractor.Summaries;
 import com.githubnext.projections.extractor.json.Json;
 import com.githubnext.projections.extractor.json.JsonObject;
@@ -93,6 +94,25 @@ public final class Fixtures {
                 + "\"revision\":{\"kind\":\"working-tree\",\"ref\":\"working-tree\","
                 + "\"commit\":\"0000000000000000000000000000000000000000\",\"dirty\":false}},"
                 + "\"capabilities\":{\"trusted\":" + trusted + ",\"network\":false}}";
+    }
+
+    /**
+     * Why the SDK refuses to read the revision's files on this platform, or null where it reads them. Without a
+     * directory walk that never follows a link ({@code SecureDirectoryStream}: Windows, and macOS before Java 24), it
+     * refuses every read rather than risk reading outside the revision; its own tests assert that refusal there.
+     *
+     * @return the refusal's message, or null
+     */
+    public static String readsRefused() {
+        try {
+            Request.read(request(new JsonObject(), true)).readBytes("spring.json");
+            return null;
+        } catch (IOException refused) {
+            if (String.valueOf(refused.getMessage()).contains("SecureDirectoryStream")) {
+                return refused.getMessage();
+            }
+            throw new UncheckedIOException(refused);
+        }
     }
 
     /**

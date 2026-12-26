@@ -3,10 +3,11 @@
 //! `groups` section. A file only tightens: `where` keeps changes apart and
 //! `key` splits groups, so every group is one the default rule allows.
 
-use super::classify::{bind_change, bind_items, index};
+use super::classify::{bind_change, bind_items};
 use crate::Comparator;
 use crate::core::Change;
 use crate::eval::{bind, evaluate, json, run};
+use crate::sides::Sides;
 use crate::value::list;
 use cel::{Context, Value as Cel};
 use projections_comparator_default::groups::{identical, tightened};
@@ -21,7 +22,7 @@ impl Comparator {
         &self,
         staged: &Context,
         [before, after]: [&Extraction; 2],
-        sides: [&Value; 2],
+        sides: &Sides,
         changes: &[Change],
         listed: &[projections_engine::Change],
         annotations: &HashMap<String, Cel>,
@@ -31,7 +32,7 @@ impl Comparator {
         };
         let mut scope = staged.new_inner_scope();
         bind(&mut scope, &section.variables)?;
-        let items = section.reads_items.then(|| index(sides));
+        let items = section.reads_items.then_some(sides);
         let by_id: HashMap<&str, &Change> = changes.iter().map(|change| (change.id.as_str(), change)).collect();
         let mut groups = tightened(before, after, listed, |listed| {
             let change = by_id[listed.id.as_str()];

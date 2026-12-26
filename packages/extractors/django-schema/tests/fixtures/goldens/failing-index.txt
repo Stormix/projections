@@ -1,2 +1,1 @@
-Extractor tool <python-path> failed: Loading the project's Django models failed: <python-path> exited with exit code 1: RuntimeError: schemaapp.Note: Note has no field named 'missing'
-
+Loading the project's Django models failed: <python-path> exited with exit code 1

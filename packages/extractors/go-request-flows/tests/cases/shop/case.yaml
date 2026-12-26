@@ -1,0 +1,14 @@
+description: >-
+  The synthetic shop service before and after a change, whose extractions are the graph renderer's Go request flows
+  scenario. Before: chi's routes mounted below /api by net/http through http.StripPrefix, POST /api/orders with its
+  middleware reaching PostgreSQL and Redis; the store interface's implementation reads the database the driver names,
+  the order store writes it, the client calls the host its package's constant URL names, and GET /version is handled
+  inline. After: GET /api/orders/{id} is added and joins the routes:/api/orders group, which is unchanged; the order
+  handler newly charges through the payment provider, so createOrder is modified and api.payments.example added, while
+  the route itself is unchanged and what it reaches is derived from that.
+requires: [go>=1.24]
+trust: true
+execution: {timeoutMs: 300000}
+expected:
+  before: ../../../../../renderers/graph/fixtures/go-request-flows-before.json
+  after: ../../../../../renderers/graph/fixtures/go-request-flows-after.json

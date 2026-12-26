@@ -1,0 +1,1 @@
+{"failure":{"first":{"message":"inputs.snapshot must be a nonempty string without NULs"},"summary":"inputs.snapshot isn't a file: set it to the schema snapshot's path, relative to the project"},"protocolVersion":0}

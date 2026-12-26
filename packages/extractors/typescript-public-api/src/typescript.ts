@@ -3,12 +3,20 @@
 import {
   defaults,
   extract,
+  ExtractorError,
   type Extraction,
   type ExtractorContext,
   type Warned,
 } from '@githubnext/projections-sdk/extractors/typescript-public-api'
 
 /** Collect static TypeScript semantics without importing or executing repository code. */
-export function collectTypeScript(context: ExtractorContext): Promise<Warned<Extraction>> {
-  return extract(context, defaults)
+export async function collectTypeScript(context: ExtractorContext): Promise<Warned<Extraction>> {
+  try {
+    return await extract(context, defaults)
+  } catch (error) {
+    // The compiler can exhaust the stack during module resolution, before we can walk the exports.
+    if (!(error instanceof RangeError && error.message === 'Maximum call stack size exceeded')) throw error
+    const summary = 'TypeScript public API analysis exceeded the Node.js call stack limit.'
+    throw new ExtractorError(summary, undefined, `${summary} Try shortening deep import or re-export chains.`, {cause: error})
+  }
 }

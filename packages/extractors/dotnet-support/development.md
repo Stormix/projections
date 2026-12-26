@@ -20,18 +20,26 @@ with `dotnet restore helper/Projections.Dotnet.csproj --force-evaluate` and
 
 ## Validation and CI
 
-Ordinary tests exercise validated pre-exported imports and trust checks:
+Ordinary tests exercise validated pre-exported imports, trust checks, the bridge
+to the built-ins' C# programs and the `dotnet` the extractors share with
+`nuget-dependencies`:
 
 ```sh
 cargo test -p projections-cli --test extractors
 cargo test -p projections-extractor-dotnet-support
 ```
 
-The shared build orchestration also has a synthetic single-framework MSBuild
-regression. Run it with
-`PROJECTIONS_NATIVE_DOTNET=1 cargo test -p projections-extractor-dotnet-support native_single_plural_framework`.
-It targets `net8.0` by default; `PROJECTIONS_DOTNET_TEST_FRAMEWORK` selects
-another installed target framework.
+The build orchestration around the helper (the project's build, its compiler
+arguments, the helper's run and their failures) is C#, in
+`../sdk-dotnet/GitHubNext.Projections.Extractors.Dotnet`, which each built-in's
+library compiles in; its tests are that solution's
+`GitHubNext.Projections.Extractors.Dotnet.Tests`. `dotnet-di` and
+`dotnet-public-api` pin their programs' output natively (`tests/output.rs`;
+`dotnet-public-api`'s includes a project whose one target framework is declared
+in `TargetFrameworks`), and the facts their libraries' tests read, which they
+gather with this crate's `testing` feature: `testing::facts` runs the test-only
+`GitHubNext.Projections.Extractors.Dotnet.Facts` tool (`../sdk-dotnet/test`),
+which writes the facts that orchestration reads.
 
 Native tests publish the helper, prime a package cache with only the fixture
 projects' packages, and then extract with no NuGet sources at all, proving the

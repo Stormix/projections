@@ -105,7 +105,10 @@ The extractor runs a small Python helper using **your** interpreter (`python`,
 which defaults to `python3` and also checks `python` or `py -3` on Windows).
 Your project's version of Django (4.2 or 5) and its database backend need to be
 installed in that environment—ideally the project's locked virtual environment.
-The helper imports your settings module (`settings`, or a granted
+The extractor itself is a Python program that Projections ships and runs with
+the machine's Python 3.9 or newer on `PATH` (`python3`, `python` or `py -3`),
+never an interpreter inside the repository; it needs nothing installed. The
+helper imports your settings module (`settings`, or a granted
 `DJANGO_SETTINGS_MODULE`), calls `django.setup()`, and inspects every model's
 `_meta`. Because that imports and runs project code (settings, apps, and
 `AppConfig.ready()`), it requires `--trust`. Database connections and cursors
@@ -167,16 +170,17 @@ committed in a definition.
 
 ## Extending it with your conventions
 
-The built-in is composable: it is composed from the public
-[`django-models`](../../../packages/extractors/django-models/README.md) library.
-When your models follow conventions Django knows nothing about (a custom field
-type that stores ciphertext, a soft-delete mixin whose tables keep deleted rows,
-a rule for naming tables), encode each one as a pass that reads the facts the
-helper records: each model's class and mixins, the names of its class attributes
-and of the `Meta` options it declares, and each field's class and the names of
-its options (never their values). You write this in a small typed program, run
-as a custom extractor, without forking the built-in; it keeps every table,
-column and key the built-in draws, under the same IDs. See
+The built-in is composable: it is composed from the public Python library
+[`projections_django`](../../../packages/extractors/sdk-python/django/README.md)
+(`projections_django.schema`). When your models follow conventions Django knows
+nothing about (a custom field type that stores ciphertext, a soft-delete mixin
+whose tables keep deleted rows, a rule for naming tables), encode each one as a
+pass that reads the facts the helper records: each model's class and mixins, the
+names of its class attributes and of the `Meta` options it declares, and each
+field's class and the names of its options (never their values). You write this
+in a small Python program, run as a custom extractor, without forking the
+built-in; it keeps every table, column and key the built-in draws, under the
+same IDs. See
 [Extending](../../../packages/extractors/django-schema/README.md#extending).
 
 ## What a comparison shows

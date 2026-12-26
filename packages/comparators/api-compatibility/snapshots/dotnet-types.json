@@ -21,6 +21,42 @@
     {
       "after": [],
       "before": [
+        "M:Holder`1.Deconstruct(`0@)"
+      ],
+      "collection": "entities",
+      "context": {
+        "after": [],
+        "before": [
+          "T:Holder`1",
+          "contains:T:Holder`1:M:Holder`1.Deconstruct(`0@)"
+        ]
+      },
+      "correspondence": "none",
+      "id": "M:Holder`1.Deconstruct(`0@)",
+      "status": "removed",
+      "summary": "Compatible: The compiler now generates it instead of the record writing it by hand."
+    },
+    {
+      "after": [
+        "M:Holder`1.Equals(Holder{`0})"
+      ],
+      "before": [],
+      "collection": "entities",
+      "context": {
+        "after": [
+          "T:Holder`1",
+          "contains:T:Holder`1:M:Holder`1.Equals(Holder{`0})"
+        ],
+        "before": []
+      },
+      "correspondence": "none",
+      "id": "M:Holder`1.Equals(Holder{`0})",
+      "status": "added",
+      "summary": "Compatible: `Holder\\`1` now writes it by hand instead of the compiler generating it."
+    },
+    {
+      "after": [],
+      "before": [
         "M:Pair.Deconstruct(System.String@,System.String@)"
       ],
       "collection": "entities",
@@ -131,6 +167,19 @@
     },
     {
       "after": [
+        "T:Holder`1"
+      ],
+      "before": [
+        "T:Holder`1"
+      ],
+      "collection": "entities",
+      "correspondence": "exact",
+      "id": "T:Holder`1",
+      "status": "modified",
+      "summary": "Compatible: Now writes `Equals(Holder<T>)` by hand instead of the compiler generating it; The compiler now generates `Deconstruct(out T)` instead of the record writing it by hand."
+    },
+    {
+      "after": [
         "T:IStore.Node"
       ],
       "before": [],
@@ -159,6 +208,19 @@
       "id": "T:Named",
       "status": "modified",
       "summary": "Breaking (source): Parameter `X` was renamed to `Y`, breaking named arguments (compiler-generated `Deconstruct(out System.Int32)`)."
+    },
+    {
+      "after": [
+        "T:Noted`1"
+      ],
+      "before": [
+        "T:Noted`1"
+      ],
+      "collection": "entities",
+      "correspondence": "exact",
+      "id": "T:Noted`1",
+      "status": "modified",
+      "summary": "Compatible: Only nullable annotations or formatting changed."
     },
     {
       "after": [
@@ -211,6 +273,19 @@
       "id": "T:Shape",
       "status": "modified",
       "summary": "Breaking (binary, source): Changed from `class` to `struct`."
+    },
+    {
+      "after": [
+        "T:Swapped`2"
+      ],
+      "before": [
+        "T:Swapped`2"
+      ],
+      "collection": "entities",
+      "correspondence": "exact",
+      "id": "T:Swapped`2",
+      "status": "modified",
+      "summary": "Breaking (binary, source): Type `A` kept its text but names something else: `A` was generic parameter 1 of the declaring type and is now generic parameter 2 of the declaring type (compiler-generated `Value`)."
     },
     {
       "after": [
@@ -337,6 +412,40 @@
       "status": "removed"
     },
     {
+      "after": [],
+      "before": [
+        "contains:T:Holder`1:M:Holder`1.Deconstruct(`0@)"
+      ],
+      "collection": "relationships",
+      "context": {
+        "after": [],
+        "before": [
+          "M:Holder`1.Deconstruct(`0@)",
+          "T:Holder`1"
+        ]
+      },
+      "correspondence": "none",
+      "id": "contains:T:Holder`1:M:Holder`1.Deconstruct(`0@)",
+      "status": "removed"
+    },
+    {
+      "after": [
+        "contains:T:Holder`1:M:Holder`1.Equals(Holder{`0})"
+      ],
+      "before": [],
+      "collection": "relationships",
+      "context": {
+        "after": [
+          "M:Holder`1.Equals(Holder{`0})",
+          "T:Holder`1"
+        ],
+        "before": []
+      },
+      "correspondence": "none",
+      "id": "contains:T:Holder`1:M:Holder`1.Equals(Holder{`0})",
+      "status": "added"
+    },
+    {
       "after": [
         "contains:Triple:M:Triple.Deconstruct(System.Int32@)"
       ],
@@ -368,6 +477,28 @@
           ],
           "level": "additive",
           "reason": "`Create` was added"
+        },
+        "M:Holder`1.Deconstruct(`0@)": {
+          "findings": [
+            {
+              "level": "compatible",
+              "reason": "The compiler now generates it instead of the record writing it by hand",
+              "rule": "generated"
+            }
+          ],
+          "level": "compatible",
+          "reason": "The compiler now generates it instead of the record writing it by hand"
+        },
+        "M:Holder`1.Equals(Holder{`0})": {
+          "findings": [
+            {
+              "level": "compatible",
+              "reason": "`Holder\\`1` now writes it by hand instead of the compiler generating it",
+              "rule": "generated"
+            }
+          ],
+          "level": "compatible",
+          "reason": "`Holder\\`1` now writes it by hand instead of the compiler generating it"
         },
         "M:Pair.Deconstruct(System.String@,System.String@)": {
           "findings": [
@@ -483,6 +614,22 @@
           "level": "breaking",
           "reason": "Became `static`; It can no longer be inherited: it has no accessible constructor"
         },
+        "T:Holder`1": {
+          "findings": [
+            {
+              "level": "compatible",
+              "reason": "Now writes `Equals(Holder<T>)` by hand instead of the compiler generating it",
+              "rule": "generated"
+            },
+            {
+              "level": "compatible",
+              "reason": "The compiler now generates `Deconstruct(out T)` instead of the record writing it by hand",
+              "rule": "generated"
+            }
+          ],
+          "level": "compatible",
+          "reason": "Now writes `Equals(Holder<T>)` by hand instead of the compiler generating it; The compiler now generates `Deconstruct(out T)` instead of the record writing it by hand"
+        },
         "T:IStore.Node": {
           "findings": [
             {
@@ -515,6 +662,17 @@
           ],
           "level": "breaking",
           "reason": "Parameter `X` was renamed to `Y`, breaking named arguments (compiler-generated `Deconstruct(out System.Int32)`)"
+        },
+        "T:Noted`1": {
+          "findings": [
+            {
+              "level": "compatible",
+              "reason": "Only nullable annotations or formatting changed",
+              "rule": "annotations"
+            }
+          ],
+          "level": "compatible",
+          "reason": "Only nullable annotations or formatting changed"
         },
         "T:Pair": {
           "findings": [
@@ -586,6 +744,35 @@
           "level": "breaking",
           "reason": "Changed from `class` to `struct`"
         },
+        "T:Swapped`2": {
+          "findings": [
+            {
+              "kinds": [
+                "binary",
+                "source"
+              ],
+              "level": "breaking",
+              "reason": "Type `A` kept its text but names something else: `A` was generic parameter 1 of the declaring type and is now generic parameter 2 of the declaring type (compiler-generated `Value`)",
+              "rule": "CP0002"
+            },
+            {
+              "level": "compatible",
+              "reason": "Type parameter `A` was renamed to `T`",
+              "rule": "type-parameter-name"
+            },
+            {
+              "level": "compatible",
+              "reason": "Type parameter `B` was renamed to `A`",
+              "rule": "type-parameter-name"
+            }
+          ],
+          "kinds": [
+            "binary",
+            "source"
+          ],
+          "level": "breaking",
+          "reason": "Type `A` kept its text but names something else: `A` was generic parameter 1 of the declaring type and is now generic parameter 2 of the declaring type (compiler-generated `Value`)"
+        },
         "T:Tagged": {
           "findings": [
             {
@@ -630,8 +817,8 @@
       },
       "counts": {
         "additive": 2,
-        "breaking": 8,
-        "compatible": 7,
+        "breaking": 9,
+        "compatible": 11,
         "unknown": 0
       },
       "ecosystem": "dotnet",
@@ -647,10 +834,12 @@
   "steps": [
     {
       "changes": [
+        "M:Holder`1.Deconstruct(`0@)",
         "M:Pair.Deconstruct(System.String@,System.String@)",
         "M:Quad.Deconstruct(System.Int32@)",
         "contains:Pair:M:Pair.Deconstruct(System.String@,System.String@)",
-        "contains:Quad:M:Quad.Deconstruct(System.Int32@)"
+        "contains:Quad:M:Quad.Deconstruct(System.Int32@)",
+        "contains:T:Holder`1:M:Holder`1.Deconstruct(`0@)"
       ],
       "kind": "remove"
     },
@@ -659,11 +848,14 @@
         "T:Bag`1",
         "T:Box`1",
         "T:Helpers",
+        "T:Holder`1",
         "T:Named",
+        "T:Noted`1",
         "T:Pair",
         "T:Point",
         "T:Quad",
         "T:Shape",
+        "T:Swapped`2",
         "T:Tagged",
         "T:Triple",
         "T:Widget"
@@ -673,12 +865,14 @@
     {
       "changes": [
         "M:Factory.Create",
+        "M:Holder`1.Equals(Holder{`0})",
         "M:Pair.ToString",
         "M:Triple.Deconstruct(System.Int32@)",
         "T:IStore.Node",
         "contains:Factory:Create",
         "contains:IStore:Node",
         "contains:Pair:M:Pair.ToString",
+        "contains:T:Holder`1:M:Holder`1.Equals(Holder{`0})",
         "contains:Triple:M:Triple.Deconstruct(System.Int32@)"
       ],
       "kind": "add"

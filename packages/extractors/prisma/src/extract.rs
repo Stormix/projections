@@ -1,6 +1,7 @@
 //! Builds the `database/v0` extraction from a resolved Prisma data model.
 
 mod builder;
+mod canonical;
 mod indexes;
 mod native;
 mod relations;
@@ -47,7 +48,18 @@ fn has_column(model: &Model, name: &str) -> bool {
 
 /// The `database/v0` entities and relationships of `schema`, whose spans index `paths`.
 pub fn extraction(schema: &Schema, paths: &[String]) -> Result<(Vec<Value>, Vec<Value>)> {
+    draw(schema, Builder::new(paths))
+}
+
+/// The `database/v0` entities and relationships of `schema`, read from the Prisma 8 contract at `paths[0]`: its evidence
+/// names the contract without a line.
+pub(crate) fn contract_extraction(schema: &Schema, paths: &[String]) -> Result<(Vec<Value>, Vec<Value>)> {
     let mut builder = Builder::new(paths);
+    builder.contract = true;
+    draw(schema, builder)
+}
+
+fn draw(schema: &Schema, mut builder: Builder) -> Result<(Vec<Value>, Vec<Value>)> {
     tables::enums(&mut builder, schema)?;
     let models: Vec<&Model> = schema.models.iter().filter(|m| !m.ignored).collect();
     for model in &models {

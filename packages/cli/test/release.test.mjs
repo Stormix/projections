@@ -411,7 +411,7 @@ test('every release attaches the Java SDK as a Maven repository, proved on Java 
   const {steps, permissions} = (await workflow('release-proof.yml')).jobs['maven-package']
   assert.deepEqual(permissions, {contents: 'read'})
   const java = steps.find(step => step.uses?.startsWith('actions/setup-java@'))
-  assert.equal(java.with['java-version'], '17', "the SDK's floor")
+  assert.deepEqual(java.with['java-version'].trim().split('\n'), ['17', '25'], "the SDK's floor, and a JDK that packs its Java 22 classes")
   const check = steps.find(step => step.name === 'Check the version')
   assert.match(check.env.TAG, /fromJson\(inputs\.plan\)\.announcement_tag/u)
   assert.match(check.run, /tools -- version \$\{tag:\+--tag "\$tag"\}/u)

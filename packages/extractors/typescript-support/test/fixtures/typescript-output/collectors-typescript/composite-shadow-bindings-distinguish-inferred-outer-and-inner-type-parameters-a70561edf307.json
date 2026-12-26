@@ -1,0 +1,1239 @@
+{
+  "test": "composite shadow bindings distinguish inferred outer and inner type parameters",
+  "runs": [
+    {
+      "status": 0,
+      "stdout": {
+        "protocolVersion": 0,
+        "schema": "api/v0",
+        "entities": [
+          {
+            "id": "ts-api:%40example%2Fapp:.:Outer",
+            "kind": "export",
+            "label": "Outer",
+            "data": {
+              "signature": "class Outer<T extends { a: string }>",
+              "package": "@example/app",
+              "subpath": ".",
+              "contract": {
+                "declaration": "class",
+                "term": "class",
+                "visibility": "public",
+                "typeParameters": [
+                  {
+                    "name": "T",
+                    "constraints": [
+                      "{ a: string }"
+                    ]
+                  }
+                ]
+              }
+            },
+            "evidence": [
+              {
+                "kind": "typescript",
+                "source": "index.ts",
+                "location": {
+                  "line": 1,
+                  "column": 1
+                }
+              }
+            ],
+            "confidence": "authoritative"
+          },
+          {
+            "id": "ts-api:%40example%2Fapp:.:Outer:constructor",
+            "kind": "member",
+            "label": "constructor",
+            "data": {
+              "signature": "new (): Outer<T>",
+              "contract": {
+                "declaration": "constructor",
+                "term": "constructor",
+                "visibility": "public",
+                "signatures": [
+                  {
+                    "parameters": [],
+                    "returns": {
+                      "text": "Outer<T>",
+                      "union": [
+                        {
+                          "text": "Outer<T>"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            "evidence": [
+              {
+                "kind": "typescript",
+                "source": "index.ts",
+                "location": {
+                  "line": 1,
+                  "column": 1
+                }
+              }
+            ],
+            "confidence": "authoritative"
+          },
+          {
+            "id": "ts-api:%40example%2Fapp:.:Outer:instance:conditional",
+            "kind": "member",
+            "label": "conditional",
+            "data": {
+              "signature": "conditional<T extends { a: string }>(inner: T extends string ? 1 : 2): T#1 extends string ? 1 : 2",
+              "contract": {
+                "declaration": "method",
+                "term": "method",
+                "visibility": "public",
+                "signatures": [
+                  {
+                    "parameters": [
+                      {
+                        "name": "inner",
+                        "type": {
+                          "text": "T extends string ? 1 : 2",
+                          "union": [
+                            {
+                              "text": "T extends string ? 1 : 2"
+                            }
+                          ]
+                        },
+                        "optional": false,
+                        "variadic": false,
+                        "passing": "value"
+                      }
+                    ],
+                    "returns": {
+                      "text": "T#1 extends string ? 1 : 2",
+                      "union": [
+                        {
+                          "text": "T#1 extends string ? 1 : 2"
+                        }
+                      ]
+                    },
+                    "typeParameters": [
+                      {
+                        "name": "T",
+                        "constraints": [
+                          "{ a: string }"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            },
+            "evidence": [
+              {
+                "kind": "typescript",
+                "source": "index.ts",
+                "location": {
+                  "line": 11,
+                  "column": 7
+                }
+              }
+            ],
+            "confidence": "authoritative"
+          },
+          {
+            "id": "ts-api:%40example%2Fapp:.:Outer:instance:conditionalField",
+            "kind": "member",
+            "label": "conditionalField",
+            "data": {
+              "signature": "conditionalField: T extends string ? 1 : 2",
+              "contract": {
+                "declaration": "property",
+                "term": "property",
+                "visibility": "public",
+                "type": {
+                  "text": "T extends string ? 1 : 2",
+                  "union": [
+                    {
+                      "text": "T extends string ? 1 : 2"
+                    }
+                  ]
+                }
+              }
+            },
+            "evidence": [
+              {
+                "kind": "typescript",
+                "source": "index.ts",
+                "location": {
+                  "line": 10,
+                  "column": 7
+                }
+              }
+            ],
+            "confidence": "authoritative"
+          },
+          {
+            "id": "ts-api:%40example%2Fapp:.:Outer:instance:indexed",
+            "kind": "member",
+            "label": "indexed",
+            "data": {
+              "signature": "indexed<T extends { a: string }>(inner: T[\"a\"]): T#1[\"a\"]",
+              "contract": {
+                "declaration": "method",
+                "term": "method",
+                "visibility": "public",
+                "signatures": [
+                  {
+                    "parameters": [
+                      {
+                        "name": "inner",
+                        "type": {
+                          "text": "T[\"a\"]",
+                          "union": [
+                            {
+                              "text": "T[\"a\"]"
+                            }
+                          ]
+                        },
+                        "optional": false,
+                        "variadic": false,
+                        "passing": "value"
+                      }
+                    ],
+                    "returns": {
+                      "text": "T#1[\"a\"]",
+                      "union": [
+                        {
+                          "text": "T#1[\"a\"]"
+                        }
+                      ]
+                    },
+                    "typeParameters": [
+                      {
+                        "name": "T",
+                        "constraints": [
+                          "{ a: string }"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            },
+            "evidence": [
+              {
+                "kind": "typescript",
+                "source": "index.ts",
+                "location": {
+                  "line": 7,
+                  "column": 7
+                }
+              }
+            ],
+            "confidence": "authoritative"
+          },
+          {
+            "id": "ts-api:%40example%2Fapp:.:Outer:instance:indexedField",
+            "kind": "member",
+            "label": "indexedField",
+            "data": {
+              "signature": "indexedField: T[\"a\"]",
+              "contract": {
+                "declaration": "property",
+                "term": "property",
+                "visibility": "public",
+                "type": {
+                  "text": "T[\"a\"]",
+                  "union": [
+                    {
+                      "text": "T[\"a\"]"
+                    }
+                  ]
+                }
+              }
+            },
+            "evidence": [
+              {
+                "kind": "typescript",
+                "source": "index.ts",
+                "location": {
+                  "line": 6,
+                  "column": 7
+                }
+              }
+            ],
+            "confidence": "authoritative"
+          },
+          {
+            "id": "ts-api:%40example%2Fapp:.:Outer:instance:keys",
+            "kind": "member",
+            "label": "keys",
+            "data": {
+              "signature": "keys<T extends { a: string }>(inner: keyof T): keyof T#1",
+              "contract": {
+                "declaration": "method",
+                "term": "method",
+                "visibility": "public",
+                "signatures": [
+                  {
+                    "parameters": [
+                      {
+                        "name": "inner",
+                        "type": {
+                          "text": "keyof T",
+                          "union": [
+                            {
+                              "text": "keyof T"
+                            }
+                          ]
+                        },
+                        "optional": false,
+                        "variadic": false,
+                        "passing": "value"
+                      }
+                    ],
+                    "returns": {
+                      "text": "keyof T#1",
+                      "union": [
+                        {
+                          "text": "keyof T#1"
+                        }
+                      ]
+                    },
+                    "typeParameters": [
+                      {
+                        "name": "T",
+                        "constraints": [
+                          "{ a: string }"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            },
+            "evidence": [
+              {
+                "kind": "typescript",
+                "source": "index.ts",
+                "location": {
+                  "line": 3,
+                  "column": 7
+                }
+              }
+            ],
+            "confidence": "authoritative"
+          },
+          {
+            "id": "ts-api:%40example%2Fapp:.:Outer:instance:keysField",
+            "kind": "member",
+            "label": "keysField",
+            "data": {
+              "signature": "keysField: keyof T",
+              "contract": {
+                "declaration": "property",
+                "term": "property",
+                "visibility": "public",
+                "type": {
+                  "text": "keyof T",
+                  "union": [
+                    {
+                      "text": "keyof T"
+                    }
+                  ]
+                }
+              }
+            },
+            "evidence": [
+              {
+                "kind": "typescript",
+                "source": "index.ts",
+                "location": {
+                  "line": 2,
+                  "column": 7
+                }
+              }
+            ],
+            "confidence": "authoritative"
+          },
+          {
+            "id": "ts-api:%40example%2Fapp:.:Outer:instance:mapped",
+            "kind": "member",
+            "label": "mapped",
+            "data": {
+              "signature": "mapped<T extends { a: string }>(inner: { [K in keyof T]: T[K]; }): { [K in keyof T#1]: T#1[K]; }",
+              "contract": {
+                "declaration": "method",
+                "term": "method",
+                "visibility": "public",
+                "signatures": [
+                  {
+                    "parameters": [
+                      {
+                        "name": "inner",
+                        "type": {
+                          "text": "{ [K in keyof T]: T[K]; }",
+                          "union": [
+                            {
+                              "text": "{ [K in keyof T]: T[K]; }"
+                            }
+                          ]
+                        },
+                        "optional": false,
+                        "variadic": false,
+                        "passing": "value"
+                      }
+                    ],
+                    "returns": {
+                      "text": "{ [K in keyof T#1]: T#1[K]; }",
+                      "union": [
+                        {
+                          "text": "{ [K in keyof T#1]: T#1[K]; }"
+                        }
+                      ]
+                    },
+                    "typeParameters": [
+                      {
+                        "name": "T",
+                        "constraints": [
+                          "{ a: string }"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            },
+            "evidence": [
+              {
+                "kind": "typescript",
+                "source": "index.ts",
+                "location": {
+                  "line": 15,
+                  "column": 7
+                }
+              }
+            ],
+            "confidence": "authoritative"
+          },
+          {
+            "id": "ts-api:%40example%2Fapp:.:Outer:instance:mappedField",
+            "kind": "member",
+            "label": "mappedField",
+            "data": {
+              "signature": "mappedField: { [K in keyof T]: T[K]; }",
+              "contract": {
+                "declaration": "property",
+                "term": "property",
+                "visibility": "public",
+                "type": {
+                  "text": "{ [K in keyof T]: T[K]; }",
+                  "union": [
+                    {
+                      "text": "{ [K in keyof T]: T[K]; }"
+                    }
+                  ]
+                }
+              }
+            },
+            "evidence": [
+              {
+                "kind": "typescript",
+                "source": "index.ts",
+                "location": {
+                  "line": 14,
+                  "column": 7
+                }
+              }
+            ],
+            "confidence": "authoritative"
+          },
+          {
+            "id": "ts-api:%40example%2Fapp:.:Outer:instance:object",
+            "kind": "member",
+            "label": "object",
+            "data": {
+              "signature": "object<T extends { a: string }>(inner: { T: keyof T; label: \"T\" }): { T: keyof T#1; label: \"T\" }",
+              "contract": {
+                "declaration": "method",
+                "term": "method",
+                "visibility": "public",
+                "signatures": [
+                  {
+                    "parameters": [
+                      {
+                        "name": "inner",
+                        "type": {
+                          "text": "{ T: keyof T; label: \"T\" }",
+                          "union": [
+                            {
+                              "text": "{ T: keyof T; label: \"T\" }"
+                            }
+                          ]
+                        },
+                        "optional": false,
+                        "variadic": false,
+                        "passing": "value"
+                      }
+                    ],
+                    "returns": {
+                      "text": "{ T: keyof T#1; label: \"T\" }",
+                      "union": [
+                        {
+                          "text": "{ T: keyof T#1; label: \"T\" }"
+                        }
+                      ]
+                    },
+                    "typeParameters": [
+                      {
+                        "name": "T",
+                        "constraints": [
+                          "{ a: string }"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            },
+            "evidence": [
+              {
+                "kind": "typescript",
+                "source": "index.ts",
+                "location": {
+                  "line": 19,
+                  "column": 7
+                }
+              }
+            ],
+            "confidence": "authoritative"
+          },
+          {
+            "id": "ts-api:%40example%2Fapp:.:Outer:instance:objectField",
+            "kind": "member",
+            "label": "objectField",
+            "data": {
+              "signature": "objectField: { T: keyof T; label: \"T\" }",
+              "contract": {
+                "declaration": "property",
+                "term": "property",
+                "visibility": "public",
+                "type": {
+                  "text": "{ T: keyof T; label: \"T\" }",
+                  "union": [
+                    {
+                      "text": "{ T: keyof T; label: \"T\" }"
+                    }
+                  ]
+                }
+              }
+            },
+            "evidence": [
+              {
+                "kind": "typescript",
+                "source": "index.ts",
+                "location": {
+                  "line": 18,
+                  "column": 7
+                }
+              }
+            ],
+            "confidence": "authoritative"
+          }
+        ],
+        "relationships": [
+          {
+            "id": "contains:ts-api:%40example%2Fapp:.:Outer:ts-api:%40example%2Fapp:.:Outer:constructor",
+            "kind": "contains",
+            "from": "ts-api:%40example%2Fapp:.:Outer",
+            "to": "ts-api:%40example%2Fapp:.:Outer:constructor"
+          },
+          {
+            "id": "contains:ts-api:%40example%2Fapp:.:Outer:ts-api:%40example%2Fapp:.:Outer:instance:conditional",
+            "kind": "contains",
+            "from": "ts-api:%40example%2Fapp:.:Outer",
+            "to": "ts-api:%40example%2Fapp:.:Outer:instance:conditional"
+          },
+          {
+            "id": "contains:ts-api:%40example%2Fapp:.:Outer:ts-api:%40example%2Fapp:.:Outer:instance:conditionalField",
+            "kind": "contains",
+            "from": "ts-api:%40example%2Fapp:.:Outer",
+            "to": "ts-api:%40example%2Fapp:.:Outer:instance:conditionalField"
+          },
+          {
+            "id": "contains:ts-api:%40example%2Fapp:.:Outer:ts-api:%40example%2Fapp:.:Outer:instance:indexed",
+            "kind": "contains",
+            "from": "ts-api:%40example%2Fapp:.:Outer",
+            "to": "ts-api:%40example%2Fapp:.:Outer:instance:indexed"
+          },
+          {
+            "id": "contains:ts-api:%40example%2Fapp:.:Outer:ts-api:%40example%2Fapp:.:Outer:instance:indexedField",
+            "kind": "contains",
+            "from": "ts-api:%40example%2Fapp:.:Outer",
+            "to": "ts-api:%40example%2Fapp:.:Outer:instance:indexedField"
+          },
+          {
+            "id": "contains:ts-api:%40example%2Fapp:.:Outer:ts-api:%40example%2Fapp:.:Outer:instance:keys",
+            "kind": "contains",
+            "from": "ts-api:%40example%2Fapp:.:Outer",
+            "to": "ts-api:%40example%2Fapp:.:Outer:instance:keys"
+          },
+          {
+            "id": "contains:ts-api:%40example%2Fapp:.:Outer:ts-api:%40example%2Fapp:.:Outer:instance:keysField",
+            "kind": "contains",
+            "from": "ts-api:%40example%2Fapp:.:Outer",
+            "to": "ts-api:%40example%2Fapp:.:Outer:instance:keysField"
+          },
+          {
+            "id": "contains:ts-api:%40example%2Fapp:.:Outer:ts-api:%40example%2Fapp:.:Outer:instance:mapped",
+            "kind": "contains",
+            "from": "ts-api:%40example%2Fapp:.:Outer",
+            "to": "ts-api:%40example%2Fapp:.:Outer:instance:mapped"
+          },
+          {
+            "id": "contains:ts-api:%40example%2Fapp:.:Outer:ts-api:%40example%2Fapp:.:Outer:instance:mappedField",
+            "kind": "contains",
+            "from": "ts-api:%40example%2Fapp:.:Outer",
+            "to": "ts-api:%40example%2Fapp:.:Outer:instance:mappedField"
+          },
+          {
+            "id": "contains:ts-api:%40example%2Fapp:.:Outer:ts-api:%40example%2Fapp:.:Outer:instance:object",
+            "kind": "contains",
+            "from": "ts-api:%40example%2Fapp:.:Outer",
+            "to": "ts-api:%40example%2Fapp:.:Outer:instance:object"
+          },
+          {
+            "id": "contains:ts-api:%40example%2Fapp:.:Outer:ts-api:%40example%2Fapp:.:Outer:instance:objectField",
+            "kind": "contains",
+            "from": "ts-api:%40example%2Fapp:.:Outer",
+            "to": "ts-api:%40example%2Fapp:.:Outer:instance:objectField"
+          }
+        ],
+        "metadata": {
+          "ecosystem": "typescript",
+          "analysis": "TypeScript checker public exports; implementation bodies and private members excluded",
+          "limitations": [
+            "Format conditions (`import`, `require`) are combined; conflicting surfaces require explicit subpath entrypoints. Other conditions reaching different sources are their own entries.",
+            "Declaration merging and structural types use checker-visible public shape."
+          ]
+        }
+      },
+      "stderr": ""
+    },
+    {
+      "status": 0,
+      "stdout": {
+        "protocolVersion": 0,
+        "schema": "api/v0",
+        "entities": [
+          {
+            "id": "ts-api:%40example%2Fapp:.:Outer",
+            "kind": "export",
+            "label": "Outer",
+            "data": {
+              "signature": "class Outer<T extends { a: string }>",
+              "package": "@example/app",
+              "subpath": ".",
+              "contract": {
+                "declaration": "class",
+                "term": "class",
+                "visibility": "public",
+                "typeParameters": [
+                  {
+                    "name": "T",
+                    "constraints": [
+                      "{ a: string }"
+                    ]
+                  }
+                ]
+              }
+            },
+            "evidence": [
+              {
+                "kind": "typescript",
+                "source": "index.ts",
+                "location": {
+                  "line": 1,
+                  "column": 1
+                }
+              }
+            ],
+            "confidence": "authoritative"
+          },
+          {
+            "id": "ts-api:%40example%2Fapp:.:Outer:constructor",
+            "kind": "member",
+            "label": "constructor",
+            "data": {
+              "signature": "new (): Outer<T>",
+              "contract": {
+                "declaration": "constructor",
+                "term": "constructor",
+                "visibility": "public",
+                "signatures": [
+                  {
+                    "parameters": [],
+                    "returns": {
+                      "text": "Outer<T>",
+                      "union": [
+                        {
+                          "text": "Outer<T>"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            "evidence": [
+              {
+                "kind": "typescript",
+                "source": "index.ts",
+                "location": {
+                  "line": 1,
+                  "column": 1
+                }
+              }
+            ],
+            "confidence": "authoritative"
+          },
+          {
+            "id": "ts-api:%40example%2Fapp:.:Outer:instance:conditional",
+            "kind": "member",
+            "label": "conditional",
+            "data": {
+              "signature": "conditional<T extends { a: string }>(inner: T extends string ? 1 : 2): T extends string ? 1 : 2",
+              "contract": {
+                "declaration": "method",
+                "term": "method",
+                "visibility": "public",
+                "signatures": [
+                  {
+                    "parameters": [
+                      {
+                        "name": "inner",
+                        "type": {
+                          "text": "T extends string ? 1 : 2",
+                          "union": [
+                            {
+                              "text": "T extends string ? 1 : 2"
+                            }
+                          ]
+                        },
+                        "optional": false,
+                        "variadic": false,
+                        "passing": "value"
+                      }
+                    ],
+                    "returns": {
+                      "text": "T extends string ? 1 : 2",
+                      "union": [
+                        {
+                          "text": "T extends string ? 1 : 2"
+                        }
+                      ]
+                    },
+                    "typeParameters": [
+                      {
+                        "name": "T",
+                        "constraints": [
+                          "{ a: string }"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            },
+            "evidence": [
+              {
+                "kind": "typescript",
+                "source": "index.ts",
+                "location": {
+                  "line": 11,
+                  "column": 7
+                }
+              }
+            ],
+            "confidence": "authoritative"
+          },
+          {
+            "id": "ts-api:%40example%2Fapp:.:Outer:instance:conditionalField",
+            "kind": "member",
+            "label": "conditionalField",
+            "data": {
+              "signature": "conditionalField: T extends string ? 1 : 2",
+              "contract": {
+                "declaration": "property",
+                "term": "property",
+                "visibility": "public",
+                "type": {
+                  "text": "T extends string ? 1 : 2",
+                  "union": [
+                    {
+                      "text": "T extends string ? 1 : 2"
+                    }
+                  ]
+                }
+              }
+            },
+            "evidence": [
+              {
+                "kind": "typescript",
+                "source": "index.ts",
+                "location": {
+                  "line": 10,
+                  "column": 7
+                }
+              }
+            ],
+            "confidence": "authoritative"
+          },
+          {
+            "id": "ts-api:%40example%2Fapp:.:Outer:instance:indexed",
+            "kind": "member",
+            "label": "indexed",
+            "data": {
+              "signature": "indexed<T extends { a: string }>(inner: T[\"a\"]): T[\"a\"]",
+              "contract": {
+                "declaration": "method",
+                "term": "method",
+                "visibility": "public",
+                "signatures": [
+                  {
+                    "parameters": [
+                      {
+                        "name": "inner",
+                        "type": {
+                          "text": "T[\"a\"]",
+                          "union": [
+                            {
+                              "text": "T[\"a\"]"
+                            }
+                          ]
+                        },
+                        "optional": false,
+                        "variadic": false,
+                        "passing": "value"
+                      }
+                    ],
+                    "returns": {
+                      "text": "T[\"a\"]",
+                      "union": [
+                        {
+                          "text": "T[\"a\"]"
+                        }
+                      ]
+                    },
+                    "typeParameters": [
+                      {
+                        "name": "T",
+                        "constraints": [
+                          "{ a: string }"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            },
+            "evidence": [
+              {
+                "kind": "typescript",
+                "source": "index.ts",
+                "location": {
+                  "line": 7,
+                  "column": 7
+                }
+              }
+            ],
+            "confidence": "authoritative"
+          },
+          {
+            "id": "ts-api:%40example%2Fapp:.:Outer:instance:indexedField",
+            "kind": "member",
+            "label": "indexedField",
+            "data": {
+              "signature": "indexedField: T[\"a\"]",
+              "contract": {
+                "declaration": "property",
+                "term": "property",
+                "visibility": "public",
+                "type": {
+                  "text": "T[\"a\"]",
+                  "union": [
+                    {
+                      "text": "T[\"a\"]"
+                    }
+                  ]
+                }
+              }
+            },
+            "evidence": [
+              {
+                "kind": "typescript",
+                "source": "index.ts",
+                "location": {
+                  "line": 6,
+                  "column": 7
+                }
+              }
+            ],
+            "confidence": "authoritative"
+          },
+          {
+            "id": "ts-api:%40example%2Fapp:.:Outer:instance:keys",
+            "kind": "member",
+            "label": "keys",
+            "data": {
+              "signature": "keys<T extends { a: string }>(inner: keyof T): keyof T",
+              "contract": {
+                "declaration": "method",
+                "term": "method",
+                "visibility": "public",
+                "signatures": [
+                  {
+                    "parameters": [
+                      {
+                        "name": "inner",
+                        "type": {
+                          "text": "keyof T",
+                          "union": [
+                            {
+                              "text": "keyof T"
+                            }
+                          ]
+                        },
+                        "optional": false,
+                        "variadic": false,
+                        "passing": "value"
+                      }
+                    ],
+                    "returns": {
+                      "text": "keyof T",
+                      "union": [
+                        {
+                          "text": "keyof T"
+                        }
+                      ]
+                    },
+                    "typeParameters": [
+                      {
+                        "name": "T",
+                        "constraints": [
+                          "{ a: string }"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            },
+            "evidence": [
+              {
+                "kind": "typescript",
+                "source": "index.ts",
+                "location": {
+                  "line": 3,
+                  "column": 7
+                }
+              }
+            ],
+            "confidence": "authoritative"
+          },
+          {
+            "id": "ts-api:%40example%2Fapp:.:Outer:instance:keysField",
+            "kind": "member",
+            "label": "keysField",
+            "data": {
+              "signature": "keysField: keyof T",
+              "contract": {
+                "declaration": "property",
+                "term": "property",
+                "visibility": "public",
+                "type": {
+                  "text": "keyof T",
+                  "union": [
+                    {
+                      "text": "keyof T"
+                    }
+                  ]
+                }
+              }
+            },
+            "evidence": [
+              {
+                "kind": "typescript",
+                "source": "index.ts",
+                "location": {
+                  "line": 2,
+                  "column": 7
+                }
+              }
+            ],
+            "confidence": "authoritative"
+          },
+          {
+            "id": "ts-api:%40example%2Fapp:.:Outer:instance:mapped",
+            "kind": "member",
+            "label": "mapped",
+            "data": {
+              "signature": "mapped<T extends { a: string }>(inner: { [K in keyof T]: T[K]; }): { [K in keyof T]: T[K]; }",
+              "contract": {
+                "declaration": "method",
+                "term": "method",
+                "visibility": "public",
+                "signatures": [
+                  {
+                    "parameters": [
+                      {
+                        "name": "inner",
+                        "type": {
+                          "text": "{ [K in keyof T]: T[K]; }",
+                          "union": [
+                            {
+                              "text": "{ [K in keyof T]: T[K]; }"
+                            }
+                          ]
+                        },
+                        "optional": false,
+                        "variadic": false,
+                        "passing": "value"
+                      }
+                    ],
+                    "returns": {
+                      "text": "{ [K in keyof T]: T[K]; }",
+                      "union": [
+                        {
+                          "text": "{ [K in keyof T]: T[K]; }"
+                        }
+                      ]
+                    },
+                    "typeParameters": [
+                      {
+                        "name": "T",
+                        "constraints": [
+                          "{ a: string }"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            },
+            "evidence": [
+              {
+                "kind": "typescript",
+                "source": "index.ts",
+                "location": {
+                  "line": 15,
+                  "column": 7
+                }
+              }
+            ],
+            "confidence": "authoritative"
+          },
+          {
+            "id": "ts-api:%40example%2Fapp:.:Outer:instance:mappedField",
+            "kind": "member",
+            "label": "mappedField",
+            "data": {
+              "signature": "mappedField: { [K in keyof T]: T[K]; }",
+              "contract": {
+                "declaration": "property",
+                "term": "property",
+                "visibility": "public",
+                "type": {
+                  "text": "{ [K in keyof T]: T[K]; }",
+                  "union": [
+                    {
+                      "text": "{ [K in keyof T]: T[K]; }"
+                    }
+                  ]
+                }
+              }
+            },
+            "evidence": [
+              {
+                "kind": "typescript",
+                "source": "index.ts",
+                "location": {
+                  "line": 14,
+                  "column": 7
+                }
+              }
+            ],
+            "confidence": "authoritative"
+          },
+          {
+            "id": "ts-api:%40example%2Fapp:.:Outer:instance:object",
+            "kind": "member",
+            "label": "object",
+            "data": {
+              "signature": "object<T extends { a: string }>(inner: { T: keyof T; label: \"T\" }): { T: keyof T; label: \"T\" }",
+              "contract": {
+                "declaration": "method",
+                "term": "method",
+                "visibility": "public",
+                "signatures": [
+                  {
+                    "parameters": [
+                      {
+                        "name": "inner",
+                        "type": {
+                          "text": "{ T: keyof T; label: \"T\" }",
+                          "union": [
+                            {
+                              "text": "{ T: keyof T; label: \"T\" }"
+                            }
+                          ]
+                        },
+                        "optional": false,
+                        "variadic": false,
+                        "passing": "value"
+                      }
+                    ],
+                    "returns": {
+                      "text": "{ T: keyof T; label: \"T\" }",
+                      "union": [
+                        {
+                          "text": "{ T: keyof T; label: \"T\" }"
+                        }
+                      ]
+                    },
+                    "typeParameters": [
+                      {
+                        "name": "T",
+                        "constraints": [
+                          "{ a: string }"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            },
+            "evidence": [
+              {
+                "kind": "typescript",
+                "source": "index.ts",
+                "location": {
+                  "line": 19,
+                  "column": 7
+                }
+              }
+            ],
+            "confidence": "authoritative"
+          },
+          {
+            "id": "ts-api:%40example%2Fapp:.:Outer:instance:objectField",
+            "kind": "member",
+            "label": "objectField",
+            "data": {
+              "signature": "objectField: { T: keyof T; label: \"T\" }",
+              "contract": {
+                "declaration": "property",
+                "term": "property",
+                "visibility": "public",
+                "type": {
+                  "text": "{ T: keyof T; label: \"T\" }",
+                  "union": [
+                    {
+                      "text": "{ T: keyof T; label: \"T\" }"
+                    }
+                  ]
+                }
+              }
+            },
+            "evidence": [
+              {
+                "kind": "typescript",
+                "source": "index.ts",
+                "location": {
+                  "line": 18,
+                  "column": 7
+                }
+              }
+            ],
+            "confidence": "authoritative"
+          }
+        ],
+        "relationships": [
+          {
+            "id": "contains:ts-api:%40example%2Fapp:.:Outer:ts-api:%40example%2Fapp:.:Outer:constructor",
+            "kind": "contains",
+            "from": "ts-api:%40example%2Fapp:.:Outer",
+            "to": "ts-api:%40example%2Fapp:.:Outer:constructor"
+          },
+          {
+            "id": "contains:ts-api:%40example%2Fapp:.:Outer:ts-api:%40example%2Fapp:.:Outer:instance:conditional",
+            "kind": "contains",
+            "from": "ts-api:%40example%2Fapp:.:Outer",
+            "to": "ts-api:%40example%2Fapp:.:Outer:instance:conditional"
+          },
+          {
+            "id": "contains:ts-api:%40example%2Fapp:.:Outer:ts-api:%40example%2Fapp:.:Outer:instance:conditionalField",
+            "kind": "contains",
+            "from": "ts-api:%40example%2Fapp:.:Outer",
+            "to": "ts-api:%40example%2Fapp:.:Outer:instance:conditionalField"
+          },
+          {
+            "id": "contains:ts-api:%40example%2Fapp:.:Outer:ts-api:%40example%2Fapp:.:Outer:instance:indexed",
+            "kind": "contains",
+            "from": "ts-api:%40example%2Fapp:.:Outer",
+            "to": "ts-api:%40example%2Fapp:.:Outer:instance:indexed"
+          },
+          {
+            "id": "contains:ts-api:%40example%2Fapp:.:Outer:ts-api:%40example%2Fapp:.:Outer:instance:indexedField",
+            "kind": "contains",
+            "from": "ts-api:%40example%2Fapp:.:Outer",
+            "to": "ts-api:%40example%2Fapp:.:Outer:instance:indexedField"
+          },
+          {
+            "id": "contains:ts-api:%40example%2Fapp:.:Outer:ts-api:%40example%2Fapp:.:Outer:instance:keys",
+            "kind": "contains",
+            "from": "ts-api:%40example%2Fapp:.:Outer",
+            "to": "ts-api:%40example%2Fapp:.:Outer:instance:keys"
+          },
+          {
+            "id": "contains:ts-api:%40example%2Fapp:.:Outer:ts-api:%40example%2Fapp:.:Outer:instance:keysField",
+            "kind": "contains",
+            "from": "ts-api:%40example%2Fapp:.:Outer",
+            "to": "ts-api:%40example%2Fapp:.:Outer:instance:keysField"
+          },
+          {
+            "id": "contains:ts-api:%40example%2Fapp:.:Outer:ts-api:%40example%2Fapp:.:Outer:instance:mapped",
+            "kind": "contains",
+            "from": "ts-api:%40example%2Fapp:.:Outer",
+            "to": "ts-api:%40example%2Fapp:.:Outer:instance:mapped"
+          },
+          {
+            "id": "contains:ts-api:%40example%2Fapp:.:Outer:ts-api:%40example%2Fapp:.:Outer:instance:mappedField",
+            "kind": "contains",
+            "from": "ts-api:%40example%2Fapp:.:Outer",
+            "to": "ts-api:%40example%2Fapp:.:Outer:instance:mappedField"
+          },
+          {
+            "id": "contains:ts-api:%40example%2Fapp:.:Outer:ts-api:%40example%2Fapp:.:Outer:instance:object",
+            "kind": "contains",
+            "from": "ts-api:%40example%2Fapp:.:Outer",
+            "to": "ts-api:%40example%2Fapp:.:Outer:instance:object"
+          },
+          {
+            "id": "contains:ts-api:%40example%2Fapp:.:Outer:ts-api:%40example%2Fapp:.:Outer:instance:objectField",
+            "kind": "contains",
+            "from": "ts-api:%40example%2Fapp:.:Outer",
+            "to": "ts-api:%40example%2Fapp:.:Outer:instance:objectField"
+          }
+        ],
+        "metadata": {
+          "ecosystem": "typescript",
+          "analysis": "TypeScript checker public exports; implementation bodies and private members excluded",
+          "limitations": [
+            "Format conditions (`import`, `require`) are combined; conflicting surfaces require explicit subpath entrypoints. Other conditions reaching different sources are their own entries.",
+            "Declaration merging and structural types use checker-visible public shape."
+          ]
+        }
+      },
+      "stderr": ""
+    }
+  ]
+}

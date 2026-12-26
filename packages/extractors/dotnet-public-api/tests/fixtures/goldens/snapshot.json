@@ -1,0 +1,40 @@
+{
+  "entities": [
+    {
+      "data": {
+        "signature": "assembly Fixture"
+      },
+      "id": "api:Fixture",
+      "kind": "assembly",
+      "label": "Fixture"
+    },
+    {
+      "data": {
+        "signature": "public class Fixture.PublicApi<T> where T : class, new()"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 13
+          },
+          "source": "Composition.cs"
+        }
+      ],
+      "id": "api:Fixture:T:Fixture.PublicApi`1",
+      "kind": "type",
+      "label": "PublicApi`1"
+    }
+  ],
+  "presence": "present",
+  "protocolVersion": 0,
+  "relationships": [
+    {
+      "from": "api:Fixture",
+      "id": "api:Fixture:contains:PublicApi",
+      "kind": "contains",
+      "to": "api:Fixture:T:Fixture.PublicApi`1"
+    }
+  ],
+  "schema": "api/v0"
+}

@@ -1,0 +1,3285 @@
+{
+  "entities": [
+    {
+      "confidence": "authoritative",
+      "data": {
+        "signature": "assembly Partials"
+      },
+      "evidence": [],
+      "id": "api:Partials",
+      "kind": "assembly",
+      "label": "Partials"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "event",
+          "term": "event",
+          "type": {
+            "text": "System.EventHandler"
+          },
+          "visibility": "protected"
+        },
+        "signature": "protected internal System.EventHandler? Partials.Widget.Changed"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "column": 44,
+            "line": 12
+          },
+          "source": "Declared.cs"
+        }
+      ],
+      "id": "api:Partials:E:Partials.Widget.Changed",
+      "kind": "event",
+      "label": "Changed"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "variant",
+          "static": true,
+          "term": "enum member",
+          "type": {
+            "text": "Partials.Color"
+          },
+          "value": "2",
+          "visibility": "public"
+        },
+        "signature": "Partials.Color.Green = 2"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "column": 5,
+            "line": 35
+          },
+          "source": "Declared.cs"
+        }
+      ],
+      "id": "api:Partials:F:Partials.Color.Green",
+      "kind": "field",
+      "label": "Green"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "variant",
+          "static": true,
+          "term": "enum member",
+          "type": {
+            "text": "Partials.Color"
+          },
+          "value": "1",
+          "visibility": "public"
+        },
+        "signature": "Partials.Color.Red = 1"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "column": 5,
+            "line": 34
+          },
+          "source": "Declared.cs"
+        }
+      ],
+      "id": "api:Partials:F:Partials.Color.Red",
+      "kind": "field",
+      "label": "Red"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "constant",
+          "static": true,
+          "term": "const",
+          "type": {
+            "text": "System.Double"
+          },
+          "value": "0.1",
+          "visibility": "public"
+        },
+        "signature": "public const System.Double Partials.Widget.Ratio = 0.1"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "column": 25,
+            "line": 8
+          },
+          "source": "Declared.cs"
+        }
+      ],
+      "id": "api:Partials:F:Partials.Widget.Ratio",
+      "kind": "field",
+      "label": "Ratio"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "constructor",
+          "signatures": [
+            {
+              "parameters": [],
+              "returns": {
+                "text": "System.Void"
+              }
+            }
+          ],
+          "term": "constructor",
+          "visibility": "public"
+        },
+        "signature": "public Partials.Color.Color()"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "column": 13,
+            "line": 32
+          },
+          "source": "Declared.cs"
+        }
+      ],
+      "id": "api:Partials:M:Partials.Color.#ctor",
+      "kind": "method",
+      "label": ".ctor"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "abstract": true,
+          "declaration": "method",
+          "native": {
+            "placed": {
+              "parameters": [
+                "`1.0",
+                "System.Int32",
+                "System.String",
+                "System.Object[]"
+              ],
+              "returns": "System.Void"
+            }
+          },
+          "signatures": [
+            {
+              "parameters": [
+                {
+                  "name": "value",
+                  "optional": false,
+                  "passing": "value",
+                  "type": {
+                    "text": "T"
+                  },
+                  "variadic": false
+                },
+                {
+                  "name": "count",
+                  "optional": false,
+                  "passing": "ref",
+                  "type": {
+                    "text": "System.Int32"
+                  },
+                  "variadic": false
+                },
+                {
+                  "name": "said",
+                  "optional": false,
+                  "passing": "out",
+                  "type": {
+                    "text": "System.String"
+                  },
+                  "variadic": false
+                },
+                {
+                  "name": "rest",
+                  "optional": false,
+                  "passing": "value",
+                  "type": {
+                    "text": "System.Object[]"
+                  },
+                  "variadic": true
+                }
+              ],
+              "returns": {
+                "text": "System.Void"
+              }
+            }
+          ],
+          "term": "method",
+          "visibility": "public"
+        },
+        "signature": "void Partials.IThing<in T>.Take(T value, ref System.Int32 count, out System.String said, params System.Object[] rest)"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "column": 10,
+            "line": 29
+          },
+          "source": "Declared.cs"
+        }
+      ],
+      "id": "api:Partials:M:Partials.IThing`1.Take(`0,System.Int32@,System.String@,System.Object[])",
+      "kind": "method",
+      "label": "Take"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "constructor",
+          "signatures": [
+            {
+              "parameters": [],
+              "returns": {
+                "text": "System.Void"
+              }
+            }
+          ],
+          "term": "constructor",
+          "visibility": "public"
+        },
+        "signature": "public Partials.Overloads.Overloads()"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "column": 21,
+            "line": 4
+          },
+          "source": "Overloads.cs"
+        }
+      ],
+      "id": "api:Partials:M:Partials.Overloads.#ctor",
+      "kind": "method",
+      "label": ".ctor"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "method",
+          "signatures": [
+            {
+              "parameters": [
+                {
+                  "name": "p",
+                  "optional": false,
+                  "passing": "value",
+                  "type": {
+                    "text": "delegate* unmanaged[Cdecl]<System.Int32, System.Void>[]"
+                  },
+                  "variadic": false
+                }
+              ],
+              "returns": {
+                "text": "System.Void"
+              }
+            }
+          ],
+          "term": "method",
+          "visibility": "public"
+        },
+        "signature": "public void Partials.Overloads.Array(delegate* unmanaged[Cdecl]<System.Int32, System.Void>[] p)"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "column": 17,
+            "line": 8
+          },
+          "source": "Overloads.cs"
+        }
+      ],
+      "id": "api:Partials:M:Partials.Overloads.Array([])|fp0:delegate%2A%20unmanaged%5BCdecl%5D%3CSystem.Int32%2C%20System.Void%3E%5B%5D",
+      "kind": "method",
+      "label": "Array"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "method",
+          "signatures": [
+            {
+              "parameters": [
+                {
+                  "name": "p",
+                  "optional": false,
+                  "passing": "value",
+                  "type": {
+                    "text": "delegate* unmanaged[Stdcall]<System.Int32, System.Void>[]"
+                  },
+                  "variadic": false
+                }
+              ],
+              "returns": {
+                "text": "System.Void"
+              }
+            }
+          ],
+          "term": "method",
+          "visibility": "public"
+        },
+        "signature": "public void Partials.Overloads.Array(delegate* unmanaged[Stdcall]<System.Int32, System.Void>[] p)"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "column": 17,
+            "line": 28
+          },
+          "source": "Overloads.cs"
+        }
+      ],
+      "id": "api:Partials:M:Partials.Overloads.Array([])|fp0:delegate%2A%20unmanaged%5BStdcall%5D%3CSystem.Int32%2C%20System.Void%3E%5B%5D",
+      "kind": "method",
+      "label": "Array"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "method",
+          "signatures": [
+            {
+              "parameters": [
+                {
+                  "name": "p",
+                  "optional": false,
+                  "passing": "value",
+                  "type": {
+                    "text": "delegate* unmanaged[Cdecl]<System.Int32, System.Void>"
+                  },
+                  "variadic": false
+                }
+              ],
+              "returns": {
+                "text": "System.Void"
+              }
+            }
+          ],
+          "term": "method",
+          "visibility": "public"
+        },
+        "signature": "public void Partials.Overloads.Direct(delegate* unmanaged[Cdecl]<System.Int32, System.Void> p)"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "column": 17,
+            "line": 6
+          },
+          "source": "Overloads.cs"
+        }
+      ],
+      "id": "api:Partials:M:Partials.Overloads.Direct()|fp0:delegate%2A%20unmanaged%5BCdecl%5D%3CSystem.Int32%2C%20System.Void%3E",
+      "kind": "method",
+      "label": "Direct"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "method",
+          "signatures": [
+            {
+              "parameters": [
+                {
+                  "name": "p",
+                  "optional": false,
+                  "passing": "value",
+                  "type": {
+                    "text": "delegate* unmanaged[Stdcall]<System.Int32, System.Void>"
+                  },
+                  "variadic": false
+                }
+              ],
+              "returns": {
+                "text": "System.Void"
+              }
+            }
+          ],
+          "term": "method",
+          "visibility": "public"
+        },
+        "signature": "public void Partials.Overloads.Direct(delegate* unmanaged[Stdcall]<System.Int32, System.Void> p)"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "column": 17,
+            "line": 26
+          },
+          "source": "Overloads.cs"
+        }
+      ],
+      "id": "api:Partials:M:Partials.Overloads.Direct()|fp0:delegate%2A%20unmanaged%5BStdcall%5D%3CSystem.Int32%2C%20System.Void%3E",
+      "kind": "method",
+      "label": "Direct"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "method",
+          "signatures": [
+            {
+              "parameters": [
+                {
+                  "name": "first",
+                  "optional": false,
+                  "passing": "value",
+                  "type": {
+                    "text": "delegate*<System.Void>"
+                  },
+                  "variadic": false
+                },
+                {
+                  "name": "n",
+                  "optional": false,
+                  "passing": "value",
+                  "type": {
+                    "text": "System.Int32"
+                  },
+                  "variadic": false
+                },
+                {
+                  "name": "p",
+                  "optional": false,
+                  "passing": "value",
+                  "type": {
+                    "text": "delegate* unmanaged[Cdecl]<System.Int32, System.Void>[]"
+                  },
+                  "variadic": false
+                }
+              ],
+              "returns": {
+                "text": "System.Void"
+              }
+            }
+          ],
+          "term": "method",
+          "visibility": "public"
+        },
+        "signature": "public void Partials.Overloads.Multi(delegate*<System.Void> first, System.Int32 n, delegate* unmanaged[Cdecl]<System.Int32, System.Void>[] p)"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "column": 17,
+            "line": 24
+          },
+          "source": "Overloads.cs"
+        }
+      ],
+      "id": "api:Partials:M:Partials.Overloads.Multi(,System.Int32,[])|fp0:delegate%2A%3CSystem.Void%3E|fp2:delegate%2A%20unmanaged%5BCdecl%5D%3CSystem.Int32%2C%20System.Void%3E%5B%5D",
+      "kind": "method",
+      "label": "Multi"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "method",
+          "signatures": [
+            {
+              "parameters": [
+                {
+                  "name": "first",
+                  "optional": false,
+                  "passing": "value",
+                  "type": {
+                    "text": "delegate*<System.Void>"
+                  },
+                  "variadic": false
+                },
+                {
+                  "name": "n",
+                  "optional": false,
+                  "passing": "value",
+                  "type": {
+                    "text": "System.Int32"
+                  },
+                  "variadic": false
+                },
+                {
+                  "name": "p",
+                  "optional": false,
+                  "passing": "value",
+                  "type": {
+                    "text": "delegate* unmanaged[Stdcall]<System.Int32, System.Void>[]"
+                  },
+                  "variadic": false
+                }
+              ],
+              "returns": {
+                "text": "System.Void"
+              }
+            }
+          ],
+          "term": "method",
+          "visibility": "public"
+        },
+        "signature": "public void Partials.Overloads.Multi(delegate*<System.Void> first, System.Int32 n, delegate* unmanaged[Stdcall]<System.Int32, System.Void>[] p)"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "column": 17,
+            "line": 44
+          },
+          "source": "Overloads.cs"
+        }
+      ],
+      "id": "api:Partials:M:Partials.Overloads.Multi(,System.Int32,[])|fp0:delegate%2A%3CSystem.Void%3E|fp2:delegate%2A%20unmanaged%5BStdcall%5D%3CSystem.Int32%2C%20System.Void%3E%5B%5D",
+      "kind": "method",
+      "label": "Multi"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "method",
+          "signatures": [
+            {
+              "parameters": [],
+              "returns": {
+                "text": "(System.Int32 Count, System.String Name)"
+              }
+            }
+          ],
+          "term": "method",
+          "visibility": "public"
+        },
+        "signature": "public (System.Int32 Count, System.String Name) Partials.Overloads.Pair()"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "column": 37,
+            "line": 46
+          },
+          "source": "Overloads.cs"
+        }
+      ],
+      "id": "api:Partials:M:Partials.Overloads.Pair",
+      "kind": "method",
+      "label": "Pair"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "method",
+          "signatures": [
+            {
+              "parameters": [
+                {
+                  "name": "p",
+                  "optional": false,
+                  "passing": "value",
+                  "type": {
+                    "text": "delegate* unmanaged[Cdecl]<System.Int32, System.Void>*"
+                  },
+                  "variadic": false
+                }
+              ],
+              "returns": {
+                "text": "System.Void"
+              }
+            }
+          ],
+          "term": "method",
+          "visibility": "public"
+        },
+        "signature": "public void Partials.Overloads.Ptr(delegate* unmanaged[Cdecl]<System.Int32, System.Void>* p)"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "column": 17,
+            "line": 10
+          },
+          "source": "Overloads.cs"
+        }
+      ],
+      "id": "api:Partials:M:Partials.Overloads.Ptr(*)|fp0:delegate%2A%20unmanaged%5BCdecl%5D%3CSystem.Int32%2C%20System.Void%3E%2A",
+      "kind": "method",
+      "label": "Ptr"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "method",
+          "signatures": [
+            {
+              "parameters": [
+                {
+                  "name": "p",
+                  "optional": false,
+                  "passing": "value",
+                  "type": {
+                    "text": "delegate* unmanaged[Stdcall]<System.Int32, System.Void>*"
+                  },
+                  "variadic": false
+                }
+              ],
+              "returns": {
+                "text": "System.Void"
+              }
+            }
+          ],
+          "term": "method",
+          "visibility": "public"
+        },
+        "signature": "public void Partials.Overloads.Ptr(delegate* unmanaged[Stdcall]<System.Int32, System.Void>* p)"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "column": 17,
+            "line": 30
+          },
+          "source": "Overloads.cs"
+        }
+      ],
+      "id": "api:Partials:M:Partials.Overloads.Ptr(*)|fp0:delegate%2A%20unmanaged%5BStdcall%5D%3CSystem.Int32%2C%20System.Void%3E%2A",
+      "kind": "method",
+      "label": "Ptr"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "method",
+          "signatures": [
+            {
+              "parameters": [
+                {
+                  "name": "pair",
+                  "optional": false,
+                  "passing": "value",
+                  "type": {
+                    "text": "(System.Int32 Left, System.Int32 Right)"
+                  },
+                  "variadic": false
+                }
+              ],
+              "returns": {
+                "text": "System.Void"
+              }
+            }
+          ],
+          "term": "method",
+          "visibility": "public"
+        },
+        "signature": "public void Partials.Overloads.Take((System.Int32 Left, System.Int32 Right) pair)"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "column": 17,
+            "line": 48
+          },
+          "source": "Overloads.cs"
+        }
+      ],
+      "id": "api:Partials:M:Partials.Overloads.Take(System.ValueTuple{System.Int32,System.Int32})",
+      "kind": "method",
+      "label": "Take"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "method",
+          "signatures": [
+            {
+              "parameters": [
+                {
+                  "name": "p",
+                  "optional": false,
+                  "passing": "value",
+                  "type": {
+                    "text": "delegate* unmanaged[Cdecl]<System.Int32, System.Void>"
+                  },
+                  "variadic": false
+                }
+              ],
+              "returns": {
+                "text": "Partials.Overloads"
+              }
+            }
+          ],
+          "static": true,
+          "term": "method",
+          "visibility": "public"
+        },
+        "signature": "public static Partials.Overloads.explicit operator Partials.Overloads(delegate* unmanaged[Cdecl]<System.Int32, System.Void> p)"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "column": 37,
+            "line": 22
+          },
+          "source": "Overloads.cs"
+        }
+      ],
+      "id": "api:Partials:M:Partials.Overloads.op_Explicit()~Partials.Overloads|fp0:delegate%2A%20unmanaged%5BCdecl%5D%3CSystem.Int32%2C%20System.Void%3E",
+      "kind": "method",
+      "label": "op_Explicit"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "method",
+          "signatures": [
+            {
+              "parameters": [
+                {
+                  "name": "p",
+                  "optional": false,
+                  "passing": "value",
+                  "type": {
+                    "text": "delegate* unmanaged[Stdcall]<System.Int32, System.Void>"
+                  },
+                  "variadic": false
+                }
+              ],
+              "returns": {
+                "text": "Partials.Overloads"
+              }
+            }
+          ],
+          "static": true,
+          "term": "method",
+          "visibility": "public"
+        },
+        "signature": "public static Partials.Overloads.explicit operator Partials.Overloads(delegate* unmanaged[Stdcall]<System.Int32, System.Void> p)"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "column": 37,
+            "line": 42
+          },
+          "source": "Overloads.cs"
+        }
+      ],
+      "id": "api:Partials:M:Partials.Overloads.op_Explicit()~Partials.Overloads|fp0:delegate%2A%20unmanaged%5BStdcall%5D%3CSystem.Int32%2C%20System.Void%3E",
+      "kind": "method",
+      "label": "op_Explicit"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "method",
+          "signatures": [
+            {
+              "parameters": [
+                {
+                  "name": "c",
+                  "optional": false,
+                  "passing": "value",
+                  "type": {
+                    "text": "Partials.Overloads"
+                  },
+                  "variadic": false
+                }
+              ],
+              "returns": {
+                "text": "delegate* unmanaged[Cdecl]<System.Int32, System.Void>[]"
+              }
+            }
+          ],
+          "static": true,
+          "term": "method",
+          "visibility": "public"
+        },
+        "signature": "public static Partials.Overloads.explicit operator delegate* unmanaged[Cdecl]<System.Int32, System.Void>[](Partials.Overloads c)"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "column": 37,
+            "line": 20
+          },
+          "source": "Overloads.cs"
+        }
+      ],
+      "id": "api:Partials:M:Partials.Overloads.op_Explicit(Partials.Overloads)~[]|fpReturn:delegate%2A%20unmanaged%5BCdecl%5D%3CSystem.Int32%2C%20System.Void%3E%5B%5D",
+      "kind": "method",
+      "label": "op_Explicit"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "method",
+          "signatures": [
+            {
+              "parameters": [
+                {
+                  "name": "c",
+                  "optional": false,
+                  "passing": "value",
+                  "type": {
+                    "text": "Partials.Overloads"
+                  },
+                  "variadic": false
+                }
+              ],
+              "returns": {
+                "text": "delegate* unmanaged[Stdcall]<System.Int32, System.Void>[]"
+              }
+            }
+          ],
+          "static": true,
+          "term": "method",
+          "visibility": "public"
+        },
+        "signature": "public static Partials.Overloads.explicit operator delegate* unmanaged[Stdcall]<System.Int32, System.Void>[](Partials.Overloads c)"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "column": 37,
+            "line": 40
+          },
+          "source": "Overloads.cs"
+        }
+      ],
+      "id": "api:Partials:M:Partials.Overloads.op_Explicit(Partials.Overloads)~[]|fpReturn:delegate%2A%20unmanaged%5BStdcall%5D%3CSystem.Int32%2C%20System.Void%3E%5B%5D",
+      "kind": "method",
+      "label": "op_Explicit"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "method",
+          "signatures": [
+            {
+              "parameters": [
+                {
+                  "name": "c",
+                  "optional": false,
+                  "passing": "value",
+                  "type": {
+                    "text": "Partials.Overloads"
+                  },
+                  "variadic": false
+                }
+              ],
+              "returns": {
+                "text": "delegate* unmanaged[Cdecl]<System.Int32, System.Void>"
+              }
+            }
+          ],
+          "static": true,
+          "term": "method",
+          "visibility": "public"
+        },
+        "signature": "public static Partials.Overloads.explicit operator delegate* unmanaged[Cdecl]<System.Int32, System.Void>(Partials.Overloads c)"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "column": 37,
+            "line": 18
+          },
+          "source": "Overloads.cs"
+        }
+      ],
+      "id": "api:Partials:M:Partials.Overloads.op_Explicit(Partials.Overloads)~|fpReturn:delegate%2A%20unmanaged%5BCdecl%5D%3CSystem.Int32%2C%20System.Void%3E",
+      "kind": "method",
+      "label": "op_Explicit"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "method",
+          "signatures": [
+            {
+              "parameters": [
+                {
+                  "name": "c",
+                  "optional": false,
+                  "passing": "value",
+                  "type": {
+                    "text": "Partials.Overloads"
+                  },
+                  "variadic": false
+                }
+              ],
+              "returns": {
+                "text": "delegate* unmanaged[Stdcall]<System.Int32, System.Void>"
+              }
+            }
+          ],
+          "static": true,
+          "term": "method",
+          "visibility": "public"
+        },
+        "signature": "public static Partials.Overloads.explicit operator delegate* unmanaged[Stdcall]<System.Int32, System.Void>(Partials.Overloads c)"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "column": 37,
+            "line": 38
+          },
+          "source": "Overloads.cs"
+        }
+      ],
+      "id": "api:Partials:M:Partials.Overloads.op_Explicit(Partials.Overloads)~|fpReturn:delegate%2A%20unmanaged%5BStdcall%5D%3CSystem.Int32%2C%20System.Void%3E",
+      "kind": "method",
+      "label": "op_Explicit"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "constructor",
+          "native": {
+            "placed": {
+              "returns": "System.Void"
+            }
+          },
+          "signatures": [
+            {
+              "parameters": [],
+              "returns": {
+                "text": "System.Void"
+              }
+            }
+          ],
+          "term": "constructor",
+          "visibility": "public"
+        },
+        "signature": "public Partials.Pair<T>.Pair()"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "column": 22,
+            "line": 24
+          },
+          "source": "More.cs"
+        }
+      ],
+      "id": "api:Partials:M:Partials.Pair`1.#ctor",
+      "kind": "method",
+      "label": ".ctor"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "constructor",
+          "native": {
+            "placed": {
+              "parameters": [
+                "`1.0",
+                "`1.0"
+              ],
+              "returns": "System.Void"
+            }
+          },
+          "signatures": [
+            {
+              "parameters": [
+                {
+                  "name": "Left",
+                  "optional": false,
+                  "passing": "value",
+                  "type": {
+                    "text": "T"
+                  },
+                  "variadic": false
+                },
+                {
+                  "name": "Right",
+                  "optional": false,
+                  "passing": "value",
+                  "type": {
+                    "text": "T"
+                  },
+                  "variadic": false
+                }
+              ],
+              "returns": {
+                "text": "System.Void"
+              }
+            }
+          ],
+          "term": "constructor",
+          "visibility": "public"
+        },
+        "signature": "public Partials.Pair<T>.Pair(T Left, T Right)"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "column": 22,
+            "line": 24
+          },
+          "source": "More.cs"
+        }
+      ],
+      "id": "api:Partials:M:Partials.Pair`1.#ctor(`0,`0)",
+      "kind": "method",
+      "label": ".ctor"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "attributes": [
+            "System.CodeDom.Compiler.GeneratedCodeAttribute(\"System.Text.RegularExpressions.Generator\", \"8.0.15.2217\")",
+            "System.Text.RegularExpressions.GeneratedRegexAttribute(\"a+b\")"
+          ],
+          "declaration": "method",
+          "signatures": [
+            {
+              "parameters": [],
+              "returns": {
+                "text": "System.Text.RegularExpressions.Regex"
+              }
+            }
+          ],
+          "static": true,
+          "term": "method",
+          "visibility": "public"
+        },
+        "signature": "public static System.Text.RegularExpressions.Regex Partials.Patterns.Ab()"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "column": 33,
+            "line": 16
+          },
+          "source": "More.cs"
+        }
+      ],
+      "id": "api:Partials:M:Partials.Patterns.Ab",
+      "kind": "method",
+      "label": "Ab"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "constructor",
+          "signatures": [
+            {
+              "parameters": [
+                {
+                  "name": "X",
+                  "optional": false,
+                  "passing": "value",
+                  "type": {
+                    "text": "System.Int32"
+                  },
+                  "variadic": false
+                },
+                {
+                  "name": "Y",
+                  "optional": false,
+                  "passing": "value",
+                  "type": {
+                    "text": "System.Int32"
+                  },
+                  "variadic": false
+                }
+              ],
+              "returns": {
+                "text": "System.Void"
+              }
+            }
+          ],
+          "term": "constructor",
+          "visibility": "public"
+        },
+        "signature": "public Partials.Point.Point(System.Int32 X, System.Int32 Y)"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "column": 22,
+            "line": 19
+          },
+          "source": "More.cs"
+        }
+      ],
+      "id": "api:Partials:M:Partials.Point.#ctor(System.Int32,System.Int32)",
+      "kind": "method",
+      "label": ".ctor"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "constructor",
+          "signatures": [
+            {
+              "parameters": [],
+              "returns": {
+                "text": "System.Void"
+              }
+            }
+          ],
+          "term": "constructor",
+          "visibility": "public"
+        },
+        "signature": "public Partials.Pointers.Pointers()"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "column": 21,
+            "line": 20
+          },
+          "source": "Declared.cs"
+        }
+      ],
+      "id": "api:Partials:M:Partials.Pointers.#ctor",
+      "kind": "method",
+      "label": ".ctor"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "method",
+          "signatures": [
+            {
+              "parameters": [
+                {
+                  "name": "callback",
+                  "optional": false,
+                  "passing": "value",
+                  "type": {
+                    "text": "delegate* unmanaged[Cdecl]<System.Int32, System.Void>"
+                  },
+                  "variadic": false
+                }
+              ],
+              "returns": {
+                "text": "System.Void"
+              }
+            }
+          ],
+          "term": "method",
+          "visibility": "public"
+        },
+        "signature": "public void Partials.Pointers.Call(delegate* unmanaged[Cdecl]<System.Int32, System.Void> callback)"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "column": 17,
+            "line": 22
+          },
+          "source": "Declared.cs"
+        }
+      ],
+      "id": "api:Partials:M:Partials.Pointers.Call()|fp0:delegate%2A%20unmanaged%5BCdecl%5D%3CSystem.Int32%2C%20System.Void%3E",
+      "kind": "method",
+      "label": "Call"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "method",
+          "signatures": [
+            {
+              "parameters": [
+                {
+                  "name": "pointers",
+                  "optional": false,
+                  "passing": "value",
+                  "type": {
+                    "text": "Partials.Pointers"
+                  },
+                  "variadic": false
+                }
+              ],
+              "returns": {
+                "text": "delegate*<System.Int32>"
+              }
+            }
+          ],
+          "static": true,
+          "term": "method",
+          "visibility": "public"
+        },
+        "signature": "public static Partials.Pointers.explicit operator delegate*<System.Int32>(Partials.Pointers pointers)"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "column": 37,
+            "line": 24
+          },
+          "source": "Declared.cs"
+        }
+      ],
+      "id": "api:Partials:M:Partials.Pointers.op_Explicit(Partials.Pointers)~|fpReturn:delegate%2A%3CSystem.Int32%3E",
+      "kind": "method",
+      "label": "op_Explicit"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "constructor",
+          "signatures": [
+            {
+              "parameters": [],
+              "returns": {
+                "text": "System.Void"
+              }
+            }
+          ],
+          "term": "constructor",
+          "visibility": "public"
+        },
+        "signature": "public Partials.Widget.Widget()"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "column": 22,
+            "line": 6
+          },
+          "source": "Declared.cs"
+        },
+        {
+          "kind": "source",
+          "location": {
+            "column": 22,
+            "line": 5
+          },
+          "source": "More.cs"
+        }
+      ],
+      "id": "api:Partials:M:Partials.Widget.#ctor",
+      "kind": "method",
+      "label": ".ctor"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "constructor",
+          "signatures": [
+            {
+              "parameters": [],
+              "returns": {
+                "text": "System.Void"
+              }
+            }
+          ],
+          "term": "constructor",
+          "visibility": "public"
+        },
+        "signature": "public Partials.Widget.Inner.Inner()"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "column": 26,
+            "line": 14
+          },
+          "source": "Declared.cs"
+        },
+        {
+          "kind": "source",
+          "location": {
+            "column": 26,
+            "line": 9
+          },
+          "source": "More.cs"
+        }
+      ],
+      "id": "api:Partials:M:Partials.Widget.Inner.#ctor",
+      "kind": "method",
+      "label": ".ctor"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "method",
+          "signatures": [
+            {
+              "parameters": [],
+              "returns": {
+                "text": "System.Void"
+              }
+            }
+          ],
+          "term": "method",
+          "visibility": "public"
+        },
+        "signature": "public void Partials.Widget.Inner.A()"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "column": 21,
+            "line": 16
+          },
+          "source": "Declared.cs"
+        }
+      ],
+      "id": "api:Partials:M:Partials.Widget.Inner.A",
+      "kind": "method",
+      "label": "A"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "method",
+          "signatures": [
+            {
+              "parameters": [],
+              "returns": {
+                "text": "System.Void"
+              }
+            }
+          ],
+          "term": "method",
+          "visibility": "public"
+        },
+        "signature": "public void Partials.Widget.Inner.B()"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "column": 46,
+            "line": 9
+          },
+          "source": "More.cs"
+        }
+      ],
+      "id": "api:Partials:M:Partials.Widget.Inner.B",
+      "kind": "method",
+      "label": "B"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "access": {
+            "read": "public"
+          },
+          "declaration": "property",
+          "signatures": [
+            {
+              "parameters": [
+                {
+                  "name": "p",
+                  "optional": false,
+                  "passing": "value",
+                  "type": {
+                    "text": "delegate* unmanaged[Cdecl]<System.Int32, System.Void>"
+                  },
+                  "variadic": false
+                }
+              ],
+              "returns": {
+                "text": "System.Int32"
+              }
+            }
+          ],
+          "term": "property",
+          "type": {
+            "text": "System.Int32"
+          },
+          "visibility": "public"
+        },
+        "signature": "public System.Int32 Partials.Overloads.this[delegate* unmanaged[Cdecl]<System.Int32, System.Void> p] { get; }"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "column": 16,
+            "line": 12
+          },
+          "source": "Overloads.cs"
+        }
+      ],
+      "id": "api:Partials:P:Partials.Overloads.Item()|fp0:delegate%2A%20unmanaged%5BCdecl%5D%3CSystem.Int32%2C%20System.Void%3E",
+      "kind": "property",
+      "label": "Item"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "access": {
+            "read": "public"
+          },
+          "declaration": "property",
+          "signatures": [
+            {
+              "parameters": [
+                {
+                  "name": "p",
+                  "optional": false,
+                  "passing": "value",
+                  "type": {
+                    "text": "delegate* unmanaged[Stdcall]<System.Int32, System.Void>"
+                  },
+                  "variadic": false
+                }
+              ],
+              "returns": {
+                "text": "System.Int32"
+              }
+            }
+          ],
+          "term": "property",
+          "type": {
+            "text": "System.Int32"
+          },
+          "visibility": "public"
+        },
+        "signature": "public System.Int32 Partials.Overloads.this[delegate* unmanaged[Stdcall]<System.Int32, System.Void> p] { get; }"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "column": 16,
+            "line": 32
+          },
+          "source": "Overloads.cs"
+        }
+      ],
+      "id": "api:Partials:P:Partials.Overloads.Item()|fp0:delegate%2A%20unmanaged%5BStdcall%5D%3CSystem.Int32%2C%20System.Void%3E",
+      "kind": "property",
+      "label": "Item"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "access": {
+            "read": "public"
+          },
+          "declaration": "property",
+          "signatures": [
+            {
+              "parameters": [
+                {
+                  "name": "p",
+                  "optional": false,
+                  "passing": "value",
+                  "type": {
+                    "text": "delegate* unmanaged[Cdecl]<System.Int32, System.Void>*"
+                  },
+                  "variadic": false
+                }
+              ],
+              "returns": {
+                "text": "System.Int32"
+              }
+            }
+          ],
+          "term": "property",
+          "type": {
+            "text": "System.Int32"
+          },
+          "visibility": "public"
+        },
+        "signature": "public System.Int32 Partials.Overloads.this[delegate* unmanaged[Cdecl]<System.Int32, System.Void>* p] { get; }"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "column": 16,
+            "line": 16
+          },
+          "source": "Overloads.cs"
+        }
+      ],
+      "id": "api:Partials:P:Partials.Overloads.Item(*)|fp0:delegate%2A%20unmanaged%5BCdecl%5D%3CSystem.Int32%2C%20System.Void%3E%2A",
+      "kind": "property",
+      "label": "Item"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "access": {
+            "read": "public"
+          },
+          "declaration": "property",
+          "signatures": [
+            {
+              "parameters": [
+                {
+                  "name": "p",
+                  "optional": false,
+                  "passing": "value",
+                  "type": {
+                    "text": "delegate* unmanaged[Stdcall]<System.Int32, System.Void>*"
+                  },
+                  "variadic": false
+                }
+              ],
+              "returns": {
+                "text": "System.Int32"
+              }
+            }
+          ],
+          "term": "property",
+          "type": {
+            "text": "System.Int32"
+          },
+          "visibility": "public"
+        },
+        "signature": "public System.Int32 Partials.Overloads.this[delegate* unmanaged[Stdcall]<System.Int32, System.Void>* p] { get; }"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "column": 16,
+            "line": 36
+          },
+          "source": "Overloads.cs"
+        }
+      ],
+      "id": "api:Partials:P:Partials.Overloads.Item(*)|fp0:delegate%2A%20unmanaged%5BStdcall%5D%3CSystem.Int32%2C%20System.Void%3E%2A",
+      "kind": "property",
+      "label": "Item"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "access": {
+            "read": "public"
+          },
+          "declaration": "property",
+          "signatures": [
+            {
+              "parameters": [
+                {
+                  "name": "index",
+                  "optional": false,
+                  "passing": "value",
+                  "type": {
+                    "text": "System.Int32"
+                  },
+                  "variadic": false
+                },
+                {
+                  "name": "entry",
+                  "optional": false,
+                  "passing": "value",
+                  "type": {
+                    "text": "(System.String Key, System.Int32 Value)"
+                  },
+                  "variadic": false
+                }
+              ],
+              "returns": {
+                "text": "System.String"
+              }
+            }
+          ],
+          "term": "property",
+          "type": {
+            "text": "System.String"
+          },
+          "visibility": "public"
+        },
+        "signature": "public System.String Partials.Overloads.this[System.Int32 index, (System.String Key, System.Int32 Value) entry] { get; }"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "column": 19,
+            "line": 50
+          },
+          "source": "Overloads.cs"
+        }
+      ],
+      "id": "api:Partials:P:Partials.Overloads.Item(System.Int32,System.ValueTuple{System.String,System.Int32})",
+      "kind": "property",
+      "label": "Item"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "access": {
+            "read": "public"
+          },
+          "declaration": "property",
+          "signatures": [
+            {
+              "parameters": [
+                {
+                  "name": "p",
+                  "optional": false,
+                  "passing": "value",
+                  "type": {
+                    "text": "delegate* unmanaged[Cdecl]<System.Int32, System.Void>[]"
+                  },
+                  "variadic": false
+                }
+              ],
+              "returns": {
+                "text": "System.Int32"
+              }
+            }
+          ],
+          "term": "property",
+          "type": {
+            "text": "System.Int32"
+          },
+          "visibility": "public"
+        },
+        "signature": "public System.Int32 Partials.Overloads.this[delegate* unmanaged[Cdecl]<System.Int32, System.Void>[] p] { get; }"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "column": 16,
+            "line": 14
+          },
+          "source": "Overloads.cs"
+        }
+      ],
+      "id": "api:Partials:P:Partials.Overloads.Item([])|fp0:delegate%2A%20unmanaged%5BCdecl%5D%3CSystem.Int32%2C%20System.Void%3E%5B%5D",
+      "kind": "property",
+      "label": "Item"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "access": {
+            "read": "public"
+          },
+          "declaration": "property",
+          "signatures": [
+            {
+              "parameters": [
+                {
+                  "name": "p",
+                  "optional": false,
+                  "passing": "value",
+                  "type": {
+                    "text": "delegate* unmanaged[Stdcall]<System.Int32, System.Void>[]"
+                  },
+                  "variadic": false
+                }
+              ],
+              "returns": {
+                "text": "System.Int32"
+              }
+            }
+          ],
+          "term": "property",
+          "type": {
+            "text": "System.Int32"
+          },
+          "visibility": "public"
+        },
+        "signature": "public System.Int32 Partials.Overloads.this[delegate* unmanaged[Stdcall]<System.Int32, System.Void>[] p] { get; }"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "column": 16,
+            "line": 34
+          },
+          "source": "Overloads.cs"
+        }
+      ],
+      "id": "api:Partials:P:Partials.Overloads.Item([])|fp0:delegate%2A%20unmanaged%5BStdcall%5D%3CSystem.Int32%2C%20System.Void%3E%5B%5D",
+      "kind": "property",
+      "label": "Item"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "access": {
+            "read": "public",
+            "write": "public"
+          },
+          "declaration": "property",
+          "native": {
+            "placed": {
+              "type": "`1.0"
+            }
+          },
+          "term": "property",
+          "type": {
+            "text": "T"
+          },
+          "visibility": "public"
+        },
+        "signature": "public T Partials.Pair<T>.Left { get; set; }"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "column": 32,
+            "line": 24
+          },
+          "source": "More.cs"
+        }
+      ],
+      "id": "api:Partials:P:Partials.Pair`1.Left",
+      "kind": "property",
+      "label": "Left"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "access": {
+            "read": "public",
+            "write": "public"
+          },
+          "declaration": "property",
+          "native": {
+            "placed": {
+              "type": "`1.0"
+            }
+          },
+          "term": "property",
+          "type": {
+            "text": "T"
+          },
+          "visibility": "public"
+        },
+        "signature": "public T Partials.Pair<T>.Right { get; set; }"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "column": 40,
+            "line": 24
+          },
+          "source": "More.cs"
+        }
+      ],
+      "id": "api:Partials:P:Partials.Pair`1.Right",
+      "kind": "property",
+      "label": "Right"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "access": {
+            "read": "public"
+          },
+          "declaration": "property",
+          "term": "property",
+          "type": {
+            "text": "System.Int32"
+          },
+          "visibility": "public"
+        },
+        "signature": "public System.Int32 Partials.Point.Sum { get; }"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "column": 16,
+            "line": 21
+          },
+          "source": "More.cs"
+        }
+      ],
+      "id": "api:Partials:P:Partials.Point.Sum",
+      "kind": "property",
+      "label": "Sum"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "access": {
+            "init": "public",
+            "read": "public"
+          },
+          "declaration": "property",
+          "term": "property",
+          "type": {
+            "text": "System.Int32"
+          },
+          "visibility": "public"
+        },
+        "signature": "public System.Int32 Partials.Point.X { get; init; }"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "column": 32,
+            "line": 19
+          },
+          "source": "More.cs"
+        }
+      ],
+      "id": "api:Partials:P:Partials.Point.X",
+      "kind": "property",
+      "label": "X"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "access": {
+            "init": "public",
+            "read": "public"
+          },
+          "declaration": "property",
+          "term": "property",
+          "type": {
+            "text": "System.Int32"
+          },
+          "visibility": "public"
+        },
+        "signature": "public System.Int32 Partials.Point.Y { get; init; }"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "column": 39,
+            "line": 19
+          },
+          "source": "More.cs"
+        }
+      ],
+      "id": "api:Partials:P:Partials.Point.Y",
+      "kind": "property",
+      "label": "Y"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "access": {
+            "init": "public",
+            "read": "public"
+          },
+          "declaration": "property",
+          "term": "property",
+          "type": {
+            "text": "System.String"
+          },
+          "visibility": "public"
+        },
+        "signature": "public System.String Partials.Widget.First { get; init; }"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "column": 19,
+            "line": 10
+          },
+          "source": "Declared.cs"
+        }
+      ],
+      "id": "api:Partials:P:Partials.Widget.First",
+      "kind": "property",
+      "label": "First"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "access": {
+            "read": "public",
+            "write": "public"
+          },
+          "declaration": "property",
+          "term": "property",
+          "type": {
+            "text": "System.Int32"
+          },
+          "visibility": "public"
+        },
+        "signature": "public System.Int32 Partials.Widget.Second { get; set; }"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "column": 16,
+            "line": 7
+          },
+          "source": "More.cs"
+        }
+      ],
+      "id": "api:Partials:P:Partials.Widget.Second",
+      "kind": "property",
+      "label": "Second"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "enum",
+          "native": {
+            "sealed": true
+          },
+          "sealed": true,
+          "supertypes": [
+            {
+              "relation": "implements",
+              "type": "System.IComparable"
+            },
+            {
+              "relation": "implements",
+              "type": "System.IConvertible"
+            },
+            {
+              "relation": "implements",
+              "type": "System.IFormattable"
+            },
+            {
+              "relation": "implements",
+              "type": "System.ISpanFormattable"
+            }
+          ],
+          "term": "enum",
+          "underlying": "System.Byte",
+          "visibility": "public"
+        },
+        "signature": "public enum Partials.Color : System.Byte"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "column": 13,
+            "line": 32
+          },
+          "source": "Declared.cs"
+        }
+      ],
+      "id": "api:Partials:T:Partials.Color",
+      "kind": "type",
+      "label": "Color"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "interface",
+          "term": "interface",
+          "typeParameters": [
+            {
+              "constraints": [],
+              "name": "T"
+            }
+          ],
+          "visibility": "public"
+        },
+        "signature": "public interface Partials.IThing<in T>"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "column": 18,
+            "line": 27
+          },
+          "source": "Declared.cs"
+        }
+      ],
+      "id": "api:Partials:T:Partials.IThing`1",
+      "kind": "type",
+      "label": "IThing`1"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "class",
+          "term": "class",
+          "visibility": "public"
+        },
+        "signature": "public class Partials.Overloads"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "column": 21,
+            "line": 4
+          },
+          "source": "Overloads.cs"
+        }
+      ],
+      "id": "api:Partials:T:Partials.Overloads",
+      "kind": "type",
+      "label": "Overloads"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "struct",
+          "native": {
+            "generated": [
+              {
+                "data": {
+                  "contract": {
+                    "declaration": "method",
+                    "native": {
+                      "placed": {
+                        "parameters": [
+                          "`1.0",
+                          "`1.0"
+                        ],
+                        "returns": "System.Void"
+                      }
+                    },
+                    "signatures": [
+                      {
+                        "parameters": [
+                          {
+                            "name": "Left",
+                            "optional": false,
+                            "passing": "out",
+                            "type": {
+                              "text": "T"
+                            },
+                            "variadic": false
+                          },
+                          {
+                            "name": "Right",
+                            "optional": false,
+                            "passing": "out",
+                            "type": {
+                              "text": "T"
+                            },
+                            "variadic": false
+                          }
+                        ],
+                        "returns": {
+                          "text": "System.Void"
+                        }
+                      }
+                    ],
+                    "term": "method",
+                    "visibility": "public"
+                  }
+                },
+                "id": "api:Partials:M:Partials.Pair`1.Deconstruct(`0@,`0@)",
+                "kind": "method",
+                "label": "Deconstruct(out T, out T)"
+              },
+              {
+                "data": {
+                  "contract": {
+                    "declaration": "method",
+                    "native": {
+                      "placed": {
+                        "parameters": [
+                          "Partials.Pair<`1.0>"
+                        ],
+                        "returns": "System.Boolean"
+                      }
+                    },
+                    "signatures": [
+                      {
+                        "parameters": [
+                          {
+                            "name": "other",
+                            "optional": false,
+                            "passing": "value",
+                            "type": {
+                              "text": "Partials.Pair<T>"
+                            },
+                            "variadic": false
+                          }
+                        ],
+                        "returns": {
+                          "text": "System.Boolean"
+                        }
+                      }
+                    ],
+                    "term": "method",
+                    "visibility": "public"
+                  }
+                },
+                "id": "api:Partials:M:Partials.Pair`1.Equals(Partials.Pair{`0})",
+                "kind": "method",
+                "label": "Equals(Partials.Pair<T>)"
+              },
+              {
+                "data": {
+                  "contract": {
+                    "declaration": "method",
+                    "native": {
+                      "override": true,
+                      "placed": {
+                        "parameters": [
+                          "System.Object"
+                        ],
+                        "returns": "System.Boolean"
+                      }
+                    },
+                    "signatures": [
+                      {
+                        "parameters": [
+                          {
+                            "name": "obj",
+                            "optional": false,
+                            "passing": "value",
+                            "type": {
+                              "text": "System.Object"
+                            },
+                            "variadic": false
+                          }
+                        ],
+                        "returns": {
+                          "text": "System.Boolean"
+                        }
+                      }
+                    ],
+                    "term": "method",
+                    "visibility": "public"
+                  }
+                },
+                "id": "api:Partials:M:Partials.Pair`1.Equals(System.Object)",
+                "kind": "method",
+                "label": "Equals(System.Object)"
+              },
+              {
+                "data": {
+                  "contract": {
+                    "declaration": "method",
+                    "native": {
+                      "override": true,
+                      "placed": {
+                        "returns": "System.Int32"
+                      }
+                    },
+                    "signatures": [
+                      {
+                        "parameters": [],
+                        "returns": {
+                          "text": "System.Int32"
+                        }
+                      }
+                    ],
+                    "term": "method",
+                    "visibility": "public"
+                  }
+                },
+                "id": "api:Partials:M:Partials.Pair`1.GetHashCode",
+                "kind": "method",
+                "label": "GetHashCode()"
+              },
+              {
+                "data": {
+                  "contract": {
+                    "declaration": "method",
+                    "native": {
+                      "override": true,
+                      "placed": {
+                        "returns": "System.String"
+                      }
+                    },
+                    "signatures": [
+                      {
+                        "parameters": [],
+                        "returns": {
+                          "text": "System.String"
+                        }
+                      }
+                    ],
+                    "term": "method",
+                    "visibility": "public"
+                  }
+                },
+                "id": "api:Partials:M:Partials.Pair`1.ToString",
+                "kind": "method",
+                "label": "ToString()"
+              },
+              {
+                "data": {
+                  "contract": {
+                    "declaration": "method",
+                    "native": {
+                      "placed": {
+                        "parameters": [
+                          "Partials.Pair<`1.0>",
+                          "Partials.Pair<`1.0>"
+                        ],
+                        "returns": "System.Boolean"
+                      }
+                    },
+                    "signatures": [
+                      {
+                        "parameters": [
+                          {
+                            "name": "left",
+                            "optional": false,
+                            "passing": "value",
+                            "type": {
+                              "text": "Partials.Pair<T>"
+                            },
+                            "variadic": false
+                          },
+                          {
+                            "name": "right",
+                            "optional": false,
+                            "passing": "value",
+                            "type": {
+                              "text": "Partials.Pair<T>"
+                            },
+                            "variadic": false
+                          }
+                        ],
+                        "returns": {
+                          "text": "System.Boolean"
+                        }
+                      }
+                    ],
+                    "static": true,
+                    "term": "method",
+                    "visibility": "public"
+                  }
+                },
+                "id": "api:Partials:M:Partials.Pair`1.op_Equality(Partials.Pair{`0},Partials.Pair{`0})",
+                "kind": "method",
+                "label": "op_Equality(Partials.Pair<T>, Partials.Pair<T>)"
+              },
+              {
+                "data": {
+                  "contract": {
+                    "declaration": "method",
+                    "native": {
+                      "placed": {
+                        "parameters": [
+                          "Partials.Pair<`1.0>",
+                          "Partials.Pair<`1.0>"
+                        ],
+                        "returns": "System.Boolean"
+                      }
+                    },
+                    "signatures": [
+                      {
+                        "parameters": [
+                          {
+                            "name": "left",
+                            "optional": false,
+                            "passing": "value",
+                            "type": {
+                              "text": "Partials.Pair<T>"
+                            },
+                            "variadic": false
+                          },
+                          {
+                            "name": "right",
+                            "optional": false,
+                            "passing": "value",
+                            "type": {
+                              "text": "Partials.Pair<T>"
+                            },
+                            "variadic": false
+                          }
+                        ],
+                        "returns": {
+                          "text": "System.Boolean"
+                        }
+                      }
+                    ],
+                    "static": true,
+                    "term": "method",
+                    "visibility": "public"
+                  }
+                },
+                "id": "api:Partials:M:Partials.Pair`1.op_Inequality(Partials.Pair{`0},Partials.Pair{`0})",
+                "kind": "method",
+                "label": "op_Inequality(Partials.Pair<T>, Partials.Pair<T>)"
+              }
+            ],
+            "sealed": true
+          },
+          "sealed": true,
+          "supertypes": [
+            {
+              "relation": "implements",
+              "type": "System.IEquatable<Partials.Pair<T>>"
+            }
+          ],
+          "term": "record struct",
+          "typeParameters": [
+            {
+              "constraints": [
+                "notnull"
+              ],
+              "name": "T"
+            }
+          ],
+          "visibility": "public"
+        },
+        "signature": "public record struct Partials.Pair<T> : System.IEquatable<Partials.Pair<T>> where T : notnull"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "column": 22,
+            "line": 24
+          },
+          "source": "More.cs"
+        }
+      ],
+      "id": "api:Partials:T:Partials.Pair`1",
+      "kind": "type",
+      "label": "Pair`1"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "class",
+          "sealed": true,
+          "static": true,
+          "term": "class",
+          "visibility": "public"
+        },
+        "signature": "public static class Partials.Patterns"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "column": 29,
+            "line": 13
+          },
+          "source": "More.cs"
+        },
+        {
+          "kind": "source",
+          "location": {
+            "column": 19,
+            "line": 9
+          },
+          "source": "System.Text.RegularExpressions.Generator/System.Text.RegularExpressions.Generator.RegexGenerator/RegexGenerator.g.cs"
+        }
+      ],
+      "id": "api:Partials:T:Partials.Patterns",
+      "kind": "type",
+      "label": "Patterns"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "class",
+          "native": {
+            "generated": [
+              {
+                "data": {
+                  "contract": {
+                    "declaration": "method",
+                    "signatures": [
+                      {
+                        "parameters": [
+                          {
+                            "name": "X",
+                            "optional": false,
+                            "passing": "out",
+                            "type": {
+                              "text": "System.Int32"
+                            },
+                            "variadic": false
+                          },
+                          {
+                            "name": "Y",
+                            "optional": false,
+                            "passing": "out",
+                            "type": {
+                              "text": "System.Int32"
+                            },
+                            "variadic": false
+                          }
+                        ],
+                        "returns": {
+                          "text": "System.Void"
+                        }
+                      }
+                    ],
+                    "term": "method",
+                    "visibility": "public"
+                  }
+                },
+                "id": "api:Partials:M:Partials.Point.Deconstruct(System.Int32@,System.Int32@)",
+                "kind": "method",
+                "label": "Deconstruct(out System.Int32, out System.Int32)"
+              },
+              {
+                "data": {
+                  "contract": {
+                    "declaration": "method",
+                    "signatures": [
+                      {
+                        "parameters": [
+                          {
+                            "name": "other",
+                            "optional": false,
+                            "passing": "value",
+                            "type": {
+                              "text": "Partials.Point"
+                            },
+                            "variadic": false
+                          }
+                        ],
+                        "returns": {
+                          "text": "System.Boolean"
+                        }
+                      }
+                    ],
+                    "term": "method",
+                    "visibility": "public"
+                  }
+                },
+                "id": "api:Partials:M:Partials.Point.Equals(Partials.Point)",
+                "kind": "method",
+                "label": "Equals(Partials.Point)"
+              },
+              {
+                "data": {
+                  "contract": {
+                    "declaration": "method",
+                    "native": {
+                      "override": true
+                    },
+                    "signatures": [
+                      {
+                        "parameters": [
+                          {
+                            "name": "obj",
+                            "optional": false,
+                            "passing": "value",
+                            "type": {
+                              "text": "System.Object"
+                            },
+                            "variadic": false
+                          }
+                        ],
+                        "returns": {
+                          "text": "System.Boolean"
+                        }
+                      }
+                    ],
+                    "term": "method",
+                    "visibility": "public"
+                  }
+                },
+                "id": "api:Partials:M:Partials.Point.Equals(System.Object)",
+                "kind": "method",
+                "label": "Equals(System.Object)"
+              },
+              {
+                "data": {
+                  "contract": {
+                    "declaration": "method",
+                    "native": {
+                      "override": true
+                    },
+                    "signatures": [
+                      {
+                        "parameters": [],
+                        "returns": {
+                          "text": "System.Int32"
+                        }
+                      }
+                    ],
+                    "term": "method",
+                    "visibility": "public"
+                  }
+                },
+                "id": "api:Partials:M:Partials.Point.GetHashCode",
+                "kind": "method",
+                "label": "GetHashCode()"
+              },
+              {
+                "data": {
+                  "contract": {
+                    "declaration": "method",
+                    "native": {
+                      "override": true
+                    },
+                    "signatures": [
+                      {
+                        "parameters": [],
+                        "returns": {
+                          "text": "System.String"
+                        }
+                      }
+                    ],
+                    "term": "method",
+                    "visibility": "public"
+                  }
+                },
+                "id": "api:Partials:M:Partials.Point.ToString",
+                "kind": "method",
+                "label": "ToString()"
+              },
+              {
+                "data": {
+                  "contract": {
+                    "declaration": "method",
+                    "signatures": [
+                      {
+                        "parameters": [
+                          {
+                            "name": "left",
+                            "optional": false,
+                            "passing": "value",
+                            "type": {
+                              "text": "Partials.Point"
+                            },
+                            "variadic": false
+                          },
+                          {
+                            "name": "right",
+                            "optional": false,
+                            "passing": "value",
+                            "type": {
+                              "text": "Partials.Point"
+                            },
+                            "variadic": false
+                          }
+                        ],
+                        "returns": {
+                          "text": "System.Boolean"
+                        }
+                      }
+                    ],
+                    "static": true,
+                    "term": "method",
+                    "visibility": "public"
+                  }
+                },
+                "id": "api:Partials:M:Partials.Point.op_Equality(Partials.Point,Partials.Point)",
+                "kind": "method",
+                "label": "op_Equality(Partials.Point, Partials.Point)"
+              },
+              {
+                "data": {
+                  "contract": {
+                    "declaration": "method",
+                    "signatures": [
+                      {
+                        "parameters": [
+                          {
+                            "name": "left",
+                            "optional": false,
+                            "passing": "value",
+                            "type": {
+                              "text": "Partials.Point"
+                            },
+                            "variadic": false
+                          },
+                          {
+                            "name": "right",
+                            "optional": false,
+                            "passing": "value",
+                            "type": {
+                              "text": "Partials.Point"
+                            },
+                            "variadic": false
+                          }
+                        ],
+                        "returns": {
+                          "text": "System.Boolean"
+                        }
+                      }
+                    ],
+                    "static": true,
+                    "term": "method",
+                    "visibility": "public"
+                  }
+                },
+                "id": "api:Partials:M:Partials.Point.op_Inequality(Partials.Point,Partials.Point)",
+                "kind": "method",
+                "label": "op_Inequality(Partials.Point, Partials.Point)"
+              },
+              {
+                "data": {
+                  "contract": {
+                    "declaration": "method",
+                    "signatures": [
+                      {
+                        "parameters": [],
+                        "returns": {
+                          "text": "Partials.Point"
+                        }
+                      }
+                    ],
+                    "term": "method",
+                    "visibility": "public"
+                  }
+                },
+                "id": "api:Partials:M:Partials.Point.{Clone}$",
+                "kind": "method",
+                "label": "<Clone>$()"
+              }
+            ],
+            "sealed": true
+          },
+          "sealed": true,
+          "supertypes": [
+            {
+              "relation": "implements",
+              "type": "System.IEquatable<Partials.Point>"
+            }
+          ],
+          "term": "record class",
+          "visibility": "public"
+        },
+        "signature": "public sealed record class Partials.Point : System.IEquatable<Partials.Point>"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "column": 22,
+            "line": 19
+          },
+          "source": "More.cs"
+        }
+      ],
+      "id": "api:Partials:T:Partials.Point",
+      "kind": "type",
+      "label": "Point"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "class",
+          "term": "class",
+          "visibility": "public"
+        },
+        "signature": "public class Partials.Pointers"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "column": 21,
+            "line": 20
+          },
+          "source": "Declared.cs"
+        }
+      ],
+      "id": "api:Partials:T:Partials.Pointers",
+      "kind": "type",
+      "label": "Pointers"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "class",
+          "term": "class",
+          "visibility": "public"
+        },
+        "signature": "public class Partials.Widget"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "column": 22,
+            "line": 6
+          },
+          "source": "Declared.cs"
+        },
+        {
+          "kind": "source",
+          "location": {
+            "column": 22,
+            "line": 5
+          },
+          "source": "More.cs"
+        }
+      ],
+      "id": "api:Partials:T:Partials.Widget",
+      "kind": "type",
+      "label": "Widget"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "class",
+          "term": "class",
+          "visibility": "public"
+        },
+        "signature": "public class Partials.Widget.Inner"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "column": 26,
+            "line": 14
+          },
+          "source": "Declared.cs"
+        },
+        {
+          "kind": "source",
+          "location": {
+            "column": 26,
+            "line": 9
+          },
+          "source": "More.cs"
+        }
+      ],
+      "id": "api:Partials:T:Partials.Widget.Inner",
+      "kind": "type",
+      "label": "Inner"
+    }
+  ],
+  "metadata": {
+    "ecosystem": "dotnet",
+    "project": "Partials.csproj"
+  },
+  "presence": "present",
+  "protocolVersion": 0,
+  "relationships": [
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "api:Partials",
+      "id": "edge:contains:[\"api:Partials\",\"api:Partials:T:Partials.Color\"]",
+      "kind": "contains",
+      "to": "api:Partials:T:Partials.Color"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "api:Partials",
+      "id": "edge:contains:[\"api:Partials\",\"api:Partials:T:Partials.IThing\\u00601\"]",
+      "kind": "contains",
+      "to": "api:Partials:T:Partials.IThing`1"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "api:Partials",
+      "id": "edge:contains:[\"api:Partials\",\"api:Partials:T:Partials.Overloads\"]",
+      "kind": "contains",
+      "to": "api:Partials:T:Partials.Overloads"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "api:Partials",
+      "id": "edge:contains:[\"api:Partials\",\"api:Partials:T:Partials.Pair\\u00601\"]",
+      "kind": "contains",
+      "to": "api:Partials:T:Partials.Pair`1"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "api:Partials",
+      "id": "edge:contains:[\"api:Partials\",\"api:Partials:T:Partials.Patterns\"]",
+      "kind": "contains",
+      "to": "api:Partials:T:Partials.Patterns"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "api:Partials",
+      "id": "edge:contains:[\"api:Partials\",\"api:Partials:T:Partials.Point\"]",
+      "kind": "contains",
+      "to": "api:Partials:T:Partials.Point"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "api:Partials",
+      "id": "edge:contains:[\"api:Partials\",\"api:Partials:T:Partials.Pointers\"]",
+      "kind": "contains",
+      "to": "api:Partials:T:Partials.Pointers"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "api:Partials",
+      "id": "edge:contains:[\"api:Partials\",\"api:Partials:T:Partials.Widget\"]",
+      "kind": "contains",
+      "to": "api:Partials:T:Partials.Widget"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "api:Partials:T:Partials.Color",
+      "id": "edge:contains:[\"api:Partials:T:Partials.Color\",\"api:Partials:F:Partials.Color.Green\"]",
+      "kind": "contains",
+      "to": "api:Partials:F:Partials.Color.Green"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "api:Partials:T:Partials.Color",
+      "id": "edge:contains:[\"api:Partials:T:Partials.Color\",\"api:Partials:F:Partials.Color.Red\"]",
+      "kind": "contains",
+      "to": "api:Partials:F:Partials.Color.Red"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "api:Partials:T:Partials.Color",
+      "id": "edge:contains:[\"api:Partials:T:Partials.Color\",\"api:Partials:M:Partials.Color.#ctor\"]",
+      "kind": "contains",
+      "to": "api:Partials:M:Partials.Color.#ctor"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "api:Partials:T:Partials.IThing`1",
+      "id": "edge:contains:[\"api:Partials:T:Partials.IThing\\u00601\",\"api:Partials:M:Partials.IThing\\u00601.Take(\\u00600,System.Int32@,System.String@,System.Object[])\"]",
+      "kind": "contains",
+      "to": "api:Partials:M:Partials.IThing`1.Take(`0,System.Int32@,System.String@,System.Object[])"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "api:Partials:T:Partials.Overloads",
+      "id": "edge:contains:[\"api:Partials:T:Partials.Overloads\",\"api:Partials:M:Partials.Overloads.#ctor\"]",
+      "kind": "contains",
+      "to": "api:Partials:M:Partials.Overloads.#ctor"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "api:Partials:T:Partials.Overloads",
+      "id": "edge:contains:[\"api:Partials:T:Partials.Overloads\",\"api:Partials:M:Partials.Overloads.Array([])|fp0:delegate%2A%20unmanaged%5BCdecl%5D%3CSystem.Int32%2C%20System.Void%3E%5B%5D\"]",
+      "kind": "contains",
+      "to": "api:Partials:M:Partials.Overloads.Array([])|fp0:delegate%2A%20unmanaged%5BCdecl%5D%3CSystem.Int32%2C%20System.Void%3E%5B%5D"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "api:Partials:T:Partials.Overloads",
+      "id": "edge:contains:[\"api:Partials:T:Partials.Overloads\",\"api:Partials:M:Partials.Overloads.Array([])|fp0:delegate%2A%20unmanaged%5BStdcall%5D%3CSystem.Int32%2C%20System.Void%3E%5B%5D\"]",
+      "kind": "contains",
+      "to": "api:Partials:M:Partials.Overloads.Array([])|fp0:delegate%2A%20unmanaged%5BStdcall%5D%3CSystem.Int32%2C%20System.Void%3E%5B%5D"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "api:Partials:T:Partials.Overloads",
+      "id": "edge:contains:[\"api:Partials:T:Partials.Overloads\",\"api:Partials:M:Partials.Overloads.Direct()|fp0:delegate%2A%20unmanaged%5BCdecl%5D%3CSystem.Int32%2C%20System.Void%3E\"]",
+      "kind": "contains",
+      "to": "api:Partials:M:Partials.Overloads.Direct()|fp0:delegate%2A%20unmanaged%5BCdecl%5D%3CSystem.Int32%2C%20System.Void%3E"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "api:Partials:T:Partials.Overloads",
+      "id": "edge:contains:[\"api:Partials:T:Partials.Overloads\",\"api:Partials:M:Partials.Overloads.Direct()|fp0:delegate%2A%20unmanaged%5BStdcall%5D%3CSystem.Int32%2C%20System.Void%3E\"]",
+      "kind": "contains",
+      "to": "api:Partials:M:Partials.Overloads.Direct()|fp0:delegate%2A%20unmanaged%5BStdcall%5D%3CSystem.Int32%2C%20System.Void%3E"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "api:Partials:T:Partials.Overloads",
+      "id": "edge:contains:[\"api:Partials:T:Partials.Overloads\",\"api:Partials:M:Partials.Overloads.Multi(,System.Int32,[])|fp0:delegate%2A%3CSystem.Void%3E|fp2:delegate%2A%20unmanaged%5BCdecl%5D%3CSystem.Int32%2C%20System.Void%3E%5B%5D\"]",
+      "kind": "contains",
+      "to": "api:Partials:M:Partials.Overloads.Multi(,System.Int32,[])|fp0:delegate%2A%3CSystem.Void%3E|fp2:delegate%2A%20unmanaged%5BCdecl%5D%3CSystem.Int32%2C%20System.Void%3E%5B%5D"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "api:Partials:T:Partials.Overloads",
+      "id": "edge:contains:[\"api:Partials:T:Partials.Overloads\",\"api:Partials:M:Partials.Overloads.Multi(,System.Int32,[])|fp0:delegate%2A%3CSystem.Void%3E|fp2:delegate%2A%20unmanaged%5BStdcall%5D%3CSystem.Int32%2C%20System.Void%3E%5B%5D\"]",
+      "kind": "contains",
+      "to": "api:Partials:M:Partials.Overloads.Multi(,System.Int32,[])|fp0:delegate%2A%3CSystem.Void%3E|fp2:delegate%2A%20unmanaged%5BStdcall%5D%3CSystem.Int32%2C%20System.Void%3E%5B%5D"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "api:Partials:T:Partials.Overloads",
+      "id": "edge:contains:[\"api:Partials:T:Partials.Overloads\",\"api:Partials:M:Partials.Overloads.Pair\"]",
+      "kind": "contains",
+      "to": "api:Partials:M:Partials.Overloads.Pair"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "api:Partials:T:Partials.Overloads",
+      "id": "edge:contains:[\"api:Partials:T:Partials.Overloads\",\"api:Partials:M:Partials.Overloads.Ptr(*)|fp0:delegate%2A%20unmanaged%5BCdecl%5D%3CSystem.Int32%2C%20System.Void%3E%2A\"]",
+      "kind": "contains",
+      "to": "api:Partials:M:Partials.Overloads.Ptr(*)|fp0:delegate%2A%20unmanaged%5BCdecl%5D%3CSystem.Int32%2C%20System.Void%3E%2A"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "api:Partials:T:Partials.Overloads",
+      "id": "edge:contains:[\"api:Partials:T:Partials.Overloads\",\"api:Partials:M:Partials.Overloads.Ptr(*)|fp0:delegate%2A%20unmanaged%5BStdcall%5D%3CSystem.Int32%2C%20System.Void%3E%2A\"]",
+      "kind": "contains",
+      "to": "api:Partials:M:Partials.Overloads.Ptr(*)|fp0:delegate%2A%20unmanaged%5BStdcall%5D%3CSystem.Int32%2C%20System.Void%3E%2A"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "api:Partials:T:Partials.Overloads",
+      "id": "edge:contains:[\"api:Partials:T:Partials.Overloads\",\"api:Partials:M:Partials.Overloads.Take(System.ValueTuple{System.Int32,System.Int32})\"]",
+      "kind": "contains",
+      "to": "api:Partials:M:Partials.Overloads.Take(System.ValueTuple{System.Int32,System.Int32})"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "api:Partials:T:Partials.Overloads",
+      "id": "edge:contains:[\"api:Partials:T:Partials.Overloads\",\"api:Partials:M:Partials.Overloads.op_Explicit()~Partials.Overloads|fp0:delegate%2A%20unmanaged%5BCdecl%5D%3CSystem.Int32%2C%20System.Void%3E\"]",
+      "kind": "contains",
+      "to": "api:Partials:M:Partials.Overloads.op_Explicit()~Partials.Overloads|fp0:delegate%2A%20unmanaged%5BCdecl%5D%3CSystem.Int32%2C%20System.Void%3E"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "api:Partials:T:Partials.Overloads",
+      "id": "edge:contains:[\"api:Partials:T:Partials.Overloads\",\"api:Partials:M:Partials.Overloads.op_Explicit()~Partials.Overloads|fp0:delegate%2A%20unmanaged%5BStdcall%5D%3CSystem.Int32%2C%20System.Void%3E\"]",
+      "kind": "contains",
+      "to": "api:Partials:M:Partials.Overloads.op_Explicit()~Partials.Overloads|fp0:delegate%2A%20unmanaged%5BStdcall%5D%3CSystem.Int32%2C%20System.Void%3E"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "api:Partials:T:Partials.Overloads",
+      "id": "edge:contains:[\"api:Partials:T:Partials.Overloads\",\"api:Partials:M:Partials.Overloads.op_Explicit(Partials.Overloads)~[]|fpReturn:delegate%2A%20unmanaged%5BCdecl%5D%3CSystem.Int32%2C%20System.Void%3E%5B%5D\"]",
+      "kind": "contains",
+      "to": "api:Partials:M:Partials.Overloads.op_Explicit(Partials.Overloads)~[]|fpReturn:delegate%2A%20unmanaged%5BCdecl%5D%3CSystem.Int32%2C%20System.Void%3E%5B%5D"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "api:Partials:T:Partials.Overloads",
+      "id": "edge:contains:[\"api:Partials:T:Partials.Overloads\",\"api:Partials:M:Partials.Overloads.op_Explicit(Partials.Overloads)~[]|fpReturn:delegate%2A%20unmanaged%5BStdcall%5D%3CSystem.Int32%2C%20System.Void%3E%5B%5D\"]",
+      "kind": "contains",
+      "to": "api:Partials:M:Partials.Overloads.op_Explicit(Partials.Overloads)~[]|fpReturn:delegate%2A%20unmanaged%5BStdcall%5D%3CSystem.Int32%2C%20System.Void%3E%5B%5D"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "api:Partials:T:Partials.Overloads",
+      "id": "edge:contains:[\"api:Partials:T:Partials.Overloads\",\"api:Partials:M:Partials.Overloads.op_Explicit(Partials.Overloads)~|fpReturn:delegate%2A%20unmanaged%5BCdecl%5D%3CSystem.Int32%2C%20System.Void%3E\"]",
+      "kind": "contains",
+      "to": "api:Partials:M:Partials.Overloads.op_Explicit(Partials.Overloads)~|fpReturn:delegate%2A%20unmanaged%5BCdecl%5D%3CSystem.Int32%2C%20System.Void%3E"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "api:Partials:T:Partials.Overloads",
+      "id": "edge:contains:[\"api:Partials:T:Partials.Overloads\",\"api:Partials:M:Partials.Overloads.op_Explicit(Partials.Overloads)~|fpReturn:delegate%2A%20unmanaged%5BStdcall%5D%3CSystem.Int32%2C%20System.Void%3E\"]",
+      "kind": "contains",
+      "to": "api:Partials:M:Partials.Overloads.op_Explicit(Partials.Overloads)~|fpReturn:delegate%2A%20unmanaged%5BStdcall%5D%3CSystem.Int32%2C%20System.Void%3E"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "api:Partials:T:Partials.Overloads",
+      "id": "edge:contains:[\"api:Partials:T:Partials.Overloads\",\"api:Partials:P:Partials.Overloads.Item()|fp0:delegate%2A%20unmanaged%5BCdecl%5D%3CSystem.Int32%2C%20System.Void%3E\"]",
+      "kind": "contains",
+      "to": "api:Partials:P:Partials.Overloads.Item()|fp0:delegate%2A%20unmanaged%5BCdecl%5D%3CSystem.Int32%2C%20System.Void%3E"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "api:Partials:T:Partials.Overloads",
+      "id": "edge:contains:[\"api:Partials:T:Partials.Overloads\",\"api:Partials:P:Partials.Overloads.Item()|fp0:delegate%2A%20unmanaged%5BStdcall%5D%3CSystem.Int32%2C%20System.Void%3E\"]",
+      "kind": "contains",
+      "to": "api:Partials:P:Partials.Overloads.Item()|fp0:delegate%2A%20unmanaged%5BStdcall%5D%3CSystem.Int32%2C%20System.Void%3E"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "api:Partials:T:Partials.Overloads",
+      "id": "edge:contains:[\"api:Partials:T:Partials.Overloads\",\"api:Partials:P:Partials.Overloads.Item(*)|fp0:delegate%2A%20unmanaged%5BCdecl%5D%3CSystem.Int32%2C%20System.Void%3E%2A\"]",
+      "kind": "contains",
+      "to": "api:Partials:P:Partials.Overloads.Item(*)|fp0:delegate%2A%20unmanaged%5BCdecl%5D%3CSystem.Int32%2C%20System.Void%3E%2A"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "api:Partials:T:Partials.Overloads",
+      "id": "edge:contains:[\"api:Partials:T:Partials.Overloads\",\"api:Partials:P:Partials.Overloads.Item(*)|fp0:delegate%2A%20unmanaged%5BStdcall%5D%3CSystem.Int32%2C%20System.Void%3E%2A\"]",
+      "kind": "contains",
+      "to": "api:Partials:P:Partials.Overloads.Item(*)|fp0:delegate%2A%20unmanaged%5BStdcall%5D%3CSystem.Int32%2C%20System.Void%3E%2A"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "api:Partials:T:Partials.Overloads",
+      "id": "edge:contains:[\"api:Partials:T:Partials.Overloads\",\"api:Partials:P:Partials.Overloads.Item(System.Int32,System.ValueTuple{System.String,System.Int32})\"]",
+      "kind": "contains",
+      "to": "api:Partials:P:Partials.Overloads.Item(System.Int32,System.ValueTuple{System.String,System.Int32})"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "api:Partials:T:Partials.Overloads",
+      "id": "edge:contains:[\"api:Partials:T:Partials.Overloads\",\"api:Partials:P:Partials.Overloads.Item([])|fp0:delegate%2A%20unmanaged%5BCdecl%5D%3CSystem.Int32%2C%20System.Void%3E%5B%5D\"]",
+      "kind": "contains",
+      "to": "api:Partials:P:Partials.Overloads.Item([])|fp0:delegate%2A%20unmanaged%5BCdecl%5D%3CSystem.Int32%2C%20System.Void%3E%5B%5D"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "api:Partials:T:Partials.Overloads",
+      "id": "edge:contains:[\"api:Partials:T:Partials.Overloads\",\"api:Partials:P:Partials.Overloads.Item([])|fp0:delegate%2A%20unmanaged%5BStdcall%5D%3CSystem.Int32%2C%20System.Void%3E%5B%5D\"]",
+      "kind": "contains",
+      "to": "api:Partials:P:Partials.Overloads.Item([])|fp0:delegate%2A%20unmanaged%5BStdcall%5D%3CSystem.Int32%2C%20System.Void%3E%5B%5D"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "api:Partials:T:Partials.Pair`1",
+      "id": "edge:contains:[\"api:Partials:T:Partials.Pair\\u00601\",\"api:Partials:M:Partials.Pair\\u00601.#ctor\"]",
+      "kind": "contains",
+      "to": "api:Partials:M:Partials.Pair`1.#ctor"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "api:Partials:T:Partials.Pair`1",
+      "id": "edge:contains:[\"api:Partials:T:Partials.Pair\\u00601\",\"api:Partials:M:Partials.Pair\\u00601.#ctor(\\u00600,\\u00600)\"]",
+      "kind": "contains",
+      "to": "api:Partials:M:Partials.Pair`1.#ctor(`0,`0)"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "api:Partials:T:Partials.Pair`1",
+      "id": "edge:contains:[\"api:Partials:T:Partials.Pair\\u00601\",\"api:Partials:P:Partials.Pair\\u00601.Left\"]",
+      "kind": "contains",
+      "to": "api:Partials:P:Partials.Pair`1.Left"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "api:Partials:T:Partials.Pair`1",
+      "id": "edge:contains:[\"api:Partials:T:Partials.Pair\\u00601\",\"api:Partials:P:Partials.Pair\\u00601.Right\"]",
+      "kind": "contains",
+      "to": "api:Partials:P:Partials.Pair`1.Right"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "api:Partials:T:Partials.Patterns",
+      "id": "edge:contains:[\"api:Partials:T:Partials.Patterns\",\"api:Partials:M:Partials.Patterns.Ab\"]",
+      "kind": "contains",
+      "to": "api:Partials:M:Partials.Patterns.Ab"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "api:Partials:T:Partials.Point",
+      "id": "edge:contains:[\"api:Partials:T:Partials.Point\",\"api:Partials:M:Partials.Point.#ctor(System.Int32,System.Int32)\"]",
+      "kind": "contains",
+      "to": "api:Partials:M:Partials.Point.#ctor(System.Int32,System.Int32)"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "api:Partials:T:Partials.Point",
+      "id": "edge:contains:[\"api:Partials:T:Partials.Point\",\"api:Partials:P:Partials.Point.Sum\"]",
+      "kind": "contains",
+      "to": "api:Partials:P:Partials.Point.Sum"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "api:Partials:T:Partials.Point",
+      "id": "edge:contains:[\"api:Partials:T:Partials.Point\",\"api:Partials:P:Partials.Point.X\"]",
+      "kind": "contains",
+      "to": "api:Partials:P:Partials.Point.X"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "api:Partials:T:Partials.Point",
+      "id": "edge:contains:[\"api:Partials:T:Partials.Point\",\"api:Partials:P:Partials.Point.Y\"]",
+      "kind": "contains",
+      "to": "api:Partials:P:Partials.Point.Y"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "api:Partials:T:Partials.Pointers",
+      "id": "edge:contains:[\"api:Partials:T:Partials.Pointers\",\"api:Partials:M:Partials.Pointers.#ctor\"]",
+      "kind": "contains",
+      "to": "api:Partials:M:Partials.Pointers.#ctor"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "api:Partials:T:Partials.Pointers",
+      "id": "edge:contains:[\"api:Partials:T:Partials.Pointers\",\"api:Partials:M:Partials.Pointers.Call()|fp0:delegate%2A%20unmanaged%5BCdecl%5D%3CSystem.Int32%2C%20System.Void%3E\"]",
+      "kind": "contains",
+      "to": "api:Partials:M:Partials.Pointers.Call()|fp0:delegate%2A%20unmanaged%5BCdecl%5D%3CSystem.Int32%2C%20System.Void%3E"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "api:Partials:T:Partials.Pointers",
+      "id": "edge:contains:[\"api:Partials:T:Partials.Pointers\",\"api:Partials:M:Partials.Pointers.op_Explicit(Partials.Pointers)~|fpReturn:delegate%2A%3CSystem.Int32%3E\"]",
+      "kind": "contains",
+      "to": "api:Partials:M:Partials.Pointers.op_Explicit(Partials.Pointers)~|fpReturn:delegate%2A%3CSystem.Int32%3E"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "api:Partials:T:Partials.Widget",
+      "id": "edge:contains:[\"api:Partials:T:Partials.Widget\",\"api:Partials:E:Partials.Widget.Changed\"]",
+      "kind": "contains",
+      "to": "api:Partials:E:Partials.Widget.Changed"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "api:Partials:T:Partials.Widget",
+      "id": "edge:contains:[\"api:Partials:T:Partials.Widget\",\"api:Partials:F:Partials.Widget.Ratio\"]",
+      "kind": "contains",
+      "to": "api:Partials:F:Partials.Widget.Ratio"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "api:Partials:T:Partials.Widget",
+      "id": "edge:contains:[\"api:Partials:T:Partials.Widget\",\"api:Partials:M:Partials.Widget.#ctor\"]",
+      "kind": "contains",
+      "to": "api:Partials:M:Partials.Widget.#ctor"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "api:Partials:T:Partials.Widget",
+      "id": "edge:contains:[\"api:Partials:T:Partials.Widget\",\"api:Partials:P:Partials.Widget.First\"]",
+      "kind": "contains",
+      "to": "api:Partials:P:Partials.Widget.First"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "api:Partials:T:Partials.Widget",
+      "id": "edge:contains:[\"api:Partials:T:Partials.Widget\",\"api:Partials:P:Partials.Widget.Second\"]",
+      "kind": "contains",
+      "to": "api:Partials:P:Partials.Widget.Second"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "api:Partials:T:Partials.Widget",
+      "id": "edge:contains:[\"api:Partials:T:Partials.Widget\",\"api:Partials:T:Partials.Widget.Inner\"]",
+      "kind": "contains",
+      "to": "api:Partials:T:Partials.Widget.Inner"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "api:Partials:T:Partials.Widget.Inner",
+      "id": "edge:contains:[\"api:Partials:T:Partials.Widget.Inner\",\"api:Partials:M:Partials.Widget.Inner.#ctor\"]",
+      "kind": "contains",
+      "to": "api:Partials:M:Partials.Widget.Inner.#ctor"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "api:Partials:T:Partials.Widget.Inner",
+      "id": "edge:contains:[\"api:Partials:T:Partials.Widget.Inner\",\"api:Partials:M:Partials.Widget.Inner.A\"]",
+      "kind": "contains",
+      "to": "api:Partials:M:Partials.Widget.Inner.A"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "api:Partials:T:Partials.Widget.Inner",
+      "id": "edge:contains:[\"api:Partials:T:Partials.Widget.Inner\",\"api:Partials:M:Partials.Widget.Inner.B\"]",
+      "kind": "contains",
+      "to": "api:Partials:M:Partials.Widget.Inner.B"
+    }
+  ],
+  "schema": "api/v0"
+}

@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The PublicApi library's tests: its Defaults over the facts the helper gathered, and the README's Extending example
+       as an extension builds it, through the library and the SDK's public API alone. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <!-- Tests document themselves by their names. -->
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="fixtures/**" CopyToOutputDirectory="PreserveNewest" />
+    <!-- What dotnet-public-api's native output test pins for the partials fixture, whose facts fixtures/ holds. -->
+    <None Include="../../../dotnet-public-api/tests/fixtures/goldens/partials.json" Link="fixtures/partials.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../GitHubNext.Projections.Extractor/GitHubNext.Projections.Extractor.csproj" />
+    <ProjectReference Include="../../GitHubNext.Projections.Extractors.PublicApi/GitHubNext.Projections.Extractors.PublicApi.csproj" />
+    <ProjectReference Include="../../GitHubNext.Projections.Extractor.Testing/GitHubNext.Projections.Extractor.Testing.csproj" />
+  </ItemGroup>
+</Project>

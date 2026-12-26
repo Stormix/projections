@@ -1,17 +1,28 @@
 //! Initialized Django application model registry.
 //!
 //! The built-in is composable (see docs/design/built-ins-from-public-parts.md):
-//! everything it extracts is the public `projections-extractor-django-models`
-//! library, and its extraction is that library's default composition,
-//! `collect(cx, defaults)`, as a custom extractor that composes its own
-//! conventions on top runs it. This crate only describes it.
+//! everything it extracts is the public Python library `projections_django`
+//! (`packages/extractors/sdk-python/django`), and its extraction is that
+//! library's default composition, run by its program
+//! (`packages/extractors/sdk-python/cmd/django-schema`) as a custom extractor
+//! that composes its own conventions on top runs it. This crate describes it,
+//! reads a pre-exported snapshot, which needs no Python, and runs the program.
 
 use anyhow::Result;
-use projections_extractor_django_models::defaults;
-use projections_extractor_sdk::{Context, Descriptor, Trust};
+use projections_extractor_python_support::Program;
+use projections_extractor_sdk::{Context, Descriptor, Diagnostic, Failed, Trust, database_extraction, fail, input, pre_exported_snapshot};
 use serde_json::{Value, json};
 
 pub const ID: &str = "django-schema";
+
+/// The built-in's program, which composes `projections_django.schema`'s `defaults`. Interim, as the bridge that runs it
+/// is (`.decisions/0061-python-extractors-bundled-until-pypi.md`).
+const PROGRAM: Program = Program {
+    id: ID,
+    libraries: &["django"],
+    schema: "database/v0",
+    validate,
+};
 
 pub fn descriptor() -> Descriptor {
     Descriptor {
@@ -64,20 +75,68 @@ pub fn relevance(inputs: &Value) -> Vec<String> {
     )
 }
 
-/// The programs this extractor runs with `inputs`, which `projections doctor` and `explore` check are installed.
+/// The programs this extractor runs with `inputs`, which `projections doctor` and `explore` check are installed: the
+/// machine's Python, which runs its program, and the project's, which loads the models (one entry when both are
+/// `python3`).
 pub fn programs(inputs: &Value) -> Vec<projections_extractor_sdk::Program> {
+    use projections_extractor_sdk::Program;
+
     if inputs.get("snapshot").is_some() {
         return Vec::new();
     }
-    vec![projections_extractor_sdk::Program::named(
+    let machine = Program::fixed(
+        "python3",
+        "install Python 3.9 or newer (https://www.python.org/downloads/) on PATH, outside the repository, which runs the built-in's program",
+    )
+    .or(&["python", "py"]);
+    let project = Program::named(
         inputs,
         "python",
         "python3",
         "install Python 3 (https://www.python.org/downloads/) with the project's Django",
-    )]
+    );
+    // A bare `python3` or `python` runs as the library finds it: that name, then the other, then `py -3`.
+    let project = match project.program.as_str() {
+        "python3" => project.or(&["python", "py"]),
+        "python" => project.or(&["python3", "py"]),
+        _ => project,
+    };
+    if project.program == machine.program {
+        return vec![project];
+    }
+    vec![machine, project]
 }
 
-/// The default pipeline of the `django-models` library's stages.
+/// The default composition of the `projections_django.schema` library's stages, run by its program; a snapshot is read
+/// here, as the library reads it, so it needs no Python.
 pub fn collect(cx: &Context) -> Result<Value> {
-    projections_extractor_django_models::collect(cx, defaults)
+    if cx.definition()["inputs"].get("snapshot").is_some() {
+        return snapshot(cx);
+    }
+    projections_extractor_python_support::run(cx, &PROGRAM)
+}
+
+/// The pre-exported schema `inputs.snapshot` names, failing as the library does.
+fn snapshot(cx: &Context) -> Result<Value> {
+    let filename = input(cx.definition(), "snapshot", None).map_err(|error| {
+        fail(
+            "inputs.snapshot isn't a file in the project: set it to the pre-exported schema's path",
+            Some(Diagnostic::new(format!("{error:#}"))),
+        )
+    })?;
+    pre_exported_snapshot(cx, filename).map_err(|error| {
+        // A failure added as context is found by the error, not by its chain.
+        if error.downcast_ref::<Failed>().is_some() || error.chain().any(|cause| cause.is::<Failed>()) {
+            return error;
+        }
+        fail(
+            "The pre-exported schema inputs.snapshot names can't be read: export it again as database/v0",
+            Some(Diagnostic::new(format!("{error:#}"))),
+        )
+    })
+}
+
+/// That every column has a type, as `database/v0` requires.
+fn validate(value: &Value) -> Result<()> {
+    database_extraction(value.clone()).map(|_| ())
 }

@@ -1,0 +1,251 @@
+{
+  "entities": [
+    {
+      "data": {
+        "provider": "features.Enabled"
+      },
+      "id": "flag:bulk-purge",
+      "kind": "flag",
+      "label": "bulk-purge"
+    },
+    {
+      "data": {
+        "function": "(*example.com/inline/files.Handler).archive",
+        "implementationDigest": "ca47b51a001fdaba4e58931a1763617a617ce0a5ea6a4f8d1bc3ca16dd742596"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 37
+          },
+          "source": "files/files.go"
+        }
+      ],
+      "id": "func:(*example.com/inline/files.Handler).archive",
+      "kind": "function",
+      "label": "Handler.archive"
+    },
+    {
+      "data": {
+        "function": "(*example.com/inline/files.Handler).remove",
+        "implementationDigest": "f8bfd314110616772b3b87f1fb991b733235d0db82144eb9dde407972ff85e3e"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 32
+          },
+          "source": "files/files.go"
+        }
+      ],
+      "id": "func:(*example.com/inline/files.Handler).remove",
+      "kind": "handler",
+      "label": "Handler.remove"
+    },
+    {
+      "data": {
+        "function": "example.com/inline/features.Enabled",
+        "implementationDigest": "8ab77f1c9da123cd006d1831fab7cd6b0ecc93cc893ac95e61e212df9e8bfe47"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 7
+          },
+          "source": "features/features.go"
+        }
+      ],
+      "id": "func:example.com/inline/features.Enabled",
+      "kind": "function",
+      "label": "Enabled"
+    },
+    {
+      "data": {
+        "importPath": "example.com/inline/features"
+      },
+      "id": "package:example.com/inline/features",
+      "kind": "package",
+      "label": "features"
+    },
+    {
+      "data": {
+        "importPath": "example.com/inline/files"
+      },
+      "id": "package:example.com/inline/files",
+      "kind": "package",
+      "label": "files"
+    },
+    {
+      "data": {
+        "framework": "net/http",
+        "handler": "Handler.remove",
+        "method": "DELETE",
+        "middleware": [],
+        "path": "/files/{id}"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 19
+          },
+          "source": "files/files.go"
+        }
+      ],
+      "id": "route:DELETE /files/{id}",
+      "kind": "route",
+      "label": "DELETE /files/{id}"
+    },
+    {
+      "data": {
+        "framework": "net/http",
+        "handler": "inline",
+        "method": "POST",
+        "middleware": [],
+        "path": "/files/purge"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 20
+          },
+          "source": "files/files.go"
+        }
+      ],
+      "id": "route:POST /files/purge",
+      "kind": "route",
+      "label": "POST /files/purge"
+    },
+    {
+      "data": {
+        "prefix": "/files"
+      },
+      "id": "routes:/files",
+      "kind": "module",
+      "label": "/files"
+    },
+    {
+      "data": {
+        "clients": [
+          "database/sql"
+        ]
+      },
+      "id": "sink:database:sql-database",
+      "kind": "database",
+      "label": "SQL database"
+    }
+  ],
+  "metadata": {
+    "detail": "functions",
+    "ecosystem": "go",
+    "frameworks": [
+      "net/http"
+    ],
+    "limitations": [
+      "Routes are those registered with a constant path through net/http, chi, gorilla/mux, gin, echo or fiber; a path built at run time is shown as the expression in braces, and routes registered by reflection or from configuration aren't found.",
+      "Router values are followed through variables, fields, parameters, results and interface methods without regard to order, so a router passed to the same function from two places gets both prefixes; middleware added with Use applies to every route of its router (below its prefix, for fiber), wherever it was registered.",
+      "Flows follow static calls, function values the code refers to (a closure or method value is taken to run), interface calls resolved to every module type that implements the interface in the packages the serving main packages import, and calls through a struct field, a package variable, a module function's parameter or a constructor's http.Handler result to everything the module stores, passes or returns there; a call through a function-typed local reaches the module functions assigned to it, and other calls through locals, and reflection, aren't followed.",
+      "A flow ends where it leaves the module at a known client library; the module's own packages are followed only where inputs.patterns matches them. An HTTP client call names the host of a constant URL among its arguments, or else of those the calling function spells, or else of the one its package spells, and never a host on this machine (localhost, 127.0.0.1, ::1); a package whose name ends in test is test support and skipped.",
+      "A function with one caller in its own package is folded into that caller; a call reads or writes a store by its client method's name (an unrecognized method only calls), and a feature flag is named only by a constant key; a package-level variable's initializer isn't followed."
+    ],
+    "module": "example.com/inline",
+    "reaches": {
+      "route:DELETE /files/{id}": [
+        "SQL database"
+      ],
+      "route:POST /files/purge": [
+        "SQL database"
+      ]
+    }
+  },
+  "presence": "present",
+  "protocolVersion": 0,
+  "relationships": [
+    {
+      "data": {},
+      "from": "func:(*example.com/inline/files.Handler).remove",
+      "id": "calls:func:(*example.com/inline/files.Handler).remove->func:(*example.com/inline/files.Handler).archive",
+      "kind": "calls",
+      "to": "func:(*example.com/inline/files.Handler).archive"
+    },
+    {
+      "data": {
+        "role": "handler"
+      },
+      "from": "route:DELETE /files/{id}",
+      "id": "calls:route:DELETE /files/{id}->func:(*example.com/inline/files.Handler).remove",
+      "kind": "calls",
+      "to": "func:(*example.com/inline/files.Handler).remove"
+    },
+    {
+      "data": {},
+      "from": "route:POST /files/purge",
+      "id": "calls:route:POST /files/purge->func:(*example.com/inline/files.Handler).archive",
+      "kind": "calls",
+      "to": "func:(*example.com/inline/files.Handler).archive"
+    },
+    {
+      "data": {},
+      "from": "route:POST /files/purge",
+      "id": "calls:route:POST /files/purge->func:example.com/inline/features.Enabled",
+      "kind": "calls",
+      "to": "func:example.com/inline/features.Enabled"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/inline/features",
+      "id": "contains:package:example.com/inline/features->func:example.com/inline/features.Enabled",
+      "kind": "contains",
+      "to": "func:example.com/inline/features.Enabled"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/inline/files",
+      "id": "contains:package:example.com/inline/files->func:(*example.com/inline/files.Handler).archive",
+      "kind": "contains",
+      "to": "func:(*example.com/inline/files.Handler).archive"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/inline/files",
+      "id": "contains:package:example.com/inline/files->func:(*example.com/inline/files.Handler).remove",
+      "kind": "contains",
+      "to": "func:(*example.com/inline/files.Handler).remove"
+    },
+    {
+      "data": {},
+      "from": "routes:/files",
+      "id": "contains:routes:/files->route:DELETE /files/{id}",
+      "kind": "contains",
+      "to": "route:DELETE /files/{id}"
+    },
+    {
+      "data": {},
+      "from": "routes:/files",
+      "id": "contains:routes:/files->route:POST /files/purge",
+      "kind": "contains",
+      "to": "route:POST /files/purge"
+    },
+    {
+      "data": {},
+      "from": "route:POST /files/purge",
+      "id": "gated-by:route:POST /files/purge->flag:bulk-purge",
+      "kind": "gated-by",
+      "to": "flag:bulk-purge"
+    },
+    {
+      "data": {
+        "sink": "database"
+      },
+      "from": "func:(*example.com/inline/files.Handler).archive",
+      "id": "writes:func:(*example.com/inline/files.Handler).archive->sink:database:sql-database",
+      "kind": "writes",
+      "to": "sink:database:sql-database"
+    }
+  ],
+  "schema": "architecture/v0"
+}

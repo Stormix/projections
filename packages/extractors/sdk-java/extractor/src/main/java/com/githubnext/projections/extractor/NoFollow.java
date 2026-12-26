@@ -25,8 +25,10 @@ import java.util.concurrent.TimeoutException;
  * Reading a file below a directory without following a symlink at any component, even one swapped in after its path
  * was checked, as the other SDKs do with {@code openat} and {@code O_NOFOLLOW}: each directory is opened relative to
  * the one before it, refusing a link, through {@link SecureDirectoryStream}, which the JDK offers on Linux and, from
- * Java 24, on macOS. Where it doesn't (Windows, macOS before Java 24), a read is refused rather than made by checking
- * each component and then opening the path, which a component swapped for a link in between would escape.
+ * Java 24, on macOS; elsewhere from Java 22 through the operating system's own calls ({@link NativeReads}: openat on
+ * macOS, and NtCreateFile relative to each directory's handle on Windows). Where neither is offered (Windows and macOS
+ * on Java 17 to 21), a read is refused rather than made by checking each component and then opening the path, which a
+ * component swapped for a link in between would escape.
  */
 final class NoFollow {
     /**
@@ -73,29 +75,33 @@ final class NoFollow {
         return attributes.isSymbolicLink() || (attributes.isDirectory() && attributes.isOther());
     }
 
-    /** Whether this JDK, on this platform, opens a directory relative to another without following a link. */
+    /**
+     * Whether this JDK, on this platform, opens a directory relative to another without following a link: through
+     * {@link SecureDirectoryStream}, or from Java 22 through the operating system's calls ({@link NativeReads}).
+     */
     static boolean available(Path directory) throws IOException {
         try (DirectoryStream<Path> stream = Files.newDirectoryStream(directory)) {
-            return stream instanceof SecureDirectoryStream;
+            return stream instanceof SecureDirectoryStream || NativeReads.available();
         }
     }
 
     /** The bytes of the regular file {@code segments} names under {@code root}, at most {@code maxBytes}. */
     static byte[] readBeneath(Path root, List<String> segments, Path shown, int maxBytes) throws IOException {
         DirectoryStream<Path> top = Files.newDirectoryStream(root);
-        if (!(top instanceof SecureDirectoryStream<Path> secure)) {
-            top.close();
-            throw new IOException(unavailable());
+        if (top instanceof SecureDirectoryStream<Path> secure) {
+            return read(secure, segments, shown, maxBytes);
         }
-        return read(secure, segments, shown, maxBytes);
+        top.close();
+        return NativeReads.read(root, segments, shown, maxBytes);
     }
 
     /** Why a read is refused where the JDK offers no {@link SecureDirectoryStream}. */
     static String unavailable() {
         return "Reading the examined revision's files without following a symlink needs a directory walk the JDK offers on "
-                + "Linux, and on macOS from Java 24 (SecureDirectoryStream); this is Java " + Runtime.version().feature()
-                + " on " + System.getProperty("os.name") + ", so the SDK refuses to read rather than risk reading outside "
-                + "the revision";
+                + "Linux, and on macOS from Java 24 (SecureDirectoryStream), or, from Java 22, the operating system's own "
+                + "calls; this is Java " + Runtime.version().feature() + " on " + System.getProperty("os.name")
+                + ", so the SDK refuses to read rather than risk reading outside the revision: run the extractor on "
+                + "Java 22 or newer";
     }
 
     /** The file's bytes, read as {@link #readBeneath} says; closes {@code top} and every directory it opens. */

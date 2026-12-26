@@ -1,0 +1,60 @@
+{
+  "name": "@githubnext/projections-drizzle",
+  "version": "0.12.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "A Projections extractor for Drizzle snapshots and PostgreSQL schema modules",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/githubnext/projections.git",
+    "directory": "packages/extractors/drizzle-typescript"
+  },
+  "keywords": [
+    "projections",
+    "drizzle",
+    "database",
+    "extractor"
+  ],
+  "sideEffects": [
+    "./dist/run.js",
+    "./dist/run-schema.js"
+  ],
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./schema": {
+      "types": "./dist/schema.d.ts",
+      "import": "./dist/schema.js"
+    },
+    "./run": "./dist/run.js",
+    "./run-schema": "./dist/run-schema.js",
+    "./package.json": "./package.json"
+  },
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p test/tsconfig.json",
+    "test": "node --test test/*.test.ts"
+  },
+  "dependencies": {
+    "drizzle-kit": "1.0.0-rc.6",
+    "drizzle-orm": "1.0.0-rc.6",
+    "jsonc-parser": "^3.3.1",
+    "typebox": "^1.4.3"
+  },
+  "peerDependencies": {
+    "@githubnext/projections-sdk": "0.12.0"
+  },
+  "devDependencies": {
+    "@githubnext/projections-sdk": "0.12.0"
+  }
+}

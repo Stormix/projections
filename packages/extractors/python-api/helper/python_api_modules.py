@@ -89,18 +89,21 @@ def relative_base(module, level, imported):
     return ".".join(parts)
 
 
-def collect(module, statements, fallback=False):
-    """Binds the names `statements` bind in `module`, descending into `if` and `try` blocks (see `Module.bind`)."""
+def collect(module, statements, fallback=False, conditional=False):
+    """Binds the names `statements` bind in `module`, descending into `if`, `try`, and `match` blocks (see `Module.bind`)."""
     for statement in statements:
         if isinstance(statement, ast.If):
-            collect(module, statement.body, fallback)
-            collect(module, statement.orelse, True)
+            collect(module, statement.body, fallback, True)
+            collect(module, statement.orelse, True, True)
         elif isinstance(statement, ast.Try) or type(statement).__name__ == "TryStar":
-            collect(module, statement.body, fallback)
+            collect(module, statement.body, fallback, True)
             for handler in statement.handlers:
-                collect(module, handler.body, True)
-            collect(module, statement.orelse, fallback)
-            collect(module, statement.finalbody, fallback)
+                collect(module, handler.body, True, True)
+            collect(module, statement.orelse, fallback, True)
+            collect(module, statement.finalbody, fallback, conditional)
+        elif type(statement).__name__ == "Match":
+            for index, case in enumerate(statement.cases):
+                collect(module, case.body, fallback or index > 0, True)
         elif isinstance(statement, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
             module.bind(statement.name, Binding("definition", [statement], line=statement.lineno), fallback)
             if statement.name == "__getattr__" and is_function(statement):
@@ -135,13 +138,14 @@ def collect(module, statements, fallback=False):
         elif isinstance(statement, ast.Delete):
             read_all(module, statement)
         if isinstance(statement, (ast.Assign, ast.AugAssign, ast.AnnAssign, ast.Expr)):
-            read_all(module, statement)
+            read_all(module, statement, conditional)
 
 
-def read_all(module, statement):
+def read_all(module, statement, conditional=False):
     """Reads `__all__` the ways libraries write it statically: a list or tuple of strings assigned, added (`+=`) or
     extended, a name appended, and another module's `__all__` added (`__all__ += submodule.__all__`). Anything else
-    makes it unknown (`all_problem`), and the names then follow the naming rule."""
+    — including assignments or mutations inside conditional branches — makes it unknown (`all_problem`), and the names
+    then follow the naming rule."""
 
     def parts(node):
         names = string_list(node)
@@ -159,27 +163,29 @@ def read_all(module, statement):
         module.all_problem = "`__all__` is computed, so it can't be read without running the module"
         module.all_problem_line = node.lineno
 
+    def assign(value, replace):
+        if conditional:
+            module.all_problem = "`__all__` is set conditionally, so it can't be read without running the module"
+            module.all_problem_line = statement.lineno
+            return
+        read = parts(value)
+        if read is None:
+            unknown(value)
+        elif replace:
+            module.all_parts = read
+            module.all_problem = None
+        else:
+            module.all_parts = (module.all_parts or []) + read
+
     def targets_all(target):
         return isinstance(target, ast.Name) and target.id == "__all__"
 
-    if isinstance(statement, ast.Assign) and any(targets_all(target) for target in statement.targets):
-        read = parts(statement.value)
-        if read is None:
-            unknown(statement.value)
-        else:
-            module.all_parts = read
-    elif isinstance(statement, ast.AnnAssign) and targets_all(statement.target) and statement.value is not None:
-        read = parts(statement.value)
-        if read is None:
-            unknown(statement.value)
-        else:
-            module.all_parts = read
+    is_assign = isinstance(statement, ast.Assign) and any(targets_all(target) for target in statement.targets)
+    is_ann_assign = isinstance(statement, ast.AnnAssign) and targets_all(statement.target) and statement.value is not None
+    if is_assign or is_ann_assign:
+        assign(statement.value, True)
     elif isinstance(statement, ast.AugAssign) and targets_all(statement.target) and isinstance(statement.op, ast.Add):
-        read = parts(statement.value)
-        if read is None:
-            unknown(statement.value)
-        else:
-            module.all_parts = (module.all_parts or []) + read
+        assign(statement.value, False)
     elif (
         isinstance(statement, ast.Expr)
         and isinstance(statement.value, ast.Call)
@@ -187,6 +193,10 @@ def read_all(module, statement):
         and targets_all(statement.value.func.value)
         and statement.value.func.attr in ("extend", "append")
     ):
+        if conditional:
+            module.all_problem = "`__all__` is set conditionally, so it can't be read without running the module"
+            module.all_problem_line = statement.lineno
+            return
         call = statement.value
         argument = call.args[0] if len(call.args) == 1 else None
         if call.func.attr == "append" and isinstance(argument, ast.Constant) and isinstance(argument.value, str):

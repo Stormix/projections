@@ -1,0 +1,1028 @@
+[
+  {
+    "name": "clinic",
+    "revision": "clinic",
+    "inputs": {}
+  },
+  {
+    "name": "clinic-spring-boot",
+    "revision": "clinic",
+    "inputs": {
+      "naming": "spring-boot"
+    }
+  },
+  {
+    "name": "clinic-kotlin",
+    "revision": "clinic",
+    "inputs": {
+      "sources": [
+        "src/main/kotlin"
+      ]
+    }
+  },
+  {
+    "name": "clinic-billing",
+    "revision": "clinic",
+    "inputs": {
+      "sources": "src/main/java/**/billing/*.java",
+      "exclude": [
+        "**/Cash*.java"
+      ],
+      "naming": "spring-boot"
+    }
+  },
+  {
+    "name": "clinic-missing",
+    "revision": "clinic",
+    "inputs": {
+      "sources": [
+        "services/api/src/main/java"
+      ]
+    }
+  },
+  {
+    "name": "clinic-invalid-naming",
+    "revision": "clinic",
+    "inputs": {
+      "naming": "snake"
+    }
+  },
+  {
+    "name": "names",
+    "revision": "names",
+    "inputs": {}
+  },
+  {
+    "name": "names-spring-boot",
+    "revision": "names",
+    "inputs": {
+      "naming": "spring-boot"
+    }
+  },
+  {
+    "name": "ids",
+    "revision": "ids",
+    "inputs": {}
+  },
+  {
+    "name": "ids-spring-boot",
+    "revision": "ids",
+    "inputs": {
+      "naming": "spring-boot"
+    }
+  },
+  {
+    "name": "inheritance",
+    "revision": "inheritance",
+    "inputs": {}
+  },
+  {
+    "name": "inheritance-spring-boot",
+    "revision": "inheritance",
+    "inputs": {
+      "naming": "spring-boot"
+    }
+  },
+  {
+    "name": "joined",
+    "revision": "joined",
+    "inputs": {}
+  },
+  {
+    "name": "joined-spring-boot",
+    "revision": "joined",
+    "inputs": {
+      "naming": "spring-boot"
+    }
+  },
+  {
+    "name": "collections",
+    "revision": "collections",
+    "inputs": {}
+  },
+  {
+    "name": "collections-spring-boot",
+    "revision": "collections",
+    "inputs": {
+      "naming": "spring-boot"
+    }
+  },
+  {
+    "name": "embeddables",
+    "revision": "embeddables",
+    "inputs": {}
+  },
+  {
+    "name": "embeddables-spring-boot",
+    "revision": "embeddables",
+    "inputs": {
+      "naming": "spring-boot"
+    }
+  },
+  {
+    "name": "extras",
+    "revision": "extras",
+    "inputs": {}
+  },
+  {
+    "name": "extras-spring-boot",
+    "revision": "extras",
+    "inputs": {
+      "naming": "spring-boot"
+    }
+  },
+  {
+    "name": "owners",
+    "revision": "owners",
+    "inputs": {}
+  },
+  {
+    "name": "owners-spring-boot",
+    "revision": "owners",
+    "inputs": {
+      "naming": "spring-boot"
+    }
+  },
+  {
+    "name": "quoted",
+    "revision": "quoted",
+    "inputs": {}
+  },
+  {
+    "name": "quoted-spring-boot",
+    "revision": "quoted",
+    "inputs": {
+      "naming": "spring-boot"
+    }
+  },
+  {
+    "name": "quoted-joins",
+    "revision": "quoted-joins",
+    "inputs": {}
+  },
+  {
+    "name": "quoted-joins-spring-boot",
+    "revision": "quoted-joins",
+    "inputs": {
+      "naming": "spring-boot"
+    }
+  },
+  {
+    "name": "templates",
+    "revision": "templates",
+    "inputs": {}
+  },
+  {
+    "name": "templates-spring-boot",
+    "revision": "templates",
+    "inputs": {
+      "naming": "spring-boot"
+    }
+  },
+  {
+    "name": "unresolved",
+    "revision": "unresolved",
+    "inputs": {}
+  },
+  {
+    "name": "unresolved-spring-boot",
+    "revision": "unresolved",
+    "inputs": {
+      "naming": "spring-boot"
+    }
+  },
+  {
+    "name": "invalid",
+    "revision": "invalid",
+    "inputs": {}
+  },
+  {
+    "name": "empty",
+    "revision": "empty",
+    "inputs": {}
+  },
+  {
+    "name": "entityless",
+    "revision": "entityless",
+    "inputs": {}
+  },
+  {
+    "name": "clinic-globbed",
+    "revision": "clinic",
+    "inputs": {
+      "sources": "src/main/java/**/billing/*.java",
+      "exclude": [
+        "**/Cash*.java"
+      ]
+    }
+  },
+  {
+    "name": "clinic-file",
+    "revision": "clinic",
+    "inputs": {
+      "sources": "src/main/kotlin/com/example/clinic/scheduling/Room.kt"
+    }
+  },
+  {
+    "name": "entityless-selected",
+    "revision": "entityless",
+    "inputs": {
+      "sources": "Main.java"
+    }
+  },
+  {
+    "name": "broken-mapping",
+    "revision": "broken-mapping",
+    "inputs": {}
+  },
+  {
+    "name": "odd",
+    "revision": "odd",
+    "inputs": {}
+  },
+  {
+    "name": "plain",
+    "revision": "plain",
+    "inputs": {}
+  },
+  {
+    "name": "plain-selected",
+    "revision": "plain",
+    "inputs": {
+      "sources": [
+        "src"
+      ]
+    }
+  },
+  {
+    "name": "shop",
+    "revision": "shop",
+    "inputs": {}
+  },
+  {
+    "name": "shop-folder",
+    "revision": "shop",
+    "inputs": {
+      "sources": "./src/main/java/",
+      "naming": "spring-boot"
+    }
+  },
+  {
+    "name": "shop-glob",
+    "revision": "shop",
+    "inputs": {
+      "sources": [
+        "src/**/*.java"
+      ],
+      "exclude": [
+        "**/Other.java"
+      ]
+    }
+  },
+  {
+    "name": "shop-nope",
+    "revision": "shop",
+    "inputs": {
+      "sources": "nope"
+    }
+  },
+  {
+    "name": "shop-spring-boot",
+    "revision": "shop",
+    "inputs": {
+      "naming": "spring-boot"
+    }
+  },
+  {
+    "name": "shop-sources-empty",
+    "revision": "shop",
+    "inputs": {
+      "sources": []
+    }
+  },
+  {
+    "name": "shop-sources-blank",
+    "revision": "shop",
+    "inputs": {
+      "sources": ""
+    }
+  },
+  {
+    "name": "shop-sources-white-space",
+    "revision": "shop",
+    "inputs": {
+      "sources": [
+        "src",
+        " "
+      ]
+    }
+  },
+  {
+    "name": "shop-exclude-blank",
+    "revision": "shop",
+    "inputs": {
+      "exclude": [
+        "**/billing/**",
+        ""
+      ]
+    }
+  },
+  {
+    "name": "shop-sources-empty-exclude-blank",
+    "revision": "shop",
+    "inputs": {
+      "sources": [],
+      "exclude": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "shop-sources-number",
+    "revision": "shop",
+    "inputs": {
+      "sources": 42
+    }
+  },
+  {
+    "name": "shop-sources-object",
+    "revision": "shop",
+    "inputs": {
+      "sources": {
+        "a": "b"
+      }
+    }
+  },
+  {
+    "name": "shop-sources-numbers",
+    "revision": "shop",
+    "inputs": {
+      "sources": [
+        1
+      ]
+    }
+  },
+  {
+    "name": "shop-sources-null",
+    "revision": "shop",
+    "inputs": {
+      "sources": null
+    }
+  },
+  {
+    "name": "shop-sources-nul",
+    "revision": "shop",
+    "inputs": {
+      "sources": [
+        "src\u0000"
+      ]
+    }
+  },
+  {
+    "name": "shop-sources-nbsp",
+    "revision": "shop",
+    "inputs": {
+      "sources": [
+        " "
+      ]
+    }
+  },
+  {
+    "name": "shop-exclude-string",
+    "revision": "shop",
+    "inputs": {
+      "exclude": "**/*.kt"
+    }
+  },
+  {
+    "name": "shop-exclude-numbers",
+    "revision": "shop",
+    "inputs": {
+      "exclude": [
+        1
+      ]
+    }
+  },
+  {
+    "name": "shop-exclude-null",
+    "revision": "shop",
+    "inputs": {
+      "exclude": null
+    }
+  },
+  {
+    "name": "shop-exclude-all",
+    "revision": "shop",
+    "inputs": {
+      "exclude": [
+        "**"
+      ]
+    }
+  },
+  {
+    "name": "shop-exclude-kotlin",
+    "revision": "shop",
+    "inputs": {
+      "exclude": [
+        "**/*.kt"
+      ]
+    }
+  },
+  {
+    "name": "shop-naming-number",
+    "revision": "shop",
+    "inputs": {
+      "naming": 42
+    }
+  },
+  {
+    "name": "shop-naming-null",
+    "revision": "shop",
+    "inputs": {
+      "naming": null
+    }
+  },
+  {
+    "name": "shop-naming-blank",
+    "revision": "shop",
+    "inputs": {
+      "naming": ""
+    }
+  },
+  {
+    "name": "shop-naming-upper",
+    "revision": "shop",
+    "inputs": {
+      "naming": "SPRING-BOOT"
+    }
+  },
+  {
+    "name": "shop-naming-jpa",
+    "revision": "shop",
+    "inputs": {
+      "naming": "jpa"
+    }
+  },
+  {
+    "name": "shop-not-a-source",
+    "revision": "shop",
+    "inputs": {
+      "sources": [
+        "README.md"
+      ]
+    }
+  },
+  {
+    "name": "shop-file",
+    "revision": "shop",
+    "inputs": {
+      "sources": [
+        "src/main/java/com/example/PetOwner.java"
+      ]
+    }
+  },
+  {
+    "name": "shop-file-twice",
+    "revision": "shop",
+    "inputs": {
+      "sources": [
+        "src/main/java/com/example/PetOwner.java",
+        "src/**/*.java",
+        "./src/main/java/com/example/PetOwner.java"
+      ]
+    }
+  },
+  {
+    "name": "shop-glob-none",
+    "revision": "shop",
+    "inputs": {
+      "sources": [
+        "nope/**/*.java"
+      ]
+    }
+  },
+  {
+    "name": "shop-glob-kotlin",
+    "revision": "shop",
+    "inputs": {
+      "sources": "**/*.kt"
+    }
+  },
+  {
+    "name": "shop-glob-question",
+    "revision": "shop",
+    "inputs": {
+      "sources": "src/main/kotlin/com/example/Ta?.kt"
+    }
+  },
+  {
+    "name": "shop-dot",
+    "revision": "shop",
+    "inputs": {
+      "sources": [
+        "."
+      ]
+    }
+  },
+  {
+    "name": "shop-test-selected",
+    "revision": "shop",
+    "inputs": {
+      "sources": [
+        "src/test"
+      ]
+    }
+  },
+  {
+    "name": "shop-outside",
+    "revision": "shop",
+    "inputs": {
+      "sources": [
+        "../elsewhere"
+      ]
+    }
+  },
+  {
+    "name": "shop-missing-file",
+    "revision": "shop",
+    "inputs": {
+      "sources": [
+        "src/main/java/com/example/Gone.java"
+      ]
+    }
+  },
+  {
+    "name": "shop-missing-and-present",
+    "revision": "shop",
+    "inputs": {
+      "sources": [
+        "gone",
+        "src/main/kotlin"
+      ]
+    }
+  },
+  {
+    "name": "latin1",
+    "revision": "latin1",
+    "inputs": {}
+  },
+  {
+    "name": "room",
+    "revision": "room",
+    "inputs": {}
+  },
+  {
+    "name": "malformed-utf8",
+    "revision": "malformed-utf8",
+    "inputs": {}
+  },
+  {
+    "name": "long-literal",
+    "revision": "long-literal",
+    "inputs": {}
+  },
+  {
+    "name": "snapshot",
+    "revision": "snapshots",
+    "inputs": {
+      "snapshot": "schema.json"
+    }
+  },
+  {
+    "name": "snapshot-ignores-others",
+    "revision": "snapshots",
+    "inputs": {
+      "snapshot": "schema.json",
+      "naming": "snake",
+      "sources": 42
+    }
+  },
+  {
+    "name": "snapshot-bom",
+    "revision": "snapshots",
+    "inputs": {
+      "snapshot": "bom.json"
+    }
+  },
+  {
+    "name": "snapshot-metadata",
+    "revision": "snapshots",
+    "inputs": {
+      "snapshot": "metadata.json"
+    }
+  },
+  {
+    "name": "snapshot-missing",
+    "revision": "snapshots",
+    "inputs": {
+      "snapshot": "exports/missing.json"
+    }
+  },
+  {
+    "name": "snapshot-envelope",
+    "revision": "snapshots",
+    "inputs": {
+      "snapshot": "envelope.json"
+    }
+  },
+  {
+    "name": "snapshot-untyped",
+    "revision": "snapshots",
+    "inputs": {
+      "snapshot": "untyped.json"
+    }
+  },
+  {
+    "name": "snapshot-metadata-array",
+    "revision": "snapshots",
+    "inputs": {
+      "snapshot": "metadata-array.json"
+    }
+  },
+  {
+    "name": "snapshot-item",
+    "revision": "snapshots",
+    "inputs": {
+      "snapshot": "item.json"
+    }
+  },
+  {
+    "name": "snapshot-data",
+    "revision": "snapshots",
+    "inputs": {
+      "snapshot": "data.json"
+    }
+  },
+  {
+    "name": "snapshot-not-object",
+    "revision": "snapshots",
+    "inputs": {
+      "snapshot": "array.json"
+    }
+  },
+  {
+    "name": "snapshot-blank",
+    "revision": "snapshots",
+    "inputs": {
+      "snapshot": " "
+    }
+  },
+  {
+    "name": "snapshot-number",
+    "revision": "snapshots",
+    "inputs": {
+      "snapshot": 42
+    }
+  },
+  {
+    "name": "snapshot-null",
+    "revision": "snapshots",
+    "inputs": {
+      "snapshot": null
+    }
+  },
+  {
+    "name": "snapshot-outside",
+    "revision": "snapshots",
+    "inputs": {
+      "snapshot": "../schema.json"
+    }
+  },
+  {
+    "name": "lex-comments-strings-and-characters-hide-what-looks-like-code-1",
+    "revision": "lex-comments-strings-and-characters-hide-what-looks-like-code-1",
+    "inputs": {}
+  },
+  {
+    "name": "lex-comments-strings-and-characters-hide-what-looks-like-code-2",
+    "revision": "lex-comments-strings-and-characters-hide-what-looks-like-code-2",
+    "inputs": {}
+  },
+  {
+    "name": "lex-comments-strings-and-characters-hide-what-looks-like-code-3",
+    "revision": "lex-comments-strings-and-characters-hide-what-looks-like-code-3",
+    "inputs": {}
+  },
+  {
+    "name": "lex-kotlin-labels-and-backticks-are-not-annotations-1",
+    "revision": "lex-kotlin-labels-and-backticks-are-not-annotations-1",
+    "inputs": {}
+  },
+  {
+    "name": "lex-kotlin-labels-and-backticks-are-not-annotations-2",
+    "revision": "lex-kotlin-labels-and-backticks-are-not-annotations-2",
+    "inputs": {}
+  },
+  {
+    "name": "lex-lines-and-line-breaks-are-tracked-1",
+    "revision": "lex-lines-and-line-breaks-are-tracked-1",
+    "inputs": {}
+  },
+  {
+    "name": "lex-numbers-keep-their-suffixes-and-exponents-1",
+    "revision": "lex-numbers-keep-their-suffixes-and-exponents-1",
+    "inputs": {}
+  },
+  {
+    "name": "lex-text-blocks-drop-their-shared-indentation-and-raw-strings-keep-everything-1",
+    "revision": "lex-text-blocks-drop-their-shared-indentation-and-raw-strings-keep-everything-1",
+    "inputs": {}
+  },
+  {
+    "name": "lex-text-blocks-drop-their-shared-indentation-and-raw-strings-keep-everything-2",
+    "revision": "lex-text-blocks-drop-their-shared-indentation-and-raw-strings-keep-everything-2",
+    "inputs": {}
+  },
+  {
+    "name": "lex-text-blocks-drop-their-shared-indentation-and-raw-strings-keep-everything-3",
+    "revision": "lex-text-blocks-drop-their-shared-indentation-and-raw-strings-keep-everything-3",
+    "inputs": {}
+  },
+  {
+    "name": "lex-text-blocks-drop-their-shared-indentation-and-raw-strings-keep-everything-4",
+    "revision": "lex-text-blocks-drop-their-shared-indentation-and-raw-strings-keep-everything-4",
+    "inputs": {}
+  },
+  {
+    "name": "lex-text-blocks-drop-their-shared-indentation-and-raw-strings-keep-everything-5",
+    "revision": "lex-text-blocks-drop-their-shared-indentation-and-raw-strings-keep-everything-5",
+    "inputs": {}
+  },
+  {
+    "name": "lex-unclosed-literals-and-comments-fail-with-their-line-1",
+    "revision": "lex-unclosed-literals-and-comments-fail-with-their-line-1",
+    "inputs": {}
+  },
+  {
+    "name": "lex-unclosed-literals-and-comments-fail-with-their-line-2",
+    "revision": "lex-unclosed-literals-and-comments-fail-with-their-line-2",
+    "inputs": {}
+  },
+  {
+    "name": "lex-unclosed-literals-and-comments-fail-with-their-line-3",
+    "revision": "lex-unclosed-literals-and-comments-fail-with-their-line-3",
+    "inputs": {}
+  },
+  {
+    "name": "parse-annotation-arguments-hold-constants-arrays-classes-and-nested-annotations-1",
+    "revision": "parse-annotation-arguments-hold-constants-arrays-classes-and-nested-annotations-1",
+    "inputs": {}
+  },
+  {
+    "name": "parse-compact-record-constructors-are-skipped-1",
+    "revision": "parse-compact-record-constructors-are-skipped-1",
+    "inputs": {}
+  },
+  {
+    "name": "parse-explicit-type-arguments-in-initializers-and-defaults-are-one-unit-1",
+    "revision": "parse-explicit-type-arguments-in-initializers-and-defaults-are-one-unit-1",
+    "inputs": {}
+  },
+  {
+    "name": "parse-explicit-type-arguments-in-initializers-and-defaults-are-one-unit-2",
+    "revision": "parse-explicit-type-arguments-in-initializers-and-defaults-are-one-unit-2",
+    "inputs": {}
+  },
+  {
+    "name": "parse-explicit-type-arguments-in-initializers-and-defaults-are-one-unit-3",
+    "revision": "parse-explicit-type-arguments-in-initializers-and-defaults-are-one-unit-3",
+    "inputs": {}
+  },
+  {
+    "name": "parse-java-fields-are-read-and-members-with-bodies-skipped-1",
+    "revision": "parse-java-fields-are-read-and-members-with-bodies-skipped-1",
+    "inputs": {}
+  },
+  {
+    "name": "parse-kotlin-properties-with-backing-fields-are-read-1",
+    "revision": "parse-kotlin-properties-with-backing-fields-are-read-1",
+    "inputs": {}
+  },
+  {
+    "name": "parse-malformed-declarations-fail-with-their-line-1",
+    "revision": "parse-malformed-declarations-fail-with-their-line-1",
+    "inputs": {}
+  },
+  {
+    "name": "parse-malformed-declarations-fail-with-their-line-2",
+    "revision": "parse-malformed-declarations-fail-with-their-line-2",
+    "inputs": {}
+  },
+  {
+    "name": "mapping-a-join-tables-owner-column-is-named-for-an-inverse-that-maps-back-to-it-1",
+    "revision": "mapping-a-join-tables-owner-column-is-named-for-an-inverse-that-maps-back-to-it-1",
+    "inputs": {
+      "naming": "jpa"
+    }
+  },
+  {
+    "name": "mapping-an-explicit-import-decides-a-name-the-sources-dont-declare-1",
+    "revision": "mapping-an-explicit-import-decides-a-name-the-sources-dont-declare-1",
+    "inputs": {
+      "naming": "jpa"
+    }
+  },
+  {
+    "name": "mapping-composite-and-derived-identifiers-key-their-tables-1",
+    "revision": "mapping-composite-and-derived-identifiers-key-their-tables-1",
+    "inputs": {
+      "naming": "jpa"
+    }
+  },
+  {
+    "name": "mapping-constants-resolve-across-files-and-evaluate-as-the-languages-do-1",
+    "revision": "mapping-constants-resolve-across-files-and-evaluate-as-the-languages-do-1",
+    "inputs": {
+      "naming": "jpa"
+    }
+  },
+  {
+    "name": "mapping-constants-resolve-across-files-and-evaluate-as-the-languages-do-2",
+    "revision": "mapping-constants-resolve-across-files-and-evaluate-as-the-languages-do-2",
+    "inputs": {
+      "naming": "jpa"
+    }
+  },
+  {
+    "name": "mapping-element-collections-read-target-class-and-key-sets-of-embeddables-1",
+    "revision": "mapping-element-collections-read-target-class-and-key-sets-of-embeddables-1",
+    "inputs": {
+      "naming": "jpa"
+    }
+  },
+  {
+    "name": "mapping-embeddable-collection-elements-map-their-relationships-and-declared-keys-1",
+    "revision": "mapping-embeddable-collection-elements-map-their-relationships-and-declared-keys-1",
+    "inputs": {
+      "naming": "jpa"
+    }
+  },
+  {
+    "name": "mapping-entity-names-and-namespaces-name-tables-and-their-join-tables-1",
+    "revision": "mapping-entity-names-and-namespaces-name-tables-and-their-join-tables-1",
+    "inputs": {
+      "naming": "jpa"
+    }
+  },
+  {
+    "name": "mapping-entity-names-and-namespaces-name-tables-and-their-join-tables-2",
+    "revision": "mapping-entity-names-and-namespaces-name-tables-and-their-join-tables-2",
+    "inputs": {
+      "naming": "spring-boot"
+    }
+  },
+  {
+    "name": "mapping-enums-stored-by-name-keep-a-declared-length-1",
+    "revision": "mapping-enums-stored-by-name-keep-a-declared-length-1",
+    "inputs": {
+      "naming": "jpa"
+    }
+  },
+  {
+    "name": "mapping-foreign-keys-declared-without-a-constraint-keep-only-their-columns-1",
+    "revision": "mapping-foreign-keys-declared-without-a-constraint-keep-only-their-columns-1",
+    "inputs": {
+      "naming": "jpa"
+    }
+  },
+  {
+    "name": "mapping-indexes-constants-and-hibernate-extras-are-read-1",
+    "revision": "mapping-indexes-constants-and-hibernate-extras-are-read-1",
+    "inputs": {
+      "naming": "jpa"
+    }
+  },
+  {
+    "name": "mapping-inheritance-strategies-shape-tables-1",
+    "revision": "mapping-inheritance-strategies-shape-tables-1",
+    "inputs": {
+      "naming": "jpa"
+    }
+  },
+  {
+    "name": "mapping-integer-arguments-read-every-radix-and-flags-read-constants-1",
+    "revision": "mapping-integer-arguments-read-every-radix-and-flags-read-constants-1",
+    "inputs": {
+      "naming": "jpa"
+    }
+  },
+  {
+    "name": "mapping-kotlin-nullability-follows-the-jvm-fields-hibernate-reads-1",
+    "revision": "mapping-kotlin-nullability-follows-the-jvm-fields-hibernate-reads-1",
+    "inputs": {
+      "naming": "jpa"
+    }
+  },
+  {
+    "name": "mapping-local-annotation-types-take-names-before-wildcard-imports-1",
+    "revision": "mapping-local-annotation-types-take-names-before-wildcard-imports-1",
+    "inputs": {
+      "naming": "jpa"
+    }
+  },
+  {
+    "name": "mapping-local-annotation-types-take-names-before-wildcard-imports-2",
+    "revision": "mapping-local-annotation-types-take-names-before-wildcard-imports-2",
+    "inputs": {
+      "naming": "jpa"
+    }
+  },
+  {
+    "name": "mapping-local-annotation-types-take-names-before-wildcard-imports-3",
+    "revision": "mapping-local-annotation-types-take-names-before-wildcard-imports-3",
+    "inputs": {
+      "naming": "jpa"
+    }
+  },
+  {
+    "name": "mapping-local-annotation-types-take-names-before-wildcard-imports-4",
+    "revision": "mapping-local-annotation-types-take-names-before-wildcard-imports-4",
+    "inputs": {
+      "naming": "jpa"
+    }
+  },
+  {
+    "name": "mapping-local-annotation-types-take-names-before-wildcard-imports-5",
+    "revision": "mapping-local-annotation-types-take-names-before-wildcard-imports-5",
+    "inputs": {
+      "naming": "jpa"
+    }
+  },
+  {
+    "name": "mapping-named-companions-and-string-templates-hold-constants-1",
+    "revision": "mapping-named-companions-and-string-templates-hold-constants-1",
+    "inputs": {
+      "naming": "jpa"
+    }
+  },
+  {
+    "name": "mapping-only-persistence-annotations-declare-entities-1",
+    "revision": "mapping-only-persistence-annotations-declare-entities-1",
+    "inputs": {
+      "naming": "jpa"
+    }
+  },
+  {
+    "name": "mapping-only-persistence-annotations-declare-entities-2",
+    "revision": "mapping-only-persistence-annotations-declare-entities-2",
+    "inputs": {
+      "naming": "jpa"
+    }
+  },
+  {
+    "name": "mapping-only-persistence-annotations-declare-entities-3",
+    "revision": "mapping-only-persistence-annotations-declare-entities-3",
+    "inputs": {
+      "naming": "jpa"
+    }
+  },
+  {
+    "name": "mapping-only-persistence-annotations-declare-entities-4",
+    "revision": "mapping-only-persistence-annotations-declare-entities-4",
+    "inputs": {
+      "naming": "jpa"
+    }
+  },
+  {
+    "name": "mapping-only-transient-annotations-that-reach-the-field-drop-it-1",
+    "revision": "mapping-only-transient-annotations-that-reach-the-field-drop-it-1",
+    "inputs": {
+      "naming": "jpa"
+    }
+  },
+  {
+    "name": "mapping-owning-defaults-kotlin-builtins-and-joined-keys-follow-jpa-1",
+    "revision": "mapping-owning-defaults-kotlin-builtins-and-joined-keys-follow-jpa-1",
+    "inputs": {
+      "naming": "jpa"
+    }
+  },
+  {
+    "name": "mapping-snake-case-follows-hibernate-1",
+    "revision": "mapping-snake-case-follows-hibernate-1",
+    "inputs": {
+      "naming": "spring-boot"
+    }
+  },
+  {
+    "name": "mapping-superclasses-the-sources-dont-declare-are-reported-1",
+    "revision": "mapping-superclasses-the-sources-dont-declare-are-reported-1",
+    "inputs": {
+      "naming": "jpa"
+    }
+  },
+  {
+    "name": "mapping-unresolved-constants-and-targets-are-reported-not-guessed-1",
+    "revision": "mapping-unresolved-constants-and-targets-are-reported-not-guessed-1",
+    "inputs": {
+      "naming": "jpa"
+    }
+  },
+  {
+    "name": "mapping-wildcard-imports-resolve-each-annotation-to-the-package-declaring-it-1",
+    "revision": "mapping-wildcard-imports-resolve-each-annotation-to-the-package-declaring-it-1",
+    "inputs": {
+      "naming": "jpa"
+    }
+  }
+]

@@ -11,8 +11,8 @@ mod sections;
 mod walk;
 
 pub use model::{
-    Check, Classify, ContextRule, Expression, Function, Groups, Location, Match, Metadata, NewStep, Param, Pass, Place, Rules, Source,
-    Steps, Variable, diagnostic,
+    Check, Classify, ContextRule, Expression, Function, Groups, Location, Match, Metadata, NewStep, Param, Pass, Place, Reads, Rules,
+    Source, Steps, Variable, diagnostic,
 };
 pub use walk::{calls, names};
 
@@ -356,6 +356,23 @@ impl Rules {
             names(&expression.parsed, &mut uses);
         }
         rules.uses = uses;
+        // A function's parameters are its own, not the inputs of the same
+        // names. Each function follows those it calls, so what they read of
+        // their parameters is known when it calls them.
+        let mut reads = Reads::None;
+        let mut functions = walk::ParamReads::new();
+        for function in &rules.functions {
+            let params: Vec<&str> = function.params.iter().map(|param| param.name.as_str()).collect();
+            let mut locals = Reads::None;
+            for expression in function.expressions() {
+                walk::reads(&expression.parsed, &params, &functions, &mut reads, &mut locals);
+            }
+            functions.insert(function.name.clone(), params.iter().map(|param| locals.field(param)).collect());
+        }
+        for expression in rules.section_expressions() {
+            walk::reads(&expression.parsed, &[], &functions, &mut reads, &mut Reads::None);
+        }
+        rules.reads = reads;
         rules.warnings = std::mem::take(&mut reader.warnings);
         rules.chains = reader.chains;
         rules.coverage = reader.coverage.take().map(crate::coverage::Builder::finish);
@@ -365,7 +382,73 @@ impl Rules {
 
 #[cfg(test)]
 mod tests {
-    use super::{MAX_EXPANDED_DEPTH, MAX_EXPANDED_NODES, too_deep, too_large};
+    use super::{MAX_EXPANDED_DEPTH, MAX_EXPANDED_NODES, Reads, Rules, too_deep, too_large};
+
+    #[test]
+    fn rules_read_only_the_fields_of_an_input_their_expressions_reach() {
+        let document = crate::yaml::parse(
+            r#"
+format: projections.comparator
+version: 0
+functions:
+  ecosystem:
+    params: [extraction]
+    body: "extraction.?metadata.?ecosystem.orValue('')"
+  known:
+    params: [side, id]
+    body: "id in lookup[side].entities"
+  first:
+    params: [before]
+    body: "before[0]"
+  ignores:
+    params: [value]
+    body: "true"
+metadata:
+  values:
+    ecosystem: "ecosystem(before)"
+    known: "known('after', 'x')"
+    first: "first([1])"
+    items: "has(after.schema) ? size(after.entities) : 0"
+    ignored: "ignores(after.metadata.files)"
+"#,
+        )
+        .unwrap();
+        let rules = Rules::parse(&document, &super::environment()).unwrap();
+        let read = |name: &str| format!("{:?}", rules.reads.field(name));
+        // Through a function, as its parameter's fields; a parameter named `before` is its own.
+        assert_eq!(read("before"), r#"Fields({"metadata": Fields({"ecosystem": All})})"#);
+        // `has` reads a field, and a library function all of what it is given. An argument is evaluated even when
+        // its function doesn't read it.
+        assert_eq!(
+            read("after"),
+            r#"Fields({"entities": All, "metadata": Fields({"files": All}), "schema": All})"#
+        );
+        // A computed index reads any field.
+        assert_eq!(read("lookup"), r#"Fields({"*": Fields({"entities": All})})"#);
+        assert_eq!(rules.reads.field("lookup").field("before").field("relationships"), Reads::None);
+    }
+
+    #[test]
+    fn an_operator_reads_its_operands_not_a_field_named_by_one() {
+        // `_==_` is a global call of two arguments, as an index is, but `'graph'` names no field of `before.schema`.
+        let text = "format: projections.comparator\nversion: 0\nmetadata:\n  values:\n    graph: \"before.schema == 'graph'\"\n";
+        let rules = Rules::parse(&crate::yaml::parse(text).unwrap(), &super::environment()).unwrap();
+        assert_eq!(format!("{:?}", rules.reads.field("before")), r#"Fields({"schema": All})"#);
+    }
+
+    #[test]
+    fn reads_through_branching_functions_stay_bounded() {
+        // Each function passes two fields of its parameter to the one before: 2^40 paths, unbounded.
+        let mut functions = String::from("  f0:\n    params: [x]\n    body: has(x.leaf)\n");
+        for level in 1..40 {
+            let previous = level - 1;
+            functions += &format!("  f{level}:\n    params: [x]\n    body: f{previous}(x.a) && f{previous}(x.b)\n");
+        }
+        let text =
+            format!("format: projections.comparator\nversion: 0\nfunctions:\n{functions}metadata:\n  values:\n    deep: f39(before)\n");
+        let rules = Rules::parse(&crate::yaml::parse(&text).unwrap(), &super::environment()).unwrap();
+        assert_eq!(rules.reads.field("before"), Reads::All);
+    }
 
     #[test]
     fn only_a_match_or_a_template_is_sized_by_its_copies() {

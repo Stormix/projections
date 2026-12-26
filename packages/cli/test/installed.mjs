@@ -305,41 +305,43 @@ try {
   }
   if (dotnetRuns) {
     const sdk = invoke('dotnet', ['--version'], repo).trim()
-    await mkdir(path.join(repo, 'dotnet'))
-    await writeFile(
-      path.join(repo, 'dotnet/Lib.csproj'),
-      `<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net${Number.parseInt(sdk, 10)}.0</TargetFramework><Nullable>enable</Nullable></PropertyGroup></Project>\n`,
-    )
-    await writeFile(
-      path.join(repo, 'dotnet/Api.cs'),
-      'namespace Installed;\npublic sealed class Greeter { public string Greet(string? name = null) => name ?? "hi"; internal void Hidden() { } }\n',
-    )
-    await writeFile(
-      path.join(repo, 'dotnet/nuget.config'),
-      '<configuration><packageSources><clear /></packageSources><auditSources><clear /></auditSources></configuration>\n',
-    )
-    cli('init', 'native-dotnet', '--extractor', 'dotnet-public-api')
-    const dotnetDefinition = path.join(repo, '.github/projections/native-dotnet/projection.json')
-    const dotnetAuthored = JSON.parse(await readFile(dotnetDefinition, 'utf8'))
-    await writeFile(
-      dotnetDefinition,
-      JSON.stringify({...dotnetAuthored, inputs: {project: 'dotnet/Lib.csproj'}, execution: {timeoutMs: 300000}}),
-    )
-    const api = JSON.parse(cli('show', '-p', 'native-dotnet', '--trust', '--json')).extraction
-    assert.equal(api.schema, 'api/v0')
-    const signatures = api.entities.map(entity => entity.data.signature).join('\n')
-    assert.match(signatures, /Installed\.Greeter\.Greet\(System\.String\? name = null\)/u)
-    assert.doesNotMatch(signatures, /Hidden/u)
-    assert.ok(!existsSync(path.join(repo, 'dotnet/obj')), 'application build outputs stay outside the checkout')
-    // A built-in drawn by its bundled C# program, which runs on the .NET 10 runtime or later, with the helper beside it:
-    // dotnet-di over a service collection from the ASP.NET Core shared framework, which downloads no package.
+    // The .NET built-ins are drawn by their bundled C# programs, which run on the .NET 10 runtime or later, with the
+    // helper beside them.
     const runtimes = invoke('dotnet', ['--list-runtimes'], repo)
     const programRuntime = [...runtimes.matchAll(/^Microsoft\.NETCore\.App (\d+)\./gmu)].some(([, major]) => Number(major) >= 10)
     // Where every helper is required, the programs are too, and the runtime they run on: their extraction isn't skipped.
     if (programsShipped && process.env.PROJECTIONS_REQUIRE_HELPERS === '1') {
       assert.ok(programRuntime, `The .NET built-ins' programs ship, but dotnet has no .NET 10 runtime to run them on:\n${runtimes}`)
     }
+    // dotnet-public-api over a library that needs no package.
     if (programsShipped && programRuntime) {
+      await mkdir(path.join(repo, 'dotnet'))
+      await writeFile(
+        path.join(repo, 'dotnet/Lib.csproj'),
+        `<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net${Number.parseInt(sdk, 10)}.0</TargetFramework><Nullable>enable</Nullable></PropertyGroup></Project>\n`,
+      )
+      await writeFile(
+        path.join(repo, 'dotnet/Api.cs'),
+        'namespace Installed;\npublic sealed class Greeter { public string Greet(string? name = null) => name ?? "hi"; internal void Hidden() { } }\n',
+      )
+      await writeFile(
+        path.join(repo, 'dotnet/nuget.config'),
+        '<configuration><packageSources><clear /></packageSources><auditSources><clear /></auditSources></configuration>\n',
+      )
+      cli('init', 'native-dotnet', '--extractor', 'dotnet-public-api')
+      const dotnetDefinition = path.join(repo, '.github/projections/native-dotnet/projection.json')
+      const dotnetAuthored = JSON.parse(await readFile(dotnetDefinition, 'utf8'))
+      await writeFile(
+        dotnetDefinition,
+        JSON.stringify({...dotnetAuthored, inputs: {project: 'dotnet/Lib.csproj'}, execution: {timeoutMs: 300000}}),
+      )
+      const api = JSON.parse(cli('show', '-p', 'native-dotnet', '--trust', '--json')).extraction
+      assert.equal(api.schema, 'api/v0')
+      const signatures = api.entities.map(entity => entity.data.signature).join('\n')
+      assert.match(signatures, /Installed\.Greeter\.Greet\(System\.String\? name = null\)/u)
+      assert.doesNotMatch(signatures, /Hidden/u)
+      assert.ok(!existsSync(path.join(repo, 'dotnet/obj')), 'application build outputs stay outside the checkout')
+      // dotnet-di over a service collection from the ASP.NET Core shared framework, which downloads no package.
       await mkdir(path.join(repo, 'dotnet-di'))
       await writeFile(
         path.join(repo, 'dotnet-di/App.csproj'),

@@ -1,0 +1,991 @@
+{
+  "entities": [
+    {
+      "data": {
+        "function": "example.com/fiber.audit",
+        "implementationDigest": "642a44ec6070ee42bffd1bd5bc6a1ad21dfeb58519d2b75d80f241a7133228d2"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 42
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "func:example.com/fiber.audit",
+      "kind": "middleware",
+      "label": "audit"
+    },
+    {
+      "data": {
+        "function": "example.com/fiber.authenticate",
+        "implementationDigest": "642a44ec6070ee42bffd1bd5bc6a1ad21dfeb58519d2b75d80f241a7133228d2"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 34
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "func:example.com/fiber.authenticate",
+      "kind": "middleware",
+      "label": "authenticate"
+    },
+    {
+      "data": {
+        "function": "example.com/fiber.createProject",
+        "implementationDigest": "642a44ec6070ee42bffd1bd5bc6a1ad21dfeb58519d2b75d80f241a7133228d2"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 41
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "func:example.com/fiber.createProject",
+      "kind": "handler",
+      "label": "createProject"
+    },
+    {
+      "data": {
+        "function": "example.com/fiber.createTeam",
+        "implementationDigest": "642a44ec6070ee42bffd1bd5bc6a1ad21dfeb58519d2b75d80f241a7133228d2"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 38
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "func:example.com/fiber.createTeam",
+      "kind": "handler",
+      "label": "createTeam"
+    },
+    {
+      "data": {
+        "function": "example.com/fiber.guard",
+        "implementationDigest": "642a44ec6070ee42bffd1bd5bc6a1ad21dfeb58519d2b75d80f241a7133228d2"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 51
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "func:example.com/fiber.guard",
+      "kind": "middleware",
+      "label": "guard"
+    },
+    {
+      "data": {
+        "function": "example.com/fiber.info",
+        "implementationDigest": "642a44ec6070ee42bffd1bd5bc6a1ad21dfeb58519d2b75d80f241a7133228d2"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 39
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "func:example.com/fiber.info",
+      "kind": "handler",
+      "label": "info"
+    },
+    {
+      "data": {
+        "function": "example.com/fiber.logger",
+        "implementationDigest": "642a44ec6070ee42bffd1bd5bc6a1ad21dfeb58519d2b75d80f241a7133228d2"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 33
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "func:example.com/fiber.logger",
+      "kind": "middleware",
+      "label": "logger"
+    },
+    {
+      "data": {
+        "function": "example.com/fiber.projects",
+        "implementationDigest": "642a44ec6070ee42bffd1bd5bc6a1ad21dfeb58519d2b75d80f241a7133228d2"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 40
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "func:example.com/fiber.projects",
+      "kind": "handler",
+      "label": "projects"
+    },
+    {
+      "data": {
+        "function": "example.com/fiber.root",
+        "implementationDigest": "642a44ec6070ee42bffd1bd5bc6a1ad21dfeb58519d2b75d80f241a7133228d2"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 35
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "func:example.com/fiber.root",
+      "kind": "handler",
+      "label": "root"
+    },
+    {
+      "data": {
+        "function": "example.com/fiber.status",
+        "implementationDigest": "642a44ec6070ee42bffd1bd5bc6a1ad21dfeb58519d2b75d80f241a7133228d2"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 44
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "func:example.com/fiber.status",
+      "kind": "handler",
+      "label": "status"
+    },
+    {
+      "data": {
+        "function": "example.com/fiber.teams",
+        "implementationDigest": "642a44ec6070ee42bffd1bd5bc6a1ad21dfeb58519d2b75d80f241a7133228d2"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 37
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "func:example.com/fiber.teams",
+      "kind": "handler",
+      "label": "teams"
+    },
+    {
+      "data": {
+        "function": "example.com/fiber.trace",
+        "implementationDigest": "642a44ec6070ee42bffd1bd5bc6a1ad21dfeb58519d2b75d80f241a7133228d2"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 43
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "func:example.com/fiber.trace",
+      "kind": "middleware",
+      "label": "trace"
+    },
+    {
+      "data": {
+        "function": "example.com/fiber.users",
+        "implementationDigest": "642a44ec6070ee42bffd1bd5bc6a1ad21dfeb58519d2b75d80f241a7133228d2"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 36
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "func:example.com/fiber.users",
+      "kind": "handler",
+      "label": "users"
+    },
+    {
+      "data": {
+        "importPath": "example.com/fiber"
+      },
+      "id": "package:example.com/fiber",
+      "kind": "package",
+      "label": "fiber"
+    },
+    {
+      "data": {
+        "framework": "fiber",
+        "handler": "fiber.root",
+        "method": "GET",
+        "middleware": [
+          "fiber.logger"
+        ],
+        "path": "/"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 15
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "route:GET /",
+      "kind": "route",
+      "label": "GET /"
+    },
+    {
+      "data": {
+        "framework": "fiber",
+        "handler": "fiber.projects",
+        "method": "GET",
+        "middleware": [
+          "fiber.logger",
+          "fiber.audit",
+          "fiber.authenticate"
+        ],
+        "path": "/api/projects"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 18
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "route:GET /api/projects",
+      "kind": "route",
+      "label": "GET /api/projects"
+    },
+    {
+      "data": {
+        "framework": "fiber",
+        "handler": "fiber.teams",
+        "method": "GET",
+        "middleware": [
+          "fiber.logger",
+          "fiber.audit",
+          "fiber.guard",
+          "fiber.authenticate"
+        ],
+        "path": "/api/teams"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 20
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "route:GET /api/teams",
+      "kind": "route",
+      "label": "GET /api/teams"
+    },
+    {
+      "data": {
+        "framework": "fiber",
+        "handler": "fiber.users",
+        "method": "GET",
+        "middleware": [
+          "fiber.logger",
+          "fiber.audit",
+          "fiber.trace",
+          "fiber.authenticate"
+        ],
+        "path": "/api/users"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 17
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "route:GET /api/users",
+      "kind": "route",
+      "label": "GET /api/users"
+    },
+    {
+      "data": {
+        "framework": "fiber",
+        "handler": "fiber.info",
+        "method": "GET",
+        "middleware": [
+          "fiber.logger",
+          "fiber.trace",
+          "fiber.guard"
+        ],
+        "path": "/meta/info"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 24
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "route:GET /meta/info",
+      "kind": "route",
+      "label": "GET /meta/info"
+    },
+    {
+      "data": {
+        "framework": "fiber",
+        "handler": "fiber.status",
+        "method": "GET",
+        "middleware": [
+          "fiber.logger"
+        ],
+        "path": "/one/status"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 28
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "route:GET /one/status",
+      "kind": "route",
+      "label": "GET /one/status"
+    },
+    {
+      "data": {
+        "framework": "fiber",
+        "handler": "fiber.status",
+        "method": "GET",
+        "middleware": [
+          "fiber.logger"
+        ],
+        "path": "/two/status"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 28
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "route:GET /two/status",
+      "kind": "route",
+      "label": "GET /two/status"
+    },
+    {
+      "data": {
+        "framework": "fiber",
+        "handler": "fiber.createProject",
+        "method": "POST",
+        "middleware": [
+          "fiber.logger",
+          "fiber.audit",
+          "fiber.authenticate"
+        ],
+        "path": "/api/projects"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 18
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "route:POST /api/projects",
+      "kind": "route",
+      "label": "POST /api/projects"
+    },
+    {
+      "data": {
+        "framework": "fiber",
+        "handler": "fiber.createTeam",
+        "method": "POST",
+        "middleware": [
+          "fiber.logger",
+          "fiber.audit",
+          "fiber.guard",
+          "fiber.authenticate"
+        ],
+        "path": "/api/teams"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 21
+          },
+          "source": "server.go"
+        }
+      ],
+      "id": "route:POST /api/teams",
+      "kind": "route",
+      "label": "POST /api/teams"
+    },
+    {
+      "data": {
+        "prefix": "/api/projects"
+      },
+      "id": "routes:/api/projects",
+      "kind": "module",
+      "label": "/api/projects"
+    },
+    {
+      "data": {
+        "prefix": "/api/teams"
+      },
+      "id": "routes:/api/teams",
+      "kind": "module",
+      "label": "/api/teams"
+    },
+    {
+      "data": {
+        "prefix": "/api/users"
+      },
+      "id": "routes:/api/users",
+      "kind": "module",
+      "label": "/api/users"
+    },
+    {
+      "data": {
+        "prefix": "/meta"
+      },
+      "id": "routes:/meta",
+      "kind": "module",
+      "label": "/meta"
+    },
+    {
+      "data": {
+        "prefix": "/one"
+      },
+      "id": "routes:/one",
+      "kind": "module",
+      "label": "/one"
+    },
+    {
+      "data": {
+        "prefix": "/two"
+      },
+      "id": "routes:/two",
+      "kind": "module",
+      "label": "/two"
+    }
+  ],
+  "metadata": {
+    "detail": "functions",
+    "ecosystem": "go",
+    "frameworks": [
+      "fiber"
+    ],
+    "limitations": [
+      "Routes are those registered with a constant path through net/http, chi, gorilla/mux, gin, echo or fiber; a path built at run time is shown as the expression in braces, and routes registered by reflection or from configuration aren't found.",
+      "Router values are followed through variables, fields, parameters, results and interface methods without regard to order, so a router passed to the same function from two places gets both prefixes; middleware added with Use applies to every route of its router (below its prefix, for fiber), wherever it was registered.",
+      "Flows follow static calls, function values the code refers to (a closure or method value is taken to run), interface calls resolved to every module type that implements the interface in the packages the serving main packages import, and calls through a struct field, a package variable, a module function's parameter or a constructor's http.Handler result to everything the module stores, passes or returns there; a call through a function-typed local reaches the module functions assigned to it, and other calls through locals, and reflection, aren't followed.",
+      "A flow ends where it leaves the module at a known client library; the module's own packages are followed only where inputs.patterns matches them. An HTTP client call names the host of a constant URL among its arguments, or else of those the calling function spells, or else of the one its package spells, and never a host on this machine (localhost, 127.0.0.1, ::1); a package whose name ends in test is test support and skipped.",
+      "A function with one caller in its own package is folded into that caller; a call reads or writes a store by its client method's name (an unrecognized method only calls), and a feature flag is named only by a constant key; a package-level variable's initializer isn't followed."
+    ],
+    "module": "example.com/fiber",
+    "reaches": {
+      "route:GET /": [],
+      "route:GET /api/projects": [],
+      "route:GET /api/teams": [],
+      "route:GET /api/users": [],
+      "route:GET /meta/info": [],
+      "route:GET /one/status": [],
+      "route:GET /two/status": [],
+      "route:POST /api/projects": [],
+      "route:POST /api/teams": []
+    }
+  },
+  "presence": "present",
+  "protocolVersion": 0,
+  "relationships": [
+    {
+      "data": {
+        "role": "middleware"
+      },
+      "from": "route:GET /",
+      "id": "calls:route:GET /->func:example.com/fiber.logger",
+      "kind": "calls",
+      "to": "func:example.com/fiber.logger"
+    },
+    {
+      "data": {
+        "role": "handler"
+      },
+      "from": "route:GET /",
+      "id": "calls:route:GET /->func:example.com/fiber.root",
+      "kind": "calls",
+      "to": "func:example.com/fiber.root"
+    },
+    {
+      "data": {
+        "role": "middleware"
+      },
+      "from": "route:GET /api/projects",
+      "id": "calls:route:GET /api/projects->func:example.com/fiber.audit",
+      "kind": "calls",
+      "to": "func:example.com/fiber.audit"
+    },
+    {
+      "data": {
+        "role": "middleware"
+      },
+      "from": "route:GET /api/projects",
+      "id": "calls:route:GET /api/projects->func:example.com/fiber.authenticate",
+      "kind": "calls",
+      "to": "func:example.com/fiber.authenticate"
+    },
+    {
+      "data": {
+        "role": "middleware"
+      },
+      "from": "route:GET /api/projects",
+      "id": "calls:route:GET /api/projects->func:example.com/fiber.logger",
+      "kind": "calls",
+      "to": "func:example.com/fiber.logger"
+    },
+    {
+      "data": {
+        "role": "handler"
+      },
+      "from": "route:GET /api/projects",
+      "id": "calls:route:GET /api/projects->func:example.com/fiber.projects",
+      "kind": "calls",
+      "to": "func:example.com/fiber.projects"
+    },
+    {
+      "data": {
+        "role": "middleware"
+      },
+      "from": "route:GET /api/teams",
+      "id": "calls:route:GET /api/teams->func:example.com/fiber.audit",
+      "kind": "calls",
+      "to": "func:example.com/fiber.audit"
+    },
+    {
+      "data": {
+        "role": "middleware"
+      },
+      "from": "route:GET /api/teams",
+      "id": "calls:route:GET /api/teams->func:example.com/fiber.authenticate",
+      "kind": "calls",
+      "to": "func:example.com/fiber.authenticate"
+    },
+    {
+      "data": {
+        "role": "middleware"
+      },
+      "from": "route:GET /api/teams",
+      "id": "calls:route:GET /api/teams->func:example.com/fiber.guard",
+      "kind": "calls",
+      "to": "func:example.com/fiber.guard"
+    },
+    {
+      "data": {
+        "role": "middleware"
+      },
+      "from": "route:GET /api/teams",
+      "id": "calls:route:GET /api/teams->func:example.com/fiber.logger",
+      "kind": "calls",
+      "to": "func:example.com/fiber.logger"
+    },
+    {
+      "data": {
+        "role": "handler"
+      },
+      "from": "route:GET /api/teams",
+      "id": "calls:route:GET /api/teams->func:example.com/fiber.teams",
+      "kind": "calls",
+      "to": "func:example.com/fiber.teams"
+    },
+    {
+      "data": {
+        "role": "middleware"
+      },
+      "from": "route:GET /api/users",
+      "id": "calls:route:GET /api/users->func:example.com/fiber.audit",
+      "kind": "calls",
+      "to": "func:example.com/fiber.audit"
+    },
+    {
+      "data": {
+        "role": "middleware"
+      },
+      "from": "route:GET /api/users",
+      "id": "calls:route:GET /api/users->func:example.com/fiber.authenticate",
+      "kind": "calls",
+      "to": "func:example.com/fiber.authenticate"
+    },
+    {
+      "data": {
+        "role": "middleware"
+      },
+      "from": "route:GET /api/users",
+      "id": "calls:route:GET /api/users->func:example.com/fiber.logger",
+      "kind": "calls",
+      "to": "func:example.com/fiber.logger"
+    },
+    {
+      "data": {
+        "role": "middleware"
+      },
+      "from": "route:GET /api/users",
+      "id": "calls:route:GET /api/users->func:example.com/fiber.trace",
+      "kind": "calls",
+      "to": "func:example.com/fiber.trace"
+    },
+    {
+      "data": {
+        "role": "handler"
+      },
+      "from": "route:GET /api/users",
+      "id": "calls:route:GET /api/users->func:example.com/fiber.users",
+      "kind": "calls",
+      "to": "func:example.com/fiber.users"
+    },
+    {
+      "data": {
+        "role": "middleware"
+      },
+      "from": "route:GET /meta/info",
+      "id": "calls:route:GET /meta/info->func:example.com/fiber.guard",
+      "kind": "calls",
+      "to": "func:example.com/fiber.guard"
+    },
+    {
+      "data": {
+        "role": "handler"
+      },
+      "from": "route:GET /meta/info",
+      "id": "calls:route:GET /meta/info->func:example.com/fiber.info",
+      "kind": "calls",
+      "to": "func:example.com/fiber.info"
+    },
+    {
+      "data": {
+        "role": "middleware"
+      },
+      "from": "route:GET /meta/info",
+      "id": "calls:route:GET /meta/info->func:example.com/fiber.logger",
+      "kind": "calls",
+      "to": "func:example.com/fiber.logger"
+    },
+    {
+      "data": {
+        "role": "middleware"
+      },
+      "from": "route:GET /meta/info",
+      "id": "calls:route:GET /meta/info->func:example.com/fiber.trace",
+      "kind": "calls",
+      "to": "func:example.com/fiber.trace"
+    },
+    {
+      "data": {
+        "role": "middleware"
+      },
+      "from": "route:GET /one/status",
+      "id": "calls:route:GET /one/status->func:example.com/fiber.logger",
+      "kind": "calls",
+      "to": "func:example.com/fiber.logger"
+    },
+    {
+      "data": {
+        "role": "handler"
+      },
+      "from": "route:GET /one/status",
+      "id": "calls:route:GET /one/status->func:example.com/fiber.status",
+      "kind": "calls",
+      "to": "func:example.com/fiber.status"
+    },
+    {
+      "data": {
+        "role": "middleware"
+      },
+      "from": "route:GET /two/status",
+      "id": "calls:route:GET /two/status->func:example.com/fiber.logger",
+      "kind": "calls",
+      "to": "func:example.com/fiber.logger"
+    },
+    {
+      "data": {
+        "role": "handler"
+      },
+      "from": "route:GET /two/status",
+      "id": "calls:route:GET /two/status->func:example.com/fiber.status",
+      "kind": "calls",
+      "to": "func:example.com/fiber.status"
+    },
+    {
+      "data": {
+        "role": "middleware"
+      },
+      "from": "route:POST /api/projects",
+      "id": "calls:route:POST /api/projects->func:example.com/fiber.audit",
+      "kind": "calls",
+      "to": "func:example.com/fiber.audit"
+    },
+    {
+      "data": {
+        "role": "middleware"
+      },
+      "from": "route:POST /api/projects",
+      "id": "calls:route:POST /api/projects->func:example.com/fiber.authenticate",
+      "kind": "calls",
+      "to": "func:example.com/fiber.authenticate"
+    },
+    {
+      "data": {
+        "role": "handler"
+      },
+      "from": "route:POST /api/projects",
+      "id": "calls:route:POST /api/projects->func:example.com/fiber.createProject",
+      "kind": "calls",
+      "to": "func:example.com/fiber.createProject"
+    },
+    {
+      "data": {
+        "role": "middleware"
+      },
+      "from": "route:POST /api/projects",
+      "id": "calls:route:POST /api/projects->func:example.com/fiber.logger",
+      "kind": "calls",
+      "to": "func:example.com/fiber.logger"
+    },
+    {
+      "data": {
+        "role": "middleware"
+      },
+      "from": "route:POST /api/teams",
+      "id": "calls:route:POST /api/teams->func:example.com/fiber.audit",
+      "kind": "calls",
+      "to": "func:example.com/fiber.audit"
+    },
+    {
+      "data": {
+        "role": "middleware"
+      },
+      "from": "route:POST /api/teams",
+      "id": "calls:route:POST /api/teams->func:example.com/fiber.authenticate",
+      "kind": "calls",
+      "to": "func:example.com/fiber.authenticate"
+    },
+    {
+      "data": {
+        "role": "handler"
+      },
+      "from": "route:POST /api/teams",
+      "id": "calls:route:POST /api/teams->func:example.com/fiber.createTeam",
+      "kind": "calls",
+      "to": "func:example.com/fiber.createTeam"
+    },
+    {
+      "data": {
+        "role": "middleware"
+      },
+      "from": "route:POST /api/teams",
+      "id": "calls:route:POST /api/teams->func:example.com/fiber.guard",
+      "kind": "calls",
+      "to": "func:example.com/fiber.guard"
+    },
+    {
+      "data": {
+        "role": "middleware"
+      },
+      "from": "route:POST /api/teams",
+      "id": "calls:route:POST /api/teams->func:example.com/fiber.logger",
+      "kind": "calls",
+      "to": "func:example.com/fiber.logger"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/fiber",
+      "id": "contains:package:example.com/fiber->func:example.com/fiber.audit",
+      "kind": "contains",
+      "to": "func:example.com/fiber.audit"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/fiber",
+      "id": "contains:package:example.com/fiber->func:example.com/fiber.authenticate",
+      "kind": "contains",
+      "to": "func:example.com/fiber.authenticate"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/fiber",
+      "id": "contains:package:example.com/fiber->func:example.com/fiber.createProject",
+      "kind": "contains",
+      "to": "func:example.com/fiber.createProject"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/fiber",
+      "id": "contains:package:example.com/fiber->func:example.com/fiber.createTeam",
+      "kind": "contains",
+      "to": "func:example.com/fiber.createTeam"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/fiber",
+      "id": "contains:package:example.com/fiber->func:example.com/fiber.guard",
+      "kind": "contains",
+      "to": "func:example.com/fiber.guard"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/fiber",
+      "id": "contains:package:example.com/fiber->func:example.com/fiber.info",
+      "kind": "contains",
+      "to": "func:example.com/fiber.info"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/fiber",
+      "id": "contains:package:example.com/fiber->func:example.com/fiber.logger",
+      "kind": "contains",
+      "to": "func:example.com/fiber.logger"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/fiber",
+      "id": "contains:package:example.com/fiber->func:example.com/fiber.projects",
+      "kind": "contains",
+      "to": "func:example.com/fiber.projects"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/fiber",
+      "id": "contains:package:example.com/fiber->func:example.com/fiber.root",
+      "kind": "contains",
+      "to": "func:example.com/fiber.root"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/fiber",
+      "id": "contains:package:example.com/fiber->func:example.com/fiber.status",
+      "kind": "contains",
+      "to": "func:example.com/fiber.status"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/fiber",
+      "id": "contains:package:example.com/fiber->func:example.com/fiber.teams",
+      "kind": "contains",
+      "to": "func:example.com/fiber.teams"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/fiber",
+      "id": "contains:package:example.com/fiber->func:example.com/fiber.trace",
+      "kind": "contains",
+      "to": "func:example.com/fiber.trace"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/fiber",
+      "id": "contains:package:example.com/fiber->func:example.com/fiber.users",
+      "kind": "contains",
+      "to": "func:example.com/fiber.users"
+    },
+    {
+      "data": {},
+      "from": "routes:/api/projects",
+      "id": "contains:routes:/api/projects->route:GET /api/projects",
+      "kind": "contains",
+      "to": "route:GET /api/projects"
+    },
+    {
+      "data": {},
+      "from": "routes:/api/projects",
+      "id": "contains:routes:/api/projects->route:POST /api/projects",
+      "kind": "contains",
+      "to": "route:POST /api/projects"
+    },
+    {
+      "data": {},
+      "from": "routes:/api/teams",
+      "id": "contains:routes:/api/teams->route:GET /api/teams",
+      "kind": "contains",
+      "to": "route:GET /api/teams"
+    },
+    {
+      "data": {},
+      "from": "routes:/api/teams",
+      "id": "contains:routes:/api/teams->route:POST /api/teams",
+      "kind": "contains",
+      "to": "route:POST /api/teams"
+    },
+    {
+      "data": {},
+      "from": "routes:/api/users",
+      "id": "contains:routes:/api/users->route:GET /api/users",
+      "kind": "contains",
+      "to": "route:GET /api/users"
+    },
+    {
+      "data": {},
+      "from": "routes:/meta",
+      "id": "contains:routes:/meta->route:GET /meta/info",
+      "kind": "contains",
+      "to": "route:GET /meta/info"
+    },
+    {
+      "data": {},
+      "from": "routes:/one",
+      "id": "contains:routes:/one->route:GET /one/status",
+      "kind": "contains",
+      "to": "route:GET /one/status"
+    },
+    {
+      "data": {},
+      "from": "routes:/two",
+      "id": "contains:routes:/two->route:GET /two/status",
+      "kind": "contains",
+      "to": "route:GET /two/status"
+    }
+  ],
+  "schema": "architecture/v0"
+}

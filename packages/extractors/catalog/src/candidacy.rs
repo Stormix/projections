@@ -27,7 +27,8 @@ pub use projections_extractor_php_public_api::composer as php_public_api;
 /// laravel/framework and that has `artisan`, route files or migrations, outside vendored, test and fixture directories,
 /// as `laravel-schema` and `laravel-routes` find them. Explore proposes those extractors only for files in one.
 pub use projections_extractor_php_support::laravel::applications as laravel_applications;
-/// Whether a schema opts into Prisma 8, which `prisma-schema` cannot read yet.
+/// Whether a schema opts into Prisma 8, which `prisma-schema` reads from its committed contract.json and explore
+/// doesn't propose yet.
 pub use projections_extractor_prisma_schema::is_prisma_8;
 /// Whether a project's root `setup.py` or `setup.cfg` lists dependencies or extras `python-dependencies` reads, or
 /// names ones it can't read statically. Explore proposes it for one that does.

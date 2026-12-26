@@ -1,0 +1,7 @@
+description: >-
+  A handler that checks a feature flag through the module's own wrapper of OpenFeature is gated by the flag the call
+  names (express-checkout). A computed key names no flag, the string fallback after it isn't one, and the wrapper
+  evaluates whatever key it is passed, so it is gated by none.
+requires: [go>=1.24]
+trust: true
+execution: {timeoutMs: 300000}

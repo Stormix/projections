@@ -40,7 +40,10 @@ around one flat array of facts:
   facts refer to it, it also has an `id`, unique in the document.
 - Facts refer to each other by ID, never by nesting.
 - The gatherer writes facts in a stable order: by kind, then ID, then each
-  fact's canonical JSON, so the same revision gives the same bytes.
+  fact's canonical JSON, so the same revision gives the same bytes. That loses
+  the order they were gathered in, so a fact whose order matters carries it: a
+  `source.location`'s `ordinal` is its place among the locations of its subject,
+  such as a partial type's declarations in the compiler's order.
 - A reader skips kinds and keeps fields it doesn't know, so facts read and
   written back are unchanged.
 

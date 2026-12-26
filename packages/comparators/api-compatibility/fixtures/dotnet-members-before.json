@@ -23,7 +23,24 @@
     {"id":"P:Base.Key","kind":"property","label":"Key","data":{"signature":"public string Key { get; init; }","contract":{"declaration":"property","term":"property","visibility":"public","type":{"text":"string"},"access":{"read":"public","init":"public"}}}},
     {"id":"M:IStore.Describe","kind":"method","label":"Describe","data":{"signature":"string Describe() => \"\"","contract":{"declaration":"method","term":"method","visibility":"public","native":{"virtual":true},"signatures":[{"parameters":[],"returns":{"text":"string"}}]}}},
     {"id":"M:IStore.Parse(System.String)","kind":"method","label":"Parse","data":{"signature":"static abstract IStore Parse(string text)","contract":{"declaration":"method","term":"method","visibility":"public","static":true,"abstract":true,"signatures":[{"parameters":[{"name":"text","type":{"text":"string"},"optional":false,"variadic":false,"passing":"value"}],"returns":{"text":"IStore"}}]}}},
-    {"id":"M:Base.Concat(System.String[])","kind":"method","label":"Concat","data":{"signature":"public string Concat(params string[] parts)","contract":{"declaration":"method","term":"method","visibility":"public","signatures":[{"parameters":[{"name":"parts","type":{"text":"string[]"},"optional":false,"variadic":true,"passing":"value"}],"returns":{"text":"string"}}]}}}
+    {"id":"M:Base.Concat(System.String[])","kind":"method","label":"Concat","data":{"signature":"public string Concat(params string[] parts)","contract":{"declaration":"method","term":"method","visibility":"public","signatures":[{"parameters":[{"name":"parts","type":{"text":"string[]"},"optional":false,"variadic":true,"passing":"value"}],"returns":{"text":"string"}}]}}},
+    {"id":"T:Pair`2","kind":"type","label":"Pair`2","data":{"signature":"public class Pair<A, B>","contract":{"declaration":"class","term":"class","visibility":"public","typeParameters":[{"constraints":[],"name":"A"},{"constraints":[],"name":"B"}]}}},
+    {"id":"M:Pair`2.Put","kind":"method","label":"Put","data":{"signature":"public void Pair<A, B>.Put(System.Func<A, B, A> p)","contract":{"declaration":"method","term":"method","visibility":"public","signatures":[{"parameters":[{"name":"p","optional":false,"passing":"value","type":{"text":"System.Func<A, B, A>"},"variadic":false}],"returns":{"text":"System.Void"}}]}}},
+    {"id":"T:Outer`1","kind":"type","label":"Outer`1","data":{"signature":"public class Outer<K>","contract":{"declaration":"class","term":"class","visibility":"public","typeParameters":[{"constraints":[],"name":"K"}]}}},
+    {"id":"T:Outer`1.Inner","kind":"type","label":"Inner","data":{"signature":"public class Outer<K>.Inner","contract":{"declaration":"class","term":"class","visibility":"public"}}},
+    {"id":"P:Outer`1.Inner.Value","kind":"property","label":"Value","data":{"signature":"public K Outer<K>.Inner.Value { get; }","contract":{"declaration":"property","term":"property","visibility":"public","type":{"text":"K"},"access":{"read":"public"}}}},
+    {"id":"T:Pointers`3","kind":"type","label":"Pointers`3","data":{"signature":"public class Pointers<Cdecl, unmanaged, @in>","contract":{"declaration":"class","term":"class","visibility":"public","typeParameters":[{"constraints":[],"name":"Cdecl"},{"constraints":[],"name":"unmanaged"},{"constraints":[],"name":"in"}]}}},
+    {"id":"M:Pointers`3.Call","kind":"method","label":"Call","data":{"signature":"public void Pointers<Cdecl, unmanaged, @in>.Call(delegate* unmanaged[Cdecl]<in System.Int32, System.Void> p)","contract":{"declaration":"method","term":"method","visibility":"public","signatures":[{"parameters":[{"name":"p","optional":false,"passing":"value","type":{"text":"delegate* unmanaged[Cdecl]<in System.Int32, System.Void>"},"variadic":false}],"returns":{"text":"delegate* unmanaged[Cdecl]<in System.Int32, System.Void>"}}]}}},
+    {"id":"T:Wrapper`1","kind":"type","label":"Wrapper`1","data":{"signature":"public class Wrapper<Item>","contract":{"declaration":"class","term":"class","visibility":"public","typeParameters":[{"constraints":[],"name":"Item"}]}}},
+    {"id":"M:Wrapper`1.Make","kind":"method","label":"Make","data":{"signature":"public Item<System.Int32> Wrapper<Item>.Make()","contract":{"declaration":"method","term":"method","visibility":"public","signatures":[{"parameters":[],"returns":{"text":"Item<System.Int32>"}}]}}},
+    {"id":"T:Keyword`1","kind":"type","label":"Keyword`1","data":{"signature":"public class Keyword<@class>","contract":{"declaration":"class","term":"class","visibility":"public","typeParameters":[{"constraints":[],"name":"class"}]}}},
+    {"id":"M:Keyword`1.Get","kind":"method","label":"Get","data":{"signature":"public @class Keyword<@class>.Get()","contract":{"declaration":"method","term":"method","visibility":"public","signatures":[{"parameters":[],"returns":{"text":"@class"}}]}}},
+    {"id":"T:Counted`1","kind":"type","label":"Counted`1","data":{"signature":"public class Counted<T>","contract":{"declaration":"class","term":"class","visibility":"public","typeParameters":[{"constraints":[],"name":"T"}]}}},
+    {"id":"P:Counted`1.Count","kind":"property","label":"Count","data":{"signature":"public System.Int32 Counted<T>.Count { get; }","contract":{"declaration":"property","term":"property","visibility":"public","type":{"text":"System.Int32"},"access":{"read":"public"},"native":{"placed":{"type":"System.Int32"}}}}},
+    {"id":"T:GlobalRename`1","kind":"type","label":"GlobalRename`1","data":{"signature":"public class GlobalRename<Item>","contract":{"declaration":"class","term":"class","visibility":"public","typeParameters":[{"constraints":[],"name":"Item"}]}}},
+    {"id":"M:GlobalRename`1.Get","kind":"method","label":"Get","data":{"signature":"public Item GlobalRename<Item>.Get()","contract":{"declaration":"method","term":"method","visibility":"public","signatures":[{"parameters":[],"returns":{"text":"Item"}}],"native":{"placed":{"returns":"Item"}}}}},
+    {"id":"T:GlobalCapture`1","kind":"type","label":"GlobalCapture`1","data":{"signature":"public class GlobalCapture<Item>","contract":{"declaration":"class","term":"class","visibility":"public","typeParameters":[{"constraints":[],"name":"Item"}]}}},
+    {"id":"M:GlobalCapture`1.Get","kind":"method","label":"Get","data":{"signature":"public Item GlobalCapture<Item>.Get()","contract":{"declaration":"method","term":"method","visibility":"public","signatures":[{"parameters":[],"returns":{"text":"Item"}}]}}}
   ],
   "relationships": [
     {"id":"contains:T:Base:M:Base.Run","kind":"contains","from":"T:Base","to":"M:Base.Run"},
@@ -42,6 +59,15 @@
     {"id":"contains:T:Base:P:Base.Id","kind":"contains","from":"T:Base","to":"P:Base.Id"},
     {"id":"contains:T:Base:P:Base.Key","kind":"contains","from":"T:Base","to":"P:Base.Key"},
     {"id":"contains:T:IStore:M:IStore.Describe","kind":"contains","from":"T:IStore","to":"M:IStore.Describe"},
-    {"id":"contains:T:IStore:M:IStore.Parse(System.String)","kind":"contains","from":"T:IStore","to":"M:IStore.Parse(System.String)"}
+    {"id":"contains:T:IStore:M:IStore.Parse(System.String)","kind":"contains","from":"T:IStore","to":"M:IStore.Parse(System.String)"},
+    {"id":"contains:T:Pair`2:M:Pair`2.Put","kind":"contains","from":"T:Pair`2","to":"M:Pair`2.Put"},
+    {"id":"contains:T:Outer`1:T:Outer`1.Inner","kind":"contains","from":"T:Outer`1","to":"T:Outer`1.Inner"},
+    {"id":"contains:T:Outer`1.Inner:P:Outer`1.Inner.Value","kind":"contains","from":"T:Outer`1.Inner","to":"P:Outer`1.Inner.Value"},
+    {"id":"contains:T:Pointers`3:M:Pointers`3.Call","kind":"contains","from":"T:Pointers`3","to":"M:Pointers`3.Call"},
+    {"id":"contains:T:Wrapper`1:M:Wrapper`1.Make","kind":"contains","from":"T:Wrapper`1","to":"M:Wrapper`1.Make"},
+    {"id":"contains:T:Keyword`1:M:Keyword`1.Get","kind":"contains","from":"T:Keyword`1","to":"M:Keyword`1.Get"},
+    {"id":"contains:T:Counted`1:P:Counted`1.Count","kind":"contains","from":"T:Counted`1","to":"P:Counted`1.Count"},
+    {"id":"contains:T:GlobalRename`1:M:GlobalRename`1.Get","kind":"contains","from":"T:GlobalRename`1","to":"M:GlobalRename`1.Get"},
+    {"id":"contains:T:GlobalCapture`1:M:GlobalCapture`1.Get","kind":"contains","from":"T:GlobalCapture`1","to":"M:GlobalCapture`1.Get"}
   ]
 }

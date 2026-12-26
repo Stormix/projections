@@ -10,6 +10,44 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+#[test]
+fn review_selected_prisma_schema_can_read_adjacent_and_fallback_contracts() {
+    use projections_extractor_catalog::scope;
+    use projections_extractor_sdk::{Context, repository_files, testing};
+
+    let inputs = json!({"schema": "prisma/custom.prisma"});
+    for contract_path in ["prisma/custom.json", "other/contract.json"] {
+        let root = tempfile::tempdir().unwrap();
+        fs::create_dir_all(root.path().join("prisma")).unwrap();
+        fs::write(root.path().join("prisma/custom.prisma"), "// use prisma-8\n").unwrap();
+        let path = root.path().join(contract_path);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(
+            path,
+            json!({"formatVersion": 1, "targetFamily": "sql", "target": "postgres",
+            "storage": {"namespaces": {"public": {"entries": {"table": {
+                "users": {"columns": {"id": {"codecId": "pg/int4@1", "dataType": "pg/int4"}}}
+            }}}}}})
+            .to_string(),
+        )
+        .unwrap();
+        let definition = json!({"id": "database", "extractor": "prisma-schema", "inputs": inputs});
+        let mut request = testing::request(root.path(), definition, false);
+        if let Some(paths) = scope("prisma-schema", &inputs) {
+            request["repository"]["scope"] = json!(paths);
+        }
+        let cx = Context::new("prisma-schema", request)
+            .unwrap()
+            .with_files(repository_files(root.path()).unwrap());
+        let extraction = collect("prisma-schema", &cx).unwrap();
+        assert!(!extraction["entities"].as_array().unwrap().is_empty(), "{contract_path}");
+    }
+    assert_eq!(
+        scope("prisma-schema", &json!({"snapshot": "snapshot.json"})),
+        Some(vec!["snapshot.json".into()])
+    );
+}
+
 /// Inputs naming what an empty revision lacks, and the presence expected there.
 fn cases() -> Vec<(&'static str, Value, &'static str)> {
     vec![
@@ -47,7 +85,7 @@ fn cases() -> Vec<(&'static str, Value, &'static str)> {
         ("openrewrite-data-tables", json!({"tables": "rewrite"}), "absent"),
         ("efcore-schema", json!({"snapshot": "model.json"}), "absent"),
         ("django-migrations", json!({}), "absent"),
-        ("django-schema", json!({"settings": "shop.settings"}), "absent"),
+        ("django-schema", json!({"snapshot": "schema.json"}), "absent"),
         ("code-statistics", json!({}), "present"),
         ("prisma-schema", json!({}), "absent"),
         ("drizzle-schema", json!({}), "absent"),

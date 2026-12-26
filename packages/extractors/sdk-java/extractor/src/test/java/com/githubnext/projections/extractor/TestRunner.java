@@ -29,6 +29,9 @@ public final class TestRunner {
     @Target(ElementType.METHOD)
     public @interface Test {}
 
+    /** How much of a failure's first line the summary after the tests repeats. */
+    private static final int SUMMARY_CHARACTERS = 200;
+
     private TestRunner() {}
 
     /**
@@ -56,18 +59,26 @@ public final class TestRunner {
                     method.invoke(instance);
                     System.out.println("ok " + name);
                 } catch (InvocationTargetException thrown) {
-                    failed.add(name);
+                    failed.add(name + ": " + firstLine(String.valueOf(thrown.getCause())));
                     System.out.println("FAIL " + name + ": " + thrown.getCause());
                     thrown.getCause().printStackTrace(System.out);
                 }
             }
         }
+        // Each failure again, last, where the end of the output a caller keeps still shows it.
+        failed.forEach(failure -> System.out.println("FAIL " + failure));
         System.out.println(ran + " tests, " + (ran - failed.size()) + " passed, " + failed.size() + " failed");
         if (ran == 0 && !filter.isEmpty()) {
             System.out.println("No test's name holds " + filter);
             System.exit(1);
         }
         System.exit(failed.isEmpty() ? 0 : 1);
+    }
+
+    /** The first line of {@code text}, at most {@link #SUMMARY_CHARACTERS} characters. */
+    private static String firstLine(String text) {
+        String line = text.lines().findFirst().orElse("");
+        return line.length() > SUMMARY_CHARACTERS ? line.substring(0, SUMMARY_CHARACTERS) + "..." : line;
     }
 
     /** Every {@code *Test} class in the directory this class was loaded from. */

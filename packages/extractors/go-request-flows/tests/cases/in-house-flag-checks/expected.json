@@ -1,0 +1,447 @@
+{
+  "entities": [
+    {
+      "data": {
+        "provider": "OpenFeature"
+      },
+      "id": "flag:express-checkout",
+      "kind": "flag",
+      "label": "express-checkout"
+    },
+    {
+      "data": {
+        "provider": "Service.rolloutEnabled"
+      },
+      "id": "flag:passkeys",
+      "kind": "flag",
+      "label": "passkeys"
+    },
+    {
+      "data": {
+        "provider": "Flags.Enabled"
+      },
+      "id": "flag:receipts-v2",
+      "kind": "flag",
+      "label": "receipts-v2"
+    },
+    {
+      "data": {
+        "folds": [
+          "Service.rolloutEnabled"
+        ],
+        "function": "(*example.com/flags/auth.Service).Passkeys",
+        "implementationDigest": "b9d007f5a85b15c01ce43b4f145750a42ff8dd44efdcbddcce2b1aa4c1b4cbf9"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 21
+          },
+          "source": "auth/auth.go"
+        }
+      ],
+      "id": "func:(*example.com/flags/auth.Service).Passkeys",
+      "kind": "function",
+      "label": "Service.Passkeys"
+    },
+    {
+      "data": {
+        "function": "(*example.com/flags/rollout.Flags).Enabled",
+        "implementationDigest": "74cf1d99f583985958735296f95f7ec340e265450a5b6a6a896bd18b4d92ede1"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 11
+          },
+          "source": "rollout/rollout.go"
+        }
+      ],
+      "id": "func:(*example.com/flags/rollout.Flags).Enabled",
+      "kind": "function",
+      "label": "Flags.Enabled"
+    },
+    {
+      "data": {
+        "function": "example.com/flags/checkout.checkout",
+        "implementationDigest": "b3b85bf7efc4b5b4624a2d334d83431c37600b8166e01653ca9ab93af2e08014"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 24
+          },
+          "source": "checkout/checkout.go"
+        }
+      ],
+      "id": "func:example.com/flags/checkout.checkout",
+      "kind": "handler",
+      "label": "checkout"
+    },
+    {
+      "data": {
+        "function": "example.com/flags/checkout.landing",
+        "implementationDigest": "287760d02e6e5b048be1c4775858f61464001a621ab7fc92600c7bf2d10de439"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 42
+          },
+          "source": "checkout/checkout.go"
+        }
+      ],
+      "id": "func:example.com/flags/checkout.landing",
+      "kind": "handler",
+      "label": "landing"
+    },
+    {
+      "data": {
+        "function": "example.com/flags/checkout.login",
+        "implementationDigest": "25bda5d86802d4845d2f5ef9b1ab9235dae68008a8456c9b74c656b8ff8bf993"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 33
+          },
+          "source": "checkout/checkout.go"
+        }
+      ],
+      "id": "func:example.com/flags/checkout.login",
+      "kind": "handler",
+      "label": "login"
+    },
+    {
+      "data": {
+        "function": "example.com/flags/features.Enabled",
+        "implementationDigest": "4e404978a7495db978d53c4a47cbffc44871cdc4f4910aa08efd92cf86444fc8"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 13
+          },
+          "source": "features/features.go"
+        }
+      ],
+      "id": "func:example.com/flags/features.Enabled",
+      "kind": "function",
+      "label": "Enabled"
+    },
+    {
+      "data": {
+        "function": "example.com/flags/features.Variant",
+        "implementationDigest": "dbf94e9f958327d61723fef5ba811453cce4f6df0c8104afef2c2b75c370ddfd"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 19
+          },
+          "source": "features/features.go"
+        }
+      ],
+      "id": "func:example.com/flags/features.Variant",
+      "kind": "function",
+      "label": "Variant"
+    },
+    {
+      "data": {
+        "importPath": "example.com/flags/auth"
+      },
+      "id": "package:example.com/flags/auth",
+      "kind": "package",
+      "label": "auth"
+    },
+    {
+      "data": {
+        "importPath": "example.com/flags/checkout"
+      },
+      "id": "package:example.com/flags/checkout",
+      "kind": "package",
+      "label": "checkout"
+    },
+    {
+      "data": {
+        "importPath": "example.com/flags/features"
+      },
+      "id": "package:example.com/flags/features",
+      "kind": "package",
+      "label": "features"
+    },
+    {
+      "data": {
+        "importPath": "example.com/flags/rollout"
+      },
+      "id": "package:example.com/flags/rollout",
+      "kind": "package",
+      "label": "rollout"
+    },
+    {
+      "data": {
+        "framework": "net/http",
+        "handler": "checkout.landing",
+        "method": "GET",
+        "middleware": [],
+        "path": "/landing"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 21
+          },
+          "source": "checkout/checkout.go"
+        }
+      ],
+      "id": "route:GET /landing",
+      "kind": "route",
+      "label": "GET /landing"
+    },
+    {
+      "data": {
+        "framework": "net/http",
+        "handler": "checkout.checkout",
+        "method": "POST",
+        "middleware": [],
+        "path": "/checkout"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 19
+          },
+          "source": "checkout/checkout.go"
+        }
+      ],
+      "id": "route:POST /checkout",
+      "kind": "route",
+      "label": "POST /checkout"
+    },
+    {
+      "data": {
+        "framework": "net/http",
+        "handler": "checkout.login",
+        "method": "POST",
+        "middleware": [],
+        "path": "/login"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 20
+          },
+          "source": "checkout/checkout.go"
+        }
+      ],
+      "id": "route:POST /login",
+      "kind": "route",
+      "label": "POST /login"
+    },
+    {
+      "data": {
+        "prefix": "/checkout"
+      },
+      "id": "routes:/checkout",
+      "kind": "module",
+      "label": "/checkout"
+    },
+    {
+      "data": {
+        "prefix": "/landing"
+      },
+      "id": "routes:/landing",
+      "kind": "module",
+      "label": "/landing"
+    },
+    {
+      "data": {
+        "prefix": "/login"
+      },
+      "id": "routes:/login",
+      "kind": "module",
+      "label": "/login"
+    }
+  ],
+  "metadata": {
+    "detail": "functions",
+    "ecosystem": "go",
+    "frameworks": [
+      "net/http"
+    ],
+    "limitations": [
+      "Routes are those registered with a constant path through net/http, chi, gorilla/mux, gin, echo or fiber; a path built at run time is shown as the expression in braces, and routes registered by reflection or from configuration aren't found.",
+      "Router values are followed through variables, fields, parameters, results and interface methods without regard to order, so a router passed to the same function from two places gets both prefixes; middleware added with Use applies to every route of its router (below its prefix, for fiber), wherever it was registered.",
+      "Flows follow static calls, function values the code refers to (a closure or method value is taken to run), interface calls resolved to every module type that implements the interface in the packages the serving main packages import, and calls through a struct field, a package variable, a module function's parameter or a constructor's http.Handler result to everything the module stores, passes or returns there; a call through a function-typed local reaches the module functions assigned to it, and other calls through locals, and reflection, aren't followed.",
+      "A flow ends where it leaves the module at a known client library; the module's own packages are followed only where inputs.patterns matches them. An HTTP client call names the host of a constant URL among its arguments, or else of those the calling function spells, or else of the one its package spells, and never a host on this machine (localhost, 127.0.0.1, ::1); a package whose name ends in test is test support and skipped.",
+      "A function with one caller in its own package is folded into that caller; a call reads or writes a store by its client method's name (an unrecognized method only calls), and a feature flag is named only by a constant key; a package-level variable's initializer isn't followed."
+    ],
+    "module": "example.com/flags",
+    "reaches": {
+      "route:GET /landing": [],
+      "route:POST /checkout": [],
+      "route:POST /login": []
+    }
+  },
+  "presence": "present",
+  "protocolVersion": 0,
+  "relationships": [
+    {
+      "data": {},
+      "from": "func:example.com/flags/checkout.checkout",
+      "id": "calls:func:example.com/flags/checkout.checkout->func:example.com/flags/features.Enabled",
+      "kind": "calls",
+      "to": "func:example.com/flags/features.Enabled"
+    },
+    {
+      "data": {},
+      "from": "func:example.com/flags/checkout.landing",
+      "id": "calls:func:example.com/flags/checkout.landing->func:example.com/flags/features.Variant",
+      "kind": "calls",
+      "to": "func:example.com/flags/features.Variant"
+    },
+    {
+      "data": {},
+      "from": "func:example.com/flags/checkout.login",
+      "id": "calls:func:example.com/flags/checkout.login->func:(*example.com/flags/auth.Service).Passkeys",
+      "kind": "calls",
+      "to": "func:(*example.com/flags/auth.Service).Passkeys"
+    },
+    {
+      "data": {},
+      "from": "func:example.com/flags/checkout.login",
+      "id": "calls:func:example.com/flags/checkout.login->func:(*example.com/flags/rollout.Flags).Enabled",
+      "kind": "calls",
+      "to": "func:(*example.com/flags/rollout.Flags).Enabled"
+    },
+    {
+      "data": {
+        "role": "handler"
+      },
+      "from": "route:GET /landing",
+      "id": "calls:route:GET /landing->func:example.com/flags/checkout.landing",
+      "kind": "calls",
+      "to": "func:example.com/flags/checkout.landing"
+    },
+    {
+      "data": {
+        "role": "handler"
+      },
+      "from": "route:POST /checkout",
+      "id": "calls:route:POST /checkout->func:example.com/flags/checkout.checkout",
+      "kind": "calls",
+      "to": "func:example.com/flags/checkout.checkout"
+    },
+    {
+      "data": {
+        "role": "handler"
+      },
+      "from": "route:POST /login",
+      "id": "calls:route:POST /login->func:example.com/flags/checkout.login",
+      "kind": "calls",
+      "to": "func:example.com/flags/checkout.login"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/flags/auth",
+      "id": "contains:package:example.com/flags/auth->func:(*example.com/flags/auth.Service).Passkeys",
+      "kind": "contains",
+      "to": "func:(*example.com/flags/auth.Service).Passkeys"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/flags/checkout",
+      "id": "contains:package:example.com/flags/checkout->func:example.com/flags/checkout.checkout",
+      "kind": "contains",
+      "to": "func:example.com/flags/checkout.checkout"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/flags/checkout",
+      "id": "contains:package:example.com/flags/checkout->func:example.com/flags/checkout.landing",
+      "kind": "contains",
+      "to": "func:example.com/flags/checkout.landing"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/flags/checkout",
+      "id": "contains:package:example.com/flags/checkout->func:example.com/flags/checkout.login",
+      "kind": "contains",
+      "to": "func:example.com/flags/checkout.login"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/flags/features",
+      "id": "contains:package:example.com/flags/features->func:example.com/flags/features.Enabled",
+      "kind": "contains",
+      "to": "func:example.com/flags/features.Enabled"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/flags/features",
+      "id": "contains:package:example.com/flags/features->func:example.com/flags/features.Variant",
+      "kind": "contains",
+      "to": "func:example.com/flags/features.Variant"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/flags/rollout",
+      "id": "contains:package:example.com/flags/rollout->func:(*example.com/flags/rollout.Flags).Enabled",
+      "kind": "contains",
+      "to": "func:(*example.com/flags/rollout.Flags).Enabled"
+    },
+    {
+      "data": {},
+      "from": "routes:/checkout",
+      "id": "contains:routes:/checkout->route:POST /checkout",
+      "kind": "contains",
+      "to": "route:POST /checkout"
+    },
+    {
+      "data": {},
+      "from": "routes:/landing",
+      "id": "contains:routes:/landing->route:GET /landing",
+      "kind": "contains",
+      "to": "route:GET /landing"
+    },
+    {
+      "data": {},
+      "from": "routes:/login",
+      "id": "contains:routes:/login->route:POST /login",
+      "kind": "contains",
+      "to": "route:POST /login"
+    },
+    {
+      "data": {},
+      "from": "func:(*example.com/flags/auth.Service).Passkeys",
+      "id": "gated-by:func:(*example.com/flags/auth.Service).Passkeys->flag:passkeys",
+      "kind": "gated-by",
+      "to": "flag:passkeys"
+    },
+    {
+      "data": {},
+      "from": "func:example.com/flags/checkout.checkout",
+      "id": "gated-by:func:example.com/flags/checkout.checkout->flag:express-checkout",
+      "kind": "gated-by",
+      "to": "flag:express-checkout"
+    },
+    {
+      "data": {},
+      "from": "func:example.com/flags/checkout.login",
+      "id": "gated-by:func:example.com/flags/checkout.login->flag:receipts-v2",
+      "kind": "gated-by",
+      "to": "flag:receipts-v2"
+    }
+  ],
+  "schema": "architecture/v0"
+}

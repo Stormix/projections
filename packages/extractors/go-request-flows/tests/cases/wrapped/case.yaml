@@ -1,0 +1,11 @@
+description: >-
+  Handlers passed as parameters and built through local constructors resolve. A wrapper given its middleware and handler
+  as parameters serves with what each call passes (auth is the field's middleware, next the client wired.ClientMCP
+  returns); a call through a function-typed field serves with what the function stored there returns; a handler built
+  through a local function variable is what every constructor assigned to it returns (reports.New, or
+  reports.NewCached on another branch); and one a function returns by forwarding a constructor's results is what that
+  constructor's concrete result serves with. A forwarded (http.Handler, error) and named results returned bare resolve
+  as an explicit return does, so every route reaches the SQL database.
+requires: [go>=1.24]
+trust: true
+execution: {timeoutMs: 300000}

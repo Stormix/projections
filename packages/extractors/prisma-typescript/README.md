@@ -24,7 +24,9 @@ emits `contract.json` from either: a deterministic, versioned description of the
 database that Prisma documents for tools
 ([Data Contract](https://github.com/prisma/orm/blob/main/docs/architecture%20docs/subsystems/1.%20Data%20Contract.md)).
 Prisma 8 projects commit it, so reading it runs nothing. The built-in
-`prisma-schema` parses Prisma 5–7 schemas and can't read Prisma 8's.
+`prisma-schema` parses Prisma 5–7 schemas, and reads the committed contract of a
+Prisma 8 schema marked `// use prisma-8`, with the same IDs as this package.
+This package adds emitting the contract (`emit`) and stages in TypeScript.
 
 ## Use it
 

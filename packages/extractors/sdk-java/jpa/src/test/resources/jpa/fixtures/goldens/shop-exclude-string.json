@@ -1,0 +1,1 @@
+{"failure":{"first":{"message":"JPA exclude must be an array"},"summary":"inputs.exclude isn't a list of globs: set it to globs of the sources to leave out"},"protocolVersion":0}

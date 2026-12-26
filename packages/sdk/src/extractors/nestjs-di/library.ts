@@ -8,7 +8,7 @@ export type {Edge, Node, Stage} from '../../extractor/pipeline.ts'
 export {
   declaredDependencies,
   declaredImportsOf,
-  ExtractorFailure,
+  ExtractorError,
   failureOf,
   getMetadata,
   lookup,

@@ -1,0 +1,10 @@
+{
+  "entities": [],
+  "missingInputs": [
+    "bin/Missing.dll"
+  ],
+  "presence": "absent",
+  "protocolVersion": 0,
+  "relationships": [],
+  "schema": "database/v0"
+}

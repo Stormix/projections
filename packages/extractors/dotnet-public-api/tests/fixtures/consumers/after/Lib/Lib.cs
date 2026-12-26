@@ -51,6 +51,18 @@ public class GenericNested<U>
     public class A { public class B { public class C { public static U M() => default; } } }
 }
 
+// Generic parameters renamed so that a name keeps its text but moves to another place: A to the second position, T
+// from the type's list to the method's. GenericSlotKeep renames A to T in place, as the control.
+public class GenericSlotMove<T, A> { public A Get(T p) => default; }
+public class GenericSlotMoveProperty<T, A> { public A Value { get; set; } }
+public class GenericScopeMove<V> { public T Read<T>() => default; }
+public class GenericSlotKeep<T, B> { public T Get(T p) => p; }
+
+// A generic parameter named like the global type Item (Global.cs): Item renamed to T while the member keeps returning
+// global::Item, and Item kept while the member returns it instead of global::Item. Both texts read `Item` throughout.
+public class GenericGlobalRename<T> { public Item Get() => new Item(); }
+public class GenericGlobalCapture<Item> { public Item Get() => default; }
+
 // dynamic and object, swapped from A.
 public static class DynamicReturn { public static object M() => "text"; }
 public static unsafe class DynamicPointerParameter { public static void M(delegate*<dynamic, void> p) { } }

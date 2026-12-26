@@ -1,0 +1,1 @@
+@jakarta.persistence.Entity class Note { @jakarta.persistence.Id Long id; }

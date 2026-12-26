@@ -1,0 +1,1 @@
+{"failure":{"first":{"message":"Exported extraction must have protocolVersion 0, schema database/v0, entities and relationships","path":"envelope.json"},"summary":"The schema snapshot can't be read: fix the file inputs.snapshot names, or export it again"},"protocolVersion":0}

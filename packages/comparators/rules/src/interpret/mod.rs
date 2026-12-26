@@ -8,9 +8,10 @@ mod context;
 mod finish;
 mod groups;
 
-use crate::core::{Change, RulesPass, lookup, pairs_value};
+use crate::core::{Change, RulesPass, pairs_value};
 use crate::eval::{Vars, bind, define, operator, run};
-use crate::value::{borrowed, to_cel};
+use crate::sides::{self, Side, Sides};
+use crate::value::to_cel;
 use crate::{Comparator, cost, library, rules, steps};
 use cel::{Context, Value as Cel};
 use projections_comparator_default::matching::{self, DEFAULT_PASSES, Matched, Pass};
@@ -41,13 +42,12 @@ impl Comparator {
         // The baseline is the native default comparison; only the values the
         // rules read are converted for CEL.
         let (base_matched, base_steps) = projections_comparator_default::baseline_plan(typed[0], typed[1])?;
-        let json = typed.map(Extraction::to_json);
-        let [before, after] = [&json[0], &json[1]];
-        let inputs = self.inputs(typed, [before, after], options, &base_matched, &base_steps);
+        let sides: Sides = typed.map(Side::new);
+        let inputs = self.inputs(typed, &sides, options, &base_matched, &base_steps);
         let mut root = Context::with_env(self.env.clone());
         root.set_variable_resolver(&inputs);
         let residual: Residual = Arc::default();
-        self.register_library(&mut root, before, after, &residual);
+        self.register_library(&mut root, typed, &residual);
         for function in &self.rules.functions {
             define(&mut root, function);
         }
@@ -82,20 +82,13 @@ impl Comparator {
                 .collect(),
         );
         let pairs = if self.uses("pairs") { pairs_value(&pairs) } else { Cel::Null };
-        self.finish(&file, typed, [before, after], &mut changes, pairs, base)
+        self.finish(&file, typed, &sides, &mut changes, pairs, base)
     }
 
     /// The inputs the rules read, converted for CEL: `options` (the file's
     /// `defaults` with the given options over them) always, and
     /// `before`, `after`, `baseline` and `lookup` when used.
-    fn inputs<'v>(
-        &self,
-        typed: [&Extraction; 2],
-        [before, after]: [&'v Value; 2],
-        options: &Value,
-        base_matched: &Matched,
-        base_steps: &[Step],
-    ) -> Vars<'v> {
+    fn inputs(&self, typed: [&Extraction; 2], sides: &Sides, options: &Value, base_matched: &Matched, base_steps: &[Step]) -> Vars {
         let mut effective = self.rules.defaults.clone();
         effective.extend(
             options
@@ -105,9 +98,10 @@ impl Comparator {
                 .map(|(key, value)| (key.clone(), value.clone())),
         );
         let mut inputs = Vars::new([("options", to_cel(&Value::Object(effective)))]);
-        for (name, value) in [("before", before), ("after", after)] {
+        // Only what the rules can read of the revisions is built.
+        for (name, side) in sides::NAMES.into_iter().zip(sides) {
             if self.uses(name) {
-                inputs.lend(name, borrowed(value));
+                inputs.insert_val(name, side.extraction(&self.rules.reads.field(name)));
             }
         }
         if self.uses("baseline") {
@@ -120,7 +114,7 @@ impl Comparator {
             inputs.insert("baseline", to_cel(&baseline));
         }
         if self.uses("lookup") {
-            inputs.lend("lookup", lookup(before, after));
+            inputs.insert_val("lookup", sides::lookup(sides, &self.rules.reads.field("lookup")));
         }
         inputs
     }
@@ -128,10 +122,9 @@ impl Comparator {
     /// Registers the standard library: pure functions as they are, the graph
     /// functions over this comparison's index, and `generated.only` over the
     /// matched changes.
-    fn register_library(&self, root: &mut Context, before: &Value, after: &Value, residual: &Residual) {
+    fn register_library(&self, root: &mut Context, typed: [&Extraction; 2], residual: &Residual) {
         let graph = Arc::new(library::Graph::new(
-            before,
-            after,
+            typed,
             self.uses("parents") || self.uses("children"),
             self.uses("entity"),
             self.uses("relationship"),

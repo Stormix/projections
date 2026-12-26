@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "The failure an end-to-end case expects (internal)",
+  "description": "Generated from packages/schemas/src/repository; internal and unversioned, never published. Validates packages/extractors/*/tests/cases/*/expected*-failure.json (see .dollarlint.toml).",
+  "type": "object",
+  "required": ["code", "summary"],
+  "properties": {
+    "code": {"type": "string", "minLength": 1, "pattern": "\\S"},
+    "summary": {"type": "string"},
+    "first": {"type": "string"}
+  },
+  "additionalProperties": false
+}
