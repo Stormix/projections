@@ -12,10 +12,11 @@ members = [
   "packages/tokens",
   "examples/extractors/cargo-features",
 ]
-# The Go and .NET extractor SDKs and the TypeScript Prisma extractor are not crates.
+# The Go, .NET, Python and Java extractor SDKs and the TypeScript Prisma extractor are not crates.
 exclude = [
   "packages/extractors/sdk-go",
   "packages/extractors/sdk-dotnet",
+  "packages/extractors/sdk-python",
   "packages/extractors/sdk-java",
   "packages/extractors/prisma-typescript",
 ]

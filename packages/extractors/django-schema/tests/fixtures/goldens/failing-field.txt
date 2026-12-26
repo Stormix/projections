@@ -1,2 +1,1 @@
-Extractor tool <python-path> failed: Loading the project's Django models failed: <python-path> exited with exit code 1: RuntimeError: schemaapp.Note.body: no parameters
-
+Loading the project's Django models failed: <python-path> exited with exit code 1

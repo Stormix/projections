@@ -15,14 +15,15 @@
 import {csharp} from './csharp.mjs'
 import {go} from './go.mjs'
 import {java} from './java.mjs'
+import {python} from './python.mjs'
 import {rust} from './rust.mjs'
 import {typescript} from './typescript.mjs'
 
 /**
- * The adapters, in the order a library's kind is decided: an npm specifier, a crate, a C# project, a Java project, then a
- * Go package.
+ * The adapters, in the order a library's kind is decided: an npm specifier, a crate, a C# project, a Java project, a Go
+ * package, then a Python package.
  */
-export const adapters = [typescript, rust, csharp, java, go]
+export const adapters = [typescript, rust, csharp, java, go, python]
 
 /** The adapter whose library `library` is, or undefined. */
 export const adapterOfLibrary = (repo, library) => adapters.find(adapter => adapter.libraryKind(repo, library))

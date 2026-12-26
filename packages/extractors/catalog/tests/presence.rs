@@ -47,7 +47,7 @@ fn cases() -> Vec<(&'static str, Value, &'static str)> {
         ("openrewrite-data-tables", json!({"tables": "rewrite"}), "absent"),
         ("efcore-schema", json!({"snapshot": "model.json"}), "absent"),
         ("django-migrations", json!({}), "absent"),
-        ("django-schema", json!({"settings": "shop.settings"}), "absent"),
+        ("django-schema", json!({"snapshot": "schema.json"}), "absent"),
         ("code-statistics", json!({}), "present"),
         ("prisma-schema", json!({}), "absent"),
         ("drizzle-schema", json!({}), "absent"),

@@ -36,7 +36,7 @@ from ._messages import _quoted, _say
 from ._paths import MAX_READ_BYTES, ExtractorInputError
 from ._pipeline import Context, Entry, Graph, Namespace, Pipeline, Stage, StageFailedError, relationship_id, stage_names
 from ._report import _extracted, _report_failures, _stdout_lock, _warnings, fail, set_summaries, warn
-from ._subject import _anchor, _anchor_name, _glob, _require_in_scope
+from ._subject import _anchor, _anchor_name, _glob, _matches_any, _require_in_scope
 from ._tokens import TOKEN_ESTIMATORS, estimate_tokens
 from ._tools import (
     ToolError,
@@ -232,6 +232,14 @@ class Request(dict):
         matches = any(expression.match(file) for file in self._listing())
         _anchor(name, matches)
         return matches
+
+    def subject_matches_any(self, patterns):
+        """`subject_matches()` for alternative globs an extractor discovers its subject with when its inputs don't name
+        it, such as `**/*.csproj` and `**/*.fsproj`: whether any matches one of the project's `files()`. Those that
+        match are the anchors, so an alternative the revision doesn't use isn't recorded as missing; when none matches,
+        every one is. An alternative without a wildcard outside a declared scope isn't one this extractor can check, so
+        it is left out, and it is an error only when every one is."""
+        return _matches_any(self, patterns)
 
     def _listing(self):
         if not hasattr(self, "_files"):

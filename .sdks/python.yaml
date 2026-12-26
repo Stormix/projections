@@ -14,3 +14,5 @@ driver:
       env: {PYTHONPATH: packages/cli/python, PYTHONDONTWRITEBYTECODE: '1', PYTHONIOENCODING: utf-8},
     }
 tiers: [core, paths-and-processes, generated-values, tokens, pipeline]
+# The built-ins check reads a library, an entry and a conformance test in this language with this.
+gate: tools/scripts/check-built-ins/languages/python.mjs

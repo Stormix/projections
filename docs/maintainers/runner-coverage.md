@@ -420,7 +420,7 @@ the public root:
 
 ```sh
 python3 -m venv .venv
-.venv/bin/python -m pip install -r packages/extractors/django-models/helper/requirements.txt
+.venv/bin/python -m pip install -r packages/extractors/sdk-python/django/projections_django/schema/helper/requirements.txt
 PROJECTIONS_DJANGO_PYTHON="$PWD/.venv/bin/python" \
   cargo test -p projections-cli --test native_tools native_django
 ```

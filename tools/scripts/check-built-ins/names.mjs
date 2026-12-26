@@ -24,5 +24,8 @@ export const entryLineCeiling = 300
 /** The README heading every built-in with public parts documents its extension point under. */
 export const extendingHeading = /^##\s+Extending\b/mu
 
-export const languages = {go: '.go', rust: '.rs', csharp: '.cs', java: '.java'}
+/** The Python extractors' directory, whose distributions publish the Python built-ins' libraries and programs. */
+export const pythonExtractors = 'packages/extractors/sdk-python'
+
+export const languages = {go: '.go', rust: '.rs', csharp: '.cs', java: '.java', python: '.py'}
 export const scriptFile = /\.[cm]?[jt]sx?$/u

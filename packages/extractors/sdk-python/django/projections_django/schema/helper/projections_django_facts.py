@@ -1,7 +1,7 @@
 """The facts of the initialized Django model registry: each model's table, columns, keys, indexes, constraints and
-relations as Django resolves them, and the convention facts a team's conventions are made of. The Rust library
-(`packages/extractors/django-models`) draws the database/v0 graph from them, so a team composes its own conventions on
-top without running Django again.
+relations as Django resolves them, and the convention facts a team's conventions are made of. The library
+(`projections_django.schema`) draws the database/v0 graph from them, so a team composes its own conventions on top
+without running Django again.
 
 The convention facts are an allowlist of structural facts: class names, method resolution orders, and the *names* of
 class attributes, declared Meta options and field options. They never hold a value, since a running project can set any

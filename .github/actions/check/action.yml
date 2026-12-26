@@ -137,7 +137,7 @@ runs:
         if [ "$PROJECTIONS_CHECK_NATIVE" = true ]; then
           python -m venv "$RUNNER_TEMP/projections-public-django"
           "$RUNNER_TEMP/projections-public-django/bin/python" -m pip install \
-            -r packages/extractors/django-models/helper/requirements.txt
+            -r packages/extractors/sdk-python/django/projections_django/schema/helper/requirements.txt
           # The build must publish the prebuilt .NET helper rather than omit it.
           export PROJECTIONS_REQUIRE_HELPERS=1
           # The SCIP suite runs the project's indexer. The fixture was written with 0.6.1, which the package proxy

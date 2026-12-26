@@ -220,7 +220,7 @@
         "packages/engine/Cargo.toml",
         "packages/extractors/sdk-dotnet/GitHubNext.Projections.Extractor/packages.lock.json",
         "packages/extractors/sdk-go/go.mod",
-        "packages/extractors/django-models/helper/requirements.txt"
+        "packages/extractors/sdk-python/django/projections_django/schema/helper/requirements.txt"
       ],
       "expect": {
         "full": false,

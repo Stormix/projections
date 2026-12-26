@@ -287,7 +287,7 @@ try {
     commit('Django')
     const result = run(['show', '-p', 'django', '--trust', '--json'], {status: 1})
     assert.match(result.stderr, /[Dd]jango/u)
-    assert.ok(existsSync(path.join(await cached(), 'python/django_schema.py')))
+    assert.ok(existsSync(path.join(await cached(), 'python-extractors/django/projections_django/schema/helper/django_schema.py')))
     proved.python = true
   }
 

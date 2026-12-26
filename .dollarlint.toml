@@ -44,9 +44,11 @@ exclude = [
   "packages/extractors/python-dependencies/tests/fixtures/**/pyproject.toml",
   "packages/extractors/python-public-api/tests/fixtures/**/pyproject.toml",
   "packages/renderers/graph/fixtures/python-workspace/**/pyproject.toml",
-  # The Python extractor SDK's own pyproject.toml, for the same reason: setuptools validates it as it builds the package
-  # (`pip install packages/cli/python`).
+  # The Python extractor SDK's own pyproject.toml and those of the Python built-ins' libraries, for the same reason:
+  # setuptools validates each as it builds its package (`pip install packages/cli/python`, and likewise
+  # `pip install packages/extractors/sdk-python/django`).
   "packages/cli/python/pyproject.toml",
+  "packages/extractors/sdk-python/*/pyproject.toml",
   # Composer packages as the php-public-api extractor tests read them. SchemaStore's catalog points composer.json at
   # getcomposer.org's schema, outside the allowed domains below; the extractor's tests parse them.
   "packages/extractors/php-public-api/tests/fixtures/**/composer.json",
@@ -83,10 +85,10 @@ exclude = [
   "packages/extractors/typescript-support/test/fixtures/nestjs-output/*.json",
   # typescript-public-api helper output goldens, likewise.
   "packages/extractors/typescript-support/test/fixtures/typescript-output/*/*.json",
-  # The facts the Django helper writes for the django-models conformance test's fixture: the library's own format,
-  # with no published schema. `Facts::from_value` reads them into typed values, and django-schema's output test pins
+  # The facts the Django helper writes for the projections_django conformance test's fixture: the library's own format,
+  # with no published schema. `Facts.from_value` reads them into typed values, and django-schema's output test pins
   # them byte for byte.
-  "packages/extractors/django-models/tests/fixtures/*.facts.json",
+  "packages/extractors/sdk-python/django/tests/fixtures/*.facts.json",
   # The .NET helper's facts, which the .NET libraries' tests read (DotnetServices' and PublicApi's): facts documents of
   # the .NET extractors' private format, whose schemas live in the .NET SDK (docs/contracts/facts.md), and dotnet-di's
   # and dotnet-public-api's output tests pin them byte for byte.

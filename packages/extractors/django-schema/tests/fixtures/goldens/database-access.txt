@@ -1,1 +1,1 @@
-Extractor tool <python-path> failed: Loading the project's Django models failed: The project's code uses the database while Django loads its models: keep database access out of module imports and AppConfig.ready(). First: Schema collection forbids database access, including during Django initialization
+Loading the project's Django models failed: The project's code uses the database while Django loads its models: keep database access out of module imports and AppConfig.ready(). First: Schema collection forbids database access, including during Django initialization

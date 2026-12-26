@@ -117,23 +117,31 @@ fixtures or vendored code. A proposal whose settings or interpreter explore
 can't find, or whose environment isn't declared, needs them: `projections adopt`
 doesn't write it until they are met.
 
-The extractor is the default composition of the public
-[`django-models`](../django-models/README.md) library: its helper,
-`django-models/helper/django_schema.py`, receives one `ExtractorRequest` JSON
-object on stdin and writes the registry's facts (`django-models/v0`) on stdout,
-and the library's stages draw the `database/v0` extraction from them. The helper
-imports its sibling modules (`projections_django_values.py`, stable values, and
+The extractor is the default composition of the public Python library
+[`projections_django.schema`](../sdk-python/django/README.md), run by its
+program,
+[`sdk-python/cmd/django-schema/main.py`](../sdk-python/cmd/django-schema/main.py),
+as a team's own extractor runs it. This crate describes the built-in, reads a
+pre-exported snapshot itself, and runs the program with the machine's Python 3.9
+or newer through the interim bridge
+[`python-support`](../python-support/README.md)
+([0061](../../../.decisions/0061-python-extractors-bundled-until-pypi.md)). The
+library's helper, `projections_django/schema/helper/django_schema.py`, receives
+one `ExtractorRequest` JSON object on stdin and writes the registry's facts
+(`django-models/v0`) on stdout, and the library's stages draw the `database/v0`
+extraction from them. The helper imports its sibling modules
+(`projections_django_values.py`, stable values, and
 `projections_django_facts.py`, the facts) before the target repository root is
 inserted into `sys.path`, so the repository's modules cannot shadow them; the
 helper need not be copied into the target project. The executable embeds the
-helper directory and unpacks it to `helpers/python` in its per-user helper cache
-on first use. The project's root, or the directory `inputs.root` names, joins
-`sys.path` after them. Model initialization output is redirected to stderr to
-preserve the protocol. Direct usage from a source checkout, which writes the
-facts:
+library with its helper and the program, and unpacks them to
+`helpers/python-extractors` in its per-user helper cache on first use. The
+project's root, or the directory `inputs.root` names, joins `sys.path` after
+them. Model initialization output is redirected to stderr to preserve the
+protocol. Direct usage from a source checkout, which writes the facts:
 
 ```sh
-/path/to/project/.venv/bin/python /path/to/projections/packages/extractors/django-models/helper/django_schema.py < collector-input.json
+/path/to/project/.venv/bin/python /path/to/projections/packages/extractors/sdk-python/django/projections_django/schema/helper/django_schema.py < collector-input.json
 ```
 
 The helper calls `django.setup()` and
@@ -196,41 +204,36 @@ explicit `db_table` is told from a derived one), its managers, and each field's
 class, bases and the names of its options. They are structural: never a value,
 which a running project can take from its settings, environment or secrets. A
 stage reads them without running Django again. The extension is a custom
-extractor: a small Rust program that runs the library's `main` with the default
-composition and your stage. It draws every item the built-in draws, under the
-same IDs, plus what your stage adds:
+extractor: a small Python program that runs the library's `main` with the
+default composition and your stage. It draws every item the built-in draws,
+under the same IDs, plus what your stage adds:
 
-```rust
-use projections_extractor_django_models::{STAGE_TABLES, Stage, column_id, defaults, table_id};
-use serde_json::json;
+```python
+from projections import Stage
+from projections_django.schema import STAGE_TABLES, column_id, defaults, main, table_id
 
-fn main() -> std::process::ExitCode {
-    let conventions = Stage::new("conventions", |schema| {
-        for model in &schema.facts.models {
-            // `EncryptedTextField`: the column holds ciphertext.
-            for field in model.fields.iter().filter(|field| field.is_a("shop.fields.EncryptedTextField")) {
-                if let Some(column) = schema.graph.entity(&column_id(&model.table, &field.column)) {
-                    column["data"]["encrypted"] = json!(true);
-                }
-            }
-            // `SoftDeleteModel` rows are stamped `deleted_at`, never deleted.
-            if model.inherits("shop.models.SoftDeleteModel") {
-                if let Some(table) = schema.graph.entity(&table_id(&model.table)) {
-                    table["data"]["softDelete"] = json!({"column": "deleted_at"});
-                }
-            }
-        }
-        Ok(())
-    });
-    projections_extractor_django_models::main(|options| defaults(options).after(STAGE_TABLES, [conventions]))
-}
+
+def conventions(schema):
+    for model in schema.facts.models:
+        # `EncryptedTextField`: the column holds ciphertext.
+        for field in model.fields:
+            column = schema.graph.entity(column_id(model.table, field.column))
+            if field.is_a("shop.fields.EncryptedTextField") and column is not None:
+                column["data"]["encrypted"] = True
+        # `SoftDeleteModel` rows are stamped `deleted_at`, never deleted.
+        table = schema.graph.entity(table_id(model.table))
+        if model.inherits("shop.models.SoftDeleteModel") and table is not None:
+            table["data"]["softDelete"] = {"column": "deleted_at"}
+
+
+main(lambda options: defaults(options).after(STAGE_TABLES, Stage("conventions", conventions)))
 ```
 
 ```json
 {
   "id": "schema",
   "extractor": {
-    "command": ["cargo", "run", "--quiet", "--manifest-path", "tools/schema/Cargo.toml"],
+    "command": ["python3", "tools/schema/extract.py"],
     "sources": ["tools/schema"]
   },
   "renderer": "database",
@@ -238,10 +241,11 @@ fn main() -> std::process::ExitCode {
 }
 ```
 
-The [`django-models` README](../django-models/README.md) describes the facts,
-the stages and the drawing utilities, and the complete example its extension
-conformance test runs: an encrypted field type, a soft-delete mixin and a table
-naming rule.
+The program runs with a Python 3.9 or newer that has the library installed; the
+[`projections_django` README](../sdk-python/django/README.md) says how to
+install it, and describes the facts, the stages and the drawing utilities, and
+the complete example its extension conformance test runs: an encrypted field
+type, a soft-delete mixin and a table naming rule.
 
 ## Identity, provenance, and pre-exported extractions
 
@@ -281,15 +285,16 @@ producer's responsibility; it is not relabeled as a fresh framework inspection.
 `cargo test -p projections-cli --test extractors` reads the self-contained
 Django extraction (`tests/fixtures/django.extraction.json`), which was exported
 from the real Django fixture in `tests/fixtures/django`, not a custom
-Python-source parser. `cargo test -p projections-extractor-django-models` checks
-that the helper is valid Python without importing Django, and composes the
-extension conformance test over the facts the helper wrote for
-`tests/fixtures/thistledown`. To additionally execute the helper against the
-real fixtures:
+Python-source parser.
+`cargo test -p projections-extractor-django-schema --test library` runs the
+library's own tests with Python 3: it checks that the helper is valid Python
+without importing Django, and composes the extension conformance test over the
+facts the helper wrote for `tests/fixtures/thistledown`. To additionally execute
+the helper against the real fixtures:
 
 ```sh
 python3 -m venv .venv
-.venv/bin/python -m pip install -r packages/extractors/django-models/helper/requirements.txt
+.venv/bin/python -m pip install -r packages/extractors/sdk-python/django/projections_django/schema/helper/requirements.txt
 PROJECTIONS_DJANGO_PYTHON="$PWD/.venv/bin/python" \
   cargo test -p projections-cli --test native_tools native_django
 PROJECTIONS_DJANGO_PYTHON="$PWD/.venv/bin/python" \
