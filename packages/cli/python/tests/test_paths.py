@@ -133,10 +133,6 @@ class PathsTest(unittest.TestCase):
             _paths.read_beneath(self.root, "api/src/app.py")
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class SubjectMatchesAnyTest(unittest.TestCase):
     def setUp(self):
         self.root = tempfile.mkdtemp()
@@ -172,3 +168,7 @@ class SubjectMatchesAnyTest(unittest.TestCase):
         )
         with self.assertRaisesRegex(ValueError, "is outside the declared scope"):
             self.matched(request_for(self.root, scope=["web"]), alternatives)
+
+
+if __name__ == "__main__":
+    unittest.main()

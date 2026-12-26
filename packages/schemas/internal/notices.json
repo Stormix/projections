@@ -42,6 +42,28 @@
         },
         "additionalProperties": false
       }
+    },
+    "vendored": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "version", "license", "path", "files"],
+        "properties": {
+          "name": {"type": "string", "minLength": 1, "description": "The component, as its upstream names it."},
+          "version": {"type": "string", "minLength": 1, "description": "The upstream version vendored."},
+          "license": {"type": "string", "minLength": 1, "description": "Its SPDX license expression."},
+          "path": {"type": "string", "minLength": 1, "description": "Where in the repository it is vendored."},
+          "files": {
+            "type": "array",
+            "items": {"type": "string", "minLength": 1},
+            "minItems": 1,
+            "uniqueItems": true,
+            "description": "Its license files, in its path."
+          }
+        },
+        "additionalProperties": false
+      },
+      "description": "Third-party code the repository copies in, not crates, which a build embeds, with the license files beside it."
     }
   },
   "additionalProperties": false

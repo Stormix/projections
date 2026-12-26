@@ -1,5 +1,14 @@
 {
-  "$comment": "The upstream license texts in notices/ and the exact locked crate versions each covers. tools/scripts/crate-notices.mjs reads this; node tools/scripts/notices.mjs checks it against Cargo.lock and writes notices/README.md's table from it (--write).",
+  "$comment": "The upstream license texts in notices/ and the exact locked crate versions each covers, and the vendored non-crate components the CLI embeds, with the license files beside them. tools/scripts/crate-notices.mjs reads this; node tools/scripts/notices.mjs checks it against Cargo.lock and the vendored paths, and writes notices/README.md's table from it (--write).",
+  "vendored": [
+    {
+      "name": "tomli",
+      "version": "2.5.0",
+      "license": "MIT",
+      "path": "packages/extractors/sdk-python/python/projections_python/_vendor/tomli",
+      "files": ["LICENSE"]
+    }
+  ],
   "notices": [
     {
       "directory": "cel",

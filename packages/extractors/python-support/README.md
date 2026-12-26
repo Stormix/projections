@@ -9,10 +9,10 @@ registers no extractor itself. It is interim
 ([0061](../../../.decisions/0061-python-extractors-bundled-until-pypi.md)): it
 is deleted when the Python extractors publish to PyPI and move out of the CLI.
 
-Each Python built-in is a program of its own,
-[`sdk-python/cmd/<id>/main.py`](../sdk-python/README.md), that runs its
-library's default composition as a team's own extractor runs it. Its Rust crate
-describes it and runs the program with `run`:
+The Python built-ins are `django-schema` and `python-public-api`. Each is a
+program of its own, [`sdk-python/cmd/<id>/main.py`](../sdk-python/README.md),
+that runs its library's default composition as a team's own extractor runs it.
+Its Rust crate describes it and runs the program with `run`:
 
 ```rust
 const PROGRAM: Program = Program {
@@ -49,6 +49,8 @@ Rust built-in writes them, and checked against its schema and `validate`.
 
 What a library runs in the project, such as `django-schema`'s helper under
 `inputs.python`, it runs through the SDK's tool runner, behind `--trust`.
+`python-public-api`'s parser runs only its interpreter's standard library, so it
+runs through the tool runner without `--trust`.
 
 ## Tests
 

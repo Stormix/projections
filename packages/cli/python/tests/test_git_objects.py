@@ -157,10 +157,6 @@ class GitObjectsTest(unittest.TestCase):
         self.assertEqual(str(raised.exception), "repository.git.tree must be a Git object ID")
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class ConcurrentReadsTest(unittest.TestCase):
     def test_reads_from_several_threads_each_get_their_own_files_bytes(self):
         import random
@@ -203,3 +199,7 @@ class ConcurrentReadsTest(unittest.TestCase):
         self.assertEqual(wrong, [])
         # Every thread shares the one reader the first opened.
         self.assertEqual(len({id(reader) for reader in readers}), 1)
+
+
+if __name__ == "__main__":
+    unittest.main()

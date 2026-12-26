@@ -1,7 +1,6 @@
 //! python-public-api's behaviour on its fixtures and on small packages, parsed with this machine's Python 3.
 
 use anyhow::Result;
-use projections_extractor_python_api::constants::PYPROJECT;
 use projections_extractor_python_public_api::{ID, collect, programs, relevance, requires_trust};
 use projections_extractor_sdk::Context;
 use projections_extractor_sdk::testing::{self, golden};
@@ -11,6 +10,9 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::path::Path;
 use std::path::PathBuf;
+
+/// The project's manifest.
+const PYPROJECT: &str = "pyproject.toml";
 
 fn fixtures() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures").canonicalize().unwrap()
@@ -234,6 +236,67 @@ fn a_revision_without_the_manifest_is_absent_and_runs_nothing() {
 }
 
 #[test]
+fn an_empty_list_of_packages_finds_them_from_the_manifest_so_a_revision_without_it_runs_nothing() {
+    let root = scratch();
+    let definition = json!({"id": "api", "extractor": ID, "inputs": {"root": "lib", "packages": []}});
+    let extraction = testing::extract(&testing::context(&root, definition), collect).unwrap();
+    assert_eq!(extraction["presence"], "absent");
+    assert_eq!(extraction["missingInputs"], json!(["lib/pyproject.toml"]));
+    fs::remove_dir_all(&root).unwrap();
+}
+
+#[test]
+fn a_revision_before_the_manifest_a_glob_scope_declares_is_absent() {
+    let root = scratch();
+    fs::write(root.join("README.md"), "# Before the package\n").unwrap();
+    // The runner expands the declared globs against the revision: nothing matches them here.
+    let request = json!({
+        "protocolVersion": 0,
+        "projection": {"id": "api", "definition": {"id": "api", "extractor": ID, "inputs": {}}},
+        "repository": {
+            "mode": "materialized",
+            "root": root,
+            "project": "",
+            "scope": [".projections-scope-matches-nothing"],
+            "declaredScope": ["**/pyproject.toml", "**/*.py"],
+            "revision": {"kind": "commit", "ref": "HEAD", "commit": "0".repeat(40), "dirty": false},
+        },
+        "capabilities": {"trusted": false, "network": false},
+    });
+    let cx = Context::new(ID, request).unwrap().with_tools(|call| panic!("{} ran", call.argv[0]));
+    let extraction = testing::extract(&cx, collect).unwrap();
+    assert_eq!(extraction["presence"], "absent");
+    assert_eq!(extraction["missingInputs"], json!(["pyproject.toml"]));
+    assert_eq!(extraction["entities"], json!([]));
+    fs::remove_dir_all(&root).unwrap();
+}
+
+#[test]
+fn named_packages_with_the_manifest_outside_the_scope_fail_rather_than_read_as_absent() {
+    let root = scratch();
+    fs::write(root.join(PYPROJECT), "[project]\nname = \"acme\"\n").unwrap();
+    fs::create_dir_all(root.join("lib/acme")).unwrap();
+    fs::write(root.join("lib/acme/__init__.py"), "X = 1\n").unwrap();
+    // The scope holds the package but not the manifest, so the revision's manifest can't be told missing.
+    let request = json!({
+        "protocolVersion": 0,
+        "projection": {"id": "api", "definition": {"id": "api", "extractor": ID, "inputs": {"packages": ["acme"]}}},
+        "repository": {
+            "mode": "materialized",
+            "root": root,
+            "project": "",
+            "scope": ["lib"],
+            "revision": {"kind": "commit", "ref": "HEAD", "commit": "0".repeat(40), "dirty": false},
+        },
+        "capabilities": {"trusted": false, "network": false},
+    });
+    let cx = Context::new(ID, request).unwrap();
+    let error = testing::extract(&cx, collect).unwrap_err();
+    assert!(format!("{error:#}").contains("outside its declared scope"), "{error:#}");
+    fs::remove_dir_all(&root).unwrap();
+}
+
+#[test]
 fn an_application_without_a_package_fails_and_names_the_input_that_fixes_it() {
     let root = scratch();
     fs::write(root.join(PYPROJECT), "[project]\nname = \"site\"\n").unwrap();
@@ -382,6 +445,12 @@ fn an_interpreter_on_path_inside_the_repository_never_runs() {
     fs::create_dir_all(root.join("bin")).unwrap();
     for name in ["python3", "python", "py", "python3.exe", "python.exe", "py.exe"] {
         fs::write(root.join("bin").join(name), "").unwrap();
+        // Interpreters that could run, which only their place passes over.
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            fs::set_permissions(root.join("bin").join(name), fs::Permissions::from_mode(0o755)).unwrap();
+        }
     }
     let definition = json!({"id": "api", "extractor": ID, "inputs": {}});
     let path = std::env::join_paths([root.join("bin")]).unwrap().into_string().unwrap();

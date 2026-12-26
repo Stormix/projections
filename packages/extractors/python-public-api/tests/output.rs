@@ -62,7 +62,7 @@ fn golden(path: &Path, actual: &str) {
 }
 
 /// Pins what collecting `root` with `inputs` writes: the extraction as `<name>.json` (or the failure as `<name>.txt`),
-/// and its diagnostics as `<name>.diagnostics.txt` when it has any.
+/// and the warnings it reports, as the run's log writes them, as `<name>.diagnostics.txt` when it has any.
 fn check(name: &str, root: &Path, inputs: Value) {
     let goldens = fixtures().join("goldens");
     fs::create_dir_all(&goldens).unwrap();
@@ -80,7 +80,8 @@ fn check(name: &str, root: &Path, inputs: Value) {
         ),
         Err(error) => golden(&goldens.join(format!("{name}.txt")), &format!("{error:#}\n")),
     }
-    let diagnostics = cx.diagnostics();
+    // The warnings, not the whole log, which also holds what the program that extracts writes to stderr.
+    let diagnostics: String = cx.warnings().iter().map(|warning| format!("warning: {warning}\n")).collect();
     let file = goldens.join(format!("{name}.diagnostics.txt"));
     if !diagnostics.is_empty() || file.exists() {
         golden(&file, &diagnostics);

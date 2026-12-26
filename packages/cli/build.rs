@@ -137,9 +137,9 @@ fn helpers(destination: &Path) -> String {
             "The Django built-ins' library (django-schema's, with its helper, and django-migrations')",
         ),
         (
-            "helpers/python-public-api",
-            "../extractors/python-api/helper",
-            "The Python public API helper",
+            "helpers/python-extractors/python/projections_python",
+            "../extractors/sdk-python/python/projections_python",
+            "The Python built-ins' library, with python-public-api's helper",
         ),
         ("helpers/spring", "../extractors/spring-beans/helper", "The Spring helper source"),
         (

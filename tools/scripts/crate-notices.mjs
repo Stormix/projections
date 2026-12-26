@@ -44,6 +44,8 @@ export function noticeBuilds(host = hostPlatform()) {
         {platform: wasm, crates: ['projections-engine', 'projections-comparator-default', 'projections-comparator-rules']},
       ],
       buildDependencies: true,
+      // The CLI embeds the vendored components among its helpers.
+      vendored: true,
     },
     rules: {builds: [{platform: wasm, crates: ['projections-comparator-rules']}]},
     'rules-editor': {builds: [{platform: wasm, crates: ['projections-rules-editor']}]},
@@ -107,6 +109,12 @@ export const ownLicenseFiles = pkg => packageLicenseFiles(dirname(pkg.manifest_p
 /** notices/notices.json's entries. */
 export const readNoticeManifest = (path = join(root, 'notices', 'notices.json')) => JSON.parse(readFileSync(path, 'utf8')).notices
 
+/**
+ * notices/notices.json's vendored components: third-party code this repository copies in, not crates, which a build
+ * embeds (`vendored` in [`noticeBuilds`]), each with its `name`, `version`, `license`, `path` and license `files` there.
+ */
+export const readVendored = (path = join(root, 'notices', 'notices.json')) => JSON.parse(readFileSync(path, 'utf8')).vendored ?? []
+
 /** The manifest entry for crate `name`, if any. */
 export const noticeEntry = (manifest, name) => manifest.find(entry => Object.hasOwn(entry.crates, name))
 
@@ -125,9 +133,9 @@ export function uncovered(manifest, pkg) {
 /**
  * The notices for the third-party crates that `crates` compile in on each platform, as one text under `title`.
  *
- * @param {{builds: {platform: string, crates: string[]}[], title: string, buildDependencies?: boolean}} options
+ * @param {{builds: {platform: string, crates: string[]}[], title: string, buildDependencies?: boolean, vendored?: boolean}} options
  */
-export function crateNotices({builds, title, buildDependencies = false}) {
+export function crateNotices({builds, title, buildDependencies = false, vendored = false}) {
   const dependencies = new Map()
   for (const {platform, crates} of builds) {
     for (const [id, pkg] of compiledCrates(cargoMetadata(platform), crates, buildDependencies)) dependencies.set(id, pkg)
@@ -148,6 +156,10 @@ export function crateNotices({builds, title, buildDependencies = false}) {
     }
     text.push(`\n===== ${dependency.name} ${dependency.version} (${dependency.license}) =====\n`)
     for (const file of files) text.push(`\n--- ${file} ---\n${readFileSync(join(directory, file), 'utf8')}`)
+  }
+  for (const component of vendored ? readVendored() : []) {
+    text.push(`\n===== ${component.name} ${component.version} (${component.license}) =====\n`)
+    for (const file of component.files) text.push(`\n--- ${file} ---\n${readFileSync(join(root, component.path, file), 'utf8')}`)
   }
   return text.join('')
 }

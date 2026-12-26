@@ -77,7 +77,11 @@ runs your package. `python` names an interpreter on `PATH` (`python3.12`) or by
 its absolute path. An interpreter inside the repository, such as
 `.venv/bin/python`, never runs, because the repository controls it: named, it is
 refused, and on `PATH` (an activated virtual environment) it is passed over for
-the next one, following links.
+the next one, following links. The extractor itself is a Python program that
+Projections ships and runs with the machine's Python 3.9 or newer on `PATH`
+(`python3`, `python` or `py -3`), never an interpreter inside the repository; it
+needs nothing installed, and a revision without `pyproject.toml` needs no Python
+at all.
 
 A revision without `pyproject.toml` (before the project was added) has an
 absent, empty API. A `pyproject.toml` from which none of the rules finds a
@@ -162,15 +166,15 @@ and the rule that found each.
 
 ## Extending it with your conventions
 
-The built-in is composable: it is composed from the public
-[`python-api`](../../../packages/extractors/python-api/README.md) library. When
-your team marks its API in ways Python's naming rules don't show (an
-`experimental` subpackage that ships but isn't the API yet, or an `@internal`
-decorator on functions that are public only by their names), add the convention
-as a pass: leave modules out before they are parsed, or keep, drop or annotate
-declarations after. You write this in a small typed program, run as a custom
-extractor, without forking the built-in; every other declaration is the
-built-in's, under the same ID. See
+The built-in is composable: it is composed from the public Python library
+[`projections_python`](../../../packages/extractors/sdk-python/python/README.md)
+(`projections_python.api`). When your team marks its API in ways Python's naming
+rules don't show (an `experimental` subpackage that ships but isn't the API yet,
+or an `@internal` decorator on functions that are public only by their names),
+add the convention as a pass: leave modules out before they are parsed, or keep,
+drop or annotate declarations after. You write this in a small Python program,
+run as a custom extractor, without forking the built-in; every other declaration
+is the built-in's, under the same ID. See
 [Extending](../../../packages/extractors/python-public-api/README.md#extending).
 
 ## What a comparison shows

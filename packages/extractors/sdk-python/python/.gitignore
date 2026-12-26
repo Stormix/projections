@@ -1,0 +1,4 @@
+# What building the package (pip install, python -m build) leaves beside its sources.
+build/
+dist/
+*.egg-info/

@@ -25,3 +25,10 @@ with neither, or at a version `notices.json` doesn't cover, fails the build. `np
 `npm run check`) also fails when an entry covers a version no build needs it for, such as after an upgrade or once a
 crate ships its own license files. To move a crate to a new version, fetch its license from the upstream repository at
 the matching tag, update `notices.json` and run `node tools/scripts/notices.mjs --write`.
+
+`notices.json`'s `vendored` list names the third-party code, not crates, that
+the CLI embeds among its helpers, such as `tomli` in the Python built-ins'
+library: its name, version, license and where it is, with the license files
+beside it, which the builds' notices include after the crates'. Update its
+version with the copy, and `npm run check:notices` checks its license files are
+there.

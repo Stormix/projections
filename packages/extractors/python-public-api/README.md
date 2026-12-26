@@ -22,32 +22,46 @@ parses their modules without importing them. The user guide is
 |---|---|
 | `root` | The project's directory, holding `pyproject.toml`; default the repository root |
 | `packages` | Import names of the packages to read (`acme`, `acme.client`); default those `pyproject.toml` publishes |
-| `python` | The interpreter that parses; default the first of `python3`, `python` and `py -3` that runs the helper. Named on `PATH` (`python3.12`) or by absolute path. One inside the repository (`.venv/bin/python`) never runs, as the repository controls it: named it is refused, on `PATH` passed over (`src/interpreter.rs`) |
+| `python` | The interpreter that parses; default the first of `python3`, `python` and `py -3` that runs the helper. Named on `PATH` (`python3.12`) or by absolute path. One inside the repository (`.venv/bin/python`) never runs, as the repository controls it: named it is refused, on `PATH` passed over |
 
 ## Parts
 
-`src/lib.rs` is the descriptor and the default composition of the
-[`python-api`](../python-api/README.md) library's stages
-(`python-public-api/packages`, `python-public-api/modules` and
-`python-public-api/parse`), which finds the packages from `pyproject.toml`,
-lists and reads their modules, and has the helper parse them:
+Everything it extracts is the public Python library
+[`projections_python.api`](../sdk-python/python/README.md), and its extraction
+is that library's default composition of stages (`python-public-api/packages`,
+`python-public-api/modules` and `python-public-api/parse`), which finds the
+packages from `pyproject.toml`, lists and reads their modules, and has the
+helper parse them. The built-in's program,
+[`cmd/python-public-api/main.py`](../sdk-python/cmd/python-public-api/main.py),
+runs it as a custom extractor composing its own conventions on top would:
 
-```rust
-pub fn collect(cx: &Context) -> Result<Value> {
-    extract(cx, defaults)
-}
+```python
+from projections_python.api import defaults, run
+
+run(defaults)
 ```
 
-The library's README describes each part: the layout rules, which
-`projections explore` calls through the catalog's `candidacy` to tell a library
-from an application; the module list; the interpreter, never one inside the
-repository; the Python the project requires; and `helper/python_public_api.py`,
-which parses with `ast` and writes the `api/v0` model. The helper imports only
-`ast`, `json` and `sys`, and runs isolated (`python -I -S -B`) from its own
-directory, so nothing of the examined repository, its environment or its `site`
-runs.
+`src/lib.rs` is the descriptor, the relevance hints and the programs `doctor`
+checks, and runs the program through the interim bridge
+[`python-support`](../python-support/README.md), with the machine's Python 3.9
+or newer, never one the examined repository holds
+([0061](../../../.decisions/0061-python-extractors-bundled-until-pypi.md)). A
+revision without the project's `pyproject.toml` has no API, which it says
+without running Python.
 
-It is embedded in the released executable as `helpers/python-public-api/`.
+The library's README describes each part: the layout rules; the module list; the
+interpreter, never one inside the repository; the Python the project requires;
+and the helper, `projections_python/api/helper/python_public_api.py`, which
+parses with `ast` and writes the `api/v0` model. The helper imports only `ast`,
+`json` and `sys`, and runs isolated (`python -I -S -B`) from its own directory,
+so nothing of the examined repository, its environment or its `site` runs.
+`projections explore` and `doctor` apply the same layout, module, requirement
+and interpreter rules before anything runs, in Rust
+([`python-api`](../python-api/README.md)), and a test runs both copies over the
+same layouts.
+
+The released executable embeds the library and the program in
+`helpers/python-extractors/`, with the Python SDK in `helpers/python-sdk/`.
 
 ## Extending
 
@@ -56,40 +70,40 @@ subpackage that ships but isn't the API yet, or an `@internal` decorator on
 functions and methods that are public only by Python's naming rule. Add the
 convention as a stage of your own over the library's default composition: after
 `modules` to change which modules are parsed, after `parse` to keep, drop or
-annotate declarations (`Api::retain` drops one with all it contains). The
-extension is a custom extractor: a small Rust program that runs the library's
+annotate declarations (`Api.retain` drops one with all it contains). The
+extension is a custom extractor: a small Python program that runs the library's
 `run` with the default composition and your stages. Every other declaration is
 the built-in's, under the same ID:
 
-```rust
-use projections_extractor_python_api::{STAGE_PARSE, Stage, defaults};
+```python
+from projections import Stage
+from projections_python.api import STAGE_PARSE, defaults, run
 
-fn main() -> std::process::ExitCode {
-    let internal = Stage::new("internal", |api| {
-        api.retain(|declaration| {
-            let decorators = declaration["data"]["contract"]["attributes"].as_array();
-            !decorators.into_iter().flatten().any(|decorator| decorator == "@internal")
-        });
-        Ok(())
-    });
-    projections_extractor_python_api::run(|options| defaults(options).after(STAGE_PARSE, [internal]))
-}
+
+def internal(api):
+    # Declarations decorated `@internal` are hidden, with what they contain.
+    api.retain(lambda declaration: "@internal" not in declaration["data"].get("contract", {}).get("attributes", []))
+
+
+run(lambda options: defaults(options).after(STAGE_PARSE, Stage("internal", internal)))
 ```
 
 ```json
 {
   "id": "api",
   "extractor": {
-    "command": ["cargo", "run", "--quiet", "--manifest-path", "tools/api/Cargo.toml"],
+    "command": ["python3", "tools/api/extract.py"],
     "sources": ["tools/api"]
   },
   "renderer": "api"
 }
 ```
 
-The [`python-api` README](../python-api/README.md) describes the core (the
-`Api`, its packages, modules and declarations, and `retain`), the stages, and
-the example its extension conformance test runs.
+The program runs with a Python 3.9 or newer that has the library installed; the
+[`projections_python` README](../sdk-python/python/README.md) says how to
+install it, and describes the core (the `Api`, its packages, modules and
+declarations, and `retain`), the stages, and the example its extension
+conformance test runs.
 
 ## Contract facts
 
@@ -121,8 +135,11 @@ keyword-only parameters, a `Protocol`, `NamedTuple`s, `Final`, a `TypeVar`, a
 package. The api renderer's Python scenario
 (`packages/renderers/api/fixtures/python-{before,after}.json`) is `ledgerkit`'s
 extraction, and `tests/fixtures/tinyconf.expected.json` `tinyconf`'s;
-`tests/api.rs` runs the helper with this machine's Python and compares them.
-`tests/output.rs` pins the extraction, or the failure, and the diagnostics for
-every fixture and input, byte for byte, in `tests/fixtures/goldens`. Regenerate
-them with
+`tests/api.rs` runs the built-in with this machine's Python and compares them.
+`tests/output.rs` pins the extraction, or the failure (its summary and first
+error), and the warnings for every fixture and input, byte for byte, in
+`tests/fixtures/goldens`. Regenerate them with
 `PROJECTIONS_UPDATE_GOLDEN=1 cargo test -p projections-extractor-python-public-api`.
+`tests/library.rs` runs the library's own tests
+(`packages/extractors/sdk-python/python/tests`), its extension conformance test
+among them, with Python 3, the SDK and the library on `PYTHONPATH`.

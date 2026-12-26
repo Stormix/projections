@@ -1,0 +1,30 @@
+# The Python built-ins' library, `projections_python` (packages/extractors/sdk-python/README.md). Released with
+# Projections at its version, which `npm run tools -- version` sets here as in every shipped manifest. Until it publishes
+# to PyPI, the CLI bundles it with the programs of the built-ins it is the core of
+# (.decisions/0061-python-extractors-bundled-until-pypi.md).
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "githubnext-projections-python"
+version = "0.12.0"
+description = "A Python package's public API for Projections extractors: the python-public-api built-in's library, to compose your conventions on"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.9"
+dependencies = ["githubnext-projections"]
+keywords = ["projections", "extractor", "python", "api"]
+classifiers = ["License :: OSI Approved :: MIT License", "Programming Language :: Python :: 3"]
+
+[project.urls]
+Homepage = "https://github.com/githubnext/projections/blob/main/packages/extractors/sdk-python/python/README.md"
+Repository = "https://github.com/githubnext/projections"
+Issues = "https://github.com/githubnext/projections/issues"
+
+[tool.setuptools]
+packages = ["projections_python", "projections_python.api", "projections_python._vendor", "projections_python._vendor.tomli"]
+
+[tool.setuptools.package-data]
+"projections_python.api" = ["helper/*.py"]
+"projections_python._vendor.tomli" = ["LICENSE"]

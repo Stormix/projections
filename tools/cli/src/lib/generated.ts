@@ -302,6 +302,25 @@ export const generators: Generator[] = [
     fix: true,
   },
   {
+    name: 'python-identifiers',
+    description:
+      "The Python library's table of an import name's letters and digits (projections_python/api/_identifiers.py), from the pinned Rust toolchain's char::is_alphabetic and char::is_alphanumeric",
+    outputs: ['packages/extractors/sdk-python/python/projections_python/api/_identifiers.py'],
+    inputs: ['rust-toolchain.toml', 'packages/extractors/python-api/tests/identifiers.rs'],
+    generate: [
+      {
+        argv: ['cargo', 'test', '--locked', '-p', 'projections-extractor-python-api', '--test', 'identifiers'],
+        env: {UPDATE_IDENTIFIERS: '1'},
+      },
+    ],
+    check: {
+      mode: 'script',
+      commands: [{argv: ['cargo', 'test', '--locked', '-p', 'projections-extractor-python-api', '--test', 'identifiers']}],
+    },
+    needs: ['rust'],
+    fix: true,
+  },
+  {
     name: 'ci-schemas',
     description: "The JSON Schemas of CI's rules file and of the CI planner's table of cases, from their TypeBox sources",
     outputs: ['.github/ci-rules.schema.json', 'tools/cli/test/ci-plan.cases.schema.json'],

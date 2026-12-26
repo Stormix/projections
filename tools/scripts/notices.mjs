@@ -6,10 +6,19 @@
 //
 //   node tools/scripts/notices.mjs           check (npm run check:notices)
 //   node tools/scripts/notices.mjs --write   rewrite notices/README.md's table from the manifest
-import {readFileSync, readdirSync, writeFileSync} from 'node:fs'
+import {existsSync, readFileSync, readdirSync, writeFileSync} from 'node:fs'
 import {join, resolve} from 'node:path'
 import {fileURLToPath} from 'node:url'
-import {cargoMetadata, compiledCrates, license, noticeBuilds, ownLicenseFiles, readNoticeManifest, uncovered} from './crate-notices.mjs'
+import {
+  cargoMetadata,
+  compiledCrates,
+  license,
+  noticeBuilds,
+  ownLicenseFiles,
+  readNoticeManifest,
+  readVendored,
+  uncovered,
+} from './crate-notices.mjs'
 
 const root = fileURLToPath(new URL('../../', import.meta.url))
 const notices = join(root, 'notices')
@@ -81,6 +90,15 @@ export function directoryProblems(manifest, directory = notices) {
   return problems
 }
 
+/** Where the vendored components and their license files aren't: each needs its `path`, and license `files` there. */
+export function vendoredProblems(vendored, repository = join(notices, '..')) {
+  return vendored.flatMap(({name, path, files = []}) =>
+    files.length && files.every(license) && files.every(file => existsSync(join(repository, path, file)))
+      ? []
+      : [`notices/notices.json's vendored ${name} needs license files (LICENSE*, …) that exist in ${path}`],
+  )
+}
+
 const code = text => `\`${text}\``
 
 /** notices/README.md's table of the manifest's entries. */
@@ -126,6 +144,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   } else {
     const problems = [
       ...directoryProblems(manifest),
+      ...vendoredProblems(readVendored()),
       ...(current === readme ? [] : ["notices/README.md's table isn't notices/notices.json's: run node tools/scripts/notices.mjs --write"]),
       ...versionProblems(manifest, lockedPackages()),
     ]

@@ -1,7 +1,8 @@
 parts:
   extractors/python-public-api:
-    library: [packages/extractors/python-api]
-    entry: [packages/extractors/python-public-api/src/lib.rs]
+    library: [packages/extractors/sdk-python/python/projections_python/api]
+    entry: [packages/extractors/python-public-api/src/lib.rs, packages/extractors/sdk-python/cmd/python-public-api/main.py]
+    runtime: packages/extractors/python-support
     composition: defaults
-    conformance: packages/extractors/python-api/tests/extend.rs
+    conformance: packages/extractors/sdk-python/python/tests/test_extend.py
 pending: []

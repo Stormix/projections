@@ -174,7 +174,7 @@ export const VerusSchema = Closed({
   macros: Type.String({minLength: 1, description: 'The `verus_builtin_macros` version the release was built with.'}),
 })
 
-/** `notices/notices.json`: the upstream license texts in notices/ and the locked crate versions each covers (tools/scripts/notices.mjs). */
+/** `notices/notices.json`: the upstream license texts in notices/ and the locked crate versions each covers, and the vendored components (tools/scripts/notices.mjs). */
 export const NoticesSchema = Closed({
   $comment: Type.Optional(Type.String()),
   notices: Type.Array(
@@ -191,6 +191,22 @@ export const NoticesSchema = Closed({
       }),
       note: Type.Optional(Text),
     }),
+  ),
+  vendored: Type.Optional(
+    Type.Array(
+      Closed({
+        name: Type.String({minLength: 1, description: 'The component, as its upstream names it.'}),
+        version: Type.String({minLength: 1, description: 'The upstream version vendored.'}),
+        license: Type.String({minLength: 1, description: 'Its SPDX license expression.'}),
+        path: Type.String({minLength: 1, description: 'Where in the repository it is vendored.'}),
+        files: Type.Array(Type.String({minLength: 1}), {
+          minItems: 1,
+          uniqueItems: true,
+          description: 'Its license files, in its path.',
+        }),
+      }),
+      {description: 'Third-party code the repository copies in, not crates, which a build embeds, with the license files beside it.'},
+    ),
   ),
 })
 

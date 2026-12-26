@@ -68,6 +68,8 @@ exclude:
     - 'docs/maintainers/ci-plan.md'
     - 'packages/host/vscode-ui/THIRD_PARTY_NOTICES.md'
     - 'packages/renderers/sdk/vendor/**'
+    # tomli, unchanged from its PyPI release, which projections_python reads TOML with on every Python.
+    - 'packages/extractors/sdk-python/python/projections_python/_vendor/**'
     # Pristine shadcn/ui registry items, the base of the three-way merge in packages/host/core/scripts/shadcn/update.mjs.
     - 'packages/host/core/src/ui/components/upstream/**'
     # A comparator is one file by design (one file is one comparator and its digest; the format has no include), so
