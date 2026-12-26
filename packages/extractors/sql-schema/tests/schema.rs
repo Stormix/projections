@@ -15,6 +15,85 @@ fn write(root: &Path, path: &str, text: impl AsRef<[u8]>) {
 }
 
 #[test]
+fn sqlite_single_quoted_rename_targets_are_identifiers_in_expressions() {
+    for (target, expected) in [("'renamed'", r#""renamed""#), ("'a\"b'", r#""a""b""#), ("'a''b'", r#""a'b""#)] {
+        let (extraction, diagnostics) = extract(
+            &[(
+                "schema.sql",
+                format!(
+                    "CREATE TABLE t(x INTEGER, CHECK (x > 0));
+CREATE INDEX ix ON t(x) WHERE x <> 'x';
+ALTER TABLE t RENAME COLUMN x TO {target};"
+                ),
+            )],
+            json!({"dialect":"sqlite"}),
+        );
+        assert!(diagnostics.is_empty(), "{diagnostics}");
+        let actual = target[1..target.len() - 1].replace("''", "'");
+        assert!(
+            entities(&extraction)
+                .values()
+                .any(|item| item["kind"] == "column" && item["label"] == actual)
+        );
+        assert_eq!(constraint(&extraction, "t", "ix").unwrap()["data"]["columns"], json!([actual]));
+        let items = entities(&extraction);
+        let check = items.values().find(|e| e["data"]["type"] == "check").unwrap();
+        assert_eq!(check["data"]["expression"], format!("{expected} > 0"));
+        assert_eq!(
+            constraint(&extraction, "t", "ix").unwrap()["data"]["where"],
+            format!("{expected} <> 'x'")
+        );
+    }
+}
+
+#[test]
+fn sqlite_quoted_targets_bind_generated_columns_and_expression_indexes() {
+    for (target, expected) in [("'r'", r#""r""#), ("''", r#""""#)] {
+        for again in [false, true] {
+            let next = if again {
+                format!("ALTER TABLE t RENAME COLUMN {target} TO z;")
+            } else {
+                String::new()
+            };
+            let sql = format!(
+                "CREATE TABLE t(x INT, y INT GENERATED ALWAYS AS (x+1), CHECK(x>0));
+CREATE INDEX e ON t(x+1);
+ALTER TABLE t RENAME COLUMN x TO {target};
+{next}"
+            );
+            let (extraction, diagnostics) = extract(&[("schema.sql", sql)], json!({"dialect":"sqlite"}));
+            assert!(diagnostics.is_empty(), "{diagnostics}");
+            let column = if again { "z" } else { expected };
+            let items = entities(&extraction);
+            assert_eq!(items["column:table%3At/y"]["data"]["generated"], format!("{column}+1"));
+            assert_eq!(
+                constraint(&extraction, "t", "e").unwrap()["data"]["expression"],
+                format!("{column}+1")
+            );
+            let check = items.values().find(|e| e["data"]["type"] == "check").unwrap();
+            assert_eq!(check["data"]["expression"], format!("{column}>0"));
+        }
+    }
+}
+
+#[test]
+fn sqlite_renames_the_quoted_reference_again_but_not_the_matching_literal() {
+    let (extraction, diagnostics) = extract(
+        &[(
+            "schema.sql",
+            "CREATE TABLE t(x TEXT, CHECK (x <> 'middle'));
+ALTER TABLE t RENAME COLUMN x TO 'middle';
+ALTER TABLE t RENAME COLUMN 'middle' TO final_name;",
+        )],
+        json!({"dialect":"sqlite"}),
+    );
+    assert!(diagnostics.is_empty(), "{diagnostics}");
+    let items = entities(&extraction);
+    let check = items.values().find(|e| e["data"]["type"] == "check").unwrap();
+    assert_eq!(check["data"]["expression"], "final_name <> 'middle'");
+}
+
+#[test]
 fn postgres_partial_index_ids_preserve_the_first_and_ignore_predicate_spacing() {
     let base = "constraint:table%3At/index/%5B%22x%22%5D";
     let ids = |rest: &str| {
@@ -1494,6 +1573,218 @@ GO\nALTER TABLE t ADD CONSTRAINT df_b DEFAULT (8) FOR b WITH VALUES\nGO\n",
     assert_eq!(tables["column:table%3At/a"]["data"]["hasDefault"], false);
     assert_eq!(tables["column:table%3At/b"]["data"]["default"], "(8)");
     assert_eq!(tsql["metadata"]["skippedCount"], 1, "{}", tsql["metadata"]["skipped"]);
+}
+
+#[test]
+fn column_renames_keep_partial_index_dependencies() {
+    let initial = "CREATE TABLE t (id int, active boolean);
+CREATE INDEX ix ON t(id) WHERE active;
+ALTER TABLE t RENAME COLUMN active TO enabled;";
+    let (postgres, diagnostics) = extract(
+        &[("schema.sql", format!("{initial}\nALTER TABLE t DROP COLUMN enabled;"))],
+        json!({"dialect": "postgresql"}),
+    );
+    assert!(diagnostics.is_empty(), "{diagnostics}");
+    assert!(constraint(&postgres, "t", "ix").is_none());
+
+    let (sqlite, diagnostics) = extract(&[("schema.sql", initial)], json!({"dialect": "sqlite"}));
+    assert!(diagnostics.is_empty(), "{diagnostics}");
+    assert_eq!(constraint(&sqlite, "t", "ix").unwrap()["data"]["where"], "enabled");
+}
+
+#[test]
+fn column_renames_update_generated_columns_checks_and_index_expressions() {
+    for dialect in ["postgresql", "sqlite"] {
+        let (extraction, diagnostics) = extract(
+            &[(
+                "schema.sql",
+                "CREATE TABLE t(a int, b int GENERATED ALWAYS AS (a + 1) STORED, CHECK (a > 0));
+CREATE INDEX ix ON t ((abs(a)));
+ALTER TABLE t RENAME COLUMN a TO x;",
+            )],
+            json!({"dialect": dialect}),
+        );
+        assert!(diagnostics.is_empty(), "{diagnostics}");
+        let tables = entities(&extraction);
+        assert_eq!(tables["column:table%3At/b"]["data"]["generated"], "x + 1", "{dialect}");
+        let check = tables.values().find(|e| e["data"]["type"] == "check").unwrap();
+        assert_eq!(check["data"]["expression"], "x > 0", "{dialect}");
+        assert_eq!(
+            constraint(&extraction, "t", "ix").unwrap()["data"]["expression"],
+            "(abs(x))",
+            "{dialect}"
+        );
+    }
+}
+
+#[test]
+fn column_renames_leave_function_names_and_string_literals_untouched() {
+    let (extraction, diagnostics) = extract(
+        &[(
+            "schema.sql",
+            "CREATE TABLE t (id int, abs int, note text);
+CREATE INDEX ix ON t(id) WHERE abs(abs) > 0 AND note <> 'abs';
+ALTER TABLE t RENAME COLUMN abs TO \"Size\";
+",
+        )],
+        json!({"dialect": "postgresql"}),
+    );
+    assert!(diagnostics.is_empty(), "{diagnostics}");
+    assert_eq!(
+        constraint(&extraction, "t", "ix").unwrap()["data"]["where"],
+        "abs(\"Size\") > 0 AND note <> 'abs'"
+    );
+}
+
+#[test]
+fn repeated_renames_follow_qualified_references_and_included_columns() {
+    let (extraction, diagnostics) = extract(
+        &[(
+            "schema.sql",
+            r#"CREATE TABLE t (id int, a int, "A" int);
+CREATE INDEX ix ON t(id) INCLUDE (a, "A") WHERE t.A > "A";
+ALTER TABLE t RENAME COLUMN a TO "Next";
+ALTER TABLE t RENAME COLUMN "Next" TO done;"#,
+        )],
+        json!({"dialect": "postgresql"}),
+    );
+    assert!(diagnostics.is_empty(), "{diagnostics}");
+    let data = &constraint(&extraction, "t", "ix").unwrap()["data"];
+    assert_eq!(data["where"], r#"t.done > "A""#);
+    assert_eq!(data["include"], json!(["done", "A"]));
+}
+
+#[test]
+fn sqlite_renames_match_case_insensitively_without_changing_other_tables() {
+    let (extraction, diagnostics) = extract(
+        &[(
+            "schema.sql",
+            "CREATE TABLE t(id int, flag int);
+CREATE TABLE u(id int, flag int);
+CREATE INDEX ix ON t(id) WHERE FLAG AND flag;
+CREATE INDEX iy ON u(id) WHERE FLAG AND flag;
+ALTER TABLE t RENAME COLUMN flag TO [is active];",
+        )],
+        json!({"dialect": "sqlite"}),
+    );
+    assert!(diagnostics.is_empty(), "{diagnostics}");
+    assert_eq!(
+        constraint(&extraction, "t", "ix").unwrap()["data"]["where"],
+        "[is active] AND [is active]"
+    );
+    assert_eq!(constraint(&extraction, "u", "iy").unwrap()["data"]["where"], "FLAG AND flag");
+}
+
+#[test]
+fn renaming_delimited_columns_keeps_token_boundaries() {
+    for (dialect, predicate, expected) in [
+        ("postgresql", r#"NOT"Active""#, "NOT enabled"),
+        ("postgresql", r#"NOT "Active""#, "NOT enabled"),
+        ("postgresql", r#""Active"IS TRUE"#, "enabled IS TRUE"),
+        ("postgresql", r#"CASE WHEN"Active"THEN true END"#, "CASE WHEN enabled THEN true END"),
+        ("sqlite", "NOT[Active]", "NOT enabled"),
+        ("sqlite", "[Active]IN (0,1)", "enabled IN (0,1)"),
+    ] {
+        let sql = format!(
+            r#"CREATE TABLE t(id int, "Active" boolean);
+CREATE INDEX ix ON t(id) WHERE {predicate};
+ALTER TABLE t RENAME COLUMN "Active" TO enabled;"#
+        );
+        let (out, notes) = extract(&[("schema.sql", &sql)], json!({"dialect": dialect}));
+        assert!(notes.is_empty(), "{notes}");
+        assert_eq!(constraint(&out, "t", "ix").unwrap()["data"]["where"], expected);
+        if dialect == "postgresql" {
+            let drop = format!("{sql} ALTER TABLE t DROP COLUMN enabled;");
+            let (after, _) = extract(&[("schema.sql", drop)], json!({"dialect": dialect}));
+            assert!(constraint(&after, "t", "ix").is_none());
+        }
+    }
+}
+
+#[test]
+fn postgres_column_renames_keep_bitwise_and_distinct_from_unicode_quotes() {
+    for (columns, predicate, rename, expected) in [
+        ("u int, a int", "u&a", r#"a TO "A""#, r#"u& "A""#),
+        ("u int, a int", "U&a", r#"a TO "A""#, r#"U& "A""#),
+        (r#"x int, "A" int"#, r#"x&"A""#, "x TO u", r#"u &"A""#),
+        ("v int, a int", "v&a", r#"a TO "A""#, r#"v&"A""#),
+        ("u int, a int", "u & a", r#"a TO "A""#, r#"u & "A""#),
+        ("a int", r#"U&"a""#, r#"a TO "B""#, r#""B""#),
+        ("a int", r#"u&"a""#, "a TO b", "b"),
+        ("u int, a int", r#"U&"a" + u"#, "u TO b", r#"U&"a" + b"#),
+        ("nu int, a int", "nu&a", r#"a TO "A""#, r#"nu&"A""#),
+        ("x int", "x&'1'", "x TO u", "u &'1'"),
+        ("x int", "x&'1'", "x TO v", "v&'1'"),
+        ("u int, a int", "t.u&a", r#"a TO "A""#, r#"t.u& "A""#),
+        ("x int", r#""x"&"x""#, "x TO u", "u&u"),
+    ] {
+        let sql = format!(
+            "CREATE TABLE t(id int, {columns});
+CREATE INDEX ix ON t(id) WHERE {predicate} > 0;
+ALTER TABLE t RENAME COLUMN {rename};"
+        );
+        let (out, notes) = extract(&[("schema.sql", sql)], json!({"dialect":"postgresql"}));
+        assert!(notes.is_empty(), "{notes}");
+        assert_eq!(constraint(&out, "t", "ix").unwrap()["data"]["where"], format!("{expected} > 0"));
+    }
+}
+
+#[test]
+fn sqlite_has_no_postgres_unicode_identifier_prefix() {
+    let sql = r#"CREATE TABLE t(id int, u int, a int);
+CREATE INDEX ix ON t(id) WHERE u&a > 0;
+ALTER TABLE t RENAME COLUMN a TO "Anew";"#;
+    let (out, notes) = extract(&[("schema.sql", sql)], json!({"dialect":"sqlite"}));
+    assert!(notes.is_empty(), "{notes}");
+    assert_eq!(constraint(&out, "t", "ix").unwrap()["data"]["where"], r#"u&"Anew" > 0"#);
+}
+
+#[test]
+fn renaming_a_column_is_not_renaming_a_composite_field() {
+    for (expression, from, expected) in [
+        ("(rec).a > a", "a", "(rec).a > x"),
+        ("(rec).a > 0", "rec", "(x).a > 0"),
+        ("(t.t).a > a", "a", "(t.t).a > x"),
+        ("(t.t).a > 0", "t", "(t.x).a > 0"),
+        ("(t.rec).a > 0", "rec", "(t.x).a > 0"),
+        ("t.rec IS NOT NULL", "rec", "t.x IS NOT NULL"),
+    ] {
+        let sql = format!(
+            "CREATE TABLE t(id int, a int, rec pair, t pair);
+CREATE INDEX ix ON t(id) WHERE {expression};
+ALTER TABLE t RENAME COLUMN {from} TO x;"
+        );
+        let (out, notes) = extract(&[("schema.sql", sql)], json!({"dialect": "postgresql", "types": ["pair"]}));
+        assert!(notes.is_empty(), "{notes}");
+        assert_eq!(constraint(&out, "t", "ix").unwrap()["data"]["where"], expected);
+    }
+}
+
+#[test]
+fn qualified_column_renames_distinguish_schema_names_from_field_selectors() {
+    for (table, expression, expected) in [
+        ("public.t", "public.t.a", "public.t.x"),
+        ("public.t", "(rec).t.a", "(rec).t.a"),
+        ("public.t", "(rec).a.b", "(rec).a.b"),
+        ("public.t", "(arr)[a]", "(arr)[x]"),
+        ("t.t", "t.t.a", "t.t.x"),
+        ("public.t", "postgres.public.t.a", "postgres.public.t.x"),
+    ] {
+        let sql = format!(
+            "CREATE TABLE {table}(id int, a int, t pair, rec nested, arr int[]);
+CREATE INDEX ix ON {table}(id) WHERE {expression} > 0;
+ALTER TABLE {table} RENAME COLUMN a TO x;
+ALTER TABLE {table} RENAME COLUMN t TO y;"
+        );
+        let (out, notes) = extract(&[("schema.sql", sql)], json!({"dialect":"postgresql", "types":["pair","nested"]}));
+        assert!(notes.is_empty(), "{notes}");
+        let key = table.strip_prefix("public.").unwrap_or(table);
+        assert_eq!(
+            constraint(&out, key, "ix").unwrap()["data"]["where"],
+            format!("{expected} > 0"),
+            "{expression}"
+        );
+    }
 }
 
 #[test]

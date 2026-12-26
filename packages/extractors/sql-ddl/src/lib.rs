@@ -46,6 +46,7 @@ pub mod apply;
 mod batches;
 pub mod constants;
 pub mod dialect;
+mod expressions;
 mod files;
 pub mod layout;
 pub mod model;
