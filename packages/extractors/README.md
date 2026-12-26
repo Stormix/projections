@@ -65,6 +65,18 @@ the examined project already uses. Helpers ship with the executable and never
 download dependencies while extracting; a missing or unsupported toolchain fails
 with an explicit error, never a fallback.
 
+Built-ins for a code ecosystem are moving, one at a time, to extractors in that
+ecosystem's language, on its SDK, including those that read source statically
+and need nothing today. From the release that moves one, it needs that
+ecosystem's runtime on `PATH`: Python 3.9 or newer for `django-migrations`, Go
+1.24 or newer for `go-orm-schema`, a JDK 17 or newer for `jpa-schema` and
+Node.js for `prisma-schema`. Projections assumes the runtime is already there,
+on CI machines and dev boxes, and never installs it. A moved built-in that still
+only reads files still needs no `--trust`. It's a deliberate trade: a team
+customizes the extractor in the language it already writes
+([decision 0067](../../.decisions/0067-built-ins-move-to-their-ecosystem-runtime.md)).
+The table below says what each needs in this release.
+
 <!-- prettier-ignore -->
 | Extractors | Requires |
 | --- | --- |
