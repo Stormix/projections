@@ -402,6 +402,22 @@ fn every_built_in_that_runs_a_tool_says_what_it_reaches_over_the_network() {
 }
 
 #[test]
+fn offline_hints_for_a_snapshot_name_the_input_rather_than_a_command() {
+    for id in ["dotnet-di", "dotnet-public-api", "efcore-schema", "spring-di"] {
+        let need = network(&json!({"extractor": id, "inputs": {"project": "App"}})).unwrap();
+        let projections_extractor_sdk::Offline::Unavailable(Some(instead)) = need.offline else {
+            panic!("{id} has no offline hint");
+        };
+        assert_eq!(instead, projections_extractor_sdk::OFFLINE_FROM_SNAPSHOT, "{id}");
+        assert!(instead.starts_with("set inputs.snapshot to "), "{id}: {instead}");
+        assert!(
+            network(&json!({"extractor": id, "inputs": {"snapshot": "s.json"}})).is_none(),
+            "{id}"
+        );
+    }
+}
+
+#[test]
 fn identity_versions_name_registered_extractors() {
     for (id, version) in IDENTITY_VERSIONS {
         assert!(IDS.contains(id), "{id} is no built-in extractor");

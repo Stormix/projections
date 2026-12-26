@@ -47,7 +47,7 @@ pub fn requires_trust(inputs: &Value) -> bool {
 pub fn network(inputs: &Value) -> Option<projections_extractor_sdk::Network> {
     requires_trust(inputs).then_some(
         projections_extractor_sdk::Network::registry("NuGet feeds (dotnet build)")
-            .without_offline_mode(Some("read a saved snapshot with snapshot")),
+            .without_offline_mode(Some(projections_extractor_sdk::OFFLINE_FROM_SNAPSHOT)),
     )
 }
 
