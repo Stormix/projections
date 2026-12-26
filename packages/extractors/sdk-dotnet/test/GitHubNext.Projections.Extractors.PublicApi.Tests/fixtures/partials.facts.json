@@ -100,6 +100,17 @@
       "contract": {
         "abstract": true,
         "declaration": "method",
+        "native": {
+          "placed": {
+            "parameters": [
+              "`1.0",
+              "System.Int32",
+              "System.String",
+              "System.Object[]"
+            ],
+            "returns": "System.Void"
+          }
+        },
         "signatures": [
           {
             "parameters": [
@@ -707,6 +718,11 @@
     {
       "contract": {
         "declaration": "constructor",
+        "native": {
+          "placed": {
+            "returns": "System.Void"
+          }
+        },
         "signatures": [
           {
             "parameters": [],
@@ -728,6 +744,15 @@
     {
       "contract": {
         "declaration": "constructor",
+        "native": {
+          "placed": {
+            "parameters": [
+              "`1.0",
+              "`1.0"
+            ],
+            "returns": "System.Void"
+          }
+        },
         "signatures": [
           {
             "parameters": [
@@ -1274,6 +1299,11 @@
           "write": "public"
         },
         "declaration": "property",
+        "native": {
+          "placed": {
+            "type": "`1.0"
+          }
+        },
         "term": "property",
         "type": {
           "text": "T"
@@ -1294,6 +1324,11 @@
           "write": "public"
         },
         "declaration": "property",
+        "native": {
+          "placed": {
+            "type": "`1.0"
+          }
+        },
         "term": "property",
         "type": {
           "text": "T"
@@ -1483,6 +1518,15 @@
               "data": {
                 "contract": {
                   "declaration": "method",
+                  "native": {
+                    "placed": {
+                      "parameters": [
+                        "`1.0",
+                        "`1.0"
+                      ],
+                      "returns": "System.Void"
+                    }
+                  },
                   "signatures": [
                     {
                       "parameters": [
@@ -1522,6 +1566,14 @@
               "data": {
                 "contract": {
                   "declaration": "method",
+                  "native": {
+                    "placed": {
+                      "parameters": [
+                        "Partials.Pair<`1.0>"
+                      ],
+                      "returns": "System.Boolean"
+                    }
+                  },
                   "signatures": [
                     {
                       "parameters": [
@@ -1553,7 +1605,13 @@
                 "contract": {
                   "declaration": "method",
                   "native": {
-                    "override": true
+                    "override": true,
+                    "placed": {
+                      "parameters": [
+                        "System.Object"
+                      ],
+                      "returns": "System.Boolean"
+                    }
                   },
                   "signatures": [
                     {
@@ -1586,7 +1644,10 @@
                 "contract": {
                   "declaration": "method",
                   "native": {
-                    "override": true
+                    "override": true,
+                    "placed": {
+                      "returns": "System.Int32"
+                    }
                   },
                   "signatures": [
                     {
@@ -1609,7 +1670,10 @@
                 "contract": {
                   "declaration": "method",
                   "native": {
-                    "override": true
+                    "override": true,
+                    "placed": {
+                      "returns": "System.String"
+                    }
                   },
                   "signatures": [
                     {
@@ -1631,6 +1695,15 @@
               "data": {
                 "contract": {
                   "declaration": "method",
+                  "native": {
+                    "placed": {
+                      "parameters": [
+                        "Partials.Pair<`1.0>",
+                        "Partials.Pair<`1.0>"
+                      ],
+                      "returns": "System.Boolean"
+                    }
+                  },
                   "signatures": [
                     {
                       "parameters": [
@@ -1671,6 +1744,15 @@
               "data": {
                 "contract": {
                   "declaration": "method",
+                  "native": {
+                    "placed": {
+                      "parameters": [
+                        "Partials.Pair<`1.0>",
+                        "Partials.Pair<`1.0>"
+                      ],
+                      "returns": "System.Boolean"
+                    }
+                  },
                   "signatures": [
                     {
                       "parameters": [

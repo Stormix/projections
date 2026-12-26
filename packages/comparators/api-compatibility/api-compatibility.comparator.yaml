@@ -453,6 +453,12 @@ functions:
               'text': 'Return type changed from {old} to {new} only in the names of generic parameters'},
             'parameter-renamed': {'level': 'compatible', 'rule': 'type-parameter-name',
               'text': "Parameter {name}'s type changed from {old} to {new} only in the names of generic parameters"},
+            'type-moved': {'level': 'breaking', 'rule': 'CP0002', 'kinds': ['binary', 'source'],
+              'text': 'Type {old} kept its text but names something else: {moves}'},
+            'returns-moved': {'level': 'breaking', 'rule': 'CP0002', 'kinds': ['binary', 'source'],
+              'text': 'Return type {old} kept its text but names something else: {moves}'},
+            'parameter-moved': {'level': 'breaking', 'rule': 'CP0002', 'kinds': ['binary', 'source'],
+              'text': "Parameter {name}'s type {old} kept its text but names something else: {moves}"},
           },
           'rust': {
             'type': {'level': 'breaking', 'rule': 'type-changed', 'text': 'Its type changed from {old} to {new}'},
@@ -761,8 +767,9 @@ functions:
         expression: changed(ecosystem, before, after)
       - name: facts
         expression: >-
-          changedFacts(facts(before), facts(after)).filter(name, name != 'printed'
-          && !(name == 'typeParameters' && unrecordedTypeParameters(before, after)))
+          changedFacts(facts(before), facts(after)).filter(name, !(name in ['printed', 'native.placed'])
+          && !(name == 'typeParameters' && unrecordedTypeParameters(before, after))
+          && !(name == 'native.generated' && dotnetGeneratedPlacedOnly(before, after)))
       - name: printed
         expression: printedChanged(before, after)
     body: |-
@@ -959,11 +966,25 @@ functions:
   dotnetGeneratedIds:
     params: ['d']
     body: 'dotnetGenerated(d).map(g, g.id)'
+  dotnetGeneratedPlacedOnly:
+    description: >-
+      Whether a record's compiler-generated members differ only in `native.placed`: the same members, by ID, whose
+      contracts differ in nothing else. The member rules judge `placed`, and only one side has it beside an older
+      extraction.
+    params: ['before', 'after']
+    body: |-
+      dotnetGeneratedIds(before) == dotnetGeneratedIds(after)
+        && lists.zip(dotnetGenerated(before), dotnetGenerated(after)).all(pair,
+          changedFacts(pair[0].?data.?contract.orValue({}), pair[1].?data.?contract.orValue({}))
+            .all(name, name == 'native.placed'))
   dotnetGeneratedEntry:
-    description: "The member with `id` the compiler generated for the record `d`, as a declaration of `d`'s side; or null."
+    description: >-
+      The member with `id` the compiler generated for the record `d`, as a declaration of `d`'s side that keeps `d` as
+      its `record`, since no relationship contains it; or null.
     params: ['d', 'id']
     body: |-
-      d == null ? null : dotnetGenerated(d).filter(g, g.id == id).map(g, {'item': g, 'side': d.side})[?0].orValue(null)
+      d == null ? null
+        : dotnetGenerated(d).filter(g, g.id == id).map(g, {'item': g, 'side': d.side, 'record': d})[?0].orValue(null)
   dotnetNowGenerated:
     description: >-
       The member the compiler generates for its record now in place of a removed one the record wrote by hand, as a
@@ -1030,10 +1051,21 @@ functions:
         expression: 'variables.callable ? returnText(before) : typeText(before)'
       - name: new
         expression: "kind(after) in ['method', 'constructor'] ? returnText(after) : typeText(after)"
+      - name: placed
+        expression: dotnetBothPlaced(before, after)
+      - name: oldPlaces
+        expression: |-
+          dotnetPlaces(before, variables.old,
+            variables.placed ? dotnetPlaced(before, variables.callable ? 'returns' : 'type') : null)
+      - name: newPlaces
+        expression: |-
+          dotnetPlaces(after, variables.new,
+            variables.placed ? dotnetPlaced(after, kind(after) in ['method', 'constructor'] ? 'returns' : 'type') : null)
     body: |-
       collect({
-        changedText(variables.old, variables.new): dotnetRetyped(variables.callable ? 'returns' : 'type', before, after,
-          variables.old, variables.new, false, {'old': prose.code(variables.old), 'new': prose.code(variables.new)}),
+        dotnetTypeChanged(variables.old, variables.new, variables.oldPlaces, variables.newPlaces):
+          dotnetRetyped(variables.callable ? 'returns' : 'type', variables.old, variables.new, variables.oldPlaces,
+            variables.newPlaces, false, {'old': prose.code(variables.old), 'new': prose.code(variables.new)}),
       })
       + dotnetParameters(before, after)
       + (kindOf(variables.parent) == 'interface'
@@ -1088,11 +1120,18 @@ functions:
       cond({
         variables.olds == null || variables.news == null: [],
         size(variables.olds) != size(variables.news): [arityChanged('dotnet', variables.olds, variables.news)],
-      }, lists.zip(variables.olds, variables.news).map(pair, dotnetParameter(before, after, pair[0], pair[1])).flatten())
+      }, lists.enumerate(lists.zip(variables.olds, variables.news))
+        .map(e, dotnetParameter(before, after, e[1][0], e[1][1], e[0])).flatten())
   dotnetParameter:
-    description: 'One parameter of `before` and `after`, by position; ApiCompat calls passing by value `none`.'
-    params: ['before', 'after', 'old', 'new']
+    description: 'Parameter `i` of `before` and `after`, by position; ApiCompat calls passing by value `none`.'
+    params: ['before', 'after', 'old', 'new', {name: i, type: int}]
     variables:
+      - name: placed
+        expression: dotnetBothPlaced(before, after)
+      - name: oldPlaces
+        expression: 'dotnetPlaces(before, old.type.text, variables.placed ? dotnetPlacedParameter(before, i) : null)'
+      - name: newPlaces
+        expression: 'dotnetPlaces(after, new.type.text, variables.placed ? dotnetPlacedParameter(after, i) : null)'
       - name: parameter
         expression: prose.code(old.name)
       - name: renamed
@@ -1110,9 +1149,10 @@ functions:
         old.name != new.name: source(breaking('CP0017',
           template('Parameter {parameter} was renamed to {renamed}, breaking named arguments'))),
         // A parameter passed by value on one side is on the other too: passing it by reference changes the member's ID.
-        old.type != new.type: dotnetRetyped('parameter', before, after, old.type.text, new.type.text,
-          old.passing == 'value' && dotnetWithoutMethodGroup(before),
-          {'name': variables.parameter, 'old': prose.code(old.type.text), 'new': prose.code(new.type.text)}),
+        old.type != new.type || dotnetTypeChanged(old.type.text, new.type.text, variables.oldPlaces, variables.newPlaces):
+          dotnetRetyped('parameter', old.type.text, new.type.text, variables.oldPlaces, variables.newPlaces,
+            old.passing == 'value' && dotnetWithoutMethodGroup(before),
+            {'name': variables.parameter, 'old': prose.code(old.type.text), 'new': prose.code(new.type.text)}),
         old.passing != new.passing: source(breaking('ref-kind',
           template('Parameter {parameter} changed from {oldPassing} to {newPassing}'))),
         old.optional && !new.optional: source(breaking('parameter-default',
@@ -1131,31 +1171,103 @@ functions:
     description: >-
       A type where values flow changed (`situation`: its own `type`, what it `returns`, a `parameter`'s): CP0002,
       which breaks code compiled earlier and recompiled code, unless compiled code sees the same type. That is a change
-      only in the names of generic parameters (`renamed`), which no code writes; or in what only the compiler reads
-      (`compiled`): tuple element names, `dynamic` for `System.Object`, `nint` and `nuint` for `System.IntPtr` and
-      `System.UIntPtr`, so only recompiling can break, and doesn't for tuple names a caller can't observe
+      only in the names of generic parameters (`renamed`), which no code writes, where each generic parameter keeps its
+      place: the scope that declares it and its position there. Text that stayed the same while a generic parameter it
+      names moved (`moved`), as `A` does from `Box<A, B>` to `Box<T, A>`, is CP0002. A change in what only the compiler
+      reads (`compiled`): tuple element names, `dynamic` for `System.Object`, `nint` and `nuint` for `System.IntPtr`
+      and `System.UIntPtr`, so only recompiling can break, and doesn't for tuple names a caller can't observe
       (`unobserved`: `unobservable` holds, and no generic argument or function pointer holds them, where a lambda
       could). The order of unmanaged calling conventions alone (`reordered`) is the reverse: compiled code matches it
-      exactly, the compiler doesn't. A consumer of each, compiled and run before and after, is in dotnet-public-api's
+      exactly, the compiler doesn't. `oldTokens` and `newTokens` are the texts' tokens with generic parameters placed
+      (`dotnetPlaces`). A consumer of each, compiled and run before and after, is in dotnet-public-api's
       tests/fixtures/consumers.
-    params: ['situation', 'before', 'after', 'old', 'new', 'unobservable', 'fields']
+    params:
+      ['situation', 'old', 'new', {name: oldTokens, type: list<string>}, {name: newTokens, type: list<string>}, 'unobservable', 'fields']
     variables:
-      - name: oldTokens
-        expression: dotnetGenericsNumbered(dotnetTokens(old), dotnetGenericScopes(before))
-      - name: newTokens
-        expression: dotnetGenericsNumbered(dotnetTokens(new), dotnetGenericScopes(after))
       - name: oldUnnamed
-        expression: dotnetUnnamed(variables.oldTokens)
+        expression: dotnetUnnamed(oldTokens)
       - name: newUnnamed
-        expression: dotnetUnnamed(variables.newTokens)
+        expression: dotnetUnnamed(newTokens)
+      - name: filled
+        expression: |-
+          {'name': fields.?name.orValue(''), 'old': fields.old, 'new': fields.new,
+            'moves': old == new ? dotnetMoves(dotnetTokens(old), oldTokens, newTokens) : ''}
     body: |-
       retyped('dotnet', cond({
-        variables.oldTokens == variables.newTokens: situation + '-renamed',
+        oldTokens == newTokens: situation + '-renamed',
+        old == new: situation + '-moved',
         unobservable && variables.oldUnnamed == variables.newUnnamed && !old.contains('<'):
           situation + '-unobserved',
         dotnetErased(variables.oldUnnamed) == dotnetErased(variables.newUnnamed): situation + '-compiled',
-        dotnetReordered(variables.oldTokens.join('')) == dotnetReordered(variables.newTokens.join('')): situation + '-reordered',
-      }, situation), false, fields)
+        dotnetReordered(oldTokens.join('')) == dotnetReordered(newTokens.join('')): situation + '-reordered',
+      }, situation), false, variables.filled)
+  dotnetTypeChanged:
+    description: >-
+      Whether a member's type, stated on both sides, changed: its text, or the place of a generic parameter it names
+      (`oldTokens` and `newTokens`, as `dotnetPlaces` gives them), which can move while its text stays, as `A` does
+      from `Box<A, B>` to `Box<T, A>`.
+    params: ['old', 'new', {name: oldTokens, type: list<string>}, {name: newTokens, type: list<string>}]
+    body: |-
+      changedText(old, new) || (old != null && new != null && oldTokens != newTokens)
+  dotnetPlaces:
+    description: >-
+      A type's text in tokens, with each generic parameter it names as its place: as the extractor placed it
+      (`placed`, from `dotnetPlaced`), by what each name binds to, which tells `global::Item` from a generic parameter
+      `Item` although both are written `Item`; or, without it, read from the names in scope (`dotnetGenericsNumbered`),
+      as for an extraction written by hand. None for no text.
+    params: ['d', 'text', 'placed']
+    returns: list<string>
+    body: |-
+      cond({
+        text == null: [],
+        placed != null: dotnetTokens(placed),
+      }, dotnetGenericsNumbered(dotnetTokens(text), dotnetGenericScopes(d)))
+  dotnetBothPlaced:
+    description: >-
+      Whether the extractor placed generic parameters (native `placed`) on both sides. An extraction from before it
+      did, or one written by hand, has none, and then both sides are read from names, so the two compare alike; the
+      engine already sees no change in `placed` written on one side only.
+    params: ['before', 'after']
+    body: "nativeFact(before, 'placed') != null && nativeFact(after, 'placed') != null"
+  dotnetPlaced:
+    description: >-
+      What the extractor placed (native `placed`, each type's text with its generic parameters written as
+      `` `depth.position ``) for a member's `type` or what it `returns`; null where it placed nothing.
+    params: ['d', {name: key, type: string}]
+    body: "field(nativeFact(d, 'placed'), key)"
+  dotnetPlacedParameter:
+    description: "What the extractor placed (`dotnetPlaced`) for parameter `i`'s type; null where it placed nothing."
+    params: ['d', {name: i, type: int}]
+    body: "orElse(dotnetPlaced(d, 'parameters'), [])[?i].orValue(null)"
+  dotnetMoves:
+    description: >-
+      The generic parameters an unchanged text names in another place, each once, with its old place and its new:
+      `names` are the text's tokens, `olds` and `news` the same tokens numbered by place on each side.
+    params: [{name: names, type: list<string>}, {name: olds, type: list<string>}, {name: news, type: list<string>}]
+    returns: string
+    variables:
+      - name: moves
+        expression: |-
+          lists.enumerate(names).filter(e, olds[e[0]] != news[e[0]]).map(e, template('{name} was {old} and is now {new}',
+            {'name': prose.code(e[1]), 'old': dotnetPlace(olds[e[0]]), 'new': dotnetPlace(news[e[0]])}))
+    body: |-
+      lists.enumerate(variables.moves).filter(e, !lists.enumerate(variables.moves).exists(f, f[0] < e[0] && f[1] == e[1]))
+        .map(e, e[1]).join(', ')
+  dotnetPlace:
+    description: >-
+      A generic parameter's place (`dotnetGenericNumber`'s `` `scope.position ``) in words: its position from 1, and
+      the method, the declaring type or the type so many levels out that declares it; or not a generic parameter, for a
+      name the rules couldn't place, such as a type's.
+    params: [{name: t, type: string}]
+    returns: string
+    variables:
+      - name: scope
+        expression: "t.split('.')[0]"
+    body: |-
+      !t.startsWith('`') ? 'not a generic parameter'
+        : 'generic parameter ' + string(int(t.split('.')[1]) + 1) + ' of '
+          + match(variables.scope, {'`0': 'the method', '`1': 'the declaring type'},
+            'the type ' + variables.scope.substring(1) + ' levels out')
   dotnetWithoutMethodGroup:
     description: >-
       Whether only passing arguments to a member's parameters reaches them: a class's or struct's constructor, or an
@@ -1223,17 +1335,45 @@ functions:
       [signatureList(d, 'typeParameters')] + [variables.t1, variables.t2, variables.t3, variables.t4, variables.t5,
         variables.t6, variables.t7, variables.t8].map(t, t == null ? [] : listed(t, 'typeParameters'))
   dotnetContaining:
-    description: 'The declaration that contains `d`: null for none, or when `d` is null.'
+    description: >-
+      The declaration that contains `d`: the record of a member the compiler generated; null for none, or when `d` is
+      null.
     params: ['d']
-    body: 'd == null ? null : parentOf(d)'
+    body: |-
+      cond({
+        d == null: null,
+        'record' in d: d.record,
+      }, parentOf(d))
   dotnetGenericsNumbered:
     description: >-
       Tokens with each generic parameter's name replaced by its place: which scope declares it, innermost first, and
-      where in that scope's list. A tuple element's name stays, even one a generic parameter has.
+      where in that scope's list. A token that can't name a generic parameter stays (`dotnetNeverGeneric`).
     params: [{name: tokens, type: list<string>}, 'scopes']
     returns: list<string>
     body: |-
-      lists.enumerate(tokens).map(e, dotnetTupleName(tokens, e[0]) ? e[1] : dotnetGenericNumber(e[1], scopes))
+      lists.enumerate(tokens).map(e, dotnetNeverGeneric(tokens, e[0]) ? e[1] : dotnetGenericNumber(e[1], scopes))
+  dotnetNeverGeneric:
+    description: >-
+      Whether token `i` can't name a generic parameter, even one with its name: a tuple element's name, a function
+      pointer's syntax, or a generic type's name, which type arguments follow (a generic parameter takes none), such as
+      `Item` in `Item<System.Int32>`, written without `global::`.
+    params: [{name: tokens, type: list<string>}, {name: i, type: int}]
+    returns: bool
+    body: |-
+      dotnetTupleName(tokens, i) || dotnetPointerSyntax(tokens, i) || (i + 1 < size(tokens) && tokens[i + 1] == '<')
+  dotnetPointerSyntax:
+    description: >-
+      Whether token `i` is a function pointer's syntax, never a generic parameter whatever their names: a keyword
+      (`delegate`, or a parameter's `ref`, `out`, `in` or `readonly`), which a generic parameter's name repeats only
+      escaped (`@in`); its calling convention, `managed` or `unmanaged`, after `delegate* `; or an unmanaged calling
+      convention, such as `Cdecl`, between `unmanaged[` and its `]`.
+    params: [{name: tokens, type: list<string>}, {name: i, type: int}]
+    returns: bool
+    body: |-
+      tokens[i] in ['delegate', 'ref', 'out', 'in', 'readonly']
+        || (i >= 3 && tokens[i - 3] + tokens[i - 2] + tokens[i - 1] == 'delegate* ')
+        || ('unmanaged' in tokens && lists.enumerate(tokens).exists(o, o[0] > 0 && o[0] < i && o[1] == '['
+          && tokens[o[0] - 1] == 'unmanaged' && !lists.enumerate(tokens).exists(c, c[0] > o[0] && c[0] < i && c[1] == ']')))
   dotnetGenericNumber:
     description: >-
       A token's place as a generic parameter, or the token: a contract names `@class` as `class`, while a type's text

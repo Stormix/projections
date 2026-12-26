@@ -15,6 +15,11 @@
       "data": {
         "contract": {
           "declaration": "constant",
+          "native": {
+            "placed": {
+              "type": "System.Int32"
+            }
+          },
           "static": true,
           "term": "const",
           "type": {
@@ -3578,6 +3583,11 @@
       "data": {
         "contract": {
           "declaration": "constructor",
+          "native": {
+            "placed": {
+              "returns": "System.Void"
+            }
+          },
           "signatures": [
             {
               "parameters": [],
@@ -3610,6 +3620,14 @@
       "data": {
         "contract": {
           "declaration": "method",
+          "native": {
+            "placed": {
+              "parameters": [
+                "System.Int32"
+              ],
+              "returns": "`1.0"
+            }
+          },
           "signatures": [
             {
               "parameters": [
@@ -3653,6 +3671,14 @@
       "data": {
         "contract": {
           "declaration": "method",
+          "native": {
+            "placed": {
+              "parameters": [
+                "System.String"
+              ],
+              "returns": "`1.0"
+            }
+          },
           "signatures": [
             {
               "parameters": [
@@ -3695,6 +3721,15 @@
       "data": {
         "contract": {
           "declaration": "method",
+          "native": {
+            "placed": {
+              "parameters": [
+                "`1.0",
+                "`0.0"
+              ],
+              "returns": "`0.0"
+            }
+          },
           "signatures": [
             {
               "parameters": [
@@ -3754,6 +3789,11 @@
       "data": {
         "contract": {
           "declaration": "constructor",
+          "native": {
+            "placed": {
+              "returns": "System.Void"
+            }
+          },
           "signatures": [
             {
               "parameters": [],
@@ -3786,6 +3826,11 @@
       "data": {
         "contract": {
           "declaration": "constructor",
+          "native": {
+            "placed": {
+              "returns": "System.Void"
+            }
+          },
           "signatures": [
             {
               "parameters": [],
@@ -3965,6 +4010,15 @@
       "data": {
         "contract": {
           "declaration": "constructor",
+          "native": {
+            "placed": {
+              "parameters": [
+                "System.Object",
+                "nint"
+              ],
+              "returns": "System.Void"
+            }
+          },
           "signatures": [
             {
               "parameters": [
@@ -4017,6 +4071,14 @@
         "contract": {
           "declaration": "method",
           "native": {
+            "placed": {
+              "parameters": [
+                "`1.0",
+                "System.AsyncCallback",
+                "System.Object"
+              ],
+              "returns": "System.IAsyncResult"
+            },
             "virtual": true
           },
           "signatures": [
@@ -4080,6 +4142,12 @@
         "contract": {
           "declaration": "method",
           "native": {
+            "placed": {
+              "parameters": [
+                "System.IAsyncResult"
+              ],
+              "returns": "`1.1"
+            },
             "virtual": true
           },
           "signatures": [
@@ -4688,6 +4756,9 @@
           },
           "declaration": "property",
           "native": {
+            "placed": {
+              "type": "System.Int32"
+            },
             "virtual": true
           },
           "term": "property",
@@ -4720,6 +4791,11 @@
             "read": "public"
           },
           "declaration": "property",
+          "native": {
+            "placed": {
+              "type": "System.String"
+            }
+          },
           "term": "property",
           "type": {
             "text": "System.String"

@@ -33,6 +33,7 @@ Contract (`dotnet`):
 | `attributes` | all, parameters, return values (`returnAttributes`) | Each attribute as Roslyn writes it |
 | `native.virtual`, `native.override`, `native.sealed` | members (`sealed` on types too) | The modifiers, which CP0012, CP0013, CP0018, CP0021 and CP0009's reason distinguish |
 | `native.generated` | records | The members the compiler generated for it, each as a declaration would be: its `id`, `kind`, a `label` of its name and parameter types (without nullable annotations) and its contract |
+| `native.placed` | members that can name a generic parameter (their own or a containing type's) | Their `type`, what they `returns` and their `parameters`' types, each as its text with every generic parameter written as its place, `` `depth.position `` (depth 0 the member's own, 1 its declaring type's, then each type further out), from what each name binds to |
 
 A record's compiler-generated members (`Equals`, `GetHashCode`, `ToString`,
 `==`, `!=`, `Deconstruct`, `<Clone>$`, `PrintMembers`, `EqualityContract` and
@@ -82,7 +83,7 @@ Additional rules come from the
 | A record loses a compiler-generated member (CP0002), such as a no longer positional record's `Deconstruct`; gains one (`generated`): `additive` | `breaking` (binary, source) |
 | A generated member a record keeps, writes by hand instead or no longer writes by hand: judged by the member rules above (CP0017 for a parameter renamed) | as those rules say; `compatible` (`generated`) when a caller sees no change |
 | A member's type changes only in what the compiler reads and compiled code doesn't: tuple element names, `dynamic` for `object`, `nint` or `nuint` for `System.IntPtr` or `System.UIntPtr` (`compile-time-type`) | `breaking` (source); tuple element names that no caller can see: `compatible` (see [what compiled code sees](#what-compiled-code-sees)) |
-| A generic parameter is renamed, or a member's type changes only by such a name (`type-parameter-name`) | `compatible` |
+| A generic parameter is renamed, or a member's type changes only by such a name, with every generic parameter it names keeping its place (`type-parameter-name`) | `compatible` |
 | Only nullable annotations or formatting change (`annotations`) | `compatible` |
 
 Not reproduced: assembly identity (CP0003) and package-level checks (PKV), which
@@ -98,13 +99,18 @@ compiler reads. Tuple element names, `dynamic` and the native integer names
 earlier still finds the member: changing only them is never a binary break. The
 order of an unmanaged function pointer's calling conventions is the reverse: the
 compiler treats them as a set, but a compiled signature lists them in order. So
-when a member's type changes (CP0002), the comparator reads its text, without
-the names of its generic parameters, and classifies the change by what differs:
+when a member's type changes (CP0002), the comparator reads its text with each
+generic parameter's name replaced by its place, the scope that declares it and
+its position there, and classifies the change by what differs. It reads every
+type this way, even one whose text didn't change: from `Box<A, B>` to
+`Box<T, A>`, a return type that still reads `A` names the type's second generic
+parameter instead of its first, which compiled code and the compiler both see:
 
 <!-- prettier-ignore -->
 | What differs | Rule | Classification |
 |---|---|---|
-| Only the names of generic parameters | `type-parameter-name` | `compatible` |
+| Only the names of generic parameters, each in the same place | `type-parameter-name` | `compatible` |
+| Nothing in the text, but a generic parameter it names is in another place | CP0002 | `breaking` (binary, source) |
 | Only tuple element names, in a parameter passed by value to a constructor, or to an indexer of a struct or a `sealed` class, outside any generic argument or function pointer | `compile-time-type` | `compatible` |
 | Only tuple element names, `dynamic` for `object`, or `nint` and `nuint` for `System.IntPtr` and `System.UIntPtr`, anywhere else | `compile-time-type` | `breaking` (source) |
 | Only the order of unmanaged calling conventions | CP0002 | `breaking` (binary) |
@@ -121,9 +127,23 @@ indexer's class can override it, or declare an interface the inherited indexer
 implements, and either must repeat the names. That includes a class without an
 accessible constructor, which a public subclass can open to consumers.
 
-The names of generic parameters are read from the member's own and from up to
-eight containing types'. A rename of a generic parameter of a type nested deeper
-keeps CP0002, because the rules can't follow an unbounded chain.
+A type's text can't say what each name binds to: Roslyn writes `global::Item` as
+`Item`, just like a generic parameter named `Item`. So the comparator reads each
+generic parameter's place from `native.placed`, which `dotnet-public-api` takes
+from Roslyn's binding. An extraction without it, such as an older one or one
+written by hand, falls back to the names: those of the member's own generic
+parameters and of up to eight containing types'. Then a generic parameter that
+shares a name with a type in scope can be misread, and a rename of a generic
+parameter of a type nested deeper keeps CP0002, because the rules can't follow
+an unbounded chain. When only one side has `native.placed`, as beside an older
+extraction, both sides are read from the names, and `native.placed` alone is no
+change.
+
+Places are read only for a member's types. A type's supertypes and its generic
+parameters' constraints are still compared by text, so a generic parameter that
+keeps its name but moves there goes unseen: from `Derived<A, B> : List<A>` to
+`Derived<T, A> : List<A>`, the base type reads `List<A>` on both sides
+([#1836](https://github.com/githubnext/projections/issues/1836)).
 
 Each classification rests on consumers that were compiled against revision A and
 run; run again, without recompiling, with B's assembly in place of A's; then
@@ -157,6 +177,11 @@ PROJECTIONS_NATIVE_DOTNET=1 cargo test -p projections-cli --test native_tools na
 | Tuple names in a function pointer's parameter | `C.M(&Target)` | runs | compiles | `breaking` (source), conservatively |
 | A method's generic parameter renamed: plain, the second of two, to `@class`, abstract or in a function pointer | `C.M(1)`, an override, `C.M<int>(&Target)` | runs | compiles | `compatible` |
 | A type's generic parameter renamed, in a member's function pointer, and in the return type of a member four types deeper | `new C<int>().M(&Target)`, `Outer<int>.A.B.C.M()` | runs | compiles | `compatible` |
+| A type's generic parameters renamed so that `A` moves from first to second (`Box<A, B>` to `Box<T, A>`), in a return type and a property's type that still read `A` | `string s = new C<string, int>().Get("text");`, `string s = new C<string, int>().Value;` | `MissingMethodException` | CS0029 | `breaking` (binary, source) |
+| A return type that still reads `T` while `T` moves from the type's generic parameters to the method's (`C<T>.Read<U>(): T` to `C<V>.Read<T>(): T`) | `int n = new C<int>().Read<string>();` | `MissingMethodException` | CS0029 | `breaking` (binary, source) |
+| Control: a type's first generic parameter renamed in place (`A Get(A)` in `C<A, B>` to `T Get(T)` in `C<T, B>`) | `new C<string, int>().Get("text")`, as a method group too | runs | compiles | `compatible` |
+| A generic parameter `Item` renamed to `T` while the member keeps returning `global::Item`, a global type: both texts read `Item` | `global::Item i = new C<int>().Get();` | runs | compiles | `compatible` |
+| A member of `C<Item>` that returned `global::Item` returns the generic parameter `Item`: both texts read `Item` | `global::Item i = new C<int>().Get();` | `MissingMethodException` | CS0029 | `breaking` (binary, source) |
 | Tuple names in a return type, renamed with the generic parameter one shares a name with (`(int T, int b) M<T>()`) | `C.M<int>().T` | runs | CS1061 | `breaking` (source) |
 | `dynamic` return type to `object` | `C.M().Length` | runs | CS1061 | `breaking` (source) |
 | `object` to `dynamic` in a function pointer's parameter | `C.M(&Target)` | runs | compiles | `breaking` (source), conservatively |

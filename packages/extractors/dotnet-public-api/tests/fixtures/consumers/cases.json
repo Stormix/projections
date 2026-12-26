@@ -563,6 +563,256 @@
       }
     },
     {
+      "id": "api:Lib:T:Lib.GenericSlotMove`2",
+      "change": "A type's generic parameters renamed so that one name moves to another position (`<A, B>` to `<T, A>`)",
+      "classification": {
+        "level": "compatible",
+        "kinds": [],
+        "rules": [
+          "type-parameter-name"
+        ]
+      },
+      "consumers": {
+        "GenericSlotMoveNew": []
+      }
+    },
+    {
+      "id": "api:Lib:M:Lib.GenericSlotMove`2.#ctor",
+      "change": "A type's generic parameters renamed so that one name moves to another position, in its constructor's signature",
+      "classification": {
+        "level": "compatible",
+        "kinds": [],
+        "rules": [
+          "annotations"
+        ]
+      },
+      "consumers": {
+        "GenericSlotMoveNew": []
+      }
+    },
+    {
+      "id": "api:Lib:M:Lib.GenericSlotMove`2.Get(`0)",
+      "change": "A return type whose text stays `A` while `A` moves from a type's first generic parameter to its second; the parameter's `A` to `T` keeps its place",
+      "classification": {
+        "level": "breaking",
+        "kinds": [
+          "binary",
+          "source"
+        ],
+        "rules": [
+          "CP0002",
+          "type-parameter-name"
+        ]
+      },
+      "consumers": {
+        "GenericSlotMoveCall": [
+          "binary",
+          "source"
+        ]
+      }
+    },
+    {
+      "id": "api:Lib:T:Lib.GenericSlotMoveProperty`2",
+      "change": "A type's generic parameters renamed so that one name moves to another position (`<A, B>` to `<T, A>`)",
+      "classification": {
+        "level": "compatible",
+        "kinds": [],
+        "rules": [
+          "type-parameter-name"
+        ]
+      },
+      "consumers": {
+        "GenericSlotMoveNew": []
+      }
+    },
+    {
+      "id": "api:Lib:M:Lib.GenericSlotMoveProperty`2.#ctor",
+      "change": "A type's generic parameters renamed so that one name moves to another position, in its constructor's signature",
+      "classification": {
+        "level": "compatible",
+        "kinds": [],
+        "rules": [
+          "annotations"
+        ]
+      },
+      "consumers": {
+        "GenericSlotMoveNew": []
+      }
+    },
+    {
+      "id": "api:Lib:P:Lib.GenericSlotMoveProperty`2.Value",
+      "change": "A property's type whose text stays `A` while `A` moves from a type's first generic parameter to its second",
+      "classification": {
+        "level": "breaking",
+        "kinds": [
+          "binary",
+          "source"
+        ],
+        "rules": [
+          "CP0002"
+        ]
+      },
+      "consumers": {
+        "GenericSlotMovePropertyRead": [
+          "binary",
+          "source"
+        ]
+      }
+    },
+    {
+      "id": "api:Lib:T:Lib.GenericScopeMove`1",
+      "change": "A type's generic parameter renamed (`T` to `V`)",
+      "classification": {
+        "level": "compatible",
+        "kinds": [],
+        "rules": [
+          "type-parameter-name"
+        ]
+      },
+      "consumers": {
+        "GenericSlotMoveNew": []
+      }
+    },
+    {
+      "id": "api:Lib:M:Lib.GenericScopeMove`1.#ctor",
+      "change": "A type's generic parameter renamed, in its constructor's signature",
+      "classification": {
+        "level": "compatible",
+        "kinds": [],
+        "rules": [
+          "annotations"
+        ]
+      },
+      "consumers": {
+        "GenericSlotMoveNew": []
+      }
+    },
+    {
+      "id": "api:Lib:M:Lib.GenericScopeMove`1.Read``1",
+      "change": "A return type whose text stays `T` while `T` moves from the type's generic parameters to the method's (`Read<U>()` to `Read<T>()`)",
+      "classification": {
+        "level": "breaking",
+        "kinds": [
+          "binary",
+          "source"
+        ],
+        "rules": [
+          "CP0002",
+          "type-parameter-name"
+        ]
+      },
+      "consumers": {
+        "GenericScopeMoveCall": [
+          "binary",
+          "source"
+        ]
+      }
+    },
+    {
+      "id": "api:Lib:T:Lib.GenericSlotKeep`2",
+      "change": "Control: a type's first generic parameter renamed in place (`<A, B>` to `<T, B>`)",
+      "classification": {
+        "level": "compatible",
+        "kinds": [],
+        "rules": [
+          "type-parameter-name"
+        ]
+      },
+      "consumers": {
+        "GenericSlotKeepCall": []
+      }
+    },
+    {
+      "id": "api:Lib:M:Lib.GenericSlotKeep`2.#ctor",
+      "change": "Control: a type's first generic parameter renamed in place, in its constructor's signature",
+      "classification": {
+        "level": "compatible",
+        "kinds": [],
+        "rules": [
+          "annotations"
+        ]
+      },
+      "consumers": {
+        "GenericSlotKeepCall": []
+      }
+    },
+    {
+      "id": "api:Lib:M:Lib.GenericSlotKeep`2.Get(`0)",
+      "change": "Control: a type's first generic parameter renamed in place, in a method's parameter and return type (`A Get(A)` to `T Get(T)`)",
+      "classification": {
+        "level": "compatible",
+        "kinds": [],
+        "rules": [
+          "type-parameter-name"
+        ]
+      },
+      "consumers": {
+        "GenericSlotKeepCall": []
+      }
+    },
+    {
+      "id": "api:Lib:T:Lib.GenericGlobalRename`1",
+      "change": "A generic parameter named like the global type `Item` renamed (`Item` to `T`)",
+      "classification": {
+        "level": "compatible",
+        "kinds": [],
+        "rules": [
+          "type-parameter-name"
+        ]
+      },
+      "consumers": {
+        "GenericGlobalRenameCall": []
+      }
+    },
+    {
+      "id": "api:Lib:M:Lib.GenericGlobalRename`1.#ctor",
+      "change": "A generic parameter named like the global type `Item` renamed, in its constructor's signature",
+      "classification": {
+        "level": "compatible",
+        "kinds": [],
+        "rules": [
+          "annotations"
+        ]
+      },
+      "consumers": {
+        "GenericGlobalRenameCall": []
+      }
+    },
+    {
+      "id": "api:Lib:M:Lib.GenericGlobalRename`1.Get",
+      "change": "A return type of `global::Item`, which reads `Item` like the generic parameter renamed from `Item` to `T`",
+      "classification": {
+        "level": "compatible",
+        "kinds": [],
+        "rules": [
+          "annotations"
+        ]
+      },
+      "consumers": {
+        "GenericGlobalRenameCall": []
+      }
+    },
+    {
+      "id": "api:Lib:M:Lib.GenericGlobalCapture`1.Get",
+      "change": "A return type that reads `Item` on both sides: `global::Item`, then the generic parameter `Item`",
+      "classification": {
+        "level": "breaking",
+        "kinds": [
+          "binary",
+          "source"
+        ],
+        "rules": [
+          "CP0002"
+        ]
+      },
+      "consumers": {
+        "GenericGlobalCaptureCall": [
+          "binary",
+          "source"
+        ]
+      }
+    },
+    {
       "id": "api:Lib:M:Lib.GenericAbstractRename.M``1(``0)",
       "change": "An abstract method's generic parameter renamed",
       "classification": {

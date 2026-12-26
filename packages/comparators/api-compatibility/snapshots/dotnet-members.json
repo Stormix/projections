@@ -291,6 +291,29 @@
     },
     {
       "after": [
+        "M:GlobalRename`1.Get"
+      ],
+      "before": [
+        "M:GlobalRename`1.Get"
+      ],
+      "collection": "entities",
+      "context": {
+        "after": [
+          "T:GlobalRename`1",
+          "contains:T:GlobalRename`1:M:GlobalRename`1.Get"
+        ],
+        "before": [
+          "T:GlobalRename`1",
+          "contains:T:GlobalRename`1:M:GlobalRename`1.Get"
+        ]
+      },
+      "correspondence": "exact",
+      "id": "M:GlobalRename`1.Get",
+      "status": "modified",
+      "summary": "Breaking (binary, source): Return type `Item` kept its text but names something else: `Item` was generic parameter 1 of the declaring type and is now not a generic parameter."
+    },
+    {
+      "after": [
         "M:IStore.Describe"
       ],
       "before": [
@@ -334,6 +357,98 @@
       "id": "M:IStore.Parse(System.String)",
       "status": "modified",
       "summary": "Breaking (binary, source): Became `sealed` in its interface."
+    },
+    {
+      "after": [
+        "M:Keyword`1.Get"
+      ],
+      "before": [
+        "M:Keyword`1.Get"
+      ],
+      "collection": "entities",
+      "context": {
+        "after": [
+          "T:Keyword`1",
+          "contains:T:Keyword`1:M:Keyword`1.Get"
+        ],
+        "before": [
+          "T:Keyword`1",
+          "contains:T:Keyword`1:M:Keyword`1.Get"
+        ]
+      },
+      "correspondence": "exact",
+      "id": "M:Keyword`1.Get",
+      "status": "modified",
+      "summary": "Compatible: Return type changed from `@class` to `T` only in the names of generic parameters."
+    },
+    {
+      "after": [
+        "M:Pair`2.Put"
+      ],
+      "before": [
+        "M:Pair`2.Put"
+      ],
+      "collection": "entities",
+      "context": {
+        "after": [
+          "T:Pair`2",
+          "contains:T:Pair`2:M:Pair`2.Put"
+        ],
+        "before": [
+          "T:Pair`2",
+          "contains:T:Pair`2:M:Pair`2.Put"
+        ]
+      },
+      "correspondence": "exact",
+      "id": "M:Pair`2.Put",
+      "status": "modified",
+      "summary": "Breaking (binary, source): Parameter `p`'s type `System.Func<A, B, A>` kept its text but names something else: `A` was generic parameter 1 of the declaring type and is now generic parameter 2 of the declaring type, `B` was generic parameter 2 of the declaring type and is now generic parameter 1 of the declaring type."
+    },
+    {
+      "after": [
+        "M:Pointers`3.Call"
+      ],
+      "before": [
+        "M:Pointers`3.Call"
+      ],
+      "collection": "entities",
+      "context": {
+        "after": [
+          "T:Pointers`3",
+          "contains:T:Pointers`3:M:Pointers`3.Call"
+        ],
+        "before": [
+          "T:Pointers`3",
+          "contains:T:Pointers`3:M:Pointers`3.Call"
+        ]
+      },
+      "correspondence": "exact",
+      "id": "M:Pointers`3.Call",
+      "status": "modified",
+      "summary": "Compatible: Only nullable annotations or formatting changed."
+    },
+    {
+      "after": [
+        "M:Wrapper`1.Make"
+      ],
+      "before": [
+        "M:Wrapper`1.Make"
+      ],
+      "collection": "entities",
+      "context": {
+        "after": [
+          "T:Wrapper`1",
+          "contains:T:Wrapper`1:M:Wrapper`1.Make"
+        ],
+        "before": [
+          "T:Wrapper`1",
+          "contains:T:Wrapper`1:M:Wrapper`1.Make"
+        ]
+      },
+      "correspondence": "exact",
+      "id": "M:Wrapper`1.Make",
+      "status": "modified",
+      "summary": "Compatible: Only nullable annotations or formatting changed."
     },
     {
       "after": [
@@ -403,6 +518,134 @@
       "id": "P:Base.Name",
       "status": "modified",
       "summary": "Additive: Gained a getter."
+    },
+    {
+      "after": [
+        "P:Outer`1.Inner.Value"
+      ],
+      "before": [
+        "P:Outer`1.Inner.Value"
+      ],
+      "collection": "entities",
+      "context": {
+        "after": [
+          "T:Outer`1",
+          "T:Outer`1.Inner",
+          "contains:T:Outer`1.Inner:P:Outer`1.Inner.Value",
+          "contains:T:Outer`1:T:Outer`1.Inner"
+        ],
+        "before": [
+          "T:Outer`1",
+          "T:Outer`1.Inner",
+          "contains:T:Outer`1.Inner:P:Outer`1.Inner.Value",
+          "contains:T:Outer`1:T:Outer`1.Inner"
+        ]
+      },
+      "correspondence": "exact",
+      "id": "P:Outer`1.Inner.Value",
+      "status": "modified",
+      "summary": "Breaking (binary, source): Type `K` kept its text but names something else: `K` was generic parameter 1 of the type 2 levels out and is now not a generic parameter."
+    },
+    {
+      "after": [
+        "T:GlobalRename`1"
+      ],
+      "before": [
+        "T:GlobalRename`1"
+      ],
+      "collection": "entities",
+      "correspondence": "exact",
+      "id": "T:GlobalRename`1",
+      "status": "modified",
+      "summary": "Compatible: Type parameter `Item` was renamed to `T`."
+    },
+    {
+      "after": [
+        "T:Keyword`1"
+      ],
+      "before": [
+        "T:Keyword`1"
+      ],
+      "collection": "entities",
+      "correspondence": "exact",
+      "id": "T:Keyword`1",
+      "status": "modified",
+      "summary": "Compatible: Type parameter `class` was renamed to `T`."
+    },
+    {
+      "after": [
+        "T:Outer`1"
+      ],
+      "before": [
+        "T:Outer`1"
+      ],
+      "collection": "entities",
+      "correspondence": "exact",
+      "id": "T:Outer`1",
+      "status": "modified",
+      "summary": "Compatible: Type parameter `K` was renamed to `V`."
+    },
+    {
+      "after": [
+        "T:Outer`1.Inner"
+      ],
+      "before": [
+        "T:Outer`1.Inner"
+      ],
+      "collection": "entities",
+      "context": {
+        "after": [
+          "T:Outer`1",
+          "contains:T:Outer`1:T:Outer`1.Inner"
+        ],
+        "before": [
+          "T:Outer`1",
+          "contains:T:Outer`1:T:Outer`1.Inner"
+        ]
+      },
+      "correspondence": "exact",
+      "id": "T:Outer`1.Inner",
+      "status": "modified",
+      "summary": "Compatible: Only nullable annotations or formatting changed."
+    },
+    {
+      "after": [
+        "T:Pair`2"
+      ],
+      "before": [
+        "T:Pair`2"
+      ],
+      "collection": "entities",
+      "correspondence": "exact",
+      "id": "T:Pair`2",
+      "status": "modified",
+      "summary": "Compatible: Type parameter `A` was renamed to `B`; Type parameter `B` was renamed to `A`."
+    },
+    {
+      "after": [
+        "T:Pointers`3"
+      ],
+      "before": [
+        "T:Pointers`3"
+      ],
+      "collection": "entities",
+      "correspondence": "exact",
+      "id": "T:Pointers`3",
+      "status": "modified",
+      "summary": "Compatible: Type parameter `Cdecl` was renamed to `T`; Type parameter `unmanaged` was renamed to `U`; Type parameter `in` was renamed to `V`."
+    },
+    {
+      "after": [
+        "T:Wrapper`1"
+      ],
+      "before": [
+        "T:Wrapper`1"
+      ],
+      "collection": "entities",
+      "correspondence": "exact",
+      "id": "T:Wrapper`1",
+      "status": "modified",
+      "summary": "Compatible: Type parameter `Item` was renamed to `T`."
     }
   ],
   "groups": [],
@@ -592,6 +835,25 @@
           "level": "compatible",
           "reason": "Is no longer `virtual`; its type can't be inherited, so nothing overrode it"
         },
+        "M:GlobalRename`1.Get": {
+          "findings": [
+            {
+              "kinds": [
+                "binary",
+                "source"
+              ],
+              "level": "breaking",
+              "reason": "Return type `Item` kept its text but names something else: `Item` was generic parameter 1 of the declaring type and is now not a generic parameter",
+              "rule": "CP0002"
+            }
+          ],
+          "kinds": [
+            "binary",
+            "source"
+          ],
+          "level": "breaking",
+          "reason": "Return type `Item` kept its text but names something else: `Item` was generic parameter 1 of the declaring type and is now not a generic parameter"
+        },
         "M:IStore.Describe": {
           "findings": [
             {
@@ -635,6 +897,58 @@
           "level": "breaking",
           "reason": "Became `sealed` in its interface"
         },
+        "M:Keyword`1.Get": {
+          "findings": [
+            {
+              "level": "compatible",
+              "reason": "Return type changed from `@class` to `T` only in the names of generic parameters",
+              "rule": "type-parameter-name"
+            }
+          ],
+          "level": "compatible",
+          "reason": "Return type changed from `@class` to `T` only in the names of generic parameters"
+        },
+        "M:Pair`2.Put": {
+          "findings": [
+            {
+              "kinds": [
+                "binary",
+                "source"
+              ],
+              "level": "breaking",
+              "reason": "Parameter `p`'s type `System.Func<A, B, A>` kept its text but names something else: `A` was generic parameter 1 of the declaring type and is now generic parameter 2 of the declaring type, `B` was generic parameter 2 of the declaring type and is now generic parameter 1 of the declaring type",
+              "rule": "CP0002"
+            }
+          ],
+          "kinds": [
+            "binary",
+            "source"
+          ],
+          "level": "breaking",
+          "reason": "Parameter `p`'s type `System.Func<A, B, A>` kept its text but names something else: `A` was generic parameter 1 of the declaring type and is now generic parameter 2 of the declaring type, `B` was generic parameter 2 of the declaring type and is now generic parameter 1 of the declaring type"
+        },
+        "M:Pointers`3.Call": {
+          "findings": [
+            {
+              "level": "compatible",
+              "reason": "Only nullable annotations or formatting changed",
+              "rule": "annotations"
+            }
+          ],
+          "level": "compatible",
+          "reason": "Only nullable annotations or formatting changed"
+        },
+        "M:Wrapper`1.Make": {
+          "findings": [
+            {
+              "level": "compatible",
+              "reason": "Only nullable annotations or formatting changed",
+              "rule": "annotations"
+            }
+          ],
+          "level": "compatible",
+          "reason": "Only nullable annotations or formatting changed"
+        },
         "P:Base.Id": {
           "findings": [
             {
@@ -675,12 +989,123 @@
           ],
           "level": "additive",
           "reason": "Gained a getter"
+        },
+        "P:Outer`1.Inner.Value": {
+          "findings": [
+            {
+              "kinds": [
+                "binary",
+                "source"
+              ],
+              "level": "breaking",
+              "reason": "Type `K` kept its text but names something else: `K` was generic parameter 1 of the type 2 levels out and is now not a generic parameter",
+              "rule": "CP0002"
+            }
+          ],
+          "kinds": [
+            "binary",
+            "source"
+          ],
+          "level": "breaking",
+          "reason": "Type `K` kept its text but names something else: `K` was generic parameter 1 of the type 2 levels out and is now not a generic parameter"
+        },
+        "T:GlobalRename`1": {
+          "findings": [
+            {
+              "level": "compatible",
+              "reason": "Type parameter `Item` was renamed to `T`",
+              "rule": "type-parameter-name"
+            }
+          ],
+          "level": "compatible",
+          "reason": "Type parameter `Item` was renamed to `T`"
+        },
+        "T:Keyword`1": {
+          "findings": [
+            {
+              "level": "compatible",
+              "reason": "Type parameter `class` was renamed to `T`",
+              "rule": "type-parameter-name"
+            }
+          ],
+          "level": "compatible",
+          "reason": "Type parameter `class` was renamed to `T`"
+        },
+        "T:Outer`1": {
+          "findings": [
+            {
+              "level": "compatible",
+              "reason": "Type parameter `K` was renamed to `V`",
+              "rule": "type-parameter-name"
+            }
+          ],
+          "level": "compatible",
+          "reason": "Type parameter `K` was renamed to `V`"
+        },
+        "T:Outer`1.Inner": {
+          "findings": [
+            {
+              "level": "compatible",
+              "reason": "Only nullable annotations or formatting changed",
+              "rule": "annotations"
+            }
+          ],
+          "level": "compatible",
+          "reason": "Only nullable annotations or formatting changed"
+        },
+        "T:Pair`2": {
+          "findings": [
+            {
+              "level": "compatible",
+              "reason": "Type parameter `A` was renamed to `B`",
+              "rule": "type-parameter-name"
+            },
+            {
+              "level": "compatible",
+              "reason": "Type parameter `B` was renamed to `A`",
+              "rule": "type-parameter-name"
+            }
+          ],
+          "level": "compatible",
+          "reason": "Type parameter `A` was renamed to `B`; Type parameter `B` was renamed to `A`"
+        },
+        "T:Pointers`3": {
+          "findings": [
+            {
+              "level": "compatible",
+              "reason": "Type parameter `Cdecl` was renamed to `T`",
+              "rule": "type-parameter-name"
+            },
+            {
+              "level": "compatible",
+              "reason": "Type parameter `unmanaged` was renamed to `U`",
+              "rule": "type-parameter-name"
+            },
+            {
+              "level": "compatible",
+              "reason": "Type parameter `in` was renamed to `V`",
+              "rule": "type-parameter-name"
+            }
+          ],
+          "level": "compatible",
+          "reason": "Type parameter `Cdecl` was renamed to `T`; Type parameter `unmanaged` was renamed to `U`; Type parameter `in` was renamed to `V`"
+        },
+        "T:Wrapper`1": {
+          "findings": [
+            {
+              "level": "compatible",
+              "reason": "Type parameter `Item` was renamed to `T`",
+              "rule": "type-parameter-name"
+            }
+          ],
+          "level": "compatible",
+          "reason": "Type parameter `Item` was renamed to `T`"
         }
       },
       "counts": {
         "additive": 3,
-        "breaking": 9,
-        "compatible": 6,
+        "breaking": 12,
+        "compatible": 16,
         "unknown": 0
       },
       "ecosystem": "dotnet",
@@ -709,11 +1134,24 @@
         "M:Base.Walk",
         "M:Final.Fly",
         "M:Final.Go",
+        "M:GlobalRename`1.Get",
         "M:IStore.Describe",
         "M:IStore.Parse(System.String)",
+        "M:Keyword`1.Get",
+        "M:Pair`2.Put",
+        "M:Pointers`3.Call",
+        "M:Wrapper`1.Make",
         "P:Base.Id",
         "P:Base.Key",
-        "P:Base.Name"
+        "P:Base.Name",
+        "P:Outer`1.Inner.Value",
+        "T:GlobalRename`1",
+        "T:Keyword`1",
+        "T:Outer`1",
+        "T:Outer`1.Inner",
+        "T:Pair`2",
+        "T:Pointers`3",
+        "T:Wrapper`1"
       ],
       "kind": "restructure"
     }

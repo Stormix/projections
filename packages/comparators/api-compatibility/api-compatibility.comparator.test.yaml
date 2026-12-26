@@ -328,7 +328,7 @@ cases:
     expect:
       metadata:
         compatibility:
-          counts: {breaking: 8, additive: 2, compatible: 7, unknown: 0}
+          counts: {breaking: 9, additive: 2, compatible: 11, unknown: 0}
       changes:
         - id: T:Point
           summary: >-
@@ -354,12 +354,17 @@ cases:
           summary: 'Breaking (binary, source): Changed from `class` to `struct`.'
     snapshot: snapshots/dotnet-types.json
   - name: .NET member rules
+    # Generic places come from names: written by hand without `placed`, or with it on one side only (Counted and
+    # GlobalRename before, GlobalCapture after), as beside an older extraction. The snapshot holds the summaries of
+    # Pair (IDs that don't spell out generic places), Outer (a name that stops being a generic parameter), and
+    # Pointers, Wrapper and Keyword (generic parameters named like function pointer syntax, a generic type or a
+    # keyword).
     before: fixtures/dotnet-members-before.json
     after: fixtures/dotnet-members-after.json
     expect:
       metadata:
         compatibility:
-          counts: {breaking: 9, additive: 3, compatible: 6, unknown: 0}
+          counts: {breaking: 12, additive: 3, compatible: 16, unknown: 0}
       changes:
         - id: M:Base.Run
           summary: 'Breaking (binary, source): Is no longer `abstract` or `virtual`.'
@@ -381,7 +386,7 @@ cases:
     expect:
       metadata:
         compatibility:
-          counts: {breaking: 18, additive: 0, compatible: 11, unknown: 0}
+          counts: {breaking: 22, additive: 0, compatible: 18, unknown: 0}
     snapshot: snapshots/dotnet-compiled-types.json
   - name: Go type rules
     before: fixtures/go-types-before.json
