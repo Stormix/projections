@@ -57,6 +57,38 @@ test('renderer frames are sandboxed in an opaque origin with no network access',
   expect(await (await request.get(served('renderers/graph/index.html'))).text()).toContain('connect-src &#39;none&#39;')
 })
 
+test('repository URLs stay inert in the graph and architecture renderers', async ({page}) => {
+  const canaryUrl = served('__inert-url-canary')
+  const urls = [canaryUrl, 'https://example.invalid/y']
+  const requested: string[] = []
+  page.on('request', request => {
+    if (urls.some(url => request.url().startsWith(url))) requested.push(request.url())
+  })
+  for (const schema of ['graph/v0', 'architecture/v0']) {
+    await open(page, `schema=${schema}&single&after=v2&inertUrls=${encodeURIComponent(JSON.stringify(urls))}`)
+    await expect(view(page)).toHaveAttribute('data-renderer-status', 'ready')
+    for (const url of urls) await expect(frame(page).locator('body')).toContainText(url)
+    await frame(page).locator('[data-entity-id="checkout"][role="button"]').first().click()
+    await expect(page.locator('[data-detail-card] [data-property-path="/url"]')).toContainText(canaryUrl)
+    for (const document of page.frames()) {
+      const references = await document.locator('*').evaluateAll(elements =>
+        elements.flatMap(element => {
+          const style = getComputedStyle(element)
+          return [
+            element.getAttribute('href') ?? '',
+            element.getAttribute('src') ?? '',
+            element.getAttribute('style') ?? '',
+            element.tagName === 'STYLE' ? element.textContent : '',
+            ...Array.from(style, property => style.getPropertyValue(property)).filter(value => value.includes('url(')),
+          ]
+        }),
+      )
+      for (const url of urls) expect(references.some(reference => reference.includes(url))).toBe(false)
+    }
+  }
+  expect(requested).toEqual([])
+})
+
 test('forged, foreign and malformed messages are ignored; only the channel selection counts', async ({page}) => {
   await open(page, 'renderer=hostile&probe=forge')
   await expect(page.getByLabel('Host selection', {exact: true})).toHaveText('payments')

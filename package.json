@@ -60,7 +60,7 @@
     "check:casing": "node tools/scripts/check-casing.mjs",
     "check:portability": "node --test tools/scripts/check-portability.test.mjs && node tools/scripts/check-portability.mjs",
     "check:silent-failures": "node --test tools/scripts/check-silent-failures.test.mjs && node tools/scripts/check-silent-failures.mjs",
-    "check:network": "node --test tools/scripts/check-network.test.mjs && node tools/scripts/check-network.mjs",
+    "check:network": "node --test tools/scripts/check-network.test.mjs tools/scripts/check-extractor-isolation.test.mjs && node tools/scripts/check-network.mjs && node tools/scripts/check-extractor-isolation.mjs",
     "check:styles": "node --test tools/scripts/check-styles.test.mjs && node tools/scripts/check-styles.mjs",
     "check:change-hues": "node --test tools/scripts/check-change-hues.test.mjs && node tools/scripts/check-change-hues.mjs",
     "check:lockfile": "node tools/scripts/lockfile-registry.mjs",

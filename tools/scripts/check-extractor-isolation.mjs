@@ -1,0 +1,200 @@
+// Files-only built-ins and their libraries must not acquire network or process capabilities.
+import {execFileSync} from 'node:child_process'
+import {existsSync, readFileSync, readdirSync} from 'node:fs'
+import {join, relative} from 'node:path'
+import {fileURLToPath} from 'node:url'
+import {codeOnly, withoutTests} from './check-network.mjs'
+
+const root = fileURLToPath(new URL('../../', import.meta.url))
+const forbiddenCrates = new Set([
+  'reqwest',
+  'ureq',
+  'hyper',
+  'hyper-util',
+  'isahc',
+  'curl',
+  'curl-sys',
+  'attohttpc',
+  'surf',
+  'minreq',
+  'async-net',
+  'async-std',
+  'mio',
+  'socket2',
+  'async-process',
+  'subprocess',
+  'duct',
+  'command-group',
+  'process-wrap',
+])
+
+// Exceptions are keyed by "extractor:crate" or "extractor:path" and must explain why they are safe.
+const exceptions = new Map([
+  [
+    'python-public-api:packages/extractors/python-api/src/lib.rs',
+    "Its one tool run is the host's Python parsing the sources it read through the Context: a helper that ships with Projections and imports only the standard library, run isolated (-I -S -B) outside the repository with the sources on stdin. The loopback canary skips it for the same reason.",
+  ],
+])
+
+export function filesOnly(source) {
+  const code = codeOnly(source)
+  const trust = [...code.matchAll(/^\s*trust:\s*(?:\w+::)*Trust::(None|WhenExecutingTools)\s*,/gmu)]
+  const access = [...code.matchAll(/^\s*access:\s*(?:\w+::)*Access::(Files|Checkout)\s*,/gmu)]
+  if (trust.length !== 1 || access.length !== 1) throw new Error('Cannot determine extractor trust and access from its descriptor')
+  return trust[0][1] === 'None' && access[0][1] === 'Files'
+}
+
+export function forbiddenDependency(name, features) {
+  return (
+    forbiddenCrates.has(name) ||
+    (name === 'tokio' && features.split(',').some(feature => ['net', 'process'].includes(feature.replace(/\s+\(\*\)$/u, '').trim())))
+  )
+}
+
+function importsSdkRoot(code) {
+  for (const match of code.matchAll(/\bprojections_extractor_sdk\s*::\s*\{/gu)) {
+    let depth = 0
+    let rootImports = ''
+    for (const character of code.slice(match.index + match[0].length)) {
+      if (character === '{') depth++
+      else if (character === '}') {
+        if (depth === 0) break
+        depth--
+      } else if (depth === 0) rootImports += character
+    }
+    if (/\bself\b|\*/u.test(rootImports)) return true
+  }
+  return false
+}
+
+// The SDK's `Context::run(&self, cwd, argv, stdin, environment, purpose)` skips the trust check and starts a process.
+const contextRunArguments = 5
+
+// The arguments of the call whose opening parenthesis is just before `start`, split at its top-level commas.
+function callArguments(code, start) {
+  const closing = {')': '(', ']': '[', '}': '{'}
+  const stack = []
+  const parts = ['']
+  for (const character of code.slice(start)) {
+    if ('([{'.includes(character)) stack.push(character)
+    else if (character in closing) {
+      if (stack.length === 0) break
+      stack.pop()
+    } else if (character === ',' && stack.length === 0) {
+      parts.push('')
+      continue
+    }
+    parts[parts.length - 1] += character
+  }
+  return parts.filter(part => part.trim() !== '')
+}
+
+// Whether the code calls `Context::run`: by path, as a method of a binding typed `Context`, or with its five arguments.
+function runsContext(code) {
+  if (/\bContext\s*::\s*run\b/u.test(code)) return true
+  const contexts = new Set(['cx', 'ctx', 'context'])
+  for (const match of code.matchAll(/\b(\w+)\s*:\s*(?:&\s*(?:'\w+\s+)?(?:mut\s+)?)?(?:\w+\s*::\s*)*Context\b/gu)) contexts.add(match[1])
+  for (const match of code.matchAll(/(?:\b(\w+)\s*)?\.\s*run\s*\(/gu)) {
+    if (contexts.has(match[1])) return true
+    else if (callArguments(code, match.index + match[0].length).length === contextRunArguments) return true
+  }
+  return false
+}
+
+export function forbiddenSource(source) {
+  const code = codeOnly(withoutTests(source))
+  return (
+    /(?:\.|::)\s*tool\s*\(/u.test(code) ||
+    runsContext(code) ||
+    /\b(?:execute|execute_reporting|spawn|spawn_bounded|ToolCommand)\b/u.test(code) ||
+    /\buse\s[^;]*\bprojections_extractor_sdk\s*::\s*(?:run\b|\{[^;]*\brun\b)/u.test(code) ||
+    /\bprojections_extractor_sdk\s*(?:as\b|::\s*\*)/u.test(code) ||
+    importsSdkRoot(code) ||
+    /\bextern\s+crate\s+projections_extractor_sdk\b/u.test(code) ||
+    /\bprojections_extractor_sdk\s*::\s*run\b/u.test(code) ||
+    /\bstd\s*::\s*net\b/u.test(code) ||
+    /\bstd\s*::\s*process\s*::\s*Command\b/u.test(code) ||
+    /\bstd\s*::\s*process\s*::\s*(?:\*|\{[^;]*\b(?:Command|self)\b|\{[^;]*\*)/u.test(code) ||
+    /\bstd\s*::\s*process\s*(?:[;,}]|as\b)/u.test(code) ||
+    /\bstd\s*::\s*\*/u.test(code) ||
+    /\buse\s[^;]*\bstd\s*::\s*\{[^;]*(?:\b(?:net|process)\b|\bself\s+as\b|\*)/u.test(code) ||
+    /\bstd\s+as\b/u.test(code)
+  )
+}
+
+function rustFiles(directory) {
+  return readdirSync(directory, {withFileTypes: true}).flatMap(entry => {
+    const path = join(directory, entry.name)
+    if (entry.isDirectory()) return rustFiles(path)
+    else if (entry.isFile() && entry.name.endsWith('.rs') && entry.name !== 'tests.rs') return [path]
+    else return []
+  })
+}
+
+export function check() {
+  for (const [exception, reason] of exceptions) {
+    if (typeof reason !== 'string' || reason.trim() === '') throw new Error(`Missing reason for isolation exception ${exception}`)
+  }
+  const catalog = readFileSync(join(root, 'packages/extractors/catalog/src/lib.rs'), 'utf8')
+  const registry = /registry!\s*\(([\s\S]*?)\n\);/u.exec(catalog)
+  if (!registry) throw new Error('Cannot find the built-in extractor registry')
+  const modules = [...registry[1].matchAll(/^\s*(\w+)\s*=>/gmu)].map(match => match[1])
+  if (modules.length === 0 || modules.some(name => !name.startsWith('projections_extractor_'))) {
+    throw new Error('Cannot identify every extractor in the built-in registry')
+  }
+  const names = modules.map(name => name.slice('projections_extractor_'.length).replaceAll('_', '-'))
+  const problems = []
+  let checked = 0
+  for (const name of names) {
+    const source = readFileSync(join(root, `packages/extractors/${name}/src/lib.rs`), 'utf8')
+    if (!filesOnly(source)) continue
+    checked++
+    const tree = execFileSync(
+      'cargo',
+      [
+        'tree',
+        '--locked',
+        '-p',
+        `projections-extractor-${name}`,
+        '--all-features',
+        '--target',
+        'all',
+        '-e',
+        'normal,build',
+        '--prefix',
+        'none',
+        '--format',
+        '{p}\t{f}',
+      ],
+      {cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024},
+    )
+    const directories = new Set()
+    for (const line of tree.split('\n')) {
+      const [pkg, features = ''] = line.split('\t')
+      const crate = /^(\S+)\s+v\S+/u.exec(pkg)?.[1]
+      if (!crate) continue
+      if (forbiddenDependency(crate, features) && !exceptions.has(`${name}:${crate}`)) {
+        problems.push(`${name}: forbidden dependency ${crate} (${features})`)
+      }
+      const path = /\(([^)]+)\)/u.exec(pkg)?.[1]
+      if (path && path.startsWith(join(root, 'packages/extractors/')) && path !== join(root, 'packages/extractors/sdk')) {
+        directories.add(path)
+      }
+    }
+    for (const directory of directories) {
+      const buildScript = join(directory, 'build.rs')
+      const files = rustFiles(join(directory, 'src'))
+      if (existsSync(buildScript)) files.push(buildScript)
+      for (const file of files) {
+        const path = relative(root, file)
+        if (forbiddenSource(readFileSync(file, 'utf8')) && !exceptions.has(`${name}:${path}`)) {
+          problems.push(`${name}: forbidden network or process API in ${path}`)
+        }
+      }
+    }
+  }
+  if (problems.length) throw new Error(`Files-only extractor isolation:\n${problems.join('\n')}`)
+  console.log(`Files-only extractor isolation: checked ${checked} built-ins and their dependencies`)
+}
+
+if (import.meta.main) check()

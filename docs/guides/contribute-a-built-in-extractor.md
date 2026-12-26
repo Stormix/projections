@@ -362,6 +362,13 @@ ecosystem's tool would fetch something, run it in a mode that doesn't. When what
 it would fetch isn't installed, fail with a message that names it and says to
 run the projection after the project's install step.
 
+URLs read from a repository are inert text: never fetch, open or resolve them,
+and never render them as links or resource references. This is separate from
+explicitly remote actions. A loopback canary exercises files-only built-ins, and
+the network check rejects network and process dependencies and source APIs in
+those extractors and their libraries. Exceptions need a documented reason in the
+check.
+
 Some answers only a live service has: `azure-what-if`'s `templateFile` mode asks
 Azure what a deployment would change. A mode like that runs only with `--trust`
 and a definition that says `"execution": {"network": true}`, so the repository

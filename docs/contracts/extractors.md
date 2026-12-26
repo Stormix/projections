@@ -2,7 +2,7 @@
 
 Every extractor runs as a standalone process: it reads one JSON request from
 stdin, writes one JSON extraction to stdout, and sends any diagnostics to
-stderr.
+stderr. Repository URLs are inert: nothing fetches, opens or links them.
 
 ```json
 {
