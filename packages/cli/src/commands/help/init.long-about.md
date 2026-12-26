@@ -1,6 +1,7 @@
 Scaffolds a projection, or adds parts to an existing one, and writes or updates
 the skill a coding agent follows to build it. Projection files are never
-overwritten.
+overwritten, and init checks its arguments (--skills-dir included) before it
+writes anything, so a run it rejects leaves the repository as it was.
 
 ```text
 A projection has three parts, each optional to customize:

@@ -307,3 +307,18 @@ fn a_linked_claude_directory_counts_as_claude_code_reading_the_skill() {
             .any(|note| note == "Claude Code already reads .agents/skills")
     );
 }
+
+#[cfg(unix)]
+#[test]
+fn a_skill_file_that_is_a_symlink_is_never_written_through() {
+    let repo = repository();
+    let root = repo.path();
+    // An owned, outdated skill outside the repository, linked from where the skill goes.
+    let outside = tempfile::tempdir().unwrap();
+    write(outside.path(), "SKILL.md", OLD);
+    fs::create_dir_all(root.join(".agents/skills/projections")).unwrap();
+    std::os::unix::fs::symlink(outside.path().join("SKILL.md"), root.join(".agents/skills/projections/SKILL.md")).unwrap();
+    let installed = install(root, &Options::default()).unwrap();
+    assert!(matches!(installed.placements[0].action, Action::Kept(_)), "{installed:?}");
+    assert_eq!(read(outside.path(), "SKILL.md"), OLD);
+}

@@ -79,14 +79,19 @@ pub struct Installed {
     pub notes: Vec<String>,
 }
 
+/// The skills directory: `--skills-dir`, else the one `choose` picks.
+fn skills_directory(root: &Path, options: &Options, notes: &mut Vec<String>) -> Result<String> {
+    match &options.directory {
+        Some(directory) => normalize(directory),
+        None => Ok(choose(root, notes)),
+    }
+}
+
 /// Writes or updates the skill, and Claude Code's link or copy.
 pub fn install(root: &Path, options: &Options) -> Result<Installed> {
     let contents = super::skill();
     let mut installed = Installed::default();
-    let directory = match &options.directory {
-        Some(directory) => normalize(directory)?,
-        None => choose(root, &mut installed.notes),
-    };
+    let directory = skills_directory(root, options, &mut installed.notes)?;
     let skill = format!("{directory}/{NAME}");
     let action = write_owned(root, &skill, &contents)?;
     let agents = readers(root, &directory);
@@ -109,7 +114,7 @@ pub fn install(root: &Path, options: &Options) -> Result<Installed> {
         action,
         agents: agents.clone(),
     });
-    remove_duplicates(root, &skill, &mut installed)?;
+    let deferred = remove_duplicates(root, &skill, None, &mut installed)?;
     if agents.contains(&"Claude Code") {
         if options.claude.is_some() {
             installed.notes.push(format!("Claude Code already reads {directory}"));
@@ -121,6 +126,10 @@ pub fn install(root: &Path, options: &Options) -> Result<Installed> {
             "Claude Code reads only {CLAUDE}: projections init --claude {} the skill there",
             if cfg!(windows) { "copies" } else { "links" }
         ));
+    }
+    // A copy the mirror linked into is removed once the mirror no longer does.
+    if !deferred.is_empty() {
+        remove_duplicates(root, &skill, Some(&deferred), &mut installed)?;
     }
     installed.directory = directory;
     Ok(installed)
@@ -189,69 +198,70 @@ fn same(existing: &str, contents: &str) -> bool {
     existing.replace("\r\n", "\n") == contents
 }
 
-/// Writes `<skill>/SKILL.md` unless someone else's skill is there.
-pub(super) fn write_owned(root: &Path, skill: &str, contents: &str) -> Result<Action> {
+/// What `write_owned` does with `<skill>/SKILL.md`.
+enum Plan {
+    Create,
+    Update,
+    /// Nothing to write: it is up to date, or someone else's.
+    Leave(Action),
+}
+
+/// What `write_owned` would do, writing nothing.
+fn plan(root: &Path, skill: &str, contents: &str) -> Result<Plan> {
     if fs::symlink_metadata(root.join(skill)).is_ok_and(|metadata| metadata.is_symlink()) {
-        return Ok(Action::Kept(format!("{skill} is a symlink, which init doesn't write through")));
+        return Ok(Plan::Leave(Action::Kept(format!(
+            "{skill} is a symlink, which init doesn't write through"
+        ))));
     }
     let path = root.join(skill).join(FILE);
+    if fs::symlink_metadata(&path).is_ok_and(|metadata| metadata.is_symlink()) {
+        // A symlink to nothing is in the way of a new file; one to a file is never written through, since it may lead
+        // out of the repository.
+        ensure!(path.exists(), "{skill}/{FILE} is a symlink to nothing; remove it");
+        return Ok(Plan::Leave(Action::Kept(format!(
+            "{skill}/{FILE} is a symlink, which init doesn't write through"
+        ))));
+    }
     match fs::read_to_string(&path) {
-        Err(error) if error.kind() == io::ErrorKind::NotFound => {
-            crate::scaffold::create(root, &format!("{skill}/{FILE}"), contents)?;
-            Ok(Action::Created)
-        }
+        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(Plan::Create),
         Err(error) => Err(error).with_context(|| format!("Cannot read {skill}/{FILE}")),
-        Ok(existing) if written_by(&existing).is_none() => Ok(Action::Kept(format!(
+        Ok(existing) if written_by(&existing).is_none() => Ok(Plan::Leave(Action::Kept(format!(
             "it has no metadata.{VERSION_KEY}, so it isn't Projections' to update"
-        ))),
-        Ok(existing) if same(&existing, contents) => Ok(Action::Unchanged),
-        Ok(_) => {
-            ensure!(real_directory(root, skill), "{skill} must be a directory, not a symlink");
-            fs::write(&path, contents).with_context(|| format!("Cannot write {skill}/{FILE}"))?;
-            Ok(Action::Updated)
-        }
+        )))),
+        Ok(existing) if same(&existing, contents) => Ok(Plan::Leave(Action::Unchanged)),
+        Ok(_) => Ok(Plan::Update),
     }
 }
 
-/// Removes copies init wrote in the other known directories (not Claude Code's
-/// mirror), and notes others' copies, so agents that read several see one skill.
-fn remove_duplicates(root: &Path, skill: &str, installed: &mut Installed) -> Result<()> {
-    let chosen = root.join(skill).canonicalize().ok();
-    for (directory, _) in DIRECTORIES {
-        let other = format!("{directory}/{NAME}");
-        if *directory == CLAUDE || other == skill || !real_directory(root, &other) {
-            continue;
+/// Writes `<skill>/SKILL.md` unless someone else's skill is there.
+pub(super) fn write_owned(root: &Path, skill: &str, contents: &str) -> Result<Action> {
+    match plan(root, skill, contents)? {
+        Plan::Create => {
+            crate::scaffold::create(root, &format!("{skill}/{FILE}"), contents)?;
+            Ok(Action::Created)
         }
-        if chosen.is_some() && root.join(&other).canonicalize().ok() == chosen {
-            continue;
+        Plan::Update => {
+            ensure!(real_directory(root, skill), "{skill} must be a directory, not a symlink");
+            fs::write(root.join(skill).join(FILE), contents).with_context(|| format!("Cannot write {skill}/{FILE}"))?;
+            Ok(Action::Updated)
         }
-        let file = root.join(&other).join(FILE);
-        let owned = fs::read_to_string(&file).ok().and_then(|text| written_by(&text)).is_some();
-        if owned && only_the_skill_file(&root.join(&other)) {
-            fs::remove_file(&file).with_context(|| format!("Cannot remove {other}/{FILE}"))?;
-            fs::remove_dir(root.join(&other)).with_context(|| format!("Cannot remove {other}"))?;
-            installed.placements.push(Placement {
-                path: format!("{other}/{FILE}"),
-                action: Action::Removed,
-                agents: Vec::new(),
-            });
-        } else {
-            installed.notes.push(format!(
-                "{other} also holds a projections skill, so agents that read both directories see two; remove one"
-            ));
-        }
+        Plan::Leave(action) => Ok(action),
     }
-    Ok(())
 }
 
 pub(super) fn only_the_skill_file(directory: &Path) -> bool {
     fs::read_dir(directory).is_ok_and(|mut entries| entries.all(|entry| entry.is_ok_and(|entry| entry.file_name() == FILE)))
 }
 
+mod check;
 mod choose;
 mod claude;
+mod duplicates;
 mod text;
 
+use duplicates::{duplicates, remove_duplicates};
+
+pub use check::check;
 use choose::choose;
 pub use text::text;
 #[cfg(test)]

@@ -45,7 +45,9 @@ customized the skill and want to keep your changes, delete that version line and
 `init` will leave the file untouched. `init` never modifies other skills, and if
 you move the skill with `--skills-dir`, it cleans up any copy it previously
 wrote in the other two standard directories so agents reading both won't see
-duplicates.
+duplicates. `init` checks `--skills-dir` before it writes anything, so one
+outside the repository is an error that leaves the projection and the skill
+unwritten.
 
 ### Claude Code
 
