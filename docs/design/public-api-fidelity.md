@@ -149,7 +149,9 @@ know, so an older CLI or viewer would reject a whole extraction that has
 a later one has a built-in write it by default, with a test that compares an
 artifact from each. The Engine, the comparator and the `api` renderer now read
 it; TypeScript's stage, `typescript-public-api/printed`, is outside `defaults()`
-until a release after theirs.
+until a release after theirs. Before it goes in, the per-entity measurement
+below asks for a decision on what the `printed` rule does beside findings that
+aren't breaking ([Turning it on](#turning-it-on)).
 
 ### The fact's name
 
@@ -292,6 +294,102 @@ Cost: on hono (574 exports), extraction took 3.4 s without the stage and 4.2 s
 with it (the stages themselves, 1.9 s and 2.9 s). The stage builds a
 declaration-emitting twin of each program, reusing its parsed files, and emits
 only the files that declare exports.
+
+### Turning it on
+
+The per-entity measurement asked for above, of `typescript-public-api` with and
+without the `printed` stage (TypeScript 5.9.3), each pair of extractions
+compared by `api-compatibility`. The harness materializes each commit's package
+at one fixed path inside the checkout, so the paths a class with private members
+prints are the same on both sides, and uses the checkout's installed
+dependencies for every commit.
+
+- **This repository's own packages**: 121 pairs of consecutive commits touching
+  `src`, over `packages/machine`, `packages/renderers/kit` (every commit, and
+  every sixth), `packages/renderers/sdk`,
+  `packages/extractors/typescript-support` and
+  `packages/comparators/runtime/js`. `packages/sdk`, `packages/schemas` and
+  older `typescript-support` commits need explicit entry points and weren't
+  read.
+- **Synthetic edits**: the oracle catalogue's five compatible controls and 15
+  more additive and compatible edits to its package.
+
+<!-- prettier-ignore -->
+| Corpus | Additive or compatible changes | Of them modified declarations | Become `unknown` | Newly visible |
+|---|---|---|---|---|
+| This repository, 121 pairs | 1,008 | 54 | 14 (1.4% of all, 26% of modified) | 5 |
+| Synthetic, 20 edits | 13 | 7 | 6 (46% of all) | 1 |
+
+Added declarations never change level: the `printed` rule ignores a fact on one
+side. What changes is a modified declaration whose own text changes beside a
+finding that isn't breaking, which the rule reports as `unknown` with no reason
+but "its declaration as its toolchain prints it changed". In the history, the
+findings that turned `unknown` were `parameter-added` (most of them),
+`overloads`, `alias-widened` and once `presentation`. In the synthetic edits,
+every edit to an existing declaration's own signature did: an optional parameter
+added, a parameter widened, a required parameter made optional, an overload
+added, a union alias widened and a parameter renamed. New exports, members,
+statics and properties stayed `additive`. Breaking changes stayed `breaking`.
+
+Of the changes only the text shows, four were noise and one was real:
+
+- **A declaration moved to another of the package's modules**, four times
+  (`followEndpoints` and `stopGlide` in the kit, each seen in both samplings),
+  and once in the synthetic controls: the export now goes through one more
+  re-export hop, and each hop is a line of its text. Noise.
+- **Private members added to a class that already has some**
+  (`typescript-support`'s `MemberNodes`): declaration emit lists a class's
+  private members by name (`private valueSide;`). The class was already nominal,
+  but a consumer's subclass that declares a member of the same name no longer
+  compiles, so the names are part of the API and the text should keep them. The
+  model misses this: `nominalBrand` records only that there are private members.
+
+The rollout itself is safe: on every pair, an extraction without `printed`
+compared with one that has it, in either direction, gives exactly the changes
+and levels the two extractions without it give, and every commit's two
+extractions compare as no change.
+
+One more thing must hold before the stage is on by default: a stage that removes
+a drawn member (a team's `@internal` or release-tag convention, say) runs before
+`printed`, and a container's text leaves out only the members still drawn, so
+the removed member comes back in its container's text, and removing it later
+still reads as a change. `printed` has to leave out the members a stage removed
+too.
+
+#### The decision
+
+- **(a) As designed.** `printed` goes into `defaults()`, and an additive or
+  compatible edit to an existing declaration's own signature reads `unknown`.
+  Simple and never silent, but the commonest additive edit, an optional
+  parameter added, is no longer called additive.
+- **(b) Narrow the rule beside findings that aren't breaking.** `printed` adds
+  its `unknown` unless the findings provably explain the text's change. A
+  sketch, to be measured on the same corpora: compare the tokens the printed
+  text gained and lost with those the extractor's own `signature` gained and
+  lost, after the normalizations both already apply, and require every one of
+  them to belong to a contract fact a finding classified. When both hold, the
+  findings stand; otherwise the `unknown` is added. The readonly-array case
+  stays `unknown`: the signature only loses the property's `readonly` modifier
+  (`readonly hooks: Array<Hook>` to `hooks: Array<Hook>`), while the printed
+  text also gains `readonly` before `Hook[]`, a token the signature never
+  gained. An optional parameter added is explained: both gain `force?: boolean`,
+  which the `parameter-added` finding classifies. Matching the signature alone
+  isn't enough, since the signature writes things the contract doesn't record:
+  an explicit `this` parameter is in the signature but not among the parameter
+  facts, so `f(this: void): void` becoming
+  `f(this: string, force?: boolean): void` matches token for token while the
+  only finding, `parameter-added`, calls it additive, and an existing `f()` call
+  breaks. Hence the second condition. A signature printed differently from the
+  declaration (`Array<T>` beside `T[]`, an unexported type expanded beside its
+  name) makes the test fail, as `unknown`. Whether a token belongs to a
+  classified fact has to be checked per rule, and the mixed-edit test case and a
+  `this`-parameter case belong in its tests.
+- **(c) Not yet.** Keep the stage out of `defaults()` until (a) or (b) is
+  chosen, as now.
+
+Until then the stage stays where it is: a team can add it with
+`defaults().after(TYPESCRIPT_PUBLIC_API.MEMBERS, printed())`. The branch
+`ts-api-printed-default` holds the change to `defaults()` with its tests.
 
 ### Limits
 
@@ -466,6 +564,9 @@ Moves 1 and 3 are complementary: move 1 makes a miss visible to the reviewer the
 day it happens, and move 3 finds misses before a reviewer meets one.
 
 ## Open questions
+
+- Which of (a), (b) or (c) in [The decision](#the-decision) puts `printed` in
+  `defaults()`?
 
 - Should a container's text include the non-exported declarations it names (see
   [Limits](#limits)), at the price of reporting one change on every export that
