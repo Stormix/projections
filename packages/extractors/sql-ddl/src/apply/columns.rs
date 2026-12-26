@@ -331,8 +331,7 @@ impl<'x, 's, 'a> Applier<'x, 's, 'a> {
 
     pub(super) fn drop_column(&mut self, table: &str, name: &str, if_exists: bool, line: usize) -> bool {
         let mysql = self.dialect == Dialect::Mysql;
-        // A key that names no columns references the primary key as it is before the drop.
-        self.schema.resolve_references(table);
+        self.resolve_before_column_change(table, Some(name));
         let Some(target) = self.schema.table_mut(table) else { return false };
         let case_insensitive = target.case_insensitive;
         let is = |column: &String| crate::schema::same(column, name, case_insensitive);
@@ -369,8 +368,7 @@ impl<'x, 's, 'a> Applier<'x, 's, 'a> {
             return false;
         };
         column.name = to.to_owned();
-        // Before its key is renamed with it: a foreign key that names no columns references the key as it is.
-        self.schema.resolve_references(table);
+        self.resolve_before_column_change(table, None);
         let Some(target) = self.schema.table_mut(table) else { return false };
         let case_insensitive = target.case_insensitive;
         let rename = |columns: &mut Vec<String>| {

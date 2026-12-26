@@ -255,16 +255,34 @@ impl<'x, 's, 'a> Applier<'x, 's, 'a> {
         }
     }
 
-    /// Drops a table or view, with the foreign keys from and to it.
+    /// SQLite shorthand follows the final primary key, even after a rebuild.
+    /// Only bind it early if a dropped key column needs its dependants identified.
+    pub(super) fn resolve_before_column_change(&mut self, table: &str, dropped: Option<&str>) {
+        if self.dialect == Dialect::Sqlite {
+            let Some(name) = dropped else { return };
+            let Some(target) = self.schema.table(table) else { return };
+            if !target
+                .primary_key()
+                .is_some_and(|key| key.columns.iter().any(|column| target.same(column, name)))
+            {
+                return;
+            }
+        }
+        self.schema.resolve_references(table);
+    }
+
+    /// Drops a table or view and its own foreign keys. SQLite keeps references declared by surviving children,
+    /// even when the parent is absent, as `PRAGMA foreign_key_list` reports.
     pub(super) fn drop_table(&mut self, name: &str) -> bool {
         let Some(at) = self.schema.find(name) else {
             return false;
         };
         let name = self.schema.tables.remove(at).name;
         let case_insensitive = self.schema.case_insensitive;
+        let sqlite = self.dialect == Dialect::Sqlite;
         self.schema
             .foreign_keys
-            .retain(|key| !same(&key.from, &name, case_insensitive) && !same(&key.to, &name, case_insensitive));
+            .retain(|key| !same(&key.from, &name, case_insensitive) && (sqlite || !same(&key.to, &name, case_insensitive)));
         true
     }
 }
