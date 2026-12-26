@@ -93,7 +93,8 @@ runs:
         global-json-file: ${{ inputs.workspace }}/packages/extractors/sdk-dotnet/global.json
     # The Java SDK's checks (checks: the java gate) and tests and conformance driver (node) build with JDK 25, the newest
     # long-term release: every class for --release 17, its floor, and the jar's Java 22 classes (.decisions/0060). The
-    # java gate also runs the packed jar on Java 17, and `tools test` the tests (tools/cli/src/lib/java.ts's floorJdk).
+    # java gate also runs the packed jar on Java 17, and `tools test` the tests: each finds it by setup-java's x64 or Arm
+    # name (floorJdk in packages/extractors/sdk-java/scripts/check-maven.mjs and in tools/cli/src/lib/java.ts).
     - if: contains(inputs.part, 'checks') || contains(inputs.part, 'node')
       uses: actions/setup-java@v6.2.0
       with:

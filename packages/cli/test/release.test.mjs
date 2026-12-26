@@ -674,6 +674,14 @@ test("the Maven proof refuses a testing POM that doesn't give its resolver the S
   assert.deepEqual(pomProblems(pom.replace('</dependency>', '<scope>compile</scope></dependency>'), testing, version), [])
 })
 
+test("the Maven proof finds Java 17 by setup-java's x64 and Arm names", async () => {
+  const {floorJdk} = await import('../../extractors/sdk-java/scripts/check-maven.mjs')
+  assert.equal(floorJdk({JAVA_HOME_17_X64: '/x64'}), '/x64')
+  assert.equal(floorJdk({JAVA_HOME_17_AARCH64: '/aarch64'}), '/aarch64')
+  assert.equal(floorJdk({JAVA_HOME_17_ARM64: '/arm64'}), '/arm64')
+  assert.equal(floorJdk({}), undefined)
+})
+
 /**
  * Holds an environment check (release-approval.yml's, publish-npm.yml's, publish-nuget.yml's) to failing closed: it passes only when the
  * environment `name` exists, requires a reviewer and lets only v*.*.* tags deploy.
