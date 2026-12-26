@@ -1,0 +1,134 @@
+{
+  "entities": [
+    {
+      "confidence": "authoritative",
+      "data": {
+        "signature": "assembly Single"
+      },
+      "evidence": [],
+      "id": "api:Single",
+      "kind": "assembly",
+      "label": "Single"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "constructor",
+          "signatures": [
+            {
+              "parameters": [],
+              "returns": {
+                "text": "System.Void"
+              }
+            }
+          ],
+          "term": "constructor",
+          "visibility": "public"
+        },
+        "signature": "public Api.Api()"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "column": 14,
+            "line": 1
+          },
+          "source": "Api.cs"
+        }
+      ],
+      "id": "api:Single:M:Api.#ctor",
+      "kind": "method",
+      "label": ".ctor"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "access": {
+            "read": "public",
+            "write": "public"
+          },
+          "declaration": "property",
+          "term": "property",
+          "type": {
+            "text": "System.Int32"
+          },
+          "visibility": "public"
+        },
+        "signature": "public System.Int32 Api.Value { get; set; }"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "column": 31,
+            "line": 1
+          },
+          "source": "Api.cs"
+        }
+      ],
+      "id": "api:Single:P:Api.Value",
+      "kind": "property",
+      "label": "Value"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "class",
+          "term": "class",
+          "visibility": "public"
+        },
+        "signature": "public class Api"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "column": 14,
+            "line": 1
+          },
+          "source": "Api.cs"
+        }
+      ],
+      "id": "api:Single:T:Api",
+      "kind": "type",
+      "label": "Api"
+    }
+  ],
+  "metadata": {
+    "ecosystem": "dotnet",
+    "project": "Single.csproj"
+  },
+  "presence": "present",
+  "protocolVersion": 0,
+  "relationships": [
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "api:Single",
+      "id": "edge:contains:[\"api:Single\",\"api:Single:T:Api\"]",
+      "kind": "contains",
+      "to": "api:Single:T:Api"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "api:Single:T:Api",
+      "id": "edge:contains:[\"api:Single:T:Api\",\"api:Single:M:Api.#ctor\"]",
+      "kind": "contains",
+      "to": "api:Single:M:Api.#ctor"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "api:Single:T:Api",
+      "id": "edge:contains:[\"api:Single:T:Api\",\"api:Single:P:Api.Value\"]",
+      "kind": "contains",
+      "to": "api:Single:P:Api.Value"
+    }
+  ],
+  "schema": "api/v0"
+}

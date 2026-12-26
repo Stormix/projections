@@ -52,13 +52,13 @@ internal static class Constants
 
     /// <summary>
     /// The stderr line that precedes the stack trace of the helper's failure, which its summary follows. The
-    /// extractor (`TRACE_MARKER` in `src/output.rs`) tells the trace from what the application wrote before it.
+    /// extractor (`DotnetOutput.TraceMarker` in `GitHubNext.Projections.Extractors.Dotnet`) tells the trace from what the application wrote before it.
     /// </summary>
     public const string TraceMarker = "Projections.Dotnet trace:";
 
     /// <summary>
     /// The stderr line that precedes the helper's failure summary, the last thing it writes. The extractor
-    /// (`FAILURE_MARKER` in `src/output.rs`) shows the summary first, however much was written before it.
+    /// (`DotnetOutput.FailureMarker` in `GitHubNext.Projections.Extractors.Dotnet`) shows the summary first, however much was written before it.
     /// </summary>
     public const string FailureMarker = "Projections.Dotnet failure:";
 

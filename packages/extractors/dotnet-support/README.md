@@ -28,12 +28,18 @@ code**. Everything else it uses already belongs to the examined project:
   `Microsoft.AspNetCore.App`). The helper reads them by reflection, so it pins
   no version and works with the application's own.
 
-This crate runs the helper for those three extractors as
-`dotnet Projections.Dotnet.dll` with the repository's own `dotnet`; extraction
-never restores, builds or downloads anything for the helper. The helper consumes
-one complete protocol-v0 `ExtractorRequest` JSON document on stdin, and writes a
-facts document on stdout ([facts](../../../docs/contracts/facts.md), the .NET
-extractors' private format): the public API's, which the public
+Each of those three extractors runs its C# program, which this crate starts with
+the repository's own `dotnet` (an interim bridge, until the .NET extractors
+publish to NuGet:
+[0036](../../../.decisions/0036-dotnet-extractors-bundled-until-nuget.md)). The
+program builds the project and runs the helper as
+`dotnet Projections.Dotnet.dll`, with the orchestration its library compiles in
+([`GitHubNext.Projections.Extractors.Dotnet`](../sdk-dotnet/GitHubNext.Projections.Extractors.Dotnet/README.md));
+extraction never restores, builds or downloads anything for the helper. The
+helper consumes one complete protocol-v0 `ExtractorRequest` JSON document on
+stdin, and writes a facts document on stdout
+([facts](../../../docs/contracts/facts.md), the .NET extractors' private
+format): the public API's, which the public
 [`PublicApi`](../sdk-dotnet/GitHubNext.Projections.Extractors.PublicApi/README.md)
 library draws the extraction from, the service collection's, which
 [`DotnetServices`](../sdk-dotnet/GitHubNext.Projections.Extractors.DotnetServices/README.md)

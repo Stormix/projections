@@ -9,7 +9,7 @@
 //! from that cache.
 
 use projections_extractor_dotnet_di::collect;
-use projections_extractor_dotnet_support::{Contract, Read, read};
+use projections_extractor_dotnet_support::{Contract, testing::facts};
 use projections_extractor_sdk::{Context, testing};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
@@ -379,12 +379,10 @@ fn native_dotnet_di_output_is_pinned() {
     let conventions = json!({"project": "Fernhollow.csproj", "factoryType": "Fernhollow.Composition", "factoryMethod": "Services"});
     run.check("fernhollow", &fernhollow, conventions.clone());
     let cx = run.context(&fernhollow, conventions, true, &GRANTED, &BTreeMap::new());
-    let Read::Facts(facts) = read(&cx, &FACTS).unwrap() else {
-        panic!("the helper read no facts of the Fernhollow fixture")
-    };
+    let gathered = facts(&cx, &FACTS).unwrap();
     golden(
         &library_fixtures().join("fernhollow.facts.json"),
-        &format!("{}\n", serde_json::to_string_pretty(&facts).unwrap()),
+        &format!("{}\n", serde_json::to_string_pretty(&gathered).unwrap()),
     );
 
     // A pre-exported snapshot, and a revision without it.

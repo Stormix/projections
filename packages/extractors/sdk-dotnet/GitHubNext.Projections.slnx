@@ -14,6 +14,7 @@
   </Folder>
   <Folder Name="/test/">
     <Project Path="test/GitHubNext.Projections.Extractor.Tests/GitHubNext.Projections.Extractor.Tests.csproj" />
+    <Project Path="test/GitHubNext.Projections.Extractors.Dotnet.Facts/GitHubNext.Projections.Extractors.Dotnet.Facts.csproj" />
     <Project Path="test/GitHubNext.Projections.Extractors.Dotnet.Recorder/GitHubNext.Projections.Extractors.Dotnet.Recorder.csproj" />
     <Project Path="test/GitHubNext.Projections.Extractors.Dotnet.Tests/GitHubNext.Projections.Extractors.Dotnet.Tests.csproj" />
     <Project Path="test/GitHubNext.Projections.Extractors.DotnetServices.Tests/GitHubNext.Projections.Extractors.DotnetServices.Tests.csproj" />

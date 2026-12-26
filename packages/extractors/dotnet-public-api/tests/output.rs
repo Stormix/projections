@@ -8,7 +8,7 @@
 //! extraction restores only from that cache.
 
 use projections_extractor_dotnet_public_api::collect;
-use projections_extractor_dotnet_support::{Contract, Read, read};
+use projections_extractor_dotnet_support::{Contract, testing::facts};
 use projections_extractor_sdk::{Context, testing};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
@@ -197,12 +197,10 @@ impl Run {
 
     /// Pins the facts the helper gathers from `root` with `inputs` as the library's test fixture `<name>`.
     fn facts(&self, name: &str, root: &Path, inputs: Value) {
-        let Read::Facts(facts) = read(&self.context(root, inputs, true), &FACTS).unwrap() else {
-            panic!("the helper wrote no facts for {name}");
-        };
+        let gathered = facts(&self.context(root, inputs, true), &FACTS).unwrap();
         golden(
             &library_fixtures().join(name),
-            &self.normalized(&format!("{}\n", serde_json::to_string_pretty(&facts).unwrap())),
+            &self.normalized(&format!("{}\n", serde_json::to_string_pretty(&gathered).unwrap())),
         );
     }
 }
@@ -249,6 +247,18 @@ fn native_dotnet_public_api_output_is_pinned() {
     copy(&support().join("tests/fixtures/application"), &application);
     prime(&application, "Fixture.csproj", &packages, &home);
     run.check("application", &application, json!({"project": "Fixture.csproj"}), true);
+    // A project whose one target framework is declared in TargetFrameworks builds as a single-framework one, with the
+    // compiler arguments the helper replays (#1657).
+    let single = scratch.0.join("single-framework");
+    fs::create_dir_all(&single).unwrap();
+    fs::write(
+        single.join("Single.csproj"),
+        "<Project Sdk=\"Microsoft.NET.Sdk\"><PropertyGroup><TargetFrameworks>net8.0</TargetFrameworks></PropertyGroup></Project>\n",
+    )
+    .unwrap();
+    fs::write(single.join("Api.cs"), "public class Api { public int Value { get; set; } }\n").unwrap();
+    prime(&single, "Single.csproj", &packages, &home);
+    run.check("single-framework", &single, json!({"project": "Single.csproj"}), true);
     // A revision without the project describes nothing; without trust or a project, nothing runs.
     run.check("absent-project", &application, json!({"project": "Missing/Missing.csproj"}), true);
     run.check("untrusted", &application, json!({"project": "Fixture.csproj"}), false);

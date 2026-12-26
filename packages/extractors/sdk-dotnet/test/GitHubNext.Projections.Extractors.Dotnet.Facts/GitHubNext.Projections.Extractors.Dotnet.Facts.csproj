@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The facts the .NET helper gathers for a built-in, written as JSON, for the native output tests that pin the facts
+       fixtures the libraries' tests read. It runs the orchestration the built-ins' programs compile in, so the fixtures
+       are what those programs read. The tests run it as `dotnet <this>.dll <built-in> <schema> <composition|compiler>`,
+       with the extractor request on stdin. It never ships. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>GitHubNext.Projections.Extractors.Dotnet.Facts</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../GitHubNext.Projections.Extractors.Dotnet/**/*.cs" LinkBase="Dotnet" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../GitHubNext.Projections.Extractor/GitHubNext.Projections.Extractor.csproj" />
+  </ItemGroup>
+</Project>

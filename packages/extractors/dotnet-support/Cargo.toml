@@ -6,6 +6,10 @@ edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
 
+[features]
+# What the .NET built-ins' native suites read the helper's facts with (`testing::facts`); never shipped.
+testing = []
+
 [dependencies]
 anyhow = "1"
 projections-extractor-sdk = { path = "../sdk" }

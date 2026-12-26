@@ -1,25 +1,27 @@
-//! Shared .NET helper and build orchestration for `dotnet-public-api`,
-//! `dotnet-di` and `efcore-schema`.
+//! Shared .NET helper for `dotnet-public-api`, `dotnet-di` and `efcore-schema`, and the bridge that runs their C#
+//! programs; the repository's own `dotnet` ([`Dotnet`]) and how to read what it said, which `nuget-dependencies` shares.
 //!
 //! `helper/` is the slim `Projections.Dotnet` program that reads the requested
 //! state. It ships no third-party code: it borrows Roslyn from the SDK that built
 //! the project and reads dependency injection and EF Core from the application's
 //! own assemblies. It is published once when Projections is built and ships
 //! prebuilt (framework-dependent, .NET 8 or newer); extraction runs it with the
-//! repository's own `dotnet` and never restores or builds it.
+//! repository's own `dotnet` and never restores or builds it. Each built-in's
+//! program builds the project and runs the helper itself, with the orchestration
+//! its C# library compiles in (`sdk-dotnet/GitHubNext.Projections.Extractors.Dotnet`).
 
-use anyhow::{Context as _, Result, anyhow, ensure};
+use anyhow::{Context as _, Result, anyhow};
 use failure::{failing, invalid_input};
 use projections_extractor_sdk::{
-    Context, Diagnostic, Failure, Scratch, exported, extraction, fail, input, parse_json, path, read_json, relative_path, take_warnings,
+    Context, Diagnostic, Failure, exported, extraction, fail, input, parse_json, path, read_json, relative_path, take_warnings,
 };
-use serde_json::{Value, json};
-use std::fs;
+use serde_json::Value;
 use std::path::{Path, PathBuf};
 
 mod failure;
-mod framework;
 mod output;
+#[cfg(feature = "testing")]
+pub mod testing;
 mod toolchain;
 pub use failure::reported_errors;
 pub use output::{abridged, said_in_full, without_credentials};
@@ -40,76 +42,8 @@ const HELPER: &str = "Projections.Dotnet.dll";
 /// Where `scripts/publish.mjs` writes the helper in a source checkout.
 const SOURCE_PUBLISH: &str = "helper/publish";
 
-/// MSBuild switches (17.8+, .NET SDK 8.0.100+) that make the project's real build
-/// report its compiler invocation as JSON on stdout.
-const DESIGN_TIME: [&str; 5] = [
-    "-t:Build",
-    "-p:ProvideCommandLineArgs=true",
-    "-getItem:CscCommandLineArgs",
-    "-getProperty:RoslynTargetsPath",
-    "-getProperty:MSBuildProjectDirectory",
-];
-
-/// MSBuild switches that make an application build report its output assembly and
-/// project directory, used by the host and design-time conventions.
-const COMPOSITION: [&str; 3] = ["-t:Build", "-getProperty:TargetPath", "-getProperty:MSBuildProjectDirectory"];
-
 /// Turns off NuGet's vulnerability audit for extraction builds and restores.
 pub const NO_AUDIT: &str = "-p:NuGetAudit=false";
-
-/// Lets a Windows-only project (a `net8.0-windows` target, `UseWPF` or
-/// `UseWindowsForms`) build or restore on Linux and macOS, where the SDK otherwise
-/// refuses it with [`WINDOWS_ONLY`]. Only such a project gets it: it also makes a
-/// restore download the Windows targeting packs, which an offline cache or a
-/// private feed may not have.
-const WINDOWS_TARGETING: &str = "-p:EnableWindowsTargeting=true";
-
-/// The .NET SDK error that says a project targets Windows, which this operating
-/// system can't build or restore without [`WINDOWS_TARGETING`].
-const WINDOWS_ONLY: &str = "NETSDK1100";
-
-/// Whether the failed `dotnet` command in `error`'s chain refused a Windows-only
-/// project ([`WINDOWS_ONLY`]).
-fn windows_only(error: &anyhow::Error) -> bool {
-    reported_errors(error)
-        .iter()
-        .any(|said| said.starts_with(&format!("{WINDOWS_ONLY}: ")))
-}
-
-/// The limitation that skips the Windows-only `project` whose build or restore
-/// with [`WINDOWS_TARGETING`] failed too, naming its first error: still
-/// [`WINDOWS_ONLY`] when the project overrides the property, or what else it
-/// failed with, such as a Windows targeting pack its feeds don't have.
-fn windows_skip(project: &str, error: &anyhow::Error) -> String {
-    let first = reported_errors(error).into_iter().next();
-    match first {
-        // Its message says to set EnableWindowsTargeting, which was already done.
-        Some(said) if said.starts_with(WINDOWS_ONLY) => format!(
-            "Skipped {project} ({WINDOWS_ONLY}): it targets Windows, which this operating system can't build it for even with EnableWindowsTargeting."
-        ),
-        Some(said) => format!(
-            "Skipped {project} ({said}): it targets Windows, and building it on this operating system with EnableWindowsTargeting failed."
-        ),
-        None => {
-            format!("Skipped {project}: it targets Windows, and building it on this operating system with EnableWindowsTargeting failed.")
-        }
-    }
-}
-
-/// The largest MSBuild results file the helper reads.
-const MAX_BUILD_RESULTS: u64 = 256 * 1024 * 1024;
-
-/// Whether the selected SDK's MSBuild supports `-getResultOutputFile` (MSBuild 17.10,
-/// .NET SDK 8.0.300). Older SDKs report results on stdout.
-fn results_to_file(cx: &Context, cwd: &Path, dotnet: &Dotnet) -> Result<bool> {
-    let output = dotnet.run(cx, cwd, vec!["msbuild".into(), "-version".into(), "-nologo".into()], None)?;
-    let version = output.lines().last().unwrap_or_default().trim();
-    let mut parts = version.split('.').map(|part| part.parse::<u32>());
-    Ok(match (parts.next(), parts.next()) {
-        (Some(Ok(major)), Some(Ok(minor))) => (major, minor) >= (17, 10),
-        _ => false,
-    })
-}
 
 /// What one .NET extractor produces from the shared helper.
 pub struct Contract {
@@ -124,29 +58,29 @@ pub fn requires_trust(inputs: &Value) -> bool {
     inputs.get("snapshot").is_none()
 }
 
-/// What the helper read for an extractor whose stages draw its extraction ([`read`]).
-pub enum Read {
-    /// An extraction as it is: a pre-exported snapshot, or the empty one of a revision without what the inputs name.
-    Extraction(Value),
-    /// The facts the helper wrote, which the extractor's stages draw the extraction from.
-    Facts(Value),
+/// `value` as `contract`'s extraction, checked.
+fn checked(contract: &Contract, value: Value) -> Result<Value> {
+    let value = exported(value, contract.schema)?;
+    (contract.validate)(&value)?;
+    Ok(value)
 }
 
-/// The variable naming what the helper reads (`Constants.ExtractorVariable` in `helper/`): the contract's built-in,
-/// whatever the ID of the definition that runs it, since an extension that composes a built-in's library is a custom
-/// extractor with an ID of its own.
-const EXTRACTOR_VARIABLE: &str = "PROJECTIONS_DOTNET_EXTRACTOR";
+/// The empty extraction of a revision without the snapshot, project or assembly the inputs name (one before it was
+/// added), which describes nothing.
+fn absent(contract: &Contract) -> Result<Value> {
+    checked(contract, extraction(contract.schema, vec![], vec![], None))
+}
 
-pub fn collect(cx: &Context, contract: &Contract) -> Result<Value> {
-    match run(cx, contract, false).map_err(reported)? {
-        Read::Extraction(value) | Read::Facts(value) => Ok(value),
+/// The pre-exported snapshot `inputs.snapshot` names, as it is, or the empty extraction of a revision without it. It
+/// needs no `dotnet`.
+fn snapshot(cx: &Context, contract: &Contract) -> Result<Value> {
+    let snapshot = input(cx.definition(), "snapshot", None).map_err(|error| invalid_input("snapshot", error))?;
+    if !cx.subject_exists(snapshot).map_err(|error| failing(SNAPSHOT, None, error))? {
+        return absent(contract);
     }
-}
-
-/// [`collect`] for an extractor whose stages draw its extraction: the facts the helper writes, unchecked, or an
-/// extraction that needs no drawing.
-pub fn read(cx: &Context, contract: &Contract) -> Result<Read> {
-    run(cx, contract, true).map_err(reported)
+    read_json(cx.root(), snapshot)
+        .and_then(|value| checked(contract, value))
+        .map_err(|error| failing(SNAPSHOT, Some(snapshot), error))
 }
 
 /// Whether the revision lacks what the inputs name for `contract`: its project, or, for a composition read from an
@@ -165,22 +99,17 @@ fn absent_subject(cx: &Context, contract: &Contract) -> Result<bool> {
     Ok(false)
 }
 
-/// What [`preflight`] checked: the build configuration and the project, when the inputs name one.
-struct Checked<'a> {
-    configuration: &'a str,
-    project: Option<PathBuf>,
-}
-
-/// The checks before anything is built or run: trust, `inputs.dotnet` and `inputs.configuration`, then whether the
-/// revision has what the inputs name (`None` when it doesn't: it describes nothing), then the rest of the inputs.
-fn preflight<'a>(cx: &'a Context, contract: &Contract) -> Result<Option<Checked<'a>>> {
+/// The checks before anything is built or run, as the C# orchestration makes them: trust, `inputs.dotnet` and
+/// `inputs.configuration`, then whether the revision has what the inputs name (`false` when it doesn't: it describes
+/// nothing), then the rest of the inputs.
+fn preflight(cx: &Context, contract: &Contract) -> Result<bool> {
     let (root, d) = (cx.root(), cx.definition());
     cx.require_trust()?;
     // Validates inputs.dotnet before anything else runs.
     Dotnet::executable(cx)?;
-    let configuration = input(d, "configuration", Some("Release")).map_err(|error| invalid_input("configuration", error))?;
+    input(d, "configuration", Some("Release")).map_err(|error| invalid_input("configuration", error))?;
     if absent_subject(cx, contract)? {
-        return Ok(None);
+        return Ok(false);
     }
     let project = d["inputs"]
         .get("project")
@@ -227,136 +156,7 @@ fn preflight<'a>(cx: &'a Context, contract: &Contract) -> Result<Option<Checked<
             }
         }
     }
-    Ok(Some(Checked { configuration, project }))
-}
-
-fn run(cx: &Context, contract: &Contract, facts: bool) -> Result<Read> {
-    let (root, d) = (cx.root(), cx.definition());
-    let parse = |value| -> Result<Read> {
-        let value = exported(value, contract.schema)?;
-        (contract.validate)(&value)?;
-        Ok(Read::Extraction(value))
-    };
-    // A revision without the declared snapshot, project or assembly (before it was
-    // added) describes nothing.
-    let absent = || parse(extraction(contract.schema, vec![], vec![], None));
-    if d["inputs"].get("snapshot").is_some() {
-        let snapshot = input(d, "snapshot", None).map_err(|error| invalid_input("snapshot", error))?;
-        if !cx.subject_exists(snapshot).map_err(|error| failing(SNAPSHOT, None, error))? {
-            return absent();
-        }
-        return read_json(root, snapshot)
-            .and_then(parse)
-            .map_err(|error| failing(SNAPSHOT, Some(snapshot), error));
-    }
-    let Some(Checked { configuration, project }) = preflight(cx, contract)? else {
-        return absent();
-    };
-    let helper = helper(cx)?;
-    let scratch = Scratch::temporary("dotnet")?;
-    let artifacts = scratch.0.join("application");
-    fs::create_dir(&artifacts)?;
-    let mut dotnet = Dotnet::new(cx, &scratch.0)?;
-    let flags = [
-        // An audit warning about a vulnerable package fails an older revision under
-        // TreatWarningsAsErrors, and says nothing about its structure.
-        NO_AUDIT,
-        "-p:UseSharedCompilation=false",
-        "-nodeReuse:false",
-        "--disable-build-servers",
-        "--nologo",
-        "--verbosity",
-        "quiet",
-    ];
-    if let Some(project) = project {
-        // The project as the definition names it, for a failure that names no other.
-        let project_name = input(d, "project", None)?.to_owned();
-        dotnet.use_packages(cx, project.parent().unwrap_or(root), &scratch.0)?;
-        let mut argv = vec![
-            "build".into(),
-            project.to_string_lossy().into_owned(),
-            "--artifacts-path".into(),
-            artifacts.to_string_lossy().into_owned(),
-            "--configuration".into(),
-            configuration.into(),
-            "-p:CopyLocalLockFileAssemblies=true".into(),
-        ];
-        argv.extend(flags.iter().map(|s| s.to_string()));
-        if d["inputs"].get("framework").is_some() {
-            let framework = input(d, "framework", None).map_err(|error| invalid_input("framework", error))?;
-            argv.extend(["--framework".into(), framework.into()]);
-        } else if let Some(framework) = framework::single(cx, root, &dotnet, &project, &project_name, configuration, &artifacts)? {
-            argv.extend(["--framework".into(), framework]);
-        }
-        // The successful build reports what the helper needs as JSON: for the public
-        // API, its exact csc arguments and compiler location, which the helper replays
-        // with that SDK's Roslyn instead of re-evaluating MSBuild.
-        let reported: &[&str] = if contract.composition { &COMPOSITION } else { &DESIGN_TIME };
-        argv.extend(reported.iter().map(|s| s.to_string()));
-        let build = scratch.0.join("build.json");
-        // The compiler arguments grow with the project; where MSBuild can write them
-        // to a file, they are not bounded by the tool stdout limit.
-        let to_file = !contract.composition && results_to_file(cx, root, &dotnet)?;
-        if to_file {
-            argv.push(format!("-getResultOutputFile:{}", build.display()));
-        }
-        let output = match dotnet.run_unabridged(cx, root, argv.clone(), None) {
-            // A Windows-only project the SDK refuses on this operating system compiles with
-            // EnableWindowsTargeting, so its public API is read; any other project builds
-            // without it, since it makes a restore download the Windows targeting packs, which
-            // the feeds may not have. An application's services and model need it to run, which
-            // the Windows desktop runtime it needs can't here, so they keep the SDK's error.
-            Err(error) if !contract.composition && windows_only(&error) => {
-                argv.push(WINDOWS_TARGETING.into());
-                // Its limitation is told from all the retry said.
-                match dotnet.run_unabridged(cx, root, argv, None) {
-                    Ok(output) => output,
-                    Err(error) => {
-                        let limitation = windows_skip(input(d, "project", None)?, &error);
-                        return parse(extraction(
-                            contract.schema,
-                            vec![],
-                            vec![],
-                            Some(json!({"limitations": [limitation]})),
-                        ));
-                    }
-                }
-            }
-            output => output.map_err(|error| failure::build(cx, &project_name, error))?,
-        };
-        if to_file {
-            let size = fs::symlink_metadata(&build)
-                .ok()
-                .filter(|metadata| metadata.is_file())
-                .map(|metadata| metadata.len())
-                .context("MSBuild did not write the requested build results")?;
-            ensure!(size <= MAX_BUILD_RESULTS, "MSBuild build results exceed {MAX_BUILD_RESULTS} bytes");
-        } else {
-            fs::write(&build, output)?;
-        }
-        dotnet
-            .env
-            .insert("PROJECTIONS_DOTNET_BUILD".into(), build.to_string_lossy().into_owned());
-    }
-    dotnet
-        .env
-        .insert("PROJECTIONS_DOTNET_ARTIFACTS".into(), artifacts.to_string_lossy().into_owned());
-    dotnet.env.insert(EXTRACTOR_VARIABLE.into(), contract.id.into());
-    let request = serde_json::to_string(&cx.request())?;
-    // The prebuilt framework-dependent helper runs directly on the repository's
-    // own .NET installation; it is never restored or built here.
-    let output = dotnet
-        .run(cx, root, vec![helper.to_string_lossy().into_owned()], Some(&request))
-        .map_err(|error| {
-            let error = output::helper_summary_first(cx, toolchain::reported(error));
-            failing(
-                "The .NET helper failed before it could say why: the run's log says how",
-                None,
-                error,
-            )
-        })?;
-    let value = parse_json(&output)?;
-    if facts { Ok(Read::Facts(value)) } else { parse(value) }
+    Ok(true)
 }
 
 /// Where `scripts/publish.mjs` writes the .NET built-ins' programs in a source checkout, from this crate.
@@ -378,8 +178,8 @@ const PROGRAM_ERROR: &str = "error: ";
 
 /// What a .NET built-in whose library draws its extraction in C# produces: its program (`assembly`, published from
 /// `sdk-dotnet/cmd/<built-in>`) composing the library's `Defaults`, run with the repository's own `dotnet` and the
-/// request on stdin. It does what [`collect`] does, the build and the helper included, and draws the extraction from the
-/// facts the helper gathers. A snapshot needs no `dotnet`, so it is read here, as [`collect`] reads it.
+/// request on stdin. The program builds the project, runs the helper and draws the extraction from the facts the helper
+/// gathers. A snapshot needs no `dotnet`, so it is read here.
 ///
 /// Interim (`.decisions/0036-dotnet-extractors-bundled-until-nuget.md`): the bridge from a Rust built-in to its C#
 /// extractor, deleted when the .NET extractors publish to NuGet and move out of the CLI.
@@ -390,17 +190,30 @@ pub fn program(cx: &Context, contract: &Contract, assembly: &str) -> Result<Valu
 /// [`program`], its failures not yet reported as the requirements they say.
 fn run_program(cx: &Context, contract: &Contract, assembly: &str) -> Result<Value> {
     if cx.definition()["inputs"].get("snapshot").is_some() {
-        return collect(cx, contract);
+        return snapshot(cx, contract);
     }
     // The inputs are checked as the helper's own extractors check them, before the program is looked up or started.
     // A revision without the project or assembly the inputs name describes nothing, on any machine: the program, and
     // the .NET it runs on, aren't needed for it.
-    if preflight(cx, contract)?.is_none() {
+    if !preflight(cx, contract)? {
         return exported(extraction(contract.schema, vec![], vec![], None), contract.schema);
     }
     let executable = Dotnet::executable(cx)?;
     let helper = helper(cx)?;
     let program = program_path(cx, contract.id, assembly)?;
+    let output = run_assembly(cx, contract.id, &executable, &helper, &program, &[])?;
+    let mut value = parse_json(&output).with_context(|| format!("The {} program did not write an extraction", contract.id))?;
+    if let Some(object) = value.as_object_mut() {
+        for warning in take_warnings(object) {
+            cx.warn(warning);
+        }
+    }
+    checked(contract, value)
+}
+
+/// What the .NET assembly `assembly` (`id`'s program) writes to stdout, run with `args` on `executable` as a built-in's
+/// program runs: with the request on stdin, the helper this Projections ships, and the granted environment.
+fn run_assembly(cx: &Context, id: &str, executable: &str, helper: &Path, assembly: &Path, args: &[&str]) -> Result<String> {
     let mut environment = cx.environment(&cx.granted()?);
     environment.extend([
         (HELPER_VARIABLE.to_owned(), helper.to_string_lossy().into_owned()),
@@ -408,32 +221,25 @@ fn run_program(cx: &Context, contract: &Contract, assembly: &str) -> Result<Valu
         ("DOTNET_NOLOGO".to_owned(), "1".to_owned()),
     ]);
     environment.extend(FIRST_RUN.map(|(name, value)| (name.to_owned(), value.to_owned())));
-    if Path::new(&executable).is_absolute() {
-        let root = Path::new(&executable).parent().unwrap_or(Path::new(""));
+    if Path::new(executable).is_absolute() {
+        let root = Path::new(executable).parent().unwrap_or(Path::new(""));
         environment.insert("DOTNET_ROOT".into(), root.to_string_lossy().into_owned());
     }
     let request = serde_json::to_string(cx.request())?;
     // The program's own host policy: the granted DOTNET_ROLL_FORWARD is for the helper and the application, which run
     // on the .NET the repository selects, while the program runs on .NET [`PROGRAM_RUNTIME`] or any later major.
     let output = cx
-        .tool(&executable)
+        .tool(executable)
         .args(["exec", "--roll-forward", PROGRAM_ROLL_FORWARD])
-        .arg(program.to_string_lossy())
+        .arg(assembly.to_string_lossy())
+        .args(args.iter().copied())
         .stdin(request)
         .env_clear()
         .envs(environment)
         .skip_trust_check()
         .run_reporting()
-        .map_err(|error| program_failure(cx, contract.id, &executable, error))?;
-    let mut value = parse_json(&output.stdout).with_context(|| format!("The {} program did not write an extraction", contract.id))?;
-    if let Some(object) = value.as_object_mut() {
-        for warning in take_warnings(object) {
-            cx.warn(warning);
-        }
-    }
-    let value = exported(value, contract.schema)?;
-    (contract.validate)(&value)?;
-    Ok(value)
+        .map_err(|error| program_failure(cx, id, executable, error))?;
+    Ok(output.stdout)
 }
 
 /// Why a built-in's program failed, when it didn't report the failure itself (`cx.run` reads a failure report):
