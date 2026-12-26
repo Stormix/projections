@@ -12,11 +12,13 @@ import (
 )
 
 // requestState is what a [Request] keeps besides the protocol's fields (protocol.go): the revision's files once listed,
-// the subject checks and the warnings reported.
+// the subject checks, the warnings reported, and what reads keep: the revision's own files and its Git objects.
 type requestState struct {
 	files    []string
 	subject  subject
 	warnings []Diagnostic
+	revision map[string]bool
+	objects  *gitObjects
 }
 
 // ReadRequest reads the extractor request from r (os.Stdin in an extractor), failing with a clear message when there is none (r is a

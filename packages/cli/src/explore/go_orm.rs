@@ -1,47 +1,33 @@
-//! `go-orm-schema` detects every Go source, so a candidate keeps only the files that register models with an ORM:
+//! `go-orm-schema` detects every Go source, so a candidate keeps only the files that may register models with an ORM:
 //! xorm's `RegisterModel`, `Sync` or `Sync2`, or GORM's `AutoMigrate`, called with a model (`new(T)`, `&T{}` or
-//! `T{}`) on that ORM (a value of its package's types, or a `RegisterModel` wrapper in a package that imports xorm),
-//! read across the project's Go files by the extractor's own reader. A repository that imports no ORM gets no proposal.
+//! `T{}`), a `Sync`, `Sync2` or `AutoMigrate` only in a file that imports xorm or GORM. The check is cheap and may
+//! propose where the extraction, which decides which calls are made on the ORM, finds nothing.
 
 use super::policies::Policy;
-use std::collections::BTreeSet;
 use std::path::Path;
 
 /// The extractor this filters for.
 const EXTRACTOR: &str = "go-orm-schema";
 
-/// The file that declares a Go module, whose path resolves the imports of its packages.
-const GO_MOD: &str = "go.mod";
-
 /// Proposed only where a source registers a model.
-pub(super) const POLICIES: &[Policy] =
-    &[Policy::template(EXTRACTOR).detect(|scan, matched| sources(scan.id, scan.root, scan.listing.files, matched))];
+pub(super) const POLICIES: &[Policy] = &[Policy::template(EXTRACTOR).detect(|scan, matched| sources(scan.id, scan.root, matched))];
 
-/// The files of `matched` that register a model, when `extractor` is `go-orm-schema`, read with the project's other
-/// Go sources and the `go.mod` files of `files`; else `matched` unchanged.
-pub(super) fn sources<'a>(
-    extractor: &str,
-    root: &Path,
-    files: &[String],
-    matched: Vec<(&'a str, &'a String)>,
-) -> Vec<(&'a str, &'a String)> {
+/// The files of `matched` that register a model, when `extractor` is `go-orm-schema`; else `matched` unchanged.
+pub(super) fn sources<'a>(extractor: &str, root: &Path, matched: Vec<(&'a str, &'a String)>) -> Vec<(&'a str, &'a String)> {
     if extractor != EXTRACTOR {
         return matched;
     }
     let project = crate::project::directory(root);
-    let modules = files.iter().filter(|file| *file == GO_MOD || file.ends_with(&format!("/{GO_MOD}")));
-    let read = modules
-        .chain(matched.iter().map(|(_, file)| *file).filter(|file| application(file)))
-        .filter_map(|file| Some((file.clone(), super::files::read(&project.join(file))?)));
-    let registering: BTreeSet<String> = projections_extractor_catalog::go_orm_registering_sources(read)
+    matched
         .into_iter()
-        .collect();
-    matched.into_iter().filter(|(_, file)| registering.contains(*file)).collect()
+        .filter(|(_, file)| !file.ends_with("_test.go") && !file.split('/').any(|segment| segment == "vendor" || segment == "testdata"))
+        .filter(|(_, file)| super::files::read(&project.join(file)).is_some_and(|text| registers(&text)))
+        .collect()
 }
 
-/// Whether a Go source is the application's, not a test's nor a dependency's: those aren't read.
-fn application(file: &str) -> bool {
-    !file.ends_with("_test.go") && !file.split('/').any(|segment| segment == "vendor" || segment == "testdata")
+/// Whether Go `text` may register a model.
+fn registers(text: &str) -> bool {
+    projections_extractor_catalog::registers_go_orm_models(text)
 }
 
 #[cfg(test)]
@@ -61,7 +47,7 @@ mod tests {
             .filter(|file| file.ends_with(".go"))
             .map(|file| ("**/*.go", file))
             .collect();
-        sources(EXTRACTOR, root.path(), &files, matched)
+        sources(EXTRACTOR, root.path(), matched)
             .into_iter()
             .map(|(_, file)| file.clone())
             .collect()
@@ -69,6 +55,7 @@ mod tests {
 
     #[test]
     fn only_files_that_register_models_are_kept() {
+        assert!(!registers("func RegisterModel(bean any) { tables = append(tables, bean) }"));
         let db = "package db\n\nimport \"xorm.io/xorm\"\n\nfunc RegisterModel(bean any) {}\n";
         let user = "package user\n\nimport \"example.com/forge/models/db\"\n\nfunc init() { db.RegisterModel(new(User)) }\n";
         let shop = "package main\n\nimport \"gorm.io/gorm\"\n\nfunc migrate(db *gorm.DB) error {\n\treturn db.AutoMigrate(\n\t\t&models.Customer{},\n\t)\n}\n";
@@ -83,7 +70,7 @@ mod tests {
         assert_eq!(found, ["models/user/user.go", "cmd/shop/main.go"]);
         let files = ["main.go".to_owned()];
         let matched: Vec<(&str, &String)> = files.iter().map(|file| ("**/*.go", file)).collect();
-        assert_eq!(sources("go-dependencies", Path::new("."), &files, matched.clone()), matched);
+        assert_eq!(sources("go-dependencies", Path::new("."), matched.clone()), matched);
     }
 
     #[test]

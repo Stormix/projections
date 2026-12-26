@@ -227,6 +227,12 @@ fn files_only_extractors_leave_repository_urls_inert() {
         if matches!(extractor.id, "python-public-api" | "django-migrations") {
             continue;
         }
+        // go-orm-schema reads every source through its program, the Go SDK's, which uses only Go's standard library and
+        // is run with the machine's Go outside the repository, isolated from the user's Go settings, with no proxy. That
+        // one tool run is its exception; its native test runs it.
+        if extractor.id == "go-orm-schema" {
+            continue;
+        }
         let subject_root = scratch.path().join(extractor.id);
         let subject = if let Some(subject) = canary_fixture(extractor.id, &subject_root, &url) {
             subject

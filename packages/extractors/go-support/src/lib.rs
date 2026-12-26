@@ -8,6 +8,13 @@
 //! it does ([`run_program`]). The legacy helper (`internal/helper`), whose
 //! `packages` mode reports the loaded packages ([`run_helper`]), is a smoke test
 //! of loading that no built-in runs any more.
+//!
+//! A built-in that runs none of the repository's code runs its program with the machine's Go instead, isolated, without
+//! `--trust` ([`run_machine_program`]).
+//!
+//! It also reads Go source without Go where the CLI must, before any program runs: whether a file registers ORM models
+//! ([`registrations`]), as `go-orm-schema`'s program reads it, so `projections explore` proposes that built-in only
+//! where one does.
 
 use anyhow::{Context as _, Result, ensure};
 use projections_extractor_sdk::{
@@ -18,9 +25,13 @@ use std::collections::BTreeMap;
 use std::path::Path;
 
 mod failure;
+mod lex;
+mod machine;
 mod modules;
+pub mod registrations;
 mod relevance;
 pub mod toolchain;
+pub use machine::{GO, run_machine_program};
 use modules::runner_cache;
 pub use relevance::package_sources;
 
@@ -382,7 +393,7 @@ fn go_environment(d: &Value, cx: &Context, scratch: &Path, executable: &str) -> 
 
 /// Major and minor version from `go env GOVERSION` (`go1.24.3`, `go1.25rc1`,
 /// `devel go1.26-abcdef ...`); `None` when unrecognized.
-fn go_version(output: &str) -> Option<(u64, u64)> {
+pub(crate) fn go_version(output: &str) -> Option<(u64, u64)> {
     let version = output.trim().trim_start_matches("devel ").strip_prefix("go")?;
     let mut parts = version.splitn(3, '.');
     let major = parts.next()?.parse().ok()?;

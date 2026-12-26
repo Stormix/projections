@@ -1,7 +1,8 @@
 parts:
   extractors/go-orm-schema:
-    library: [packages/extractors/go-orm]
-    entry: [packages/extractors/go-orm-schema/src/lib.rs]
-    composition: defaults
-    conformance: packages/extractors/go-orm/tests/extend.rs
+    library: [packages/extractors/sdk-go/goorm]
+    entry: [packages/extractors/go-orm-schema/src/lib.rs, packages/extractors/sdk-go/cmd/go-orm-schema/main.go]
+    runtime: [packages/extractors/go-support, packages/extractors/conventions]
+    composition: goorm.Default
+    conformance: packages/extractors/sdk-go/goorm/extend_test.go
 pending: []

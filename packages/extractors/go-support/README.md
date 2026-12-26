@@ -12,6 +12,15 @@ returns its JSON output. Each Go built-in is a program of its own in the Go SDK
 does. The legacy helper (`internal/helper`), whose `packages` mode reports the
 loaded packages, is a smoke test of loading that no built-in runs.
 
+A built-in that runs none of the repository's code (`go-orm-schema`) runs its
+program with `run_machine_program` instead, without `--trust`: the first `go` on
+`PATH` outside the repository, at least 1.24, in the Go SDK module's directory,
+with the extractor's base environment and none of the user's Go settings
+(`GOWORK=off`, `GOTOOLCHAIN=local`, `GOENV=off`, an empty `GOFLAGS`, no proxy,
+checksum database or cgo, a private `GOPATH` and temporary directory). The
+program gets the revision's files listed, as the runner lists them, and reads
+them through the Go SDK, from the directory or the Git objects the runner gives.
+
 ```rust
 // A built-in: its program, with the request on stdin.
 let request = serde_json::to_string(cx.request())?;

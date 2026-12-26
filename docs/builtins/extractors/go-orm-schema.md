@@ -27,9 +27,13 @@ GORM struct tags, such as a forge, a CMS or an internal API, to review schema
 changes as an entity-relationship diagram instead of reading struct tags across
 dozens of files.
 
-It reads the source itself, so it needs no Go toolchain, no build, no database
-and no `--trust`. It runs quickly, works on pull requests from forks, and reads
-any commit in your history.
+It reads the source without building it or loading its packages, so it needs no
+build and no database, and reads any commit in your history. Its reader is a Go
+program it runs with the machine's Go (1.24 or newer, on `PATH`, outside the
+repository), isolated from your Go settings. It reads your Go source as text and
+uses only Go's standard library, so it runs none of your code, downloads nothing
+and needs no `--trust`: it works on pull requests from forks. A revision without
+Go source, or without the `paths` you name, is empty without running Go.
 
 It reflects what the registered models declare, not a live database: it won't
 connect, run migrations or detect drift. For other ecosystems, see
@@ -126,9 +130,9 @@ write.
 
 ## Extending it with your conventions
 
-When your code configures a naming strategy the reader can't run, such as a GORM
-`TablePrefix` or a naming function of your own, state it in
-`inputs.conventions`, with no code and no `--trust`:
+When your code configures a naming strategy the reader doesn't run, such as a
+GORM `TablePrefix` or a naming function of your own, state it in
+`inputs.conventions`, with no code:
 
 ```json
 { "conventions": { "naming": { "tables": { "prefix": "shop_" } } } }
@@ -140,11 +144,11 @@ never one a `TableName()` names, and foreign keys follow. See
 and [the contract](../../contracts/conventions.md).
 
 For what a rule can't say, the built-in is composable: it is composed from the
-public [`go-orm`](../../../packages/extractors/go-orm/README.md) library, so a
-pass of your own renames the tables the ORM named after the library reads the
-models. You write this in a small typed program, run as a custom extractor,
-without forking the built-in; it keeps every column, key and foreign key the
-built-in draws, following the renamed tables. See
+Go SDK's public [`goorm`](../../../packages/extractors/sdk-go/goorm/README.md)
+package, so a stage of your own renames the tables the ORM named after the
+library reads the models. You write this in a small Go program, run as a custom
+extractor, without forking the built-in; it keeps every column, key and foreign
+key the built-in draws, following the renamed tables. See
 [Extending](../../../packages/extractors/go-orm-schema/README.md#extending).
 
 ## What a comparison shows

@@ -20,6 +20,7 @@ mod django;
 mod dotnet;
 mod go;
 mod go_flows;
+mod go_orm;
 mod go_public_api;
 mod rust;
 mod scip;

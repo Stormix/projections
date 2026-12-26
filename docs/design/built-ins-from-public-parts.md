@@ -284,7 +284,7 @@ the `graph` renderer's architecture layout without forking it.
 | ---------------------------- | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- | ------ |
 | `go-request-flows`           | Rust runner + Go (`go-support` helper)             | loader, call graph, routes, sinks, convention facts → entry points, reach, capabilities, flags, folds, detail | pilot  |
 | `go-public-api`              | Rust runner + Go (`go-support` helper)             | loader (shared with the pilot), exported-symbol model → packages, declarations, methods, fields               | M      |
-| `go-orm-schema`              | Rust (reads Go source without Go)                  | Go lexer, struct-tag reader, model, ORM naming → files, models, entities                                      | L      |
+| `go-orm-schema`              | Rust runner + Go (`sdk-go`'s `goorm`)              | Go lexer, struct-tag reader, model, ORM naming → files, models, conventions, entities                         | L      |
 | `go-dependencies`            | Rust                                               | `go.mod` model → requirements, replacements, graph                                                            | S      |
 | `dotnet-public-api`          | Rust runner + C# (`sdk-dotnet`'s `PublicApi`)      | .NET helper's Roslyn compilation → assembly, declarations                                                     | M      |
 | `dotnet-di`                  | Rust runner + C# (`sdk-dotnet`'s `DotnetServices`) | .NET helper's service collection → registrations, service graph                                               | M      |
@@ -353,10 +353,11 @@ core instead of each inventing one. The waves are the plan; progress is the
 
 1. **Go.** This wave was piloted on `go-request-flows`, whose core is in the Go
    SDK module, and `go-public-api` shares its loader. `go-dependencies` reads
-   `go.mod` itself and `go-orm-schema` reads Go source itself, both without a
-   toolchain, so their cores become Rust library crates instead. Under the
-   [extractor SDKs proposal](proposals/extractor-sdks.md#extractors-on-sdks-we-have),
-   `go-orm-schema` later moves out as a Go extractor.
+   `go.mod` itself, without a toolchain, so its core is a Rust library crate.
+   `go-orm-schema` read Go source the same way, from a Rust crate, until it
+   moved out as a Go extractor under the
+   [extractor SDKs proposal](proposals/extractor-sdks.md#extractors-on-sdks-we-have):
+   its core is the Go SDK's `goorm` package.
 2. **TypeScript helpers and the renderer kit.** `typescript-support` becomes a
    public typed loader exported from `@githubnext/projections-sdk`, and
    `typescript-public-api`, `effect-di` and `nestjs-di` become stages on top of

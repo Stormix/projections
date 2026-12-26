@@ -61,6 +61,25 @@ fn python_toolchain() -> bool {
 /// Whether the TypeScript extractors' toolchain is present: Node.js on PATH and
 /// the built Node helper.
 /// Whether Node runs, for `mcp-server`'s fixture server.
+/// Whether Go new enough to build `go-orm-schema`'s program is on PATH, which runs it.
+fn go() -> bool {
+    let Ok(output) = Command::new("go").args(["env", "GOVERSION"]).output() else {
+        return false;
+    };
+    let version = String::from_utf8_lossy(&output.stdout);
+    let mut parts = version.trim().trim_start_matches("go").split('.');
+    let number = |part: Option<&str>| {
+        part.map(|part| part.chars().take_while(char::is_ascii_digit).collect::<String>())
+            .and_then(|digits| digits.parse::<u64>().ok())
+    };
+    output.status.success()
+        && (number(parts.next()), number(parts.next()))
+            >= (
+                Some(projections_extractor_go_support::MINIMUM_GO.0),
+                Some(projections_extractor_go_support::MINIMUM_GO.1),
+            )
+}
+
 fn node() -> bool {
     Command::new("node")
         .arg("--version")
@@ -226,7 +245,6 @@ fn cases(root: &Path) -> Vec<(&'static str, Value)> {
         ("laravel-schema", json!({"application": "laravel"})),
         ("laravel-routes", json!({"application": "laravel"})),
         ("nestjs-routes", json!({"sources": "nestjs/src"})),
-        ("go-orm-schema", json!({"paths": ["go-orm"]})),
         ("sql-schema", json!({"migrations": "sql/db/migrations"})),
         ("drizzle-schema", json!({"out": "drizzle/migrations"})),
         ("openapi-spec", json!({"document": "openapi/openapi.yaml"})),
@@ -277,6 +295,11 @@ fn cases(root: &Path) -> Vec<(&'static str, Value)> {
         // The fixture server, a dependency-free Node script, started by its own command.
         copy(&fixtures("mcp-server").join("notes/after"), &root.join("mcp"));
         cases.push(("mcp-server", json!({"command": ["node", "server.mjs"], "directory": "mcp"})));
+    }
+    if go() {
+        cases.push(("go-orm-schema", json!({"paths": ["go-orm"]})));
+    } else {
+        eprintln!("go-orm-schema is not compared: it needs Go on PATH, which runs its program");
     }
     if python_toolchain() {
         copy(&fixtures("python-public-api").join("tinyconf"), &root.join("python-api"));
@@ -361,6 +384,7 @@ fn every_built_in_extractor_runs_identically_as_a_custom_extractor_command() {
         .filter(|id| cfg!(unix) || !["go-public-api", "go-request-flows", "command-output"].contains(id))
         .filter(|id| node_toolchain() || !["typescript-public-api", "effect-di"].contains(id))
         .filter(|id| python_toolchain() || *id != "python-public-api")
+        .filter(|id| go() || *id != "go-orm-schema")
         .filter(|id| node() || *id != "mcp-server")
         .collect();
     assert_eq!(covered, expected, "every built-in extractor is compared");

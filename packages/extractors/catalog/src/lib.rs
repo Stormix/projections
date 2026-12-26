@@ -560,11 +560,10 @@ pub fn dotnet_di_host_setting(key: &str) -> bool {
     projections_extractor_dotnet_di::host_setting(key)
 }
 
-/// The Go sources of `files` (each a path and its text, with the `go.mod` files that name the modules) that register a
-/// model with xorm or GORM, read across files as `go-orm-schema` reads registrations: explore proposes that extractor
-/// only where some file does.
-pub fn go_orm_registering_sources(files: impl IntoIterator<Item = (String, String)>) -> Vec<String> {
-    projections_extractor_go_orm_schema::registering_sources(files)
+/// Whether Go source may register a model with xorm or GORM, a cheap check: explore proposes `go-orm-schema` only
+/// where a file may, and the extraction decides which calls are made on the ORM.
+pub fn registers_go_orm_models(source: &str) -> bool {
+    projections_extractor_go_orm_schema::registers_models(source)
 }
 
 /// Whether Go source serves HTTP (it imports a router library or registers a net/http handler), read as

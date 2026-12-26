@@ -19,26 +19,15 @@ import (
 // step runs (Repository.Files), so they are the same in every workspace mode, and installed dependencies and
 // generated files are never among them, though they stay on disk to read by path. Without the runner's list, a
 // checkout is listed as Git lists it and a copy (materialized, which has no .git) whole. List the revision's files
-// with this rather than walking the root or running git ls-files yourself, which fails in a copy.
+// with this rather than walking the root or running git ls-files yourself, which fails in a copy. A commit the runner
+// gives as Git objects (Repository.Mode `git-objects`), with nothing on disk, is listed from its tree, and
+// [Request.ReadBytes] and [Request.ReadText] read its files from the same objects.
 func (r *Request) Files() ([]string, error) {
 	// Listed from the repository's root, so a revision from before a nested project existed has no files in it.
-	root, err := r.RepositoryRoot()
+	names, err := r.revisionNames()
 	if err != nil {
 		return nil, err
 	}
-	var names []string
-	switch {
-	case r.Repository.Files != nil && r.Repository.Files.File != "":
-		names, err = listedBefore(r.Repository.Files.File)
-	case r.Repository.Mode == "materialized":
-		names, err = walk(root)
-	default:
-		names, err = listed(root)
-	}
-	if err != nil {
-		return nil, err
-	}
-	names = append(names, r.Repository.BuildOutputs...)
 	prefix := ""
 	if project := r.Project(); project != "" {
 		prefix = project + "/"
