@@ -33,8 +33,10 @@ router builds paths from their decorators: no Node, no TypeScript compiler, no
 `node_modules`, no build and no `--trust`. It runs quickly on any revision in
 your history, even old commits whose dependencies you no longer have.
 
-It only sees what the controllers' decorators declare with literal arguments
-(see [what it can't see](#what-it-cant-see)). Pair it with
+It only sees what the controllers' decorators declare with literal arguments, or
+with paths built from static values (see
+[paths from constants](#paths-from-constants) and
+[what it can't see](#what-it-cant-see)). Pair it with
 [`nestjs-di`](nestjs-di.md) to review the modules and providers behind those
 routes.
 
@@ -96,6 +98,32 @@ and `RouterModule` are found through each file's imports, under any name. In a
 monorepo with several applications, each route's ID names its application's
 directory.
 
+### Paths from constants
+
+A controller's or handler's path doesn't have to be a literal. The extractor
+reads, without running anything:
+
+- a string enum member: `@Controller(ApiPath.Rest)`, with
+  `enum ApiPath { Rest = 'rest' }`;
+- a `const` string: `@Get(ORDERS)`, with `export const ORDERS = 'orders'`
+  (`as const` included);
+- a template literal made only of those:
+  ``@Get(`${ApiPath.Rest}/${ORDERS}/:id`)``, an enum member's own initializer
+  included.
+
+It follows them through the repository's own modules: relative imports, barrel
+files (`export * from './paths'`, `export { a as b } from './paths'`), namespace
+imports, and the `compilerOptions.paths` and `baseUrl` of the nearest
+`tsconfig.json` (and the files it extends within the repository), reading a
+module outside `sources` when a path's value is there. It follows at most 16
+references (imports, re-exports and constants that name another), and a cycle of
+references ends. Only what a module exports is imported from it, as TypeScript
+reads it: a private `const` never hides a name the module re-exports. A
+package's exports, a `let`, a numeric enum member, an object's property, a
+concatenation (`'a' + b`), a call, a value longer than 2,048 characters, and a
+path in a class declared inside a function (where a parameter may shadow the
+module's name) stay computed.
+
 Each route becomes a `route` entity labeled with its method and path
 (`GET /api/orders/:id`). Its signature names the controller and handler, then
 its header versions, host, guards, interceptors, pipes, filters, `@HttpCode`,
@@ -108,11 +136,16 @@ the other decorators on the class and the method (`@Roles('admin')`).
 
 Some routes only exist once the application runs. Rather than guessing, the
 extractor lists them as `unresolved` entities with their source location and a
-reason:
+reason. An unresolved handler, unless an override is why, keeps what is known of
+its route: its method, its `paths` (the controller's and handler's paths joined,
+the computed part as written in `${…}`, such as `/${ROUTES.featured}/:id`), and
+its guards, interceptors, pipes, filters and other decorators, also in its
+signature:
 
-- **Computed paths**: a path in a constant (`@Get(ROUTES.featured)`), a template
-  string with substitutions, or a call. The handler is listed as unresolved; the
-  extractor never evaluates the expression.
+- **Computed paths**: a path the extractor can't read from static values, such
+  as an object's property (`@Get(ROUTES.featured)`), a value from configuration
+  or a call. The handler is listed as unresolved; the extractor never evaluates
+  the expression.
 - **Computed options**: a controller option a spread may set
   (`@Controller({ path: 'safe', ...options })`), or a computed version under URI
   versioning. Each affected handler is unresolved.
@@ -186,8 +219,10 @@ a resource stay grouped together.
 
 ## Limitations
 
-- The source is read statically, so arguments that aren't literals aren't
-  evaluated (see [what it can't see](#what-it-cant-see)).
+- The source is read statically, so arguments that aren't literals, or paths
+  built from static values, aren't evaluated (see
+  [what it can't see](#what-it-cant-see)). A global prefix, version or other
+  option given as a constant stays computed.
 - Every controller read is listed, whether or not a module the application boots
   imports it. `RouterModule` paths apply to the controllers of the modules they
   name, matched by class name, so two modules sharing a name in one repository

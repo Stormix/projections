@@ -6,14 +6,17 @@
 //! `@Post`, `@Put`, `@Patch`, `@Delete`, `@Options`, `@Head`, `@All`, `@Search`, `@Sse` and the WebDAV ones) decorates
 //! is a handler, whose routes are its paths joined as NestJS's router joins them: the global prefix the application's
 //! `setGlobalPrefix` sets (unless an exclusion matches), the URI version `enableVersioning` and `@Version` give, the
-//! path `RouterModule.register` gives the controller's module, the controller's path and the handler's. Arguments that
-//! aren't literals (a constant, a template string with substitutions, a call) are never evaluated: a handler whose path
-//! depends on one is listed as unresolved.
+//! path `RouterModule.register` gives the controller's module, the controller's path and the handler's. A controller's
+//! or handler's path built from static values (string enum members, `const` strings and template literals of them, in
+//! the repository's own modules) is read without running anything ([`values`]); any other argument that isn't a literal
+//! (a call, a concatenation, a spread) is never evaluated: a handler whose path depends on one is listed as unresolved,
+//! with its request method, the rest of its path and its guards.
 //!
 //! The built-in is [`defaults`], a composition of named stages over a [`Routing`]: [`STAGE_FILES`] reads each
 //! TypeScript file, [`STAGE_SCAN`] scans it ([`scan()`]), [`STAGE_CONTROLLERS`] reads its controllers and modules,
-//! [`STAGE_APPLICATIONS`] each application's configuration, [`STAGE_ROUTES`] resolves routes and [`STAGE_ENTITIES`]
-//! draws them. A team's convention is a stage of its own; [`run`] runs a composition as an extractor.
+//! [`STAGE_VALUES`] reads the paths built from static values, [`STAGE_APPLICATIONS`] each application's configuration,
+//! [`STAGE_ROUTES`] resolves routes and [`STAGE_ENTITIES`] draws them. A team's convention is a stage of its own; [`run`]
+//! runs a composition as an extractor.
 //!
 //! ```no_run
 //! use projections_extractor_nestjs_routing::{Controller, Nest, STAGE_CONTROLLERS, Stage, defaults, nest_packages};
@@ -53,6 +56,7 @@ pub mod scan;
 pub mod sources;
 mod stages;
 pub mod syntax;
+pub mod values;
 
 pub use application::{Application, Exclusion, GlobalPrefix, Setting, Unread, Versioning};
 pub use build::{entities, signature};
@@ -62,12 +66,13 @@ pub use controllers::{
 pub use modules::{Module, ModulePath};
 pub use options::{Options, global_prefix, options};
 pub use pipeline::{
-    Pipeline, Routings, STAGE_APPLICATIONS, STAGE_CONTROLLERS, STAGE_ENTITIES, STAGE_FILES, STAGE_ROUTES, STAGE_SCAN, Stage, applications,
-    controllers_stage, defaults, entities_stage, files, routes_stage, scan_stage,
+    Pipeline, Routings, STAGE_APPLICATIONS, STAGE_CONTROLLERS, STAGE_ENTITIES, STAGE_FILES, STAGE_ROUTES, STAGE_SCAN, STAGE_VALUES, Stage,
+    applications, controllers_stage, defaults, entities_stage, files, routes_stage, scan_stage, values_stage,
 };
 pub use routes::{Route, Unresolved};
-pub use scan::{Call, Class, Decorator, Function, Import, Method, Parameter, Problem, Scanned, scan};
+pub use scan::{Call, Class, Constant, Decorator, Enum, Export, Function, Import, Method, Parameter, Problem, Scanned, scan};
 pub use syntax::Expr;
+pub use values::Values;
 
 use anyhow::Result;
 use projections_extractor_sdk::{Context, Diagnostic};
@@ -78,8 +83,9 @@ use std::process::ExitCode;
 pub const EXTRACTOR: &str = "nestjs-routes";
 
 /// What the reader always leaves out, listed in `metadata.limitations`.
-pub const LIMITATIONS: [&str; 8] = [
-    "The routes the controllers' decorators declare, read statically: a path, version or option given as a constant, a template string with substitutions, a call or a spread isn't evaluated; a handler whose path depends on one is listed as unresolved.",
+pub const LIMITATIONS: [&str; 9] = [
+    "The routes the controllers' decorators declare, read statically: a controller's or handler's path built from string enum members, const strings and template literals of them is read through the repository's own modules (relative imports, re-exports and the nearest tsconfig.json's paths and baseUrl), to a bounded depth.",
+    "Any other computed path (an object's property, a concatenation, a call, a package's export) and a version or option given as a constant aren't evaluated: a handler whose path depends on one is listed as unresolved, with its method, the rest of its path and its guards.",
     "Every route of an application whose global prefix, versioning or RouterModule paths the source doesn't show (a computed argument, calls that disagree, a call outside every application's directory) is unresolved, never given NestJS's default; inputs.globalPrefix supplies a prefix.",
     "A controller is a class decorated with @Controller imported from @nestjs/common, with the handlers of the classes it extends, found by name among the files read (a base class elsewhere, or a mixin, is a warning); a handler a nearer class overrides without a decorator is unresolved.",
     "Every controller read is listed, whether or not a module the application boots imports it; RouterModule.register paths apply to the controllers of the modules they name, matched by class name.",

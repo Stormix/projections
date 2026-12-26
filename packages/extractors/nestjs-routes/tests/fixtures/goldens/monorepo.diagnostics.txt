@@ -1,4 +1,4 @@
 warning: apps/storefront/src/broken.ts: skipped, as it can't be tokenized: line 3: a string never ends
 warning: apps/admin/src/tenants.controller.ts:18: SettingsController extends Auditable(CrudController), whose handlers aren't read
 warning: apps/storefront/src/catalog.controller.ts:69: CatalogController.both: NestJS applies only its first request method decorator, so @Post('both') is left out
-7 routing declarations weren't read; they are listed as unresolved entities
+6 routing declarations weren't read; they are listed as unresolved entities

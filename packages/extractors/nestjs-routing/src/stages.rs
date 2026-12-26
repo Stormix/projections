@@ -2,7 +2,7 @@
 
 use crate::Routing;
 use crate::application::{Application, Setting, Unread, Versioning, owner};
-use crate::controllers::{Controller, Version, Versions};
+use crate::controllers::{Controller, Enhancers, Version, Versions};
 use crate::routes::{Unresolved, routes};
 use anyhow::Result;
 use projections_extractor_sdk::Diagnostic;
@@ -101,6 +101,8 @@ impl Routing<'_> {
                     controller: None,
                     handler: None,
                     method: None,
+                    paths: Vec::new(),
+                    enhancers: Enhancers::default(),
                 });
             }
         }

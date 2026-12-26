@@ -136,7 +136,7 @@ fn a_composition_naming_a_stage_it_lacks_fails() {
         .to_string();
     assert!(
         error.contains("a stage after `controllers`")
-            && error.contains("nestjs-routes/files, nestjs-routes/scan, nestjs-routes/controllers, nestjs-routes/applications, nestjs-routes/routes, nestjs-routes/entities"),
+            && error.contains("nestjs-routes/files, nestjs-routes/scan, nestjs-routes/controllers, nestjs-routes/values, nestjs-routes/applications, nestjs-routes/routes, nestjs-routes/entities"),
         "{error}"
     );
 }

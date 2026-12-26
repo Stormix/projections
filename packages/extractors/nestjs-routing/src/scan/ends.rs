@@ -1,7 +1,8 @@
-//! Where a member ends: a method's return type at its body, and a property at its `;` or where TypeScript's automatic
-//! semicolon insertion ends it.
+//! Where a member or a declaration ends: a method's return type at its body, a property at its `;` or where
+//! TypeScript's automatic semicolon insertion ends it, and a `const` declarator's type annotation and value likewise.
 
 use crate::lexer::{Kind, Token};
+use crate::syntax::closing;
 
 /// Tokens after which a `{` begins an object type rather than a method's body.
 const TYPE_CONTINUES: [&str; 8] = [":", "|", "&", ",", "=>", "(", "<", "?"];
@@ -67,4 +68,52 @@ pub(super) fn property_end(tokens: &[Token], from: usize) -> usize {
         }
     }
     tokens.len()
+}
+
+/// Whether a declarator's value ends at `end`: a `,` or `;` follows, nothing does, or a line break the next line
+/// doesn't continue. In a value, unlike among a class's members, a line starting with `*` multiplies.
+pub(super) fn value_ends(tokens: &[Token], end: usize) -> bool {
+    let Some(next) = tokens.get(end) else {
+        return true;
+    };
+    let previous = &tokens[end - 1];
+    let continued = continues(next) || next.is("*");
+    next.is(",") || next.is(";") || (next.line > previous.line && ends_expression(previous) && !continued)
+}
+
+/// Where a value that starts at `from` ends: at a `,` or `;` outside its brackets, or a line break where the statement
+/// can't go on.
+pub(super) fn declarator_end(tokens: &[Token], from: usize) -> usize {
+    let mut at = from;
+    loop {
+        at = closing(tokens, at).map_or(at + 1, |close| close + 1);
+        if at >= tokens.len() || value_ends(tokens, at) {
+            return at;
+        }
+    }
+}
+
+/// Where a type annotation starting at `from` ends: at the `=`, `,` or `;` outside its brackets and type arguments, or
+/// a line break where the statement can't go on (`declare const PREFIX: string`, then the next declaration).
+pub(super) fn annotation_end(tokens: &[Token], from: usize) -> usize {
+    let mut angle = 0usize;
+    let mut at = from;
+    while let Some(token) = tokens.get(at) {
+        let previous = &tokens[at.max(1) - 1];
+        if at > from && angle == 0 && token.line > previous.line && ends_expression(previous) && !continues(token) {
+            return at;
+        }
+        if let Some(close) = closing(tokens, at) {
+            at = close + 1;
+            continue;
+        }
+        match token.text.as_str() {
+            "<" if token.kind == Kind::Punct => angle += 1,
+            ">" if token.kind == Kind::Punct => angle = angle.saturating_sub(1),
+            "=" | "," | ";" if token.kind == Kind::Punct && angle == 0 => return at,
+            _ => {}
+        }
+        at += 1;
+    }
+    at
 }

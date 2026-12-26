@@ -41,11 +41,21 @@ Each layer returns typed facts and never decides what the extraction includes:
   `${…}` substitutions) and regular expression literals as one `Token` each.
 - `scan(source)` returns a file's `Scanned` facts: its `Import`s, each `Class`
   with its `Decorator`s and `Method`s (their decorators, `Parameter`s and return
-  type as written), and the `Call`s that configure an application
+  type as written), the `Call`s that configure an application
   (`NestFactory.create`, `setGlobalPrefix`, `enableVersioning`,
-  `RouterModule.register`). A decorator's or call's arguments are `Expr`s:
-  strings, numbers, booleans, arrays and object literals are read, and anything
-  else is kept as written (`Expr::Other`), never evaluated.
+  `RouterModule.register`), and the `Constant`s, `Enum`s and `Export`s at its
+  top level. A decorator's or call's arguments are `Expr`s: strings, numbers,
+  booleans, arrays and object literals are read, and anything else is kept as
+  written (`Expr::Other`), never evaluated. `lexer::template(text)` splits a
+  template literal into its texts and its substitutions as written.
+- `Values::new(cx, files)` reads static values: `value(file, text)` is the
+  string an expression as written in a file is, and `paths(file, text)` the
+  paths a path argument gives, when they are built from string enum members,
+  `const` strings and template literals of them, followed through relative
+  imports, re-exports and the nearest `tsconfig.json`'s `paths` and `baseUrl`,
+  at most `constants::MAX_REFERENCES` references deep and
+  `constants::MAX_VALUE_CHARS` characters long. The values stage reads only the
+  paths of classes declared at a module's top level (`Class::module_scope`).
 - `Nest::of(imports, packages)` says which of a file's names are NestJS's
   exports; `Controller::read(file, class, nest)` reads a class `@Controller`
   decorates into a `Controller` and its `Handler`s, and
@@ -56,7 +66,8 @@ Each layer returns typed facts and never decides what the extraction includes:
   `modules::module_paths(file, call)` read the configuration calls;
   `routes::routes(controller, application, module_paths)` builds a controller's
   `Route`s as NestJS's router does, or the `Unresolved` handlers whose paths
-  can't be told.
+  can't be told, each with its `paths` as far as they are known and its
+  `enhancers`.
 - `entities(routes, unresolved, applications)` draws them as `api/v0` entities,
   and `signature(route)` writes a route's.
 
@@ -73,30 +84,32 @@ and `unresolved` declarations, the `entities` and more `metadata`.
 | `nestjs-routes/files`        | Reads each TypeScript file (`inputs.sources`, else every one outside dependencies, build output and tests). |
 | `nestjs-routes/scan`         | Scans each file for its imports, classes and the calls that configure an application.                       |
 | `nestjs-routes/controllers`  | Reads the controllers and modules NestJS's decorators declare, from the packages it was made with.          |
+| `nestjs-routes/values`       | Reads each controller's and handler's path built from static values, through the repository's modules.      |
 | `nestjs-routes/applications` | Finds each application, its global prefix and versioning, and the paths `RouterModule` gives modules.       |
 | `nestjs-routes/routes`       | Builds each controller's routes, or lists its handlers as unresolved.                                       |
 | `nestjs-routes/entities`     | Draws the routes and unresolved declarations.                                                               |
 
 Each stage has a factory that makes it: `files(sources)`, `scan_stage()`,
-`controllers_stage(packages)`, `applications(global_prefix, packages)`,
-`routes_stage()` and `entities_stage()`. `defaults(options)` builds the pipeline
-from them, giving the files stage the selections (`sources`) and the
-applications stage the global prefix (`global_prefix`, read as `global_prefix`
-says) of `Options`, which `options(definition)` reads once from the definition's
-inputs, and the controllers and applications stages the packages whose exports
-are NestJS's decorators, `nest_packages()` (`@nestjs/common`); no stage reads
-the inputs while it runs. The files stage and `sources::select` check the
-selections as `inputs.sources` is checked, and the files stage records whether
-it discovered the files (`Routing::discovered`), which decides presence as a
-definition without `inputs.sources` does.
+`controllers_stage(packages)`, `values_stage()`,
+`applications(global_prefix, packages)`, `routes_stage()` and
+`entities_stage()`. `defaults(options)` builds the pipeline from them, giving
+the files stage the selections (`sources`) and the applications stage the global
+prefix (`global_prefix`, read as `global_prefix` says) of `Options`, which
+`options(definition)` reads once from the definition's inputs, and the
+controllers and applications stages the packages whose exports are NestJS's
+decorators, `nest_packages()` (`@nestjs/common`); no stage reads the inputs
+while it runs. The files stage and `sources::select` check the selections as
+`inputs.sources` is checked, and the files stage records whether it discovered
+the files (`Routing::discovered`), which decides presence as a definition
+without `inputs.sources` does.
 
 Compose with `before`, `after`, `replace` and `without`, by stage name. A
 composition that names a stage it doesn't have, or has two stages with one name,
 fails, naming the stages it has. Make the controllers and applications stages
 with a package of your own that re-exports NestJS's decorators; add controllers
-after `controllers`; change or add to entities after `entities`. Items an
-extension adds use an ID prefix of its own, never the built-in's (`route:`,
-`unresolved:`).
+after `controllers` (the `values` stage then reads their paths too); change or
+add to entities after `entities`. Items an extension adds use an ID prefix of
+its own, never the built-in's (`route:`, `unresolved:`).
 
 ## Extending
 

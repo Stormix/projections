@@ -21,6 +21,37 @@ pub const HEADS: [&str; 15] = [
     "if", "for", "while", "switch", "catch", "with", "function", "return", "await", "typeof", "new", "yield", "void", "in", "of",
 ];
 
+/// How many references a path is followed through to the strings it is built from: each import, re-export and
+/// substitution, and each `const` or enum member whose value names another. A path deeper than this stays computed.
+pub const MAX_REFERENCES: usize = 16;
+
+/// How many `extends` a tsconfig's `compilerOptions.paths` and `baseUrl` are inherited through.
+pub const MAX_TSCONFIG_EXTENDS: usize = 8;
+
+/// What a module specifier without an extension names first, after its path: TypeScript source. As in TypeScript, an
+/// `.mts` or `.cts` file is only ever named with its extension (or `.mjs`, `.cjs`).
+pub const MODULE_FILE: &str = ".ts";
+
+/// The folder's index a module specifier without an extension may name, after its path.
+pub const INDEX_FILE: &str = "/index.ts";
+
+/// What else a module specifier without an extension may name before a folder's index, which isn't TypeScript source
+/// read here (a folder's `package.json` names an entry of its own): a specifier that may name one is left unread, so a
+/// path built from it stays computed.
+pub const UNREAD_MODULE_FILES: [&str; 5] = [".tsx", ".d.ts", ".js", ".jsx", "/package.json"];
+
+/// The JavaScript extensions an ECMAScript module's specifier names its TypeScript source by (`./paths.js`), and that
+/// source's.
+pub const SCRIPT_EXTENSIONS: [(&str, &str); 3] = [(".js", ".ts"), (".mjs", ".mts"), (".cjs", ".cts")];
+
+/// The tsconfig whose `compilerOptions.paths` and `baseUrl` resolve a file's module specifiers: the nearest one in its
+/// directory or a directory above it.
+pub const TSCONFIG: &str = "tsconfig.json";
+
+/// How many characters a value built from static values may have: far more than any route's path, so a template that
+/// repeats another (`${A}${A}…`, nested) stays computed rather than grows without bound.
+pub const MAX_VALUE_CHARS: usize = 2048;
+
 /// The largest TypeScript file read, in bytes, as the SDK's `read_source` reads one: a larger one fails the extraction.
 pub const MAX_SOURCE_BYTES: usize = 32 * 1024 * 1024;
 

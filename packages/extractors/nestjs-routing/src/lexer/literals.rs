@@ -31,18 +31,28 @@ impl Lexer {
         self.at += 1;
         let mut value = String::new();
         let mut substitutions = false;
+        // Only the outermost literal's parts are kept: a nested one is inside a substitution, kept as written.
+        let keep = self.parts.is_some() && self.outer == 0;
         loop {
             match (self.peek(0), self.peek(1)) {
                 (None, _) => bail!("line {line}: a template literal never ends"),
                 (Some('`'), _) => {
                     self.at += 1;
+                    if let Some(parts) = self.parts.as_mut().filter(|_| keep) {
+                        parts.texts.push(value.clone());
+                    }
                     return Ok((super::Kind::Template, (!substitutions).then_some(value)));
                 }
                 (Some('\\'), _) => value.extend(self.escape()),
                 (Some('$'), Some('{')) => {
                     substitutions = true;
                     self.at += 2;
+                    let start = self.at;
                     self.substitution()?;
+                    if let Some(parts) = self.parts.as_mut().filter(|_| keep) {
+                        parts.texts.push(std::mem::take(&mut value));
+                        parts.substitutions.push(self.chars[start..self.at - 1].iter().collect());
+                    }
                 }
                 (Some(c), _) => {
                     if c == '\n' {

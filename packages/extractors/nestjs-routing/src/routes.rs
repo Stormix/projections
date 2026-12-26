@@ -1,6 +1,7 @@
 //! A controller's routes, as NestJS's router builds each path: the global prefix (unless an exclusion matches), a URI
 //! version, the module's `RouterModule` path, the controller's path and the handler's, joined with single slashes. A
-//! path, or a URI version, that isn't a literal makes the handler unresolved rather than guessed.
+//! path, or a URI version, that isn't a literal makes the handler unresolved rather than guessed, with its request
+//! method, its path as far as it is known and its enhancers kept.
 
 use crate::application::{Application, Unread, excluded};
 use crate::controllers::{Controller, Enhancers, Handler, Paths, Version, Versions};
@@ -53,6 +54,29 @@ pub struct Unresolved {
     pub controller: Option<String>,
     pub handler: Option<String>,
     pub method: Option<String>,
+    /// A handler's paths as far as they are known: the controller's path and the handler's joined, each computed one as
+    /// written in `${…}` (`/${ApiPath.Rest}/:id`), without the global prefix, version or module path. None for a
+    /// handler that serves no route, or a declaration that isn't a handler.
+    pub paths: Vec<String>,
+    /// A handler's enhancers, the controller's then its own, as a route lists them; none when `paths` has none.
+    pub enhancers: Enhancers,
+}
+
+/// A path's parts as far as they are known: each listed one, or the computed argument as written in `${…}`.
+fn known(paths: &Paths) -> Vec<String> {
+    match paths {
+        Paths::Listed(paths) => paths.clone(),
+        Paths::Computed(text) => vec![format!("${{{text}}}")],
+    }
+}
+
+/// A handler's paths as far as they are known: each of the controller's joined to each of the handler's.
+fn partial(controller: &Controller, handler: &Handler) -> Vec<String> {
+    let handlers = known(&handler.paths);
+    known(&controller.paths)
+        .iter()
+        .flat_map(|base| handlers.iter().map(move |path| join(&[base, path])))
+        .collect()
 }
 
 /// `parts` joined as NestJS joins a route's path: each without its leading and trailing slashes, the empty ones left
@@ -118,6 +142,8 @@ pub fn routes(
         controller: Some(controller.class.clone()),
         handler: Some(handler.name.clone()),
         method: Some(handler.method.clone()),
+        paths: partial(controller, handler),
+        enhancers: controller.enhancers.then(&handler.enhancers),
     };
     let blocked = match &module_paths {
         Err(unread) => Some(unread),
@@ -126,8 +152,13 @@ pub fn routes(
     let module_paths = module_paths.as_deref().unwrap_or_default();
     for handler in &controller.handlers {
         if let Some(shadow) = &handler.shadowed {
+            // NestJS reads the overriding method, which serves no route: there is no path or enhancer to keep.
             let reason = format!("{shadow} overrides it without a request method decorator");
-            unresolved.push(unread(handler, &format!("{shadow}()"), &reason));
+            unresolved.push(Unresolved {
+                paths: Vec::new(),
+                enhancers: Enhancers::default(),
+                ..unread(handler, &format!("{shadow}()"), &reason)
+            });
             continue;
         }
         if let Some(Unread { reason, text }) = blocked {

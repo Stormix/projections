@@ -267,3 +267,61 @@ fn bindings_name_function_expressions_and_object_return_types_are_not_bodies() {
     assert!(scanned.functions[2].body.contains(&scanned.calls[0].at));
     assert!(scanned.functions[3].body.contains(&scanned.calls[1].at));
 }
+
+#[test]
+fn top_level_constants_enums_and_exports_are_read_as_written() {
+    let source = r#"
+import { Base } from './base';
+export const PREFIX: Record<string, string> = 'api' as const
+export const A = 'a', B = Base.Rest, C = compute()
+const { destructured } = options;
+let mutable = 'm';
+export const enum ApiPath { Rest = 'rest', Nested = `${Rest}/nested`, Bare }
+function inner() { const hidden = 'h'; }
+export { A as Alias, type Hidden, mutable };
+export * from './all';
+export * as admin from './admin';
+export { Rest as Renamed } from './paths.js';
+export type { Only } from './types';
+"#;
+    let scanned = scan(source).unwrap();
+    let constants: Vec<(&str, Option<&str>)> = scanned
+        .constants
+        .iter()
+        .map(|constant| (constant.name.as_str(), constant.value.as_deref()))
+        .collect();
+    assert_eq!(
+        constants,
+        [
+            ("PREFIX", Some("'api'")),
+            ("A", Some("'a'")),
+            ("B", Some("Base.Rest")),
+            ("C", None),
+            ("destructured", None)
+        ]
+    );
+    assert_eq!(scanned.enums.len(), 1);
+    assert_eq!(
+        scanned.enums[0].members,
+        [
+            ("Rest".to_owned(), Some("'rest'".to_owned())),
+            ("Nested".to_owned(), Some("`${Rest}/nested`".to_owned())),
+            ("Bare".to_owned(), None),
+        ]
+    );
+    let exports: Vec<(&str, &str, Option<&str>)> = scanned
+        .exports
+        .iter()
+        .map(|export| (export.exported.as_str(), export.local.as_str(), export.source.as_deref()))
+        .collect();
+    assert_eq!(
+        exports,
+        [
+            ("Alias", "A", None),
+            ("mutable", "mutable", None),
+            ("*", "*", Some("./all")),
+            ("admin", "*", Some("./admin")),
+            ("Renamed", "Rest", Some("./paths.js")),
+        ]
+    );
+}

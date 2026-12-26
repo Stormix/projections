@@ -39,6 +39,7 @@ pub(super) fn class(tokens: &[Token], at: usize, decorators: Vec<Decorator>) -> 
         decorators,
         methods: Vec::new(),
         extends: None,
+        module_scope: false,
     };
     let Some(open) = body(tokens, index) else {
         return (class, index);

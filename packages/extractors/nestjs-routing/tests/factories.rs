@@ -4,7 +4,7 @@
 use projections_extractor_nestjs_routing::pipeline::Pipeline;
 use projections_extractor_nestjs_routing::{
     Options, applications, controllers_stage, defaults, entities_stage, extract, files, global_prefix, nest_packages, options,
-    routes_stage, scan_stage, sources,
+    routes_stage, scan_stage, sources, values_stage,
 };
 use projections_extractor_sdk::{Diagnostic, Failed, Summaries, repository_files, testing};
 use serde_json::{Value, json};
@@ -22,6 +22,7 @@ fn by_hand(sources: Option<Vec<String>>, prefix: Option<&str>) -> Pipeline {
         files(sources),
         scan_stage(),
         controllers_stage(nest_packages()),
+        values_stage(),
         applications(prefix.map(str::to_owned), nest_packages()),
         routes_stage(),
         entities_stage(),
@@ -121,6 +122,7 @@ fn the_controllers_and_applications_stages_read_nest_from_the_packages_they_were
         files(None),
         scan_stage(),
         controllers_stage(packages()),
+        values_stage(),
         applications(None, packages()),
         routes_stage(),
         entities_stage(),

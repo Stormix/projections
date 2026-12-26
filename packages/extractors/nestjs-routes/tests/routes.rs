@@ -108,6 +108,9 @@ fn edge_cases_are_read_as_nest_reads_them_or_listed_as_unresolved() {
         "GET /store/products/docs CatalogController.docs",
         "GET /store/products/by-slug/:slug CatalogController.show",
         "GET /store/catalog/plain-template CatalogController.plain",
+        // A template literal of a `const` string is read as the path it is.
+        "GET /store/catalog/promotions/new CatalogController.promotions",
+        "GET /store/products/promotions/new CatalogController.promotions",
         // RouterModule children and URI versioning with VERSION_NEUTRAL, under the global prefix.
         "GET /admin/console/users/accounts/:id UsersController.show",
         "GET /admin/v1/console/users/accounts/:id UsersController.show",
@@ -156,7 +159,7 @@ fn edge_cases_are_read_as_nest_reads_them_or_listed_as_unresolved() {
     assert!(entity(&extraction, "route:apps/admin:/admin/tenants/:id GET")["data"]["inheritedFrom"].is_null());
     let docs = &entity(&extraction, "route:apps/storefront:/store/products/docs GET version 1")["data"];
     assert_eq!(docs["redirect"], json!({"url": "https://docs.example.com/catalog", "status": 301}));
-    assert_eq!(extraction["metadata"]["unresolved"], 7);
+    assert_eq!(extraction["metadata"]["unresolved"], 6);
 }
 
 /// The extraction of a repository holding `files`, with `inputs`.
@@ -515,5 +518,467 @@ fn a_division_after_a_property_named_return_keeps_the_later_handlers() {
         );
         let extraction = extract_files(&[("src/c.controller.ts", source.as_str())], json!({}));
         assert_eq!(table(&extraction), ["GET /c/first C.first", "GET /c/later C.later"], "{source}");
+    }
+}
+
+/// Each unresolved entity's ID and data.
+fn unresolved_data(extraction: &Value) -> Vec<(String, Value)> {
+    extraction["entities"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|entity| entity["kind"] == "unresolved")
+        .map(|entity| (entity["id"].as_str().unwrap().to_owned(), entity["data"].clone()))
+        .collect()
+}
+
+#[test]
+fn paths_built_from_static_values_are_read_through_the_repository_s_modules() {
+    // A string enum, a sibling member in a template literal, a `const` with an assertion, a namespace and an ESM `.js`
+    // specifier, reached through a barrel, a tsconfig path (its JSON with comments and a trailing comma) and `baseUrl`.
+    let tsconfig = "{\n  // The workspace's libraries.\n  \"compilerOptions\": {\n    \"baseUrl\": \".\",\n    \"paths\": { \"@app/*\": [\"libs/*/src\"], },\n  },\n}\n";
+    let enumeration =
+        "export enum ApiPath {\n  Rest = 'rest',\n  Metadata = `${Rest}/metadata`,\n}\nexport const enum Numbered { First, Second }\n";
+    let barrel =
+        "export * from './api-path.enum';\nexport { ORDERS as ORDERS_PATH } from './segments.js';\nexport * as admin from './admin';\n";
+    let segments = "export const ORDERS = 'orders' as const\nexport const ORDER = `${ORDERS}/:id`;\n";
+    let admin = "export const Users = 'admin/users';\n";
+    let controller = "import { Controller, Get, Post } from '@nestjs/common';\nimport { ApiPath, ORDERS_PATH, admin } from '@app/common';\nimport { ORDER } from 'libs/common/src/segments';\n\n@Controller(ApiPath.Rest)\nexport class OrdersController {\n  @Get(ORDERS_PATH)\n  list() {}\n\n  @Get(ORDER)\n  one() {}\n\n  @Post([`${ORDERS_PATH}/bulk`, ApiPath.Metadata])\n  bulk() {}\n}\n\n@Controller(admin.Users)\nexport class UsersController {\n  @Get()\n  list() {}\n}\n";
+    let extraction = extract_files(
+        &[
+            ("tsconfig.json", tsconfig),
+            ("libs/common/src/index.ts", barrel),
+            ("libs/common/src/api-path.enum.ts", enumeration),
+            ("libs/common/src/segments.ts", segments),
+            ("libs/common/src/admin.ts", admin),
+            ("apps/api/src/orders.controller.ts", controller),
+        ],
+        json!({"sources": ["apps"]}),
+    );
+    assert_eq!(
+        table(&extraction),
+        [
+            "GET /admin/users UsersController.list",
+            "GET /rest/orders OrdersController.list",
+            "GET /rest/orders/:id OrdersController.one",
+            "POST /rest/orders/bulk OrdersController.bulk",
+            "POST /rest/rest/metadata OrdersController.bulk",
+        ]
+    );
+    assert_eq!(unresolved(&extraction), []);
+}
+
+#[test]
+fn only_static_strings_are_read_and_a_cycle_of_references_ends() {
+    let controller = |path: &str| {
+        format!(
+            "import {{ Controller, Get }} from '@nestjs/common';\nimport {{ Loop, Missing }} from './a';\nimport {{ Package }} from 'some-package';\n\nlet Mutable = 'mutable';\nconst Ping = Pong;\nconst Pong = Ping;\nenum Numbered {{ First }}\nconst Routes = {{ list: 'list' }};\nconst Called = route('orders');\nconst Joined = 'a' + 'b';\n\n@Controller({path})\nexport class OrdersController {{\n  @Get()\n  list() {{}}\n}}\n"
+        )
+    };
+    // Two modules that re-export everything from each other, neither declaring the name.
+    let a = "export * from './b';\nexport const Loop = Missing;\nimport { Missing } from './b';\n";
+    let b = "export * from './a';\n";
+    for path in [
+        "Mutable",
+        "Ping",
+        "Numbered.First",
+        "Routes.list",
+        "Called",
+        "Joined",
+        "Loop",
+        "Missing",
+        "Package",
+        "`${Ping}/x`",
+        "Undeclared",
+    ] {
+        let source = controller(path);
+        let extraction = extract_files(
+            &[("src/a.ts", a), ("src/b.ts", b), ("src/orders.controller.ts", &source)],
+            json!({}),
+        );
+        assert!(table(&extraction).is_empty(), "{path}: {:?}", table(&extraction));
+        assert_eq!(
+            unresolved(&extraction),
+            [(
+                "unresolved:src/orders.controller.ts:OrdersController.list".to_owned(),
+                "the controller's path is computed".to_owned()
+            )],
+            "{path}"
+        );
+    }
+    // Through the same cycle, a name one of the modules declares is found.
+    let a = "export * from './b';\nexport const Found: string = 'found';\n";
+    let controller = "import { Controller, Get } from '@nestjs/common';\nimport { Found } from './b';\n@Controller(Found)\nexport class OrdersController {\n  @Get()\n  list() {}\n}\n";
+    let extraction = extract_files(
+        &[("src/a.ts", a), ("src/b.ts", b), ("src/orders.controller.ts", controller)],
+        json!({}),
+    );
+    assert_eq!(table(&extraction), ["GET /found OrdersController.list"]);
+}
+
+#[test]
+fn a_computed_path_keeps_its_method_the_rest_of_its_path_and_its_guards() {
+    let source = "import { Controller, Get, Post, UseGuards, UseInterceptors } from '@nestjs/common';\n\n@UseGuards(JwtAuthGuard)\n@Controller(process.env.BASE)\nexport class OrdersController {\n  @UseGuards(RolesGuard)\n  @UseInterceptors(CacheInterceptor)\n  @Get([':id', ':id/items'])\n  one() {}\n}\n\n@Controller('carts')\nexport class CartsController {\n  @Post(route('checkout'))\n  checkout() {}\n}\n";
+    let extraction = extract_files(&[("src/orders.controller.ts", source)], json!({}));
+    assert!(table(&extraction).is_empty());
+    let unresolved = unresolved_data(&extraction);
+    let (id, one) = &unresolved[1];
+    assert_eq!(id, "unresolved:src/orders.controller.ts:OrdersController.one");
+    assert_eq!(one["verbs"], json!(["GET"]));
+    assert_eq!(one["paths"], json!(["/${process.env.BASE}/:id", "/${process.env.BASE}/:id/items"]));
+    assert_eq!(one["guards"], json!(["JwtAuthGuard", "RolesGuard"]));
+    assert_eq!(one["interceptors"], json!(["CacheInterceptor"]));
+    assert_eq!(
+        one["signature"],
+        "the controller's path is computed: process.env.BASE; GET /${process.env.BASE}/:id, /${process.env.BASE}/:id/items guards [JwtAuthGuard, RolesGuard] interceptors [CacheInterceptor]"
+    );
+    let (id, checkout) = &unresolved[0];
+    assert_eq!(id, "unresolved:src/orders.controller.ts:CartsController.checkout");
+    assert_eq!(checkout["verbs"], json!(["POST"]));
+    assert_eq!(checkout["paths"], json!(["/carts/${route('checkout')}"]));
+    assert_eq!(checkout["guards"], json!([]));
+}
+
+#[test]
+fn static_values_follow_typescript_s_scoping_and_stay_bounded() {
+    let controller = |before: &str, path: &str| {
+        format!(
+            "import {{ Controller, Get }} from '@nestjs/common';\n{before}\n@Controller({path})\nexport class C {{\n  @Get()\n  list() {{}}\n}}\n"
+        )
+    };
+    let routes = |files: &[(&str, &str)]| table(&extract_files(files, json!({})));
+    let orders = ["GET /orders C.list"];
+    // A declarator after one the reader doesn't read is still read.
+    let source = controller("import { ORDERS } from './constants';", "ORDERS");
+    let constants = "export const LIMIT = 10, ORDERS = 'orders';\n";
+    assert_eq!(routes(&[("src/constants.ts", constants), ("src/c.controller.ts", &source)]), orders);
+    // A module's private declaration doesn't hide the export it re-exports under the same name.
+    let source = controller("import { PATH } from './barrel';", "PATH");
+    let barrel = "const PATH = 'internal';\nexport * from './public';\n";
+    let public = "export const PATH = 'orders';\n";
+    let files = [
+        ("src/barrel.ts", barrel),
+        ("src/public.ts", public),
+        ("src/c.controller.ts", &source),
+    ];
+    assert_eq!(routes(&files), orders);
+    // An enum member's sibling isn't the module's binding of the same name.
+    let source = controller("enum E { Part = 'orders', Full = `${Part}/:id` }\nconst Part = E.Full;", "Part");
+    assert_eq!(routes(&[("src/c.controller.ts", &source)]), ["GET /orders/:id C.list"]);
+    // A later base in an `extends` list keeps the paths an earlier one maps.
+    let source = controller("import { ORDERS } from '@paths';", "ORDERS");
+    let files = [
+        (
+            "tsconfig.json",
+            "{ \"extends\": [\"./tsconfig.paths.json\", \"./tsconfig.strict.json\"] }\n",
+        ),
+        (
+            "tsconfig.paths.json",
+            "{ \"compilerOptions\": { \"paths\": { \"@paths\": [\"src/paths.ts\"] } } }\n",
+        ),
+        ("tsconfig.strict.json", "{ \"compilerOptions\": { \"strict\": true } }\n"),
+        ("src/paths.ts", "export const ORDERS = 'orders';\n"),
+        ("src/c.controller.ts", &source),
+    ];
+    assert_eq!(routes(&files), orders);
+    // Inside a function, a parameter may shadow the module's constant.
+    let nested = "import { Controller, Get } from '@nestjs/common';\nconst PREFIX = 'public';\nexport function make(PREFIX: string) {\n  @Controller(PREFIX)\n  class C {\n    @Get()\n    list() {}\n  }\n  return C;\n}\n";
+    assert!(routes(&[("src/c.controller.ts", nested)]).is_empty());
+    // A template that repeats another, nested, grows past any path's length and stays computed.
+    let mut repeated = "const P0 = 'x';\n".to_owned();
+    for level in 1..=5 {
+        let previous = format!("${{P{}}}", level - 1).repeat(100);
+        repeated.push_str(&format!("const P{level} = `{previous}`;\n"));
+    }
+    let source = controller(&repeated, "P5");
+    let extraction = extract_files(&[("src/c.controller.ts", &source)], json!({}));
+    assert!(table(&extraction).is_empty());
+    assert_eq!(
+        unresolved(&extraction),
+        [(
+            "unresolved:src/c.controller.ts:C.list".to_owned(),
+            "the controller's path is computed".to_owned()
+        )]
+    );
+}
+
+#[test]
+fn a_tsconfig_maps_module_specifiers_as_typescript_does() {
+    let controller = |import: &str| {
+        format!(
+            "import {{ Controller, Get }} from '@nestjs/common';\n{import}\n@Controller(ORDERS)\nexport class C {{\n  @Get()\n  list() {{}}\n}}\n"
+        )
+    };
+    let routes = |files: &[(&str, &str)]| table(&extract_files(files, json!({})));
+    let wrong = "export const ORDERS = 'wrong';\n";
+    let orders = ["GET /orders C.list"];
+    // Only the best matching pattern's targets are tried: one that's absent doesn't fall through to a shorter prefix.
+    let source = controller("import { ORDERS } from '@app/orders';");
+    let tsconfig = "{ \"compilerOptions\": { \"paths\": { \"@app/orders\": [\"libs/absent.ts\"], \"@app/*\": [\"libs/*\"] } } }\n";
+    let files = [
+        ("tsconfig.json", tsconfig),
+        ("libs/orders.ts", wrong),
+        ("src/c.controller.ts", &source),
+    ];
+    assert!(routes(&files).is_empty());
+    // An inherited pattern's targets are relative to the `baseUrl` a later tsconfig sets.
+    let source = controller("import { ORDERS } from '@paths/paths';");
+    let base = "{ \"compilerOptions\": { \"baseUrl\": \".\", \"paths\": { \"@paths/*\": [\"src/*\"] } } }\n";
+    let files = [
+        ("tsconfig.base.json", base),
+        (
+            "tsconfig.json",
+            "{ \"extends\": \"./tsconfig.base.json\", \"compilerOptions\": { \"baseUrl\": \"./app\" } }\n",
+        ),
+        ("src/paths.ts", wrong),
+        ("app/src/paths.ts", "export const ORDERS = 'orders';\n"),
+        ("app/src/c.controller.ts", &source),
+    ];
+    assert_eq!(routes(&files), orders);
+    // A `baseUrl` outside the checkout maps nothing, rather than the tsconfig's own directory.
+    let source = controller("import { ORDERS } from '@path';");
+    let tsconfig = "{ \"compilerOptions\": { \"baseUrl\": \"../..\", \"paths\": { \"@path\": [\"inside.ts\"] } } }\n";
+    let files = [
+        ("apps/tsconfig.json", tsconfig),
+        ("apps/inside.ts", wrong),
+        ("apps/c.controller.ts", &source),
+    ];
+    assert!(routes(&files).is_empty());
+    // Bases many tsconfigs share are each read once: eight levels of sixteen, every one extending the whole next level.
+    let level = |depth: usize| (0..16).map(move |index| format!("t{depth}-{index}.json"));
+    let extending = |depth: usize| {
+        let bases: Vec<String> = level(depth).map(|base| format!("\"./{base}\"")).collect();
+        format!("{{ \"extends\": [{}] }}\n", bases.join(", "))
+    };
+    let mut configs = vec![("tsconfig.json".to_owned(), extending(1))];
+    for depth in 1..8 {
+        configs.extend(level(depth).map(|config| (config, extending(depth + 1))));
+    }
+    let paths = "{ \"compilerOptions\": { \"paths\": { \"@paths\": [\"src/paths.ts\"] } } }\n";
+    configs.extend(level(8).map(|config| (config, paths.to_owned())));
+    let source = controller("import { ORDERS } from '@paths';");
+    let mut files: Vec<(&str, &str)> = configs.iter().map(|(path, text)| (path.as_str(), text.as_str())).collect();
+    files.push(("src/paths.ts", "export const ORDERS = 'orders';\n"));
+    files.push(("src/c.controller.ts", &source));
+    assert_eq!(routes(&files), orders);
+}
+
+#[test]
+fn static_values_are_read_as_typescript_declares_and_exports_them() {
+    let controller = |before: &str, path: &str| {
+        format!(
+            "import {{ Controller, Get }} from '@nestjs/common';\n{before}\n@Controller({path})\nexport class C {{\n  @Get()\n  list() {{}}\n}}\n"
+        )
+    };
+    let routes = |files: &[(&str, &str)]| table(&extract_files(files, json!({})));
+    let orders = ["GET /orders C.list"];
+    // An ambient `const` without a semicolon ends at its line: it has no value, and the next declaration is read.
+    let ambient = "declare const PREFIX: string\nconst ORDERS = 'orders';";
+    assert_eq!(routes(&[("src/c.controller.ts", &controller(ambient, "ORDERS"))]), orders);
+    assert!(routes(&[("src/c.controller.ts", &controller(ambient, "PREFIX"))]).is_empty());
+    // A module's own exported `let` is what it exports by that name, not a re-exported module's `const`.
+    let source = controller("import { PATH } from './barrel';", "PATH");
+    let files = [
+        ("src/barrel.ts", "export let PATH = 'dynamic';\nexport * from './public';\n"),
+        ("src/public.ts", "export const PATH = 'orders';\n"),
+        ("src/c.controller.ts", &source),
+    ];
+    assert!(routes(&files).is_empty());
+    // Of `paths` patterns with prefixes as long, the first written is TypeScript's.
+    let source = controller("import { ORDERS } from '@app/orders/special';", "ORDERS");
+    let tsconfig = "{ \"compilerOptions\": { \"paths\": { \"@app/*/special\": [\"right/*\"], \"@app/*\": [\"wrong/*\"] } } }\n";
+    let files = [
+        ("tsconfig.json", tsconfig),
+        ("right/orders.ts", "export const ORDERS = 'orders';\n"),
+        ("wrong/orders/special.ts", "export const ORDERS = 'wrong';\n"),
+        ("src/c.controller.ts", &source),
+    ];
+    assert_eq!(routes(&files), orders);
+    // An enum member that repeats a sibling, nested, is read once per member however often it's repeated.
+    let mut members = vec!["P0 = 'orders'".to_owned()];
+    for level in 1..=5 {
+        members.push(format!("P{level} = `${{P{}}}`", level - 1));
+    }
+    let mut empty = vec!["Q0 = ''".to_owned()];
+    for level in 1..=5 {
+        empty.push(format!("Q{level} = `{}`", format!("${{Q{}}}", level - 1).repeat(100)));
+    }
+    let enums = format!("enum E {{ {} }}\nenum F {{ {} }}", members.join(", "), empty.join(", "));
+    let path = "`${E.P5}${F.Q5}`";
+    assert_eq!(routes(&[("src/c.controller.ts", &controller(&enums, path))]), orders);
+    // A value read first through a long search of modules without it still reads as an alias's, deeper in.
+    let source = "import { Controller, Get } from '@nestjs/common';\nimport { PATH } from './barrel';\nconst ALIAS = PATH;\n@Controller(PATH)\nexport class A {\n  @Get()\n  list() {}\n}\n@Controller(ALIAS)\nexport class B {\n  @Get()\n  list() {}\n}\n";
+    let chain: Vec<(String, String)> = (1..=20)
+        .map(|level| (format!("src/d{level}.ts"), format!("export * from './d{}';\n", level + 1)))
+        .collect();
+    let mut files: Vec<(&str, &str)> = chain.iter().map(|(path, text)| (path.as_str(), text.as_str())).collect();
+    files.push(("src/barrel.ts", "export * from './d1';\nexport * from './public';\n"));
+    files.push(("src/public.ts", "export const PATH = 'orders';\n"));
+    files.push(("src/c.controller.ts", source));
+    assert_eq!(routes(&files), ["GET /orders A.list", "GET /orders B.list"]);
+    // A module's own exported generator or destructured `const` is what it exports by that name; a destructuring
+    // declarator doesn't end its declaration; and a line starting with `*` goes on multiplying.
+    for barrel in [
+        "export function* PATH() {}\nexport * from './public';\n",
+        "export const { PATH } = config;\nexport * from './public';\n",
+    ] {
+        let source = controller("import { PATH } from './barrel';", "PATH");
+        let files = [
+            ("src/barrel.ts", barrel),
+            ("src/public.ts", "export const PATH = 'orders';\n"),
+            ("src/c.controller.ts", &source),
+        ];
+        assert!(routes(&files).is_empty(), "{barrel}");
+    }
+    let destructured = controller("const { ignored } = config, ORDERS = 'orders';", "ORDERS");
+    assert_eq!(routes(&[("src/c.controller.ts", &destructured)]), orders);
+    // A name in a destructuring default is read, not declared.
+    let source = controller("import { PATH } from './barrel';", "PATH");
+    let files = [
+        (
+            "src/barrel.ts",
+            "const PATH = 'private';\nexport const { x = PATH } = {};\nexport * from './public';\n",
+        ),
+        ("src/public.ts", "export const PATH = 'orders';\n"),
+        ("src/c.controller.ts", &source),
+    ];
+    assert_eq!(routes(&files), orders);
+    let multiplied = controller("const BASE: any = '2';\nconst PATH = BASE\n* 3;", "PATH as any");
+    assert!(routes(&[("src/c.controller.ts", &multiplied)]).is_empty());
+    // A module's own exported namespace is what it exports by that name, not a re-exported module's enum; an enum it
+    // merges with is still read.
+    let source = controller("import { Paths } from './barrel';", "Paths.Rest");
+    for keyword in ["namespace", "module"] {
+        let barrel = format!("export {keyword} Paths {{\n  export const Rest = process.env.REST;\n}}\nexport * from './public';\n");
+        let files = [
+            ("src/barrel.ts", barrel.as_str()),
+            ("src/public.ts", "export enum Paths { Rest = 'orders' }\n"),
+            ("src/c.controller.ts", &source),
+        ];
+        assert!(routes(&files).is_empty(), "{keyword}");
+    }
+    let merged = "export enum Paths { Rest = 'orders' }\nexport namespace Paths {\n  export function helper() {}\n}\n";
+    let files = [("src/barrel.ts", merged), ("src/c.controller.ts", &source)];
+    assert_eq!(routes(&files), orders);
+    // A specifier without an extension names `.ts` or a folder's `index.ts`, never `.mts`.
+    let source = controller("import { ORDERS } from './paths';", "ORDERS");
+    let files = [
+        ("src/paths.mts", "export const ORDERS = 'wrong';\n"),
+        ("src/paths/index.ts", "export const ORDERS = 'orders';\n"),
+        ("src/c.controller.ts", &source),
+    ];
+    assert_eq!(routes(&files), orders);
+    // A JavaScript file it may name before a folder's index, or the folder's own `package.json`, leaves it unread.
+    for (unread, text) in [
+        ("src/paths.js", "export const ORDERS = 'actual';\n"),
+        ("src/paths/package.json", "{ \"main\": \"./actual.js\" }\n"),
+    ] {
+        let files = [
+            (unread, text),
+            ("src/paths/index.ts", "export const ORDERS = 'wrong';\n"),
+            ("src/c.controller.ts", &source),
+        ];
+        assert!(routes(&files).is_empty(), "{unread}");
+    }
+    // Of a `paths` pattern's targets, the first that names a module is TypeScript's, read here or not.
+    let source = controller("import { ORDERS } from '@paths';", "ORDERS");
+    let files = [
+        (
+            "tsconfig.json",
+            "{ \"compilerOptions\": { \"paths\": { \"@paths\": [\"first\", \"second\"] } } }\n",
+        ),
+        ("first.tsx", "export const ORDERS = 'first';\n"),
+        ("second.ts", "export const ORDERS = 'wrong';\n"),
+        ("src/c.controller.ts", &source),
+    ];
+    assert!(routes(&files).is_empty());
+    // `const` in an assertion or a type parameter declares nothing.
+    let asserted = "let PATH = 'old';\n'checked' as const\nPATH = 'first';\nPATH = 'actual';";
+    assert!(routes(&[("src/c.controller.ts", &controller(asserted, "PATH"))]).is_empty());
+    let parameter = "import { PREFIX } from './paths';\nclass Holder<const PREFIX extends string> {}";
+    let files = [
+        ("src/paths.ts", "export const PREFIX = 'orders';\n"),
+        ("src/c.controller.ts", &controller(parameter, "PREFIX")),
+    ];
+    assert_eq!(routes(&files), orders);
+}
+
+#[test]
+fn static_values_are_read_only_inside_the_checkout_and_never_through_a_symlink() {
+    let parent = tempfile::tempdir().unwrap();
+    let (root, outside) = (parent.path().join("repo"), parent.path().join("outside"));
+    let write = |path: &Path, text: &str| {
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, text).unwrap();
+    };
+    write(&outside.join("secret.ts"), "export const SECRET = 'leaked';\n");
+    write(
+        &outside.join("tsconfig.base.json"),
+        "{ \"compilerOptions\": { \"baseUrl\": \".\", \"paths\": { \"@leak\": [\"secret.ts\"] } } }\n",
+    );
+    // A package's tsconfig isn't followed, even one a checkout holds.
+    write(
+        &root.join("node_modules/@tsconfig/node20/tsconfig.json"),
+        "{ \"compilerOptions\": { \"baseUrl\": \"../../..\", \"paths\": { \"@pkg\": [\"src/inside.ts\"] } } }\n",
+    );
+    write(
+        &root.join("tsconfig.json"),
+        "{ \"extends\": [\"../outside/tsconfig.base.json\", \"@tsconfig/node20/tsconfig.json\"] }\n",
+    );
+    write(
+        &root.join("apps/tsconfig.json"),
+        "{ \"compilerOptions\": { \"baseUrl\": \"../..\", \"paths\": { \"@up/*\": [\"../../outside/*\"] } } }\n",
+    );
+    write(&root.join("src/inside.ts"), "export const INSIDE = 'inside';\n");
+    let controller = |name: &str, import: &str| {
+        format!(
+            "import {{ Controller, Get }} from '@nestjs/common';\n{import}\n@Controller(VALUE)\nexport class {name} {{\n  @Get()\n  list() {{}}\n}}\n"
+        )
+    };
+    let mut leaks = vec![
+        (
+            "src/relative.controller.ts",
+            "Relative",
+            "import { SECRET as VALUE } from '../../outside/secret';",
+        ),
+        ("src/extended.controller.ts", "Extended", "import { SECRET as VALUE } from '@leak';"),
+        ("src/package.controller.ts", "Package", "import { INSIDE as VALUE } from '@pkg';"),
+        ("apps/up.controller.ts", "Up", "import { SECRET as VALUE } from '@up/secret';"),
+        (
+            "apps/base.controller.ts",
+            "Base",
+            "import { SECRET as VALUE } from 'outside/secret';",
+        ),
+    ];
+    #[cfg(unix)]
+    {
+        std::os::unix::fs::symlink(outside.join("secret.ts"), root.join("src/link.ts")).unwrap();
+        std::os::unix::fs::symlink(&outside, root.join("src/linked")).unwrap();
+        leaks.push(("src/link.controller.ts", "Link", "import { SECRET as VALUE } from './link';"));
+        leaks.push((
+            "src/linked.controller.ts",
+            "Linked",
+            "import { SECRET as VALUE } from './linked/secret';",
+        ));
+    }
+    for (path, name, import) in &leaks {
+        write(&root.join(path), &controller(name, import));
+    }
+    // The same read, inside the checkout, is read.
+    write(
+        &root.join("src/inside.controller.ts"),
+        &controller("Inside", "import { INSIDE as VALUE } from './inside';"),
+    );
+    // Selected, the links are reached only through imports: the files stage itself refuses to read a symlink.
+    let extraction = extract(&root, json!({"sources": ["src/*.controller.ts", "apps/*.controller.ts"]}));
+    assert_eq!(table(&extraction), ["GET /inside Inside.list"]);
+    let reasons = unresolved(&extraction);
+    assert_eq!(reasons.len(), leaks.len(), "{reasons:?}");
+    for (path, name, _) in &leaks {
+        let id = format!("unresolved:{path}:{name}.list");
+        assert!(
+            reasons.contains(&(id.clone(), "the controller's path is computed".to_owned())),
+            "{id}: {reasons:?}"
+        );
     }
 }

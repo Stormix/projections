@@ -2,7 +2,7 @@
 //! that couldn't be read.
 
 use crate::constants::MAX_LABEL_CHARS;
-use crate::controllers::{Redirect, Status};
+use crate::controllers::{Enhancers, Redirect, Status};
 use crate::routes::{Route, Unresolved};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
@@ -39,6 +39,31 @@ fn versions_beside(route: &Route) -> bool {
     !route.versions.is_empty() && route.versioning.as_deref() != Some("URI")
 }
 
+/// What `enhancers` binds, as a signature says it: ` guards [JwtAuthGuard] pipes [ValidationPipe]`.
+fn enhanced(enhancers: &Enhancers) -> String {
+    let lists = [
+        ("guards", &enhancers.guards),
+        ("interceptors", &enhancers.interceptors),
+        ("pipes", &enhancers.pipes),
+        ("filters", &enhancers.filters),
+    ];
+    lists
+        .iter()
+        .filter(|(_, items)| !items.is_empty())
+        .map(|(label, items)| format!(" {label} [{}]", items.join(", ")))
+        .collect()
+}
+
+/// What an unresolved declaration is and why, as one line: a handler's says what is known of its route too,
+/// `the controller's path is computed: Paths.Admin; GET /${Paths.Admin}/:id guards [JwtAuthGuard]`.
+fn unresolved_signature(item: &Unresolved) -> String {
+    let mut signature = format!("{}: {}", item.reason, item.text);
+    if let (Some(method), false) = (&item.method, item.paths.is_empty()) {
+        signature.push_str(&format!("; {method} {}{}", item.paths.join(", "), enhanced(&item.enhancers)));
+    }
+    signature
+}
+
 /// What a route reaches and what it goes through, as one line: `OrdersController.findOne guards [JwtAuthGuard]`.
 pub fn signature(route: &Route) -> String {
     let handler = &route.handler;
@@ -52,10 +77,7 @@ pub fn signature(route: &Route) -> String {
         add("version", &route.versions);
     }
     add("host", &route.hosts);
-    add("guards", &route.enhancers.guards);
-    add("interceptors", &route.enhancers.interceptors);
-    add("pipes", &route.enhancers.pipes);
-    add("filters", &route.enhancers.filters);
+    signature.push_str(&enhanced(&route.enhancers));
     if let Some(code) = &handler.status {
         signature.push_str(&format!(" status {}", status_text(code)));
     }
@@ -130,14 +152,24 @@ pub fn entities(routes: &[Route], unresolved: &[Unresolved], applications: usize
             (Some(controller), Some(handler)) => (format!("{}:{controller}.{handler}", item.file), format!("{controller}.{handler}")),
             _ => (format!("{}:{}", item.file, label(&item.text)), label(&item.text)),
         };
+        let mut data = json!({
+            "signature": unresolved_signature(item), "text": item.text, "reason": item.reason,
+            "controller": item.controller, "handler": item.handler, "verbs": item.method.iter().collect::<Vec<_>>(),
+            "application": item.application,
+        });
+        if !item.paths.is_empty() {
+            let enhancers = &item.enhancers;
+            data["paths"] = json!(item.paths);
+            data["guards"] = json!(enhancers.guards);
+            data["interceptors"] = json!(enhancers.interceptors);
+            data["pipes"] = json!(enhancers.pipes);
+            data["filters"] = json!(enhancers.filters);
+            data["decorators"] = json!(enhancers.decorators);
+        }
         entities.push(json!({
             "id": unique(id("unresolved", named(&item.application).as_deref(), &key)),
             "kind": "unresolved", "label": text_label, "confidence": "authoritative",
-            "data": {
-                "signature": format!("{}: {}", item.reason, item.text), "text": item.text, "reason": item.reason,
-                "controller": item.controller, "handler": item.handler, "verbs": item.method.iter().collect::<Vec<_>>(),
-                "application": item.application,
-            },
+            "data": data,
             "evidence": evidence(&item.file, item.line),
         }));
     }

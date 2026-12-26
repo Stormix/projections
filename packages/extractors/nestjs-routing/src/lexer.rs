@@ -1,7 +1,8 @@
 //! A TypeScript tokenizer, enough to find decorators, classes and calls without the TypeScript compiler: it skips
 //! comments, and reads strings, template literals (with their substitutions) and regular expression literals as one
 //! token each, so a `@Get(` inside any of them is never read as a decorator. A template literal's substitutions are
-//! read as code (their regular expressions included) and discarded. Each opening bracket records where its closing one
+//! read as code (their regular expressions included) and discarded; [`template`] reads one literal's parts again when
+//! a path is built from it. Each opening bracket records where its closing one
 //! is, so the scanner never searches for it, and nesting deeper than [`MAX_NESTING`] is an error rather than a stack
 //! overflow.
 
@@ -94,10 +95,44 @@ pub fn tokenize(source: &str) -> Result<Vec<Token>> {
         closes: Vec::new(),
         control: false,
         outer: 0,
+        parts: None,
     };
     lexer.skip_shebang();
     lexer.run(false)?;
     Ok(lexer.tokens)
+}
+
+/// A template literal's parts: the text around its substitutions, escapes read, and each substitution as written.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Template {
+    /// The text before, between and after the substitutions: one more than there are substitutions.
+    pub texts: Vec<String>,
+    /// Each `${…}` substitution's code, as written.
+    pub substitutions: Vec<String>,
+}
+
+/// The parts of the template literal `text` is (a [`Kind::Template`] token's text), or `None` when it is something else.
+pub fn template(text: &str) -> Option<Template> {
+    let mut lexer = Lexer {
+        chars: text.chars().collect(),
+        at: 0,
+        line: 1,
+        tokens: Vec::new(),
+        spaced: false,
+        open: Vec::new(),
+        closes: Vec::new(),
+        control: false,
+        outer: 0,
+        parts: Some(Template::default()),
+    };
+    if lexer.peek(0) != Some('`') {
+        return None;
+    }
+    lexer.template().ok()?;
+    if lexer.at != lexer.chars.len() {
+        return None;
+    }
+    lexer.parts
 }
 
 pub(crate) struct Lexer {
@@ -115,6 +150,8 @@ pub(crate) struct Lexer {
     /// Where a regular expression's body read from each position, in or out of a `[…]` class, closes (or that it
     /// doesn't): each position is read at most twice however many `/` try to start one, so scanning stays linear.
     closes: Vec<u32>,
+    /// The parts of the outermost template literal, when [`template`] reads one.
+    parts: Option<Template>,
 }
 
 fn ident_start(c: char) -> bool {

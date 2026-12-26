@@ -858,6 +858,50 @@
       "data": {
         "application": "apps/storefront",
         "controller": "CatalogController",
+        "decorator": "Get",
+        "decorators": [],
+        "filters": [],
+        "guards": [],
+        "handler": "promotions",
+        "headers": [],
+        "hosts": [],
+        "inheritedFrom": null,
+        "interceptors": [],
+        "parameters": [],
+        "params": [],
+        "path": "/edge/catalog/promotions/new",
+        "pipes": [],
+        "redirect": null,
+        "render": null,
+        "returns": "void",
+        "signature": "CatalogController.promotions version [1]",
+        "status": null,
+        "verbs": [
+          "GET"
+        ],
+        "versioning": "HEADER",
+        "versions": [
+          "1"
+        ]
+      },
+      "evidence": [
+        {
+          "kind": "nestjs-routes",
+          "location": {
+            "line": 65
+          },
+          "source": "apps/storefront/src/catalog.controller.ts"
+        }
+      ],
+      "id": "route:apps/storefront:/edge/catalog/promotions/new GET version 1",
+      "kind": "route",
+      "label": "GET /edge/catalog/promotions/new"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "application": "apps/storefront",
+        "controller": "CatalogController",
         "decorator": "Search",
         "decorators": [],
         "filters": [],
@@ -1305,6 +1349,50 @@
       "data": {
         "application": "apps/storefront",
         "controller": "CatalogController",
+        "decorator": "Get",
+        "decorators": [],
+        "filters": [],
+        "guards": [],
+        "handler": "promotions",
+        "headers": [],
+        "hosts": [],
+        "inheritedFrom": null,
+        "interceptors": [],
+        "parameters": [],
+        "params": [],
+        "path": "/edge/products/promotions/new",
+        "pipes": [],
+        "redirect": null,
+        "render": null,
+        "returns": "void",
+        "signature": "CatalogController.promotions version [1]",
+        "status": null,
+        "verbs": [
+          "GET"
+        ],
+        "versioning": "HEADER",
+        "versions": [
+          "1"
+        ]
+      },
+      "evidence": [
+        {
+          "kind": "nestjs-routes",
+          "location": {
+            "line": 65
+          },
+          "source": "apps/storefront/src/catalog.controller.ts"
+        }
+      ],
+      "id": "route:apps/storefront:/edge/products/promotions/new GET version 1",
+      "kind": "route",
+      "label": "GET /edge/products/promotions/new"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "application": "apps/storefront",
+        "controller": "CatalogController",
         "decorator": "Search",
         "decorators": [],
         "filters": [],
@@ -1395,9 +1483,17 @@
       "data": {
         "application": "apps/admin",
         "controller": "AuditController",
+        "decorators": [],
+        "filters": [],
+        "guards": [],
         "handler": "list",
+        "interceptors": [],
+        "paths": [
+          "/audit"
+        ],
+        "pipes": [],
         "reason": "the version is computed",
-        "signature": "the version is computed: API_VERSION",
+        "signature": "the version is computed: API_VERSION; GET /audit",
         "text": "API_VERSION",
         "verbs": [
           "GET"
@@ -1421,9 +1517,18 @@
       "data": {
         "application": "apps/storefront",
         "controller": "CatalogController",
+        "decorators": [],
+        "filters": [],
+        "guards": [],
         "handler": "featured",
+        "interceptors": [],
+        "paths": [
+          "/catalog/${ROUTES.featured}",
+          "/products/${ROUTES.featured}"
+        ],
+        "pipes": [],
         "reason": "the path is computed",
-        "signature": "the path is computed: ROUTES.featured",
+        "signature": "the path is computed: ROUTES.featured; GET /catalog/${ROUTES.featured}, /products/${ROUTES.featured}",
         "text": "ROUTES.featured",
         "verbs": [
           "GET"
@@ -1446,36 +1551,18 @@
       "confidence": "authoritative",
       "data": {
         "application": "apps/storefront",
-        "controller": "CatalogController",
-        "handler": "promotions",
-        "reason": "the path is computed",
-        "signature": "the path is computed: `${BASE}/new`",
-        "text": "`${BASE}/new`",
-        "verbs": [
-          "GET"
-        ]
-      },
-      "evidence": [
-        {
-          "kind": "nestjs-routes",
-          "location": {
-            "line": 65
-          },
-          "source": "apps/storefront/src/catalog.controller.ts"
-        }
-      ],
-      "id": "unresolved:apps/storefront:apps/storefront/src/catalog.controller.ts:CatalogController.promotions",
-      "kind": "unresolved",
-      "label": "CatalogController.promotions"
-    },
-    {
-      "confidence": "authoritative",
-      "data": {
-        "application": "apps/storefront",
         "controller": "LegacyController",
+        "decorators": [],
+        "filters": [],
+        "guards": [],
         "handler": "items",
+        "interceptors": [],
+        "paths": [
+          "/${prefix('legacy')}/items"
+        ],
+        "pipes": [],
         "reason": "the controller's path is computed",
-        "signature": "the controller's path is computed: prefix('legacy')",
+        "signature": "the controller's path is computed: prefix('legacy'); GET /${prefix('legacy')}/items",
         "text": "prefix('legacy')",
         "verbs": [
           "GET"
@@ -1499,9 +1586,17 @@
       "data": {
         "application": "",
         "controller": "PingController",
+        "decorators": [],
+        "filters": [],
+        "guards": [],
         "handler": "ping",
+        "interceptors": [],
+        "paths": [
+          "/ping"
+        ],
+        "pipes": [],
         "reason": "it is outside every application's directory, so which application's global prefix and versioning apply can't be told",
-        "signature": "it is outside every application's directory, so which application's global prefix and versioning apply can't be told: libs/shared/src/ping.controller.ts",
+        "signature": "it is outside every application's directory, so which application's global prefix and versioning apply can't be told: libs/shared/src/ping.controller.ts; GET /ping",
         "text": "libs/shared/src/ping.controller.ts",
         "verbs": [
           "GET"
@@ -1622,7 +1717,8 @@
     ],
     "framework": "nestjs",
     "limitations": [
-      "The routes the controllers' decorators declare, read statically: a path, version or option given as a constant, a template string with substitutions, a call or a spread isn't evaluated; a handler whose path depends on one is listed as unresolved.",
+      "The routes the controllers' decorators declare, read statically: a controller's or handler's path built from string enum members, const strings and template literals of them is read through the repository's own modules (relative imports, re-exports and the nearest tsconfig.json's paths and baseUrl), to a bounded depth.",
+      "Any other computed path (an object's property, a concatenation, a call, a package's export) and a version or option given as a constant aren't evaluated: a handler whose path depends on one is listed as unresolved, with its method, the rest of its path and its guards.",
       "Every route of an application whose global prefix, versioning or RouterModule paths the source doesn't show (a computed argument, calls that disagree, a call outside every application's directory) is unresolved, never given NestJS's default; inputs.globalPrefix supplies a prefix.",
       "A controller is a class decorated with @Controller imported from @nestjs/common, with the handlers of the classes it extends, found by name among the files read (a base class elsewhere, or a mixin, is a warning); a handler a nearer class overrides without a decorator is unresolved.",
       "Every controller read is listed, whether or not a module the application boots imports it; RouterModule.register paths apply to the controllers of the modules they name, matched by class name.",
@@ -1631,7 +1727,7 @@
       "Routes added outside controllers (middleware, the HTTP adapter's own routes, a document @nestjs/swagger serves) and GraphQL resolvers, microservice message patterns and WebSocket gateways aren't listed.",
       "Routes are listed by path, not in the order NestJS registers them; of several request method decorators on one method, the first (outermost) is read, as NestJS applies it last."
     ],
-    "unresolved": 5
+    "unresolved": 4
   },
   "presence": "present",
   "protocolVersion": 0,

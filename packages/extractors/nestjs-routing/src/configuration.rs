@@ -4,7 +4,7 @@
 //! unresolved rather than given the default.
 
 use crate::application::{self, Application, GlobalPrefix, Setting, Unread, bootstraps, owner};
-use crate::controllers::{NEST_CORE, Nest};
+use crate::controllers::{Enhancers, NEST_CORE, Nest};
 use crate::modules::{module_paths, registers};
 use crate::routes::Unresolved;
 use crate::scan::Call;
@@ -24,6 +24,8 @@ fn unresolved(application: &str, (file, call): Located<'_>, reason: &str) -> Unr
         controller: None,
         handler: None,
         method: None,
+        paths: Vec::new(),
+        enhancers: Enhancers::default(),
     }
 }
 

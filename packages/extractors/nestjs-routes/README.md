@@ -45,8 +45,10 @@ database or configuration a CI job doesn't have, which history comparisons can't
 afford. So, like `rails-routes`, `phoenix-routes` and `laravel-routes`, this
 built-in reads the controllers' source itself, with a small TypeScript scanner:
 no Node, no TypeScript compiler, no `node_modules` and no `--trust`. It
-evaluates nothing: an argument that isn't a literal is listed as unresolved
-rather than guessed. The
+evaluates nothing: a controller's or handler's path built from static values
+(string enum members, `const` strings and template literals of them, followed
+through the repository's own modules) is read, and any other argument that isn't
+a literal is listed as unresolved rather than guessed. The
 [docs page](../../../docs/builtins/extractors/nestjs-routes.md#limitations)
 lists what that misses.
 
@@ -147,8 +149,12 @@ parameters.
   without a decorator, identified by file and handler
   (`unresolved:src/orders/orders.controller.ts:OrdersController.featured`), or a
   configuration call, identified by file and text. Data: `signature` (the reason
-  and the text), `text`, `reason`, `controller`, `handler`, `verbs` and
-  `application`.
+  and the text, then a handler's method, paths and enhancers), `text`, `reason`,
+  `controller`, `handler`, `verbs` and `application`. A handler, unless an
+  override is why, also has `paths` (the controller's and handler's paths
+  joined, each computed one as written in `${…}`: `/${ROUTES.featured}/:id`),
+  `guards`, `interceptors`, `pipes`, `filters` and `decorators`, as a route
+  does.
 
 Each item's evidence names its file and line. Metadata records each application
 (its directory, bootstrap files, global prefix with its exclusions, versioning,

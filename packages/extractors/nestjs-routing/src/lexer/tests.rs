@@ -159,3 +159,13 @@ fn a_keyword_as_a_property_s_name_is_no_keyword_and_a_failed_regex_doesn_t_hide_
     assert_eq!(regexes("x = ( / '[' + 1; const r = /}/;"), ["/}/"]);
     assert_eq!(regexes("return /a/; obj.typeof / 2; void /b/"), ["/a/", "/b/"]);
 }
+
+#[test]
+fn a_template_literal_s_parts_are_its_texts_and_its_substitutions_as_written() {
+    let parts = super::template(r"`${ApiPath.Rest}/a\u0062/${`${nested}`}`").unwrap();
+    assert_eq!(parts.texts, ["", "/ab/", ""]);
+    assert_eq!(parts.substitutions, ["ApiPath.Rest", "`${nested}`"]);
+    assert_eq!(super::template("`plain`").unwrap().texts, ["plain"]);
+    assert_eq!(super::template("'string'"), None);
+    assert_eq!(super::template("`a` + `b`"), None);
+}
