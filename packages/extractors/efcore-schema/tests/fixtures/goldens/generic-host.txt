@@ -1,0 +1,1 @@
+The .NET helper failed with System.InvalidOperationException. First: System.InvalidOperationException: More than one DbContext was found among contexts registered in the application's host: GenericHost.AuditContext, GenericHost.OrdersContext. Set inputs.context to one of them.

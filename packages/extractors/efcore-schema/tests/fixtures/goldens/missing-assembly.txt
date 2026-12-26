@@ -1,0 +1,1 @@
+The .NET helper failed with System.IO.FileNotFoundException. First: System.IO.FileNotFoundException: Configured application assembly was not built. inputs.assembly is relative to --artifacts-path when inputs.project is set.

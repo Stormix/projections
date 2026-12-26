@@ -1,0 +1,10 @@
+{
+  "entities": [],
+  "missingInputs": [
+    "Missing/Missing.csproj"
+  ],
+  "presence": "absent",
+  "protocolVersion": 0,
+  "relationships": [],
+  "schema": "database/v0"
+}

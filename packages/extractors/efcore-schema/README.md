@@ -33,3 +33,24 @@ conventions are stages composed on top, in a program of their own that calls
 Before this library, the helper drew the built-in itself, and no library was
 published for it (a Rust one was proposed and held, never shipped). The
 extraction is the same.
+
+## Tests
+
+`tests/output.rs` pins the extraction (or failure) and the diagnostics the
+built-in writes for each fixture and input in `tests/fixtures/goldens`, byte for
+byte, and the facts the `EfCore` library's tests draw the application fixture's
+database from. It builds and runs the fixtures' applications, so it runs only
+with the native .NET suites selected, the .NET SDK that
+`../sdk-dotnet/global.json` pins (10.0), which publishes the built-in's program,
+and the .NET 8 runtime beside it, as CI installs them. It runs the helper on the
+oldest installed runtime it supports (`DOTNET_ROLL_FORWARD=Major`), so how the
+runtime words a failure is .NET 8's whichever later runtimes are installed:
+
+```sh
+PROJECTIONS_NATIVE_DOTNET=1 cargo test -p projections-extractor-efcore-schema --test output
+```
+
+The fixtures' packages are restored once from `PROJECTIONS_NUGET_SOURCE`
+(default the package feed proxy CI uses); extraction then restores only from
+that cache. `PROJECTIONS_UPDATE_GOLDEN=1` rewrites the goldens, for example when
+a .NET release changes what an SDK's build reports.

@@ -1,0 +1,122 @@
+{
+  "entities": [
+    {
+      "confidence": "authoritative",
+      "data": {
+        "comment": null,
+        "name": "snippets",
+        "schema": null
+      },
+      "evidence": [],
+      "id": "table:[null,\"snippets\"]",
+      "kind": "table",
+      "label": "snippets"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "collation": null,
+        "comment": null,
+        "computedColumnSql": null,
+        "databaseType": "INTEGER",
+        "defaultValue": null,
+        "defaultValueSql": null,
+        "fixedLength": null,
+        "maxLength": null,
+        "nullable": false,
+        "precision": null,
+        "scale": null,
+        "stored": null,
+        "type": "INTEGER",
+        "unicode": null,
+        "valueGeneration": [
+          "OnAdd"
+        ]
+      },
+      "evidence": [],
+      "id": "table:[null,\"snippets\"]:column:\"Id\"",
+      "kind": "column",
+      "label": "Id"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "collation": null,
+        "comment": null,
+        "computedColumnSql": null,
+        "databaseType": "TEXT",
+        "defaultValue": null,
+        "defaultValueSql": null,
+        "fixedLength": null,
+        "maxLength": null,
+        "nullable": false,
+        "precision": null,
+        "scale": null,
+        "stored": null,
+        "type": "TEXT",
+        "unicode": null,
+        "valueGeneration": [
+          "Never"
+        ]
+      },
+      "evidence": [],
+      "id": "table:[null,\"snippets\"]:column:\"Text\"",
+      "kind": "column",
+      "label": "Text"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "columns": [
+          "Id"
+        ]
+      },
+      "evidence": [],
+      "id": "table:[null,\"snippets\"]:key:\"PK_snippets\"",
+      "kind": "primary-key",
+      "label": "PK_snippets"
+    }
+  ],
+  "metadata": {
+    "limitations": [
+      "Relational IModel, not a live database inspection; views, sequences and provider-specific annotations are not represented."
+    ]
+  },
+  "presence": "present",
+  "protocolVersion": 0,
+  "relationships": [
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "table:[null,\"snippets\"]",
+      "id": "edge:constraint:[\"table:[null,\\u0022snippets\\u0022]\",\"table:[null,\\u0022snippets\\u0022]:key:\\u0022PK_snippets\\u0022\"]",
+      "kind": "constraint",
+      "to": "table:[null,\"snippets\"]:key:\"PK_snippets\""
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "table:[null,\"snippets\"]",
+      "id": "edge:contains:[\"table:[null,\\u0022snippets\\u0022]\",\"table:[null,\\u0022snippets\\u0022]:column:\\u0022Id\\u0022\"]",
+      "kind": "contains",
+      "to": "table:[null,\"snippets\"]:column:\"Id\""
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "table:[null,\"snippets\"]",
+      "id": "edge:contains:[\"table:[null,\\u0022snippets\\u0022]\",\"table:[null,\\u0022snippets\\u0022]:column:\\u0022Text\\u0022\"]",
+      "kind": "contains",
+      "to": "table:[null,\"snippets\"]:column:\"Text\""
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "table:[null,\"snippets\"]:key:\"PK_snippets\"",
+      "id": "edge:key-column:[\"table:[null,\\u0022snippets\\u0022]:key:\\u0022PK_snippets\\u0022\",\"table:[null,\\u0022snippets\\u0022]:column:\\u0022Id\\u0022\"]",
+      "kind": "key-column",
+      "to": "table:[null,\"snippets\"]:column:\"Id\""
+    }
+  ],
+  "schema": "database/v0"
+}
