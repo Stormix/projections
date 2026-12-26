@@ -105,7 +105,7 @@ variances:
     reason: "The Projections workflow's jobs: GitHub Actions resolves a job's `needs` only within its own workflow, so every job ci-ok aggregates, its plan output and its ci-ok and ci-miss entries live here. Each job's steps live in a composite action under .github/actions/, except windows-node's suites, each a line that adds its failure to the job's."
     metrics:
       scc.code_lines:
-        max: 511
+        max: 512
   packages/cli/src/tools/catalog.rs:
     kind: declarative
     reason: "Agent tool descriptions: each tool's description is one literal that MCP clients and the VS Code extension's language model tools receive verbatim (packages/integrations/vscode/package.json is generated from it). rustfmt can't wrap a literal."

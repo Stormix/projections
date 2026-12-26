@@ -157,6 +157,21 @@
         "any": [{"changes": ["**/*.rs", "**/Cargo.toml", "**/Cargo.lock", "rust-toolchain.toml"]}, {"touches": "crates"}]
       }
     },
+    "java-os-specific": {
+      "description": "The Java SDK's no-follow reads and processes, and their tests: what macOS checks beyond Linux for Java, whose reads there go through openat (PosixReads) or SecureDirectoryStream by Java version",
+      "when": {
+        "changes": [
+          "packages/extractors/sdk-java/extractor/src/main/java22/**",
+          "packages/extractors/sdk-java/extractor/src/test/java22/**",
+          "packages/extractors/sdk-java/extractor/src/main/java/**/NoFollow.java",
+          "packages/extractors/sdk-java/extractor/src/main/java/**/NativeReads.java",
+          "packages/extractors/sdk-java/extractor/src/main/java/**/RepositoryPaths.java",
+          "packages/extractors/sdk-java/extractor/src/main/java/**/Tool*.java",
+          "packages/extractors/sdk-java/extractor/src/test/java/**/PathsTest.java",
+          "packages/extractors/sdk-java/extractor/src/test/java/**/ToolsAndAnchorsTest.java"
+        ]
+      }
+    },
     "os-specific": {
       "description": "Rust, the GitHub Action or the CLI's packaging scripts: what macOS checks beyond Linux",
       "when": {
@@ -164,7 +179,7 @@
       }
     },
     "platform-dependent": {
-      "description": "Code whose behaviour depends on the operating system: the CLI's OS layer (processes, supervision, streams, signals, executables, links, toolchain caches), the SDK's processes, tools and paths, the .NET SDK's no-follow reads, packaging, the GitHub Action and VS Code extension, files guarded for one OS, and edits to OS-conditional code",
+      "description": "Code whose behaviour depends on the operating system: the CLI's OS layer (processes, supervision, streams, signals, executables, links, toolchain caches), the Rust and Java SDKs' processes, tools and paths (their tests included), the .NET SDK's no-follow reads, packaging, the GitHub Action and VS Code extension, files guarded for one OS, and edits to OS-conditional code",
       "when": {
         "any": [
           {
@@ -180,6 +195,16 @@
               "packages/extractors/sdk/src/process**",
               "packages/extractors/sdk/src/tools**",
               "packages/extractors/sdk/src/paths.rs",
+              "packages/extractors/sdk-java/extractor/src/main/java22/**",
+              "packages/extractors/sdk-java/extractor/src/test/java22/**",
+              "packages/extractors/sdk-java/extractor/src/main/java/**/NoFollow.java",
+              "packages/extractors/sdk-java/extractor/src/main/java/**/NativeReads.java",
+              "packages/extractors/sdk-java/extractor/src/main/java/**/RepositoryPaths.java",
+              "packages/extractors/sdk-java/extractor/src/main/java/**/Windows*.java",
+              "packages/extractors/sdk-java/extractor/src/main/java/**/Tool*.java",
+              "packages/extractors/sdk-java/extractor/src/test/java/**/PathsTest.java",
+              "packages/extractors/sdk-java/extractor/src/test/java/**/ToolsAndAnchorsTest.java",
+              "packages/extractors/sdk-java/extractor/src/test/java/**/WindowsArgumentsTest.java",
               "packages/extractors/sdk-dotnet/GitHubNext.Projections.Extractor/Paths/NoFollow.cs",
               "packages/cli/scripts/**",
               "**/action.yml",
@@ -267,8 +292,8 @@
         },
         {
           "name": "macos-latest, Node",
-          "description": "Rust, the GitHub Action or the CLI's packaging scripts: the checks, the Node suites and the installed CLI",
-          "when": {"if": "os-specific"},
+          "description": "Rust, the GitHub Action, the CLI's packaging scripts, or the Java SDK's no-follow reads and processes: the checks (the Java SDK's tests among them), the Node suites and the installed CLI",
+          "when": {"any": [{"if": "os-specific"}, {"if": "java-os-specific"}]},
           "with": {"os": "macos-latest", "part": "checks node"}
         }
       ]

@@ -97,13 +97,19 @@ attaches it (`scripts/check-maven.mjs`).
   files read inside the revision, never through a symlink or junction
   (`Request.readText`, `Request.readBytes`, `RepositoryPaths`): each directory
   is opened relative to the one before it, which the JDK offers on Linux, and on
-  macOS from Java 24 (`SecureDirectoryStream`), and elsewhere a read is refused
-  rather than risked; pipelines of named stages and the items they draw
-  (`Pipeline`, `Stage`, `Graph`, `ExtensionNamespace`); canonical JSON and
-  generated values (`CanonicalJson`, `Basis`, `Generations`); token estimates
-  (`Tokens.estimate`, `Request.estimateTokens`); normalizing an extraction as
-  the runner reads it (`Extractor.normalize`); and the contract's constants
-  (`Contract`).
+  macOS from Java 24 (`SecureDirectoryStream`); elsewhere from Java 22 the
+  operating system's own calls do it (the jar's Java 22 classes, through the
+  foreign function API: `openat` on macOS, and `NtCreateFile` relative to each
+  directory's handle on Windows), and on Windows and macOS with Java 17 to 21 a
+  read is refused rather than risked
+  ([0060](../../../.decisions/0060-java-sdk-native-reads-from-java-22.md)). From
+  Java 22 the JDK warns once that the SDK calls the operating system:
+  `--enable-native-access=ALL-UNNAMED` quiets it; pipelines of named stages and
+  the items they draw (`Pipeline`, `Stage`, `Graph`, `ExtensionNamespace`);
+  canonical JSON and generated values (`CanonicalJson`, `Basis`, `Generations`);
+  token estimates (`Tokens.estimate`, `Request.estimateTokens`); normalizing an
+  extraction as the runner reads it (`Extractor.normalize`); and the contract's
+  constants (`Contract`).
 - `com.githubnext.projections.extractor.json`: JSON values (`JsonValue`,
   `JsonObject`, `JsonArray`, `JsonString`, `JsonNumber`, `JsonBoolean`,
   `JsonNull`), and `Json`, which reads them strictly and writes them as
@@ -182,7 +188,11 @@ inputs.
 
 `Build.java` builds the SDK with the JDK alone, 17 or newer, through the JDK's
 source launcher: no Maven, Gradle or package registry. Every source compiles for
-Java 17 (`--release 17`) with every lint as an error.
+Java 17 (`--release 17`) with every lint as an error, and on JDK 22 or newer the
+jar's Java 22 classes (`extractor/src/main/java22`) compile for Java 22 and
+replace their Java 17 versions, as the jar's would on that Java. Packing the jar
+(`scripts/release-asset.mjs`) needs JDK 22 or newer; on an older JDK the `java`
+gate skips it, and CI, on JDK 25, never does.
 
 ```sh
 tools test packages/extractors/sdk-java     # java Build.java test: the SDK's tests

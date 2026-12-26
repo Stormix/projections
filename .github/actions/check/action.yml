@@ -89,13 +89,16 @@ runs:
       uses: actions/setup-dotnet@v6.0.0
       with:
         global-json-file: ${{ inputs.workspace }}/packages/extractors/sdk-dotnet/global.json
-    # The Java SDK's checks (checks: the java gate) and tests and conformance driver (node) build and run on Java 17, its
-    # floor; the native suites' Java 21, below, replaces it on a job that runs both.
+    # The Java SDK's checks (checks: the java gate) and tests and conformance driver (node) build with JDK 25, the newest
+    # long-term release: every class for --release 17, its floor, and the jar's Java 22 classes (.decisions/0060). The
+    # java gate also runs the packed jar on Java 17 (JAVA_HOME_17_X64).
     - if: contains(inputs.part, 'checks') || contains(inputs.part, 'node')
       uses: actions/setup-java@v6.2.0
       with:
         distribution: temurin
-        java-version: '17'
+        java-version: |
+          17
+          25
     - if: inputs.native == 'true'
       uses: actions/setup-python@v7.0.0
       with:

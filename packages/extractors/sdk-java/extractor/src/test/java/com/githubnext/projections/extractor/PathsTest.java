@@ -77,11 +77,16 @@ final class PathsTest {
         assertTrue(waited.getMessage().startsWith("Not a regular file or directory: fifo didn't open in 1 seconds"), waited.getMessage());
         assertTrue(System.nanoTime() - start < 10_000_000_000L, "the open is abandoned once its time is up");
         Path root = Files.createTempDirectory("projections-java-fifo");
-        if (NoFollow.available(root) && new ProcessBuilder("mkfifo", root.resolve("pipe").toString()).start().waitFor() == 0) {
+        if (NoFollow.available(root) && fifo(root.resolve("pipe"))) {
             Files.writeString(root.resolve("listed.txt"), "");
             java.io.IOException fifo = assertThrows(java.io.IOException.class, () -> request(root, "", null).readText("pipe"));
             assertTrue(fifo.getMessage().contains("pipe"), fifo.getMessage());
         }
+    }
+
+    /** Makes a FIFO at {@code path} with {@code mkfifo}: whether it could, never on Windows, which has neither. */
+    private static boolean fifo(Path path) throws Exception {
+        return !ToolPath.windows() && new ProcessBuilder("mkfifo", path.toString()).start().waitFor() == 0;
     }
 
     /** File attributes of a path read without following it, as the JDK reports them. */
@@ -196,7 +201,22 @@ final class PathsTest {
     @Test
     void returnsPromptlyWhenAReadStalledOnAFifoIsInterrupted() throws Exception {
         Path root = Files.createTempDirectory("projections-java-fifo-interrupt");
-        if (!NoFollow.available(root) || new ProcessBuilder("mkfifo", root.resolve("pipe").toString()).start().waitFor() != 0) {
+        if (!fifo(root.resolve("pipe"))) {
+            return;
+        }
+        List<String> segments = List.of("pipe", "a.txt");
+        Path shown = root.resolve("pipe/a.txt");
+        if (NativeReads.available()) {
+            // The operating system's calls open a directory with O_DIRECTORY and O_NONBLOCK: a FIFO is refused at once.
+            java.io.IOException refused = assertThrows(java.io.IOException.class, () -> NativeReads.read(root, segments, shown, 8));
+            assertTrue(!(refused instanceof NoFollow.StalledException), refused.toString());
+            assertTrue(refused.getMessage().startsWith("Not a regular file or directory: "), refused.getMessage());
+        }
+        boolean secure;
+        try (java.nio.file.DirectoryStream<Path> stream = Files.newDirectoryStream(root)) {
+            secure = stream instanceof java.nio.file.SecureDirectoryStream;
+        }
+        if (!secure) {
             return;
         }
         Thread reading = Thread.currentThread();
@@ -210,13 +230,113 @@ final class PathsTest {
         });
         long start = System.nanoTime();
         interrupter.start();
-        // Opening the FIFO as a directory waits for a writer that never comes; the interrupt gives up on it.
-        NoFollow.StalledException stalled = assertThrows(
-                NoFollow.StalledException.class, () -> NoFollow.readBeneath(root, List.of("pipe", "a.txt"), root.resolve("pipe/a.txt"), 8));
-        assertTrue(stalled.getMessage().startsWith("Interrupted opening "), stalled.getMessage());
-        assertTrue(Thread.interrupted(), "the interrupt stays set for the caller");
-        assertTrue(System.nanoTime() - start < 10_000_000_000L, "the read returned rather than waited for a writer");
-        interrupter.join();
+        try {
+            // SecureDirectoryStream opens the FIFO as a directory without O_NONBLOCK, waiting for a writer that never
+            // comes; the interrupt gives up on it.
+            NoFollow.StalledException stalled = assertThrows(
+                    NoFollow.StalledException.class, () -> NoFollow.readBeneath(root, segments, shown, 8));
+            assertTrue(stalled.getMessage().startsWith("Interrupted opening "), stalled.getMessage());
+            assertTrue(Thread.currentThread().isInterrupted(), "the interrupt stays set for the caller");
+            assertTrue(System.nanoTime() - start < 10_000_000_000L, "the read returned rather than waited for a writer");
+        } finally {
+            // The interrupt is this test's own: clear it before joining, which an interrupt would cut short, and stop the
+            // interrupter if it hasn't fired, so no later test sees one.
+            Thread.interrupted();
+            interrupter.interrupt();
+            interrupter.join();
+            Thread.interrupted();
+        }
+    }
+
+    @Test
+    void readsThroughTheOperatingSystemsOwnNoFollowCallsFromJava22() throws Exception {
+        if (!NativeReads.available()) {
+            return;
+        }
+        Path root = Files.createTempDirectory("projections-java-native");
+        Files.createDirectories(root.resolve("a/b"));
+        Files.writeString(root.resolve("a/b/c.txt"), "é");
+        Files.writeString(root.resolve("outside.txt"), "outside");
+        Path shown = Path.of("shown");
+        assertEqual("é", new String(NativeReads.read(root, List.of("a", "b", "c.txt"), shown, 8), StandardCharsets.UTF_8));
+        assertThrows(java.nio.file.NoSuchFileException.class, () -> NativeReads.read(root, List.of("a", "missing"), shown, 8));
+        java.io.IOException large = assertThrows(java.io.IOException.class, () -> NativeReads.read(root, List.of("a", "b", "c.txt"), shown, 1));
+        assertTrue(large.getMessage().contains("exceeded 1 bytes"), large.getMessage());
+        java.io.IOException directory = assertThrows(java.io.IOException.class, () -> NativeReads.read(root, List.of("a", "b"), shown, 8));
+        assertEqual("Not a regular file: shown", directory.getMessage());
+        if (ToolPath.windows()) {
+            // A junction, which needs no privilege to create, is refused in the middle of a path as a symlink is.
+            Process mklink = new ProcessBuilder("cmd", "/c", "mklink", "/J", root.resolve("a/junction").toString(),
+                    root.resolve("a/b").toString()).redirectErrorStream(true).start();
+            assertEqual(0, mklink.waitFor());
+            java.io.IOException junction = assertThrows(
+                    java.io.IOException.class, () -> NativeReads.read(root, List.of("a", "junction", "c.txt"), shown, 8));
+            assertTrue(junction.getMessage().contains("junction"), junction.getMessage());
+        }
+        try {
+            Files.createSymbolicLink(root.resolve("a/linked"), root.resolve("a/b"));
+            Files.createSymbolicLink(root.resolve("a/link.txt"), root.resolve("outside.txt"));
+        } catch (UnsupportedOperationException | java.io.IOException noLinks) {
+            // Windows without the privilege to create symlinks: nothing to refuse.
+            return;
+        }
+        // A link at any component is refused, never followed: in the middle of the path and at its end.
+        java.io.IOException middle = assertThrows(java.io.IOException.class, () -> NativeReads.read(root, List.of("a", "linked", "c.txt"), shown, 8));
+        assertTrue(middle.getMessage().contains("symlink"), middle.getMessage());
+        assertThrows(java.nio.file.FileSystemException.class, () -> NativeReads.read(root, List.of("a", "link.txt"), shown, 8));
+        if (fifo(root.resolve("pipe"))) {
+            long start = System.nanoTime();
+            java.io.IOException fifo = assertThrows(java.io.IOException.class, () -> NativeReads.read(root, List.of("pipe"), shown, 8));
+            assertEqual("Not a regular file: shown", fifo.getMessage());
+            assertTrue(System.nanoTime() - start < 10_000_000_000L, "a FIFO opens without waiting for a writer");
+        }
+    }
+
+    @Test
+    void readsInsideADirectoryEvenWhenItIsSwappedForALinkWhileHeld() throws Exception {
+        if (!NativeReads.available()) {
+            return;
+        }
+        Path root = Files.createTempDirectory("projections-java-swap");
+        Path held = Files.createDirectories(root.resolve("a").resolve("x"));
+        Path outside = Files.createDirectories(root.resolve("outside"));
+        Files.writeString(outside.resolve("c.txt"), "outside");
+        boolean windows = ToolPath.windows();
+        if (!windows) {
+            Files.writeString(held.resolve("c.txt"), "inside");
+        }
+        // Once the walk holds a/x, it is swapped for a link to outside: on Windows turned into a junction in place (it
+        // can't move, held without delete sharing, but its reparse point can change), elsewhere moved and replaced.
+        java.util.concurrent.atomic.AtomicBoolean swapped = new java.util.concurrent.atomic.AtomicBoolean();
+        NativeReads.afterDirectory(directory -> {
+            if (!directory.equals(held)) {
+                return;
+            }
+            swapped.set(true);
+            try {
+                if (windows) {
+                    Junctions.mountPoint(held, outside);
+                } else {
+                    Files.move(held, root.resolve("a").resolve("moved"));
+                    Files.createSymbolicLink(held, outside);
+                }
+            } catch (java.io.IOException failed) {
+                throw new java.io.UncheckedIOException(failed);
+            }
+        });
+        Path shown = Path.of("shown");
+        try {
+            if (windows) {
+                // The next open resolves c.txt inside the empty directory the walk holds, never inside outside.
+                assertThrows(java.io.IOException.class, () -> NativeReads.read(root, List.of("a", "x", "c.txt"), shown, 64));
+            } else {
+                // The next open is relative to the directory the walk holds, wherever it moved: its own file.
+                assertEqual("inside", new String(NativeReads.read(root, List.of("a", "x", "c.txt"), shown, 64), StandardCharsets.UTF_8));
+            }
+            assertTrue(swapped.get(), "a/x was swapped while the walk held it");
+        } finally {
+            NativeReads.afterDirectory(null);
+        }
     }
 
     @Test
