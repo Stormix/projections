@@ -7,11 +7,11 @@ import {fileURLToPath} from 'node:url'
 import {
   analyze,
   type ApiStage,
+  build,
   defaults,
   type Extraction,
   type ExtractorContext,
   printed,
-  run,
   TYPESCRIPT_PUBLIC_API,
 } from '@githubnext/projections-sdk/extractors/typescript-public-api'
 
@@ -75,7 +75,7 @@ export async function extractAt(root: string, files: readonly string[], options:
   const stage = options.stage
   const base = stage ? defaults().after(TYPESCRIPT_PUBLIC_API.MEMBERS, stage) : defaults()
   const pipeline = options.printed === false ? base : base.after(TYPESCRIPT_PUBLIC_API.STRIP_INTERNAL, printed())
-  return run(await analyze(context), pipeline)
+  return build(await analyze(context), pipeline)
 }
 
 /** A package of `files`, written to a temporary directory and extracted. */

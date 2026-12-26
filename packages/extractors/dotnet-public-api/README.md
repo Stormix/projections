@@ -50,8 +50,8 @@ composition of
 `DotnetPublicApi.Defaults()` (`dotnet-public-api/assembly`,
 `dotnet-public-api/declarations`) draw the extraction from it. A team's
 conventions are stages composed on top, in a program of their own that calls
-`DotnetPublicApi.Main(stages)`; it draws every item the built-in draws, under
-the same IDs, plus its own. That README has the complete example its extension
+`DotnetPublicApi.Run(stages)`; it draws every item the built-in draws, under the
+same IDs, plus its own. That README has the complete example its extension
 conformance test runs. The extraction is the same as when the helper drew it.
 
 ## Tests

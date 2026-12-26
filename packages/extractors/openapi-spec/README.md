@@ -205,9 +205,9 @@ at run time that isn't committed), and keeping both projections shows the drift.
 more: an operation marked `x-internal: true` isn't part of the published API, or
 an `x-audience` should read as who may use a declaration. Write it as a stage of
 your own on top of the built-in. The extension is a custom extractor: a small
-Rust program that runs the library's `main` with the default composition and
-your stage. Each declaration keeps the object of the document it was read from,
-so the stage reads the convention there, then removes the declaration (with its
+Rust program that runs the library's `run` with the default composition and your
+stage. Each declaration keeps the object of the document it was read from, so
+the stage reads the convention there, then removes the declaration (with its
 members) or adds an attribute. It writes every other declaration as the built-in
 does, under the same IDs:
 
@@ -227,7 +227,7 @@ fn main() -> std::process::ExitCode {
         }
         Ok(())
     });
-    projections_extractor_openapi::main(|options| defaults(options).after(STAGE_SECURITY, [internal]))
+    projections_extractor_openapi::run(|options| defaults(options).after(STAGE_SECURITY, [internal]))
 }
 ```
 

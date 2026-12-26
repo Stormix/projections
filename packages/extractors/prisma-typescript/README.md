@@ -132,7 +132,7 @@ imports it and adds its conventions, without forking it:
 - **The default entry point.** `extract(request, compose?)` reads and builds an
   extraction, by default with `defaults`; `compose` gets the parsed options.
   `contractRequest(request)` turns the SDK's `Request` (from stdin, or
-  `fixtureRequest` in a test) into what the reader reads. `main(compose?)` runs
+  `fixtureRequest` in a test) into what the reader reads. `run(compose?)` runs
   it as an extractor process: the request on stdin and the extraction on stdout.
 
 The default build's IDs start with `table:`, `column:`, `constraint:` and
@@ -146,7 +146,7 @@ is a team's repository whose tables with a `deleted_at` column are soft-deleted.
 Its extractor is one file that imports this package and adds one stage:
 
 ```ts
-import {defaults, main, PRISMA, tableId, tables, type ContractStage} from '@githubnext/projections-prisma'
+import {defaults, PRISMA, run, tableId, tables, type ContractStage} from '@githubnext/projections-prisma'
 
 const softDelete: ContractStage = {
   name: 'shop/soft-delete',
@@ -161,7 +161,7 @@ const softDelete: ContractStage = {
   },
 }
 
-await main(options => defaults(options).after(PRISMA.TABLES, softDelete))
+await run(options => defaults(options).after(PRISMA.TABLES, softDelete))
 ```
 
 Its definition runs that file instead of the default extractor. Its extraction
@@ -210,14 +210,14 @@ downloads nothing.
   rest); `tableId`, `columnId` and `enumId` give their IDs.
 - **The default entry point.** `extractSchema(request, compose?)` reads and
   builds, giving `compose` the parsed options (`schemaRequest` turns a `Request`
-  into what it reads); `mainSchema(compose?)` runs it as an extractor process.
+  into what it reads); `runSchema(compose?)` runs it as an extractor process.
 
 DMMF keeps each model's, field's and enum value's `///` documentation comments,
 so a team's stage reads its conventions there. This one marks each column whose
 field's comment says `@pii`:
 
 ```ts
-import {columnId, mainSchema, PRISMA, schemaDefaults, type SchemaStage} from '@githubnext/projections-prisma/schema'
+import {columnId, PRISMA, runSchema, schemaDefaults, type SchemaStage} from '@githubnext/projections-prisma/schema'
 
 const pii: SchemaStage = {
   name: 'team/pii',
@@ -233,7 +233,7 @@ const pii: SchemaStage = {
   },
 }
 
-await mainSchema(options => schemaDefaults(options).after(PRISMA.TABLES, pii))
+await runSchema(options => schemaDefaults(options).after(PRISMA.TABLES, pii))
 ```
 
 [`schema.test.ts`](test/schema.test.ts) checks the reader against every fixture

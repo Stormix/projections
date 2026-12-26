@@ -14,11 +14,11 @@ projections_extractor_tetragon::extract(cx, projections_extractor_tetragon::defa
 ```
 
 An extension is a custom extractor in Rust: the same composition with stages of
-its own, run as an extractor process by `main`:
+its own, run as an extractor process by `run`:
 
 ```rust
 fn main() -> std::process::ExitCode {
-    projections_extractor_tetragon::main(|options| defaults(options).after(STAGE_POLICIES, [owners()]))
+    projections_extractor_tetragon::run(|options| defaults(options).after(STAGE_POLICIES, [owners()]))
 }
 ```
 
@@ -129,7 +129,7 @@ fn microservices() -> Vec<WorkloadKind> {
 }
 
 fn main() -> std::process::ExitCode {
-    projections_extractor_tetragon::main(|options| {
+    projections_extractor_tetragon::run(|options| {
         let workloads = workloads_stage(options.workload_paths.clone(), options.namespace.clone(), microservices());
         defaults(options).after(STAGE_POLICIES, [owners()]).replace(STAGE_WORKLOADS, workloads)
     })

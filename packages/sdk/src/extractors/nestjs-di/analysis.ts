@@ -114,7 +114,7 @@ function analysisOf(container: Container, include: Include): Analysis {
  * after the trust loading needs and before anything is read). Its code runs, so the run must be trusted. Compose its container in NestJS
  * preview mode with the repository's own `@nestjs/core`, read it, and give `use` the analysis while the application is
  * still loaded: its sources compile as Node loads them, the working directory is the project's and what it prints goes
- * to stderr, so stages `use` runs (`run(analysis, pipeline)`) may call the application's code, such as a `forwardRef()`
+ * to stderr, so stages `use` runs (`build(analysis, pipeline)`) may call the application's code, such as a `forwardRef()`
  * callback, as the built-in's do. Analyses take turns: don't start one from a stage.
  */
 export async function withAnalysis<T>(

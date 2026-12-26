@@ -1,6 +1,6 @@
 //! The names, kinds and prefixes the built-in writes, which an extension's own items stay apart from.
 
-/// The built-in's name, which [`crate::main`] reports its failures under.
+/// The built-in's name, which [`crate::run`] reports its failures under.
 pub const EXTRACTOR: &str = "swift-package-dependencies";
 
 /// The schema of its extraction.

@@ -18,7 +18,7 @@
 //! when it's made.
 //! A team's `Route::macro`s are macros of its own ([`Macros::define`]), each the PHP a call to it stands for, given to
 //! the read stage it makes in place of the built-in's ([`STAGE_READ`]); a stage after it can change the routes read.
-//! [`main`] runs a composition as an extractor.
+//! [`run`] runs a composition as an extractor.
 //!
 //! ```no_run
 //! use projections_extractor_laravel_routing::{Macro, Macros, STAGE_READ, defaults, read};
@@ -30,7 +30,7 @@
 //!         "healthCheck",
 //!         Macro::new(|_| Ok("Route::get('/up', \\App\\Http\\Controllers\\HealthController::class)->name('health');".into())),
 //!     );
-//!     projections_extractor_laravel_routing::main(|options| defaults(options).replace(STAGE_READ, read(macros)))
+//!     projections_extractor_laravel_routing::run(|options| defaults(options).replace(STAGE_READ, read(macros)))
 //! }
 //! ```
 
@@ -307,7 +307,7 @@ pub fn extract(cx: &Context, compose: impl FnOnce(&Options) -> Pipeline) -> Resu
 }
 
 /// Runs `compose(options)` as an extractor process: reads the request on stdin and writes the extraction on stdout
-/// (see [`projections_extractor_sdk::main`]). The built-in is `main(defaults)`.
-pub fn main(compose: impl FnOnce(&Options) -> Pipeline) -> ExitCode {
-    projections_extractor_sdk::main(EXTRACTOR, |cx| extract(cx, compose))
+/// (see [`projections_extractor_sdk::run`]). The built-in is `run(defaults)`.
+pub fn run(compose: impl FnOnce(&Options) -> Pipeline) -> ExitCode {
+    projections_extractor_sdk::run(EXTRACTOR, |cx| extract(cx, compose))
 }

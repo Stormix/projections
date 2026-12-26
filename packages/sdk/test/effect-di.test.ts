@@ -11,11 +11,11 @@ import {compose} from '@githubnext/projections-sdk/extractor/testing'
 import {
   type Analysis,
   analyze,
+  build,
   defaults,
   EFFECT_DI,
   type ExtractorContext,
   type Pipeline,
-  run,
 } from '@githubnext/projections-sdk/extractors/effect-di'
 import {stores, withStores} from './effect-di/stores.ts'
 
@@ -42,7 +42,7 @@ const extractorContext = (): ExtractorContext => ({
   input: structuredClone(request),
 })
 
-const extract = async (pipeline: Pipeline<Analysis>) => run(await analyze(extractorContext()), pipeline)
+const extract = async (pipeline: Pipeline<Analysis>) => build(await analyze(extractorContext()), pipeline)
 
 test('the shop convention adds its stores and keeps every item of the built-in', async () => {
   const {builtIn, extraction, added} = await compose({
@@ -113,11 +113,11 @@ function runExtractor(script: string, inputs: Record<string, string> = {}) {
 const entityIds = (output: object): unknown[] =>
   'entities' in output && Array.isArray(output.entities) ? output.entities.map((item: {id?: unknown}) => item.id) : []
 
-test("main runs the extension as a custom extractor, sharing the runner's extractor module", () => {
+test("run runs the extension as a custom extractor, sharing the runner's extractor module", () => {
   const {status, stderr, output} = runExtractor(`import {warn} from '@githubnext/projections-sdk/extractor'
-import {EFFECT_DI, main} from '@githubnext/projections-sdk/extractors/effect-di'
+import {EFFECT_DI, run} from '@githubnext/projections-sdk/extractors/effect-di'
 import {withStores} from ${storesModule}
-await main(options => withStores(options).after(EFFECT_DI.SERVICES, {name: 'noted', run: () => warn('noted by the shop')}))`)
+await run(options => withStores(options).after(EFFECT_DI.SERVICES, {name: 'noted', run: () => warn('noted by the shop')}))`)
   assert.equal(status, 0, stderr)
   assert.ok('schema' in output && output.schema === 'architecture/v0')
   assert.ok(entityIds(output).includes('store:stores'))
@@ -126,10 +126,10 @@ await main(options => withStores(options).after(EFFECT_DI.SERVICES, {name: 'note
   assert.deepEqual(output.warnings, [{message: 'noted by the shop'}])
 })
 
-test('main reports an absent declared tsconfig without analyzing the project', () => {
+test('run reports an absent declared tsconfig without analyzing the project', () => {
   const {status, stderr, output} = runExtractor(
-    `import {main} from '@githubnext/projections-sdk/extractors/effect-di'
-await main(() => { throw new Error('An absent project must not compose stages') })`,
+    `import {run} from '@githubnext/projections-sdk/extractors/effect-di'
+await run(() => { throw new Error('An absent project must not compose stages') })`,
     {tsconfig: 'missing/tsconfig.json'},
   )
   assert.equal(status, 0, stderr)
@@ -144,10 +144,10 @@ await main(() => { throw new Error('An absent project must not compose stages') 
   })
 })
 
-test('main reports invalid configuration as a failure report', () => {
+test('run reports invalid configuration as a failure report', () => {
   const {status, output} = runExtractor(
-    `import {main} from '@githubnext/projections-sdk/extractors/effect-di'
-await main()`,
+    `import {run} from '@githubnext/projections-sdk/extractors/effect-di'
+await run()`,
     {tsconfig: 'shop.ts'},
   )
   assert.equal(status, 1)
@@ -155,10 +155,10 @@ await main()`,
   assert.ok(String(output.failure.summary).trim())
 })
 
-test('main preserves a throwing stage diagnostic and its stage name', () => {
+test('run preserves a throwing stage diagnostic and its stage name', () => {
   const {status, stderr, output} =
-    runExtractor(`import {defaults, EFFECT_DI, ExtractorError, main} from '@githubnext/projections-sdk/extractors/effect-di'
-await main(options => defaults(options).after(EFFECT_DI.SERVICES, {
+    runExtractor(`import {defaults, EFFECT_DI, ExtractorError, run} from '@githubnext/projections-sdk/extractors/effect-di'
+await run(options => defaults(options).after(EFFECT_DI.SERVICES, {
   name: 'house-rules',
   run() {
     throw new ExtractorError('A service needs an owner', {message: 'Missing owner', path: 'shop.ts', line: 1}, 'Add an owner to the service')
@@ -176,10 +176,10 @@ await main(options => defaults(options).after(EFFECT_DI.SERVICES, {
   assert.match(stderr, /Add an owner to the service/u)
 })
 
-test('main flushes a complete long explanation to piped stderr before failing', () => {
+test('run flushes a complete long explanation to piped stderr before failing', () => {
   const {status, stderr} =
-    runExtractor(`import {defaults, EFFECT_DI, ExtractorError, main} from '@githubnext/projections-sdk/extractors/effect-di'
-await main(options => defaults(options).after(EFFECT_DI.SERVICES, {
+    runExtractor(`import {defaults, EFFECT_DI, ExtractorError, run} from '@githubnext/projections-sdk/extractors/effect-di'
+await run(options => defaults(options).after(EFFECT_DI.SERVICES, {
   name: 'house-rules',
   run() {
     throw new ExtractorError('A service needs an owner', undefined, 'Add an owner to the service\\n'.repeat(8192))
@@ -253,7 +253,7 @@ module.exports = {
   )
   const examine = async (item: ExtractorContext, name: string) => {
     const analysis = await analyze(item, {tsconfig: `${name}/tsconfig.${name}.json`})
-    const extraction = await run(
+    const extraction = await build(
       analysis,
       defaults().after(EFFECT_DI.SERVICES, {
         name: 'shop/compiler',
@@ -309,7 +309,7 @@ test("a service type the checker names by its file's host path is labeled by its
   for (const [file, text] of Object.entries(files)) await writeFile(path.join(root, file), text)
   const context: ExtractorContext = {...extractorContext(), files: Object.keys(files)}
   context.input = {...context.input, repository: {...context.input.repository, root}}
-  const extraction = await run(await analyze(context), defaults())
+  const extraction = await build(await analyze(context), defaults())
   const serialized = JSON.stringify(extraction)
   for (const form of [root.replaceAll('\\', '/'), JSON.stringify(root).slice(1, -1)]) {
     assert.ok(!serialized.includes(form), `no text names the host path ${form}`)

@@ -14,11 +14,11 @@ projections_extractor_aspire::extract(cx, projections_extractor_aspire::defaults
 ```
 
 An extension is a custom extractor in Rust: the same composition with stages of
-its own, run as an extractor process by `main`:
+its own, run as an extractor process by `run`:
 
 ```rust
 fn main() -> std::process::ExitCode {
-    projections_extractor_aspire::main(|options| defaults(options).before(STAGE_EVALUATE, [integrations()]))
+    projections_extractor_aspire::run(|options| defaults(options).before(STAGE_EVALUATE, [integrations()]))
 }
 ```
 
@@ -81,8 +81,7 @@ no stage reads the inputs while it runs.
 `replace`s one or runs `without` one; a composition naming a stage it lacks, or
 with two stages of one name, fails, listing the stages it has.
 `extract(cx, compose)` reads the options, runs the pipeline `compose(options)`
-makes and writes the extraction; `main(compose)` runs it as an extractor
-process.
+makes and writes the extraction; `run(compose)` runs it as an extractor process.
 
 ## Extending
 
@@ -97,7 +96,7 @@ use projections_extractor_aspire::{Kinds, STAGE_EVALUATE, defaults, evaluate};
 fn main() -> std::process::ExitCode {
     let mut integrations = Kinds::aspire();
     integrations.define("AddAcmeBus", "broker").define("AddAcmeLedger", "database-server");
-    projections_extractor_aspire::main(|options| defaults(options).replace(STAGE_EVALUATE, evaluate(integrations)))
+    projections_extractor_aspire::run(|options| defaults(options).replace(STAGE_EVALUATE, evaluate(integrations)))
 }
 ```
 

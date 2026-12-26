@@ -177,9 +177,9 @@ public final class Driver {
     }
 
     /**
-     * A failures case: an extractor run as {@link Extractor#main} runs one, on the case's request, that warns and then
-     * fails as the case says, or throws its exception, each message's the one around the next's. Its answer is the
-     * failure report it wrote on stdout, its exit status and what it wrote to stderr.
+     * A failures case: an extractor run as {@link Extractor#run(Extractor.Extract)} runs one, on the case's request,
+     * that warns and then fails as the case says, or throws its exception, each message's the one around the next's.
+     * Its answer is the failure report it wrote on stdout, its exit status and what it wrote to stderr.
      */
     private static JsonValue failures(JsonObject testCase) {
         ByteArrayOutputStream stdout = new ByteArrayOutputStream();

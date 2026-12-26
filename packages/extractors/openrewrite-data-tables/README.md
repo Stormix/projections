@@ -38,7 +38,7 @@ that finds the feature flags each source file checks, say. The built-in ignores
 them. A stage after `uses` reads them, from the CSV files beside the tables,
 with the library's CSV reader and draws what they say about the source files the
 built-in drew. The extension is a custom extractor: a small Rust program that
-runs the library's `main` with the default composition and your stages. It draws
+runs the library's `run` with the default composition and your stages. It draws
 every module, source, package and artifact the built-in draws, under the same
 IDs, plus what your stages add:
 
@@ -70,7 +70,7 @@ fn main() -> std::process::ExitCode {
         }
         Ok(())
     });
-    projections_extractor_openrewrite::main(|options| {
+    projections_extractor_openrewrite::run(|options| {
         let root = options.root.clone();
         defaults(options).after(STAGE_USES, [flags(root)])
     })

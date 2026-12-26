@@ -19,11 +19,11 @@ projections_extractor_sql_ddl::extract(cx, projections_extractor_sql_ddl::defaul
 ```
 
 An extension is a custom extractor in Rust: the same composition with stages of
-its own, run as an extractor process by `main`:
+its own, run as an extractor process by `run`:
 
 ```rust
 fn main() -> std::process::ExitCode {
-    projections_extractor_sql_ddl::main(|options| defaults(options).after(STAGE_APPLY, [tags()]))
+    projections_extractor_sql_ddl::run(|options| defaults(options).after(STAGE_APPLY, [tags()]))
 }
 ```
 
@@ -195,7 +195,7 @@ fn audit_triggers() -> Handler {
 }
 
 fn main() -> std::process::ExitCode {
-    projections_extractor_sql_ddl::main(|options| {
+    projections_extractor_sql_ddl::run(|options| {
         let apply = Apply { handlers: vec![audit_triggers()], ..Apply::default() };
         defaults(options)
             .replace(STAGE_APPLY, apply_stage(options.exclude.clone(), apply))

@@ -60,7 +60,7 @@ func extract(t *testing.T, stages func(publicapi.Options) publicapi.Pipeline) ex
 		t.Fatal(err)
 	}
 	options := publicapi.Options{Patterns: []string{"./..."}}
-	extraction, err := publicapi.Run(analysis, dir, options, stages(options))
+	extraction, err := publicapi.Build(analysis, dir, options, stages(options))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -119,7 +119,7 @@ func TestACompositionNamingAStageItLacksFails(t *testing.T) {
 		t.Fatal(err)
 	}
 	stages := publicapi.Default(publicapi.Options{}).Before("routes", publicapi.Stage{Name: "mine", Run: func(*publicapi.API) error { return nil }})
-	_, err = publicapi.Run(analysis, filepath.Join("testdata", "ledger"), publicapi.Options{}, stages)
+	_, err = publicapi.Build(analysis, filepath.Join("testdata", "ledger"), publicapi.Options{}, stages)
 	if err == nil || !strings.Contains(err.Error(), "a stage before `routes`") || !strings.Contains(err.Error(), "go-public-api/packages, go-public-api/declarations, go-public-api/methods, go-public-api/fields") {
 		t.Errorf("got %v", err)
 	}
@@ -132,7 +132,7 @@ func TestAMissingStageFailsBeforeAnEarlierStageThatFails(t *testing.T) {
 	}
 	fails := publicapi.Stage{Name: "fails", Run: func(*publicapi.API) error { return errors.New("an earlier stage failed") }}
 	stages := publicapi.Default(publicapi.Options{}).Before(publicapi.StagePackages, fails).After("nope")
-	_, err = publicapi.Run(analysis, filepath.Join("testdata", "ledger"), publicapi.Options{}, stages)
+	_, err = publicapi.Build(analysis, filepath.Join("testdata", "ledger"), publicapi.Options{}, stages)
 	if err == nil || !strings.Contains(err.Error(), "a stage after `nope`, which it doesn't have") {
 		t.Errorf("got %v", err)
 	}
@@ -149,9 +149,9 @@ func TestTheFirstMissingStageIsReportedAndCannotBeLeftOut(t *testing.T) {
 	if err := stages.Check(); err == nil || !strings.Contains(err.Error(), says) {
 		t.Errorf("Check: got %v, want it to say %q", err, says)
 	}
-	_, err = publicapi.Run(analysis, filepath.Join("testdata", "ledger"), publicapi.Options{}, stages)
+	_, err = publicapi.Build(analysis, filepath.Join("testdata", "ledger"), publicapi.Options{}, stages)
 	if err == nil || !strings.Contains(err.Error(), says) || strings.Contains(err.Error(), "missing nope") {
-		t.Errorf("Run: got %v, want it to say %q", err, says)
+		t.Errorf("Build: got %v, want it to say %q", err, says)
 	}
 }
 

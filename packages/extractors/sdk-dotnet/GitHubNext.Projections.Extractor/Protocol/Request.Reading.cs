@@ -14,13 +14,13 @@ public sealed partial class Request
     /// The request's JSON as it was received, in UTF-8: every field the runner sent, the ones this SDK doesn't model
     /// included, for a tool the extractor runs that reads the request itself, such as the .NET built-ins' helper (give it
     /// as <see cref="ToolCommand.StdinBytes" />). Only a request read with <c>keepReceivedJson: true</c> keeps it
-    /// (<see cref="Extractor.Main(Func{Request, Extraction}, bool, Summaries)" />, <see cref="ReadStdin" />, <see cref="Read(Stream, bool)" />):
+    /// (<see cref="Extractor.Run(Func{Request, Extraction}, bool, Summaries)" />, <see cref="ReadStdin" />, <see cref="Read(Stream, bool)" />):
     /// a request may be large.
     /// </summary>
     /// <exception cref="InvalidOperationException">The request wasn't read keeping it.</exception>
     [JsonIgnore]
     public ReadOnlyMemory<byte> ReceivedJson => received ?? throw new InvalidOperationException(
-        "This request wasn't read keeping the JSON it was received as: run the extractor with Extractor.Main(extract, keepReceivedJson: true), or read the request with Request.Read(…, keepReceivedJson: true)");
+        "This request wasn't read keeping the JSON it was received as: run the extractor with Extractor.Run(extract, keepReceivedJson: true), or read the request with Request.Read(…, keepReceivedJson: true)");
 
     /// <summary>
     /// The extractor request on stdin, checked: one this SDK speaks. Fails with the shared message when there is none

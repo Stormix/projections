@@ -14,11 +14,11 @@ projections_extractor_code_counts::extract(cx, projections_extractor_code_counts
 ```
 
 An extension is a custom extractor in Rust: the same composition with stages of
-its own, run as an extractor process by `main`:
+its own, run as an extractor process by `run`:
 
 ```rust
 fn main() -> std::process::ExitCode {
-    projections_extractor_code_counts::main(|options| defaults(options).after(STAGE_FILES, [without_third_party()]))
+    projections_extractor_code_counts::run(|options| defaults(options).after(STAGE_FILES, [without_third_party()]))
 }
 ```
 
@@ -123,7 +123,7 @@ fn generated_code() -> Stage {
 }
 
 fn main() -> std::process::ExitCode {
-    projections_extractor_code_counts::main(|options| {
+    projections_extractor_code_counts::run(|options| {
         defaults(options)
             .after(STAGE_FILES, [without_third_party()])
             .after(STAGE_LANGUAGES, [generated_code()])

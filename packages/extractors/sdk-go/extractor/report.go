@@ -75,7 +75,7 @@ func (r *Request) Warn(warning Diagnostic) error {
 }
 
 // Failed is an extractor's failure as it reports it: a summary of what went wrong and the first error it found,
-// located when it knows where. Return one with [Fail]; [Main] writes it as the failure report.
+// located when it knows where. Return one with [Fail]; [Run] writes it as the failure report.
 type Failed struct {
 	Summary string      `json:"summary"`
 	First   *Diagnostic `json:"first,omitempty"`
@@ -95,7 +95,7 @@ func (f *Failed) Error() string {
 }
 
 // Fail is the error for an extractor that failed for summary, the first error being first (nil when it found none
-// to name). Return it from the extract function: [Main] writes it as the failure report, so the runner names that
+// to name). Return it from the extract function: [Run] writes it as the failure report, so the runner names that
 // error rather than a line of stderr.
 func Fail(summary string, first *Diagnostic) error {
 	if strings.TrimSpace(summary) == "" {

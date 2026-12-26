@@ -3,7 +3,7 @@
 //!
 //! The built-in is composable (see docs/design/built-ins-from-public-parts.md): everything it extracts is the Go SDK's public
 //! `requestflows` package, and the program it runs, `cmd/go-request-flows` in the Go SDK module, is that package's
-//! default composition, `requestflows.Main(requestflows.Default)`. This crate only describes it and starts that program
+//! default composition, `requestflows.Run(requestflows.Default)`. This crate only describes it and starts that program
 //! with the project's own Go toolchain, passing it the extractor request, as the runner passes one to a custom
 //! extractor that composes its own stages on top.
 

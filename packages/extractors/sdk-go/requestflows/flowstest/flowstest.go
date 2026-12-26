@@ -41,7 +41,7 @@ type Composition struct {
 //   - draws a well-formed extraction: unique IDs, and relationships between items it draws (extractor.Normalize).
 //
 // It returns the composition's extraction for the test's own assertions. visitors, for an extension that gathers facts
-// of its own (see requestflows.Main), each make a fresh visitor for every run, since a visitor keeps what it saw.
+// of its own (see requestflows.Run), each make a fresh visitor for every run, since a visitor keeps what it saw.
 func Compose(t testing.TB, dir string, options requestflows.Options, compose func(requestflows.Options) requestflows.Pipeline,
 	visitors ...func() goprogram.Visitor) *Composition {
 	t.Helper()
@@ -57,7 +57,7 @@ func Compose(t testing.TB, dir string, options requestflows.Options, compose fun
 		if err != nil {
 			return extractor.Extraction{}, fmt.Errorf("analyzing %s: %w", dir, err)
 		}
-		return requestflows.Run(analysis, dir, options, composed)
+		return requestflows.Build(analysis, dir, options, composed)
 	}
 	composition, err := pipeline.Preserve(
 		func() (extractor.Extraction, error) { return run(requestflows.Default(options)) },

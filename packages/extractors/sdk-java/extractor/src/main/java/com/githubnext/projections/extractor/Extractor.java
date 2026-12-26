@@ -18,7 +18,7 @@ import java.util.function.Supplier;
  *
  * <pre>{@code
  * public static void main(String[] args) {
- *     Extractor.main(request -> {
+ *     Extractor.run(request -> {
  *         Extraction extraction = new Extraction();
  *         for (String path : request.files()) {
  *             extraction.entities().add(new Entity().id("file:" + path).kind("file").label(path));
@@ -60,8 +60,8 @@ public final class Extractor {
      *
      * @param extract the extractor
      */
-    public static void main(Extract extract) {
-        main(extract, Summaries.SDK);
+    public static void run(Extract extract) {
+        run(extract, Summaries.SDK);
     }
 
     /**
@@ -71,12 +71,12 @@ public final class Extractor {
      * @param summaries what a failure's summary shares of an exception the extractor doesn't throw with {@link #fail}:
      *     only the SDK's words by default
      */
-    public static void main(Extract extract, Summaries summaries) {
+    public static void run(Extract extract, Summaries summaries) {
         System.exit(run(extract, Request::readStdin, System.out, System.err, summaries));
     }
 
     /**
-     * Runs {@code extract} as {@link #main} does, on the request in {@code stdin}, writing to {@code stdout} and
+     * Runs {@code extract} as {@link #run(Extract)} does, on the request in {@code stdin}, writing to {@code stdout} and
      * {@code stderr}, and returns the status it would exit with: to test an extractor, or to run one in a process that
      * does more.
      *

@@ -33,7 +33,7 @@ import java.util.function.Function;
  *         }
  *     }
  * });
- * Extractor.main(request -> SpringDi.extract(
+ * Extractor.run(request -> SpringDi.extract(
  *         request, options -> SpringDi.defaults(options).after(SpringDi.STAGE_REGISTRATIONS, contexts), source));
  * }</pre>
  */

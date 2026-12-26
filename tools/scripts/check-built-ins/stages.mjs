@@ -9,8 +9,8 @@
 //       through the library's public entry (`export … from` and `export *` chains);
 //   (f) only its options module reads the definition's inputs: the module named `options` (`options.rs`, `options.ts`,
 //       `options.go`, or `options/`; in C# `Options.cs` or `<Something>Options.cs`), and the library's entry
-//       declaration, which runs a composition as an extractor (Rust `pub fn main`, TypeScript an exported `main`, Go
-//       `func Main`, C# `public static … Main`); the rest of the entry's file is checked.
+//       declaration, which runs a composition as an extractor (Rust `pub fn run`, TypeScript an exported `run`, Go
+//       `func Run`, C# `public static … Run`, Java `run`, Python `def run`); the rest of the entry's file is checked.
 //
 // Each language's adapter reads its facts (`stages(repo, library)`: `{names, built, reads}`). Libraries that don't
 // follow a rule yet are listed under it in .built-ins/stages-pending.json, a ratchet: a listed library that now follows

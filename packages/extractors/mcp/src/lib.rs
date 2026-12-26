@@ -9,7 +9,7 @@
 //! draws a declaration for each tool, prompt, resource and resource template, with
 //! the estimated tokens of the definition a client lists and the contract facts the `api-compatibility` comparator's
 //! `mcp` rules read. A team's conventions are stages of its own: one after [`STAGE_LIST`] can leave out or change what
-//! the server listed, and one after [`STAGE_ENTITIES`] can add to what each declaration shows. [`main`] runs a
+//! the server listed, and one after [`STAGE_ENTITIES`] can add to what each declaration shows. [`run`] runs a
 //! composition as an extractor.
 //!
 //! ```no_run
@@ -21,7 +21,7 @@
 //!         results.surface.tools.retain(|tool| !tool["name"].as_str().unwrap_or_default().starts_with("debug_"));
 //!         Ok(())
 //!     });
-//!     projections_extractor_mcp::main(|options| defaults(options).after(STAGE_LIST, [shipped]))
+//!     projections_extractor_mcp::run(|options| defaults(options).after(STAGE_LIST, [shipped]))
 //! }
 //! ```
 
@@ -336,9 +336,9 @@ pub fn extract(cx: &Context, compose: impl FnOnce(&Options) -> Pipeline) -> Resu
 }
 
 /// Runs `compose(options)` as an extractor process: reads the request on stdin and writes the extraction on stdout
-/// (see [`projections_extractor_sdk::main`]). The built-in is `main(defaults)`.
-pub fn main(compose: impl FnOnce(&Options) -> Pipeline) -> ExitCode {
-    projections_extractor_sdk::main(EXTRACTOR, |cx| extract(cx, compose))
+/// (see [`projections_extractor_sdk::run`]). The built-in is `run(defaults)`.
+pub fn run(compose: impl FnOnce(&Options) -> Pipeline) -> ExitCode {
+    projections_extractor_sdk::run(EXTRACTOR, |cx| extract(cx, compose))
 }
 
 #[cfg(test)]

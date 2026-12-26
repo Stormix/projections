@@ -62,8 +62,8 @@ it, as each of the built-in's stages is made by its own
 (`DotnetDi.Registrations()` and so on).
 
 `DotnetDi.Draw(model, stages)` runs the stages and returns the extraction.
-`DotnetDi.Main(stages)` is the whole extractor: it reads the collection, runs
-the stages and writes the extraction. The built-in is `DotnetDi.Main()` with
+`DotnetDi.Run(stages)` is the whole extractor: it reads the collection, runs the
+stages and writes the extraction. The built-in is `DotnetDi.Run()` with
 `Defaults` ([`cmd/dotnet-di`](../cmd/dotnet-di/Program.cs)).
 
 ## Extending
@@ -116,16 +116,16 @@ static Stage<ServicesContext> Clients() => new("fernhollow-clients", context =>
     }
 });
 
-return DotnetDi.Main(DotnetDi.Defaults().After(DotnetDi.StageDependencies, Modules(Module), Clients()));
+return DotnetDi.Run(DotnetDi.Defaults().After(DotnetDi.StageDependencies, Modules(Module), Clients()));
 ```
 
 Reading isn't a stage: `ReadModel` runs before the pipeline, because a snapshot
 or a revision without the project has no collection, and then the extraction is
-returned as it is, with no stage run. `Main` is only that composition, so a
+returned as it is, with no stage run. `Run` is only that composition, so a
 program that reads differently writes its own with the same parts:
 
 ```csharp
-return Extractor.Main(request =>
+return Extractor.Run(request =>
 {
     var read = DotnetDi.ReadModel(request);
     if (read.Given is { } given)

@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- The dotnet-di extractor: its model of the application's executed service collection, which the prebuilt .NET helper reads, the stages that draw the services and the constructor graph, Defaults and Main. -->
+  <!-- The dotnet-di extractor: its model of the application's executed service collection, which the prebuilt .NET helper reads, the stages that draw the services and the constructor graph, Defaults and Run. -->
   <PropertyGroup>
     <RootNamespace>GitHubNext.Projections.Extractors.DotnetServices</RootNamespace>
     <IsPackable>true</IsPackable>

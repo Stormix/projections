@@ -1,3 +1,3 @@
 using GitHubNext.Projections.Extractors.DotnetServices;
 
-return DotnetDi.Main();
+return DotnetDi.Run();

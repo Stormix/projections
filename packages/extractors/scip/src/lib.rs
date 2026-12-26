@@ -11,7 +11,7 @@
 //! the revision has, [`definitions`] ([`STAGE_DEFINITIONS`]) finds where each symbol is defined, [`references`]
 //! ([`STAGE_REFERENCES`]) connects each file to the files whose definitions it refers to, and [`graph`]
 //! ([`STAGE_GRAPH`]) draws the files and their connections. A team's conventions are stages of its own: one after [`STAGE_DOCUMENTS`] can
-//! leave out its generated files; one after [`STAGE_GRAPH`] can group the files into its components. [`main`] runs a
+//! leave out its generated files; one after [`STAGE_GRAPH`] can group the files into its components. [`run`] runs a
 //! composition as an extractor.
 //!
 //! ```no_run
@@ -23,7 +23,7 @@
 //!         database.documents.retain(|file, _| !file.contains("/__generated__/"));
 //!         Ok(())
 //!     });
-//!     projections_extractor_scip::main(|options| defaults(options).after(STAGE_DOCUMENTS, [generated]))
+//!     projections_extractor_scip::run(|options| defaults(options).after(STAGE_DOCUMENTS, [generated]))
 //! }
 //! ```
 
@@ -50,7 +50,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-/// The built-in's name, which [`main`] reports its failures under.
+/// The built-in's name, which [`run`] reports its failures under.
 pub const EXTRACTOR: &str = "scip-file-references";
 
 /// The schema every extraction has.
@@ -534,7 +534,7 @@ pub fn extract(cx: &Context, compose: impl FnOnce(&Options) -> Pipeline) -> Resu
 }
 
 /// Runs `compose(options)` as an extractor process: reads the request on stdin and writes the extraction on stdout
-/// (see [`projections_extractor_sdk::main`]). The built-in is `main(defaults)`.
-pub fn main(compose: impl FnOnce(&Options) -> Pipeline) -> ExitCode {
-    projections_extractor_sdk::main(EXTRACTOR, |cx| extract(cx, compose))
+/// (see [`projections_extractor_sdk::run`]). The built-in is `run(defaults)`.
+pub fn run(compose: impl FnOnce(&Options) -> Pipeline) -> ExitCode {
+    projections_extractor_sdk::run(EXTRACTOR, |cx| extract(cx, compose))
 }

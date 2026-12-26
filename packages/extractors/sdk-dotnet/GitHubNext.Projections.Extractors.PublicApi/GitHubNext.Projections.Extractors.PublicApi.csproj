@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- The dotnet-public-api extractor: its model of a C# project's public API, which the prebuilt .NET helper reads with the SDK's Roslyn, the stages that draw it, Defaults and Main. -->
+  <!-- The dotnet-public-api extractor: its model of a C# project's public API, which the prebuilt .NET helper reads with the SDK's Roslyn, the stages that draw it, Defaults and Run. -->
   <PropertyGroup>
     <RootNamespace>GitHubNext.Projections.Extractors.PublicApi</RootNamespace>
     <IsPackable>true</IsPackable>

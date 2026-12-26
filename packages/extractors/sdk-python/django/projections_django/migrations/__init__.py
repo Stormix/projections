@@ -15,9 +15,9 @@ inputs read once into `Options` (`options`): `STAGE_FILES` (`files`) finds the a
 with the `Operations` it's given, and `STAGE_ENTITIES` (`entities`) draws the tables. A team's conventions are stages of
 its own, or the built-in's made with its own values: an operation class of its own or another library's is an
 operation it defines in the operations it gives the state stage, which can replay the Django operations it stands for
-(`Op.expand`). `main` runs a composition as an extractor:
+(`Op.expand`). `run` runs a composition as an extractor:
 
-    from projections_django.migrations import STAGE_STATE, Operations, defaults, main, state_stage
+    from projections_django.migrations import STAGE_STATE, Operations, defaults, run, state_stage
 
 
     def audit_trigger(state, op):
@@ -28,7 +28,7 @@ operation it defines in the operations it gives the state stage, which can repla
 
 
     operations = Operations.django().define("shop.migrations.operations.CreateAuditTrigger", audit_trigger)
-    main(lambda options: defaults(options).replace(STAGE_STATE, state_stage(options.swappable, operations)))
+    run(lambda options: defaults(options).replace(STAGE_STATE, state_stage(options.swappable, operations)))
 """
 
 from __future__ import annotations
@@ -108,19 +108,19 @@ __all__ = [
     "Swappable",
     "app_labels",
     "build",
-    "collect",
     "column_id",
     "defaults",
     "discover",
     "entities",
+    "extract",
     "files",
     "label",
     "loader",
-    "main",
     "migrations_stage",
     "options",
     "patterns",
     "python",
+    "run",
     "state_stage",
     "table_id",
     "value",
@@ -430,7 +430,7 @@ def _in_file(summary: str, file: str, error: BaseException) -> Failure:
     return Failure(summary, {"message": rest.lstrip(), "path": file})
 
 
-def collect(request: Any, compose: Compose = defaults) -> dict[str, Any]:
+def extract(request: Any, compose: Compose = defaults) -> dict[str, Any]:
     """The extraction `compose(options)` makes of the revision `request` examines, the definition's inputs read into
     `Options` first: the built-in's, for `defaults`. What was passed over is written to stderr, the run's log."""
     pipeline = compose(options(request.definition))
@@ -448,13 +448,13 @@ def collect(request: Any, compose: Compose = defaults) -> dict[str, Any]:
     return extraction
 
 
-def main(compose: Compose = defaults) -> None:
+def run(compose: Compose = defaults) -> None:
     """Runs `compose(options)` as an extractor process: reads the request on stdin and writes the extraction on stdout,
-    its items in the order they were drawn, or the failure report a `Failure` says. The built-in is `main(defaults)`."""
+    its items in the order they were drawn, or the failure report a `Failure` says. The built-in is `run(defaults)`."""
     import projections  # noqa: PLC0415 - reading the request reads stdin
 
     try:
-        extraction = collect(projections.request, compose)
+        extraction = extract(projections.request, compose)
     except Exception as error:  # noqa: BLE001 - a failure the library reports is its own; any other, the SDK's
         report(error)
         return

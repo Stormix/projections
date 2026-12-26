@@ -44,7 +44,7 @@ it as API. Add the convention as a stage of your own after `parse`, over the
 holds its name, its doc comment's tags and its attributes, and `Api::retain`
 leaves out the ones your markers say aren't API, with a class's members going
 with it. The extension is a custom extractor: a small Rust program that runs the
-library's `main` with the default composition and your stage. Every other
+library's `run` with the default composition and your stage. Every other
 declaration is the built-in's, under the same ID:
 
 ```rust
@@ -59,7 +59,7 @@ fn main() -> std::process::ExitCode {
         });
         Ok(())
     });
-    projections_extractor_php_api::main(|options| defaults(options).after(STAGE_PARSE, [stable_only]))
+    projections_extractor_php_api::run(|options| defaults(options).after(STAGE_PARSE, [stable_only]))
 }
 ```
 

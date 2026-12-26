@@ -14,11 +14,11 @@ projections_extractor_laravel_routing::extract(cx, projections_extractor_laravel
 ```
 
 An extension is a custom extractor in Rust: the same composition with stages of
-its own, run as an extractor process by `main`:
+its own, run as an extractor process by `run`:
 
 ```rust
 fn main() -> std::process::ExitCode {
-    projections_extractor_laravel_routing::main(|options| defaults(options).before(STAGE_READ, [macros()]))
+    projections_extractor_laravel_routing::run(|options| defaults(options).before(STAGE_READ, [macros()]))
 }
 ```
 
@@ -127,7 +127,7 @@ fn without_debug() -> Stage {
 }
 
 fn main() -> std::process::ExitCode {
-    projections_extractor_laravel_routing::main(|options| {
+    projections_extractor_laravel_routing::run(|options| {
         defaults(options).replace(STAGE_READ, read(macros())).after(STAGE_READ, [without_debug()])
     })
 }

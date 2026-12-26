@@ -9,7 +9,7 @@
 //! definition's inputs are read once, into [`Options`], and a stage gets its part when it's made. A team's conventions
 //! are
 //! stages of its own after it: [`Dependencies::package`] is the workspace package an entity is drawn from, its
-//! manifest included. [`main`] runs a composition as an extractor.
+//! manifest included. [`run`] runs a composition as an extractor.
 
 mod declarations;
 mod failure;
@@ -37,7 +37,7 @@ use serde_json::{Map, Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 use std::process::ExitCode;
 
-/// The built-in's name, which [`main`] reports its failures under.
+/// The built-in's name, which [`run`] reports its failures under.
 pub const EXTRACTOR: &str = "workspace-dependencies";
 
 /// The extraction schema.
@@ -287,9 +287,9 @@ pub fn extract(cx: &Context, compose: impl FnOnce(&Options) -> Pipeline) -> Resu
 }
 
 /// Runs `compose(options)` as an extractor process: reads the request on stdin and writes the extraction on stdout
-/// (see [`projections_extractor_sdk::main`]). The built-in is `main(defaults)`.
-pub fn main(compose: impl FnOnce(&Options) -> Pipeline) -> ExitCode {
-    projections_extractor_sdk::main(EXTRACTOR, |cx| extract(cx, compose))
+/// (see [`projections_extractor_sdk::run`]). The built-in is `run(defaults)`.
+pub fn run(compose: impl FnOnce(&Options) -> Pipeline) -> ExitCode {
+    projections_extractor_sdk::run(EXTRACTOR, |cx| extract(cx, compose))
 }
 
 /// The workspace lockfiles that need `inputs.packageManager` to select one, as extraction selects them.

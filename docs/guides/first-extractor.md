@@ -125,7 +125,7 @@ Under the hood, the request and extraction are plain JSON over stdin and stdout
 extractor in any language. In Go, the
 [Go extractor SDK](../../packages/extractors/sdk-go/README.md) gives you the
 same helpers as a Go module (`go get` it, since Projections doesn't inject it):
-`extractor.Main` reads the request and writes what your function returns, with
+`extractor.Run` reads the request and writes what your function returns, with
 `request.Root()`, `request.Files()` and `request.Inputs()` to read the revision.
 
 ## 2. Define the projection
@@ -425,7 +425,7 @@ use projections_extractor_sdk::{Context, extraction, key, read_source, relations
 use serde_json::json;
 
 fn main() -> std::process::ExitCode {
-    projections_extractor_sdk::main("flags", |cx: &Context| {
+    projections_extractor_sdk::run("flags", |cx: &Context| {
         let mut entities = vec![];
         let mut relationships = vec![];
         for file in cx.files()?.iter().filter(|file| file.ends_with("flags.txt")) {
@@ -446,7 +446,7 @@ If `collect` returns an error, the failure's summary is only the SDK's words
 (`The extractor failed`), never the error's message, which can hold a tool's
 output or a secret; the whole error goes to stderr, the run's log the summary
 points to. To share why it failed, return `projections_extractor_sdk::fail` with
-a reason in your own words. `main_with(Summaries::Messages, …)` designates your
+a reason in your own words. `run_with(Summaries::Messages, …)` designates your
 errors' messages for output instead: keeping tool output and secrets out of them
 is then yours.
 

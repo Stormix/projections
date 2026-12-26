@@ -13,7 +13,7 @@ only) and the project's own Go toolchain; the application never runs. Drawn with
 the [architecture](../../renderers/graph/README.md) presentation.
 
 The built-in is composable: it is composed from the Go SDK's `requestflows`
-components, `requestflows.Main(requestflows.Default)`
+components, `requestflows.Run(requestflows.Default)`
 ([`cmd/go-request-flows`](../sdk-go/cmd/go-request-flows/main.go)), and this
 crate only starts that program with the project's Go. A team assembles those
 components with its own conventions in a small typed program, without forking
@@ -113,7 +113,7 @@ it can't see.
 A convention the built-in can't know, such as "a tool's capability is the
 predicate whose case list names its constant", is a stage of your own composed
 on top of the built-in. The extension is a custom extractor: a small Go program
-that runs `requestflows.Main` with the default composition and your stages. It
+that runs `requestflows.Run` with the default composition and your stages. It
 writes the built-in's items unchanged, under the same IDs, plus its own items in
 a namespace of their own.
 
@@ -145,7 +145,7 @@ func classify(_, callee *types.Func) (requestflows.Verdict, requestflows.Boundar
 }
 
 func main() {
-	requestflows.Main(func(options requestflows.Options) requestflows.Pipeline {
+	requestflows.Run(func(options requestflows.Options) requestflows.Pipeline {
 		return requestflows.Default(options).
 			Before(requestflows.StageReach,
 				// Each constant a case of `call.Name` tests is a tool that runs what the case calls.

@@ -104,7 +104,7 @@ currency or `soft_delete()` for the column every soft-deleted table has, is
 listed in the table's `data.unread`: the reader can't know which columns it
 declares. Teach it the macro instead, as a macro of the schema DSL the `schemas`
 stage is made with. The extension is a custom extractor: a small Rust program
-that runs the library's `main` with the default composition, its schemas stage
+that runs the library's `run` with the default composition, its schemas stage
 made with your DSL. It draws every table, column and key the built-in draws,
 under the same IDs, plus your macros' columns:
 
@@ -122,7 +122,7 @@ fn main() -> std::process::ExitCode {
             }
         }),
     );
-    projections_extractor_ecto::main(|options| defaults(options).replace(STAGE_SCHEMAS, schemas_stage(macros)))
+    projections_extractor_ecto::run(|options| defaults(options).replace(STAGE_SCHEMAS, schemas_stage(macros)))
 }
 ```
 

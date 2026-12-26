@@ -1,6 +1,6 @@
 """The library's names, limits and fixed texts."""
 
-#: The built-in this library is the core of, which `main` reports its failures under.
+#: The built-in this library is the core of, which `run` reports its failures under.
 EXTRACTOR = "django-migrations"
 
 #: The schema it writes.

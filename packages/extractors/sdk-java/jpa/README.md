@@ -59,7 +59,7 @@ JpaSchema.extract(request, JpaSchema::defaults)
   options, then runs `compose(options)`. A pre-exported snapshot
   (`inputs.snapshot`) is the extraction as it is, without the stages. Without
   `inputs.sources`, the subject is the sources that declare an entity, so a
-  revision without one is absent. `JpaSchema.main(compose)` runs it as an
+  revision without one is absent. `JpaSchema.run(compose)` runs it as an
   extractor process.
 
 ### Naming
@@ -124,7 +124,7 @@ static Pipeline<JpaDatabase> compose(JpaSchemaOptions options) {
 }
 
 public static void main(String[] args) {
-    JpaSchema.main(Conventions::compose);
+    JpaSchema.run(Conventions::compose);
 }
 ```
 

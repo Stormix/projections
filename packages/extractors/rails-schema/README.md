@@ -178,7 +178,7 @@ or a partitioning gem's, is skipped: the reader can't know what it declares.
 Teach it the statement instead, as a declaration of the schema DSL the `schemas`
 stage is made with. Foreign keys your naming implies but the database doesn't
 declare are keys a stage adds after `schemas`. The extension is a custom
-extractor: a small Rust program that runs the library's `main` with the default
+extractor: a small Rust program that runs the library's `run` with the default
 composition, its schemas stage made with your DSL. It draws every table, column
 and key the built-in draws, under the same IDs, plus what your stages add:
 
@@ -201,7 +201,7 @@ fn main() -> std::process::ExitCode {
             Ok(())
         }),
     );
-    projections_extractor_active_record::main(|options| defaults(options).replace(STAGE_SCHEMAS, schemas(timescale)))
+    projections_extractor_active_record::run(|options| defaults(options).replace(STAGE_SCHEMAS, schemas(timescale)))
 }
 ```
 

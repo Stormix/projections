@@ -14,11 +14,11 @@ projections_extractor_rust_api::extract(cx, projections_extractor_rust_api::defa
 ```
 
 An extension is a custom extractor in Rust: the same composition with stages of
-its own, run as an extractor process by `main`:
+its own, run as an extractor process by `run`:
 
 ```rust
 fn main() -> std::process::ExitCode {
-    projections_extractor_rust_api::main(|options| defaults(options).after(STAGE_DECLARATIONS, [stable_only()]))
+    projections_extractor_rust_api::run(|options| defaults(options).after(STAGE_DECLARATIONS, [stable_only()]))
 }
 ```
 
@@ -79,8 +79,7 @@ are checked, before it reads or runs anything.
 `replace`s one or runs `without` one; a composition naming a stage it lacks, or
 with two stages of one name, fails, listing the stages it has.
 `extract(cx, compose)` reads the options, runs the pipeline `compose(options)`
-makes and writes the extraction; `main(compose)` runs it as an extractor
-process.
+makes and writes the extraction; `run(compose)` runs it as an extractor process.
 
 ## Extending
 
@@ -100,7 +99,7 @@ fn main() -> std::process::ExitCode {
         });
         Ok(())
     });
-    projections_extractor_rust_api::main(|options| defaults(options).after(STAGE_DECLARATIONS, [stable_only]))
+    projections_extractor_rust_api::run(|options| defaults(options).after(STAGE_DECLARATIONS, [stable_only]))
 }
 ```
 

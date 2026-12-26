@@ -13,7 +13,7 @@ use std::process::ExitCode;
 /// use serde_json::json;
 ///
 /// fn main() -> std::process::ExitCode {
-///     projections_extractor_sdk::main("flags", |cx: &Context| {
+///     projections_extractor_sdk::run("flags", |cx: &Context| {
 ///         let mut entities = vec![];
 ///         let mut relationships = vec![];
 ///         for file in cx.files()?.iter().filter(|file| file.ends_with("flags.txt")) {
@@ -31,24 +31,24 @@ use std::process::ExitCode;
 /// ```
 ///
 /// A failure's summary is only the SDK's words unless you report it with [`crate::fail`]
-/// ([`Summaries::Sdk`]); [`main_with`] can share the error's messages instead.
-pub fn main(extractor: &str, collect: impl FnOnce(&Context) -> Result<Value>) -> ExitCode {
-    main_with(Summaries::Sdk, extractor, collect)
+/// ([`Summaries::Sdk`]); [`run_with`] can share the error's messages instead.
+pub fn run(extractor: &str, collect: impl FnOnce(&Context) -> Result<Value>) -> ExitCode {
+    run_with(Summaries::Sdk, extractor, collect)
 }
 
-/// [`main`], its failure's summary as `summaries` says: [`Summaries::Messages`] designates the error's messages for
+/// [`run`], its failure's summary as `summaries` says: [`Summaries::Messages`] designates the error's messages for
 /// output, and you then keep them free of tool output and secrets.
-pub fn main_with(summaries: Summaries, extractor: &str, collect: impl FnOnce(&Context) -> Result<Value>) -> ExitCode {
+pub fn run_with(summaries: Summaries, extractor: &str, collect: impl FnOnce(&Context) -> Result<Value>) -> ExitCode {
     serve_with(summaries, Context::read(extractor), collect)
 }
 
-/// [`main`] for a context the caller prepared, for example with its helper
+/// [`run`] for a context the caller prepared, for example with its helper
 /// directory.
 pub fn serve(context: Result<Context>, collect: impl FnOnce(&Context) -> Result<Value>) -> ExitCode {
     serve_with(Summaries::Sdk, context, collect)
 }
 
-/// [`serve`], its failure's summary as `summaries` says ([`main_with`]).
+/// [`serve`], its failure's summary as `summaries` says ([`run_with`]).
 pub fn serve_with(summaries: Summaries, context: Result<Context>, collect: impl FnOnce(&Context) -> Result<Value>) -> ExitCode {
     let (result, diagnostics, warnings) = match context {
         Ok(cx) => {

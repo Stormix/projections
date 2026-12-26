@@ -198,18 +198,18 @@ public static class DotnetDi
 
     /// <summary>
     /// Runs the extractor as a process, with <paramref name="stages"/> (by default <see cref="Defaults()"/>):
-    /// <c>return DotnetDi.Main(DotnetDi.Defaults().After(DotnetDi.StageDependencies, conventions));</c>. It reads the
+    /// <c>return DotnetDi.Run(DotnetDi.Defaults().After(DotnetDi.StageDependencies, conventions));</c>. It reads the
     /// collection (<see cref="ReadModel"/>), runs the stages over it and writes the extraction. It reports its
     /// user-facing failures with <see cref="global::GitHubNext.Projections.Extractor.Extractor.Fail"/>; any other error's
     /// summary is the SDK's own words.
     /// </summary>
     /// <param name="stages">The stages to run; <see cref="Defaults()"/> when null.</param>
     /// <returns>The process's exit code.</returns>
-    public static int Main(Pipeline<ServicesContext>? stages = null) =>
-        global::GitHubNext.Projections.Extractor.Extractor.Main(request => Extract(request, stages), keepReceivedJson: true);
+    public static int Run(Pipeline<ServicesContext>? stages = null) =>
+        global::GitHubNext.Projections.Extractor.Extractor.Run(request => Extract(request, stages), keepReceivedJson: true);
 
     /// <summary>
-    /// The extraction of the request's definition, as <see cref="Main"/> writes it: what <paramref name="stages"/> draw
+    /// The extraction of the request's definition, as <see cref="Run"/> writes it: what <paramref name="stages"/> draw
     /// from the collection <see cref="ReadModel"/> reads, or the extraction it gives as it is, declaring the vocabulary.
     /// </summary>
     /// <param name="request">The extractor request, read keeping its JSON as received.</param>

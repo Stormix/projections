@@ -13,7 +13,7 @@
 //! draws the tables. The definition's inputs are read once, into [`Options`], and a stage gets its part when it's
 //! made. A team's field macros are macros
 //! of its own in that DSL ([`Dsl::define`], built from [`Reader::expand`] and the others' readings), given to the
-//! schemas stage it makes in place of the built-in's ([`STAGE_SCHEMAS`]); [`main`] runs a composition as an extractor.
+//! schemas stage it makes in place of the built-in's ([`STAGE_SCHEMAS`]); [`run`] runs a composition as an extractor.
 //!
 //! ```no_run
 //! use projections_extractor_ecto::{Dsl, Macro, STAGE_SCHEMAS, defaults, schemas_stage};
@@ -29,7 +29,7 @@
 //!             }
 //!         }),
 //!     );
-//!     projections_extractor_ecto::main(|options| defaults(options).replace(STAGE_SCHEMAS, schemas_stage(dsl)))
+//!     projections_extractor_ecto::run(|options| defaults(options).replace(STAGE_SCHEMAS, schemas_stage(dsl)))
 //! }
 //! ```
 
@@ -58,7 +58,7 @@ use serde_json::{Map, Value, json};
 use std::collections::BTreeMap;
 use std::process::ExitCode;
 
-/// The built-in's name, which [`main`] reports its failures under.
+/// The built-in's name, which [`run`] reports its failures under.
 pub const EXTRACTOR: &str = "ecto-schema";
 
 /// What the reader always leaves out, listed in `metadata.limitations`.
@@ -339,9 +339,9 @@ pub fn extract(cx: &Context, compose: impl FnOnce(&Options) -> Pipeline) -> Resu
 }
 
 /// Runs `compose(options)` as an extractor process: reads the request on stdin and writes the extraction on stdout
-/// (see [`projections_extractor_sdk::main`]). The built-in is `main(defaults)`.
-pub fn main(compose: impl FnOnce(&Options) -> Pipeline) -> ExitCode {
-    projections_extractor_sdk::main(EXTRACTOR, |cx| extract(cx, compose))
+/// (see [`projections_extractor_sdk::run`]). The built-in is `run(defaults)`.
+pub fn run(compose: impl FnOnce(&Options) -> Pipeline) -> ExitCode {
+    projections_extractor_sdk::run(EXTRACTOR, |cx| extract(cx, compose))
 }
 
 /// Whether a migration is under a directory that holds other applications' files (a dependency's, a test's).

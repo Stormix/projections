@@ -9,6 +9,7 @@ import {fileURLToPath} from 'node:url'
 import {
   analyze,
   type Api,
+  build,
   defaults,
   type Entity,
   exportId,
@@ -17,7 +18,6 @@ import {
   type ExtractorContext,
   failureOf,
   type Pipeline,
-  run,
   TYPESCRIPT_PUBLIC_API,
   type Warned,
 } from '@githubnext/projections-sdk/extractors/typescript-public-api'
@@ -44,7 +44,7 @@ const extractorContext = (root = fixture): ExtractorContext => {
 }
 
 const extractWith = async (pipeline: Pipeline<Api>, root = fixture): Promise<Warned<Extraction>> =>
-  run(await analyze(extractorContext(root)), pipeline)
+  build(await analyze(extractorContext(root)), pipeline)
 
 const byId = (extraction: Extraction): Map<string, Entity> => new Map(extraction.entities.map(entity => [entity.id, entity]))
 
@@ -222,10 +222,10 @@ function runExtractor(script: string, inputs: Record<string, unknown> = {}, repo
   return {status: ran.status, stderr: ran.stderr, output}
 }
 
-test('main runs the conventions as a custom extractor', () => {
-  const {status, stderr, output} = runExtractor(`import {main} from '@githubnext/projections-sdk/extractors/typescript-public-api'
+test('run runs the conventions as a custom extractor', () => {
+  const {status, stderr, output} = runExtractor(`import {run} from '@githubnext/projections-sdk/extractors/typescript-public-api'
 import {withConventions} from ${conventionsModule}
-await main(withConventions)`)
+await run(withConventions)`)
   assert.equal(status, 0, stderr)
   assert.ok('presence' in output && output.presence === 'present')
   assert.ok('schema' in output && output.schema === 'api/v0')
@@ -234,17 +234,17 @@ await main(withConventions)`)
   assert.ok(!ids.includes(exportId(PACKAGE, '.', 'createClient')))
 })
 
-test('main reports a declared tsconfig absent from the revision without reading the project, and failures as reports', () => {
+test('run reports a declared tsconfig absent from the revision without reading the project, and failures as reports', () => {
   const absent = runExtractor(
-    `import {main} from '@githubnext/projections-sdk/extractors/typescript-public-api'
-await main(() => { throw new Error('An absent project must not compose stages') })`,
+    `import {run} from '@githubnext/projections-sdk/extractors/typescript-public-api'
+await run(() => { throw new Error('An absent project must not compose stages') })`,
     {tsconfig: 'packages/missing/tsconfig.json'},
   )
   assert.equal(absent.status, 0, absent.stderr)
   assert.ok('presence' in absent.output && absent.output.presence === 'absent')
   const failed = runExtractor(
-    `import {main} from '@githubnext/projections-sdk/extractors/typescript-public-api'
-await main()`,
+    `import {run} from '@githubnext/projections-sdk/extractors/typescript-public-api'
+await run()`,
     {tsconfig: 'tsconfig.json', tsconfigs: ['tsconfig.json']},
   )
   assert.notEqual(failed.status, 0)
@@ -252,10 +252,10 @@ await main()`,
   assert.match(JSON.stringify(failed.output), /not both/u)
 })
 
-test('main reads entry point patterns as the extractor matches them to tell whether the API is in the revision', () => {
+test('run reads entry point patterns as the extractor matches them to tell whether the API is in the revision', () => {
   const absent = runExtractor(
-    `import {main} from '@githubnext/projections-sdk/extractors/typescript-public-api'
-await main(() => { throw new Error('An absent project must not compose stages') })`,
+    `import {run} from '@githubnext/projections-sdk/extractors/typescript-public-api'
+await run(() => { throw new Error('An absent project must not compose stages') })`,
     {entrypoints: {'./*': './lib/*.ts'}},
   )
   assert.equal(absent.status, 0, absent.stderr)
@@ -265,16 +265,16 @@ await main(() => { throw new Error('An absent project must not compose stages') 
   assert.deepEqual(absent.output.missingInputs, ['lib/*.ts'])
   // One outside a declared scope can't be examined: that's an error, not absence.
   const outside = runExtractor(
-    `import {main} from '@githubnext/projections-sdk/extractors/typescript-public-api'
-await main(() => { throw new Error('An out-of-scope pattern must not compose stages') })`,
+    `import {run} from '@githubnext/projections-sdk/extractors/typescript-public-api'
+await run(() => { throw new Error('An out-of-scope pattern must not compose stages') })`,
     {entrypoints: {'./*': 'internal/*.ts'}},
     {scope: ['src']},
   )
   assert.notEqual(outside.status, 0)
   assert.match(JSON.stringify(outside.output), /outside its declared scope/u, outside.stderr)
   const present = runExtractor(
-    `import {main} from '@githubnext/projections-sdk/extractors/typescript-public-api'
-await main()`,
+    `import {run} from '@githubnext/projections-sdk/extractors/typescript-public-api'
+await run()`,
     {entrypoints: {'.': 'src/missing.ts', './*': 'src/*.ts'}},
   )
   // Present, so read: the missing source then fails, as a composition doesn't leave it out as the built-in does.

@@ -14,7 +14,7 @@
 //! tables, keeping the other CSV files beside them in [`Database::beside`], [`STAGE_USES`] ([`uses_stage`]) draws each
 //! source file's uses and [`STAGE_DEPENDENCIES`] ([`dependencies_stage`]) each build project's dependencies. A team's conventions are stages of its own: one
 //! after [`STAGE_USES`] can read the data table its own recipe exports and draw what it says about each source file.
-//! [`main`] runs a composition as an extractor.
+//! [`run`] runs a composition as an extractor.
 //!
 //! ```no_run
 //! use projections_extractor_openrewrite::{STAGE_USES, Stage, defaults};
@@ -30,7 +30,7 @@
 //!         }
 //!         Ok(())
 //!     });
-//!     projections_extractor_openrewrite::main(|options| defaults(options).after(STAGE_USES, [platform]))
+//!     projections_extractor_openrewrite::run(|options| defaults(options).after(STAGE_USES, [platform]))
 //! }
 //! ```
 
@@ -63,7 +63,7 @@ use serde_json::{Map, Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 use std::process::ExitCode;
 
-/// The built-in's name, which [`main`] reports its failures under.
+/// The built-in's name, which [`run`] reports its failures under.
 pub const EXTRACTOR: &str = "openrewrite-data-tables";
 
 /// The schema every extraction has.
@@ -347,7 +347,7 @@ pub fn extract(cx: &Context, compose: impl FnOnce(&Options) -> Pipeline) -> Resu
 }
 
 /// Runs `compose(options)` as an extractor process: reads the request on stdin and writes the extraction on stdout
-/// (see [`projections_extractor_sdk::main`]). The built-in is `main(defaults)`.
-pub fn main(compose: impl FnOnce(&Options) -> Pipeline) -> ExitCode {
-    projections_extractor_sdk::main(EXTRACTOR, |cx| extract(cx, compose))
+/// (see [`projections_extractor_sdk::run`]). The built-in is `run(defaults)`.
+pub fn run(compose: impl FnOnce(&Options) -> Pipeline) -> ExitCode {
+    projections_extractor_sdk::run(EXTRACTOR, |cx| extract(cx, compose))
 }

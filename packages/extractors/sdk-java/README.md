@@ -22,7 +22,7 @@ import com.githubnext.projections.extractor.schema.Extraction;
 
 public final class Main {
     public static void main(String[] args) {
-        Extractor.main(request -> {
+        Extractor.run(request -> {
             Extraction extraction = new Extraction();
             for (String path : request.files()) {
                 if (path.endsWith("pom.xml")) {
@@ -43,7 +43,7 @@ whole error is, never its message, which can hold a tool's output or a secret.
 **To share why, throw `Extractor.fail` with a reason in your own words**,
 keeping tool output and secrets out of it:
 `throw Extractor.fail("No pom.xml in the project: set inputs.project");`.
-`Extractor.main(extract, Summaries.MESSAGES)` designates your exceptions'
+`Extractor.run(extract, Summaries.MESSAGES)` designates your exceptions'
 messages for output instead: you are then responsible for none of them holding a
 tool's output or a secret, and a tool's error still says only the SDK's words.
 Either way, a tool run with a `ToolCommand.purpose`, what the extractor was
@@ -89,7 +89,7 @@ attaches it (`scripts/check-maven.mjs`).
 
 ## Packages
 
-- `com.githubnext.projections.extractor`: the entry point (`Extractor.main`,
+- `com.githubnext.projections.extractor`: the entry point (`Extractor.run`,
   `Extractor.run`, `Extractor.fail`); the request, its accessors, the revision's
   files and the subject's anchors (`Request`); warnings and failures
   (`Diagnostic`, `ExtractorFailedException`, `Summaries`); tools run with

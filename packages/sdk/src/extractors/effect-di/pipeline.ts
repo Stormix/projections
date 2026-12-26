@@ -70,8 +70,8 @@ export function defaults(_options: Options = {}): Pipeline<Analysis> {
   return new Pipeline([services(), provisions(), layers()])
 }
 
-/** Run a composition over one analysis: the extraction, with what didn't resolve as warnings beside it. */
-export function run(analysis: Analysis, pipeline: Pipeline<Analysis>): Promise<Warned<Extraction>> {
+/** Build a composition over one analysis: the extraction, with what didn't resolve as warnings beside it. */
+export function build(analysis: Analysis, pipeline: Pipeline<Analysis>): Promise<Warned<Extraction>> {
   return inTurn(async () => {
     selectTypeScript(analysis.compiler)
     return runNow(analysis, pipeline)
@@ -100,5 +100,5 @@ export async function extract(
   compose: (options: Options) => Pipeline<Analysis> = defaults,
 ): Promise<Warned<Extraction>> {
   const given = options(context.input.projection.definition)
-  return run(await analyze(context, given), compose(given))
+  return build(await analyze(context, given), compose(given))
 }

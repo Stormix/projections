@@ -164,7 +164,7 @@ with `applyDecorators(Controller(path), UseGuards(ApiKeyGuard))`, isn't NestJS's
 after `controllers` that reads those classes with the library's
 `Controller::with`, which reads a decorator's arguments as `@Controller`'s. The
 extension is a custom extractor: a small Rust program that runs the library's
-`main` with the default composition and your stage. It draws every route the
+`run` with the default composition and your stage. It draws every route the
 built-in draws, under the same IDs, plus your controllers' routes:
 
 ```rust
@@ -185,7 +185,7 @@ fn main() -> std::process::ExitCode {
         }
         Ok(())
     });
-    projections_extractor_nestjs_routing::main(|options| defaults(options).after(STAGE_CONTROLLERS, [api_controllers]))
+    projections_extractor_nestjs_routing::run(|options| defaults(options).after(STAGE_CONTROLLERS, [api_controllers]))
 }
 ```
 

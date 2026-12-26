@@ -114,7 +114,7 @@ func wrapped(request *extractor.Request, c failureOf) error {
 	return err
 }
 
-// failures runs the case's extractor as a process of its own, through extractor.Main, as the runner runs one: its
+// failures runs the case's extractor as a process of its own, through extractor.Run, as the runner runs one: its
 // failure report and exit status.
 func failures(text json.RawMessage) (any, error) {
 	var c failureOf

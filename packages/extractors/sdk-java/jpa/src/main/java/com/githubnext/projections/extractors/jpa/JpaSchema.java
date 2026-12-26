@@ -26,11 +26,11 @@ import java.util.function.Function;
  * annotations to tables with the {@link Naming} strategy, and {@link #STAGE_ENTITIES} ({@link #entitiesStage}) draws
  * them. A team's conventions are stages of its own: its own physical naming strategy, as a
  * {@code PhysicalNamingStrategy} of its own applies it, is the schema stage made with a {@link Naming} of its own; a
- * change to the tables mapped is a stage after it. {@link #main} runs a composition as an extractor.
+ * change to the tables mapped is a stage after it. {@link #run} runs a composition as an extractor.
  *
  * <pre>{@code
  * public static void main(String[] args) {
- *     JpaSchema.main(options -> {
+ *     JpaSchema.run(options -> {
  *         // A `PhysicalNamingStrategy` that prefixes every table, on top of the naming `inputs.naming` selects.
  *         Naming naming = options.naming();
  *         Naming prefixed = naming.tables(logical -> "shop_" + naming.table(logical)).named("shop");
@@ -305,11 +305,11 @@ public final class JpaSchema {
 
     /**
      * Runs {@code compose(options)} as an extractor process: reads the request on stdin and writes the extraction on
-     * stdout ({@link Extractor#main}). The built-in is {@code main(JpaSchema::defaults)}.
+     * stdout ({@link Extractor#run(Extractor.Extract)}). The built-in is {@code run(JpaSchema::defaults)}.
      *
      * @param compose the composition for the options
      */
-    public static void main(Function<JpaSchemaOptions, Pipeline<JpaDatabase>> compose) {
-        Extractor.main(request -> extract(request, compose));
+    public static void run(Function<JpaSchemaOptions, Pipeline<JpaDatabase>> compose) {
+        Extractor.run(request -> extract(request, compose));
     }
 }

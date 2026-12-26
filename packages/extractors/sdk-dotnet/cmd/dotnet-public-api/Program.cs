@@ -1,3 +1,3 @@
 using GitHubNext.Projections.Extractors.PublicApi;
 
-return DotnetPublicApi.Main();
+return DotnetPublicApi.Run();

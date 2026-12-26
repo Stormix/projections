@@ -10,13 +10,13 @@ public so a team can encode its own conventions on top of it rather than fork
 it. The built-in is this package's default composition, run as an extractor:
 
 ```go
-requestflows.Main(requestflows.Default)
+requestflows.Run(requestflows.Default)
 ```
 
 An extension is the same line with stages of its own:
 
 ```go
-requestflows.Main(func(options requestflows.Options) requestflows.Pipeline {
+requestflows.Run(func(options requestflows.Options) requestflows.Pipeline {
 	return requestflows.Default(options).Before(requestflows.StageReach, myConvention())
 })
 ```
@@ -202,7 +202,7 @@ func capabilities() requestflows.Stage {
   `Graph.Relate` take data as a map.
 - **Order.** Add entry points before `reach`, which draws them, and mark flag
   checks before `flags`; either fails, saying so, after it. An `Analysis` serves
-  one `Run`.
+  one `Build`.
 - **Determinism.** The first item drawn with an ID is kept, and the extraction
   is sorted by ID, so stages agree without coordinating. Range over the facts
   (which are in load order) or sorted keys, never over a map.

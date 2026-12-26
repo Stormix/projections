@@ -146,7 +146,7 @@ Teams wrap their infrastructure in integration packages of their own:
 resource's kind from its `Add*` method, so it draws these as plain `resource`s.
 Name your methods' kinds in the `evaluate` stage you make; a stage after it can
 change the resources read (`AppHost::resources`). The extension is a custom
-extractor: a small Rust program that runs the library's `main` with the default
+extractor: a small Rust program that runs the library's `run` with the default
 composition, its evaluate stage made with your kinds. Every resource keeps its
 ID and what the built-in reads of it:
 
@@ -156,7 +156,7 @@ use projections_extractor_aspire::{Kinds, STAGE_EVALUATE, defaults, evaluate};
 fn main() -> std::process::ExitCode {
     let mut integrations = Kinds::aspire();
     integrations.define("AddAcmeBus", "broker").define("AddAcmeLedger", "database-server");
-    projections_extractor_aspire::main(|options| defaults(options).replace(STAGE_EVALUATE, evaluate(integrations)))
+    projections_extractor_aspire::run(|options| defaults(options).replace(STAGE_EVALUATE, evaluate(integrations)))
 }
 ```
 

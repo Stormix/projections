@@ -25,7 +25,7 @@ func printItemsIn(dir string, stages requestflows.Pipeline, words ...string) {
 		fmt.Println(err)
 		return
 	}
-	extraction, err := requestflows.Run(analysis, dir, requestflows.Options{}, stages)
+	extraction, err := requestflows.Build(analysis, dir, requestflows.Options{}, stages)
 	if err != nil {
 		fmt.Println(err)
 		return

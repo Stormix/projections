@@ -4,6 +4,7 @@ import test from 'node:test'
 import {fileURLToPath} from 'node:url'
 import {
   analyze,
+  build,
   declarations,
   type Definition,
   defaults,
@@ -14,7 +15,6 @@ import {
   members,
   type Options,
   options,
-  run,
   stripInternal,
   TYPESCRIPT_PUBLIC_API,
   withOptions,
@@ -99,7 +99,7 @@ test('analyze reads options given by hand as the project reader reads the inputs
 
 test('analyze reads the entry points its options name, as the definition naming them does', async () => {
   const entrypoints = {'.': 'src/ledger.ts'}
-  const named = await run(await analyze(context({}), {entrypoints}), defaults())
+  const named = await build(await analyze(context({}), {entrypoints}), defaults())
   const declared = await extract(context({entrypoints}), defaults)
   assert.deepEqual(named, declared)
   assert.notDeepEqual(named, await extract(context({}), defaults))

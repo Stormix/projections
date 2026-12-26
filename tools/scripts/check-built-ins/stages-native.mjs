@@ -18,10 +18,10 @@ const goFunction = /^func\s+([A-Z]\w*)\s*(?=[[(])/gmu
 const goReturnsStage = /^\s*(?:\w+\.)?Stage(?:\[[^\]]*\])?\s*\{/u
 /** Reads of the inputs: the SDK's `DecodeInputs`, or the request's `Inputs`. */
 const goReads = /\.\s*(?:DecodeInputs\s*\(|Inputs\b)/gu
-/** The package's entry declaration, which runs a composition as an extractor and may read the inputs: `func Main`. */
-const goEntry = /^func\s+Main\s*(?=\()/gmu
+/** The package's entry declaration, which runs a composition as an extractor and may read the inputs: `func Run`. */
+const goEntry = /^func\s+Run\s*(?=\()/gmu
 
-/** The `[start, end)` of each `func Main` in `code`, its signature and body. */
+/** The `[start, end)` of each `func Run` in `code`, its signature and body. */
 function goEntries(code) {
   return [...code.matchAll(goEntry)].map(found => {
     const afterParameters = matching(code, found.index + found[0].length, '(', ')')
@@ -60,8 +60,8 @@ const csharpConstant = /\bpublic\s+const\s+string\s+(Stage\w+)\s*=/gu
 const csharpFactory = /\bpublic\s+static\s+(?:[\w.]+\.)?Stage\s*<(?:[^<>]|<[^<>]*>)*>\s+(\w+)\b/gu
 /** Reads of the inputs: the request's `Inputs`. */
 const csharpReads = /\.\s*Inputs\b/gu
-/** The project's entry declaration, which runs a composition as an extractor and may read the inputs: `Main`. */
-const csharpEntry = /\bpublic\s+static\b[\w<>?.,\s]+?\bMain\s*(?=\()/gu
+/** The project's entry declaration, which runs a composition as an extractor and may read the inputs: `Run`. */
+const csharpEntry = /\bpublic\s+static\b[\w<>?.,\s]+?\bRun\s*(?=\()/gu
 
 /**
  * The end of the C# member whose declaration continues at `at`: past its `;` at depth zero, or past its block when no

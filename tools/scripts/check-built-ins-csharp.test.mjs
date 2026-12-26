@@ -38,7 +38,7 @@ const files = {
   [`${library}/README.md`]: '# Shop\n',
   [`${sdk}/cmd/shop/Shop.Program.csproj`]:
     '<Project Sdk="Microsoft.NET.Sdk">\n  <PropertyGroup>\n    <OutputType>Exe</OutputType>\n  </PropertyGroup>\n  <ItemGroup>\n    <ProjectReference Include="../../GitHubNext.Projections.Extractors.Shop/GitHubNext.Projections.Extractors.Shop.csproj" />\n  </ItemGroup>\n</Project>\n',
-  [`${sdk}/cmd/shop/Program.cs`]: 'using GitHubNext.Projections.Extractors.Shop;\n\nreturn Shop.Main();\n',
+  [`${sdk}/cmd/shop/Program.cs`]: 'using GitHubNext.Projections.Extractors.Shop;\n\nreturn Shop.Run();\n',
   [`${tests}/GitHubNext.Projections.Extractors.Shop.Tests.csproj`]:
     '<Project Sdk="Microsoft.NET.Sdk">\n  <ItemGroup>\n    <ProjectReference Include="../../GitHubNext.Projections.Extractors.Shop/GitHubNext.Projections.Extractors.Shop.csproj" />\n  </ItemGroup>\n</Project>\n',
   [`${tests}/ExtendTests.cs`]:

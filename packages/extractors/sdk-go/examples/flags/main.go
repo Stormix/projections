@@ -14,7 +14,7 @@ import (
 )
 
 func main() {
-	extractor.Main(extract)
+	extractor.Run(extract)
 }
 
 func extract(request *extractor.Request) (extractor.Extraction, error) {

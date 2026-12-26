@@ -82,7 +82,7 @@ protocol independently in Node and Python, with exact historical scripts.
 A convention of your own, such as taking out a build stamp your CLI prints with
 every version, is a stage over the outputs the built-in captures. The extension
 is a custom extractor: a small Rust program that runs the
-[`command-results`](../command-results/README.md) library's `main` with the
+[`command-results`](../command-results/README.md) library's `run` with the
 default composition and your stage. It draws every output the built-in draws,
 under the same IDs, with what your stage changes:
 
@@ -98,7 +98,7 @@ fn main() -> std::process::ExitCode {
         }
         Ok(())
     });
-    projections_extractor_command_results::main(|options| defaults(options).after(STAGE_RUN, [without_build_stamp]))
+    projections_extractor_command_results::run(|options| defaults(options).after(STAGE_RUN, [without_build_stamp]))
 }
 ```
 

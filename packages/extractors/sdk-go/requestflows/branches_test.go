@@ -293,7 +293,7 @@ func TestRecordsOfPointersAndZeroValues(t *testing.T) {
 		t.Errorf("a zero route runs %v", runs)
 	}
 	options := requestflows.Options{}
-	if _, err := requestflows.Run(analysis, paths, options, requestflows.Default(options).After(requestflows.StageReach, requestflows.BoundaryReachFor(nil))); err != nil {
+	if _, err := requestflows.Build(analysis, paths, options, requestflows.Default(options).After(requestflows.StageReach, requestflows.BoundaryReachFor(nil))); err != nil {
 		t.Error(err)
 	}
 }

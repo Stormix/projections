@@ -99,7 +99,7 @@ server it publishes its own gems on, which team owns each one, the gems it
 allows. Add them as a stage of your own after `graph`, which can read the spec
 and source each gem is drawn from (`database.locked(id)`), or before it, to
 change what was read. The extension is a custom extractor: a small Rust program
-that runs the library's `main` with the default composition and your stage. It
+that runs the library's `run` with the default composition and your stage. It
 draws every gem and relationship the built-in draws, under the same IDs:
 
 ```rust
@@ -123,7 +123,7 @@ fn main() -> std::process::ExitCode {
         }
         Ok(())
     });
-    projections_extractor_bundler::main(|options| defaults(options).after(STAGE_GRAPH, [internal]))
+    projections_extractor_bundler::run(|options| defaults(options).after(STAGE_GRAPH, [internal]))
 }
 ```
 

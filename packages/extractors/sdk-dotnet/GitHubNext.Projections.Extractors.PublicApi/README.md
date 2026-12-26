@@ -27,8 +27,8 @@ never settings, so a stage with settings takes them from the factory that makes
 it. The context's `Metadata` holds the project and the ecosystem, `dotnet`,
 which compatibility judges the contracts by.
 `DotnetPublicApi.Draw(model, stages)` runs them and returns the extraction.
-`DotnetPublicApi.Main(stages)` is the whole extractor: it reads the model, runs
-the stages and writes the extraction. The built-in is `DotnetPublicApi.Main()`
+`DotnetPublicApi.Run(stages)` is the whole extractor: it reads the model, runs
+the stages and writes the extraction. The built-in is `DotnetPublicApi.Run()`
 with `Defaults`
 ([`cmd/dotnet-public-api`](../cmd/dotnet-public-api/Program.cs)).
 
@@ -65,16 +65,16 @@ var hidden = new Stage<ApiContext>("hidden-declarations", context =>
     }
 });
 
-return DotnetPublicApi.Main(DotnetPublicApi.Defaults().After(DotnetPublicApi.StageDeclarations, hidden));
+return DotnetPublicApi.Run(DotnetPublicApi.Defaults().After(DotnetPublicApi.StageDeclarations, hidden));
 ```
 
 Reading isn't a stage: `ReadModel` runs before the pipeline, because a snapshot
 or a revision without the project has no model, and then the extraction is
-returned as it is, with no stage run. `Main` is only that composition, so a
+returned as it is, with no stage run. `Run` is only that composition, so a
 program that reads differently writes its own with the same parts:
 
 ```csharp
-return Extractor.Main(request =>
+return Extractor.Run(request =>
 {
     var read = DotnetPublicApi.ReadModel(request);
     return read.Given ?? DotnetPublicApi.Draw(read.Model!, stages);

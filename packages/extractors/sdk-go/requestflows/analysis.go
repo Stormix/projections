@@ -13,10 +13,10 @@ import (
 )
 
 // Analysis is the core of a module: everything stages draw from. It is read-only to stages, except for MarkFlagCheck,
-// and serves one Run: analyze the module again for another composition.
+// and serves one Build: analyze the module again for another composition.
 type Analysis struct {
 	f *flows
-	// used is whether a Run has used it, and flagsFollowed whether the Flags stage has run.
+	// used is whether a Build has used it, and flagsFollowed whether the Flags stage has run.
 	used, flagsFollowed bool
 	// routes are the settled routes, once Routes asks for them.
 	routes []*route

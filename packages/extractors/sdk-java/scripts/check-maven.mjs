@@ -41,7 +41,7 @@ public final class Proof {
         if (!SpringDi.defaults().names().contains(SpringDi.STAGE_METADATA)) {
             throw new IllegalStateException("spring-di's library composes " + SpringDi.defaults());
         }
-        Extractor.main(request -> {
+        Extractor.run(request -> {
             Preservation.compose(() -> extract(request, false), () -> extract(request, true));
             return extract(request, false);
         });

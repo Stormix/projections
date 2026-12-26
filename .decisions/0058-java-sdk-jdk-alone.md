@@ -37,6 +37,7 @@ links:
   - docs/design/proposals/extractor-sdks.md
   - '.decisions/0013-committed-registry.md'
   - '.decisions/0020-github-owned-package-scope.md'
+  - '.decisions/0075-run-and-extract-entry-names.md'
 ---
 
 # The Java extractor SDK is built with the JDK alone, for Java 17, with idiomatic Java names
@@ -58,7 +59,7 @@ Java's idioms where they differ from the other SDKs':
   `.domains` and `.testing`) and `com.githubnext.projections.extractors.<name>`
   for a built-in's library.
 - Members: the concept table's names in Java's case (`Request.root()`,
-  `Extractor.main`, `Pipeline`, `Stage`), accessors without `get`, fluent
+  `Extractor.run`, `Pipeline`, `Stage`), accessors without `get`, fluent
   setters, and constants in `UPPER_SNAKE_CASE` (`Contract.PROTOCOL_VERSION`).
 
 ## Why

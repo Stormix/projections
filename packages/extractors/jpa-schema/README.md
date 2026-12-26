@@ -213,14 +213,14 @@ own, such as one that prefixes every table, isn't applied, since the reader
 can't run the Java that implements it. Apply it instead as a `Naming` of your
 own, given to the schema stage (`schema_stage(naming)`) in place of the
 built-in's. The extension is a custom extractor: a small Rust program that runs
-the library's `main` with the default composition and your schema stage. It
-draws the built-in's columns, keys and foreign keys, on tables named your way:
+the library's `run` with the default composition and your schema stage. It draws
+the built-in's columns, keys and foreign keys, on tables named your way:
 
 ```rust
 use projections_extractor_jpa::{STAGE_SCHEMA, defaults, schema_stage};
 
 fn main() -> std::process::ExitCode {
-    projections_extractor_jpa::main(|options| {
+    projections_extractor_jpa::run(|options| {
         let base = options.naming.clone();
         let naming = base.clone().tables(move |logical| format!("shop_{}", base.table(logical)));
         defaults(options).replace(STAGE_SCHEMA, schema_stage(naming))

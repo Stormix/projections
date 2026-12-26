@@ -1,6 +1,6 @@
 package extractor
 
-// A failure's summary (.decisions/0034-failure-summaries-are-the-sdks-words.md): what Main reports of an error extract
+// A failure's summary (.decisions/0034-failure-summaries-are-the-sdks-words.md): what Run reports of an error extract
 // returns.
 
 import (

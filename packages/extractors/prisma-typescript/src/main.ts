@@ -11,7 +11,7 @@ import {contractRequest, type Options} from './read.ts'
  * contract, and write the extraction to stdout. A failure exits nonzero, its first line on stdout's failure report and
  * all of it on stderr. `compose` gets the definition's options and returns the stages; by default, the package's.
  */
-export async function main(compose: (options: Options) => Pipeline<Analysis> = defaults): Promise<void> {
+export async function run(compose: (options: Options) => Pipeline<Analysis> = defaults): Promise<void> {
   try {
     // The CLIs released before protocolVersion was a field result() takes reject it, so it's left to result().
     const {protocolVersion: _version, ...fields} = await extract(contractRequest(readRequest()), compose)

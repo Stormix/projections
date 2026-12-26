@@ -14,11 +14,11 @@ projections_extractor_jpa::extract(cx, projections_extractor_jpa::defaults)
 ```
 
 An extension is a custom extractor in Rust: the same composition with stages of
-its own, run as an extractor process by `main`:
+its own, run as an extractor process by `run`:
 
 ```rust
 fn main() -> std::process::ExitCode {
-    projections_extractor_jpa::main(|options| defaults(options).replace(STAGE_SCHEMA, schema_stage(shop(&options.naming))))
+    projections_extractor_jpa::run(|options| defaults(options).replace(STAGE_SCHEMA, schema_stage(shop(&options.naming))))
 }
 ```
 
@@ -112,7 +112,7 @@ fn shop(base: &Naming) -> Naming {
 }
 
 fn main() -> std::process::ExitCode {
-    projections_extractor_jpa::main(|options| defaults(options).replace(STAGE_SCHEMA, schema_stage(shop(&options.naming))))
+    projections_extractor_jpa::run(|options| defaults(options).replace(STAGE_SCHEMA, schema_stage(shop(&options.naming))))
 }
 ```
 

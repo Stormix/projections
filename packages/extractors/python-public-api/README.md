@@ -58,7 +58,7 @@ convention as a stage of your own over the library's default composition: after
 `modules` to change which modules are parsed, after `parse` to keep, drop or
 annotate declarations (`Api::retain` drops one with all it contains). The
 extension is a custom extractor: a small Rust program that runs the library's
-`main` with the default composition and your stages. Every other declaration is
+`run` with the default composition and your stages. Every other declaration is
 the built-in's, under the same ID:
 
 ```rust
@@ -72,7 +72,7 @@ fn main() -> std::process::ExitCode {
         });
         Ok(())
     });
-    projections_extractor_python_api::main(|options| defaults(options).after(STAGE_PARSE, [internal]))
+    projections_extractor_python_api::run(|options| defaults(options).after(STAGE_PARSE, [internal]))
 }
 ```
 

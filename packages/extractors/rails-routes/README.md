@@ -137,7 +137,7 @@ A routing helper of your own, such as `api_version 2 do … end` for a versioned
 scope or `health_check` for the route every service has, is listed as
 unresolved: the reader can't know what it draws. Teach it the helper instead, as
 a method of the routing DSL the `evaluate` stage is made with. The extension is
-a custom extractor: a small Rust program that runs the library's `main` with the
+a custom extractor: a small Rust program that runs the library's `run` with the
 default composition, its evaluate stage made with your DSL. It draws every route
 the built-in draws, under the same IDs, plus your helpers' routes:
 
@@ -151,7 +151,7 @@ fn main() -> std::process::ExitCode {
         "health_check",
         Method::new(|mapper, expr, _, _| mapper.expand(expr, r#"get "/up", to: "rails/health#show""#)),
     );
-    projections_extractor_rails_routing::main(|options| defaults(options).replace(STAGE_EVALUATE, evaluate_stage(helpers)))
+    projections_extractor_rails_routing::run(|options| defaults(options).replace(STAGE_EVALUATE, evaluate_stage(helpers)))
 }
 ```
 

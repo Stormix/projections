@@ -14,11 +14,11 @@ projections_extractor_mcp::extract(cx, projections_extractor_mcp::defaults)
 ```
 
 An extension is a custom extractor in Rust: the same composition with stages of
-its own, run as an extractor process by `main`:
+its own, run as an extractor process by `run`:
 
 ```rust
 fn main() -> std::process::ExitCode {
-    projections_extractor_mcp::main(|options| defaults(options).after(STAGE_LIST, [offered()]))
+    projections_extractor_mcp::run(|options| defaults(options).after(STAGE_LIST, [offered()]))
 }
 ```
 
@@ -142,7 +142,7 @@ fn budget() -> Stage {
 }
 
 fn main() -> std::process::ExitCode {
-    projections_extractor_mcp::main(|options| defaults(options).after(STAGE_LIST, [offered()]).after(STAGE_ENTITIES, [budget()]))
+    projections_extractor_mcp::run(|options| defaults(options).after(STAGE_LIST, [offered()]).after(STAGE_ENTITIES, [budget()]))
 }
 ```
 

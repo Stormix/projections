@@ -197,9 +197,9 @@ const sdkLibrary = '@githubnext/projections-sdk/extractors/demo'
 const scriptFiles = {
   'packages/sdk/src/extractors/demo.ts': [
     "export * from './demo/pipeline.ts'",
-    'export async function main(compose = defaults) {',
+    'export async function run(compose = defaults) {',
     '  const request = readRequest()',
-    '  run(compose(options(request)))',
+    '  build(compose(options(request)))',
     '}',
   ].join('\n'),
   'packages/sdk/src/extractors/demo/pipeline.ts': [
@@ -216,10 +216,10 @@ const scriptFiles = {
     '}',
   ].join('\n'),
   'packages/sdk/src/extractors/demo/options.ts': 'export const options = (request: Request) => ({prefix: request.inputs.prefix})',
-  'packages/sdk/src/extractors/demo/main.ts': 'export function main(request: Request) {\n  return run(request.inputs.prefix)\n}',
+  'packages/sdk/src/extractors/demo/main.ts': 'export function run(request: Request) {\n  return build(request.inputs.prefix)\n}',
 }
 
-test('a TypeScript library: a stageNames object, an exported factory per stage, and inputs read in options or main', () => {
+test('a TypeScript library: a stageNames object, an exported factory per stage, and inputs read in options or run', () => {
   assert.deepEqual(stageFindings(repository(scriptFiles), sdkLibrary), {factories: [], options: []})
   const pipeline = 'packages/sdk/src/extractors/demo/pipeline.ts'
   const inline = scriptFiles[pipeline].replace('export const columns = (): Stage<Analysis> =>', 'const columns = (): Stage<Analysis> =>')
@@ -430,10 +430,10 @@ test('a TypeScript factory counts only if the public entry exports it, through e
   assert.deepEqual(stageFindings(repository(unexported), sdkLibrary).factories, columnsMissing)
 })
 
-test('an entry declaration (main) may read the inputs; the rest of its file may not', () => {
+test('an entry declaration (run) may read the inputs; the rest of its file may not', () => {
   const entry = [
     "export * from './demo/pipeline.ts'",
-    'export async function main(compose = defaults) {',
+    'export async function run(compose = defaults) {',
     '  const request = readRequest()',
     '  if (request.inputs.tsconfig) return',
     '}',
@@ -446,7 +446,7 @@ test('an entry declaration (main) may read the inputs; the rest of its file may 
     script.options.map(problem => problem.split(' reads')[0]),
     [`${demo}.ts:7`],
   )
-  // A main.ts file is no exception beyond its main.
+  // A main.ts file is no exception beyond its run.
   const helper = stageFindings(
     repository({...scriptFiles, [`${demo}/main.ts`]: 'export const prefix = (r: Request) => r.inputs.prefix'}),
     sdkLibrary,
@@ -459,23 +459,27 @@ test('an entry declaration (main) may read the inputs; the rest of its file may 
   const rust = rustLibrary(
     [
       'pub mod pipeline;',
-      'pub fn main(compose: impl FnOnce(&Options) -> Pipeline) -> ExitCode {',
+      'pub fn run(compose: impl FnOnce(&Options) -> Pipeline) -> ExitCode {',
       '    let given = &cx.definition()["inputs"];',
       '}',
       'pub fn helper(cx: &Context) { let _ = &cx.definition()["inputs"]; }',
+      'impl Mapper {',
+      '    pub fn run(&self, cx: &Context) { let _ = &cx.definition()["inputs"]; }',
+      '}',
     ].join('\n'),
     {'pipeline.rs': tablesStage},
   )
+  // Only the module's `run` is the entry: a method of that name is checked like any other code.
   assert.deepEqual(
     stageFindings(repository(rust), crate).options.map(problem => problem.split(' reads')[0]),
-    [`${crate}/src/lib.rs:6`],
+    [`${crate}/src/lib.rs:6`, `${crate}/src/lib.rs:8`],
   )
 
   const goLibrary = 'packages/extractors/sdk-go/demo'
   const go = {
     [`${goLibrary}/extract.go`]: [
       'package demo',
-      'func Main(compose func(Options) Pipeline) {',
+      'func Run(compose func(Options) Pipeline) {',
       '\t_ = request.DecodeInputs(&in)',
       '}',
       'func helper(request *extractor.Request) { _ = request.DecodeInputs(&in) }',
@@ -492,7 +496,7 @@ test('an entry declaration (main) may read the inputs; the rest of its file may 
     [`${csharpLibrary}/Demo.cs`]: [
       'public static class Demo',
       '{',
-      '    public static int Main(Pipeline<DemoContext>? stages = null) =>',
+      '    public static int Run(Pipeline<DemoContext>? stages = null) =>',
       '        Run(request.Inputs);',
       '    public static string Prefix(Request request) => request.Inputs["prefix"]?.ToString();',
       '}',

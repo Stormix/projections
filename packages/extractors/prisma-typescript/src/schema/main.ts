@@ -10,7 +10,7 @@ import {schemaRequest, type SchemaAnalysis, type SchemaOptions} from './read.ts'
  * stdout's failure report and all of it on stderr. `compose` gets the definition's options and returns the pipeline;
  * by default, the reader's.
  */
-export async function mainSchema(compose: (options: SchemaOptions) => Pipeline<SchemaAnalysis> = schemaDefaults): Promise<void> {
+export async function runSchema(compose: (options: SchemaOptions) => Pipeline<SchemaAnalysis> = schemaDefaults): Promise<void> {
   try {
     // The CLIs released before protocolVersion was a field result() takes reject it, so it's left to result().
     const {protocolVersion: _version, ...fields} = await extractSchema(schemaRequest(readRequest()), compose)

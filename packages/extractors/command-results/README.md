@@ -14,11 +14,11 @@ projections_extractor_command_results::extract(cx, projections_extractor_command
 ```
 
 An extension is a custom extractor in Rust: the same composition with stages of
-its own, run as an extractor process by `main`:
+its own, run as an extractor process by `run`:
 
 ```rust
 fn main() -> std::process::ExitCode {
-    projections_extractor_command_results::main(|options| defaults(options).after(STAGE_RUN, [without_build_stamp()]))
+    projections_extractor_command_results::run(|options| defaults(options).after(STAGE_RUN, [without_build_stamp()]))
 }
 ```
 
@@ -39,11 +39,11 @@ serde_json = "1"
   `id` (`is_stable_id`, `ID_PATTERN`), `label`, `presentation` (a
   `Presentation`, `Prose` or `Formatted`, the default) and `argv`, in that
   order; the first that isn't valid is the error.
-- `run(cx, command)` runs a command in the revision's checkout without a shell,
-  with the extractor's standard environment, the variables the definition grants
-  and `ENVIRONMENT` (`NO_COLOR=1`, `TERM=dumb`), and returns what it printed. It
-  needs trust; a command that exits nonzero or can't start is an error, and its
-  stderr is a diagnostic.
+- `run_command(cx, command)` runs a command in the revision's checkout without a
+  shell, with the extractor's standard environment, the variables the definition
+  grants and `ENVIRONMENT` (`NO_COLOR=1`, `TERM=dumb`), and returns what it
+  printed. It needs trust; a command that exits nonzero or can't start is an
+  error, and its stderr is a diagnostic.
 - `check_output(id, output)` fails unless the output is at most
   `MAX_OUTPUT_BYTES` (256 KiB) of text: `is_control` is the test for the control
   characters that aren't (C0 controls other than tabs and line breaks, DEL and
@@ -109,7 +109,7 @@ fn line_count() -> Stage {
 }
 
 fn main() -> std::process::ExitCode {
-    projections_extractor_command_results::main(|options| defaults(options).after(STAGE_RUN, [without_build_stamp(), line_count()]))
+    projections_extractor_command_results::run(|options| defaults(options).after(STAGE_RUN, [without_build_stamp(), line_count()]))
 }
 ```
 

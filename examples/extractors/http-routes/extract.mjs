@@ -7,18 +7,18 @@ import {
   handlerIdentity,
   initializer,
   literal,
-  main,
   matcher,
   owner,
   project,
   property,
+  run,
   symbolAt,
   visit,
 } from '../typescript-common/program.mjs'
 
 const methods = new Set(['get', 'post', 'put', 'patch', 'delete', 'head', 'options', 'all'])
 
-await main(request => {
+await run(request => {
   const known = conventions(request, 'routeFactories', [
     {module: 'express', symbol: 'default'},
     {module: 'express', symbol: 'Router'},

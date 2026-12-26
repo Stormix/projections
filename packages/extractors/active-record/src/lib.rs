@@ -14,7 +14,7 @@
 //! them with the schema [`Dsl`], and [`entities`] ([`STAGE_ENTITIES`]) draws them. A team's conventions are its own:
 //! a gem's or its own schema statements are declarations of the DSL the schemas stage is made with, in place of the
 //! built-in's ([`STAGE_SCHEMAS`]); the foreign keys its naming implies are keys a stage of its own adds after it.
-//! [`main`] runs a composition as an extractor.
+//! [`run`] runs a composition as an extractor.
 //!
 //! ```no_run
 //! use projections_extractor_active_record::{Declaration, Dsl, STAGE_SCHEMAS, defaults, schemas};
@@ -35,7 +35,7 @@
 //!             Ok(())
 //!         }),
 //!     );
-//!     projections_extractor_active_record::main(|options| defaults(options).replace(STAGE_SCHEMAS, schemas(dsl)))
+//!     projections_extractor_active_record::run(|options| defaults(options).replace(STAGE_SCHEMAS, schemas(dsl)))
 //! }
 //! ```
 
@@ -61,7 +61,7 @@ use projections_extractor_sdk::{Context, Diagnostic, database_extraction, fail, 
 use serde_json::{Map, Value, json};
 use std::process::ExitCode;
 
-/// The built-in's name, which [`main`] reports its failures under.
+/// The built-in's name, which [`run`] reports its failures under.
 pub const EXTRACTOR: &str = "rails-schema";
 
 /// What the reader always leaves out, listed in `metadata.limitations`.
@@ -498,7 +498,7 @@ pub fn extract(cx: &Context, compose: impl FnOnce(&Options) -> Pipeline) -> Resu
 }
 
 /// Runs `compose(options)` as an extractor process: reads the request on stdin and writes the extraction on stdout
-/// (see [`projections_extractor_sdk::main`]). The built-in is `main(defaults)`.
-pub fn main(compose: impl FnOnce(&Options) -> Pipeline) -> ExitCode {
-    projections_extractor_sdk::main(EXTRACTOR, |cx| extract(cx, compose))
+/// (see [`projections_extractor_sdk::run`]). The built-in is `run(defaults)`.
+pub fn run(compose: impl FnOnce(&Options) -> Pipeline) -> ExitCode {
+    projections_extractor_sdk::run(EXTRACTOR, |cx| extract(cx, compose))
 }

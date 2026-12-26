@@ -80,18 +80,18 @@ public static class DotnetPublicApi
 
     /// <summary>
     /// Runs the extractor as a process, with <paramref name="stages"/> (by default <see cref="Defaults()"/>):
-    /// <c>return DotnetPublicApi.Main(DotnetPublicApi.Defaults().After(DotnetPublicApi.StageDeclarations, conventions));</c>.
+    /// <c>return DotnetPublicApi.Run(DotnetPublicApi.Defaults().After(DotnetPublicApi.StageDeclarations, conventions));</c>.
     /// It reads the public API (<see cref="ReadModel"/>), runs the stages over it and writes the extraction. It reports
     /// its user-facing failures with <see cref="global::GitHubNext.Projections.Extractor.Extractor.Fail"/>; any other
     /// error's summary is the SDK's own words.
     /// </summary>
     /// <param name="stages">The stages to run; <see cref="Defaults()"/> when null.</param>
     /// <returns>The process's exit code.</returns>
-    public static int Main(Pipeline<ApiContext>? stages = null) =>
-        global::GitHubNext.Projections.Extractor.Extractor.Main(request => Extract(request, stages), keepReceivedJson: true);
+    public static int Run(Pipeline<ApiContext>? stages = null) =>
+        global::GitHubNext.Projections.Extractor.Extractor.Run(request => Extract(request, stages), keepReceivedJson: true);
 
     /// <summary>
-    /// The extraction of the request's definition, as <see cref="Main"/> writes it: what <paramref name="stages"/> draw
+    /// The extraction of the request's definition, as <see cref="Run"/> writes it: what <paramref name="stages"/> draw
     /// from the public API <see cref="ReadModel"/> reads, or the extraction it gives as it is.
     /// </summary>
     /// <param name="request">The extractor request, read keeping its JSON as received.</param>

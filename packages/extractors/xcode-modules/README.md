@@ -82,7 +82,7 @@ A convention of your own, such as leaving out test bundles, naming the feature
 each `<Feature>Kit` framework implements or marking your organization's own
 Swift packages, is a stage over the targets or the graph the built-in reads. The
 extension is a custom extractor: a small Rust program that runs the
-[`xcode-project`](../xcode-project/README.md) library's `main` with the default
+[`xcode-project`](../xcode-project/README.md) library's `run` with the default
 composition and your stage. It draws every target and package the built-in
 draws, under the same IDs, with what your stage changes:
 
@@ -97,7 +97,7 @@ fn main() -> std::process::ExitCode {
             .retain(|target| !matches!(target.kind.as_str(), "bundle.unit-test" | "bundle.ui-testing"));
         Ok(())
     });
-    projections_extractor_xcode_project::main(|options| defaults(options).after(STAGE_TARGETS, [without_tests]))
+    projections_extractor_xcode_project::run(|options| defaults(options).after(STAGE_TARGETS, [without_tests]))
 }
 ```
 

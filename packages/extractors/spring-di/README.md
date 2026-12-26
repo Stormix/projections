@@ -234,7 +234,7 @@ Encode the convention as a stage of your own. The helper records every
 annotation on a bean's class and `@Bean` method (with the annotations those are
 annotated with, and each attribute as Spring merges it) in the bean model, so a
 stage reads them without starting the application again. The extension is a
-custom extractor: a small Rust program that runs the library's `main` with the
+custom extractor: a small Rust program that runs the library's `run` with the
 default composition and your stage. It draws every item the built-in draws,
 under the same IDs, plus what your stage adds:
 
@@ -258,7 +258,7 @@ fn main() -> std::process::ExitCode {
         }
         Ok(())
     });
-    projections_extractor_spring_beans::main(|options| defaults(options).after(STAGE_REGISTRATIONS, [contexts]))
+    projections_extractor_spring_beans::run(|options| defaults(options).after(STAGE_REGISTRATIONS, [contexts]))
 }
 ```
 

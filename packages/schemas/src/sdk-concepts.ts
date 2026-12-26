@@ -177,7 +177,7 @@ export const sdkConcepts: readonly SdkConcept[] = [
     cells: {
       typescript: ['result()'],
       python: ['result()'],
-      rust: ['main'],
+      rust: ['run'],
       go: ['Result', 'Write'],
       dotnet: ['Request.Write()'],
       java: ['Request.write()'],
@@ -188,10 +188,10 @@ export const sdkConcepts: readonly SdkConcept[] = [
     cells: {
       typescript: scriptEntry,
       python: scriptEntry,
-      rust: ['main', 'serve'],
-      go: ['Main'],
-      dotnet: ['Extractor.Main()', 'Extractor.MainAsync()'],
-      java: ['Extractor.main()', 'Extractor.run()'],
+      rust: ['run', 'serve'],
+      go: ['Run'],
+      dotnet: ['Extractor.Run()', 'Extractor.RunAsync()'],
+      java: ['Extractor.run()'],
     },
   },
   {concept: "The protocol's version", constants: ['protocolVersion']},

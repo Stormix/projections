@@ -204,13 +204,13 @@ explicit `db_table` is told from a derived one), its managers, and each field's
 class, bases and the names of its options. They are structural: never a value,
 which a running project can take from its settings, environment or secrets. A
 stage reads them without running Django again. The extension is a custom
-extractor: a small Python program that runs the library's `main` with the
-default composition and your stage. It draws every item the built-in draws,
-under the same IDs, plus what your stage adds:
+extractor: a small Python program that runs the library's `run` with the default
+composition and your stage. It draws every item the built-in draws, under the
+same IDs, plus what your stage adds:
 
 ```python
 from projections import Stage
-from projections_django.schema import STAGE_TABLES, column_id, defaults, main, table_id
+from projections_django.schema import STAGE_TABLES, column_id, defaults, run, table_id
 
 
 def conventions(schema):
@@ -226,7 +226,7 @@ def conventions(schema):
             table["data"]["softDelete"] = {"column": "deleted_at"}
 
 
-main(lambda options: defaults(options).after(STAGE_TABLES, Stage("conventions", conventions)))
+run(lambda options: defaults(options).after(STAGE_TABLES, Stage("conventions", conventions)))
 ```
 
 ```json

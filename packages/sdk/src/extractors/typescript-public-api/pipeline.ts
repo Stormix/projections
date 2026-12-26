@@ -374,8 +374,8 @@ function judged(api: Api, context: ApiContext): Warned<Extraction> {
   return warnings.length ? {...result, warnings} : result
 }
 
-/** Run a composition over one analysis: the extraction, with the errors it tolerates as warnings beside it. */
-export function run(analysis: Analysis, pipeline: Pipeline<Api>): Promise<Warned<Extraction>> {
+/** Build a composition over one analysis: the extraction, with the errors it tolerates as warnings beside it. */
+export function build(analysis: Analysis, pipeline: Pipeline<Api>): Promise<Warned<Extraction>> {
   return inTurn(async () => {
     selectTypeScript(analysis.compiler)
     return runNow(analysis, pipeline)

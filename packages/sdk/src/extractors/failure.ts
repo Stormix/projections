@@ -1,4 +1,4 @@
-// How a built-in extractor library's `main` ends on a failure, as the built-in does.
+// How a built-in extractor library's `run` ends on a failure, as the built-in does.
 import {fail} from '@githubnext/projections-sdk/extractor'
 
 /** A failure as the TypeScript helper reports it: a bounded summary, its located first error and the full explanation. */

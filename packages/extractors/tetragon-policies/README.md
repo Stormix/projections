@@ -171,7 +171,7 @@ own, which `workloadPaths` skips because they aren't Kubernetes workloads. A
 stage after `policies` reads each policy's resource as it is declared; the
 `workloads` stage made with a workload kind of yours, and where its pod template
 is, teaches the built-in it. The extension is a custom extractor: a small Rust
-program that runs the library's `main` with the default composition, your stage
+program that runs the library's `run` with the default composition, your stage
 and the workloads stage made with your kinds. It draws every policy, hook and
 workload the built-in draws, under the same IDs, plus what your stages add:
 
@@ -194,7 +194,7 @@ fn main() -> std::process::ExitCode {
     // The platform's `Microservice` resources run pods from `spec.pod`.
     let mut kinds = workload_kinds();
     kinds.push(WorkloadKind::new("Microservice", &["spec", "pod"]));
-    projections_extractor_tetragon::main(|options| {
+    projections_extractor_tetragon::run(|options| {
         let workloads = workloads_stage(options.workload_paths.clone(), options.namespace.clone(), kinds);
         defaults(options).after(STAGE_POLICIES, [owners]).replace(STAGE_WORKLOADS, workloads)
     })

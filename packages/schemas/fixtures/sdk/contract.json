@@ -517,7 +517,7 @@
       "cells": {
         "typescript": ["result()"],
         "python": ["result()"],
-        "rust": ["main"],
+        "rust": ["run"],
         "go": ["Result","Write"],
         "dotnet": ["Request.Write()"],
         "java": ["Request.write()"]
@@ -528,10 +528,10 @@
       "cells": {
         "typescript": {"gap":"a script reads `request` and calls `result()`"},
         "python": {"gap":"a script reads `request` and calls `result()`"},
-        "rust": ["main","serve"],
-        "go": ["Main"],
-        "dotnet": ["Extractor.Main()","Extractor.MainAsync()"],
-        "java": ["Extractor.main()","Extractor.run()"]
+        "rust": ["run","serve"],
+        "go": ["Run"],
+        "dotnet": ["Extractor.Run()","Extractor.RunAsync()"],
+        "java": ["Extractor.run()"]
       }
     },
     {"concept":"The protocol's version","constants":["protocolVersion"]},

@@ -1,6 +1,6 @@
 // `@githubnext/projections-sdk/extractors/typescript-public-api`: the typescript-public-api built-in's public library
 // (its analysis, model, convention utilities, stages and default composition, ./typescript-public-api/library.ts), and
-// `main`, which runs a composition as a custom extractor. Node only. The library uses the examined project's own
+// `run`, which runs a composition as a custom extractor. Node only. The library uses the examined project's own
 // `typescript`, loaded from its checkout, as the built-in does; installing `typescript` adds its types.
 import {realpathSync} from 'node:fs'
 import path from 'node:path'
@@ -83,7 +83,7 @@ function inRevision(request: Request, declaredPath: string, missing: Set<string>
  * presence, without loading the project's compiler; the built-in also leaves out the ones a revision lacks of several,
  * and reads a group that runs out of memory one package at a time, which a composition doesn't.
  */
-export async function main(compose: (options: Options) => Pipeline<Api> = defaults): Promise<void> {
+export async function run(compose: (options: Options) => Pipeline<Api> = defaults): Promise<void> {
   try {
     const request = readRequest()
     const {tsconfig, tsconfigs, entrypoints} = request.inputs

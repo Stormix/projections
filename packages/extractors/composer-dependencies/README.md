@@ -123,7 +123,7 @@ package belongs to, the team that owns it. Add them as a stage of your own after
 (`database.project(id)`, with the whole manifest as `json`) and the locked
 package behind each package (`database.locked(id)`), or before it, to change the
 projects or lockfiles read. The extension is a custom extractor: a small Rust
-program that runs the library's `main` with the default composition and your
+program that runs the library's `run` with the default composition and your
 stage. It draws every project, package and relationship the built-in draws,
 under the same IDs:
 
@@ -147,7 +147,7 @@ fn main() -> std::process::ExitCode {
         }
         Ok(())
     });
-    projections_extractor_composer::main(|options| defaults(options).after(STAGE_GRAPH, [owners]))
+    projections_extractor_composer::run(|options| defaults(options).after(STAGE_GRAPH, [owners]))
 }
 ```
 

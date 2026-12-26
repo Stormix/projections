@@ -14,11 +14,11 @@ projections_extractor_swift_api::extract(cx, projections_extractor_swift_api::de
 ```
 
 An extension is a custom extractor in Rust: the same composition with stages of
-its own, run as an extractor process by `main`:
+its own, run as an extractor process by `run`:
 
 ```rust
 fn main() -> std::process::ExitCode {
-    projections_extractor_swift_api::main(|options| defaults(options).before(STAGE_DECLARATIONS, [underscored()]))
+    projections_extractor_swift_api::run(|options| defaults(options).before(STAGE_DECLARATIONS, [underscored()]))
 }
 ```
 
@@ -115,7 +115,7 @@ fn underscored() -> Stage {
 }
 
 fn main() -> std::process::ExitCode {
-    projections_extractor_swift_api::main(|options| defaults(options).before(STAGE_DECLARATIONS, [underscored()]))
+    projections_extractor_swift_api::run(|options| defaults(options).before(STAGE_DECLARATIONS, [underscored()]))
 }
 ```
 

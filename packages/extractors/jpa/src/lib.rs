@@ -10,13 +10,13 @@
 //! selected sources, [`STAGE_SCHEMA`] ([`schema_stage`]) maps their annotations to tables with the [`Naming`] strategy,
 //! and [`STAGE_ENTITIES`] ([`entities_stage`]) draws them. A team's conventions are stages of its own: its own physical
 //! naming strategy, as a `PhysicalNamingStrategy` of its own applies it, is the schema stage made with a [`Naming`] of
-//! its own; a change to the tables mapped is a stage after it. [`main`] runs a composition as an extractor.
+//! its own; a change to the tables mapped is a stage after it. [`run`] runs a composition as an extractor.
 //!
 //! ```no_run
 //! use projections_extractor_jpa::{STAGE_SCHEMA, defaults, schema_stage};
 //!
 //! fn main() -> std::process::ExitCode {
-//!     projections_extractor_jpa::main(|options| {
+//!     projections_extractor_jpa::run(|options| {
 //!         // A `PhysicalNamingStrategy` that prefixes every table, on top of the naming `inputs.naming` selects.
 //!         let naming = options.naming.clone();
 //!         let prefixed = naming.clone().tables(move |logical| format!("shop_{}", naming.table(logical)));
@@ -54,7 +54,7 @@ use serde_json::{Map, Value, json};
 use std::collections::BTreeSet;
 use std::process::ExitCode;
 
-/// The built-in's name, which [`main`] reports its failures under.
+/// The built-in's name, which [`run`] reports its failures under.
 pub const EXTRACTOR: &str = "jpa-schema";
 
 /// The largest source file read, in bytes.
@@ -308,9 +308,9 @@ pub fn extract(cx: &Context, compose: impl FnOnce(&Options) -> Pipeline) -> Resu
 }
 
 /// Runs `compose(options)` as an extractor process: reads the request on stdin and writes the extraction on stdout (see
-/// [`projections_extractor_sdk::main`]). The built-in is `main(defaults)`.
-pub fn main(compose: impl FnOnce(&Options) -> Pipeline) -> ExitCode {
-    projections_extractor_sdk::main(EXTRACTOR, |cx| extract(cx, compose))
+/// [`projections_extractor_sdk::run`]). The built-in is `run(defaults)`.
+pub fn run(compose: impl FnOnce(&Options) -> Pipeline) -> ExitCode {
+    projections_extractor_sdk::run(EXTRACTOR, |cx| extract(cx, compose))
 }
 
 #[cfg(test)]

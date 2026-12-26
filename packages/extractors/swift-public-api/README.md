@@ -123,7 +123,7 @@ Declarations a package marks as its own by convention, though `public` (a
 leading underscore, as the standard library does, or a naming of your own), are
 API to the built-in. Leave them out with a stage of your own before
 `declarations`, which removes their symbols from the graphs. The extension is a
-custom extractor: a small Rust program that runs the library's `main` with the
+custom extractor: a small Rust program that runs the library's `run` with the
 default composition and your stage. It draws every other declaration the
 built-in draws, under the same IDs:
 
@@ -135,7 +135,7 @@ fn main() -> std::process::ExitCode {
         retain_symbols(&mut database.graphs, |symbol| !declared_name(symbol).starts_with('_'));
         Ok(())
     });
-    projections_extractor_swift_api::main(|options| defaults(options).before(STAGE_DECLARATIONS, [underscored]))
+    projections_extractor_swift_api::run(|options| defaults(options).before(STAGE_DECLARATIONS, [underscored]))
 }
 ```
 

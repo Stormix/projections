@@ -252,7 +252,7 @@ const consumerProgram = packages => `using System.Reflection;
 using GitHubNext.Projections.Extractor;
 
 string[] packages = [${packages.map(found => JSON.stringify(found.id)).join(', ')}];
-return Extractor.Main(request =>
+return Extractor.Run(request =>
 {
     var helper = Path.Combine(AppContext.BaseDirectory, "projections-dotnet-helper", "Projections.Dotnet.dll");
     var entities = packages

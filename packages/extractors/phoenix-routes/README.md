@@ -107,7 +107,7 @@ has or `admin_scope "/admin" do … end` for the admin area's scope and pipeline
 is listed as unresolved, or its block's routes as under a condition: the reader
 can't know what it does. Teach it the macro instead, as a macro of the router
 DSL the `evaluate` stage is made with. The extension is a custom extractor: a
-small Rust program that runs the library's `main` with the default composition,
+small Rust program that runs the library's `run` with the default composition,
 its evaluate stage made with your DSL. It draws every route the built-in draws,
 under the same IDs, plus your macros' routes:
 
@@ -125,7 +125,7 @@ fn main() -> std::process::ExitCode {
             }
         }),
     );
-    projections_extractor_phoenix_routing::main(|options| defaults(options).replace(STAGE_EVALUATE, evaluate(macros)))
+    projections_extractor_phoenix_routing::run(|options| defaults(options).replace(STAGE_EVALUATE, evaluate(macros)))
 }
 ```
 

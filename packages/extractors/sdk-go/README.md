@@ -36,7 +36,7 @@ import (
 )
 
 func main() {
-	extractor.Main(func(request *extractor.Request) (extractor.Extraction, error) {
+	extractor.Run(func(request *extractor.Request) (extractor.Extraction, error) {
 		root, err := request.Root()
 		if err != nil {
 			return extractor.Extraction{}, err
@@ -85,7 +85,7 @@ program's output or a secret; the whole error goes to stderr, the run's log.
 **To share why, return `extractor.Fail` with a reason in your own words**,
 keeping program output and secrets out of it:
 `return extractor.Extraction{}, extractor.Fail("No flags.txt in the project: add one", nil)`.
-`extractor.MainWith(extractor.SummariesMessages, extract)` designates your
+`extractor.RunWith(extractor.SummariesMessages, extract)` designates your
 errors' messages for output instead: keeping program output and secrets out of
 them is then yours, and a failed program still says only how it ended.
 
@@ -107,7 +107,7 @@ line.
 
 ## What it provides
 
-- `Main(extract)` runs the extractor process: it reads the request, calls
+- `Run(extract)` runs the extractor process: it reads the request, calls
   `extract` and writes its extraction, or writes `error: ` and the message to
   stderr, with nothing on stdout, and exits with status 1.
 - `ReadRequest(os.Stdin)` reads the request, failing with a clear message when
@@ -123,7 +123,7 @@ line.
     place also holds installed dependencies and build output;
   - `SubjectExists(path)` and `SubjectMatches(glob)`: whether an anchor of what
     the projection describes (a workflow, a manifest, a schema file) is in the
-    revision. `Main` then reports the extraction's `presence` (`absent` when no
+    revision. `Run` then reports the extraction's `presence` (`absent` when no
     anchor checked exists, which must leave it without items, and adds those
     anchors to `missingInputs`), so a revision from before the subject existed
     extracts as absent rather than failing. Once one exists, those checked
@@ -144,8 +144,8 @@ line.
   unique across entities and relationships; each entity's kind; each
   relationship's kind, from and to; a domain schema) and its items sorted by ID
   in the Engine's order. A value JSON can't hold, such as an infinite number, is
-  an error naming its item. Without `Main`, call `request.Finish` before
-  `Result` to report what the subject checks found.
+  an error naming its item. Without `Run`, call `request.Finish` before `Result`
+  to report what the subject checks found.
 - For [generated values](../../../docs/design/generated-values.md), such as
   summaries a language model writes: `NewBasis` records what a value was
   generated from (each part hashed, the model kept verbatim), `BasisDigest`

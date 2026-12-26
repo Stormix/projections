@@ -85,7 +85,7 @@ rather than fork it. A stage before `graph` can leave projects out (test or
 sample projects) or add some, from their typed assets (`Project::name`,
 `Project::targets`); a stage after it can draw what the team's conventions mean,
 such as which team owns a package, under ID prefixes of its own. The extension
-is a custom extractor: a small Rust program that runs the library's `main` with
+is a custom extractor: a small Rust program that runs the library's `run` with
 the default composition and its stages:
 
 ```rust
@@ -98,7 +98,7 @@ fn main() -> std::process::ExitCode {
             .retain(|project| !project.name().is_ok_and(|name| name.ends_with(".Tests")));
         Ok(())
     });
-    projections_extractor_nuget::main(|options| defaults(options).before(STAGE_GRAPH, [shipped]))
+    projections_extractor_nuget::run(|options| defaults(options).before(STAGE_GRAPH, [shipped]))
 }
 ```
 

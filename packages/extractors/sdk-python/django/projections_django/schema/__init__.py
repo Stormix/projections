@@ -14,10 +14,10 @@ The built-in is `defaults`, a composition of named stages over a `Schema`, each 
 indexes and constraints a model declares, `relations_stage` (`STAGE_RELATIONS`) its foreign keys and `metadata_stage`
 (`STAGE_METADATA`) the metadata. None of them takes a setting: the definition's inputs, read once into `Options`, say how
 `read` runs the helper. A team's convention is a stage of its own that reads the same facts: a custom field type, a
-soft-delete mixin, a table naming rule. `main` runs a composition as an extractor:
+soft-delete mixin, a table naming rule. `run` runs a composition as an extractor:
 
     from projections import Stage
-    from projections_django.schema import STAGE_TABLES, column_id, defaults, main, table_id
+    from projections_django.schema import STAGE_TABLES, column_id, defaults, run, table_id
 
 
     def conventions(schema):
@@ -32,7 +32,7 @@ soft-delete mixin, a table naming rule. `main` runs a composition as an extracto
                 table["data"]["softDelete"] = "deleted_at"
 
 
-    main(lambda options: defaults(options).after(STAGE_TABLES, Stage("conventions", conventions)))
+    run(lambda options: defaults(options).after(STAGE_TABLES, Stage("conventions", conventions)))
 """
 
 from __future__ import annotations
@@ -121,7 +121,6 @@ __all__ = [
     "Stage",
     "Target",
     "build",
-    "collect",
     "column",
     "column_id",
     "constraint_id",
@@ -129,14 +128,15 @@ __all__ = [
     "constraints_stage",
     "defaults",
     "edge_id",
+    "extract",
     "identity",
-    "main",
     "metadata",
     "metadata_stage",
     "options",
     "read",
     "relations",
     "relations_stage",
+    "run",
     "settings_exist",
     "table",
     "table_id",
@@ -158,7 +158,7 @@ def build(facts: Facts, pipeline: Pipeline) -> dict[str, Any]:
     return schema.into_extraction()
 
 
-def collect(request: Any, compose: Compose = defaults) -> dict[str, Any]:
+def extract(request: Any, compose: Compose = defaults) -> dict[str, Any]:
     """The extraction `compose(options)` draws from the model registry of the Django project the definition names, at
     the revision `request` examines, as the built-in reads it, the definition's inputs read into `Options` first: a
     pre-exported snapshot (`Options.snapshot`) as it is, and an empty extraction for a revision without the settings
@@ -171,13 +171,13 @@ def collect(request: Any, compose: Compose = defaults) -> dict[str, Any]:
     return build(Facts.from_value(found.facts), pipeline)
 
 
-def main(compose: Compose = defaults) -> None:
+def run(compose: Compose = defaults) -> None:
     """Runs `compose(options)` as an extractor process: reads the request on stdin and writes the extraction on stdout,
-    or the failure report a `Failure` says. The built-in is `main(defaults)`."""
+    or the failure report a `Failure` says. The built-in is `run(defaults)`."""
     import projections
 
     try:
-        extraction = collect(projections.request, compose)
+        extraction = extract(projections.request, compose)
     except Exception as error:  # noqa: BLE001 - a failure the library reports is its own; any other, the SDK's
         report(error)
         return

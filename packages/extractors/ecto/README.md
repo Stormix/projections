@@ -14,11 +14,11 @@ projections_extractor_ecto::extract(cx, projections_extractor_ecto::defaults)
 ```
 
 An extension is a custom extractor in Rust: the same composition with stages of
-its own, run as an extractor process by `main`:
+its own, run as an extractor process by `run`:
 
 ```rust
 fn main() -> std::process::ExitCode {
-    projections_extractor_ecto::main(|options| defaults(options).replace(STAGE_SCHEMAS, schemas_stage(macros())))
+    projections_extractor_ecto::run(|options| defaults(options).replace(STAGE_SCHEMAS, schemas_stage(macros())))
 }
 ```
 
@@ -122,7 +122,7 @@ fn macros() -> Dsl {
 }
 
 fn main() -> std::process::ExitCode {
-    projections_extractor_ecto::main(|options| defaults(options).replace(STAGE_SCHEMAS, schemas_stage(macros())))
+    projections_extractor_ecto::run(|options| defaults(options).replace(STAGE_SCHEMAS, schemas_stage(macros())))
 }
 ```
 

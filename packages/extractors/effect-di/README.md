@@ -25,7 +25,7 @@ that library. A team composes its own convention on top in a custom extractor,
 without forking or patching the built-in.
 
 - **Options.** `options(definition)` reads the definition's inputs once into
-  `Options` (`tsconfig`); `main` and `extract` give them to `compose`.
+  `Options` (`tsconfig`); `run` and `extract` give them to `compose`.
   `analyze(context, options)` checks options it's given as the inputs are
   (`checkOptions`) before it reads anything, and reads the project through a
   request with them in place of the definition's (`withOptions`).
@@ -51,7 +51,7 @@ Here the shop's services name the store each owns in a static `store` on the tag
 class, and the extension draws each store beside the built-in's items:
 
 ```ts
-import {declare, defaults, EFFECT_DI, type EffectStage, main} from '@githubnext/projections-sdk/extractors/effect-di'
+import {declare, defaults, EFFECT_DI, type EffectStage, run} from '@githubnext/projections-sdk/extractors/effect-di'
 
 const stores: EffectStage = {
   name: 'shop/stores',
@@ -68,11 +68,11 @@ const stores: EffectStage = {
   },
 }
 
-await main(options => defaults(options).after(EFFECT_DI.SERVICES, stores))
+await run(options => defaults(options).after(EFFECT_DI.SERVICES, stores))
 ```
 
 Declare the script and its sources as a custom extractor run with `node`, with
-the SDK and `typescript` installed. Like the built-in, `main` returns an empty,
+the SDK and `typescript` installed. Like the built-in, `run` returns an empty,
 absent extraction when a declared `inputs.tsconfig` is missing from the examined
 revision, so comparisons can add or remove a project. Invalid configuration that
 is present remains a failure. Failure reports keep the underlying reason as a

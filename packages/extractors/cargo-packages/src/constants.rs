@@ -1,7 +1,7 @@
 //! The names, kinds and prefixes the built-in writes, which an extension's own items stay apart from, and the Cargo
 //! facts its resolution reads.
 
-/// The built-in's name, which [`crate::main`] reports its failures under.
+/// The built-in's name, which [`crate::run`] reports its failures under.
 pub const EXTRACTOR: &str = "cargo-dependencies";
 
 /// The schema of its extraction.

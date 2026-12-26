@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- The efcore-schema extractor: its model of the application's EF Core model, which the prebuilt .NET helper reads, the stages that draw it, Defaults and Main. -->
+  <!-- The efcore-schema extractor: its model of the application's EF Core model, which the prebuilt .NET helper reads, the stages that draw it, Defaults and Run. -->
   <PropertyGroup>
     <RootNamespace>GitHubNext.Projections.Extractors.EfCore</RootNamespace>
     <IsPackable>true</IsPackable>

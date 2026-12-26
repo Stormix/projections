@@ -29,7 +29,7 @@ explore proposes it with, classifies changes from them; see
 
 The built-in is composable: it is the default composition of the Go SDK's public
 [`publicapi`](../sdk-go/publicapi/README.md) package,
-`publicapi.Main(publicapi.Default)`, and this crate only describes it and starts
+`publicapi.Run(publicapi.Default)`, and this crate only describes it and starts
 that program with the project's Go, passing it the extractor request (see
 [Extending](#extending)). Inputs (`module`, `patterns`, `goPath`,
 `goHelperPath`), requirements (Go 1.24 or newer, `--trust`) and cache handling
@@ -108,13 +108,13 @@ conformance test.
 A convention the built-in can't know, such as "packages under `exp/` are
 experimental" or "our `*test` packages are test helpers, not API", is a stage of
 your own composed on top of the built-in. The extension is a custom extractor: a
-small Go program that runs `publicapi.Main` with the default composition and
-your stages. It writes the built-in's declarations unchanged, under the same
-IDs, with what your stages add:
+small Go program that runs `publicapi.Run` with the default composition and your
+stages. It writes the built-in's declarations unchanged, under the same IDs,
+with what your stages add:
 
 ```go
 func main() {
-	publicapi.Main(func(options publicapi.Options) publicapi.Pipeline {
+	publicapi.Run(func(options publicapi.Options) publicapi.Pipeline {
 		return publicapi.Default(options).
 			// The packages the team publishes: importable ones, but its test helpers.
 			Replace(publicapi.StagePackages, publicapi.Packages(published)).

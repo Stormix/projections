@@ -140,7 +140,7 @@ SDK's existing extraction types.
 ```rust
 fn analyze(subject: &Subject, options: &Options) -> Result<Analysis>;
 fn default(options: &Options) -> Pipeline<Analysis>;
-fn run(analysis: Analysis, options: &Options, pipeline: Pipeline<Analysis>) -> Result<Extraction>;
+fn build(analysis: Analysis, options: &Options, pipeline: Pipeline<Analysis>) -> Result<Extraction>;
 // Stage<Analysis>::new(name, |state: &mut State<Analysis>| -> Result<()> { ... })
 // pipeline.before(name, stage), .after(name, stage), .replace(name, stage), .without(name)
 ```
@@ -153,7 +153,7 @@ reach:
 
 ```rust
 let pipeline = reader::default(&options).before(reader::STAGE_REACH, classify_widgets())?;
-reader::main(pipeline)
+reader::run(pipeline)
 ```
 
 ### Go helpers
@@ -174,7 +174,7 @@ func (stages Pipeline[A]) After(name string, add ...Stage[A]) (Pipeline[A], erro
 func (stages Pipeline[A]) Replace(name string, stage Stage[A]) (Pipeline[A], error)
 func (stages Pipeline[A]) Without(name string) (Pipeline[A], error)
 func Analyze(request *Request, options Options) (*Analysis, error) // family library
-func Run(analysis *Analysis, options Options, stages Pipeline[*Analysis]) (Extraction, error)
+func Build(analysis *Analysis, options Options, stages Pipeline[*Analysis]) (Extraction, error)
 ```
 
 A team imports the SDK module, composes its typed stage with the family
@@ -184,7 +184,7 @@ source files. For example, `classifyWidgets` reads registration facts and adds
 
 ```go
 func main() {
-	reader.Main(func(options reader.Options) reader.Pipeline {
+	reader.Run(func(options reader.Options) reader.Pipeline {
 		return reader.Default(options).Before(reader.StageReach, classifyWidgets())
 	})
 }
@@ -209,7 +209,7 @@ class Pipeline<A> {
 }
 function analyze(subject: Subject, options: Options): Promise<Analysis>
 function defaults(options: Options): Pipeline<Analysis>
-function run(analysis: Analysis, options: Options, pipeline: Pipeline<Analysis>): Promise<Extraction>
+function build(analysis: Analysis, options: Options, pipeline: Pipeline<Analysis>): Promise<Extraction>
 ```
 
 `Context<A>` owns `analysis`, `graph`, entries and metadata; `Graph` accepts
@@ -220,7 +220,7 @@ the SDK, compiles its custom extractor and declares its command and sources. A
 `classifyWidgets` stage reads typed facts and adds entry points before reach:
 
 ```ts
-await main(options => defaults(options).before(STAGE_REACH, classifyWidgets()))
+await run(options => defaults(options).before(STAGE_REACH, classifyWidgets()))
 ```
 
 ### .NET
@@ -236,7 +236,7 @@ and composes stages over them; the helper never runs an extension's code
 ([helpers stay inside the extractor](proposals/extractor-sdks.md#helpers-stay-inside-the-extractor)).
 
 ```csharp
-return DotnetServices.Main(DotnetServices.Defaults().After(DotnetServices.StageDependencies, ClassifyWidgets()));
+return DotnetServices.Run(DotnetServices.Defaults().After(DotnetServices.StageDependencies, ClassifyWidgets()));
 
 static Stage<Collection> ClassifyWidgets() => new("classify-widgets", collection => { /* … */ });
 ```
@@ -253,7 +253,7 @@ libraries live beside their family and use the protocol types from that module.
 ```python
 def analyze(subject: Subject, options: Options) -> Analysis: ...
 def default(options: Options) -> Pipeline[Analysis]: ...
-def run(analysis: Analysis, options: Options, pipeline: Pipeline[Analysis]) -> Extraction: ...
+def build(analysis: Analysis, options: Options, pipeline: Pipeline[Analysis]) -> Extraction: ...
 # Stage(name: str, run: Callable[[Context[A]], None])
 # pipeline.before(name, stage), .after(...), .replace(...), .without(...)
 ```
@@ -263,7 +263,7 @@ declares its script and sources as a custom extractor. A `classify_widgets`
 stage uses typed facts to add entries before reach:
 
 ```python
-main(lambda options: default(options).before(STAGE_REACH, classify_widgets()))
+run(lambda options: default(options).before(STAGE_REACH, classify_widgets()))
 ```
 
 ### Renderers

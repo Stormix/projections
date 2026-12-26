@@ -13,7 +13,7 @@
 //! ([`STAGE_GRAPH`]) draws them. The definition's inputs are read once, into [`Options`], and a stage gets its part when
 //! it's made. A team's conventions are its own: the methods of its own integration packages are kinds the evaluate
 //! stage it makes in place of the built-in's names ([`STAGE_EVALUATE`]), and a stage after it changes the resources
-//! read. [`main`] runs a composition as an
+//! read. [`run`] runs a composition as an
 //! extractor.
 
 mod constants;
@@ -41,7 +41,7 @@ use serde_json::{Value, json};
 use std::collections::BTreeMap;
 use std::process::ExitCode;
 
-/// The built-in's name, which [`main`] reports its failures under.
+/// The built-in's name, which [`run`] reports its failures under.
 pub const EXTRACTOR: &str = "aspire-app-model";
 
 /// Build output, never source.
@@ -213,9 +213,9 @@ pub fn extract(cx: &Context, compose: impl FnOnce(&Options) -> Pipeline) -> Resu
 }
 
 /// Runs `compose(options)` as an extractor process: reads the request on stdin and writes the extraction on stdout
-/// (see [`projections_extractor_sdk::main`]). The built-in is `main(defaults)`.
-pub fn main(compose: impl FnOnce(&Options) -> Pipeline) -> ExitCode {
-    projections_extractor_sdk::main(EXTRACTOR, |cx| extract(cx, compose))
+/// (see [`projections_extractor_sdk::run`]). The built-in is `run(defaults)`.
+pub fn run(compose: impl FnOnce(&Options) -> Pipeline) -> ExitCode {
+    projections_extractor_sdk::run(EXTRACTOR, |cx| extract(cx, compose))
 }
 
 /// The other C# files of an AppHost's project (none for a file-based AppHost, which is one file), whose helper methods

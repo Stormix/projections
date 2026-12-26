@@ -23,11 +23,11 @@ from projections_django.schema import (
     Failure,
     Options,
     build,
-    collect,
     column_id,
     constraint_id,
     defaults,
     edge_id,
+    extract,
     options,
     read,
     settings_exist,
@@ -202,7 +202,7 @@ class CollectTest(Scratch):
         inputs = {"settings": "shop.settings", "python": os.path.join(self.root, "missing-python")}
 
         def absent():
-            found = collect(fixture_request(self.root, inputs=inputs, trusted=True))
+            found = extract(fixture_request(self.root, inputs=inputs, trusted=True))
             return projections.extraction(found["entities"], found["relationships"], schema=found["schema"])
 
         extraction = isolated(absent)
@@ -237,10 +237,10 @@ class CollectTest(Scratch):
         # The snapshot isn't JSON: loading it fails, but the composition's failure comes first.
         self.write("schema.json", "not JSON")
         request = fixture_request(self.root, inputs={"snapshot": "schema.json"})
-        loaded = str(isolated(lambda: raised(lambda: collect(request))))
+        loaded = str(isolated(lambda: raised(lambda: extract(request))))
         self.assertNotIn("which it doesn't have", loaded)
         error = isolated(
-            lambda: raised(lambda: collect(request, lambda read: defaults(read).after("views", Stage("noop", print))))
+            lambda: raised(lambda: extract(request, lambda read: defaults(read).after("views", Stage("noop", print))))
         )
         self.assertIn("`views`", str(error))
 

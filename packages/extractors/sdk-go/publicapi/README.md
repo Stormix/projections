@@ -10,13 +10,13 @@ a team can encode its own conventions on top of it rather than fork it. The
 built-in is this package's default composition, run as an extractor:
 
 ```go
-publicapi.Main(publicapi.Default)
+publicapi.Run(publicapi.Default)
 ```
 
 An extension is the same line with stages of its own:
 
 ```go
-publicapi.Main(func(options publicapi.Options) publicapi.Pipeline {
+publicapi.Run(func(options publicapi.Options) publicapi.Pipeline {
 	return publicapi.Default(options).After(publicapi.StageFields, myConvention())
 })
 ```
@@ -35,11 +35,11 @@ own `go` command ([`goprogram`](../goprogram)) and returns an `Analysis`, whose
 `Program` holds the matched packages' types. Visitors see each package's syntax
 as it loads, for facts of an extension's own.
 
-`Run(analysis, root, options, stages)` runs a pipeline and returns the
+`Build(analysis, root, options, stages)` runs a pipeline and returns the
 extraction; `Extract(request, compose, visitors...)` does what the built-in does
 with a request (an absent API for a revision without the module or the patterns'
-directories, else `Analyze` and `Run`), and `Main(compose, visitors...)` runs it
-as an extractor process.
+directories, else `Analyze` and `Build`), and `Run(compose, visitors...)` runs
+it as an extractor process.
 
 The contract helpers write a declaration as the built-in does, so an extension's
 own declarations compare the same way: `Contract(declaration, term, facts)`,
@@ -80,7 +80,7 @@ in it.
 - **Order.** Change which packages the API covers by replacing `packages`, and
   add data to declarations after the stage that adds them. The extraction is
   sorted by ID, so stages agree without coordinating. An `Analysis` serves one
-  `Run`.
+  `Build`.
 
 ## Extending
 
@@ -120,7 +120,7 @@ func stability() publicapi.Stage {
 }
 
 func main() {
-	publicapi.Main(func(options publicapi.Options) publicapi.Pipeline {
+	publicapi.Run(func(options publicapi.Options) publicapi.Pipeline {
 		return publicapi.Default(options).
 			Replace(publicapi.StagePackages, publicapi.Packages(published)).
 			After(publicapi.StageFields, stability())

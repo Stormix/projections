@@ -114,7 +114,7 @@ queue. Teams also name secrets in ways the built-in can't recognize. A stage
 after `references` adds the references a convention implies; the `resources`
 stage made with your secret naming teaches the built-in the words in its
 secrets' names. The extension is a custom extractor: a small Rust program that
-runs the library's `main` with the default composition, your stage and the
+runs the library's `run` with the default composition, your stage and the
 resources stage made with your naming. It draws every resource, containment and
 reference the built-in draws, under the same IDs, plus what your stages add:
 
@@ -136,7 +136,7 @@ fn main() -> std::process::ExitCode {
         }
         Ok(())
     });
-    projections_extractor_arm::main(|options| {
+    projections_extractor_arm::run(|options| {
         defaults(options).replace(STAGE_RESOURCES, resources(peppers, back_references())).after(STAGE_REFERENCES, [vaults])
     })
 }

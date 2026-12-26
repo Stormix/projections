@@ -175,7 +175,7 @@ A convention of your own, such as leaving out the third-party sources your team
 copies in or counting the code its generators write separately, is a stage over
 the files the built-in selects or the counts it adds up. The extension is a
 custom extractor: a small Rust program that runs the
-[`code-counts`](../code-counts/README.md) library's `main` with the default
+[`code-counts`](../code-counts/README.md) library's `run` with the default
 composition and your stage. It draws every language the built-in draws, under
 the same IDs, with what your stage changes:
 
@@ -188,7 +188,7 @@ fn main() -> std::process::ExitCode {
         statistics.files.retain(|file| !file.path.starts_with("third_party/"));
         Ok(())
     });
-    projections_extractor_code_counts::main(|options| defaults(options).after(STAGE_FILES, [without_third_party]))
+    projections_extractor_code_counts::run(|options| defaults(options).after(STAGE_FILES, [without_third_party]))
 }
 ```
 

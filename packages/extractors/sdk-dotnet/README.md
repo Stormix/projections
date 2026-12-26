@@ -18,7 +18,7 @@ NuGet.org yet: each release attaches them, for a local folder source
 ```csharp
 using GitHubNext.Projections.Extractor;
 
-return Extractor.Main(request =>
+return Extractor.Run(request =>
 {
     var entities = request.Files()
         .Where(path => path.EndsWith(".csproj", StringComparison.Ordinal))
@@ -36,7 +36,7 @@ whole error is, never its message, which can hold a tool's output or a secret.
 **To share why, throw `Extractor.Fail` with a reason in your own words**,
 keeping tool output and secrets out of it:
 `throw Extractor.Fail("No App.csproj in the project: set inputs.project");`.
-`Extractor.Main(extract, summaries: Summaries.Messages)` designates your
+`Extractor.Run(extract, summaries: Summaries.Messages)` designates your
 exceptions' messages for output instead: you are then responsible for none of
 them holding a tool's output or a secret, and a tool's error still says only the
 SDK's words. Either way, a tool run with a `ToolCommand.Purpose`, what the
@@ -51,7 +51,7 @@ those characters cannot be passed literally to a batch file. Use a program
 rather than a batch file, or explicitly run `cmd.exe` with an authored command
 line.
 
-- `GitHubNext.Projections.Extractor`: the entry point (`Extractor.Main`,
+- `GitHubNext.Projections.Extractor`: the entry point (`Extractor.Run`,
   `Extractor.Fail`); the request, its accessors, the revision's files and the
   subject's anchors; warnings and failures; paths read inside the revision and
   tools run with bounded output (`Request.ReadText`, `Request.Run`); canonical

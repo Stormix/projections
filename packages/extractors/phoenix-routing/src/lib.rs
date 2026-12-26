@@ -13,7 +13,7 @@
 //! The definition's inputs are read once, into [`Options`], and a stage gets its part when it's made. A team's routing
 //! macros are macros of its own in that DSL ([`Dsl::define`], built from
 //! [`Evaluator::expand`], [`Evaluator::scope`] and the other macros' evaluations), given to the evaluate stage it makes
-//! in place of the built-in's ([`STAGE_EVALUATE`]); [`main`] runs a composition as an extractor.
+//! in place of the built-in's ([`STAGE_EVALUATE`]); [`run`] runs a composition as an extractor.
 //!
 //! ```no_run
 //! use projections_extractor_phoenix_routing::{Dsl, Macro, STAGE_EVALUATE, defaults, evaluate};
@@ -30,7 +30,7 @@
 //!             }
 //!         }),
 //!     );
-//!     projections_extractor_phoenix_routing::main(|options| defaults(options).replace(STAGE_EVALUATE, evaluate(dsl)))
+//!     projections_extractor_phoenix_routing::run(|options| defaults(options).replace(STAGE_EVALUATE, evaluate(dsl)))
 //! }
 //! ```
 
@@ -55,7 +55,7 @@ use serde_json::{Map, Value, json};
 use std::collections::BTreeMap;
 use std::process::ExitCode;
 
-/// The built-in's name, which [`main`] reports its failures under.
+/// The built-in's name, which [`run`] reports its failures under.
 pub const EXTRACTOR: &str = "phoenix-routes";
 
 /// What the reader always leaves out, listed in `metadata.limitations`.
@@ -300,9 +300,9 @@ pub fn extract(cx: &Context, compose: impl FnOnce(&Options) -> pipeline::Pipelin
 }
 
 /// Runs `compose(options)` as an extractor process: reads the request on stdin and writes the extraction on stdout
-/// (see [`projections_extractor_sdk::main`]). The built-in is `main(defaults)`.
-pub fn main(compose: impl FnOnce(&Options) -> pipeline::Pipeline) -> ExitCode {
-    projections_extractor_sdk::main(EXTRACTOR, |cx| extract(cx, compose))
+/// (see [`projections_extractor_sdk::run`]). The built-in is `run(defaults)`.
+pub fn run(compose: impl FnOnce(&Options) -> pipeline::Pipeline) -> ExitCode {
+    projections_extractor_sdk::run(EXTRACTOR, |cx| extract(cx, compose))
 }
 
 #[cfg(test)]

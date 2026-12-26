@@ -26,7 +26,7 @@ func TestAFunctionHandedOnIsReached(t *testing.T) {
 	}
 	options := requestflows.Options{}
 	stages := requestflows.Default(options).After(requestflows.StageReach, requestflows.BoundaryReach(queue))
-	extraction, err := requestflows.Run(analysis, dir, options, stages)
+	extraction, err := requestflows.Build(analysis, dir, options, stages)
 	if err != nil {
 		t.Fatal(err)
 	}

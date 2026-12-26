@@ -36,13 +36,13 @@ const files = {
   [`${distribution}/README.md`]: '# Shop\n',
   [`${distribution}/projections_shop/__init__.py`]: '"""The shop."""\n',
   [`${library}/__init__.py`]:
-    '"""The shop\'s schema."""\n\nfrom .constants import STAGE_TABLES\nfrom .options import Options, options\nfrom .pipeline import defaults, main, tables_stage\n\n__all__ = ["STAGE_TABLES", "Options", "defaults", "main", "options", "tables_stage"]\n',
+    '"""The shop\'s schema."""\n\nfrom .constants import STAGE_TABLES\nfrom .options import Options, options\nfrom .pipeline import defaults, run, tables_stage\n\n__all__ = ["STAGE_TABLES", "Options", "defaults", "options", "run", "tables_stage"]\n',
   [`${library}/constants.py`]: 'STAGE_TABLES = "shop/tables"\n',
   [`${library}/options.py`]: 'def options(definition):\n    return definition.get("inputs") or {}\n',
   [`${library}/pipeline.py`]:
-    'from projections import Pipeline, Stage\n\nfrom .constants import STAGE_TABLES\n\n\ndef tables_stage() -> Stage:\n    """The tables."""\n    return Stage(STAGE_TABLES, print)\n\n\ndef defaults(options=None) -> Pipeline:\n    return Pipeline([tables_stage()])\n\n\ndef main(compose=defaults):\n    import projections\n\n    compose(projections.request.inputs)\n',
+    'from projections import Pipeline, Stage\n\nfrom .constants import STAGE_TABLES\n\n\ndef tables_stage() -> Stage:\n    """The tables."""\n    return Stage(STAGE_TABLES, print)\n\n\ndef defaults(options=None) -> Pipeline:\n    return Pipeline([tables_stage()])\n\n\ndef run(compose=defaults):\n    import projections\n\n    compose(projections.request.inputs)\n',
   [`${library}/helper/run.py`]: 'inputs = request["projection"]["definition"]["inputs"]\n',
-  [`${extractors}/cmd/shop/main.py`]: '"""The shop built-in."""\n\nfrom projections_shop.schema import defaults, main\n\nmain(defaults)\n',
+  [`${extractors}/cmd/shop/main.py`]: '"""The shop built-in."""\n\nfrom projections_shop.schema import defaults, run\n\nrun(defaults)\n',
   [conformance]:
     'import unittest\n\nfrom projections import Stage\nfrom projections_shop.schema import STAGE_TABLES, defaults\n\n\ndef extended():\n    return defaults().after(STAGE_TABLES, Stage("mine", print))\n\n\nclass ExtendTest(unittest.TestCase):\n    def test_extends(self):\n        self.assertTrue(extended())\n',
   'packages/extractors/shop/Cargo.toml':
@@ -95,7 +95,7 @@ test('a Python library is a documented, shipped, public package of a distributio
 test('a Python entry imports only its library and the SDK, nothing relative or private, and has no code beside it', () => {
   const problems = run({
     [`${extractors}/cmd/shop/main.py`]:
-      'import os\nfrom projections._report import fail\nfrom projections_shop._values import given\nfrom . import helpers\nfrom projections import _report\nfrom projections_shop.schema import _hidden, defaults, main\n\nmain(defaults)\n',
+      'import os\nfrom projections._report import fail\nfrom projections_shop._values import given\nfrom . import helpers\nfrom projections import _report\nfrom projections_shop.schema import _hidden, defaults, run\n\nrun(defaults)\n',
     [`${extractors}/cmd/shop/helpers.py`]: 'def helper():\n    pass\n',
   })
   for (const expected of [
@@ -116,7 +116,7 @@ test('a Python entry imports only its library and the SDK, nothing relative or p
   assert.deepEqual(
     run({
       [`${extractors}/cmd/shop/main.py`]:
-        '"""import os"""\n# import sys\nfrom projections_shop import schema\nfrom projections_shop.schema import defaults, main\n\nmain(defaults)  # from . import x\n',
+        '"""import os"""\n# import sys\nfrom projections_shop import schema\nfrom projections_shop.schema import defaults, run\n\nrun(defaults)  # from . import x\n',
     }),
     [],
   )
@@ -180,7 +180,7 @@ test('the Python conformance test uses the composition in code a test case runs,
   )
 })
 
-test("a Python library's stages have factories, and only its options module and main read the inputs", () => {
+test("a Python library's stages have factories, and only its options module and run read the inputs", () => {
   const repo = changed => repository({...files, ...changed})
   assert.deepEqual(stageFindings(repo({}), library), {factories: [], options: []})
   const findings = stageFindings(

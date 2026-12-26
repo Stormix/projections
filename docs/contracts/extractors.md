@@ -339,11 +339,11 @@ takes them off before it reads the extraction and records each among the saved
 extraction's limitations (`The extractor warned: …`). The SDKs do all of this:
 `warn()` and `fail()` in TypeScript and Python (`fail()` writes the report and
 exits), `Context::warn` and `fail` in Rust and `Request.Warn` and `Fail` in Go
-(returned as the error, which `main`/`Main` writes as the report). Limitations
-are shared wherever the extraction is, so a warning's message is the extractor's
-own words: it says where the problem is with `path`, `line` and `code`, and
-never quotes the sources or a tool's output, which can hold a credential. Those
-belong on stderr, the run's log.
+(returned as the error, which `run`/`Run` writes as the report). Limitations are
+shared wherever the extraction is, so a warning's message is the extractor's own
+words: it says where the problem is with `path`, `line` and `code`, and never
+quotes the sources or a tool's output, which can hold a credential. Those belong
+on stderr, the run's log.
 
 The protocol reserves the top-level names `failure` and `warnings` in what an
 extractor writes: neither is a field of an extraction in any schema, and the
@@ -445,8 +445,8 @@ rather than the table:
 | A subject anchor, a glob | `Request.subjectMatches()` | `Request.subject_matches()` | `Context::subject_matches` | `Request.SubjectMatches` | `Request.SubjectMatches()` | `Request.subjectMatches()` |
 | Report the subject's presence | `extraction()` | `extraction()` | `Context::finish` | `Request.Finish` | `Request.Finish()` | `Request.finish()` |
 | The extraction, checked and sorted | `extraction()` | `extraction()` | `extraction`, `normalize_extraction` | `Extraction`, `Normalize` | `Request.Finish()` | `Request.finish()` |
-| Write it, once | `result()` | `result()` | `main` | `Result`, `Write` | `Request.Write()` | `Request.write()` |
-| Run the extractor process | — a script reads `request` and calls `result()` | — a script reads `request` and calls `result()` | `main`, `serve` | `Main` | `Extractor.Main()`, `Extractor.MainAsync()` | `Extractor.main()`, `Extractor.run()` |
+| Write it, once | `result()` | `result()` | `run` | `Result`, `Write` | `Request.Write()` | `Request.write()` |
+| Run the extractor process | — a script reads `request` and calls `result()` | — a script reads `request` and calls `result()` | `run`, `serve` | `Run` | `Extractor.Run()`, `Extractor.RunAsync()` | `Extractor.run()` |
 | The protocol's version | `PROTOCOL_VERSION` | `PROTOCOL_VERSION` | `PROTOCOL_VERSION` | `ProtocolVersion` | `ProtocolVersion` | `PROTOCOL_VERSION` |
 | The default schema | `DEFAULT_SCHEMA` | `DEFAULT_SCHEMA` | `DEFAULT_SCHEMA` | `DefaultSchema` | `DefaultSchema` | `DEFAULT_SCHEMA` |
 | A generated value's basis | `basis()` | `basis()` | `Basis` | `NewBasis` | `Basis.Of()` | `Basis.of()` |
@@ -476,15 +476,15 @@ Where a name differs beyond case, the language requires it. In Go, `NewBasis`,
 `fail()` exits. `Generate` is a function because Go methods can't take type
 parameters. `Request.Finish` (Rust's `Context::finish`) is a separate step
 because Go keeps the subject checks on the request rather than in package state;
-`Main` applies it. C# follows Go's split (`Request.Finish`, `Request.Write`,
-`Extractor.Main`); its `Extractor.Fail` returns the `ExtractorFailedException`
-an extractor throws. Java follows C#, with its accessors as methods
-(`Request.root()`) and `Extractor.run`, which runs an extractor without ending
-the process, as a test does. A new SDK adds a column to the contract, a file to
-`.sdks/` and a conformance driver. Rust's token helpers are the reference
-estimator's own ([`projections-tokens`](../../packages/tokens/README.md)); the
-others port it, with every version's weight table, and must give its answers
-exactly.
+`Run` applies it. C# follows Go's split (`Request.Finish`, `Request.Write`,
+`Extractor.Run`); its `Extractor.Fail` returns the `ExtractorFailedException` an
+extractor throws. Java follows C#, with its accessors as methods
+(`Request.root()`) and an `Extractor.run` overload given streams, which runs an
+extractor without ending the process, as a test does. A new SDK adds a column to
+the contract, a file to `.sdks/` and a conformance driver. Rust's token helpers
+are the reference estimator's own
+([`projections-tokens`](../../packages/tokens/README.md)); the others port it,
+with every version's weight table, and must give its answers exactly.
 
 ## Conformance
 

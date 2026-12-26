@@ -171,7 +171,7 @@ A convention of your own, such as showing the team that owns each workflow or
 flagging a workflow whose network reaches beyond your organization's allowlist,
 is a stage over the workflows the built-in reads. The extension is a custom
 extractor: a small Rust program that runs the
-[`agentic-workflows`](../agentic-workflows/README.md) library's `main` with the
+[`agentic-workflows`](../agentic-workflows/README.md) library's `run` with the
 default composition and your stage. It draws every workflow and group the
 built-in draws, under the same IDs, with what your stage adds:
 
@@ -188,7 +188,7 @@ fn main() -> std::process::ExitCode {
         }
         Ok(())
     });
-    projections_extractor_agentic_workflows::main(|options| defaults(options).after(STAGE_CAPABILITIES, [owners]))
+    projections_extractor_agentic_workflows::run(|options| defaults(options).after(STAGE_CAPABILITIES, [owners]))
 }
 ```
 

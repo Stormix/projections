@@ -14,7 +14,7 @@
 //! are read once, into [`Options`], which select the files; none of the stages takes a setting. A team's conventions
 //! are stages of its own: each [`Declaration`] keeps the directives applied
 //! to it and its description, so a stage reads what the convention keeps there (an `@internal` directive, an owner),
-//! and adds an attribute ([`Declaration::attribute`]) or removes the declaration ([`Api::remove`]). [`main`] runs a
+//! and adds an attribute ([`Declaration::attribute`]) or removes the declaration ([`Api::remove`]). [`run`] runs a
 //! composition as an extractor.
 //!
 //! ```no_run
@@ -34,7 +34,7 @@
 //!         }
 //!         Ok(())
 //!     });
-//!     projections_extractor_graphql::main(|options| defaults(options).after(STAGE_DIRECTIVES, [internal]))
+//!     projections_extractor_graphql::run(|options| defaults(options).after(STAGE_DIRECTIVES, [internal]))
 //! }
 //! ```
 
@@ -71,7 +71,7 @@ use projections_extractor_sdk::{Context, extraction, globs, without_bom};
 use serde_json::{Map, Value, json};
 use std::process::ExitCode;
 
-/// The built-in's name, which [`main`] reports its failures under.
+/// The built-in's name, which [`run`] reports its failures under.
 pub const EXTRACTOR: &str = "graphql-schema";
 
 /// The ecosystem its extractions declare (`metadata.ecosystem`), which selects the `api-compatibility` comparator's
@@ -206,9 +206,9 @@ pub fn collect(cx: &Context, compose: impl FnOnce(&Options) -> Pipeline) -> Resu
 }
 
 /// Runs `compose(options)` as an extractor process: reads the request on stdin and writes the extraction on stdout (see
-/// [`projections_extractor_sdk::main`]). The built-in is `main(defaults)`.
-pub fn main(compose: impl FnOnce(&Options) -> Pipeline) -> ExitCode {
-    projections_extractor_sdk::main(EXTRACTOR, |cx| collect(cx, compose))
+/// [`projections_extractor_sdk::run`]). The built-in is `run(defaults)`.
+pub fn run(compose: impl FnOnce(&Options) -> Pipeline) -> ExitCode {
+    projections_extractor_sdk::run(EXTRACTOR, |cx| collect(cx, compose))
 }
 
 #[cfg(test)]

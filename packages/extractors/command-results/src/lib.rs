@@ -7,7 +7,7 @@
 //! ([`STAGE_ENTITIES`]) draws an entity for each output. The definition's inputs are read once, into [`Options`]
 //! ([`options`]), and a stage gets its part when it's made. A team's conventions are stages of
 //! its own: one after [`STAGE_COMMANDS`] can add, leave out or change commands, and one after [`STAGE_RUN`] can change
-//! what an output's text is ([`Captured::text`]) or add to what its entity shows ([`Captured::data`]). [`main`] runs a
+//! what an output's text is ([`Captured::text`]) or add to what its entity shows ([`Captured::data`]). [`run`] runs a
 //! composition as an extractor.
 //!
 //! ```no_run
@@ -21,7 +21,7 @@
 //!         }
 //!         Ok(())
 //!     });
-//!     projections_extractor_command_results::main(|options| defaults(options).after(STAGE_RUN, [trimmed]))
+//!     projections_extractor_command_results::run(|options| defaults(options).after(STAGE_RUN, [trimmed]))
 //! }
 //! ```
 
@@ -167,7 +167,7 @@ pub fn check_output(id: &str, output: &str) -> Result<()> {
 /// Runs `command` in the revision's checkout without a shell, with the extractor's standard environment, the variables
 /// the definition grants and [`ENVIRONMENT`], and returns what it printed, checked ([`check_output`]). It needs trust:
 /// a command that exits nonzero or can't start is an error, and its stderr is a diagnostic.
-pub fn run(cx: &Context, command: &Command) -> Result<String> {
+pub fn run_command(cx: &Context, command: &Command) -> Result<String> {
     let (program, args) = command
         .argv
         .split_first()
@@ -236,7 +236,7 @@ impl<'c> Results<'c> {
     pub fn run_commands(&mut self) -> Result<()> {
         self.cx.require_trust()?;
         for command in &self.commands {
-            let text = run(self.cx, command)?;
+            let text = run_command(self.cx, command)?;
             self.captured.push(Captured {
                 command: command.clone(),
                 text,
@@ -289,7 +289,7 @@ pub fn extract(cx: &Context, compose: impl FnOnce(&Options) -> Pipeline) -> Resu
 }
 
 /// Runs `compose(options)` as an extractor process: reads the request on stdin and writes the extraction on stdout
-/// (see [`projections_extractor_sdk::main`]). The built-in is `main(defaults)`.
-pub fn main(compose: impl FnOnce(&Options) -> Pipeline) -> ExitCode {
-    projections_extractor_sdk::main(EXTRACTOR, |cx| extract(cx, compose))
+/// (see [`projections_extractor_sdk::run`]). The built-in is `run(defaults)`.
+pub fn run(compose: impl FnOnce(&Options) -> Pipeline) -> ExitCode {
+    projections_extractor_sdk::run(EXTRACTOR, |cx| extract(cx, compose))
 }

@@ -14,11 +14,11 @@ projections_extractor_agentic_workflows::extract(cx, projections_extractor_agent
 ```
 
 An extension is a custom extractor in Rust: the same composition with stages of
-its own, run as an extractor process by `main`:
+its own, run as an extractor process by `run`:
 
 ```rust
 fn main() -> std::process::ExitCode {
-    projections_extractor_agentic_workflows::main(|options| defaults(options).after(STAGE_CAPABILITIES, [owners(), allowlist()]))
+    projections_extractor_agentic_workflows::run(|options| defaults(options).after(STAGE_CAPABILITIES, [owners(), allowlist()]))
 }
 ```
 
@@ -149,7 +149,7 @@ fn allowlist() -> Stage {
 }
 
 fn main() -> std::process::ExitCode {
-    projections_extractor_agentic_workflows::main(|options| defaults(options).after(STAGE_CAPABILITIES, [owners(), allowlist()]))
+    projections_extractor_agentic_workflows::run(|options| defaults(options).after(STAGE_CAPABILITIES, [owners(), allowlist()]))
 }
 ```
 

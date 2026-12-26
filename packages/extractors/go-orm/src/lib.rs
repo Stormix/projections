@@ -15,7 +15,7 @@
 //! draws them ([`Options`]). Beyond
 //! what a convention says, a team's conventions are stages of its own: a naming strategy of its own renames the tables
 //! the ORM named ([`Model::named`] says which a `TableName()` named) after [`STAGE_MODELS`], with the ORMs' own naming
-//! ([`gorm_name`], [`plural`], [`Mapper`]) at hand. [`main`] runs a composition as an extractor.
+//! ([`gorm_name`], [`plural`], [`Mapper`]) at hand. [`run`] runs a composition as an extractor.
 //!
 //! ```no_run
 //! use projections_extractor_go_orm::{STAGE_MODELS, Stage, defaults};
@@ -28,7 +28,7 @@
 //!         }
 //!         Ok(())
 //!     });
-//!     projections_extractor_go_orm::main(|options| defaults(options).after(STAGE_MODELS, [prefix]))
+//!     projections_extractor_go_orm::run(|options| defaults(options).after(STAGE_MODELS, [prefix]))
 //! }
 //! ```
 
@@ -59,7 +59,7 @@ use projections_extractor_sdk::{Context, database_extraction};
 use serde_json::{Map, Value, json};
 use std::process::ExitCode;
 
-/// The built-in's name, which [`main`] reports its failures under.
+/// The built-in's name, which [`run`] reports its failures under.
 pub const EXTRACTOR: &str = "go-orm-schema";
 
 /// What the reader always leaves out, listed in `metadata.limitations`.
@@ -272,9 +272,9 @@ pub fn extract(cx: &Context, compose: impl FnOnce(&Options) -> Pipeline) -> Resu
 }
 
 /// Runs `compose(options)` as an extractor process: reads the request on stdin and writes the extraction on stdout
-/// (see [`projections_extractor_sdk::main`]). The built-in is `main(defaults)`.
-pub fn main(compose: impl FnOnce(&Options) -> Pipeline) -> ExitCode {
-    projections_extractor_sdk::main(EXTRACTOR, |cx| extract(cx, compose))
+/// (see [`projections_extractor_sdk::run`]). The built-in is `run(defaults)`.
+pub fn run(compose: impl FnOnce(&Options) -> Pipeline) -> ExitCode {
+    projections_extractor_sdk::run(EXTRACTOR, |cx| extract(cx, compose))
 }
 
 /// Whether Go `source` registers a model with xorm or GORM, as this extractor reads registrations: explore proposes it

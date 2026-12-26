@@ -1,5 +1,5 @@
 // `@githubnext/projections-sdk/extractors/effect-di`: the effect-di built-in's public library (its analysis, stages and
-// default composition, ./effect-di/library.ts), and `main`, which runs a composition as a custom extractor. Node only.
+// default composition, ./effect-di/library.ts), and `run`, which runs a composition as a custom extractor. Node only.
 // The library uses the examined project's own `typescript`, loaded from its checkout, as the built-in does; installing
 // `typescript` adds its types.
 import {realpathSync} from 'node:fs'
@@ -27,7 +27,7 @@ export * from './effect-di/library.ts'
  * the stages; by default, the built-in's. A declared tsconfig absent from the revision returns an empty extraction
  * with absent presence, without loading the project's compiler.
  */
-export async function main(compose: (options: Options) => Pipeline<Analysis> = defaults): Promise<void> {
+export async function run(compose: (options: Options) => Pipeline<Analysis> = defaults): Promise<void> {
   try {
     const request = readRequest()
     const {tsconfig} = request.inputs

@@ -11,7 +11,7 @@
 //! once, into [`Options`], which select the manifests; none of these stages takes a setting. A team's
 //! conventions are stages of its own: each [`Resource`] keeps the [`Object`] it was read from, so a stage reads what the
 //! convention keeps there (an owner annotation, a custom resource's fields), and adds to the resource's data, adds a
-//! reference ([`Cluster::refer`]) or removes the resource ([`Cluster::remove`]). [`main`] runs a composition as an
+//! reference ([`Cluster::refer`]) or removes the resource ([`Cluster::remove`]). [`run`] runs a composition as an
 //! extractor.
 //!
 //! ```no_run
@@ -27,7 +27,7 @@
 //!         }
 //!         Ok(())
 //!     });
-//!     projections_extractor_kubernetes::main(|options| defaults(options).after(STAGE_ACCESS, [owners]))
+//!     projections_extractor_kubernetes::run(|options| defaults(options).after(STAGE_ACCESS, [owners]))
 //! }
 //! ```
 
@@ -58,7 +58,7 @@ use regex::Regex;
 use serde_json::{Value, json};
 use std::process::ExitCode;
 
-/// The built-in's name, which [`main`] reports its failures under.
+/// The built-in's name, which [`run`] reports its failures under.
 pub const EXTRACTOR: &str = "kubernetes-resources";
 
 /// The vocabulary every extraction declares, defined in `docs/models/infrastructure-model.md`.
@@ -207,9 +207,9 @@ pub fn collect(cx: &Context, compose: impl FnOnce(&Options) -> Pipeline) -> Resu
 }
 
 /// Runs `compose(options)` as an extractor process: reads the request on stdin and writes the extraction on stdout (see
-/// [`projections_extractor_sdk::main`]). The built-in is `main(defaults)`.
-pub fn main(compose: impl FnOnce(&Options) -> Pipeline) -> ExitCode {
-    projections_extractor_sdk::main(EXTRACTOR, |cx| collect(cx, compose))
+/// [`projections_extractor_sdk::run`]). The built-in is `run(defaults)`.
+pub fn run(compose: impl FnOnce(&Options) -> Pipeline) -> ExitCode {
+    projections_extractor_sdk::run(EXTRACTOR, |cx| collect(cx, compose))
 }
 
 /// An `architecture/v0` extraction in the infrastructure vocabulary, of configuration rather than a plan.

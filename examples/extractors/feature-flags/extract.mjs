@@ -6,14 +6,14 @@ import {
   enclosingName,
   inputs,
   literal,
-  main,
   matcher,
   owner,
   project,
+  run,
   visit,
 } from '../typescript-common/program.mjs'
 
-await main(request => {
+await run(request => {
   const known = conventions(request, 'flagApis')
   const index = inputs(request).flagArgument ?? 0
   if (!Number.isSafeInteger(index) || index < 0) throw new Error('inputs.flagArgument must be a nonnegative integer')

@@ -247,11 +247,11 @@ or the line above, and the check leaves it out:
 let inputs = &parenthesized["inputs"];
 ```
 
-Besides the options module, only the library's `main` (`Main` in Go and C#),
-which runs a composition as an extractor, may read them. Libraries that don't
-follow them yet are listed in `.built-ins/stages-pending.json`, which only
-shrinks: a new violation fails, and so does a listed library that now follows
-the rule until you remove it.
+Besides the options module, only the library's `run` (`Run` in Go and C#), which
+runs a composition as an extractor, may read them. Libraries that don't follow
+them yet are listed in `.built-ins/stages-pending.json`, which only shrinks: a
+new violation fails, and so does a listed library that now follows the rule
+until you remove it.
 
 ### The descriptor
 
@@ -413,7 +413,7 @@ on a cold cache.
   ([failures and warnings](../contracts/extractors.md#failures-and-warnings)).
   Say what to do about it: which input to set, or which step (an install, a
   build) the projection has to run after. Built-ins run with
-  `main_with(Summaries::Messages, …)`, which designates their errors' messages
+  `run_with(Summaries::Messages, …)`, which designates their errors' messages
   for output: keep a tool's output, paths from the environment and secrets out
   of them, and prefer `fail` with a summary you wrote
   ([0034](../../.decisions/0034-failure-summaries-are-the-sdks-words.md)).

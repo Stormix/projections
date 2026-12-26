@@ -93,7 +93,7 @@ A plan carries each resource's values, tags included, which teams use for their
 conventions: who owns a resource, which service it belongs to, its cost center.
 The built-in shows the tags among the values; a stage of your own after `graph`
 can surface the one your team relies on. The extension is a custom extractor: a
-small Rust program that runs the library's `main` with the default composition
+small Rust program that runs the library's `run` with the default composition
 and your stage. It draws every resource, module and reference the built-in
 draws, under the same IDs, with your data beside theirs:
 
@@ -109,7 +109,7 @@ fn main() -> std::process::ExitCode {
         }
         Ok(())
     });
-    projections_extractor_terraform_plan::main(|options| defaults(options).after(STAGE_GRAPH, [owners]))
+    projections_extractor_terraform_plan::run(|options| defaults(options).after(STAGE_GRAPH, [owners]))
 }
 ```
 

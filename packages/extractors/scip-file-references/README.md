@@ -134,7 +134,7 @@ A team's index covers files it doesn't review: the ones its codegen writes under
 nothing about. A stage after `documents` leaves the generated files out, so
 their references aren't drawn; a stage after `graph` draws the team's components
 around the files. The extension is a custom extractor: a small Rust program that
-runs the library's `main` with the default composition and your stages. It draws
+runs the library's `run` with the default composition and your stages. It draws
 every file and reference the built-in draws, under the same IDs, plus what your
 stages add:
 
@@ -166,7 +166,7 @@ fn main() -> std::process::ExitCode {
         }
         Ok(())
     });
-    projections_extractor_scip::main(|options| {
+    projections_extractor_scip::run(|options| {
         defaults(options).after(STAGE_DOCUMENTS, [generated]).after(STAGE_GRAPH, [components])
     })
 }

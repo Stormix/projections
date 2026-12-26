@@ -5,7 +5,7 @@
 import {createHash} from 'node:crypto'
 import path from 'node:path'
 import {basis, generations} from '@githubnext/projections-sdk/extractor'
-import {architecture, inputs, main, project, visit} from '../typescript-common/program.mjs'
+import {architecture, inputs, project, run, visit} from '../typescript-common/program.mjs'
 
 /** The system prompt. A change to it regenerates every summary, as a prompt change should. */
 const PROMPT = 'Summarize what this TypeScript class is responsible for in one sentence. Name its main operations.'
@@ -26,7 +26,7 @@ function summarize(model, name, members) {
   return phrasings[pick]
 }
 
-await main(async request => {
+await run(async request => {
   const model = inputs(request).model ?? 'fake-summarizer@1'
   const store = await generations(request)
   const program = project(request)

@@ -26,7 +26,7 @@ Reading the file list executes nothing and does not require `--trust`.
 A convention of your own, such as leaving out the code your generators write or
 showing the team that owns each file, is a stage over the files the built-in
 selects. The extension is a custom extractor: a small Rust program that runs the
-[`repository-layout`](../repository-layout/README.md) library's `main` with the
+[`repository-layout`](../repository-layout/README.md) library's `run` with the
 default composition and your stage. It draws every directory and file the
 built-in draws, under the same IDs, with what your stage changes:
 
@@ -39,7 +39,7 @@ fn main() -> std::process::ExitCode {
         layout.files.retain(|file| !file.path.split('/').any(|segment| segment == "generated"));
         Ok(())
     });
-    projections_extractor_repository_layout::main(|options| defaults(options).after(STAGE_FILES, [without_generated]))
+    projections_extractor_repository_layout::run(|options| defaults(options).after(STAGE_FILES, [without_generated]))
 }
 ```
 

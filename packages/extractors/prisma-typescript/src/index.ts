@@ -5,7 +5,7 @@
 // - the default build, `defaults()`: named stages (`PRISMA.TABLES` and the rest), each made by its factory
 //   (`tablesStage()` and the rest) from an `add*()` function, run by `build()`, with the IDs `tableId()`, `columnId()`
 //   and `enumId()` give;
-// - the default entry point, `extract()`, which reads and builds an extraction, and `main()`, which runs it as an
+// - the default entry point, `extract()`, which reads and builds an extraction, and `run()`, which runs it as an
 //   extractor process (the request on stdin, the extraction on stdout).
 export {Context, Graph, Pipeline} from '@githubnext/projections-sdk/extractor'
 export type {Edge, Node, Stage} from '@githubnext/projections-sdk/extractor'
@@ -56,4 +56,4 @@ export {
   tablesStage,
 } from './pipeline.ts'
 export type {ContractStage, Extraction} from './pipeline.ts'
-export {main} from './main.ts'
+export {run} from './main.ts'

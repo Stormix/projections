@@ -9,7 +9,7 @@
 //! their extractions and comparisons ([`Content`]), and [`STAGE_ENTITIES`] ([`entities`]) draws each document and the
 //! scenarios it lists. A team's conventions are stages of its own: one
 //! after [`STAGE_FILES`] can leave documents out, and one after [`STAGE_DOCUMENTS`] can leave scenarios out or add to what
-//! each scenario's or document's entity shows ([`Scenario::data`], [`Document::data`]). [`main`] runs a composition as
+//! each scenario's or document's entity shows ([`Scenario::data`], [`Document::data`]). [`run`] runs a composition as
 //! an extractor.
 //!
 //! ```no_run
@@ -23,7 +23,7 @@
 //!         }
 //!         Ok(())
 //!     });
-//!     projections_extractor_scenario_catalog::main(|options| defaults(options).after(STAGE_DOCUMENTS, [without_wip]))
+//!     projections_extractor_scenario_catalog::run(|options| defaults(options).after(STAGE_DOCUMENTS, [without_wip]))
 //! }
 //! ```
 
@@ -362,8 +362,8 @@ pub fn extract(cx: &Context, compose: impl FnOnce(&Options) -> Pipeline) -> Resu
 }
 
 /// Runs `compose(options)` as an extractor process: reads the request on stdin and writes the extraction on stdout
-/// (see [`projections_extractor_sdk::main`]). The built-in is `main(defaults)`; an extension's is
-/// `main(|options| defaults(options)…)` with stages of its own.
-pub fn main(compose: impl FnOnce(&Options) -> Pipeline) -> ExitCode {
-    projections_extractor_sdk::main(EXTRACTOR, |cx| extract(cx, compose))
+/// (see [`projections_extractor_sdk::run`]). The built-in is `run(defaults)`; an extension's is
+/// `run(|options| defaults(options)…)` with stages of its own.
+pub fn run(compose: impl FnOnce(&Options) -> Pipeline) -> ExitCode {
+    projections_extractor_sdk::run(EXTRACTOR, |cx| extract(cx, compose))
 }

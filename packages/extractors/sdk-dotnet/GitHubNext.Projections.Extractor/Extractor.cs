@@ -4,7 +4,7 @@ using System.Text;
 namespace GitHubNext.Projections.Extractor;
 
 /// <summary>
-/// An extractor's entry point: <c>return Extractor.Main(request => …);</c>. It reads the request on stdin, runs the
+/// An extractor's entry point: <c>return Extractor.Run(request => …);</c>. It reads the request on stdin, runs the
 /// extractor, and writes its extraction (finished: items checked and in order, the subject's presence filled in, the
 /// warnings beside it) on stdout. Every error is a failure report on stdout, with the warnings so far: an
 /// <see cref="ExtractorFailedException"/> (<see cref="Fail"/>) as it says, any other with its messages as its summary
@@ -25,10 +25,10 @@ public static class Extractor
     /// What a failure's summary shares of an exception the extractor doesn't throw with <see cref="Fail"/>
     /// (<see cref="Summaries"/>): only the SDK's words by default.
     /// </param>
-    public static int Main(Func<Request, Extraction> extract, bool keepReceivedJson = false, Summaries summaries = Summaries.Sdk)
+    public static int Run(Func<Request, Extraction> extract, bool keepReceivedJson = false, Summaries summaries = Summaries.Sdk)
     {
         ArgumentNullException.ThrowIfNull(extract);
-        return MainAsync(request => Task.FromResult(extract(request)), keepReceivedJson, summaries).GetAwaiter().GetResult();
+        return RunAsync(request => Task.FromResult(extract(request)), keepReceivedJson, summaries).GetAwaiter().GetResult();
     }
 
     /// <summary>Runs <paramref name="extract"/> as the extractor and returns the process's exit code.</summary>
@@ -41,7 +41,7 @@ public static class Extractor
     /// What a failure's summary shares of an exception the extractor doesn't throw with <see cref="Fail"/>
     /// (<see cref="Summaries"/>): only the SDK's words by default.
     /// </param>
-    public static async Task<int> MainAsync(Func<Request, Task<Extraction>> extract, bool keepReceivedJson = false, Summaries summaries = Summaries.Sdk)
+    public static async Task<int> RunAsync(Func<Request, Task<Extraction>> extract, bool keepReceivedJson = false, Summaries summaries = Summaries.Sdk)
     {
         ArgumentNullException.ThrowIfNull(extract);
         using var stdout = Console.OpenStandardOutput();
@@ -49,8 +49,9 @@ public static class Extractor
     }
 
     /// <summary>
-    /// Runs <paramref name="extract"/> as <see cref="MainAsync"/> does, on the request <paramref name="read"/> reads,
-    /// writing to <paramref name="stdout"/> and <paramref name="stderr"/>, and returns the exit code.
+    /// Runs <paramref name="extract"/> as <see cref="RunAsync(Func{Request, Task{Extraction}}, bool, Summaries)"/>
+    /// does, on the request <paramref name="read"/> reads, writing to <paramref name="stdout"/> and
+    /// <paramref name="stderr"/>, and returns the exit code.
     /// </summary>
     internal static async Task<int> RunAsync(
         Func<Request, Task<Extraction>> extract,

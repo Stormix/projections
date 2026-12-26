@@ -59,7 +59,7 @@ Add the convention as a stage of your own after `declarations`, over the
 is the rustdoc item an entity is drawn from (its `docs`, `attrs` and
 `deprecation`), and `Api::retain` drops declarations with everything they
 contain. The extension is a custom extractor: a small Rust program that runs the
-library's `main` with the default composition and your stage. Every other
+library's `run` with the default composition and your stage. Every other
 declaration is the built-in's, under the same ID:
 
 ```rust
@@ -73,7 +73,7 @@ fn main() -> std::process::ExitCode {
         });
         Ok(())
     });
-    projections_extractor_rust_api::main(|options| defaults(options).after(STAGE_DECLARATIONS, [stable_only]))
+    projections_extractor_rust_api::run(|options| defaults(options).after(STAGE_DECLARATIONS, [stable_only]))
 }
 ```
 

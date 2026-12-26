@@ -9,7 +9,7 @@
 //! `terraform plan` and `show` with trust), and [`graph_stage`] ([`STAGE_GRAPH`]) draws its resources, modules and
 //! references. A team's conventions are stages of its own: one after [`STAGE_GRAPH`] can
 //! annotate the resources from their values (an owner from their tags, say); one after [`STAGE_PLAN`] can change the
-//! document. [`main`] runs a composition as an extractor.
+//! document. [`run`] runs a composition as an extractor.
 //!
 //! ```no_run
 //! use projections_extractor_terraform_plan::{STAGE_GRAPH, Stage, defaults};
@@ -24,7 +24,7 @@
 //!         }
 //!         Ok(())
 //!     });
-//!     projections_extractor_terraform_plan::main(|options| defaults(options).after(STAGE_GRAPH, [owners]))
+//!     projections_extractor_terraform_plan::run(|options| defaults(options).after(STAGE_GRAPH, [owners]))
 //! }
 //! ```
 
@@ -57,7 +57,7 @@ use {
     sensitive::{Secrets, safe},
 };
 
-/// The built-in's name, which [`main`] reports its failures under.
+/// The built-in's name, which [`run`] reports its failures under.
 pub const EXTRACTOR: &str = "terraform-infrastructure";
 
 /// The vocabulary every extraction declares, defined in `docs/models/infrastructure-model.md`.
@@ -160,9 +160,9 @@ pub fn extract(cx: &Context, compose: impl FnOnce(&Options) -> Pipeline) -> Resu
 }
 
 /// Runs `compose(options)` as an extractor process: reads the request on stdin and writes the extraction on stdout
-/// (see [`projections_extractor_sdk::main`]). The built-in is `main(defaults)`.
-pub fn main(compose: impl FnOnce(&Options) -> Pipeline) -> ExitCode {
-    projections_extractor_sdk::main(EXTRACTOR, |cx| extract(cx, compose))
+/// (see [`projections_extractor_sdk::run`]). The built-in is `run(defaults)`.
+pub fn run(compose: impl FnOnce(&Options) -> Pipeline) -> ExitCode {
+    projections_extractor_sdk::run(EXTRACTOR, |cx| extract(cx, compose))
 }
 
 #[cfg(test)]

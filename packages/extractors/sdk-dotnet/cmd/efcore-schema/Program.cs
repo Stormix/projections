@@ -1,3 +1,3 @@
 using GitHubNext.Projections.Extractors.EfCore;
 
-return EfCoreSchema.Main();
+return EfCoreSchema.Run();

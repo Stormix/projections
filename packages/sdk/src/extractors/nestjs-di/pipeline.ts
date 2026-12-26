@@ -115,8 +115,8 @@ function metadataOf(analysis: Analysis): Record<string, Json> {
   return metadata
 }
 
-/** Run a composition over one analysis: the extraction, its metadata followed by what the stages added to it. */
-export async function run(analysis: Analysis, pipeline: Pipeline<Analysis>): Promise<Extraction> {
+/** Build a composition over one analysis: the extraction, its metadata followed by what the stages added to it. */
+export async function build(analysis: Analysis, pipeline: Pipeline<Analysis>): Promise<Extraction> {
   const context = new Context<Analysis>(analysis, RESERVED)
   await pipeline.run(context)
   const entities: Entity[] = context.graph.entities()
@@ -136,5 +136,5 @@ export async function extract(
   // Loading runs the application's code, so an untrusted run stops before anything else, its inputs included.
   requireTrust(context)
   const given = options(context.input.projection.definition)
-  return withAnalysis(context, given, analysis => run(analysis, compose(given)))
+  return withAnalysis(context, given, analysis => build(analysis, compose(given)))
 }

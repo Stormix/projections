@@ -5,17 +5,17 @@ import {
   architecture,
   conventions,
   literal,
-  main,
   matcher,
   owner,
   project,
   property,
+  run,
   symbolAt,
   unwrap,
   visit,
 } from '../typescript-common/program.mjs'
 
-await main(request => {
+await run(request => {
   const known = conventions(request, 'sliceApis', [{module: '@reduxjs/toolkit', symbol: 'createSlice'}])
   const program = project(request)
   const {ts} = program

@@ -50,7 +50,7 @@ The built-in is composable: it is the default composition of the
 `cargo-dependencies/graph`. A team's conventions Cargo doesn't know about
 (crates it doesn't ship, a registry of its own, which team owns a crate) are
 stages of its own before or after one of them. The extension is a custom
-extractor: a small Rust program that runs the library's `main` with the default
+extractor: a small Rust program that runs the library's `run` with the default
 composition and your stages. It draws every other item the built-in draws, under
 the same IDs:
 
@@ -63,7 +63,7 @@ fn main() -> std::process::ExitCode {
         dependencies.packages.retain(|package| package.name != "xtask");
         Ok(())
     });
-    projections_extractor_cargo_packages::main(|options| defaults(options).before(STAGE_GRAPH, [shipped]))
+    projections_extractor_cargo_packages::run(|options| defaults(options).before(STAGE_GRAPH, [shipped]))
 }
 ```
 

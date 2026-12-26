@@ -14,11 +14,11 @@ projections_extractor_rails_routing::extract(cx, projections_extractor_rails_rou
 ```
 
 An extension is a custom extractor in Rust: the same composition with stages of
-its own, run as an extractor process by `main`:
+its own, run as an extractor process by `run`:
 
 ```rust
 fn main() -> std::process::ExitCode {
-    projections_extractor_rails_routing::main(|options| defaults(options).replace(STAGE_EVALUATE, evaluate_stage(helpers())))
+    projections_extractor_rails_routing::run(|options| defaults(options).replace(STAGE_EVALUATE, evaluate_stage(helpers())))
 }
 ```
 
@@ -122,7 +122,7 @@ fn helpers() -> Dsl {
 }
 
 fn main() -> std::process::ExitCode {
-    projections_extractor_rails_routing::main(|options| defaults(options).replace(STAGE_EVALUATE, evaluate_stage(helpers())))
+    projections_extractor_rails_routing::run(|options| defaults(options).replace(STAGE_EVALUATE, evaluate_stage(helpers())))
 }
 ```
 

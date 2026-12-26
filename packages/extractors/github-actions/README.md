@@ -14,11 +14,11 @@ projections_extractor_github_actions::extract(cx, projections_extractor_github_a
 ```
 
 An extension is a custom extractor in Rust: the same composition with stages of
-its own, run as an extractor process by `main`:
+its own, run as an extractor process by `run`:
 
 ```rust
 fn main() -> std::process::ExitCode {
-    projections_extractor_github_actions::main(|options| defaults(options).after(STAGE_JOBS, [deploys()]))
+    projections_extractor_github_actions::run(|options| defaults(options).after(STAGE_JOBS, [deploys()]))
 }
 ```
 
@@ -71,7 +71,7 @@ the inputs while it runs. The workflow stage checks the path as
 `replace`s one or runs `without` one; a composition naming a stage it lacks, or
 with two stages of one name, fails, listing the stages it has.
 `extract(cx, pipeline)` runs the pipeline and writes the extraction,
-`main(pipeline)` runs it as an extractor process.
+`run(pipeline)` runs it as an extractor process.
 
 ## Extending
 
@@ -101,7 +101,7 @@ fn main() -> std::process::ExitCode {
         }
         Ok(())
     });
-    projections_extractor_github_actions::main(|options| defaults(options).after(STAGE_JOBS, [deploys]))
+    projections_extractor_github_actions::run(|options| defaults(options).after(STAGE_JOBS, [deploys]))
 }
 ```
 

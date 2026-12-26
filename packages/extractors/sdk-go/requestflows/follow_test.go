@@ -15,7 +15,7 @@ func TestAHandlerKeptInAFieldAcrossCallsIsFollowed(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	extraction, err := requestflows.Run(analysis, dir, requestflows.Options{}, requestflows.Default(requestflows.Options{}))
+	extraction, err := requestflows.Build(analysis, dir, requestflows.Options{}, requestflows.Default(requestflows.Options{}))
 	if err != nil {
 		t.Fatal(err)
 	}

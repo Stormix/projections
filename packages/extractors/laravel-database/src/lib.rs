@@ -15,7 +15,7 @@
 //! schema dump and migrations, [`STAGE_APPLY`] ([`apply_stage`]) applies them with the team's [`Macros`] and
 //! [`STAGE_TABLES`] ([`tables`]) draws the tables. A team's `Blueprint::macro`s are macros of its own
 //! ([`Macros::define`]), each the PHP a call to it stands for with the Blueprint as `$table`, given to the apply stage it
-//! makes in place of the built-in's; a stage after it can change the tables applied. [`main`] runs a composition as an
+//! makes in place of the built-in's; a stage after it can change the tables applied. [`run`] runs a composition as an
 //! extractor.
 //!
 //! ```no_run
@@ -28,7 +28,7 @@
 //!         "auditColumns",
 //!         Macro::new(|_| Ok("$table->foreignId('created_by')->nullable()->constrained('users');\n$table->foreignId('updated_by')->nullable()->constrained('users');".into())),
 //!     );
-//!     projections_extractor_laravel_database::main(|options| defaults(options).replace(STAGE_APPLY, apply_stage(macros)))
+//!     projections_extractor_laravel_database::run(|options| defaults(options).replace(STAGE_APPLY, apply_stage(macros)))
 //! }
 //! ```
 
@@ -448,9 +448,9 @@ pub fn extract(cx: &Context, compose: impl FnOnce(&Options) -> Pipeline) -> Resu
 }
 
 /// Runs `compose(options)` as an extractor process: reads the request on stdin and writes the extraction on stdout (see
-/// [`projections_extractor_sdk::main`]). The built-in is `main(defaults)`.
-pub fn main(compose: impl FnOnce(&Options) -> Pipeline) -> ExitCode {
-    projections_extractor_sdk::main(EXTRACTOR, |cx| extract(cx, compose))
+/// [`projections_extractor_sdk::run`]). The built-in is `run(defaults)`.
+pub fn run(compose: impl FnOnce(&Options) -> Pipeline) -> ExitCode {
+    projections_extractor_sdk::run(EXTRACTOR, |cx| extract(cx, compose))
 }
 
 #[cfg(test)]

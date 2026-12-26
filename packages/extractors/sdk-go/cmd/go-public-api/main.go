@@ -5,4 +5,4 @@ package main
 
 import "github.com/githubnext/projections/packages/extractors/sdk-go/publicapi"
 
-func main() { publicapi.Main(publicapi.Default) }
+func main() { publicapi.Run(publicapi.Default) }

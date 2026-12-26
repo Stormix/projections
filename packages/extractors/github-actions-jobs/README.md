@@ -84,7 +84,7 @@ shared deploy workflow that takes its environment as an input, runner labels
 that name a pool, a job naming scheme. Add the convention as a stage of your own
 after `jobs`: it reads each job's `declaration` (`Job::uses`, `Job::with`) and
 changes its `label` or `data` before the graph is drawn. The extension is a
-custom extractor: a small Rust program that runs the library's `main` with the
+custom extractor: a small Rust program that runs the library's `run` with the
 default composition and your stage. Every job keeps its ID, and the graph is the
 built-in's:
 
@@ -104,7 +104,7 @@ fn main() -> std::process::ExitCode {
         }
         Ok(())
     });
-    projections_extractor_github_actions::main(|options| defaults(options).after(STAGE_JOBS, [deploys]))
+    projections_extractor_github_actions::run(|options| defaults(options).after(STAGE_JOBS, [deploys]))
 }
 ```
 

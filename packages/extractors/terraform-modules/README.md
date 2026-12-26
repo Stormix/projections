@@ -112,7 +112,7 @@ A string written out in full under a name your team uses for secrets, but that
 doesn't sound like one (`reporting_dsn`, `webhook_signing`), is copied by the
 built-in. Add your names to the rule with a stage of your own before
 `configuration`. The extension is a custom extractor: a small Rust program that
-runs the library's `main` with the default composition and your stage. It draws
+runs the library's `run` with the default composition and your stage. It draws
 every module, declaration and reference the built-in draws, with the values
 under your names replaced:
 
@@ -125,7 +125,7 @@ fn main() -> std::process::ExitCode {
         database.secret = Rc::new(|name| sensitive_name(name) || name.ends_with("_dsn"));
         Ok(())
     });
-    projections_extractor_terraform_configuration::main(|options| defaults(options).before(STAGE_CONFIGURATION, [dsn]))
+    projections_extractor_terraform_configuration::run(|options| defaults(options).before(STAGE_CONFIGURATION, [dsn]))
 }
 ```
 

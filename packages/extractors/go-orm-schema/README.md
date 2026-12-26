@@ -120,7 +120,7 @@ For a naming strategy a rule can't say (one that reads another file, or depends
 on more than the type's name), write a stage of your own after `models`, which
 renames the tables the ORM named (`Model::named` says which a `TableName()`
 named). The extension is a custom extractor: a small Rust program that runs the
-library's `main` with the default composition and your stage. It draws what the
+library's `run` with the default composition and your stage. It draws what the
 built-in draws, with the tables renamed and their foreign keys, declared or
 inferred, following them. This one is the `shop_` prefix above, written as code:
 
@@ -134,7 +134,7 @@ fn main() -> std::process::ExitCode {
         }
         Ok(())
     });
-    projections_extractor_go_orm::main(|options| defaults(options).after(STAGE_MODELS, [prefix]))
+    projections_extractor_go_orm::run(|options| defaults(options).after(STAGE_MODELS, [prefix]))
 }
 ```
 

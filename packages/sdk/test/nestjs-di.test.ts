@@ -10,12 +10,12 @@ import {compose} from '@githubnext/projections-sdk/extractor/testing'
 import {
   type Analysis,
   analyze,
+  build,
   defaults,
   extract,
   type ExtractorContext,
   NESTJS_DI,
   type Pipeline,
-  run,
 } from '@githubnext/projections-sdk/extractors/nestjs-di'
 import {queues, withQueues} from './nestjs-di/queues.ts'
 
@@ -60,7 +60,7 @@ const extractorContext = (trusted = true, inputs: Record<string, string> = {}): 
   }
 }
 
-const extractWith = async (pipeline: Pipeline<Analysis>) => run(await analyze(extractorContext()), pipeline)
+const extractWith = async (pipeline: Pipeline<Analysis>) => build(await analyze(extractorContext()), pipeline)
 
 test('the shop convention adds its queues and keeps every item of the built-in', async () => {
   const {builtIn, extraction, added} = await compose({
@@ -293,10 +293,10 @@ function runExtractor(script: string, inputs: Record<string, string> = {}) {
 const entityIds = (output: object): unknown[] =>
   'entities' in output && Array.isArray(output.entities) ? output.entities.map((item: {id?: unknown}) => item.id) : []
 
-test("main runs the extension as a custom extractor, declaring the built-in's vocabulary and presence", () => {
-  const {status, stderr, output} = runExtractor(`import {main} from '@githubnext/projections-sdk/extractors/nestjs-di'
+test("run runs the extension as a custom extractor, declaring the built-in's vocabulary and presence", () => {
+  const {status, stderr, output} = runExtractor(`import {run} from '@githubnext/projections-sdk/extractors/nestjs-di'
 import {withQueues} from ${queuesModule}
-await main(withQueues)`)
+await run(withQueues)`)
   assert.equal(status, 0, stderr)
   assert.ok('schema' in output && output.schema === 'architecture/v0')
   assert.ok(entityIds(output).includes('queue:orders'))
@@ -306,18 +306,18 @@ await main(withQueues)`)
   assert.equal(output.presence, 'present')
 })
 
-test('main exits once the extraction is written, though the application left a timer running', () => {
-  const {status, stderr, output} = runExtractor(`import {main} from '@githubnext/projections-sdk/extractors/nestjs-di'
+test('run exits once the extraction is written, though the application left a timer running', () => {
+  const {status, stderr, output} = runExtractor(`import {run} from '@githubnext/projections-sdk/extractors/nestjs-di'
 setInterval(() => undefined, 60_000)
-await main()`)
+await run()`)
   assert.equal(status, 0, stderr)
   assert.ok(entityIds(output).includes('service:OrdersModule:class:OrdersService'))
 })
 
-test('main reports a declared root module absent from the revision without loading the application', () => {
+test('run reports a declared root module absent from the revision without loading the application', () => {
   const {status, stderr, output} = runExtractor(
-    `import {main} from '@githubnext/projections-sdk/extractors/nestjs-di'
-await main(() => { throw new Error('An absent application must not compose stages') })`,
+    `import {run} from '@githubnext/projections-sdk/extractors/nestjs-di'
+await run(() => { throw new Error('An absent application must not compose stages') })`,
     {module: 'src/missing.module.ts#MissingModule', tsconfig: 'tsconfig.json'},
   )
   assert.equal(status, 0, stderr)
@@ -332,11 +332,11 @@ await main(() => { throw new Error('An absent application must not compose stage
   })
 })
 
-test('main reports invalid configuration, and a snapshot only the built-in reads, as failure reports', () => {
+test('run reports invalid configuration, and a snapshot only the built-in reads, as failure reports', () => {
   for (const inputs of [{include: 'some'}, {snapshot: 'nestjs.json'}]) {
     const {status, output} = runExtractor(
-      `import {main} from '@githubnext/projections-sdk/extractors/nestjs-di'
-await main()`,
+      `import {run} from '@githubnext/projections-sdk/extractors/nestjs-di'
+await run()`,
       inputs,
     )
     assert.equal(status, 1)

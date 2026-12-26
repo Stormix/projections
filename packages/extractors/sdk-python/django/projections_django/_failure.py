@@ -1,6 +1,6 @@
 """The library's failures, as its built-ins report them: a summary in their own words of what went wrong and what to do,
 shared where others read it, and the error itself as the first error's message, which stays in the run's log
-(.decisions/0034-failure-summaries-are-the-sdks-words.md). `main` writes one as the failure report with
+(.decisions/0034-failure-summaries-are-the-sdks-words.md). `run` writes one as the failure report with
 `projections.fail`."""
 
 from __future__ import annotations

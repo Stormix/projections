@@ -24,7 +24,7 @@ import java.util.TreeSet;
 /**
  * The extractor request the runner sent, and what the extractor reports beside its extraction: the projection's
  * definition and inputs, the examined revision's directory and files, the subject's anchors, warnings, and tools run in
- * the runner's supervision. {@link Extractor#main} reads it on stdin and gives it to the extractor.
+ * the runner's supervision. {@link Extractor#run(Extractor.Extract)} reads it on stdin and gives it to the extractor.
  */
 public final class Request {
     private final com.githubnext.projections.extractor.schema.Request message;

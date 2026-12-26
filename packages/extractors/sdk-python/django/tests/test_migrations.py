@@ -1,5 +1,5 @@
 """`projections_django.migrations`' stages and failures: each stage rejects what its inputs reject, a pipeline made by hand
-reads the migrations as the definition does, a migration that doesn't parse fails at its line, and `main` writes the
+reads the migrations as the definition does, a migration that doesn't parse fails at its line, and `run` writes the
 extraction or the failure report. Run them with the SDK and the library on `PYTHONPATH`, as
 `cargo test -p projections-extractor-django-migrations --test library` does."""
 
@@ -22,9 +22,9 @@ from projections_django.migrations import (
     Options,
     Swappable,
     app_labels,
-    collect,
     defaults,
     entities,
+    extract,
     files,
     loader,
     migrations_stage,
@@ -60,7 +60,7 @@ def run(root, inputs, compose=defaults):
     request = fixture_request(root, inputs=inputs, id="database")
     try:
         with contextlib.redirect_stderr(io.StringIO()):
-            return isolated(lambda: collect(request, compose))
+            return isolated(lambda: extract(request, compose))
     except Failure as failure:
         return str(failure)
 
@@ -137,7 +137,7 @@ class Failures(unittest.TestCase):
             )
             request = fixture_request(root, inputs={"apps": "blog/*"}, id="database")
             with self.assertRaises(Failure) as raised:
-                isolated(lambda: collect(request))
+                isolated(lambda: extract(request))
             # Its summary is the built-in's own words; what doesn't parse is the first error, at the migration's line.
             self.assertEqual(
                 raised.exception.summary,

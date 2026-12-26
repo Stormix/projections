@@ -275,38 +275,6 @@ pub fn execute_reporting(
         .stdout)
 }
 
-/// `execute` for a tool that writes JSON, parsed by the Engine.
-///
-/// Deprecated: use [`Context::tool`], ending in [`ToolCommand::run_json`]:
-///
-/// ```no_run
-/// # use std::{collections::BTreeMap, path::Path};
-/// # fn migrated(cx: &projections_extractor_sdk::Context, cwd: &Path, argv: Vec<String>, stdin: Option<&str>,
-/// #     environment: BTreeMap<String, String>, purpose: Option<&str>) -> anyhow::Result<serde_json::Value> {
-/// let (program, args) = argv.split_first().expect("a program");
-/// let mut command = cx.tool(program).args(args).dir(cwd).envs(environment).purpose(purpose.unwrap_or_default());
-/// if let Some(stdin) = stdin {
-///     command = command.stdin(stdin);
-/// }
-/// let value = command.run_json()?;
-/// # Ok(value)
-/// # }
-/// ```
-#[deprecated(
-    since = "0.11.0",
-    note = "use `cx.tool(program).args(args).dir(cwd).envs(environment).purpose(purpose.unwrap_or_default())` (`Context::tool`; `args` excludes the program), adding `.stdin(s)` when `stdin` is `Some(s)`, then `.run_json()`"
-)]
-pub fn run(
-    cx: &Context,
-    cwd: &Path,
-    argv: Vec<String>,
-    stdin: Option<&str>,
-    environment: BTreeMap<String, String>,
-    purpose: Option<&str>,
-) -> Result<Value> {
-    command(cx, cwd, &argv, stdin, purpose).envs(environment).run_json()
-}
-
 impl Context {
     /// Runs a tool without a shell, with exactly `environment` and without checking trust, and records its stderr as a
     /// diagnostic. Its stdout is bounded by [`Context::max_tool_output`], and a failure's summary leads with `purpose`.

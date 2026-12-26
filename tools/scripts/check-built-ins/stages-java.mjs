@@ -9,8 +9,8 @@ const javaConstant = /\bpublic\s+static\s+final\s+String\s+(STAGE_[A-Z0-9_]+)\s*
 const javaFactory = /\bpublic\s+static\s+(?:final\s+)?(?:<[^>{};]*>\s+)?(?:[\w.]+\.)?Stage\s*<(?:[^<>]|<[^<>]*>)*>\s+(\w+)\s*\(/gu
 /** Reads of the inputs: the request's `inputs()`. */
 const javaReads = /\.\s*inputs\s*\(\s*\)/gu
-/** The library's entry declaration, which runs a composition as an extractor and may read the inputs: `main`. */
-const javaEntry = /\bpublic\s+static\b[\w<>?.,[\]\s]+?\bmain\s*\(/gu
+/** The library's entry declaration, which runs a composition as an extractor and may read the inputs: `run`. */
+const javaEntry = /\bpublic\s+static\b[\w<>?.,[\]\s]+?\brun\s*\(/gu
 
 /** Whether a Java file is its library's options module: `Options.java`, or `<Something>Options.java`. */
 const javaOptions = file => /Options\.java$/u.test(file)

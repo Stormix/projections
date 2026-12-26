@@ -14,11 +14,11 @@ projections_extractor_arm::extract(cx, projections_extractor_arm::defaults)
 ```
 
 An extension is a custom extractor in Rust: the same composition with stages of
-its own, run as an extractor process by `main`:
+its own, run as an extractor process by `run`:
 
 ```rust
 fn main() -> std::process::ExitCode {
-    projections_extractor_arm::main(|options| defaults(options).after(STAGE_REFERENCES, [vaults()]))
+    projections_extractor_arm::run(|options| defaults(options).after(STAGE_REFERENCES, [vaults()]))
 }
 ```
 
@@ -133,7 +133,7 @@ fn vaults() -> Stage {
 }
 
 fn main() -> std::process::ExitCode {
-    projections_extractor_arm::main(|options| {
+    projections_extractor_arm::run(|options| {
         defaults(options).replace(STAGE_RESOURCES, resources(peppers(), back_references())).after(STAGE_REFERENCES, [vaults()])
     })
 }

@@ -15,7 +15,7 @@
 //! [`kernels_stage`] ([`STAGE_KERNELS`]) and [`workloads_stage`] ([`STAGE_WORKLOADS`]) add the deployment facts. A
 //! team's conventions are its own: its workload resources are [`WorkloadKind`]s the workloads stage it makes in place
 //! of the built-in's reads ([`STAGE_WORKLOADS`]); a stage after [`STAGE_POLICIES`] can read what its policies'
-//! annotations say from [`Model::resources`]. [`main`] runs a composition as an extractor.
+//! annotations say from [`Model::resources`]. [`run`] runs a composition as an extractor.
 //!
 //! ```no_run
 //! use projections_extractor_tetragon::{STAGE_POLICIES, Stage, defaults};
@@ -33,7 +33,7 @@
 //!         }
 //!         Ok(())
 //!     });
-//!     projections_extractor_tetragon::main(|options| defaults(options).after(STAGE_POLICIES, [owners]))
+//!     projections_extractor_tetragon::run(|options| defaults(options).after(STAGE_POLICIES, [owners]))
 //! }
 //! ```
 
@@ -68,7 +68,7 @@ use projections_extractor_sdk::{Context, extraction};
 use serde_json::{Map, Value, json};
 use std::process::ExitCode;
 
-/// The built-in's name, which [`main`] reports its failures under.
+/// The built-in's name, which [`run`] reports its failures under.
 pub const EXTRACTOR: &str = "tetragon-policies";
 
 /// The schema every extraction has.
@@ -265,7 +265,7 @@ pub fn extract(cx: &Context, compose: impl FnOnce(&Options) -> Pipeline) -> Resu
 }
 
 /// Runs `compose(options)` as an extractor process: reads the request on stdin and writes the extraction on stdout
-/// (see [`projections_extractor_sdk::main`]). The built-in is `main(defaults)`.
-pub fn main(compose: impl FnOnce(&Options) -> Pipeline) -> ExitCode {
-    projections_extractor_sdk::main(EXTRACTOR, |cx| extract(cx, compose))
+/// (see [`projections_extractor_sdk::run`]). The built-in is `run(defaults)`.
+pub fn run(compose: impl FnOnce(&Options) -> Pipeline) -> ExitCode {
+    projections_extractor_sdk::run(EXTRACTOR, |cx| extract(cx, compose))
 }

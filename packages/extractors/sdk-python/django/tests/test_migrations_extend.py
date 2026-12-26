@@ -10,7 +10,7 @@ import tempfile
 import unittest
 
 from projections.testing import fixture_request, isolated
-from projections_django.migrations import STAGE_STATE, Failure, Operations, ReadError, collect, defaults, state_stage
+from projections_django.migrations import STAGE_STATE, Failure, Operations, ReadError, defaults, extract, state_stage
 
 INITIAL = """from django.db import migrations, models
 
@@ -84,7 +84,7 @@ def extraction(migration, composition):
                 file.write(text)
         request = fixture_request(root, id="database")
         with contextlib.redirect_stderr(io.StringIO()):
-            return isolated(lambda: collect(request, composition))
+            return isolated(lambda: extract(request, composition))
 
 
 def by_id(extracted):

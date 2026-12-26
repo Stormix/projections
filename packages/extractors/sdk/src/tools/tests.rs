@@ -298,7 +298,6 @@ mod deprecated {
     #[test]
     fn they_run_tools_as_their_replacements_do() {
         let stdout = |output: Output| output.stdout;
-        let json = |value: Value| value.to_string();
         let dir = Path::new("/");
         for trusted in [true, false] {
             let cx = Context::new("t", request(json!({"maxOutputBytes": 50}), trusted))
@@ -322,8 +321,6 @@ mod deprecated {
                     assert_eq!(seen(old), seen(command().run_reporting().map(stdout)));
                     let old = crate::execute_reporting(&cx, dir, argv(script), Some("in"), who(), false, purpose);
                     assert_eq!(seen(old), seen(command().skip_trust_check().run_reporting().map(stdout)));
-                    let old = crate::run(&cx, dir, argv(script), Some("in"), who(), purpose).map(json);
-                    assert_eq!(seen(old), seen(command().run_json().map(json)));
                     let old = cx.run(dir, &argv(script), Some("in"), &who(), purpose).map(stdout);
                     let new = command().env_clear().skip_trust_check().run_reporting().map(stdout);
                     assert_eq!(seen(old), seen(new));

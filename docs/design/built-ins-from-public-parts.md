@@ -79,11 +79,11 @@ model, family APIs and conformance expectations.
 │ core utilities      load the program, call graph, routes, sinks, convention facts │
 │ composable stages   entry points · reach · capabilities · folds · detail          │
 │ default pipeline    Default(options) → stages in the order they run               │
-│ extension point     Main(compose) / Pipeline.Before/After/Replace, Stage type     │
+│ extension point     Run(compose) / Pipeline.Before/After/Replace, Stage type      │
 └───────────────────────────────────────────────────────────────────────────────────┘
         ▲                                                   ▲
-        │ the built-in: Main(Default)                       │ a team's extractor:
-        │ (a few lines, plus the runner that                │ Main(Default + its stage)
+        │ the built-in: Run(Default)                        │ a team's extractor:
+        │ (a few lines, plus the runner that                │ Run(Default + its stage)
         │  starts it with the project's toolchain)          │ (custom extractor, its own source)
 ```
 
@@ -139,7 +139,7 @@ Here is a Go sketch:
 
 ```go
 func main() {
-	requestflows.Main(func(options requestflows.Options) requestflows.Pipeline {
+	requestflows.Run(func(options requestflows.Options) requestflows.Pipeline {
 		return requestflows.Default(options).Before(requestflows.StageReach, toolsStage())
 	})
 }

@@ -293,7 +293,7 @@ public class RequestTests
         foreach (var request in new[] { Request.Read(json), System.Text.Json.JsonSerializer.Deserialize<Request>(RequestJson())! })
         {
             var error = Assert.Throws<InvalidOperationException>(() => request.ReceivedJson);
-            Assert.Contains("Extractor.Main(extract, keepReceivedJson: true)", error.Message, StringComparison.Ordinal);
+            Assert.Contains("Extractor.Run(extract, keepReceivedJson: true)", error.Message, StringComparison.Ordinal);
         }
     }
 

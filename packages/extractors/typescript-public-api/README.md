@@ -275,7 +275,7 @@ imports only that library. A team composes its own conventions about its API on
 top in a custom extractor, without forking or patching the built-in.
 
 - **Options.** `options(definition)` reads the definition's inputs once into
-  `Options` (`tsconfig`, `tsconfigs`, `entrypoints`, as written); `main` and
+  `Options` (`tsconfig`, `tsconfigs`, `entrypoints`, as written); `run` and
   `extract` give them to `compose`. `analyze(context, options)` reads the
   project through a request with them in place of the definition's
   (`withOptions`), so the project's reader checks them as it checks the inputs.
@@ -358,7 +358,7 @@ generated clients, `@internal` exports and members, and a subpath's repeat of
 what the package's barrel exports; a `@beta` export says so in its data.
 
 ```ts
-import {type ApiStage, defaults, type Export, generatedSource, hasTag, main, TYPESCRIPT_PUBLIC_API} from '@githubnext/projections-sdk/extractors/typescript-public-api'
+import {type ApiStage, defaults, type Export, generatedSource, hasTag, run, TYPESCRIPT_PUBLIC_API} from '@githubnext/projections-sdk/extractors/typescript-public-api'
 
 const published: ApiStage = {
   name: 'shop/published',
@@ -384,12 +384,12 @@ const releases: ApiStage = {
   },
 }
 
-await main(options => defaults(options).after(TYPESCRIPT_PUBLIC_API.EXPORTS, published).after(TYPESCRIPT_PUBLIC_API.MEMBERS, releases))
+await run(options => defaults(options).after(TYPESCRIPT_PUBLIC_API.EXPORTS, published).after(TYPESCRIPT_PUBLIC_API.MEMBERS, releases))
 ```
 
 Declare the script and its sources as a custom extractor run with `node`, with
 the SDK installed: like the built-in, it reads the project with the repository's
-own `typescript` and takes the same inputs. `main` returns an empty, absent
+own `typescript` and takes the same inputs. `run` returns an empty, absent
 extraction when none of the declared tsconfigs and entry points is in the
 examined revision. Unlike the built-in, it neither leaves out the ones a
 revision lacks of several nor reads a group that runs out of memory one package

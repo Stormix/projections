@@ -5,4 +5,4 @@ package main
 
 import "github.com/githubnext/projections/packages/extractors/sdk-go/requestflows"
 
-func main() { requestflows.Main(requestflows.Default) }
+func main() { requestflows.Run(requestflows.Default) }

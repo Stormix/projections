@@ -119,18 +119,18 @@ that library. A team composes its own convention on top in a custom extractor,
 without forking or patching the built-in.
 
 - **Options.** `options(definition)` reads the definition's inputs once into
-  `Options` (`entry`, `module`, `tsconfig`, `include`); `main` and `extract`
-  give them to `compose`. `withAnalysis` and `analyze` check options they're
-  given as the inputs are (`checkOptions`), after the trust loading needs and
-  before anything is read, and load the application through a request with them
-  in place of the definition's (`withOptions`).
+  `Options` (`entry`, `module`, `tsconfig`, `include`); `run` and `extract` give
+  them to `compose`. `withAnalysis` and `analyze` check options they're given as
+  the inputs are (`checkOptions`), after the trust loading needs and before
+  anything is read, and load the application through a request with them in
+  place of the definition's (`withOptions`).
 - **Facts.** `analyze(context)` loads the application and composes its container
   once, as described above: every module (`analysis.modules`), each provider and
   controller (`analysis.registrations`, with each one's service and registration
   IDs and Nest's wrapper), the injections Nest resolved (`analysis.links`), what
   the extraction keeps (`analysis.kept`) and each token's ID
   (`analysis.tokens`). The application stays loaded, so a stage reads the
-  metadata your decorators set on a class with `getMetadata(key, class)`. `main`
+  metadata your decorators set on a class with `getMetadata(key, class)`. `run`
   and `extract` run the stages before the application's environment is put back
   (`withAnalysis`): its working directory is current and what it prints goes to
   stderr.
@@ -154,7 +154,7 @@ own, `@Consumes('orders')` (Nest's `SetMetadata('shop:queue', 'orders')`), and
 the extension draws each queue beside the built-in's items:
 
 ```ts
-import {defaults, getMetadata, main, NESTJS_DI, type NestStage} from '@githubnext/projections-sdk/extractors/nestjs-di'
+import {defaults, getMetadata, NESTJS_DI, type NestStage, run} from '@githubnext/projections-sdk/extractors/nestjs-di'
 
 const queues: NestStage = {
   name: 'shop/queues',
@@ -170,14 +170,14 @@ const queues: NestStage = {
   },
 }
 
-await main(options => defaults(options).after(NESTJS_DI.REGISTRATIONS, queues))
+await run(options => defaults(options).after(NESTJS_DI.REGISTRATIONS, queues))
 ```
 
 Declare the script and its sources as a custom extractor run with `node`, with
 the SDK installed, and run it with `--trust`: like the built-in, it loads the
 application with the repository's own `typescript` and `@nestjs/core`, and takes
-the same inputs except `snapshot`. `main` declares the built-in's vocabulary,
-and returns an empty, absent extraction when a declared `entry`, `module` or
+the same inputs except `snapshot`. `run` declares the built-in's vocabulary, and
+returns an empty, absent extraction when a declared `entry`, `module` or
 `tsconfig` is missing from the examined revision, so comparisons can add or
 remove an application.
 

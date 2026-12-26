@@ -24,16 +24,16 @@ const Ecosystem = "go"
 // AnalysisText says what the built-in reads, as its metadata.analysis.
 const AnalysisText = "`go/types` exported package-level declarations, method sets and selectable fields of importable packages"
 
-// Run runs a pipeline over analysis, whose module is in options.Module below root (the directory evidence is relative to),
+// Build runs a pipeline over analysis, whose module is in options.Module below root (the directory evidence is relative to),
 // and returns the extraction: a `package`, `constant`, `variable`, `function`, `type`, `method` or `field` entity for
 // each declaration, a `contains` relationship from each to its parent, and metadata naming the ecosystem and the
-// analysis. An Analysis serves one Run.
-func Run(analysis *Analysis, root string, options Options, stages Pipeline) (extractor.Extraction, error) {
+// analysis. An Analysis serves one Build.
+func Build(analysis *Analysis, root string, options Options, stages Pipeline) (extractor.Extraction, error) {
 	if err := stages.Check(); err != nil {
 		return extractor.Extraction{}, err
 	}
 	if analysis.used {
-		return extractor.Extraction{}, fmt.Errorf("this Analysis already served a Run: call Analyze again for another composition")
+		return extractor.Extraction{}, fmt.Errorf("this Analysis already served a Build: call Analyze again for another composition")
 	}
 	analysis.used = true
 	absolute, err := filepath.Abs(root)
@@ -148,7 +148,7 @@ func Extract(request *extractor.Request, compose func(Options) Pipeline, visitor
 	if err != nil {
 		return extractor.Extraction{}, failing("Go can't load the packages inputs.patterns names: fix the patterns, or the problem the first error names", err)
 	}
-	extraction, err := Run(analysis, directory, composed, stages)
+	extraction, err := Build(analysis, directory, composed, stages)
 	// A declared directory the revision lacks is a missing input even when another pattern's is there.
 	extraction.MissingInputs = sortedUnion(extraction.MissingInputs, missing)
 	return extraction, err
@@ -205,11 +205,11 @@ func presentPatterns(request *extractor.Request, options Options) (present, miss
 	return present, missing, nil
 }
 
-// Main runs a composition as an extractor process: it reads the request on stdin and writes the extraction on stdout
-// (see extractor.Main). The go-public-api built-in is Main(Default); an extension passes Default with stages of its
+// Run runs a composition as an extractor process: it reads the request on stdin and writes the extraction on stdout
+// (see extractor.Run). The go-public-api built-in is Run(Default); an extension passes Default with stages of its
 // own, and visitors for syntax facts of its own.
-func Main(compose func(Options) Pipeline, visitors ...goprogram.Visitor) {
-	extractor.Main(func(request *extractor.Request) (extractor.Extraction, error) {
+func Run(compose func(Options) Pipeline, visitors ...goprogram.Visitor) {
+	extractor.Run(func(request *extractor.Request) (extractor.Extraction, error) {
 		return Extract(request, compose, visitors...)
 	})
 }

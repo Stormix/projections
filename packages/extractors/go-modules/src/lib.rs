@@ -8,7 +8,7 @@
 //! ([`Requirement`]), and [`graph`] ([`STAGE_GRAPH`]) draws the module and what it requires. The definition's inputs are
 //! read once, into [`Options`], and a stage gets its part when it's made. A team's conventions are stages of
 //! its own: one after [`STAGE_REQUIREMENTS`] can leave requirements out or add to what each one's package shows
-//! ([`Requirement::data`]). [`main`] runs a composition as an extractor.
+//! ([`Requirement::data`]). [`run`] runs a composition as an extractor.
 //!
 //! ```no_run
 //! use projections_extractor_go_modules::{STAGE_REQUIREMENTS, Stage, defaults};
@@ -23,7 +23,7 @@
 //!         }
 //!         Ok(())
 //!     });
-//!     projections_extractor_go_modules::main(|options| defaults(options).after(STAGE_REQUIREMENTS, [ours]))
+//!     projections_extractor_go_modules::run(|options| defaults(options).after(STAGE_REQUIREMENTS, [ours]))
 //! }
 //! ```
 
@@ -271,9 +271,9 @@ pub fn extract(cx: &Context, compose: impl FnOnce(&Options) -> Pipeline) -> Resu
 }
 
 /// Runs `compose(options)` as an extractor process: reads the request on stdin and writes the extraction on stdout
-/// (see [`projections_extractor_sdk::main`]). The built-in is `main(defaults)`.
-pub fn main(compose: impl FnOnce(&Options) -> Pipeline) -> ExitCode {
-    projections_extractor_sdk::main(EXTRACTOR, |cx| extract(cx, compose))
+/// (see [`projections_extractor_sdk::run`]). The built-in is `run(defaults)`.
+pub fn run(compose: impl FnOnce(&Options) -> Pipeline) -> ExitCode {
+    projections_extractor_sdk::run(EXTRACTOR, |cx| extract(cx, compose))
 }
 
 #[cfg(test)]

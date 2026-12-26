@@ -35,7 +35,7 @@ helper (each registration, and each type's interfaces, attributes and
 constructors), and `DotnetDi.Defaults()` (`dotnet-di/registrations`,
 `dotnet-di/implementations`, `dotnet-di/dependencies`, `dotnet-di/limitations`)
 draw the extraction from it. A team's conventions are stages composed on top, in
-a program of their own that calls `DotnetDi.Main(stages)`; it draws every item
+a program of their own that calls `DotnetDi.Run(stages)`; it draws every item
 the built-in draws, under the same IDs, plus its own. That README has the
 complete example its extension conformance test runs.
 

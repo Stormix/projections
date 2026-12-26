@@ -9,7 +9,7 @@ use serde_json::{Value, json};
 use std::collections::BTreeMap;
 
 fn main() -> std::process::ExitCode {
-    projections_extractor_sdk::main("cargo-features", collect)
+    projections_extractor_sdk::run("cargo-features", collect)
 }
 
 fn collect(cx: &Context) -> Result<Value> {

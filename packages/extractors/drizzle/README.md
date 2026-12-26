@@ -59,7 +59,7 @@ fn main() -> std::process::ExitCode {
         }
         Ok(())
     });
-    projections_extractor_drizzle::main(|options| defaults(options).after(STAGE_ENTITIES, [soft_delete]))
+    projections_extractor_drizzle::run(|options| defaults(options).after(STAGE_ENTITIES, [soft_delete]))
 }
 ```
 

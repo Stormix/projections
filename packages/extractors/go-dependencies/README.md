@@ -59,7 +59,7 @@ A convention of your own, such as marking the modules your organisation
 publishes or leaving out sibling modules of the repository that are drawn by
 projections of their own, is a stage over the requirements the built-in lists.
 The extension is a custom extractor: a small Rust program that runs the
-[`go-modules`](../go-modules/README.md) library's `main` with the default
+[`go-modules`](../go-modules/README.md) library's `run` with the default
 composition and your stage. It draws every module the built-in draws, under the
 same IDs, with what your stage adds:
 
@@ -76,7 +76,7 @@ fn main() -> std::process::ExitCode {
         }
         Ok(())
     });
-    projections_extractor_go_modules::main(|options| defaults(options).after(STAGE_REQUIREMENTS, [ours]))
+    projections_extractor_go_modules::run(|options| defaults(options).after(STAGE_REQUIREMENTS, [ours]))
 }
 ```
 

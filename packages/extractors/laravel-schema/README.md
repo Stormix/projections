@@ -117,7 +117,7 @@ precision, is listed as unresolved, and its columns are missing: only running
 the application would define it. Teach the reader the macro instead, as the PHP
 a call to it stands for with the Blueprint as `$table`, given to the apply stage
 (`apply_stage(macros)`) in place of the built-in's. The extension is a custom
-extractor: a small Rust program that runs the library's `main` with the default
+extractor: a small Rust program that runs the library's `run` with the default
 composition and your apply stage. It draws every table, column and key the
 built-in draws, under the same IDs, plus what your macros add, at the call's
 line:
@@ -135,7 +135,7 @@ fn main() -> std::process::ExitCode {
             None => Err("money takes the column's name".into()),
         }),
     );
-    projections_extractor_laravel_database::main(|options| defaults(options).replace(STAGE_APPLY, apply_stage(macros)))
+    projections_extractor_laravel_database::run(|options| defaults(options).replace(STAGE_APPLY, apply_stage(macros)))
 }
 ```
 

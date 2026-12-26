@@ -216,12 +216,12 @@ operation of your own, defined in the operations you give the state stage
 (`state_stage(swappable, operations)`) in place of the built-in's: it replays
 what the operation does, usually by standing for the Django operations that do
 the same to the schema. The extension is a custom extractor: a small Python
-program that runs the library's `main` with the default composition and your
+program that runs the library's `run` with the default composition and your
 state stage. It draws every table, column and key the built-in draws, under the
 same IDs, plus what your operations add:
 
 ```python
-from projections_django.migrations import STAGE_STATE, Operations, defaults, main, state_stage
+from projections_django.migrations import STAGE_STATE, Operations, defaults, run, state_stage
 
 
 def audit_trigger(state, op):
@@ -232,7 +232,7 @@ def audit_trigger(state, op):
 
 
 operations = Operations.django().define("shop.migrations.operations.CreateAuditTrigger", audit_trigger)
-main(lambda options: defaults(options).replace(STAGE_STATE, state_stage(options.swappable, operations)))
+run(lambda options: defaults(options).replace(STAGE_STATE, state_stage(options.swappable, operations)))
 ```
 
 ```json

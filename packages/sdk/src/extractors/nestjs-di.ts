@@ -1,5 +1,5 @@
 // `@githubnext/projections-sdk/extractors/nestjs-di`: the nestjs-di built-in's public library (its analysis, stages and
-// default composition, ./nestjs-di/library.ts), and `main`, which runs a composition as a custom extractor. Node only.
+// default composition, ./nestjs-di/library.ts), and `run`, which runs a composition as a custom extractor. Node only.
 // The library loads the examined application with the project's own `typescript` and `@nestjs/core`, from its
 // checkout, as the built-in does.
 import {realpathSync} from 'node:fs'
@@ -46,7 +46,7 @@ async function exitWritten(): Promise<never> {
  * The process exits once the extraction or the failure report is written; use `extract` to run a composition in a
  * process that goes on.
  */
-export async function main(compose: (options: Options) => Pipeline<Analysis> = defaults): Promise<never> {
+export async function run(compose: (options: Options) => Pipeline<Analysis> = defaults): Promise<never> {
   try {
     const request = readRequest()
     const {snapshot, entry, module, tsconfig} = request.inputs

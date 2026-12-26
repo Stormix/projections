@@ -758,49 +758,6 @@ returns it: the label is the runs joined. Empty runs are dropped and
 neighbours in one format joined; a label of one format is declared whole
 (`labelFormat`) instead, and an empty one not at all.
 
-### `main`
-
-```rust
-pub fn main(extractor: &str, collect: impl FnOnce(&Context) -> Result<Value>) -> ExitCode
-```
-
-Runs an extractor process: reads the request on stdin, calls `collect` and
-writes its extraction on stdout, or its failure on stderr with a nonzero exit.
-
-```no_run
-use projections_extractor_sdk::{Context, extraction, key, read_source, relationship};
-use serde_json::json;
-
-fn main() -> std::process::ExitCode {
-    projections_extractor_sdk::main("flags", |cx: &Context| {
-        let mut entities = vec![];
-        let mut relationships = vec![];
-        for file in cx.files()?.iter().filter(|file| file.ends_with("flags.txt")) {
-            let owner = format!("file:{file}");
-            entities.push(json!({"id": owner, "kind": "file", "label": file}));
-            for flag in read_source(cx.root(), file)?.lines().filter(|line| !line.is_empty()) {
-                let id = key(&["flag", flag]);
-                entities.push(json!({"id": id, "kind": "flag", "label": flag}));
-                relationships.push(relationship("declares", &owner, &id));
-            }
-        }
-        Ok(extraction("graph/v0", entities, relationships, None))
-    })
-}
-```
-
-A failure's summary is only the SDK's words unless you report it with `crate::fail`
-(`Summaries::Sdk`); `main_with` can share the error's messages instead.
-
-### `main_with`
-
-```rust
-pub fn main_with(summaries: Summaries, extractor: &str, collect: impl FnOnce(&Context) -> Result<Value>) -> ExitCode
-```
-
-`main`, its failure's summary as `summaries` says: `Summaries::Messages` designates the error's messages for
-output, and you then keep them free of tool output and secrets.
-
 ### `normalize_extraction`
 
 ```rust
@@ -1117,26 +1074,45 @@ valid `status`, `correspondence` or `varied`.
 ### `run`
 
 ```rust
-pub fn run(cx: &Context, cwd: &Path, argv: Vec<String>, stdin: Option<&str>, environment: BTreeMap<String, String>, purpose: Option<&str>) -> Result<Value>
+pub fn run(extractor: &str, collect: impl FnOnce(&Context) -> Result<Value>) -> ExitCode
 ```
 
-`execute` for a tool that writes JSON, parsed by the Engine.
-
-Deprecated: use `Context::tool`, ending in `ToolCommand::run_json`:
+Runs an extractor process: reads the request on stdin, calls `collect` and
+writes its extraction on stdout, or its failure on stderr with a nonzero exit.
 
 ```no_run
-# use std::{collections::BTreeMap, path::Path};
-# fn migrated(cx: &projections_extractor_sdk::Context, cwd: &Path, argv: Vec<String>, stdin: Option<&str>,
-#     environment: BTreeMap<String, String>, purpose: Option<&str>) -> anyhow::Result<serde_json::Value> {
-let (program, args) = argv.split_first().expect("a program");
-let mut command = cx.tool(program).args(args).dir(cwd).envs(environment).purpose(purpose.unwrap_or_default());
-if let Some(stdin) = stdin {
-    command = command.stdin(stdin);
+use projections_extractor_sdk::{Context, extraction, key, read_source, relationship};
+use serde_json::json;
+
+fn main() -> std::process::ExitCode {
+    projections_extractor_sdk::run("flags", |cx: &Context| {
+        let mut entities = vec![];
+        let mut relationships = vec![];
+        for file in cx.files()?.iter().filter(|file| file.ends_with("flags.txt")) {
+            let owner = format!("file:{file}");
+            entities.push(json!({"id": owner, "kind": "file", "label": file}));
+            for flag in read_source(cx.root(), file)?.lines().filter(|line| !line.is_empty()) {
+                let id = key(&["flag", flag]);
+                entities.push(json!({"id": id, "kind": "flag", "label": flag}));
+                relationships.push(relationship("declares", &owner, &id));
+            }
+        }
+        Ok(extraction("graph/v0", entities, relationships, None))
+    })
 }
-let value = command.run_json()?;
-# Ok(value)
-# }
 ```
+
+A failure's summary is only the SDK's words unless you report it with `crate::fail`
+(`Summaries::Sdk`); `run_with` can share the error's messages instead.
+
+### `run_with`
+
+```rust
+pub fn run_with(summaries: Summaries, extractor: &str, collect: impl FnOnce(&Context) -> Result<Value>) -> ExitCode
+```
+
+`run`, its failure's summary as `summaries` says: `Summaries::Messages` designates the error's messages for
+output, and you then keep them free of tool output and secrets.
 
 ### `schema::api::class`
 
@@ -1280,7 +1256,7 @@ A `view` entity, its `data` the record given.
 pub fn serve(context: Result<Context>, collect: impl FnOnce(&Context) -> Result<Value>) -> ExitCode
 ```
 
-`main` for a context the caller prepared, for example with its helper
+`run` for a context the caller prepared, for example with its helper
 directory.
 
 ### `serve_with`
@@ -1289,7 +1265,7 @@ directory.
 pub fn serve_with(summaries: Summaries, context: Result<Context>, collect: impl FnOnce(&Context) -> Result<Value>) -> ExitCode
 ```
 
-`serve`, its failure's summary as `summaries` says (`main_with`).
+`serve`, its failure's summary as `summaries` says (`run_with`).
 
 ### `sha256`
 

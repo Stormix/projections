@@ -11,7 +11,7 @@
 //! writes the public ones in [`Options::namespaces`]. The definition's inputs are read once, into [`Options`], and a
 //! stage gets its part when it's made. A team's conventions are stages of its own between them: a
 //! declaration's doc comment tags and attributes are in its [`Declared`], and [`Api::retain`] leaves out the ones a
-//! team's markers say aren't API. [`main`] runs a composition as an extractor.
+//! team's markers say aren't API. [`run`] runs a composition as an extractor.
 
 pub mod composer;
 pub mod constants;
@@ -35,7 +35,7 @@ use projections_extractor_sdk::{Context, Diagnostic, extraction, fail};
 use serde_json::{Map, Value, json};
 use std::process::ExitCode;
 
-/// The built-in's name, which [`main`] reports its failures under.
+/// The built-in's name, which [`run`] reports its failures under.
 pub const EXTRACTOR: &str = "php-public-api";
 
 /// One source file's declarations, as [`STAGE_PARSE`] reads them.
@@ -254,9 +254,9 @@ pub fn extract(cx: &Context, compose: impl FnOnce(&Options) -> Pipeline) -> Resu
 }
 
 /// Runs `compose(options)` as an extractor process: reads the request on stdin and writes the extraction on stdout
-/// (see [`projections_extractor_sdk::main`]). The built-in is `main(defaults)`.
-pub fn main(compose: impl FnOnce(&Options) -> Pipeline) -> ExitCode {
-    projections_extractor_sdk::main(EXTRACTOR, |cx| extract(cx, compose))
+/// (see [`projections_extractor_sdk::run`]). The built-in is `run(defaults)`.
+pub fn run(compose: impl FnOnce(&Options) -> Pipeline) -> ExitCode {
+    projections_extractor_sdk::run(EXTRACTOR, |cx| extract(cx, compose))
 }
 
 /// Whether `name` is a PHP identifier: a letter or underscore, then letters, digits and underscores.

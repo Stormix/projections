@@ -11,7 +11,7 @@
 //! ([`Database::secret`]) replaced, and [`graph_stage`] ([`STAGE_GRAPH`]) draws them. The definition's inputs are read
 //! once, into [`Options`], and a stage gets its part when it's made. A team's conventions are stages of its own: the names
 //! its secrets go by are a rule it sets before [`STAGE_CONFIGURATION`]; a change to the declarations read is a stage after
-//! it, and an annotation of the entities one after [`STAGE_GRAPH`] ([`entity_id`], [`module_id`]). [`main`] runs a
+//! it, and an annotation of the entities one after [`STAGE_GRAPH`] ([`entity_id`], [`module_id`]). [`run`] runs a
 //! composition as an extractor.
 //!
 //! ```no_run
@@ -24,7 +24,7 @@
 //!         database.secret = Rc::new(|name| sensitive_name(name) || name.ends_with("_dsn"));
 //!         Ok(())
 //!     });
-//!     projections_extractor_terraform_configuration::main(|options| defaults(options).before(STAGE_CONFIGURATION, [dsn]))
+//!     projections_extractor_terraform_configuration::run(|options| defaults(options).before(STAGE_CONFIGURATION, [dsn]))
 //! }
 //! ```
 
@@ -52,7 +52,7 @@ use serde_json::{Map, Value, json};
 use std::process::ExitCode;
 use std::rc::Rc;
 
-/// The built-in's name, which [`main`] reports its failures under.
+/// The built-in's name, which [`run`] reports its failures under.
 pub const EXTRACTOR: &str = "terraform-modules";
 
 /// The vocabulary every extraction declares, defined in `docs/models/infrastructure-model.md`.
@@ -157,9 +157,9 @@ pub fn extract(cx: &Context, compose: impl FnOnce(&Options) -> Pipeline) -> Resu
 }
 
 /// Runs `compose(options)` as an extractor process: reads the request on stdin and writes the extraction on stdout
-/// (see [`projections_extractor_sdk::main`]). The built-in is `main(defaults)`.
-pub fn main(compose: impl FnOnce(&Options) -> Pipeline) -> ExitCode {
-    projections_extractor_sdk::main(EXTRACTOR, |cx| extract(cx, compose))
+/// (see [`projections_extractor_sdk::run`]). The built-in is `run(defaults)`.
+pub fn run(compose: impl FnOnce(&Options) -> Pipeline) -> ExitCode {
+    projections_extractor_sdk::run(EXTRACTOR, |cx| extract(cx, compose))
 }
 
 #[cfg(test)]

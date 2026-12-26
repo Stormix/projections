@@ -3,8 +3,8 @@
 //
 // Analyze loads and type-checks the module once. Stages, each a named step, turn the analysis into declarations: the
 // packages the API covers, their exported package-level declarations, the methods and fields of their types. Default
-// is the built-in's composition; Main runs a composition as an extractor, so the built-in is Main(Default) and an
-// extension is Main with stages of its own put before or after a named one, or one replaced.
+// is the built-in's composition; Run runs a composition as an extractor, so the built-in is Run(Default) and an
+// extension is Run with stages of its own put before or after a named one, or one replaced.
 package publicapi
 
 import (
@@ -19,7 +19,7 @@ import (
 	"github.com/githubnext/projections/packages/extractors/sdk-go/goprogram"
 )
 
-// Analysis is the loaded, type-checked program the stages read. An Analysis serves one Run.
+// Analysis is the loaded, type-checked program the stages read. An Analysis serves one Build.
 type Analysis struct {
 	// Program is the type-checked program: the packages the patterns matched, in `go list` order.
 	Program *goprogram.Program

@@ -144,8 +144,8 @@ func (r *Request) SubjectMatches(pattern string) (bool, error) {
 // [Request.SubjectMatches]: when none of the anchors it checked exists, or e reports its Presence as [Absent] itself,
 // the anchors it lacks added to MissingInputs (once one exists, those checked beside it aren't missing), and, when it
 // checked any and e doesn't report its Presence itself, Presence: [Absent] when none exists, else [Present]. It fails
-// when none exists but e has items, as an absent subject has none. [Main] calls it, as the Rust SDK's serve calls
-// Context::finish; call it yourself before [Result] when you don't use Main.
+// when none exists but e has items, as an absent subject has none. [Run] calls it, as the Rust SDK's serve calls
+// Context::finish; call it yourself before [Result] when you don't use Run.
 func (r *Request) Finish(e Extraction) (Extraction, error) {
 	e.Warnings = append(slices.Clone(e.Warnings), r.warnings...)
 	if len(r.subject.missing) > 0 && (!r.subject.found || e.Presence == Absent) {

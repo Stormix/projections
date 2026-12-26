@@ -13,7 +13,7 @@ projections_extractor_kubernetes::collect(cx, defaults)
 ```
 
 An extension is a custom extractor in Rust: the same composition with stages of
-its own, run as an extractor process by `main`. It uses the
+its own, run as an extractor process by `run`. It uses the
 [Rust extractor SDK](../sdk/README.md). Add both from this repository at the
 release of the Projections that runs it:
 
@@ -97,7 +97,7 @@ fn conventions() -> Stage {
 }
 
 fn main() -> std::process::ExitCode {
-    projections_extractor_kubernetes::main(|options| defaults(options).after(STAGE_ACCESS, [conventions()]))
+    projections_extractor_kubernetes::run(|options| defaults(options).after(STAGE_ACCESS, [conventions()]))
 }
 ```
 

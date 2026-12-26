@@ -37,7 +37,7 @@ project's:
 tools/turbo-extractor/
   package.json
   tsconfig.json
-  src/turbo.ts      the extractor: options, read, stages, defaults, extract, main
+  src/turbo.ts      the extractor: options, read, stages, defaults, extract, run
   src/main.ts       the process Projections runs
   test/turbo.test.ts
   test/fixtures/
@@ -395,7 +395,7 @@ extraction's `presence` from the subject checks. A domain schema has a renderer
 made for it, and that renderer's page says the shape it reads: for a database
 schema, `database/v0` drawn by the
 [`database` renderer](../builtins/renderers/database.md#the-extraction-it-reads),
-with tables, their columns, keys, foreign keys and enums. Last, `main` runs
+with tables, their columns, keys, foreign keys and enums. Last, `run` runs
 `extract` as the process Projections starts: the request on stdin, the
 extraction on stdout, or a failure report that Projections shows as the reason.
 
@@ -403,16 +403,16 @@ extraction on stdout, or a failure report that Projections shows as the reason.
 import {request as stdinRequest, result} from '@githubnext/projections-sdk/extractor'
 
 /** Runs as an extractor process: the request on stdin, the extraction (or a failure report) on stdout. */
-export async function main(compose: Compose = defaults, request: Request = stdinRequest): Promise<void> {
+export async function run(compose: Compose = defaults, request: Request = stdinRequest): Promise<void> {
   result(await extract(request, compose))
 }
 ```
 
 ```ts
 // src/main.ts
-import {main} from './turbo.ts'
+import {run} from './turbo.ts'
 
-await main()
+await run()
 ```
 
 ### Say why it failed
@@ -501,7 +501,7 @@ that adds the tasks:
 
 ```ts
 // .github/projections/turbo-tasks/extract.mts
-import {defaults, main, taskId, TURBO, type TurboStage} from '../../../tools/turbo-extractor/src/turbo.ts'
+import {defaults, run, taskId, TURBO, type TurboStage} from '../../../tools/turbo-extractor/src/turbo.ts'
 
 /** Each deploy task's owner, from the definition's `inputs.owners`: `{"web#deploy": "web"}`. */
 function owners(owned: Readonly<Record<string, string>>): TurboStage {
@@ -519,7 +519,7 @@ function owners(owned: Readonly<Record<string, string>>): TurboStage {
   }
 }
 
-await main((options, inputs) =>
+await run((options, inputs) =>
   defaults(options).after(TURBO.TASKS, owners((inputs.owners ?? {}) as Record<string, string>)),
 )
 ```
@@ -564,7 +564,7 @@ this extractor.
 ## 9. Share it
 
 To use the extractor in more than one repository, publish it as a package that
-exports `extract`, `main`, `defaults`, each stage factory, the stage names, the
+exports `extract`, `run`, `defaults`, each stage factory, the stage names, the
 options schema and the model's types. Node doesn't run TypeScript inside
 `node_modules`, so build it to JavaScript with declarations (`tsc` with
 `rewriteRelativeImportExtensions` and `declaration`) and point `exports` at the

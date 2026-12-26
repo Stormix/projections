@@ -9,7 +9,7 @@
 //! ([`entities`]) draws an entity for each language. A team's conventions are stages of
 //! its own: one after [`STAGE_FILES`] can leave files out or classify them as tests ([`File::test`]), one after
 //! [`STAGE_COUNTS`] can count a file toward another group ([`Counted::language`]), and one after [`STAGE_LANGUAGES`] can
-//! add to what each language's entity shows ([`Tally::data`]). [`main`] runs a composition as an extractor.
+//! add to what each language's entity shows ([`Tally::data`]). [`run`] runs a composition as an extractor.
 //!
 //! ```no_run
 //! use projections_extractor_code_counts::{STAGE_FILES, Stage, defaults};
@@ -20,7 +20,7 @@
 //!         statistics.files.retain(|file| !file.path.starts_with("third_party/"));
 //!         Ok(())
 //!     });
-//!     projections_extractor_code_counts::main(|options| defaults(options).after(STAGE_FILES, [without_third_party]))
+//!     projections_extractor_code_counts::run(|options| defaults(options).after(STAGE_FILES, [without_third_party]))
 //! }
 //! ```
 
@@ -442,7 +442,7 @@ pub fn extract(cx: &Context, compose: impl FnOnce(&Options) -> Pipeline) -> Resu
 }
 
 /// Runs `compose(options)` as an extractor process: reads the request on stdin and writes the extraction on stdout
-/// (see [`projections_extractor_sdk::main`]). The built-in is `main(defaults)`.
-pub fn main(compose: impl FnOnce(&Options) -> Pipeline) -> ExitCode {
-    projections_extractor_sdk::main(EXTRACTOR, |cx| extract(cx, compose))
+/// (see [`projections_extractor_sdk::run`]). The built-in is `run(defaults)`.
+pub fn run(compose: impl FnOnce(&Options) -> Pipeline) -> ExitCode {
+    projections_extractor_sdk::run(EXTRACTOR, |cx| extract(cx, compose))
 }

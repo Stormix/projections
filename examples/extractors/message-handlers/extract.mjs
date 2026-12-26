@@ -9,15 +9,15 @@ import {
   initializer,
   inputs,
   literal,
-  main,
   matcher,
   owner,
   project,
+  run,
   symbolAt,
   visit,
 } from '../typescript-common/program.mjs'
 
-await main(request => {
+await run(request => {
   const options = inputs(request)
   if (!['handlerApis', 'handlerDecorators', 'handlerRegistries'].some(key => options[key] !== undefined)) {
     throw new Error(

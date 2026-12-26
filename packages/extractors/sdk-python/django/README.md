@@ -15,16 +15,16 @@ run by the built-in's program
 ([`cmd/django-schema/main.py`](../cmd/django-schema/main.py)):
 
 ```python
-from projections_django.schema import defaults, main
+from projections_django.schema import defaults, run
 
-main(defaults)
+run(defaults)
 ```
 
 An extension is a custom extractor in Python: the same composition with stages
-of its own, run as an extractor process by `main`:
+of its own, run as an extractor process by `run`:
 
 ```python
-main(lambda options: defaults(options).after(STAGE_TABLES, Stage("encrypted", encrypted)))
+run(lambda options: defaults(options).after(STAGE_TABLES, Stage("encrypted", encrypted)))
 ```
 
 It needs Python 3.9 or newer, and uses the
@@ -95,10 +95,10 @@ returns a `Read` whose `facts` the helper wrote, or whose `extraction` is a
 pre-exported `inputs.snapshot` or the empty one of a revision without the
 settings module, which need no drawing. `Facts.from_value` reads facts,
 `build(facts, pipeline)` draws an extraction from them,
-`collect(request, compose)` does both as the built-in does, and `main(compose)`
+`extract(request, compose)` does both as the built-in does, and `run(compose)`
 runs the composition as an extractor process. A failure the library reports
 itself is a `Failure`, whose `summary` says in its own words what went wrong and
-what to do, and `main` reports it with the SDK's `fail`.
+what to do, and `run` reports it with the SDK's `fail`.
 
 ## Stages
 
@@ -153,7 +153,7 @@ deleted rows with a soft-delete mixin, and names each table after its app:
 
 ```python
 from projections import Stage
-from projections_django.schema import STAGE_METADATA, STAGE_TABLES, column_id, defaults, main, table_id
+from projections_django.schema import STAGE_METADATA, STAGE_TABLES, column_id, defaults, run, table_id
 
 
 def encrypted(schema):
@@ -182,7 +182,7 @@ def naming(schema):
             table["data"]["namingViolation"] = f"expected a name starting {model.app}_"
 
 
-main(
+run(
     lambda options: defaults(options)
     .after(STAGE_TABLES, Stage("encrypted", encrypted), Stage("soft-delete", soft_delete))
     .after(STAGE_METADATA, Stage("naming", naming))
@@ -219,7 +219,7 @@ The facts the conformance test reads are pinned by
 [`django-migrations`](../../django-migrations/README.md), which is its default
 composition, run by
 [`cmd/django-migrations/main.py`](../cmd/django-migrations/main.py):
-`main(defaults)`. It reads a project's committed migrations as text, never
+`run(defaults)`. It reads a project's committed migrations as text, never
 importing them or the project, so it needs only Python 3.9 or newer and its
 standard library, and no `--trust`. It reads them as the Rust built-in did
 before it, with a reader of its own rather than `ast`, so a migration reads the
@@ -272,10 +272,10 @@ Each stage has a factory that makes it: `files(apps, exclude)`,
 from them, giving each stage its part of `Options` and the state stage
 `Operations.django()`; no stage reads the inputs while it runs. Each stage
 checks what it's given as its input is checked before it reads anything.
-`collect(request, compose)` runs a composition over a request and returns the
-extraction, its notes on stderr; `main(compose)` runs it as an extractor
-process. Compose with the SDK's `Pipeline` methods, as for `django-schema`. Make
-the state stage with operations of your own; change the state after it, or the
+`extract(request, compose)` runs a composition over a request and returns the
+extraction, its notes on stderr; `run(compose)` runs it as an extractor process.
+Compose with the SDK's `Pipeline` methods, as for `django-schema`. Make the
+state stage with operations of your own; change the state after it, or the
 entities after `entities`.
 
 ### Extending
@@ -286,7 +286,7 @@ operations teaches the reader one: `CreateAuditTrigger('model')` installs a
 trigger that records who last changed a row, in the `changed_by` column it adds:
 
 ```python
-from projections_django.migrations import STAGE_STATE, Operations, defaults, main, state_stage
+from projections_django.migrations import STAGE_STATE, Operations, defaults, run, state_stage
 
 
 def audit_trigger(state, op):
@@ -296,7 +296,7 @@ def audit_trigger(state, op):
 
 
 operations = Operations.django().define("shop.migrations.operations.CreateAuditTrigger", audit_trigger)
-main(lambda options: defaults(options).replace(STAGE_STATE, state_stage(options.swappable, operations)))
+run(lambda options: defaults(options).replace(STAGE_STATE, state_stage(options.swappable, operations)))
 ```
 
 `tests/test_migrations_extend.py` is the built-in's extension conformance test:

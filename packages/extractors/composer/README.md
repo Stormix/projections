@@ -14,11 +14,11 @@ projections_extractor_composer::extract(cx, projections_extractor_composer::defa
 ```
 
 An extension is a custom extractor in Rust: the same composition with stages of
-its own, run as an extractor process by `main`:
+its own, run as an extractor process by `run`:
 
 ```rust
 fn main() -> std::process::ExitCode {
-    projections_extractor_composer::main(|options| defaults(options).after(STAGE_GRAPH, [layering()]))
+    projections_extractor_composer::run(|options| defaults(options).after(STAGE_GRAPH, [layering()]))
 }
 ```
 
@@ -138,7 +138,7 @@ fn layering() -> Stage {
 }
 
 fn main() -> std::process::ExitCode {
-    projections_extractor_composer::main(|options| defaults(options).after(STAGE_GRAPH, [layering()]))
+    projections_extractor_composer::run(|options| defaults(options).after(STAGE_GRAPH, [layering()]))
 }
 ```
 

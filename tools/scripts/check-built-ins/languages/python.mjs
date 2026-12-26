@@ -178,8 +178,8 @@ export const python = {
         for (const [used] of body.matchAll(/\bSTAGE_[A-Z0-9_]+/gu)) built.add(used)
       }
       if (optionsModule(path, 'py')) continue
-      // The library's entry declaration, which runs a composition as an extractor, may read them: `def main`.
-      const entries = functions.filter(({name, indent}) => name === 'main' && indent === 0)
+      // The library's entry declaration, which runs a composition as an extractor, may read them: `def run`.
+      const entries = functions.filter(({name, indent}) => name === 'run' && indent === 0)
       for (const read of source.matchAll(inputReads)) {
         const inEntry = entries.some(({index, text}) => read.index >= index && read.index < index + text.length)
         if (code[read.index] !== source[read.index] || inEntry) continue

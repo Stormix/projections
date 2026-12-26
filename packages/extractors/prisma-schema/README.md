@@ -218,7 +218,7 @@ For what a convention can't say (a join across models, another file, state),
 write a stage of your own. The library keeps the documentation comments with
 each model, field and enum value, so a stage of your own after `entities` reads
 them and annotates the entities they are drawn as. The extension is a custom
-extractor: a small Rust program that runs the library's `main` with the default
+extractor: a small Rust program that runs the library's `run` with the default
 composition and your stage. It draws every entity the built-in draws, under the
 same IDs, with your data beside it. This one is the `pii` convention above,
 written as code, the starting point for one that needs more:
@@ -241,7 +241,7 @@ fn main() -> std::process::ExitCode {
         }
         Ok(())
     });
-    projections_extractor_prisma::main(|options| defaults(options).after(STAGE_ENTITIES, [pii]))
+    projections_extractor_prisma::run(|options| defaults(options).after(STAGE_ENTITIES, [pii]))
 }
 ```
 

@@ -35,7 +35,9 @@ test('Rust source cannot use network or process APIs', () => {
   assert.equal(forbiddenSource('stage.run(&mut database)?;'), false)
   assert.equal(forbiddenSource('for stage in stages { stage.run(&mut model, (a, b))?; }'), false)
   assert.equal(forbiddenSource('use projections_extractor_sdk::{execute as launch, Context};'), true)
-  assert.equal(forbiddenSource('use projections_extractor_sdk::run as launch;'), true)
+  assert.equal(forbiddenSource('use projections_extractor_sdk::execute_reporting as launch;'), true)
+  // The SDK's `run` is the extractor process's entry, which starts nothing.
+  assert.equal(forbiddenSource('projections_extractor_sdk::run(EXTRACTOR, |cx| extract(cx, compose))'), false)
   assert.equal(forbiddenSource('use projections_extractor_sdk as sdk; sdk::run();'), true)
   assert.equal(forbiddenSource('use {projections_extractor_sdk as sdk}; sdk::run();'), true)
   assert.equal(forbiddenSource('use projections_extractor_sdk::{self as sdk, Context};'), true)

@@ -10,8 +10,8 @@ export {scriptEntry, scriptLibraryFiles} from './stages-script-exports.mjs'
 /** The SDK's extractor libraries, `@githubnext/projections-sdk/extractors/<id>`: the ones the stage rules read. */
 const extractorLibrary = `${npmSdk}/extractors/`
 
-/** The entry declaration, which runs a composition as an extractor and may read the inputs: an exported `main`. */
-const entry = 'main'
+/** The entry declaration, which runs a composition as an extractor and may read the inputs: an exported `run`. */
+const entry = 'run'
 
 const nodes = (root, visit) => {
   const walk = node => {
@@ -93,7 +93,7 @@ export function scriptStages(repo, library) {
     }
     if (optionsModule(file.slice(sdkSources.length + 1), 'ts')) continue
     nodes(source, node => {
-      if (!readsInputs(node) || entries.some(main => node.pos >= main.pos && node.end <= main.end)) return
+      if (!readsInputs(node) || entries.some(declaration => node.pos >= declaration.pos && node.end <= declaration.end)) return
       const {line} = source.getLineAndCharacterOfPosition(node.getStart(source))
       reads.push({file, line: line + 1, text: node.getText(source).split('\n')[0]})
     })

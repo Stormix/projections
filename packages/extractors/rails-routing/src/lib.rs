@@ -12,7 +12,7 @@
 //! application's routes file, [`STAGE_EVALUATE`] ([`evaluate_stage`]) evaluates it with the routing [`Dsl`] it's given and
 //! [`STAGE_ENTITIES`] ([`entities_stage`]) draws its routes. A team's routing helpers are methods of its own in that DSL
 //! ([`Dsl::define`], with [`Mapper::expand`], [`Mapper::scope_block`] and [`Mapper::constraints_block`]), given to the
-//! evaluate stage in place of Rails' own; [`main`] runs a composition as an extractor.
+//! evaluate stage in place of Rails' own; [`run`] runs a composition as an extractor.
 //!
 //! ```no_run
 //! use projections_extractor_rails_routing::{Dsl, Method, Options, STAGE_EVALUATE, defaults, evaluate_stage};
@@ -29,7 +29,7 @@
 //!             mapper.scope_block(expr, &options, None, body)
 //!         }),
 //!     );
-//!     projections_extractor_rails_routing::main(|options| defaults(options).replace(STAGE_EVALUATE, evaluate_stage(dsl)))
+//!     projections_extractor_rails_routing::run(|options| defaults(options).replace(STAGE_EVALUATE, evaluate_stage(dsl)))
 //! }
 //! ```
 
@@ -43,7 +43,7 @@ mod resource;
 mod scope;
 
 pub use build::{entities as route_entities, signature};
-pub use extract::{EXTRACTOR, Evaluated, LIMITATIONS, RoutesFile, Routing, api_only, application_root, extract, main};
+pub use extract::{EXTRACTOR, Evaluated, LIMITATIONS, RoutesFile, Routing, api_only, application_root, extract, run};
 pub use mapper::{Dsl, Mapper, Method, Options, Route, Scope, Unresolved};
 pub use options::options;
 pub use pipeline::{

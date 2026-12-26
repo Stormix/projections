@@ -25,7 +25,7 @@ export const compareIds = (left, right) => (left < right ? -1 : left > right ? 1
 export const id = (...parts) => parts.map(encodeURIComponent).join(':')
 
 /** Runs `extract(request)` and writes the extraction it returns with `result()`, or the error, as the protocol requires. */
-export async function main(extract) {
+export async function run(extract) {
   try {
     result(await extract(readRequest()))
   } catch (error) {

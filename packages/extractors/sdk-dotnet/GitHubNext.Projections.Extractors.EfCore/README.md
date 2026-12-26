@@ -23,8 +23,8 @@ types are its public API.
 into its `Graph`; the context holds data, never settings, so a stage with
 settings takes them from the factory that makes it.
 `EfCoreSchema.Draw(model, stages)` runs them and returns the extraction.
-`EfCoreSchema.Main(stages)` is the whole extractor: it reads the model, runs the
-stages and writes the extraction. The built-in is `EfCoreSchema.Main()` with
+`EfCoreSchema.Run(stages)` is the whole extractor: it reads the model, runs the
+stages and writes the extraction. The built-in is `EfCoreSchema.Run()` with
 `Defaults` ([`cmd/efcore-schema`](../cmd/efcore-schema/Program.cs)).
 
 ## Extending
@@ -56,16 +56,16 @@ var keyed = new Stage<SchemaContext>("tables-have-primary-keys", context =>
     }
 });
 
-return EfCoreSchema.Main(EfCoreSchema.Defaults().After(EfCoreSchema.StageKeys, keyed));
+return EfCoreSchema.Run(EfCoreSchema.Defaults().After(EfCoreSchema.StageKeys, keyed));
 ```
 
 Reading isn't a stage: `ReadModel` runs before the pipeline, because a snapshot
 or a revision without the project has no model, and then the extraction is
-returned as it is, with no stage run. `Main` is only that composition, so a
+returned as it is, with no stage run. `Run` is only that composition, so a
 program that reads differently writes its own with the same parts:
 
 ```csharp
-return Extractor.Main(request =>
+return Extractor.Run(request =>
 {
     var read = EfCoreSchema.ReadModel(request);
     return read.Given ?? EfCoreSchema.Draw(read.Model!, stages);

@@ -28,7 +28,7 @@ The built-in is a thin composition of
 `EfCoreSchema.ReadModel` reads the application's EF Core model with the .NET
 helper, and `EfCoreSchema.Defaults()` draw the extraction from it. A team's
 conventions are stages composed on top, in a program of their own that calls
-`EfCoreSchema.Main(stages)`; that README has an example.
+`EfCoreSchema.Run(stages)`; that README has an example.
 
 Before this library, the helper drew the built-in itself, and no library was
 published for it (a Rust one was proposed and held, never shipped). The

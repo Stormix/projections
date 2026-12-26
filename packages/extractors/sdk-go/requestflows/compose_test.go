@@ -23,7 +23,7 @@ func run(t *testing.T, stages requestflows.Pipeline) error {
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, err = requestflows.Run(analysis, dir, requestflows.Options{}, stages)
+	_, err = requestflows.Build(analysis, dir, requestflows.Options{}, stages)
 	return err
 }
 
@@ -193,12 +193,12 @@ func TestAnAnalysisServesOneRun(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := requestflows.Run(analysis, dir, requestflows.Options{}, requestflows.Default(requestflows.Options{})); err != nil {
+	if _, err := requestflows.Build(analysis, dir, requestflows.Options{}, requestflows.Default(requestflows.Options{})); err != nil {
 		t.Fatal(err)
 	}
-	_, err = requestflows.Run(analysis, dir, requestflows.Options{}, requestflows.Default(requestflows.Options{}))
+	_, err = requestflows.Build(analysis, dir, requestflows.Options{}, requestflows.Default(requestflows.Options{}))
 	if err == nil || !strings.Contains(err.Error(), "call Analyze again") {
-		t.Errorf("a second Run: %v", err)
+		t.Errorf("a second Build: %v", err)
 	}
 }
 
@@ -264,7 +264,7 @@ func TestBoundaryReachAloneIsWellFormed(t *testing.T) {
 		requestflows.Dispatch("tool", requestflows.ByField("tools.Call", "Name")),
 		requestflows.BoundaryReach(nil),
 	}
-	extraction, err := requestflows.Run(analysis, dir, requestflows.Options{}, stages)
+	extraction, err := requestflows.Build(analysis, dir, requestflows.Options{}, stages)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -290,7 +290,7 @@ func TestBoundaryReachKeepsItsShape(t *testing.T) {
 		t.Fatal(err)
 	}
 	stages := requestflows.Pipeline{requestflows.Dispatch("tool", requestflows.ByField("tools.Call", "Name")), requestflows.BoundaryReach(nil)}
-	extraction, err := requestflows.Run(analysis, dir, requestflows.Options{}, stages)
+	extraction, err := requestflows.Build(analysis, dir, requestflows.Options{}, stages)
 	if err != nil {
 		t.Fatal(err)
 	}

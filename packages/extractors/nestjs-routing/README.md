@@ -14,11 +14,11 @@ projections_extractor_nestjs_routing::extract(cx, projections_extractor_nestjs_r
 ```
 
 An extension is a custom extractor in Rust: the same composition with stages of
-its own, run as an extractor process by `main`:
+its own, run as an extractor process by `run`:
 
 ```rust
 fn main() -> std::process::ExitCode {
-    projections_extractor_nestjs_routing::main(|options| defaults(options).after(STAGE_CONTROLLERS, [api_controllers()]))
+    projections_extractor_nestjs_routing::run(|options| defaults(options).after(STAGE_CONTROLLERS, [api_controllers()]))
 }
 ```
 
@@ -126,7 +126,7 @@ fn api_controllers() -> Stage {
 }
 
 fn main() -> std::process::ExitCode {
-    projections_extractor_nestjs_routing::main(|options| defaults(options).after(STAGE_CONTROLLERS, [api_controllers()]))
+    projections_extractor_nestjs_routing::run(|options| defaults(options).after(STAGE_CONTROLLERS, [api_controllers()]))
 }
 ```
 

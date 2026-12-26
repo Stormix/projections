@@ -17,7 +17,10 @@ const publicFunction = /\bpub\s+(?:(?:const|async|unsafe)\s+)*fn\s+(\w+)/gu
 /** What follows a factory's parameters: `-> Stage`, by path or not, with its generics, before its body. */
 const returnsStage = /^\s*->\s*(?:\w+::)*Stage\b(?!\s*::)/u
 
-/** Each public function with a body in `masked` code: `{name, open, close, stage}`, `stage` whether it returns a `Stage`. */
+/**
+ * Each public function with a body in `masked` code: `{name, open, close, stage, free}`, `stage` whether it returns a
+ * `Stage`, `free` whether it's declared at the start of a line (a module's item, not an indented method).
+ */
 export function rustFunctions(masked) {
   const out = []
   for (const found of masked.matchAll(publicFunction)) {
@@ -31,13 +34,17 @@ export function rustFunctions(masked) {
     const semicolon = masked.indexOf(';', afterParameters)
     if (open < 0 || (semicolon >= 0 && semicolon < open)) continue
     const stage = returnsStage.test(masked.slice(afterParameters))
-    out.push({name: found[1], open, close: matching(masked, open, '{', '}'), stage})
+    const free = found.index === masked.lastIndexOf('\n', found.index) + 1
+    out.push({name: found[1], open, close: matching(masked, open, '{', '}'), stage, free})
   }
   return out
 }
 
-/** The library's entry declaration: `pub fn main`, which runs a composition as an extractor and may read the inputs. */
-const entry = 'main'
+/**
+ * The library's entry declaration: a module's `pub fn run`, not a method of that name, which runs a composition as an
+ * extractor and may read the inputs.
+ */
+const entry = 'run'
 
 /** The stage facts of a Rust library (see stages.mjs). */
 export function rustStages(repo, library) {
@@ -55,7 +62,7 @@ export function rustStages(repo, library) {
     }
     // The options module (`options.rs`, `options/`, or an inline `mod options`) parses the inputs.
     if (path.includes('options')) continue
-    const entries = functions.filter(({name}) => name === entry)
+    const entries = functions.filter(({name, free}) => free && name === entry)
     reads.push(...rustReads(file, code, entries, (repo.read(file) ?? '').split('\n')))
   }
   return {names, built, reads}

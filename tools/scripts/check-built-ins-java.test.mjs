@@ -37,7 +37,7 @@ const files = {
     'package com.githubnext.projections.extractors.shop;\n\nimport com.githubnext.projections.extractor.Pipeline;\n\n/** The shop. */\npublic final class Shop {\n    public static final String STAGE_ITEMS = "shop/items";\n\n    public static Pipeline<Object> defaults() {\n        return new Pipeline<>(items());\n    }\n\n    public static com.githubnext.projections.extractor.Stage<Object> items() {\n        return new com.githubnext.projections.extractor.Stage<>(STAGE_ITEMS, context -> {});\n    }\n}\n',
   [`${library}/README.md`]: '# Shop\n',
   [program]:
-    'package com.githubnext.projections.extractors.shop.cmd;\n\nimport com.githubnext.projections.extractor.Extractor;\nimport com.githubnext.projections.extractors.shop.Shop;\n\npublic final class Main {\n    public static void main(String[] args) {\n        Extractor.main(request -> Shop.extract(request, Shop.defaults()));\n    }\n}\n',
+    'package com.githubnext.projections.extractors.shop.cmd;\n\nimport com.githubnext.projections.extractor.Extractor;\nimport com.githubnext.projections.extractors.shop.Shop;\n\npublic final class Main {\n    public static void main(String[] args) {\n        Extractor.run(request -> Shop.extract(request, Shop.defaults()));\n    }\n}\n',
   [`${tests}/ExtendTest.java`]:
     'package com.githubnext.projections.extractors.shop.tests;\n\nimport com.githubnext.projections.extractors.shop.Shop;\nimport org.junit.jupiter.api.Test;\n\nfinal class ExtendTest {\n    @Test\n    void extends() {\n        compose();\n    }\n\n    private static Object compose() {\n        return Shop.defaults();\n    }\n}\n',
   'packages/extractors/shop/Cargo.toml':
@@ -182,7 +182,7 @@ test('a Java library: stage constants, the factories that build them and its rea
   const repo = repository({
     ...files,
     [`${sources}/Shop.java`]:
-      'package com.githubnext.projections.extractors.shop;\n\npublic final class Shop {\n    public static final String STAGE_ITEMS = "shop/items";\n    public static final String STAGE_TOTALS = "shop/totals";\n\n    public static Stage<Model> items() {\n        return new Stage<>(STAGE_ITEMS, model -> model.request().inputs());\n    }\n\n    public static void main(Request request) {\n        request.inputs();\n    }\n}\n',
+      'package com.githubnext.projections.extractors.shop;\n\npublic final class Shop {\n    public static final String STAGE_ITEMS = "shop/items";\n    public static final String STAGE_TOTALS = "shop/totals";\n\n    public static Stage<Model> items() {\n        return new Stage<>(STAGE_ITEMS, model -> model.request().inputs());\n    }\n\n    public static void run(Request request) {\n        request.inputs();\n    }\n}\n',
     [`${sources}/ShopOptions.java`]:
       'package com.githubnext.projections.extractors.shop;\n\nfinal class ShopOptions {\n    static Object read(Request request) {\n        return request.inputs();\n    }\n}\n',
   })

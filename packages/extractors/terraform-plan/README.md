@@ -14,11 +14,11 @@ projections_extractor_terraform_plan::extract(cx, projections_extractor_terrafor
 ```
 
 An extension is a custom extractor in Rust: the same composition with stages of
-its own, run as an extractor process by `main`:
+its own, run as an extractor process by `run`:
 
 ```rust
 fn main() -> std::process::ExitCode {
-    projections_extractor_terraform_plan::main(|options| defaults(options).after(STAGE_GRAPH, [owners()]))
+    projections_extractor_terraform_plan::run(|options| defaults(options).after(STAGE_GRAPH, [owners()]))
 }
 ```
 
@@ -86,7 +86,7 @@ fn owners() -> Stage {
 }
 
 fn main() -> std::process::ExitCode {
-    projections_extractor_terraform_plan::main(|options| defaults(options).after(STAGE_GRAPH, [owners()]))
+    projections_extractor_terraform_plan::run(|options| defaults(options).after(STAGE_GRAPH, [owners()]))
 }
 ```
 

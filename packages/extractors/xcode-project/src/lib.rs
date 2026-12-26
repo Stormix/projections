@@ -11,7 +11,7 @@
 //! says what the extraction couldn't read, such as local packages outside the repository
 //! ([`local_references_outside`]). A team's conventions are stages
 //! of its own: one after [`STAGE_TARGETS`] can leave targets out or add to what each one's entity shows
-//! ([`Target::data`]). [`main`] runs a composition as an extractor.
+//! ([`Target::data`]). [`run`] runs a composition as an extractor.
 //!
 //! ```no_run
 //! use projections_extractor_xcode_project::{STAGE_TARGETS, Stage, defaults};
@@ -24,7 +24,7 @@
 //!             .retain(|target| !matches!(target.kind.as_str(), "bundle.unit-test" | "bundle.ui-testing"));
 //!         Ok(())
 //!     });
-//!     projections_extractor_xcode_project::main(|options| defaults(options).after(STAGE_TARGETS, [without_tests]))
+//!     projections_extractor_xcode_project::run(|options| defaults(options).after(STAGE_TARGETS, [without_tests]))
 //! }
 //! ```
 
@@ -286,10 +286,10 @@ pub fn extract(cx: &Context, compose: impl FnOnce(&Options) -> Pipeline) -> Resu
 }
 
 /// Runs `compose(options)` as an extractor process: reads the request on stdin and writes the extraction on stdout
-/// (see [`projections_extractor_sdk::main`]). The built-in is `main(defaults)`; an extension's is
-/// `main(|options| defaults(options)…)` with stages of its own.
-pub fn main(compose: impl FnOnce(&Options) -> Pipeline) -> ExitCode {
-    projections_extractor_sdk::main(EXTRACTOR, |cx| extract(cx, compose))
+/// (see [`projections_extractor_sdk::run`]). The built-in is `run(defaults)`; an extension's is
+/// `run(|options| defaults(options)…)` with stages of its own.
+pub fn run(compose: impl FnOnce(&Options) -> Pipeline) -> ExitCode {
+    projections_extractor_sdk::run(EXTRACTOR, |cx| extract(cx, compose))
 }
 
 /// The source at `path`, failing with `summary` when it can't be read as one.

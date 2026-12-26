@@ -55,7 +55,7 @@ A convention of your own, such as leaving out your team's draft scenarios or
 showing on each scenario the team that owns its renderer, is a stage over the
 documents and scenarios the built-in reads. The extension is a custom extractor:
 a small Rust program that runs the
-[`scenario-catalog`](../scenario-catalog/README.md) library's `main` with the
+[`scenario-catalog`](../scenario-catalog/README.md) library's `run` with the
 default composition and your stage. It draws every document and scenario the
 built-in draws, under the same IDs, with what your stage changes:
 
@@ -70,7 +70,7 @@ fn main() -> std::process::ExitCode {
         }
         Ok(())
     });
-    projections_extractor_scenario_catalog::main(|options| defaults(options).after(STAGE_DOCUMENTS, [without_drafts]))
+    projections_extractor_scenario_catalog::run(|options| defaults(options).after(STAGE_DOCUMENTS, [without_drafts]))
 }
 ```
 

@@ -7,7 +7,7 @@
 //! [`Lockfile`] or a [`Gemspec`], and [`graph`] ([`STAGE_GRAPH`]) draws the project, each gem and what depends on
 //! what. A team's conventions are stages of its own: one before [`STAGE_GRAPH`] can change
 //! what was read; one after it can annotate the gems, with [`Database::locked`] saying which spec and source each
-//! package was drawn from. [`main`] runs a composition as an extractor.
+//! package was drawn from. [`run`] runs a composition as an extractor.
 //!
 //! ```no_run
 //! use projections_extractor_bundler::{STAGE_GRAPH, Stage, defaults};
@@ -30,7 +30,7 @@
 //!         }
 //!         Ok(())
 //!     });
-//!     projections_extractor_bundler::main(|options| defaults(options).after(STAGE_GRAPH, [internal]))
+//!     projections_extractor_bundler::run(|options| defaults(options).after(STAGE_GRAPH, [internal]))
 //! }
 //! ```
 
@@ -51,7 +51,7 @@ use serde_json::{Map, Value, json};
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::process::ExitCode;
 
-/// The built-in's name, which [`main`] reports its failures under.
+/// The built-in's name, which [`run`] reports its failures under.
 pub const EXTRACTOR: &str = "bundler-dependencies";
 
 /// The project's entity ID: the application or gem the lockfile (or gemspec) belongs to.
@@ -228,9 +228,9 @@ pub fn extract(cx: &Context, compose: impl FnOnce(&Options) -> Pipeline) -> Resu
 }
 
 /// Runs `compose(options)` as an extractor process: reads the request on stdin and writes the extraction on stdout
-/// (see [`projections_extractor_sdk::main`]). The built-in is `main(defaults)`.
-pub fn main(compose: impl FnOnce(&Options) -> Pipeline) -> ExitCode {
-    projections_extractor_sdk::main(EXTRACTOR, |cx| extract(cx, compose))
+/// (see [`projections_extractor_sdk::run`]). The built-in is `run(defaults)`.
+pub fn run(compose: impl FnOnce(&Options) -> Pipeline) -> ExitCode {
+    projections_extractor_sdk::run(EXTRACTOR, |cx| extract(cx, compose))
 }
 
 /// The object `value` is, or an empty one.

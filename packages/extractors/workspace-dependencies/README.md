@@ -298,7 +298,7 @@ managers read, so those don't show. Add the convention as a stage of your own
 after `graph`, over the [`node-workspace`](../node-workspace/README.md)
 library's default composition: `Dependencies::package` is the workspace package
 an entity is drawn from, its manifest included. The extension is a custom
-extractor: a small Rust program that runs the library's `main` with the default
+extractor: a small Rust program that runs the library's `run` with the default
 composition and your stage. Every package and dependency keeps its ID:
 
 ```rust
@@ -321,7 +321,7 @@ fn main() -> std::process::ExitCode {
         }
         Ok(())
     });
-    projections_extractor_node_workspace::main(|options| defaults(options).after(STAGE_GRAPH, [layers]))
+    projections_extractor_node_workspace::run(|options| defaults(options).after(STAGE_GRAPH, [layers]))
 }
 ```
 

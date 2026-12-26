@@ -80,7 +80,7 @@ The built-in is composable: it is the default composition of the
 A team's conventions the manifests don't say (which targets ship, which layer or
 team a target belongs to) are stages of its own before or after one of them. The
 extension is a custom extractor: a small Rust program that runs the library's
-`main` with the default composition and your stages. It draws every other item
+`run` with the default composition and your stages. It draws every other item
 the built-in draws, under the same IDs:
 
 ```rust
@@ -94,7 +94,7 @@ fn main() -> std::process::ExitCode {
         }
         Ok(())
     });
-    projections_extractor_swift_packages::main(|options| defaults(options).before(STAGE_GRAPH, [shipped]))
+    projections_extractor_swift_packages::run(|options| defaults(options).before(STAGE_GRAPH, [shipped]))
 }
 ```
 

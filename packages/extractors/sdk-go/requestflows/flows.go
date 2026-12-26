@@ -8,7 +8,7 @@
 // teams encode conventions in (Facts: constants in case lists and == tests, map
 // and table membership, struct-field values). Stages then turn the analysis
 // into an architecture/v0 extraction, and Default is the built-in's
-// composition of them. An extension is a custom extractor that runs Main with
+// composition of them. An extension is a custom extractor that runs Run with
 // Default plus stages of its own (see the package example and README.md).
 //
 // The graph is of direct relationships, never of paths: routes call their
