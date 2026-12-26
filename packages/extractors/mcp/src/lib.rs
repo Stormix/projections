@@ -149,10 +149,12 @@ impl<'c> Results<'c> {
         let surface = listed
             .with_context(|| format!("Could not list the MCP server's surface ({})", argv[0]))
             .map_err(|error| {
-                failure::failing(
+                // Why it stopped, as its stderr says, without credentials or the host's directories.
+                let said = failure::server_said(&finished.stderr, &self.host_directories());
+                failure::failing_said(
                     "The MCP server didn't list its tools, prompts and resources: fix the server, or the command that starts it",
-                    None,
                     error,
+                    said.as_deref(),
                 )
             })?;
         if let Some(first) = strays.first() {
@@ -285,8 +287,8 @@ fn relative_value(value: &mut Value, directories: &[(String, String)]) {
     }
 }
 
-/// `text` with each directory replaced by its project-relative path: `<dir>/x` by `x` (or `<relative>/x`), and `<dir>`
-/// alone by `.` (or `<relative>`).
+/// `text` with each directory replaced by its project-relative path: `<dir>/x` (or `<dir>\x`) by `x` (or
+/// `<relative>/x`), and `<dir>` alone by `.` (or `<relative>`).
 fn relative_text(text: &str, directories: &[(String, String)]) -> String {
     let mut text = text.to_owned();
     for (directory, relative) in directories {
@@ -299,7 +301,9 @@ fn relative_text(text: &str, directories: &[(String, String)]) -> String {
             format!("{relative}/")
         };
         let itself = if relative.is_empty() { ".".to_owned() } else { relative.clone() };
+        // Windows names what is inside it after a backslash.
         text = text.replace(&format!("{directory}/"), &inside);
+        text = text.replace(&format!("{directory}\\"), &inside);
         text = replace_whole(&text, directory, &itself);
     }
     text

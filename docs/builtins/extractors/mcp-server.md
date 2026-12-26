@@ -42,7 +42,12 @@ stdio entry point that runs the repository's own code: a server the project's
 not a configuration file or directory it's given to read), else a Node package's
 committed `bin`, when the package's own sources (not its tests) start a stdio
 server, or a uv-managed Python package's script. A package that uses the SDK
-only as a client, or serves MCP over HTTP, isn't proposed.
+only as a client, or serves MCP over HTTP, isn't proposed. When a script `node`
+runs (its entry script, or a module it preloads) imports what isn't committed
+(its package's `dist/`, which `.gitignore` leaves out, or a workspace package
+whose entry point is build output), explore lists the candidate with a `build`
+need naming that file: every revision needs it built first, so declare a prepare
+step that builds it in `.github/projections/environment.json`.
 
 ## What it reads
 
@@ -72,9 +77,11 @@ stdout: `initialize`, then each list method the server declares a capability
 for, following every page. It must answer `initialize` within 150 seconds and
 each list within 30. Its input then closes; a server that hasn't exited three
 seconds later is asked to (`SIGTERM`), then stopped. Standard error is kept for
-diagnostics and never compared. At a revision without the configuration file or
-`inputs.directory` the definition names (before the server was added, say),
-nothing starts and the extraction is absent.
+diagnostics and never compared; when the server stops before it answers, the
+failure quotes the line of it that says why (`Error [ERR_MODULE_NOT_FOUND]: …`),
+credentials removed and paths relative to the project. At a revision without the
+configuration file or `inputs.directory` the definition names (before the server
+was added, say), nothing starts and the extraction is absent.
 
 Each tool, prompt, resource and template becomes an `api/v0` declaration:
 `tool:<name>`, `prompt:<name>`, `resource:<uri>` and

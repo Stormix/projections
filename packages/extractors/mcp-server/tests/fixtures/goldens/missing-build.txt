@@ -1,0 +1,1 @@
+The MCP server didn't list its tools, prompts and resources: fix the server, or the command that starts it. First: Could not list the MCP server's surface (node): The server exited before answering initialize; its stderr says: Error [ERR_MODULE_NOT_FOUND]: Cannot find module 'dist/stdio.js' imported from [eval1]

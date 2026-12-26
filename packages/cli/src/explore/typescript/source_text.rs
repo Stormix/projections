@@ -68,18 +68,59 @@ fn whole_literal(argument: &str) -> bool {
         .is_some_and(|end| rest[end + quote.len_utf8()..].trim_start().starts_with([')', ',']))
 }
 
+/// A statement only an ES module may have: a static `import` (not `import(…)`) or an `export` (`export{a}from`, `export*`
+/// included), at a statement's start.
+static MODULE_SYNTAX: std::sync::LazyLock<Option<regex::Regex>> =
+    std::sync::LazyLock::new(|| regex::Regex::new(r#"(?m)(?:^|[;{}])\s*(?:import\s*[\w{*'"]|export[\s{*])"#).ok());
+
+/// Whether `text`, its comments and strings aside, has a statement only an ES module may have ([`MODULE_SYNTAX`]): what
+/// Node reads a `.js` file of a package whose `package.json` names no `type` as.
+pub(crate) fn module_syntax(text: &str) -> bool {
+    MODULE_SYNTAX.as_ref().is_some_and(|syntax| syntax.is_match(&masked(text)))
+}
+
+/// How a module specifier is loaded, which decides the `exports` condition Node resolves it with.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Operation {
+    /// `import … from`, `export … from` or `import '…'`: the importing file's own module system.
+    Static,
+    /// `import(…)`: always as an ES module.
+    Dynamic,
+    /// `require(…)`: always as CommonJS.
+    Require,
+}
+
 /// The module specifiers `text` imports, exports from or requires, its comments and other strings aside: found in its
 /// code alone ([`masked`]), and read from the strings where they stand.
 pub(crate) fn specifiers(text: &str) -> Vec<String> {
+    operations(text).into_iter().map(|(specifier, _)| specifier).collect()
+}
+
+/// [`specifiers`], each with how it is loaded.
+pub(crate) fn operations(text: &str) -> Vec<(String, Operation)> {
     let Some(specifiers) = SPECIFIERS.as_ref() else {
         return Vec::new();
     };
     let code = masked(text);
     specifiers
         .captures_iter(&code)
-        .filter_map(|found| found.get(1))
-        .map(|found| text[found.range()].to_owned())
-        .filter(|specifier| !specifier.trim().is_empty())
+        .filter_map(|found| Some((found.get(0)?.as_str(), found.get(1)?)))
+        .map(|(statement, found)| {
+            // A side-effect import's match starts with the `;`, `{` or `}` before it.
+            let statement = statement.trim_start_matches([';', '{', '}']).trim_start();
+            let operation = if statement.starts_with("require") {
+                Operation::Require
+            } else if statement.starts_with("import") && statement[..statement.len() - found.len()].contains('(') {
+                Operation::Dynamic
+            } else {
+                Operation::Static
+            };
+            // A call's specifier is its whole first argument, never the start of one it computes (`'./lib/' + mode`).
+            let computed = operation != Operation::Static && !whole_literal(&code[found.start().saturating_sub(1)..]);
+            (text[found.range()].to_owned(), operation, computed)
+        })
+        .filter(|(specifier, _, computed)| !computed && !specifier.trim().is_empty())
+        .map(|(specifier, operation, _)| (specifier, operation))
         .collect()
 }
 
@@ -241,5 +282,14 @@ const x = `${require('items-kind').kind} {${({a: 1}).a}}`
         ] {
             assert!(!super::computed_imports(text), "{text}");
         }
+        // A computed call names no specifier, not even the literal it starts with.
+        assert!(super::specifiers("require('./lib/' + mode + '.js'); import('./x/' + name)").is_empty());
+    }
+
+    #[test]
+    fn a_compact_export_is_module_syntax_and_exports_isnt() {
+        assert!(super::module_syntax("export{serve}from './bridge.js?v=1'"));
+        assert!(super::module_syntax("export*from './all.js'"));
+        assert!(!super::module_syntax("exports.serve = serve"));
     }
 }

@@ -3,7 +3,7 @@
 //! nearest it, and the modules it imports as Node does, never the bootstrap file itself, which never runs, nor tests.
 
 use super::directory;
-use crate::explore::typescript::{Mode, Reader, tsconfig, unbuilt_package};
+use crate::explore::typescript::{Mode, Reader, test_source, tsconfig, unbuilt_package};
 use serde_json::Value;
 use std::path::Path;
 use std::sync::LazyLock;
@@ -65,17 +65,10 @@ fn mode(project: &Path, application: &str) -> Mode {
         .map_or(Mode::Require, |manifest| Mode::of(&manifest))
 }
 
-/// Path segments and file name endings of tests, which the loader never loads.
-const TESTS: [&str; 4] = ["test", "tests", "__tests__", "e2e"];
-const TEST_SUFFIXES: [&str; 2] = [".spec.", ".test."];
-
 /// Whether the loader may load `file`: anything but the bootstrap file `entry`, which it reads for the root module but
-/// never runs, and tests. Files no module imports are counted too: the import graph isn't followed.
+/// never runs, and tests ([`test_source`]). Files no module imports are counted too: the import graph isn't followed.
 fn loads(file: &str, entry: Option<&str>) -> bool {
-    let name = file.rsplit('/').next().unwrap_or(file);
-    Some(file) != entry
-        && !TEST_SUFFIXES.iter().any(|suffix| name.contains(suffix))
-        && !file.split('/').any(|segment| TESTS.contains(&segment))
+    Some(file) != entry && !test_source(file)
 }
 
 /// The root module file `inputs.module` names (`<file>#<class>`), if it names one.

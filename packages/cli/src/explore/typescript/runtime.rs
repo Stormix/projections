@@ -54,7 +54,7 @@ const ALWAYS: [&str; 4] = ["node", "node-addons", "module-sync", "default"];
 
 /// What Node tries for a path that names no file exactly, after the path itself: CommonJS's extensions and a
 /// directory's index.
-const PROBES: [&str; 6] = [".js", ".json", ".node", "/index.js", "/index.json", "/index.node"];
+pub(super) const PROBES: [&str; 6] = [".js", ".json", ".node", "/index.js", "/index.json", "/index.node"];
 
 /// The files Node falls back to at a package's root when `main` names none, or there is no `main`.
 const ROOT_INDEXES: [&str; 3] = ["index.js", "index.json", "index.node"];
@@ -108,13 +108,19 @@ impl Runtime {
     /// filled in, none when the package doesn't export it. Without: `main` (default `index.js`) for the package
     /// itself, the path under its directory for a deeper import, each probed as Node probes it.
     pub(super) fn targets(&self, subpath: &str, mode: Mode) -> Vec<String> {
+        self.targets_under(subpath, mode, &[])
+    }
+
+    /// [`Runtime::targets`] with the `conditions` a command adds (`node --conditions=development`), which `exports`
+    /// matches beside the module system's and Node's own.
+    pub(super) fn targets_under(&self, subpath: &str, mode: Mode, conditions: &[String]) -> Vec<String> {
         match self {
             Runtime::Exports(map, directory) => {
                 let Some((value, star)) = most_specific(map, subpath) else {
                     return Vec::new();
                 };
                 let mut found = Vec::new();
-                resolve(value, mode, &mut found);
+                resolve(value, mode, conditions, &mut found);
                 found
                     .into_iter()
                     .map(|target| star.map_or(target.clone(), |star| target.replace('*', star)))
@@ -164,19 +170,19 @@ fn loadable(target: &str) -> bool {
     code_target(target) || target.ends_with(".json") || target.ends_with(".node")
 }
 
-/// Adds the target Node resolves `value` to in `mode`: the first condition it matches, in the order the manifest
-/// writes them, and the first of an array of fallbacks. Whether it resolved.
-fn resolve(value: &Ordered, mode: Mode, found: &mut Vec<String>) -> bool {
+/// Adds the target Node resolves `value` to in `mode`, with the `conditions` a command adds: the first condition it
+/// matches, in the order the manifest writes them, and the first of an array of fallbacks. Whether it resolved.
+fn resolve(value: &Ordered, mode: Mode, conditions: &[String], found: &mut Vec<String>) -> bool {
     match value {
         Ordered::Text(target) => {
             found.push(target.clone());
             true
         }
-        Ordered::List(items) => items.iter().any(|item| resolve(item, mode, found)),
+        Ordered::List(items) => items.iter().any(|item| resolve(item, mode, conditions, found)),
         Ordered::Object(keys) => keys
             .iter()
-            .filter(|(key, _)| key == mode.condition() || ALWAYS.contains(&key.as_str()))
-            .any(|(_, item)| resolve(item, mode, found)),
+            .filter(|(key, _)| key == mode.condition() || ALWAYS.contains(&key.as_str()) || conditions.contains(key))
+            .any(|(_, item)| resolve(item, mode, conditions, found)),
         _ => false,
     }
 }

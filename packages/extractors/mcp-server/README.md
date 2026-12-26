@@ -45,7 +45,10 @@ start (its dependencies installed, its build run) must be there in both
 revisions: run that in the projection's prepare steps. It must answer
 `initialize` within 150 seconds and each list request within 30; once listed,
 its input closes, and a server that hasn't exited three seconds later is asked
-to (`SIGTERM`), then stopped. Its stderr is a diagnostic, never compared.
+to (`SIGTERM`), then stopped. Its stderr is a diagnostic, never compared; when
+the server stops before it answers, the failure quotes the line of it that says
+why (`Error [ERR_MODULE_NOT_FOUND]: …`), credentials removed and paths relative
+to the project.
 
 | Item                | ID                                | Kind                | Data                                                                                                |
 | ------------------- | --------------------------------- | ------------------- | --------------------------------------------------------------------------------------------------- |

@@ -26,6 +26,7 @@ mod plan;
 pub(super) mod prepare;
 mod reader;
 mod runtime;
+mod scripts;
 mod source_text;
 mod types_entries;
 
@@ -43,6 +44,7 @@ pub(super) use install::{install_command, installed};
 use plan::{Package, Program, plan, timeout};
 use projections_extractor_catalog::candidacy::typescript_public_api::types_versions::{TypesVersions, Version};
 pub(super) use runtime::Mode;
+pub(super) use scripts::{test_source, unbuilt_script};
 pub(crate) use source_text::{computed_imports, file_url_imports, other_resolution, specifiers, string_contents};
 
 pub(super) const EXTRACTOR: &str = "typescript-public-api";
@@ -176,7 +178,15 @@ fn packages(
                 )
             };
             let builds = |config: &tsconfig::Tsconfig, imported: &[String]| {
-                imports::needed(&project, &tracked_listed, &workspace, &value, config, imported, Reader::Compiler)
+                imports::needed(
+                    &project,
+                    &tracked_listed,
+                    &workspace,
+                    &value,
+                    config,
+                    imported,
+                    Reader::Compiler.into(),
+                )
             };
             let program = Program {
                 listed: &tracked_listed,

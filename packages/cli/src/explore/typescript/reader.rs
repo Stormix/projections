@@ -4,6 +4,7 @@
 use super::entries;
 use super::imports::Workspace;
 use super::runtime::Mode;
+use super::source_text::Operation;
 use super::tsconfig;
 
 /// What reads a proposal's sources.
@@ -63,9 +64,34 @@ impl Reader {
         }
     }
 
+    /// The module specifiers Node loads in the source `text` of a file in its `Mode`, as [`Reader::imports`] reads
+    /// them, each with the module system it is resolved in: `require(…)` CommonJS's, `import(…)` an ES module's, and
+    /// a static import the file's own.
+    pub(in crate::explore) fn loads(mode: Mode, text: &str) -> Vec<(String, Mode)> {
+        let text = TYPE_ONLY
+            .as_ref()
+            .map_or(std::borrow::Cow::Borrowed(text), |types| types.replace_all(text, ""));
+        super::source_text::operations(&text)
+            .into_iter()
+            .map(|(specifier, operation)| {
+                let mode = match operation {
+                    Operation::Require => Mode::Require,
+                    Operation::Dynamic => Mode::Import,
+                    Operation::Static => mode,
+                };
+                (specifier, mode)
+            })
+            .collect()
+    }
+
     /// The files of `package` an import of its `subpath` names, in the order it tries them, and every file whose being
     /// there would do.
     pub(super) fn reached(self, package: &Workspace, subpath: &str) -> (Vec<String>, Vec<String>) {
+        self.reached_under(package, subpath, &[])
+    }
+
+    /// [`Reader::reached`], Node resolving `exports` with the `conditions` a command adds too.
+    pub(super) fn reached_under(self, package: &Workspace, subpath: &str, conditions: &[String]) -> (Vec<String>, Vec<String>) {
         match self {
             Reader::Compiler => {
                 let targets = package.targets(subpath);
@@ -76,7 +102,7 @@ impl Reader {
                 (targets, reached)
             }
             Reader::Node(mode) => {
-                let targets = package.runtime.targets(subpath, mode);
+                let targets = package.runtime.targets_under(subpath, mode, conditions);
                 (targets.clone(), targets)
             }
         }

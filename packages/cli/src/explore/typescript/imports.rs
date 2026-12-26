@@ -13,6 +13,7 @@ pub(in crate::explore) use super::reader::Reader;
 use super::runtime::{Runtime, native_toolchain};
 use super::source_text::specifiers;
 use super::tsconfig;
+use crate::explore::constants::MAX_MANIFEST_BYTES;
 
 /// A package of the repository: its directory, its public subpaths (patterns too), whether its manifest has an
 /// `exports` map, and the files `types`, `typings` and `main` name, project-relative.
@@ -77,9 +78,13 @@ impl Workspace {
 /// package they demonstrate, and never what the repository's own packages import.
 const DEMONSTRATIONS: [&str; 7] = ["sample", "samples", "example", "examples", "fixture", "fixtures", "__fixtures__"];
 
-/// The repository's packages by name, outside samples, examples and fixtures.
+/// The repository's packages by name, outside samples, examples and fixtures. Discovery runs untrusted, so a manifest
+/// past [`MAX_MANIFEST_BYTES`], a link or anything but a regular file is never read ([`crate::explore::files::whole`]).
 pub(super) fn workspace_packages(project: &Path, manifests: &[&String]) -> BTreeMap<String, Workspace> {
-    read_workspace(manifests, |manifest| super::json_text(&project.join(manifest)))
+    read_workspace(manifests, |manifest| {
+        let text = crate::explore::files::whole(project, manifest, MAX_MANIFEST_BYTES)?;
+        Some(projections_extractor_sdk::without_bom(&text).to_owned())
+    })
 }
 
 /// The repository's packages by name, as [`workspace_packages`] finds them, their manifests' text from `read`.
@@ -229,6 +234,17 @@ pub(super) fn split(specifier: &str) -> (&str, String) {
 
 /// Each of the packages a package read with `tsconfig` [`needed`] built first, as a need.
 pub(super) fn unbuilt(needed: Vec<Need>, tsconfig: Option<&str>) -> Vec<Value> {
+    build_needs(needed, Some(tsconfig.unwrap_or("its tsconfig")))
+}
+
+/// Each of the packages code Node runs as it is, without a compiler's `paths`, [`needed`] built first, as a need.
+pub(super) fn unbuilt_for_node(needed: Vec<Need>) -> Vec<Value> {
+    build_needs(needed, None)
+}
+
+/// Each of the packages [`needed`] built first, as a need, which offers mapping it to its sources with
+/// `compilerOptions.paths` in `tsconfig` when what reads them follows one.
+fn build_needs(needed: Vec<Need>, tsconfig: Option<&str>) -> Vec<Value> {
     needed
         .into_iter()
         .map(|need| {
@@ -247,11 +263,15 @@ pub(super) fn unbuilt(needed: Vec<Need>, tsconfig: Option<&str>) -> Vec<Value> {
             let package = if directory.is_empty() { "it" } else { directory.as_str() };
             let message = match entry {
                 Some(entry) => super::types_entries::message(&entry, &name, &target, &format!("{built}{native}"), package),
-                None => format!(
-                    "its sources import {name}, a package of this repository whose entry point isn't committed ({target} is build output{built}{native}): every revision a sweep or comparison reads needs {package} built first, so declare a prepare step that builds it in {}, which runs in each revision's workspace (with --trust), or map {name} to its sources with compilerOptions.paths in {}",
-                    environment_file(),
-                    tsconfig.unwrap_or("its tsconfig")
-                ),
+                None => {
+                    let mapped = tsconfig
+                        .map(|tsconfig| format!(", or map {name} to its sources with compilerOptions.paths in {tsconfig}"))
+                        .unwrap_or_default();
+                    format!(
+                        "its sources import {name}, a package of this repository whose entry point isn't committed ({target} is build output{built}{native}): every revision a sweep or comparison reads needs {package} built first, so declare a prepare step that builds it in {}, which runs in each revision's workspace (with --trust){mapped}",
+                        environment_file()
+                    )
+                }
             };
             json!({"kind": "build", "message": message})
         })
@@ -294,6 +314,20 @@ pub(super) struct Reached {
     pub entry: Option<TypesEntry>,
 }
 
+/// How [`needed`] reads a package: its `reader`, and the `exports` conditions the command running it adds (`node
+/// --conditions=development`), none for another.
+#[derive(Clone, Copy)]
+pub(super) struct Reading<'a> {
+    pub(super) reader: Reader,
+    pub(super) conditions: &'a [String],
+}
+
+impl From<Reader> for Reading<'static> {
+    fn from(reader: Reader) -> Self {
+        Reading { reader, conditions: &[] }
+    }
+}
+
 /// The build need rule: which of the repository's packages (`workspace`) a package (its manifest `manifest`), read by
 /// `reader` with `config`, needs built before the `imported` specifiers of its program ([`super::choice::program`], or
 /// what the NestJS loader loads) resolve: each it depends on whose entry point, for one of them, isn't there at every
@@ -310,8 +344,9 @@ pub(super) fn needed(
     manifest: &Value,
     config: &tsconfig::Tsconfig,
     imported: &[String],
-    reader: Reader,
+    reading: Reading<'_>,
 ) -> Vec<Need> {
+    let Reading { reader, conditions } = reading;
     let referenced = |package: &Workspace| {
         reader.reads_referenced_sources()
             && config
@@ -346,7 +381,7 @@ pub(super) fn needed(
         if needed.contains_key(name) || mapped() {
             continue;
         }
-        let (targets, reached) = reader.reached(package, &subpath);
+        let (targets, reached) = reader.reached_under(package, &subpath, conditions);
         // Built in the working tree only, it is still missing at every other revision a sweep or comparison reads.
         if let Some(first) = targets
             .first()

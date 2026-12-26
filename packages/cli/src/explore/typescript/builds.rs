@@ -1,7 +1,8 @@
 //! The build needs of one application's package, for a proposal that reads one rather than every package of the
 //! repository as `typescript-public-api` does: a NestJS application's, by the build need rule
-//! ([`super::imports::needed`]) both share. And, by the same rule, whether what a failed extraction couldn't find is
-//! a package's build output ([`unbuilt_output`]), so its failure says it needs a build rather than an install.
+//! ([`super::imports::needed`]) a script Node runs as it is shares ([`super::scripts`]). And, by the same rule, whether
+//! what a failed extraction couldn't find is a package's build output ([`unbuilt_output`]), so its failure says it
+//! needs a build rather than an install.
 
 use serde_json::Value;
 use std::collections::BTreeSet;
@@ -12,7 +13,7 @@ use super::tsconfig;
 use crate::explore::constants::{MAX_MANIFEST_BYTES, MOST_MANIFESTS_READ};
 
 /// The directory installed packages are in, whose manifests aren't the repository's packages.
-const INSTALLED: &str = "node_modules";
+pub(super) const INSTALLED: &str = "node_modules";
 
 /// The build needs of the one package in `directory` of the project at `project`, read with `tsconfig`, for what it
 /// `imports`: each reader with the specifiers it follows (a NestJS application's, by module system). The repository's
@@ -40,7 +41,7 @@ pub(in crate::explore) fn unbuilt_package(
         .unwrap_or_default();
     let mut needs: Vec<super::imports::Need> = Vec::new();
     for (reader, imported) in imports {
-        for need in super::imports::needed(project, &listed, &workspace, &manifest, &config, imported, *reader) {
+        for need in super::imports::needed(project, &listed, &workspace, &manifest, &config, imported, (*reader).into()) {
             if !needs.iter().any(|known| known.name() == need.name()) {
                 needs.push(need);
             }

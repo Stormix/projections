@@ -39,8 +39,12 @@ fn configured() -> Value {
 
 /// Compares a failure's message with the golden `<name>.txt`, or writes it with `PROJECTIONS_UPDATE_GOLDEN=1`.
 fn failure(name: &str, error: anyhow::Error) {
+    golden_text(name, format!("{error:#}\n"));
+}
+
+/// Compares `actual` with the golden `<name>.txt`, or writes it with `PROJECTIONS_UPDATE_GOLDEN=1`.
+fn golden_text(name: &str, actual: String) {
     let path = goldens().join(format!("{name}.txt"));
-    let actual = format!("{error:#}\n");
     if std::env::var("PROJECTIONS_UPDATE_GOLDEN").as_deref() == Ok("1") {
         fs::write(&path, &actual).unwrap();
         return;
@@ -116,4 +120,13 @@ fn definitions_that_cannot_start_the_server_fail() {
         )
         .unwrap_err(),
     );
+    // Its entry imports build output that isn't there: why is only in its stderr, which the failure quotes, with the
+    // paths Node writes on Windows read with `/`.
+    let missing = run(
+        &root,
+        json!({"command": ["node", "--input-type=module", "-e", "import './dist/stdio.js'"]}),
+        true,
+    )
+    .unwrap_err();
+    golden_text("missing-build", format!("{missing:#}\n").replace('\\', "/"));
 }

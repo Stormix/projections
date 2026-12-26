@@ -61,3 +61,7 @@ pub(super) const MOST_MANIFESTS_READ: usize = 5_000;
 
 /// The largest package manifest read for that, in bytes: a manifest is a few kilobytes.
 pub(super) const MAX_MANIFEST_BYTES: u64 = 1024 * 1024;
+
+/// The largest environment file (`.github/projections/environment.json`) explore reads for its prepare steps, in
+/// bytes: one declares a few steps.
+pub(super) const MAX_ENVIRONMENT_BYTES: u64 = 1024 * 1024;
