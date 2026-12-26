@@ -173,8 +173,9 @@ fails before any stage runs.
 ([`contract.json`](../../schemas/fixtures/sdk/contract.json)) and the published
 schemas; don't edit them, `tools fix --only sdkgen` regenerates them. Everything
 else is written by hand. `extractor-testing/` is the harness, `spring/` the
-`spring-di` built-in's library, `conformance/` the suite's driver, and
-`extractor/src/test/` the SDK's own tests.
+`spring-di` built-in's library, `jpa/` a port of the `jpa-schema` built-in's
+library (not published; the built-in is still Rust), `conformance/` the suite's
+driver, and `extractor/src/test/` the SDK's own tests.
 
 ## Built-ins in Java
 

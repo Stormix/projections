@@ -32,6 +32,10 @@ exclude = [
   # included, and no published schema describes a failure. Its golden test compares every response byte for byte, and
   # the goldens it shares with spring-di are validated there.
   "packages/extractors/sdk-java/spring/src/test/resources/fixtures/**/*.json",
+  # The Java jpa library's test fixtures: its case list, the revisions its cases examine (schema snapshots among them,
+  # several malformed on purpose, one starting with a byte order mark) and its goldens, which are extractor responses,
+  # failures included, that its golden test compares byte for byte.
+  "packages/extractors/sdk-java/jpa/src/test/resources/jpa/fixtures/**/*.json",
   # VS Code's MCP server configuration (JSON with comments), which has no published schema: the mcp-server extractor
   # reads it in its fixture server's revisions, and its tests are the check.
   "packages/extractors/mcp-server/tests/fixtures/**/.vscode/mcp.json",

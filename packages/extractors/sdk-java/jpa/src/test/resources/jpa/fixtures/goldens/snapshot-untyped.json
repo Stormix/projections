@@ -1,0 +1,1 @@
+{"failure":{"first":{"message":"Database column \"column:t/a\" data.type must be a nonempty string","path":"untyped.json"},"summary":"The schema snapshot can't be read: fix the file inputs.snapshot names, or export it again"},"protocolVersion":0}

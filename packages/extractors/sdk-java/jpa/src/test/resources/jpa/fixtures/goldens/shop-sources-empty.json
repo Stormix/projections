@@ -1,0 +1,1 @@
+{"failure":{"first":{"message":"inputs.sources must name at least one file, folder or glob"},"summary":"inputs.sources isn't a list of sources: set it to Java or Kotlin files, folders or globs"},"protocolVersion":0}

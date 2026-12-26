@@ -1,0 +1,1 @@
+{"failure":{"first":{"line":2,"message":"unclosed declaration of A","path":"Source.java"},"summary":"A JPA source doesn't parse: fix its syntax, or leave it out with inputs.exclude"},"protocolVersion":0}

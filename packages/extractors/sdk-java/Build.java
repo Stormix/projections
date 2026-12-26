@@ -21,8 +21,8 @@ import javax.tools.ToolProvider;
  * <p>Every source compiles for Java 17 ({@code --release 17}), the SDK's floor, with every lint as an error; on Java 22
  * or newer, the classes the jar keeps for Java 22 ({@code src/main/java22}) compile too, for Java 22, and replace their
  * Java 17 versions in {@code classes/}, as the jar's would on that Java. The output directory holds {@code classes/},
- * the SDK, its testing harness, the built-ins' libraries ({@code spring/}) and the driver, and {@code test-classes/};
- * it is {@code build/} under this directory unless {@code --out} names another.
+ * the SDK, its testing harness, the built-ins' libraries ({@code spring/} and {@code jpa/}) and the driver, and
+ * {@code test-classes/}; it is {@code build/} under this directory unless {@code --out} names another.
  */
 public final class Build {
     /** The Java release every source compiles for: the SDK's floor. */
@@ -49,6 +49,7 @@ public final class Build {
                 sdk.resolve("extractor/src/main/java"),
                 sdk.resolve("extractor-testing/src/main/java"),
                 sdk.resolve("spring/src/main/java"),
+                sdk.resolve("jpa/src/main/java"),
                 sdk.resolve("conformance/src/main/java")));
         overlay(classes, out.resolve("classes-" + VERSIONED), List.of(classes), sdk.resolve("extractor/src/main/java" + VERSIONED));
         switch (command) {
@@ -56,7 +57,9 @@ public final class Build {
             case "test" -> {
                 Path tests = out.resolve("test-classes");
                 compile(tests, List.of(classes), sources(
-                        sdk.resolve("extractor/src/test/java"), sdk.resolve("spring/src/test/java")));
+                        sdk.resolve("extractor/src/test/java"),
+                        sdk.resolve("spring/src/test/java"),
+                        sdk.resolve("jpa/src/test/java")));
                 overlay(tests, out.resolve("test-classes-" + VERSIONED), List.of(classes, tests),
                         sdk.resolve("extractor/src/test/java" + VERSIONED));
                 List<String> run = new ArrayList<>(List.of(java()));
@@ -65,7 +68,10 @@ public final class Build {
                     run.add("--enable-native-access=ALL-UNNAMED");
                 }
                 String classpath = String.join(java.io.File.pathSeparator,
-                        classes.toString(), tests.toString(), sdk.resolve("spring/src/test/resources").toString());
+                        classes.toString(),
+                        tests.toString(),
+                        sdk.resolve("spring/src/test/resources").toString(),
+                        sdk.resolve("jpa/src/test/resources").toString());
                 run.addAll(List.of("-cp", classpath, "com.githubnext.projections.extractor.TestRunner", filter));
                 int status = new ProcessBuilder(run)
                         .inheritIO()

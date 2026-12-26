@@ -1,0 +1,1 @@
+{"failure":{"first":{"message":"schema metadata must be an object","path":"metadata-array.json"},"summary":"The schema snapshot can't be read: fix the file inputs.snapshot names, or export it again"},"protocolVersion":0}

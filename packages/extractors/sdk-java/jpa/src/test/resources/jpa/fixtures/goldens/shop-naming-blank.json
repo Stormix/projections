@@ -1,0 +1,1 @@
+{"failure":{"first":{"message":"inputs.naming must be \"jpa\" or \"spring-boot\""},"summary":"inputs.naming isn't a naming strategy: set it to jpa or spring-boot"},"protocolVersion":0}

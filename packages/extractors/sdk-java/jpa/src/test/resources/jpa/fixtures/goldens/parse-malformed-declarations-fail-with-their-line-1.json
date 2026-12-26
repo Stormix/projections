@@ -1,0 +1,1 @@
+{"failure":{"first":{"line":3,"message":"unexpected `}`","path":"Source.java"},"summary":"A JPA source doesn't parse: fix its syntax, or leave it out with inputs.exclude"},"protocolVersion":0}
