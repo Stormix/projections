@@ -95,6 +95,11 @@ pub struct Repository {
     /// `git-objects` mode, where the Git tree is the list.
     #[serde(rename = "files", default, skip_serializing_if = "Option::is_none")]
     pub files: Option<FileList>,
+    /// A copy of the revision's files with no links in it, for an extractor whose definition declares
+    /// `extractor.linkFree` for this operating system: read the revision's files here by path, without needing to
+    /// refuse links yourself. Tools still run in `root`. Absent otherwise, and in `git-objects` mode.
+    #[serde(rename = "linkFree", default, skip_serializing_if = "Option::is_none")]
+    pub link_free: Option<LinkFreeCopy>,
 }
 
 /// In `git-objects` mode: the Git directory and the examined tree.
@@ -135,6 +140,18 @@ pub struct FileList {
     /// A read-only JSON file holding an array of repository-relative, `/`-separated paths in byte order.
     #[serde(rename = "file")]
     pub file: String,
+}
+
+/// A copy of the revision's files with no links in it, for an extractor whose definition declares `extractor.linkFree`
+/// for this operating system: read the revision's files here by path, without needing to refuse links yourself. Tools
+/// still run in `root`. Absent otherwise, and in `git-objects` mode.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct LinkFreeCopy {
+    /// A private directory holding a copy of the files the extractor may read (the listed files within `scope`, and
+    /// `buildOutputs`) at the same relative paths as under `root`, with only regular files and directories: every
+    /// symlink, junction, other reparse point and special file is left out.
+    #[serde(rename = "root")]
+    pub root: String,
 }
 
 /// Whether the run is trusted and may use the network.

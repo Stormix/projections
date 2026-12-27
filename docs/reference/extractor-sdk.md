@@ -1823,6 +1823,7 @@ so a document read and written back is unchanged.
 | `GitObjects` | `pub struct GitObjects { .. }` | In `git-objects` mode: the Git directory and the examined tree. |
 | `LabelFormat` | `pub enum LabelFormat` | `code`: an identifier, a path, a route, a package ID, set in the code font. `text`: words people wrote (a display name, a task name, a schedule), set in the UI font. |
 | `LabelPart` | `pub struct LabelPart { .. }` | One run of a label, in one format. |
+| `LinkFreeCopy` | `pub struct LinkFreeCopy { .. }` | A copy of the revision's files with no links in it, for an extractor whose definition declares `extractor.linkFree` for this operating system: read the revision's files here by path, without needing to refuse links yourself. Tools still run in `root`. Absent otherwise, and in `git-objects` mode. |
 | `Location` | `pub struct Location { .. }` | The place in the source, when known. |
 | `Presence` | `pub enum Presence` | Whether what the projection describes (its subject: a workflow, a manifest, a schema file) exists at the examined revision. `present`: it does, though it may be empty. `absent`: it doesn't (for example a workflow the revision predates), so the extraction has no entities or relationships and `missingInputs` names what is missing. Omitted: not reported, which is unknown, never present; v1 will require it. Part of the digest when written. |
 | `Presentation` | `pub struct Presentation { .. }` | A `data` field the extractor supplies in its ecosystem's own idiom specifically for presentation, such as a declaration as its language writes it, which would be exhausting to model as structured data. The item's structured fields stay what a comparison judges, so a difference in it on a matched item is never a change when it is presentation for both versions, each marked by the schema or declared by its own extraction. Its value is still shown, validated, part of the digest and checked by reruns. Put facts in structured fields and keep presentation for display concerns; when unsure, model it as structured data. |
@@ -2874,6 +2875,20 @@ One run of a label, in one format.
 | `format` | `pub format: LabelFormat` | What the run is. |
 | `text` | `pub text: String` | The run's text; never empty. |
 
+### `schema::LinkFreeCopy`
+
+```rust
+pub struct LinkFreeCopy { .. }
+```
+
+A copy of the revision's files with no links in it, for an extractor whose definition declares `extractor.linkFree`
+for this operating system: read the revision's files here by path, without needing to refuse links yourself. Tools
+still run in `root`. Absent otherwise, and in `git-objects` mode.
+
+| Member | Signature | Description |
+|---|---|---|
+| `root` | `pub root: String` | A private directory holding a copy of the files the extractor may read (the listed files within `scope`, and `buildOutputs`) at the same relative paths as under `root`, with only regular files and directories: every symlink, junction, other reparse point and special file is left out. |
+
 ### `schema::Location`
 
 ```rust
@@ -2972,6 +2987,7 @@ Where the examined revision is and what it is.
 | `declared_scope` | `pub declared_scope: Option<Vec<String>>` | The scope as the definition declares it (or its built-in's inputs imply it), repository-relative, with its globs as written rather than resolved against this revision: `scope` names only the paths a glob matches here. Present only when it holds a glob; otherwise it is `scope`. The SDKs check a subject anchor against both, so one a glob declares is absent at a revision without it rather than outside the scope. |
 | `files` | `pub files: Option<FileList>` | The examined revision's own files: what Git lists for it (a commit's tree; in the working tree, tracked files and untracked ones Git doesn't ignore), listed before any prepare step ran, so installed dependencies and generated files are never among them, whatever the mode. The SDKs' `files()` lists these, with `buildOutputs`, within `scope`. Files under `root` that aren't listed (prepare output) can still be read by path. Absent in `git-objects` mode, where the Git tree is the list. |
 | `git` | `pub git: Option<GitObjects>` | In `git-objects` mode: the Git directory and the examined tree. |
+| `link_free` | `pub link_free: Option<LinkFreeCopy>` | A copy of the revision's files with no links in it, for an extractor whose definition declares `extractor.linkFree` for this operating system: read the revision's files here by path, without needing to refuse links yourself. Tools still run in `root`. Absent otherwise, and in `git-objects` mode. |
 | `mode` | `pub mode: String` | How the revision is given: the user's checkout read in place, a reused workspace, a temporary materialization, or Git objects with nothing on disk. |
 | `project` | `pub project: Option<String>` | The definition's project: the directory holding its `.github/projections` or `.projections`, relative to `root` (and to the Git tree in `git-objects` mode), `/`-separated; empty for the repository's root. The definition's paths and inputs are relative to it, and the extractor runs there. Absent means the root. |
 | `revision` | `pub revision: Revision` | The examined revision. |

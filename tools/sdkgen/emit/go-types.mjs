@@ -11,6 +11,7 @@ const records = [
   'Repository',
   'FileList',
   'GitObjects',
+  'LinkFreeCopy',
   'Revision',
   'Capabilities',
   'GenerationSnapshot',

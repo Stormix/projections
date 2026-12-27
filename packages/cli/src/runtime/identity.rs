@@ -276,7 +276,7 @@ impl Runner {
         let lent = super::lending::lend(&repository, copy.root(), &lending, None)?;
         let own = super::own_files::extractor_code(&definition);
         let linked = lent.linked_source(|path| super::scope::within(&held, path) || super::own_files::is_own(&own, path));
-        let placement = Placement {
+        let mut placement = Placement {
             mode: "materialized",
             root: Some(copy.root().to_path_buf()),
             cwd: repository.clone(),
@@ -304,7 +304,7 @@ impl Runner {
             scope: Some(held),
         };
         let argv = self.extractor_argv(&definition, &working, &placement)?;
-        let request = self.placed_request(&definition, &placement);
+        let request = self.placed_request(&definition, &mut placement)?;
         let extraction = self.run_request(&definition, &argv, request, &placement)?;
         let scoped = self.extraction_document(&copy, &working, &definition, digest, extraction, Origin::Ran(&placement))?;
         let variation = crate::determinism::variation(&full, &scoped)?;

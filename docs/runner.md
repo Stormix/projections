@@ -40,6 +40,8 @@ Each page below covers one part of the runner:
   scenarios, and saved extraction and comparison documents.
 - [Untrusted pull request review](runner/pull-requests.md) explains how to
   review a pull request with `pr` without executing its code.
+- [A copy with no links in it](runner/link-free.md) covers `extractor.linkFree`,
+  for a runtime that can't read without following links.
 - [Network use](runner/network.md) lists what goes online and when, and covers
   `--remote` and `--offline`.
 - [Caches and stores](runner/caches.md) documents the helper cache, extraction

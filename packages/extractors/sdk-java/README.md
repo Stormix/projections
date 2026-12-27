@@ -104,9 +104,10 @@ attaches it (`scripts/check-maven.mjs`).
   calls do it (the jar's Java 22 classes, through the foreign function API:
   `openat` on macOS, and `NtCreateFile` relative to each directory's handle on
   Windows), and on Windows and macOS with Java 17 to 21 a read is refused rather
-  than risked
-  ([0060](../../../.decisions/0060-java-sdk-native-reads-from-java-22.md)). From
-  Java 22 the JDK warns once that the SDK calls the operating system:
+  than risked, unless the runner gives a
+  [copy with no links in it](#reading-on-windows-and-macos-with-java-17-to-21)
+  ([0072](../../../.decisions/0072-runner-gives-a-link-free-copy.md)). From Java
+  22 the JDK warns once that the SDK calls the operating system:
   `--enable-native-access=ALL-UNNAMED` quiets it; pipelines of named stages and
   the items they draw (`Pipeline`, `Stage`, `Graph`, `ExtensionNamespace`);
   canonical JSON and generated values (`CanonicalJson`, `Basis`, `Generations`);
@@ -167,6 +168,23 @@ A team extends it by name: `pipeline.after("acme/read", new Stage<>(…))`,
 `before`, `replace` and `without` each return a new pipeline, and one that names
 a stage the pipeline doesn't have, or would leave it two stages with one name,
 fails before any stage runs.
+
+## Reading on Windows and macOS with Java 17 to 21
+
+Those JDKs have no directory walk that refuses links, so the SDK refuses to read
+the revision's files there rather than risk reading outside it, unless the
+runner gives it a copy with no links in it. Declare the systems in the
+definition, and the SDK reads from the copy (`repository.linkFree`) wherever it
+is given:
+
+```json
+"extractor": {"command": ["java", "-jar", "tools/extractor.jar"], "access": "files", "linkFree": ["windows", "macos"]}
+```
+
+The runner copies the extractor's scope for each run on those systems, whatever
+Java the command starts
+([a copy with no links in it](../../../docs/runner/link-free.md),
+[0072](../../../.decisions/0072-runner-gives-a-link-free-copy.md)).
 
 ## Generated and hand-written
 

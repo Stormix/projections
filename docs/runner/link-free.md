@@ -1,0 +1,45 @@
+# A copy with no links in it
+
+An extractor reads only the revision's files, never what a symlink or junction
+in it names. The SDKs refuse a link at any component of a path they read, by
+opening each directory relative to the one before it. Where an extractor's
+runtime can't do that, the runner gives it a copy of its files with no links in
+it.
+
+A runtime that can't read a file without following a link on some operating
+system (the Java SDK on Java 17 to 21, on Windows and macOS) declares those
+systems in `extractor.linkFree`:
+
+```json
+"extractor": {"command": ["java", "-jar", "tools/extractor.jar"], "access": "files", "linkFree": ["windows", "macos"]}
+```
+
+On those systems, wherever the revision is on disk (in place, in a workspace or
+in a temporary copy, never from Git objects), the runner copies the files the
+extractor may read (its listed files within its scope, and its build outputs)
+into a new private directory, `repository.linkFree.root` in its request, opening
+each without following a link at any component. Only regular files are copied:
+symlinks, junctions and special files are left out, and the extraction's
+`limitations` name them. Tools still run in `repository.root`. Under container
+isolation the copy is mounted read-only at `/link-free`. It holds at most 50,000
+files and the copy limit's bytes (`PROJECTIONS_MAX_COPY_BYTES`, 256 MiB by
+default); narrow a larger one with `execution.scope`. Two of the revision's
+paths that differ only in case (or Unicode normalization) fail the copy where
+the temporary directory's file system ignores the difference, since a read of
+either could find the other's file; point `TMPDIR` at a case-sensitive file
+system for such a revision. The copy is made for every run on a system the
+definition names, whatever version of its runtime the command starts, so name
+only the systems that need it
+([0072](../../.decisions/0072-runner-gives-a-link-free-copy.md)).
+
+## In the request
+
+`repository.linkFree.root` names the copy: a private directory holding the files
+the extractor may read (the listed files within `repository.scope`, and
+`repository.buildOutputs`) at the same relative paths as under
+`repository.root`, with only regular files and directories in it. Read the
+revision's files there by path, which no link can redirect; run tools in
+`repository.root`. It's absent when the definition doesn't name the runner's
+operating system, and in `git-objects` mode, where nothing is on disk. The Java
+SDK's `Request.readBytes` and `Request.readText` read from it when it's present
+([the request](../contracts/extractors.md)).

@@ -86,7 +86,7 @@ impl Runner {
         let probed = (|| {
             placement.build_outputs = self.build_outputs(&working, &definition, &mut placement)?;
             let argv = self.extractor_argv(&definition, &own, &placement)?;
-            let request = self.placed_request(&definition, &placement);
+            let request = self.placed_request(&definition, &mut placement)?;
             let extraction = self.run_request(&definition, &argv, request, &placement)?;
             let probed = self.extraction_document(&working, &own, &definition, digest, extraction, Origin::Ran(&placement))?;
             crate::determinism::variation(first, &probed)

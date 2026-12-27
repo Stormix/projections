@@ -103,6 +103,14 @@ export const CommandExtractorSchema = Closed({
         "What the command reads of the revision. `files`: only its files, so another commit is a temporary copy with nothing prepared, and the environment's prepare steps never run for it. `checkout` (the default): it may read what they install or generate, so another commit is extracted in a workspace they prepare.",
     }),
   ),
+  linkFree: Type.Optional(
+    Type.Array(Type.Enum(['linux', 'macos', 'windows']), {
+      uniqueItems: true,
+      description:
+        'The operating systems on which the runner gives the command a private copy of the files it may read with every link left out (`repository.linkFree` in its request), ' +
+        "for a runtime that can't read without following links there: the Java SDK on Java 17 to 21 on Windows and macOS. The copy is made for every run on those systems that has files on disk, so declare only the systems that need it.",
+    }),
+  ),
   sources: Type.Optional(Sources),
 })
 /** The JSON Schema of a `DefaultComparator`, `{options?}`. */

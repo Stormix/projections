@@ -256,3 +256,21 @@ fn a_built_ins_conventions_are_checked_when_its_definition_loads() {
     assert_eq!(error_pointer(&error).as_deref(), Some("/extractor/upstream"));
     assert!(error.to_string().contains("composing its stages"), "{error}");
 }
+
+#[test]
+fn a_command_names_the_distinct_operating_systems_it_wants_a_link_free_copy_on() {
+    let definition = |link_free: serde_json::Value| {
+        validate_definition(&json!({"id": "x", "renderer": "graph",
+            "extractor": {"command": ["java", "-jar", "x.jar"], "linkFree": link_free}}))
+    };
+    let normalized = definition(json!(["windows", "macos"])).unwrap();
+    assert_eq!(normalized["extractor"]["linkFree"], json!(["windows", "macos"]));
+    for (link_free, message) in [
+        (json!("windows"), "must be an array"),
+        (json!(["darwin"]), "not darwin"),
+        (json!(["linux", "linux"]), "lists linux twice"),
+    ] {
+        let error = definition(link_free).unwrap_err();
+        assert!(format!("{error:#}").contains(message), "{error:#}");
+    }
+}

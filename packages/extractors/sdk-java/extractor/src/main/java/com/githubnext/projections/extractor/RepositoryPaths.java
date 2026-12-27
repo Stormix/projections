@@ -1,13 +1,16 @@
 package com.githubnext.projections.extractor;
 
 import java.io.IOException;
+import java.nio.channels.SeekableByteChannel;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Paths in the examined revision: repository-relative paths that never leave the repository, files read without
@@ -122,6 +125,37 @@ public final class RepositoryPaths {
             throw new IOException("Not a regular file: " + root);
         }
         return NoFollow.readBeneath(root, segments, root.resolve(relative), maxBytes);
+    }
+
+    /**
+     * The bytes of the regular file {@code relative} in {@code copy}, the runner's copy of the revision's files with no
+     * link in it ({@code repository.linkFree}), at most {@code maxBytes}: read by its path, which no link can redirect.
+     * A path that leaves the copy is refused, and so, should the copy hold one after all, is a link on the way.
+     */
+    static byte[] readCopied(Path copy, String relative, int maxBytes) throws IOException {
+        Path path = copy;
+        for (String segment : segments(relative)) {
+            if (!path.equals(copy) && NoFollow.linkLike(
+                    Files.readAttributes(path, BasicFileAttributes.class, LinkOption.NOFOLLOW_LINKS))) {
+                throw new ExtractorInputException("Extractor input may not traverse symlinks: " + relative, relative);
+            }
+            path = path.resolve(segment);
+        }
+        Path shown = path;
+        BasicFileAttributes attributes;
+        try {
+            attributes = Files.readAttributes(path, BasicFileAttributes.class, LinkOption.NOFOLLOW_LINKS);
+        } catch (NoSuchFileException absent) {
+            throw new IOException("Not a regular file: " + relative + " isn't in the runner's copy of the revision's files, "
+                    + "which leaves out links and special files", absent);
+        }
+        if (!attributes.isRegularFile()) {
+            throw new IOException("Not a regular file: " + shown);
+        }
+        try (SeekableByteChannel channel = NoFollow.bounded(
+                () -> Files.newByteChannel(shown, Set.of(StandardOpenOption.READ, LinkOption.NOFOLLOW_LINKS)), shown)) {
+            return NoFollow.read(channel, shown, maxBytes);
+        }
     }
 
     /** The segments of the repository-relative {@code relative}, refusing one that leaves it. */

@@ -8,6 +8,7 @@ export const protocolTypes = [
   {name: 'Repository', at: 'extractor-request/v0.json#/properties/repository'},
   {name: 'GitObjects', at: 'extractor-request/v0.json#/properties/repository/properties/git'},
   {name: 'FileList', at: 'extractor-request/v0.json#/properties/repository/properties/files'},
+  {name: 'LinkFreeCopy', at: 'extractor-request/v0.json#/properties/repository/properties/linkFree'},
   {name: 'Capabilities', at: 'extractor-request/v0.json#/properties/capabilities'},
   {name: 'GenerationSnapshot', at: 'extractor-request/v0.json#/properties/generations'},
   {name: 'ExtractorCache', at: 'extractor-request/v0.json#/properties/cache'},

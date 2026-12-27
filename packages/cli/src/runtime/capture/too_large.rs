@@ -8,7 +8,7 @@ use crate::runtime::{MAX_BYTES, MAX_FILES, constants::NOTED_PATHS};
 pub const COPY_LIMIT_VARIABLE: &str = "PROJECTIONS_MAX_COPY_BYTES";
 
 /// The most bytes a whole revision may copy: 256 MiB, or `PROJECTIONS_MAX_COPY_BYTES`.
-pub(super) fn copy_limit() -> usize {
+pub(in crate::runtime) fn copy_limit() -> usize {
     std::env::var(COPY_LIMIT_VARIABLE)
         .ok()
         .and_then(|value| value.parse().ok())
@@ -16,7 +16,7 @@ pub(super) fn copy_limit() -> usize {
         .unwrap_or(MAX_BYTES)
 }
 
-pub(super) fn copy_limit_text() -> String {
+pub(in crate::runtime) fn copy_limit_text() -> String {
     let limit = copy_limit();
     if limit.is_multiple_of(1024 * 1024) {
         format!("{} MiB", limit / (1024 * 1024))

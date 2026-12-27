@@ -1,11 +1,11 @@
 ---
 id: '0060'
 title: From Java 22 the Java SDK reads without following links through the operating system's own calls; before it, Windows and older macOS fail closed
-status: accepted
+status: superseded
 date: 2026-12-24
 kind: decision
 supersedes: []
-superseded_by: []
+superseded_by: ['0072']
 keywords:
   - Java
   - Java SDK

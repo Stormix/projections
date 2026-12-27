@@ -78,6 +78,9 @@ impl Runner {
         if request["repository"]["files"]["file"].is_string() {
             request["repository"]["files"]["file"] = json!("/files.json");
         }
+        if request["repository"]["linkFree"]["root"].is_string() {
+            request["repository"]["linkFree"]["root"] = json!("/link-free");
+        }
         if let Some(result) = run.bounds.result {
             request["result"] = result.in_container();
         }
@@ -190,6 +193,11 @@ fn create_argv(
     if let Some(files) = request["repository"]["files"]["file"].as_str() {
         ensure!(!files.contains(','), "The revision's file list path must not contain a comma");
         create.extend(["--mount".into(), format!("type=bind,src={files},dst=/files.json,readonly")]);
+    }
+    // The copy of its files with no links in it, when the definition declares one, read-only at a fixed path.
+    if let Some(link_free) = request["repository"]["linkFree"]["root"].as_str() {
+        ensure!(!link_free.contains(','), "The link-free copy's path must not contain a comma");
+        create.extend(["--mount".into(), format!("type=bind,src={link_free},dst=/link-free,readonly")]);
     }
     // The definition's revision supplies the extractor program when it
     // differs from the examined revision.

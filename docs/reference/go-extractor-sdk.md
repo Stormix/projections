@@ -629,6 +629,20 @@ LabelPart is one run of a label, in one format.
 | `Format` | `Format LabelFormat` | Format is what the run is. |
 | `Text` | `Text string` | Text is the run's text; never empty. |
 
+### `LinkFreeCopy`
+
+```go
+type LinkFreeCopy struct
+```
+
+LinkFreeCopy is a copy of the revision's files with no links in it, for an extractor whose definition declares
+`extractor.linkFree` for this operating system: read the revision's files here by path, without needing to refuse
+links yourself. Tools still run in `root`. Absent otherwise, and in `git-objects` mode.
+
+| Member | Signature | Description |
+|---|---|---|
+| `Root` | `Root string` | Root is a private directory holding a copy of the files the extractor may read (the listed files within `scope`, and `buildOutputs`) at the same relative paths as under `root`, with only regular files and directories: every symlink, junction, other reparse point and special file is left out. |
+
 ### `Location`
 
 ```go
@@ -720,6 +734,7 @@ Repository is where the examined revision is and what it is.
 | `DeclaredScope` | `DeclaredScope []string` | DeclaredScope is the scope as the definition declares it (or its built-in's inputs imply it), repository-relative, with its globs as written rather than resolved against this revision: `scope` names only the paths a glob matches here. Present only when it holds a glob; otherwise it is `scope`. The SDKs check a subject anchor against both, so one a glob declares is absent at a revision without it rather than outside the scope. |
 | `Files` | `Files *FileList` | Files is the examined revision's own files: what Git lists for it (a commit's tree; in the working tree, tracked files and untracked ones Git doesn't ignore), listed before any prepare step ran, so installed dependencies and generated files are never among them, whatever the mode. The SDKs' `files()` lists these, with `buildOutputs`, within `scope`. Files under `root` that aren't listed (prepare output) can still be read by path. Absent in `git-objects` mode, where the Git tree is the list. |
 | `Git` | `Git *GitObjects` | Git is in `git-objects` mode: the Git directory and the examined tree. |
+| `LinkFree` | `LinkFree *LinkFreeCopy` | LinkFree is a copy of the revision's files with no links in it, for an extractor whose definition declares `extractor.linkFree` for this operating system: read the revision's files here by path, without needing to refuse links yourself. Tools still run in `root`. Absent otherwise, and in `git-objects` mode. |
 | `Mode` | `Mode string` | Mode is how the revision is given: the user's checkout read in place, a reused workspace, a temporary materialization, or Git objects with nothing on disk. |
 | `Project` | `Project string` | Project is the definition's project: the directory holding its `.github/projections` or `.projections`, relative to `root` (and to the Git tree in `git-objects` mode), `/`-separated; empty for the repository's root. The definition's paths and inputs are relative to it, and the extractor runs there. Absent means the root. |
 | `Revision` | `Revision Revision` | Revision is the examined revision. |

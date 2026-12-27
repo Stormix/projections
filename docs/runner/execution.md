@@ -109,7 +109,8 @@ definition explicitly requires a skipped path—such as a declared source or
 extractor program inside a submodule—extraction fails and names the submodule.
 On Windows, symlinks are skipped the same way because creating them requires
 Developer Mode or administrator rights; extractors that depend on symlinks
-should run on Unix or inside a container.
+should run on Unix or inside a container. A runtime that can't read without
+following links gets [a copy with no links in it](link-free.md).
 
 File names follow the runner's platform. On macOS and Linux, any name Git can
 track is written as is, including names with `:` or `\`. On Windows, Projections

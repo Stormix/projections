@@ -100,8 +100,9 @@ final class NoFollow {
         return "Reading the examined revision's files without following a symlink needs a directory walk the JDK offers on "
                 + "Linux, and on macOS from Java 24 (SecureDirectoryStream), or, from Java 22, the operating system's own "
                 + "calls; this is Java " + Runtime.version().feature() + " on " + System.getProperty("os.name")
-                + ", so the SDK refuses to read rather than risk reading outside the revision: run the extractor on "
-                + "Java 22 or newer";
+                + ", so the SDK refuses to read rather than risk reading outside the revision: declare this system in the "
+                + "definition's extractor.linkFree, so the runner gives the extractor a copy with no links in it, or run "
+                + "the extractor on Java 22 or newer";
     }
 
     /** The file's bytes, read as {@link #readBeneath} says; closes {@code top} and every directory it opens. */
@@ -199,7 +200,7 @@ final class NoFollow {
     }
 
     /** All of {@code channel}, failing past {@code maxBytes}: the file may grow while it is read. */
-    private static byte[] read(SeekableByteChannel channel, Path path, int maxBytes) throws IOException {
+    static byte[] read(SeekableByteChannel channel, Path path, int maxBytes) throws IOException {
         // One size for the check and the buffer: the file may grow in between.
         long size = channel.size();
         if (size > maxBytes) {

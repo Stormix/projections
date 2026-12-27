@@ -1,4 +1,4 @@
-//! A definition's fields that choose what the environment prepares for it: `extractor.access` and
+//! A definition's fields that choose what the runner prepares for it: `extractor.access`, `extractor.linkFree` and
 //! `execution.prepare`.
 
 use anyhow::{Context, Result, ensure};
@@ -11,6 +11,31 @@ pub(super) fn copy_access(extractor: &Value, normalized: &mut Value) -> Result<(
     if let Some(value) = extractor.get("access") {
         normalized["access"] = access(value)?;
     }
+    Ok(())
+}
+
+/// The operating systems `extractor.linkFree` may name.
+const LINK_FREE_SYSTEMS: [&str; 3] = ["linux", "macos", "windows"];
+
+/// Copies a command extractor's `linkFree`, when it declares it: the distinct operating systems on which the runner
+/// gives it a copy of its files with no links in it.
+pub(super) fn copy_link_free(extractor: &Value, normalized: &mut Value) -> Result<()> {
+    let Some(value) = extractor.get("linkFree") else {
+        return Ok(());
+    };
+    let systems = value
+        .as_array()
+        .context("extractor.linkFree must be an array of operating systems: linux, macos or windows")?;
+    let mut seen = std::collections::BTreeSet::new();
+    for system in systems {
+        let system = text(system, "extractor.linkFree[]")?;
+        ensure!(
+            LINK_FREE_SYSTEMS.contains(&system),
+            "extractor.linkFree names operating systems: linux, macos or windows, not {system}"
+        );
+        ensure!(seen.insert(system), "extractor.linkFree lists {system} twice");
+    }
+    normalized["linkFree"] = value.clone();
     Ok(())
 }
 

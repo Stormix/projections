@@ -177,7 +177,7 @@ fn normalized_extractor(value: &Value) -> Result<Value> {
             }
             .into());
         }
-        fields(&value["extractor"], &["command", "access", "sources"], "extractor")?;
+        fields(&value["extractor"], &["command", "access", "linkFree", "sources"], "extractor")?;
         let command = value["extractor"]["command"]
             .as_array()
             .context("extractor.command must contain 1-256 executable argv elements")?;
@@ -194,6 +194,7 @@ fn normalized_extractor(value: &Value) -> Result<Value> {
         }
         let mut extractor = json!({"command": command});
         super::prepare_fields::copy_access(&value["extractor"], &mut extractor)?;
+        super::prepare_fields::copy_link_free(&value["extractor"], &mut extractor)?;
         sources(&value["extractor"], &mut extractor, "extractor")?;
         extractor
     })

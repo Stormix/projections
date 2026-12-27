@@ -5,6 +5,8 @@ mod materialize;
 mod read;
 mod too_large;
 
+pub(in crate::runtime) use too_large::{copy_limit, copy_limit_text};
+
 use std::{
     collections::{BTreeMap, HashSet},
     fs,

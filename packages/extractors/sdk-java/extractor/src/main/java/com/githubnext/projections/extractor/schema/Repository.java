@@ -206,4 +206,25 @@ public final class Repository extends JsonRecord {
         set("files", value, FileList.CODEC);
         return this;
     }
+
+    /**
+     * A copy of the revision's files with no links in it, for an extractor whose definition declares
+     * <code>extractor.linkFree</code> for this operating system: read the revision's files here by path, without
+     * needing to refuse links yourself. Tools still run in <code>root</code>. Absent otherwise, and in
+     * <code>git-objects</code> mode. Null when it is absent.
+     */
+    public LinkFreeCopy linkFree() {
+        return get("linkFree", LinkFreeCopy.CODEC);
+    }
+
+    /**
+     * Sets a copy of the revision's files with no links in it, for an extractor whose definition declares
+     * <code>extractor.linkFree</code> for this operating system: read the revision's files here by path, without
+     * needing to refuse links yourself. Tools still run in <code>root</code>. Absent otherwise, and in
+     * <code>git-objects</code> mode. Null removes it.
+     */
+    public Repository linkFree(LinkFreeCopy value) {
+        set("linkFree", value, LinkFreeCopy.CODEC);
+        return this;
+    }
 }

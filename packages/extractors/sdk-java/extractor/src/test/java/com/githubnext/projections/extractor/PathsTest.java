@@ -20,7 +20,12 @@ import java.util.List;
 final class PathsTest {
     /** A request for a materialized copy of the revision in {@code root}, its project {@code project}. */
     private static Request request(Path root, String project, String scope) {
-        String scoped = scope == null ? "" : ",\"scope\":[" + scope + "]";
+        return request(root, project, scope, "");
+    }
+
+    /** {@link #request(Path, String, String)}, with {@code more} of the repository's members (each after a comma). */
+    private static Request request(Path root, String project, String scope, String more) {
+        String scoped = (scope == null ? "" : ",\"scope\":[" + scope + "]") + more;
         return Request.read("{\"protocolVersion\":0,\"projection\":{\"id\":\"p\",\"definition\":{\"id\":\"p\"}},"
                 + "\"repository\":{\"mode\":\"materialized\",\"root\":" + Json.quote(root.toString())
                 + ",\"project\":\"" + project + "\",\"revision\":{\"kind\":\"commit\",\"ref\":\"HEAD\","
@@ -57,6 +62,67 @@ final class PathsTest {
         assertTrue(outside.getMessage().startsWith("The extractor read shared.txt, outside its declared scope (app/src)"), outside.getMessage());
         assertEqual("é", new String(request.readBytes("src/a.txt", 2), StandardCharsets.UTF_8));
         assertThrows(java.io.IOException.class, () -> request(root, "app", null).readBytes("src/a.txt", 1));
+    }
+
+    @Test
+    void readsTheRunnersCopyWithNoLinksInItOnEveryPlatform() throws Exception {
+        Path root = Files.createTempDirectory("projections-java-root");
+        Path copy = Files.createTempDirectory("projections-java-link-free");
+        Files.createDirectories(root.resolve("app/src"));
+        Files.createDirectories(copy.resolve("app/src"));
+        Files.writeString(root.resolve("app/src/a.txt"), "in the checkout");
+        Files.writeString(copy.resolve("app/src/a.txt"), "in the copy");
+        Files.writeString(root.resolve("app/src/left-out.txt"), "a link or special file, which the copy leaves out");
+        Request request = request(root, "app", null, ",\"linkFree\":{\"root\":" + Json.quote(copy.toString()) + "}");
+        // Read where NoFollow is unavailable too (Windows and macOS on Java 17 to 21): the copy needs no walk.
+        assertEqual("in the copy", request.readText("src/a.txt"));
+        java.io.IOException absent = assertThrows(java.io.IOException.class, () -> request.readText("src/left-out.txt"));
+        assertTrue(absent.getMessage().contains("isn't in the runner's copy"), absent.getMessage());
+        assertThrows(java.io.IOException.class, () -> request.readBytes("src/a.txt", 1));
+        // What the checkout holds now doesn't matter: a file a tool removed after the copy was made still reads.
+        Files.delete(root.resolve("app/src/a.txt"));
+        assertEqual("in the copy", request(root, "app", null, ",\"files\":{\"file\":" + Json.quote(listing(
+                "app/src/a.txt", "app/src/left-out.txt").toString()) + "},\"linkFree\":{\"root\":" + Json.quote(copy.toString())
+                + "}").readText("src/a.txt"));
+    }
+
+    @Test
+    void readsFromTheCopyStayWithinTheScopeAndTheCopy() throws Exception {
+        Path root = Files.createTempDirectory("projections-java-root");
+        Path copy = Files.createTempDirectory("projections-java-link-free");
+        Path outside = Files.createTempDirectory("projections-java-outside");
+        Files.writeString(outside.resolve("secret.txt"), "outside the copy");
+        for (Path base : List.of(root, copy)) {
+            Files.createDirectories(base.resolve("app/src"));
+            Files.writeString(base.resolve("app/src/a.txt"), "a");
+            Files.writeString(base.resolve("shared.txt"), "shared");
+        }
+        String linkFree = ",\"linkFree\":{\"root\":" + Json.quote(copy.toString()) + "}";
+        Request scoped = request(root, "app", "\"app/src\"", linkFree);
+        assertEqual("a", scoped.readText("src/a.txt"));
+        ExtractorInputException outsideScope = assertThrows(ExtractorInputException.class, () -> scoped.readText("../shared.txt"));
+        assertTrue(outsideScope.getMessage().startsWith("The extractor read shared.txt, outside its declared scope"), outsideScope.getMessage());
+        Request request = request(root, "app", null, linkFree);
+        assertThrows(ExtractorInputException.class, () -> request.readText("../../secret.txt"));
+        assertThrows(ExtractorInputException.class, () -> request.readText(outside.resolve("secret.txt").toString()));
+        // The runner never writes a link into the copy; were one there, a read through it is refused all the same.
+        Path link = copy.resolve("app/linked");
+        try {
+            Files.createSymbolicLink(link, outside);
+        } catch (UnsupportedOperationException | java.io.IOException unprivileged) {
+            return; // Windows makes a symlink only with a privilege the runner may lack.
+        }
+        Files.createDirectories(root.resolve("app/linked"));
+        Files.writeString(root.resolve("app/linked/secret.txt"), "listed");
+        ExtractorInputException linked = assertThrows(ExtractorInputException.class, () -> request.readText("linked/secret.txt"));
+        assertEqual("Extractor input may not traverse symlinks: app/linked/secret.txt", linked.getMessage());
+    }
+
+    /** A file listing the revision's {@code files}, as the runner writes {@code repository.files.file}. */
+    private static Path listing(String... files) throws java.io.IOException {
+        Path listing = Files.createTempFile("projections-java-files", ".json");
+        Files.writeString(listing, "[" + String.join(",", java.util.Arrays.stream(files).map(Json::quote).toList()) + "]");
+        return listing;
     }
 
     @Test

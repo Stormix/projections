@@ -96,7 +96,7 @@ always includes `project`; if absent, treat it as the repository root.
 
 Submodules and other special Git entries are omitted from examined revisions,
 matching `git archive`, and the runner logs any skipped paths in the saved
-extraction's `limitations`.
+extraction's `limitations`. For links, see [`linkFree`](../runner/link-free.md).
 
 `repository.buildOutputs` lists, repository-relative, the files under `root`
 that the definition's

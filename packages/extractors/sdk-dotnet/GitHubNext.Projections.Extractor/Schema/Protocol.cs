@@ -164,6 +164,15 @@ public sealed partial class Repository
     [JsonPropertyName("files")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public FileList? Files { get; set; }
+
+    /// <summary>
+    /// A copy of the revision's files with no links in it, for an extractor whose definition declares
+    /// <c>extractor.linkFree</c> for this operating system: read the revision's files here by path, without needing to
+    /// refuse links yourself. Tools still run in <c>root</c>. Absent otherwise, and in <c>git-objects</c> mode.
+    /// </summary>
+    [JsonPropertyName("linkFree")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public LinkFreeCopy? LinkFree { get; set; }
 }
 
 /// <summary>
@@ -228,6 +237,22 @@ public sealed partial class FileList
     /// </summary>
     [JsonPropertyName("file")]
     public required string File { get; set; }
+}
+
+/// <summary>
+/// A copy of the revision's files with no links in it, for an extractor whose definition declares
+/// <c>extractor.linkFree</c> for this operating system: read the revision's files here by path, without needing to
+/// refuse links yourself. Tools still run in <c>root</c>. Absent otherwise, and in <c>git-objects</c> mode.
+/// </summary>
+public sealed partial class LinkFreeCopy
+{
+    /// <summary>
+    /// A private directory holding a copy of the files the extractor may read (the listed files within <c>scope</c>,
+    /// and <c>buildOutputs</c>) at the same relative paths as under <c>root</c>, with only regular files and
+    /// directories: every symlink, junction, other reparse point and special file is left out.
+    /// </summary>
+    [JsonPropertyName("root")]
+    public required string Root { get; set; }
 }
 
 /// <summary>

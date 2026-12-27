@@ -327,10 +327,10 @@ public final class Request {
             return gitTree.of(repository().git()).read(normalized, maxBytes);
         }
         Path root = RequestPaths.revisionRoot(repositoryRoot());
-        // A symlink is refused before the listing is read, so the refusal says why.
-        RepositoryPaths.resolve(root, normalized, false, false);
+        Path copy = RequestPaths.linkFreeRoot(repository().linkFree());
+        RequestPaths.refuseLinks(root, copy, normalized);
         requireRevisionFile(normalized, relative);
-        return RepositoryPaths.readBeneath(root, normalized, maxBytes);
+        return RequestPaths.read(root, copy, normalized, maxBytes);
     }
 
     /** Refuses {@code normalized} ({@code relative}, as the extractor gave it) unless it is one of the revision's files. */

@@ -93,6 +93,21 @@ export const ExtractorRequestSchema = define(
               },
             ),
           ),
+          linkFree: Type.Optional(
+            Closed(
+              {
+                root: Type.String({
+                  minLength: 1,
+                  description:
+                    'A private directory holding a copy of the files the extractor may read (the listed files within `scope`, and `buildOutputs`) at the same relative paths as under `root`, with only regular files and directories: every symlink, junction, other reparse point and special file is left out.',
+                }),
+              },
+              {
+                description:
+                  "A copy of the revision's files with no links in it, for an extractor whose definition declares `extractor.linkFree` for this operating system: read the revision's files here by path, without needing to refuse links yourself. Tools still run in `root`. Absent otherwise, and in `git-objects` mode.",
+              },
+            ),
+          ),
         },
         {description: 'Where the examined revision is and what it is.'},
       ),
