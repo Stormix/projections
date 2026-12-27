@@ -98,13 +98,16 @@ typing specification's library interface):
 - **Names**: a module's `__all__`, when it declares one that can be read without
   running the module (a list or tuple of strings, `+=`, `.append`, `.extend`, or
   another module's `__all__` added; any other change to it, such as `.remove`,
-  `.pop` or `del __all__[0]`, counts as computed). Otherwise, the names it
-  defines that don't start with `_`, plus what it re-exports: a redundant alias
-  (`from .app import Flask as Flask`), or, in a package's `__init__`, anything
-  it imports from its own submodules (`from .views import View`). Other imports
-  (`import typing as t`, `from os import path`) are for the module's own use. A
-  computed or conditional `__all__` is reported as a warning and the naming rule
-  is applied instead.
+  `.pop` or `del __all__[0]`, counts as computed, including one in an `if` or
+  `while` test, a default value, a decorator or a loop target). Otherwise, the
+  names it defines that don't start with `_`, plus what it re-exports: a
+  redundant alias (`from .app import Flask as Flask`), or, in a package's
+  `__init__`, anything it imports from its own submodules
+  (`from .views import View`). Other imports (`import typing as t`,
+  `from os import path`) are for the module's own use. A computed or conditional
+  `__all__` is reported as a warning and the naming rule is applied instead;
+  `__all__` set inside an `if`, `try`, `for`, `while` or `with` block counts as
+  conditional.
 - **Re-exports**: a declaration reachable by several public paths is shown once,
   at the shortest (`flask.Flask` rather than `flask.app.Flask`), with every path
   in `contract.native.paths`. A name re-exported from another distribution is a

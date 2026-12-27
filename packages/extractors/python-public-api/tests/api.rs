@@ -389,6 +389,22 @@ fn a_change_to_all_the_extractor_doesnt_read_makes_it_unknown() {
         ("__all__ *= 2", 11),
         ("__all__[0] = 'b'", 11),
         ("if True:\n    __all__.remove('b')", 12),
+        // In a compound statement's own expressions, which run in the module's scope.
+        ("if __all__.pop():\n    pass", 11),
+        ("while __all__.pop():\n    break", 11),
+        ("def _f(x=__all__.pop()):\n    pass", 11),
+        ("def _f(*, x=__all__.pop()):\n    pass", 11),
+        ("@__all__.remove('b') or (lambda f: f)\ndef _f():\n    pass", 11),
+        ("class _K(__all__.pop() and object):\n    pass", 11),
+        ("for _ in __all__.pop():\n    pass", 11),
+        ("for __all__[0] in ['b']:\n    pass", 11),
+        ("with open(__file__) as __all__:\n    pass", 11),
+        ("assert __all__.pop()", 11),
+        // In a loop's or a `with` block's body.
+        ("for _ in range(1):\n    __all__.remove('b')", 12),
+        ("for _ in range(1):\n    pass\nelse:\n    __all__.remove('b')", 14),
+        ("while True:\n    __all__.remove('b')\n    break", 12),
+        ("with open(__file__):\n    __all__.remove('b')", 12),
     ];
     for (change, line) in changes {
         let (names, warnings) = read(change);
@@ -413,6 +429,7 @@ fn a_change_to_all_the_extractor_doesnt_read_makes_it_unknown() {
         "_lazy = (__all__.pop() for _ in range(1))",
         "_own = [__all__ for __all__ in (1, 2)]",
         "_value: __all__.pop() = 0",
+        "def _g(x: __all__.pop() = 0) -> __all__.pop():\n    __all__.clear()",
     ];
     for change in unchanged {
         let (names, warnings) = read(change);
@@ -1036,6 +1053,31 @@ fn conditional_all_warns_and_avoids_silently_picking_the_last_branch() {
         aug_warnings.iter().any(|w| w.message.contains("`__all__` is set conditionally")),
         "{aug_warnings:?}"
     );
+
+    // A loop's or a `with` block's body may run partway, never or more than once: what it sets warns, and the names
+    // it binds follow the naming rule.
+    for (block, line) in [
+        ("for _ in range(1):\n    __all__.append('extra')\n", 7),
+        ("while False:\n    __all__ = ['extra']\n", 7),
+        ("with open(__file__):\n    __all__ += ['extra']\n", 7),
+    ] {
+        let (looped, looped_warnings) = run_case(&format!(
+            "__all__ = ['base']\n\ndef base():\n    pass\n\n{block}\ndef extra():\n    pass\n"
+        ));
+        assert_eq!(ids(&looped), ["python:cond", "python:cond.base", "python:cond.extra"], "{block}");
+        assert_eq!(
+            conditional_at(&looped_warnings),
+            Some((Some("cond.py".to_owned()), Some(line))),
+            "{block}"
+        );
+    }
+    let (bound, bound_warnings) = run_case(
+        "import contextlib\n\n\
+         with contextlib.suppress(ImportError):\n    def fast() -> int:\n        return 1\n\n\
+         for _ in range(1):\n    def looped() -> int:\n        return 2\n",
+    );
+    assert_eq!(ids(&bound), ["python:cond", "python:cond.fast", "python:cond.looped"]);
+    assert!(bound_warnings.is_empty(), "{bound_warnings:?}");
 }
 
 fn scratch() -> PathBuf {

@@ -90,11 +90,21 @@ def relative_base(module, level, imported):
 
 
 def collect(module, statements, fallback=False, conditional=False):
-    """Binds the names `statements` bind in `module`, descending into `if`, `try`, and `match` blocks (see `Module.bind`)."""
+    """Binds the names `statements` bind in `module`, descending into `if`, `try`, `match`, loop and `with` blocks (see
+    `Module.bind`). A block that may run partway, never or more than once sets `__all__` conditionally."""
     for statement in statements:
+        for node in headers(statement):
+            if changes_all(node):
+                computed(module, node)
         if isinstance(statement, ast.If):
             collect(module, statement.body, fallback, True)
             collect(module, statement.orelse, True, True)
+        elif isinstance(statement, (ast.For, ast.AsyncFor, ast.While)):
+            collect(module, statement.body, fallback, True)
+            collect(module, statement.orelse, fallback, True)
+        elif isinstance(statement, (ast.With, ast.AsyncWith)):
+            # A context manager may suppress an exception partway through, as a `try` may.
+            collect(module, statement.body, fallback, True)
         elif isinstance(statement, ast.Try) or type(statement).__name__ == "TryStar":
             collect(module, statement.body, fallback, True)
             for handler in statement.handlers:
@@ -135,10 +145,38 @@ def collect(module, statements, fallback=False, conditional=False):
                     "import", source=source, attribute=alias.name, redundant=alias.asname == alias.name, line=statement.lineno
                 )
                 module.bind(name, binding, fallback)
-        elif isinstance(statement, ast.Delete):
-            read_all(module, statement)
-        if isinstance(statement, (ast.Assign, ast.AugAssign, ast.AnnAssign, ast.Expr)):
+        if isinstance(statement, (ast.Assign, ast.AugAssign, ast.AnnAssign, ast.Expr, ast.Delete, ast.Assert, ast.Raise)):
             read_all(module, statement, conditional)
+
+
+def headers(statement):
+    """The expressions a compound statement runs in the module's scope, beside the blocks `collect` reads: an `if` or
+    `while` test, a `for` target and iterable, a `with` item, a `match` subject and guards, an `except` type, and a
+    `def` or `class` statement's decorators, defaults, bases and keywords (not its annotations, as `evaluated`, nor
+    its body: a function's runs later, if ever)."""
+    if isinstance(statement, (ast.If, ast.While)):
+        return [statement.test]
+    if isinstance(statement, (ast.For, ast.AsyncFor)):
+        return [statement.target, statement.iter]
+    if isinstance(statement, (ast.With, ast.AsyncWith)):
+        return [node for item in statement.items for node in (item.context_expr, item.optional_vars) if node is not None]
+    if type(statement).__name__ == "Match":
+        return [statement.subject] + [case.guard for case in statement.cases if case.guard is not None]
+    if isinstance(statement, ast.Try) or type(statement).__name__ == "TryStar":
+        return [handler.type for handler in statement.handlers if handler.type is not None]
+    if is_function(statement):
+        defaults = statement.args.defaults + [node for node in statement.args.kw_defaults if node is not None]
+        return statement.decorator_list + defaults
+    if isinstance(statement, ast.ClassDef):
+        return statement.decorator_list + statement.bases + [keyword.value for keyword in statement.keywords]
+    return []
+
+
+def computed(module, node):
+    """Makes `module`'s `__all__` unknown because `node` changes it in a way `read_all` doesn't read."""
+    # Authored words only, never the module's own source: warnings reach shared summaries. The line says where.
+    module.all_problem = "`__all__` is computed, so it can't be read without running the module"
+    module.all_problem_line = node.lineno
 
 
 def read_all(module, statement, conditional=False):
@@ -158,11 +196,6 @@ def read_all(module, statement, conditional=False):
             return [("module", node.value.id)]
         return None
 
-    def unknown(node):
-        # Authored words only, never the module's own source: warnings reach shared summaries. The line says where.
-        module.all_problem = "`__all__` is computed, so it can't be read without running the module"
-        module.all_problem_line = node.lineno
-
     def assign(value, replace):
         if conditional:
             module.all_problem = "`__all__` is set conditionally, so it can't be read without running the module"
@@ -170,7 +203,7 @@ def read_all(module, statement, conditional=False):
             return
         read = parts(value)
         if read is None:
-            unknown(value)
+            computed(module, value)
         elif replace:
             module.all_parts = read
             module.all_problem = None
@@ -204,12 +237,12 @@ def read_all(module, statement, conditional=False):
             return
         read = parts(argument) if call.func.attr == "extend" and argument is not None else None
         if read is None:
-            unknown(call)
+            computed(module, call)
         else:
             module.all_parts = (module.all_parts or []) + read
     elif changes_all(statement):
         # Removals included, nothing it changes this way is modelled: only running the module would tell.
-        unknown(statement)
+        computed(module, statement)
 
 
 def changes_all(statement):
