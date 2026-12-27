@@ -96,13 +96,19 @@ function strokesAt(href: string, size: number): string {
 
 /**
  * A bare icon's square, as icons.css sets a bare icon's image in its box: the largest odd number of whole units that
- * fits, centered and set on whole units, so its glyph's center is a pixel's and its straight strokes (one CSS pixel wide in
- * `bareIconValues`) cover whole rows and columns where a unit is a pixel.
+ * fits, so its glyph's center is in the middle of a unit and its straight strokes (one unit wide in `bareIconValues`)
+ * cover whole rows and columns of it. Set on whole units (`snap`), so those are a pixel's where a unit is a pixel; else
+ * centered exactly in its box.
  */
-function bareSquare(x: number, y: number, size: number) {
+function bareSquare(x: number, y: number, size: number, snap: boolean) {
   const odd = Math.floor((size - 1) / 2) * 2 + 1
-  const inset = Math.floor((size - odd) / 2)
-  return {x: Math.round(x) + inset, y: Math.round(y) + inset, width: odd, height: odd}
+  if (!snap) {
+    const inset = (size - odd) / 2
+    return {x: x + inset, y: y + inset, width: odd, height: odd}
+  } else {
+    const inset = Math.floor((size - odd) / 2)
+    return {x: Math.round(x) + inset, y: Math.round(y) + inset, width: odd, height: odd}
+  }
 }
 
 /**
@@ -121,6 +127,7 @@ export function SvgIcon({
   y,
   size,
   className,
+  snap = true,
 }: {
   name: IconName
   variant?: IconVariant
@@ -128,6 +135,13 @@ export function SvgIcon({
   y: number
   size: number
   className?: string
+  /**
+   * Whether a bare icon's square is set on whole units, as `icons.css` sets one (the default), so its glyph's center
+   * and straight strokes land on pixels where a unit is a pixel. That moves its glyph's center up to half a unit up and
+   * left of its box's. `false` centers the same square exactly in its box, its glyph's center on the box's: for a
+   * drawing at a scale or offset that doesn't keep units on pixels, such as an icon alone centered on a circle.
+   */
+  snap?: boolean
 }) {
   const [layers, setLayers] = useState<string[]>([])
   // The tokens change only with the host's environment, which rewrites the root's style.
@@ -143,7 +157,7 @@ export function SvgIcon({
   // frames stay deterministic.
   // A drawn icon's bare glyph, as icons.css draws one; an icon of one form keeps its box, its glyph centered in it.
   const bare = isVariantIconName(name) && drawn === 'bare'
-  const square = bare ? bareSquare(x, y, size) : {x, y, width: size, height: size}
+  const square = bare ? bareSquare(x, y, size, snap) : {x, y, width: size, height: size}
   // A bare glyph's straight strokes are drawn for its size (`strokesAt`), so its mask is one per size.
   const id = bare ? `pk-icon-${name}-${drawn}-${square.width}` : `pk-icon-${name}-${drawn}`
   const glyph = useMemo(() => strokesAt(layer, square.width), [layer, square.width])

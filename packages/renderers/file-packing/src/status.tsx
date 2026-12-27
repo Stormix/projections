@@ -114,7 +114,11 @@ function StatusRow({pieces, look}: {pieces: readonly StatusPiece[]; look: Status
             key={`${part.status}:${text}`}
             {...(drawsIcon ? {className: `pk-status-part ${part.status}`, 'data-change-status': part.status} : {})}
           >
-            {drawsIcon && <SvgIcon name={part.icon} variant={statusIcon.variant} x={start} y={-icon / 2} size={icon} />}
+            {drawsIcon && (
+              // An icon alone is centered exactly where it's laid out (on its circle's center), as the packing's scale
+              // and fractional circles keep no unit on a pixel to snap to; one beside words is set as the kit sets it.
+              <SvgIcon name={part.icon} variant={statusIcon.variant} x={start} y={-icon / 2} size={icon} snap={named} />
+            )}
             {text && halo && (
               <HaloText
                 ref={element => {
