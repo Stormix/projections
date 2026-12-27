@@ -150,15 +150,20 @@ WebAssembly module, `default-comparator.wasm`. The CLI executes it inside the
 same sandboxed runtime and under the same resource limits as the rules
 interpreter.
 
-It matches exact IDs first, then follows explicit `previousIds` claims in either
-direction so a reversed comparison recognizes the same continuity. One-to-one
-claims become `declared` changes; a claim group with one before item becomes a
-`split`; a group with one after item becomes a `merge`; and any other grouping
-fails with `ambiguous-correspondence`. For presentation order, the default
-comparator groups connected changes together, updates peers at the same depth
-together, removes leaves first and adds roots first as exact mirror images,
-merges adjacent layers to bound the number of waves, and places remaining
-changes in a single `restructure` step in between.
+It matches exact IDs first, then the claims a projection's `correspondence`
+configures (the extraction's `correspondence`), then every other `previousIds`
+claim, each among the items earlier passes left unmatched. It follows claims in
+either direction so a reversed comparison recognizes the same continuity. A
+configured claim always wins: an extractor's claim never joins a configured pair
+to a third item, and a configured claim that matches nothing leaves the
+extractor's claims to pair the item. One-to-one claims become `declared`
+changes; a claim group with one before item becomes a `split`; a group with one
+after item becomes a `merge`; and any other grouping fails with
+`ambiguous-correspondence`. For presentation order, the default comparator
+groups connected changes together, updates peers at the same depth together,
+removes leaves first and adds roots first as exact mirror images, merges
+adjacent layers to bound the number of waves, and places remaining changes in a
+single `restructure` step in between.
 
 Setting `order.by` (either `dependents`—the count of incoming relationships in
 the after extraction, or in the before extraction for removals—or a numeric

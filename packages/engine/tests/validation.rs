@@ -342,6 +342,52 @@ fn identity_claims_are_unique_unambiguous_strings() {
 }
 
 #[test]
+fn configured_claims_name_items_and_their_own_previous_ids_sorted_and_outside_the_digest() {
+    let mut b = node("b");
+    b["previousIds"] = json!(["z", "old", "b@1"]);
+    let mut r = edge("r", "a", "b");
+    r["previousIds"] = json!(["r0"]);
+    let mut value = graph(json!([b, node("a")]), json!([r]));
+    let plain = accepts(&value);
+    value["correspondence"] = json!({"r": ["r0"], "b": ["z", "old"]});
+    let result = accepts(&value);
+    assert_eq!(
+        serde_json::to_string(&result["correspondence"]).unwrap(),
+        r#"{"b":["old","z"],"r":["r0"]}"#
+    );
+    assert_eq!(
+        projections_engine::canonicalize(&result).unwrap(),
+        projections_engine::canonicalize(&plain).unwrap()
+    );
+    let typed = projections_engine::Extraction::from_json(&value, "").unwrap();
+    assert_eq!(typed.configured_ids("b"), Some(&["old".to_owned(), "z".to_owned()][..]));
+    assert_eq!(typed.configured_ids("a"), None);
+    let configured: Vec<Option<&[String]>> = typed
+        .items(projections_engine::Collection::Entities)
+        .iter()
+        .map(|item| item.configured_ids)
+        .collect();
+    assert_eq!(configured, [None, Some(&["old".to_owned(), "z".to_owned()][..])]);
+    // An empty object is the same as none.
+    value["correspondence"] = json!({});
+    assert!(accepts(&value).get("correspondence").is_none());
+    value["correspondence"] = json!({"c": ["old"]});
+    rejects(&value, "invalid-correspondence", "/x/correspondence/c");
+    value["correspondence"] = json!({"a": ["old"]});
+    rejects(&value, "invalid-correspondence", "/x/correspondence/a/0");
+    value["correspondence"] = json!({"b": ["old", "elsewhere"]});
+    rejects(&value, "invalid-correspondence", "/x/correspondence/b/1");
+    value["correspondence"] = json!({"b": []});
+    rejects(&value, "invalid-correspondence", "/x/correspondence/b");
+    value["correspondence"] = json!({"b": ["old", "old"]});
+    rejects(&value, "ambiguous-identity", "/x/correspondence/b/1");
+    value["correspondence"] = json!({"b": "old"});
+    rejects(&value, "invalid-type", "/x/correspondence/b");
+    value["correspondence"] = json!(["b"]);
+    rejects(&value, "invalid-type", "/x/correspondence");
+}
+
+#[test]
 fn evidence_is_a_list_of_sourced_locations() {
     let evidence = |item: Value| with("evidence", json!([item]));
     accepts(&evidence(json!({"kind": "source", "source": "a.rs"})));

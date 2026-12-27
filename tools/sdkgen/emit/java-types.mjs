@@ -50,7 +50,7 @@ function javaType(type, enums) {
     case 'opaque':
       return 'JsonObject'
     case 'map':
-      if (type.values.kind !== 'json') throw new Error(`Java has no spelling for a map of ${type.values.kind}`)
+      // A map, whatever its values, is its JSON object: Java has no record per key.
       return 'JsonObject'
     case 'array':
       if (type.items.kind === 'array') throw new Error('Java has no spelling for an array of arrays')

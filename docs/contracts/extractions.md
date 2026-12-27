@@ -50,7 +50,13 @@ entities and relationships, and every relationship endpoint must point to an
 existing entity. `previousIds` declares identity continuity across renames or
 restructures, and never authorizes fuzzy or label-based matching. Multiple items
 in the same collection may claim the same previous ID to represent a split, but
-a claim can never name a current ID or span across collections.
+a claim can never name a current ID or span across collections. The optional
+top-level `correspondence`, which the runner writes when a definition configures
+[`correspondence`](definitions.md) and extractors don't, names the claims among
+an item's `previousIds` that the projection configured, keyed by item ID:
+comparators match them before the item's other claims. Each key must be an item
+of the extraction and each claim one of its `previousIds`; like `previousIds`,
+it isn't part of the digest.
 
 Domain schemas add structural rules for their item kinds:
 

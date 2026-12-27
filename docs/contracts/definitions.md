@@ -65,9 +65,11 @@ The core component fields work as follows:
 - `sources` lists the files or directories whose contents belong to that
   component.
 - `correspondence` maps a current item ID to one or more previous IDs; the
-  runner applies it as `previousIds` before saving the extraction, in place of
-  any the extractor wrote for that item. A revision without the current ID, or
-  that still has a previous ID, claims nothing for it, so revisions before and
+  runner adds them to the item's `previousIds` before saving the extraction,
+  beside any the extractor wrote, and records them in the extraction's
+  `correspondence`, so comparators match them before the extractor's own claims.
+  A revision without the current ID, or that still has a previous ID, claims
+  nothing for it and keeps the extractor's claims, so revisions before and
   around a rename compare as they are.
 
 Execution settings control caching and what files an extractor depends on:

@@ -2822,6 +2822,7 @@ One aspect of the code at one revision, as produced by an extractor on stdout.
 
 | Member | Signature | Description |
 |---|---|---|
+| `correspondence` | `pub correspondence: Option<BTreeMap<String, Vec<String>>>` | The identity claims the projection's `correspondence` makes, by item ID, which the runner writes when it applies it: each key an item of the extraction, and each claim one of that item's `previousIds`. Comparators match these claims before the item's other `previousIds`, so a claim the projection configures wins over one the extractor wrote. Extractors don't write it. Not part of the digest, like `previousIds`. |
 | `entities` | `pub entities: Vec<Entity>` | The extraction's entities: as many as its definition's `execution.maxEntities` allows (50,000 by default), at most 250,000. |
 | `metadata` | `pub metadata: Option<Map<String, Value>>` | Data about the extraction as a whole. |
 | `missing_inputs` | `pub missing_inputs: Option<Vec<String>>` | Declared inputs (repository-relative files, folders or globs) that don't exist at the examined revision. The extraction describes the revision without them, so a comparison shows their contents as added or removed, with a notice. Part of the digest. |

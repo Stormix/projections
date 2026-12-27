@@ -43,6 +43,7 @@ fn item<'a>(kind: &'a str, data: &'a Data) -> ItemRef<'a> {
         label_format: None,
         label_parts: None,
         previous_ids: None,
+        configured_ids: None,
         evidence: None,
         confidence: None,
     }

@@ -39,12 +39,14 @@ pub fn normalize(extraction: &Value, path: &str) -> Result<Value, Failure> {
 }
 
 /// Canonical bytes and lowercase SHA-256 digest of a normalized extraction.
-/// Everything but `metadata`, evidence, identity claims and label formats is
-/// covered, including volatile and presentation declarations and the values
-/// they name.
+/// Everything but `metadata`, evidence, identity claims (`previousIds` and
+/// `correspondence`) and label formats is covered, including volatile and
+/// presentation declarations and the values they name.
 pub fn canonicalize(extraction: &Value) -> Result<(String, String), Failure> {
     let mut value = extraction.clone();
-    value.as_object_mut().unwrap().remove("metadata");
+    let fields = value.as_object_mut().unwrap();
+    fields.remove("metadata");
+    fields.remove("correspondence");
     for collection in COLLECTIONS {
         value[collection] = Value::Array(extraction[collection].as_array().unwrap().iter().map(semantic).collect());
     }

@@ -2,19 +2,19 @@
 
 use super::datum::{fields as data_fields, number};
 use super::fields::{array, fields, length, object, optional, text};
-use super::items::{entity, relationship};
+use super::items::{entity, previous_ids, relationship};
 use super::presentation::{self, unmarked_volatile_with};
 use super::volatile::declarations;
 use crate::canonical::{canonical_order, word};
 use crate::data_rules::{DATA_RULES, VOCABULARIES};
 use crate::mib;
-use crate::model::{Entity, Evidence, Extraction, Number, Relationship};
+use crate::model::{Collection, Entity, Evidence, Extraction, Number, Relationship};
 use crate::presence;
 use crate::validate::{MAX_ENTITIES, MAX_EXTRACTION_BYTES, MAX_RELATIONSHIPS, SCHEMAS, check_identities, sort_items, validate_domain};
 use crate::volatility::check_bases;
 use crate::{Failure, Path, fail, fail_at, pointer};
 use serde_json::Value;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap, HashSet};
 
 /// At most this many missing inputs are recorded on an extraction.
 pub const MAX_MISSING_INPUTS: usize = 256;
@@ -36,6 +36,7 @@ pub(crate) fn read(value: &Value, path: &str) -> Result<Extraction, Failure> {
             "missingInputs",
             "presence",
             "metadata",
+            "correspondence",
         ],
         path,
     )?;
@@ -71,6 +72,7 @@ pub(crate) fn read(value: &Value, path: &str) -> Result<Extraction, Failure> {
         entities: Vec::new(),
         relationships: Vec::new(),
         metadata: None,
+        correspondence: Vec::new(),
     };
     let mut ids = BTreeMap::new();
     extraction.entities = collection(value, path, "entities", MAX_ENTITIES, &mut ids, entity)?;
@@ -78,6 +80,10 @@ pub(crate) fn read(value: &Value, path: &str) -> Result<Extraction, Failure> {
     let items = !extraction.entities.is_empty() || !extraction.relationships.is_empty();
     presence::check(extraction.presence, !extraction.missing_inputs.is_empty(), items, path)?;
     check_identities(&extraction, path)?;
+    extraction.correspondence = optional(value, "correspondence", path, |value, path| {
+        correspondence(value, path, &extraction)
+    })?
+    .unwrap_or_default();
     extraction.metadata = optional(value, "metadata", path, |metadata, path| data_fields(object(metadata, path)?, path))?;
     validate_domain(&extraction, path)?;
     check_bases(&extraction, path)?;
@@ -90,6 +96,49 @@ pub(crate) fn read(value: &Value, path: &str) -> Result<Extraction, Failure> {
         ));
     }
     Ok(extraction)
+}
+
+/// The identity claims the projection's `correspondence` makes, by item ID: each key one of the extraction's items, and
+/// each claim one of that item's `previousIds`, so every reader of `previousIds` sees it too. Keys and claims in canonical
+/// order.
+fn correspondence(value: &Value, path: &str, extraction: &Extraction) -> Result<Vec<(String, Vec<String>)>, Failure> {
+    let claimed: HashMap<&str, &[String]> = Collection::ALL
+        .into_iter()
+        .flat_map(|collection| extraction.items(collection))
+        .map(|item| (item.id, item.previous_ids.unwrap_or_default()))
+        .collect();
+    let mut result = Vec::new();
+    for (id, claims) in object(value, path)? {
+        let path = pointer(path, id);
+        let Some(previous) = claimed.get(id.as_str()) else {
+            return Err(fail(
+                "invalid-correspondence",
+                &path,
+                "Correspondence must name an item of the extraction",
+            ));
+        };
+        let mut claims = previous_ids(claims, &path)?;
+        if claims.is_empty() {
+            return Err(fail(
+                "invalid-correspondence",
+                &path,
+                "Correspondence must claim at least one previous ID",
+            ));
+        }
+        // Indexed once, so a long `previousIds` and a long list of claims stay linear.
+        let previous: HashSet<&str> = previous.iter().map(String::as_str).collect();
+        if let Some(index) = claims.iter().position(|claim| !previous.contains(claim.as_str())) {
+            return Err(fail(
+                "invalid-correspondence",
+                &pointer(&path, &index.to_string()),
+                "A correspondence claim must be one of the item's previousIds",
+            ));
+        }
+        canonical_order(&mut claims, |claim| vec![word(claim)]);
+        result.push((id.clone(), claims));
+    }
+    canonical_order(&mut result, |(id, _)| vec![word(id)]);
+    Ok(result)
 }
 
 /// The protocol version: 0, in either form.

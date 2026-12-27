@@ -1,5 +1,6 @@
 use super::{Collection, Fields, Number};
 use crate::presence::{Presence, Side};
+use crate::utf16_cmp;
 use crate::volatility::{Declaration, Presentation};
 
 /// How sure an extractor is of an item.
@@ -112,6 +113,11 @@ pub struct ItemRef<'a> {
     pub label_format: Option<LabelFormat>,
     pub label_parts: Option<&'a [LabelPart]>,
     pub previous_ids: Option<&'a [String]>,
+    /// The previous IDs among `previous_ids` that the projection's
+    /// `correspondence` claims for it, which comparators match before the
+    /// rest; `None` when the extraction records none for it. Only
+    /// [`Extraction::items`] fills it in: it isn't part of the item.
+    pub configured_ids: Option<&'a [String]>,
     pub evidence: Option<&'a [Evidence]>,
     pub confidence: Option<Confidence>,
 }
@@ -128,6 +134,7 @@ impl<S> Item<S> {
             label_format: self.label_format,
             label_parts: self.label_parts.as_deref(),
             previous_ids: self.previous_ids.as_deref(),
+            configured_ids: None,
             evidence: self.evidence.as_deref(),
             confidence: self.confidence,
         }
@@ -170,6 +177,10 @@ pub struct Extraction {
     pub(crate) entities: Vec<Entity>,
     pub(crate) relationships: Vec<Relationship>,
     pub(crate) metadata: Option<Fields>,
+    /// The identity claims the projection's `correspondence` makes, by item
+    /// ID: each a subset of that item's `previousIds`. Keys and claims in
+    /// canonical order.
+    pub(crate) correspondence: Vec<(String, Vec<String>)>,
 }
 
 impl Extraction {
@@ -216,11 +227,27 @@ impl Extraction {
         &self.relationships
     }
 
-    /// Every item of one collection, in order.
+    /// Every item of one collection, in order, each with the claims the
+    /// projection's `correspondence` makes for it.
     pub fn items(&self, collection: Collection) -> Vec<ItemRef<'_>> {
-        match collection {
+        let mut items: Vec<ItemRef<'_>> = match collection {
             Collection::Entities => self.entities.iter().map(Entity::view).collect(),
             Collection::Relationships => self.relationships.iter().map(Relationship::view).collect(),
+        };
+        if !self.correspondence.is_empty() {
+            for item in &mut items {
+                item.configured_ids = self.configured_ids(item.id);
+            }
         }
+        items
+    }
+
+    /// The previous IDs the projection's `correspondence` claims for the item
+    /// `id`, a subset of its `previousIds`; `None` when it claims none.
+    pub fn configured_ids(&self, id: &str) -> Option<&[String]> {
+        self.correspondence
+            .binary_search_by(|(key, _)| utf16_cmp(key, id))
+            .ok()
+            .map(|index| self.correspondence[index].1.as_slice())
     }
 }

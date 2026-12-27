@@ -94,3 +94,16 @@ fn one_to_one_pairs_say_whether_they_differ_outside_their_volatile_values() {
     let relabelled = match_extractions(&before, &run("U", 2), &DEFAULT_PASSES).unwrap();
     assert!(relabelled.changes[0].residual);
 }
+
+#[test]
+fn configured_claims_pair_under_the_claims_origin_comparators_already_read() {
+    let before = graph("graph/v0", json!([entity("old", "A")]));
+    let mut after = graph(
+        "graph/v0",
+        json!([{"id": "new", "kind": "entity", "label": "A", "previousIds": ["old"]}]),
+    );
+    after["correspondence"] = json!({"new": ["old"]});
+    let matched = match_extractions(&typed(&before), &typed(&after), &DEFAULT_PASSES).unwrap();
+    assert_eq!(matched.changes[0].origin.as_deref(), Some("claims"));
+    assert_eq!(matched.pairs["claims"]["old"], "new");
+}

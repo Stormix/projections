@@ -104,3 +104,126 @@ fn merged_entities_share_one_identity_for_ordering() {
         ]
     );
 }
+
+/// A copy of `color` as workspace-dependencies writes it: its version, and the
+/// IDs it would have beside other copies as `previousIds`.
+fn copy(id: &str, version: &str, previous: &[&str]) -> Value {
+    json!({"id": id, "kind": "package", "label": "color", "data": {"version": version}, "previousIds": previous})
+}
+
+/// An extraction whose projection's `correspondence` the runner applied:
+/// `configured` names each item's configured claims, which its `previousIds`
+/// hold too.
+fn applied(entities: Value, configured: Value) -> Value {
+    let mut extraction = graph(entities, json!([]));
+    extraction["correspondence"] = configured;
+    extraction
+}
+
+/// Each change as `(before, after, status, correspondence)`.
+fn summary(before: &Value, after: &Value) -> Vec<(Value, Value, String, String)> {
+    let text = |change: &Value, key: &str| change[key].as_str().unwrap().to_owned();
+    changes(before, after)
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|change| {
+            (
+                change["before"].clone(),
+                change["after"].clone(),
+                text(change, "status"),
+                text(change, "correspondence"),
+            )
+        })
+        .collect()
+}
+
+fn listed(before: &[&str], after: &[&str], status: &str, correspondence: &str) -> (Value, Value, String, String) {
+    (json!(before), json!(after), status.to_owned(), correspondence.to_owned())
+}
+
+#[test]
+fn a_configured_claim_ranks_before_the_extractor_s_so_two_old_items_never_merge() {
+    // `correspondence: {"package:color@4": ["package:legacy-color"]}`. Before, color is installed once, and claims the
+    // line ID the new color 4 has beside color 5.
+    let before = graph(
+        json!([
+            copy("package:color", "4.1.2", &["package:color@4", "package:color@4.1.2"]),
+            {"id": "package:legacy-color", "kind": "package", "label": "legacy-color", "data": {"version": "4.1.2"}},
+        ]),
+        json!([]),
+    );
+    let after = applied(
+        json!([
+            copy("package:color@4", "4.1.2", &["package:color@4.1.2", "package:legacy-color"]),
+            copy("package:color@5", "5.0.0", &["package:color@5.0.0"]),
+        ]),
+        json!({"package:color@4": ["package:legacy-color"]}),
+    );
+    assert_eq!(
+        summary(&before, &after),
+        [
+            listed(&["package:color"], &[], "removed", "none"),
+            listed(&["package:legacy-color"], &["package:color@4"], "modified", "declared"),
+            listed(&[], &["package:color@5"], "added", "none"),
+        ]
+    );
+    assert_eq!(
+        summary(&after, &before),
+        [
+            listed(&[], &["package:color"], "added", "none"),
+            listed(&["package:color@5"], &[], "removed", "none"),
+            listed(&["package:color@4"], &["package:legacy-color"], "modified", "declared"),
+        ]
+    );
+}
+
+#[test]
+fn a_configured_claim_that_matches_nothing_leaves_the_extractor_s_claims_to_pair_the_copy() {
+    // `correspondence: {"package:color": ["package:legacy-color"]}`, from a rename long ago: color 5 leaves, and color 4
+    // keeps the plain ID. Its own claim, not the configured one, pairs it with itself.
+    let before = graph(
+        json!([
+            copy("package:color@4", "4.1.2", &["package:color@4.1.2"]),
+            copy("package:color@5", "5.0.0", &["package:color@5.0.0"]),
+        ]),
+        json!([]),
+    );
+    let after = applied(
+        json!([copy(
+            "package:color",
+            "4.1.2",
+            &["package:color@4", "package:color@4.1.2", "package:legacy-color"]
+        )]),
+        json!({"package:color": ["package:legacy-color"]}),
+    );
+    assert_eq!(
+        summary(&before, &after),
+        [
+            listed(&["package:color@4"], &["package:color"], "unchanged", "declared"),
+            listed(&["package:color@5"], &[], "removed", "none"),
+        ]
+    );
+    assert_eq!(
+        summary(&after, &before),
+        [
+            listed(&["package:color"], &["package:color@4"], "unchanged", "declared"),
+            listed(&[], &["package:color@5"], "added", "none"),
+        ]
+    );
+}
+
+#[test]
+fn an_extractor_s_claim_never_joins_two_configured_renames_into_an_ambiguous_group() {
+    // Configured: x was a, y was b. The extractor's claim from a to y would join all four into one group.
+    let before = graph(json!([claim("a", &["y"]), entity("b")]), json!([]));
+    let after = applied(json!([claim("x", &["a"]), claim("y", &["b"])]), json!({"x": ["a"], "y": ["b"]}));
+    for (before, after) in [(&before, &after), (&after, &before)] {
+        let compared = summary(before, after);
+        assert_eq!(compared.len(), 2, "{compared:?}");
+        assert!(
+            compared.iter().all(|(_, _, _, correspondence)| correspondence == "declared"),
+            "{compared:?}"
+        );
+    }
+}

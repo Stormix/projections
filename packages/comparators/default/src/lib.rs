@@ -1,5 +1,6 @@
 //! The default comparator: a pure function from two extractions and options to
-//! a comparison. It matches exact IDs, then explicit identity claims, classifies
+//! a comparison. It matches exact IDs, then the identity claims the
+//! projection's `correspondence` makes, then the extractor's, classifies
 //! each change, gives it the core's context and orders the changes for
 //! presentation. The same code runs
 //! natively and as a zero-import WebAssembly comparator module.

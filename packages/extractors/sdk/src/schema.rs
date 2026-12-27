@@ -6,6 +6,7 @@
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
+use std::collections::BTreeMap;
 
 /// The document an extractor receives on stdin.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -244,6 +245,12 @@ pub struct Extraction {
     /// Data about the extraction as a whole.
     #[serde(rename = "metadata", default, skip_serializing_if = "Option::is_none")]
     pub metadata: Option<Map<String, Value>>,
+    /// The identity claims the projection's `correspondence` makes, by item ID, which the runner writes when it applies
+    /// it: each key an item of the extraction, and each claim one of that item's `previousIds`. Comparators match these
+    /// claims before the item's other `previousIds`, so a claim the projection configures wins over one the extractor
+    /// wrote. Extractors don't write it. Not part of the digest, like `previousIds`.
+    #[serde(rename = "correspondence", default, skip_serializing_if = "Option::is_none")]
+    pub correspondence: Option<BTreeMap<String, Vec<String>>>,
 }
 
 /// One thing an extraction describes.

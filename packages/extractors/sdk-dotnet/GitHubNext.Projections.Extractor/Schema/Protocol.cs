@@ -405,6 +405,16 @@ public sealed partial class Extraction
     [JsonPropertyName("metadata")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public JsonObject? Metadata { get; set; }
+
+    /// <summary>
+    /// The identity claims the projection's <c>correspondence</c> makes, by item ID, which the runner writes when it
+    /// applies it: each key an item of the extraction, and each claim one of that item's <c>previousIds</c>.
+    /// Comparators match these claims before the item's other <c>previousIds</c>, so a claim the projection configures
+    /// wins over one the extractor wrote. Extractors don't write it. Not part of the digest, like <c>previousIds</c>.
+    /// </summary>
+    [JsonPropertyName("correspondence")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Dictionary<string, List<string>>? Correspondence { get; set; }
 }
 
 /// <summary>

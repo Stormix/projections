@@ -37,6 +37,7 @@ enum Field<'a> {
     Changes(&'a [Change]),
     Steps(&'a [Step]),
     Groups(&'a [Group]),
+    Correspondence(&'a [(String, Vec<String>)]),
     Object(Vec<Entry<'a>>),
 }
 
@@ -66,6 +67,7 @@ impl Serialize for Field<'_> {
             Field::Changes(changes) => serializer.collect_seq(*changes),
             Field::Steps(steps) => serializer.collect_seq(*steps),
             Field::Groups(groups) => serializer.collect_seq(*groups),
+            Field::Correspondence(claims) => serializer.collect_map(claims.iter().map(|(id, claims)| (id, claims))),
             Field::Object(entries) => object(serializer, entries),
         }
     }
@@ -165,7 +167,7 @@ entries!(Presentation, |this| [
 ]);
 
 /// An extraction's entries other than its items.
-fn extraction_fields(this: &Extraction) -> [Entry<'_>; 8] {
+fn extraction_fields(this: &Extraction) -> [Entry<'_>; 9] {
     [
         ("protocolVersion", Some(Field::Number(this.protocol_version))),
         ("schema", Some(Field::Text(this.schema))),
@@ -175,6 +177,7 @@ fn extraction_fields(this: &Extraction) -> [Entry<'_>; 8] {
         ("metadata", this.metadata.as_ref().map(Field::Fields)),
         ("volatile", nonempty(&this.volatile).map(Field::Declarations)),
         ("presentation", nonempty(&this.presentation).map(Field::Presentations)),
+        ("correspondence", nonempty(&this.correspondence).map(Field::Correspondence)),
     ]
 }
 
@@ -188,6 +191,7 @@ entries!(Extraction, |this| {
         metadata,
         volatile,
         presentation,
+        correspondence,
     ] = extraction_fields(this);
     [
         protocol_version,
@@ -198,6 +202,7 @@ entries!(Extraction, |this| {
         metadata,
         volatile,
         presentation,
+        correspondence,
         ("entities", Some(Field::Entities(&this.entities))),
         ("relationships", Some(Field::Relationships(&this.relationships))),
     ]

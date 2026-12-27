@@ -94,7 +94,7 @@ fn item<S>(
 }
 
 /// Distinct nonblank previous IDs.
-fn previous_ids(value: &Value, path: &str) -> Result<Vec<String>, Failure> {
+pub(super) fn previous_ids(value: &Value, path: &str) -> Result<Vec<String>, Failure> {
     let mut seen = HashSet::new();
     let mut result = Vec::new();
     for (index, id) in array(value, path)?.iter().enumerate() {

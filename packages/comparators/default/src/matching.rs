@@ -2,10 +2,12 @@
 //! built-in one shares.
 //!
 //! Identity passes decide which items correspond. The default comparator has
-//! two: exact IDs ([`Exact`]), then explicit identity claims ([`Claims`],
-//! `previousIds`, including definition correspondence the runner applied),
-//! honored in either direction so a reversed pair recognizes the same
-//! connection. Rules comparators add their own passes after these.
+//! three: exact IDs ([`Exact`]), then the identity claims the projection's
+//! `correspondence` makes ([`Configured`]), then every other explicit
+//! identity claim ([`Claims`], `previousIds`), each claim honored in either
+//! direction so a reversed pair recognizes the same connection. Configured
+//! claims go first so one the extractor wrote can't join their items to
+//! another. Rules comparators add their own passes after these.
 //!
 //! The core decides everything the Engine's comparison validation fixes: a
 //! pass only sees the items earlier passes left unmatched; entity passes all
@@ -106,6 +108,23 @@ impl Pass for Exact {
     }
 }
 
+/// The identity claims the projection's `correspondence` makes, which the
+/// runner records in the extraction, honored in either direction. Its pairs
+/// are `claims` pairs, as every claim's were before it ranked first.
+pub struct Configured;
+
+impl Pass for Configured {
+    fn name(&self) -> &str {
+        "claims"
+    }
+    fn applies(&self, _collection: Collection) -> bool {
+        true
+    }
+    fn answer(&self, _: Side, item: ItemRef, _: &Pairs) -> Result<Answer, Failure> {
+        Ok(Answer::Claims(item.configured_ids.unwrap_or_default().to_vec()))
+    }
+}
+
 /// Explicit identity claims, `previousIds`, honored in either direction.
 pub struct Claims;
 
@@ -122,7 +141,7 @@ impl Pass for Claims {
 }
 
 /// The default comparator's identity passes.
-pub const DEFAULT_PASSES: [&dyn Pass; 2] = [&Exact, &Claims];
+pub const DEFAULT_PASSES: [&dyn Pass; 3] = [&Exact, &Configured, &Claims];
 
 pub struct Matched {
     pub changes: Vec<Change>,

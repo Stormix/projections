@@ -203,4 +203,27 @@ public final class Extraction extends JsonRecord {
         set("metadata", value, Codec.OBJECT);
         return this;
     }
+
+    /**
+     * The identity claims the projection's <code>correspondence</code> makes, by item ID, which the runner writes when
+     * it applies it: each key an item of the extraction, and each claim one of that item's <code>previousIds</code>.
+     * Comparators match these claims before the item's other <code>previousIds</code>, so a claim the projection
+     * configures wins over one the extractor wrote. Extractors don't write it. Not part of the digest, like
+     * <code>previousIds</code>. Null when it is absent.
+     */
+    public JsonObject correspondence() {
+        return get("correspondence", Codec.OBJECT);
+    }
+
+    /**
+     * Sets the identity claims the projection's <code>correspondence</code> makes, by item ID, which the runner writes
+     * when it applies it: each key an item of the extraction, and each claim one of that item's
+     * <code>previousIds</code>. Comparators match these claims before the item's other <code>previousIds</code>, so a
+     * claim the projection configures wins over one the extractor wrote. Extractors don't write it. Not part of the
+     * digest, like <code>previousIds</code>. Null removes it.
+     */
+    public Extraction correspondence(JsonObject value) {
+        set("correspondence", value, Codec.OBJECT);
+        return this;
+    }
 }

@@ -78,6 +78,15 @@ final readonly class Extraction implements \JsonSerializable
          * @var array<string, mixed>|object|null
          */
         public array|object|null $metadata = null,
+        /**
+         * The identity claims the projection's `correspondence` makes, by item ID, which the runner writes when it
+         * applies it: each key an item of the extraction, and each claim one of that item's `previousIds`. Comparators
+         * match these claims before the item's other `previousIds`, so a claim the projection configures wins over one
+         * the extractor wrote. Extractors don't write it. Not part of the digest, like `previousIds`.
+         *
+         * @var array<string, mixed>|object|null
+         */
+        public array|object|null $correspondence = null,
     ) {}
 
     /**
@@ -99,6 +108,7 @@ final readonly class Extraction implements \JsonSerializable
             missingInputs: Json::list($fields['missingInputs'] ?? null, Json::string(...)),
             presence: Json::enum($fields['presence'] ?? null, Presence::class),
             metadata: Json::object($fields['metadata'] ?? null),
+            correspondence: Json::object($fields['correspondence'] ?? null),
         );
     }
 
@@ -116,6 +126,7 @@ final readonly class Extraction implements \JsonSerializable
             'missingInputs' => $this->missingInputs,
             'presence' => $this->presence,
             'metadata' => Json::asObject($this->metadata),
+            'correspondence' => Json::asObject($this->correspondence),
         ]);
     }
 }
