@@ -87,7 +87,20 @@ public final class Fixtures {
      * @return the request's JSON
      */
     public static String request(JsonValue inputs, boolean trusted) {
-        String root = Json.quote(directory().resolve("revision").toString());
+        return request(inputs, trusted, directory().resolve("revision"));
+    }
+
+    /**
+     * The request of a {@code spring-di} definition {@code beans} with {@code inputs}, examining a materialized copy of
+     * the revision at {@code revision}.
+     *
+     * @param inputs the definition's inputs
+     * @param trusted whether the run is trusted
+     * @param revision the revision's directory
+     * @return the request's JSON
+     */
+    public static String request(JsonValue inputs, boolean trusted, Path revision) {
+        String root = Json.quote(revision.toString());
         return "{\"protocolVersion\":0,\"projection\":{\"id\":\"beans\",\"definition\":"
                 + "{\"id\":\"beans\",\"extractor\":\"spring-di\",\"inputs\":" + Json.write(inputs) + "}},"
                 + "\"repository\":{\"mode\":\"materialized\",\"root\":" + root + ",\"checkout\":" + root + ","

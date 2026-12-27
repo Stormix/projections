@@ -8,7 +8,7 @@ use projections_extractor_sdk::Context;
 use std::collections::BTreeMap;
 use std::fs;
 use std::io::ErrorKind;
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 
 /// Reports the selected project's runtime classpath and class directories, moves
 /// every project's build output into the extraction's scratch directory, and
@@ -22,7 +22,8 @@ def output = new File(options['projections.output'])
 def buildRoot = new File(options['projections.buildRoot'])
 def selected = new File(options['projections.project']).canonicalFile
 gradle.allprojects { project ->
-    project.layout.buildDirectory.set(new File(buildRoot, project.path == ':' ? '_root' : project.path.substring(1).replace(':', '_')))
+    // A build directory of its own per project: '_' doubled and ':' as '_-', so no two project paths share one.
+    project.layout.buildDirectory.set(new File(buildRoot, project.path == ':' ? '_root' : project.path.substring(1).replace('_', '__').replace(':', '_-')))
     // Every Java compilation is quiet: as it starts, after the build's own configuration, without the lint it enables.
     project.tasks.withType(JavaCompile).configureEach { task ->
         task.doFirst {
@@ -72,25 +73,44 @@ pub fn detect(project: &Path) -> Option<Build> {
 }
 
 /// The project's build wrapper (`gradlew`, `mvnw`) in the project or a parent
-/// directory within the repository, or the tool on PATH.
+/// directory up to the repository's root, `root`, and never above it, or the
+/// tool on PATH. Both paths are compared made absolute and normalized, so a
+/// root spelled `/repo/.` or `/repo/sub/..` still bounds the search; a project
+/// outside the root finds no wrapper. On Windows the wrapper is Gradle's
+/// `gradlew.bat` or Maven's `mvnw.cmd`.
 pub fn launcher(root: &Path, project: &Path, wrapper: &str, tool: &str) -> String {
     let wrapper = if cfg!(windows) {
-        format!("{wrapper}.cmd")
+        format!("{wrapper}.{}", if wrapper == "gradlew" { "bat" } else { "cmd" })
     } else {
         wrapper.to_owned()
     };
-    let mut directory = Some(project);
-    while let Some(current) = directory {
+    let (root, project) = (normalized(root), normalized(project));
+    let mut directory = Some(project.as_path());
+    while let Some(current) = directory.filter(|current| current.starts_with(&root)) {
         let candidate = current.join(&wrapper);
         if candidate.is_file() {
             return candidate.to_string_lossy().into_owned();
         }
-        if current == root {
-            break;
-        }
         directory = current.parent();
     }
     tool.to_owned()
+}
+
+/// `path` made absolute, its `.` and `..` resolved by name alone, as Java's
+/// `toAbsolutePath().normalize()` does: `Path::starts_with` resolves neither.
+fn normalized(path: &Path) -> PathBuf {
+    let absolute = std::path::absolute(path).unwrap_or_else(|_| path.to_path_buf());
+    let mut normal = PathBuf::new();
+    for component in absolute.components() {
+        match component {
+            Component::CurDir => {}
+            Component::ParentDir => {
+                normal.pop();
+            }
+            other => normal.push(other),
+        }
+    }
+    normal
 }
 
 /// A JDK tool: under `JAVA_HOME/bin`, with the platform's executable suffix, or

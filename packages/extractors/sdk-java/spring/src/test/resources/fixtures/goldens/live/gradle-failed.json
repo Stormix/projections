@@ -1,0 +1,1 @@
+{"failure":{"first":{"message":"The project's Gradle build failed: Extractor tool <root>/gradlew failed: <root>/gradlew exited with exit code 1: Cannot find a Java installation matching languageVersion=17\n"},"summary":"The project's build failed: make it build where extraction runs, with the JDK and anything else it needs"},"protocolVersion":0}

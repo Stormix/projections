@@ -48,7 +48,8 @@ const JDK: &str = "spring-di requires the repository's JDK (17 or newer, with ja
 pub fn analyze(cx: &Context, application: &Application) -> Result<Model> {
     cx.require_trust()?;
     application.check()?;
-    let (root, project) = (cx.root(), application.project.as_path());
+    // The wrapper search reaches the repository's root, above the definition's project.
+    let (root, project) = (cx.repository_root().unwrap_or_else(|| cx.root()), application.project.as_path());
     let forwarded = cx.environment(&["JAVA_HOME".into(), "GRADLE_USER_HOME".into()]);
     let env: BTreeMap<String, String> = forwarded
         .iter()

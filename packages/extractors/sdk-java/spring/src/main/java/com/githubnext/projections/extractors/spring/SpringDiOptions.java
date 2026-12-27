@@ -53,7 +53,8 @@ public record SpringDiOptions(
     static final String SNAPSHOT =
             "inputs.snapshot isn't a file: set it to the bean snapshot's path, relative to the project";
 
-    private static final String PROJECT =
+    /** The summary of an {@code inputs.project} that isn't the application's project directory. */
+    static final String PROJECT =
             "inputs.project isn't a directory in the repository: set it to the Spring Boot application's project directory";
     private static final String BUILD = "inputs.build isn't a build spring-di runs: set it to gradle or maven";
     private static final String INCLUDE = "inputs.include isn't a selection of beans: set it to application or all";
@@ -191,6 +192,16 @@ public record SpringDiOptions(
         }
     }
 
+    /** {@code text}, checked as {@code inputs.project} is. */
+    static String projectPath(String text) {
+        return checked(PROJECT, () -> InputValues.text(JsonString.of(text), "inputs.project"));
+    }
+
+    /** {@code text}, checked as {@code inputs.mainClass} is. */
+    static String mainClassName(String text) {
+        return checked(MAIN_CLASS, () -> InputValues.text(JsonString.of(text), "inputs.mainClass"));
+    }
+
     /** {@code text}, checked as {@code inputs.snapshot} is. */
     static String snapshotPath(String text) {
         return checked(SNAPSHOT, () -> InputValues.text(JsonString.of(text), "inputs.snapshot"));
@@ -243,12 +254,21 @@ public record SpringDiOptions(
         return null;
     }
 
-    /** That the property {@code name} set to {@code value} maps a property name to a single-line value. */
+    /**
+     * That the property {@code name} set to {@code value} maps a property name to a single-line value: neither holds a
+     * line terminator the helper's {@code Files.readAllLines} splits on ({@code \n} or {@code \r}), which would let a
+     * value add a property of its own.
+     */
     private static Void checkProperty(String name, String value) {
-        if (name.isEmpty() || name.indexOf('=') >= 0 || name.indexOf('\n') >= 0 || value.indexOf('\n') >= 0) {
+        if (name.isEmpty() || name.indexOf('=') >= 0 || breaksLine(name) || breaksLine(value)) {
             throw new IllegalArgumentException("inputs.properties must map property names to single-line values");
         }
         return null;
+    }
+
+    /** Whether {@code text} holds a line terminator {@code Files.readAllLines} splits on. */
+    private static boolean breaksLine(String text) {
+        return text.indexOf('\n') >= 0 || text.indexOf('\r') >= 0;
     }
 
     private static Map<String, String> withoutServices() {

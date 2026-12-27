@@ -1,0 +1,1 @@
+{"failure":{"first":{"message":"The project directory has no build.gradle, build.gradle.kts, settings.gradle, settings.gradle.kts or pom.xml"},"summary":"No Gradle or Maven build was found in the project directory: set inputs.project to the Spring Boot application's project, or set inputs.build"},"protocolVersion":0}

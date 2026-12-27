@@ -23,11 +23,35 @@ the JDK alone, from Java 17. It's released with the SDK
 ```
 
 The built-in is still the Rust [`spring-beans`](../../spring-beans/README.md)
-crate while this library is ported to draw exactly what it draws, byte for byte
-(`GoldenTest` holds it to the Rust built-in's output). Building the application
-and running the helper in its JVM aren't part of this library yet: until they
-are, the bean model of a definition without a snapshot comes from a
-`BeanModelSource` you give `SpringDi.extract`.
+crate while this library is ported to draw exactly what it draws, byte for byte:
+`GoldenTest` and `LiveTest` hold it to the Rust built-in's output.
+
+## How it reads the application
+
+The library builds the application with its own Gradle or Maven build and runs
+its main method with the
+[helper](src/main/resources/com/githubnext/projections/extractors/spring/helper/projections/spring),
+first-party Java source this library ships as resources. The helper imports only
+the JDK and Spring, so it's compiled at extraction time with the repository's
+JDK against the application's own runtime classpath: no Spring, or any other
+library, is bundled.
+
+- The build is `inputs.build`, else detected (`BuildTool.detect`): Gradle when
+  the project has a Gradle build or settings file, else Maven for a `pom.xml`.
+  It runs the project's wrapper (`gradlew`, `mvnw`) from the project or a
+  directory above it in the repository, else `gradle` or `mvn` on PATH, with
+  `JAVA_HOME` and `GRADLE_USER_HOME` beside the definition's grants. Gradle runs
+  an init script that reports the runtime classpath and keeps every build output
+  in the extraction's scratch directory; Maven runs `process-classes` and
+  `dependency:build-classpath`.
+- The repository's JDK is `JAVA_HOME`'s, else `javac` and `java` on PATH. It
+  compiles the helper (`--release 17`) in a scratch directory in the system's
+  temporary directory, then runs it as `projections.spring.Extractor` with the
+  application's classes, its main class and every property it starts with.
+- A failure says why in `spring-di`'s words: no build, a build tool or JDK that
+  can't be run, a build that failed or isn't a Java project, an empty classpath,
+  a helper that doesn't compile (an application before Spring Boot 3), and the
+  helper's own diagnosis of a context that can't start.
 
 ## The core
 
@@ -63,12 +87,21 @@ are, the bean model of a definition without a snapshot comes from a
 
 - `SpringDi.compose(model, pipeline)` draws a model with a composition, without
   running anything: a pinned model, or one a test writes.
-- `SpringDi.extract(request, compose, source)` is the whole extractor: it checks
-  the run's trust when the definition runs the application, reads the options,
-  and draws the model `source` reads with `compose(options)`. A pre-exported
-  snapshot (`inputs.snapshot`) is the extraction as it is, without the stages; a
-  revision without the snapshot, or without the project the source looks for (it
-  returns null), has no beans.
+- `Application.read(request, options)` resolves the `Application` the options
+  select in the revision: its project directory, build, main class and every
+  property it starts with; none when the revision doesn't have the project.
+  `SpringDi.analyze(request, application)` builds and runs it, and returns its
+  bean model. `BeanModelSource.LIVE` is both, the source of the built-in's
+  model.
+- `SpringDi.extract(request, compose)` is the whole extractor: it checks the
+  run's trust when the definition runs the application, reads the options, and
+  draws the model the application gives with `compose(options)`.
+  `SpringDi.extract(request, compose, source)` reads the model with a
+  `BeanModelSource` of your own instead. A pre-exported snapshot
+  (`inputs.snapshot`) is the extraction as it is, without the stages; a revision
+  without the snapshot, or without the project, has no beans.
+  `SpringDi.run(compose)` runs `extract` as the extractor process, so the
+  built-in is `SpringDi.run(SpringDi::defaults)`.
 
 ## Stages
 
@@ -150,7 +183,7 @@ static Pipeline<Container> conventions(SpringDiOptions options) {
 }
 
 public static void main(String[] args) {
-    Extractor.run(request -> SpringDi.extract(request, Conventions::conventions, source));
+    SpringDi.run(Conventions::conventions);
 }
 ```
 
@@ -177,3 +210,16 @@ canonical JSON. A failure the SDKs summarize in their own words, a refused
 run's, and a snapshot whose items aren't in order of ID, which the Java SDK
 writes in that order and the Rust SDK as the snapshot lists them, are the
 documented exceptions.
+
+`LiveTest` does the same for the live path, each case of
+[`fixtures/live.json`](src/test/resources/fixtures/live.json) a revision whose
+build, `javac` and `java` are POSIX shell scripts that answer as the real tools
+do, run as the extractor process with them on its PATH or in its `JAVA_HOME`
+([`fixtures/goldens/live`](src/test/resources/fixtures/goldens/live)), so it
+skips on Windows. `ToolchainTest` checks the arguments and properties the build
+and the JDK are given, and `HelperTest` compiles and runs the helper's diagnoses
+with this JDK, without Spring
+([`fixtures/helper-checks`](src/test/resources/fixtures/helper-checks)). Until
+the Rust built-in is removed, `HelperTest` and `ToolchainTest` also hold the
+helper's sources, its checks and the Gradle init script to the Rust crate's,
+byte for byte.

@@ -12,6 +12,11 @@ import com.githubnext.projections.extractor.TestRunner.Test;
 import com.githubnext.projections.extractor.json.Json;
 import com.githubnext.projections.extractor.json.JsonObject;
 import com.githubnext.projections.extractor.schema.Extraction;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -81,8 +86,34 @@ public final class OptionsTest {
     }
 
     @Test
+    void aPropertyCannotAddAnotherToTheFileTheHelperReads() throws IOException {
+        // The helper reads its properties with Files.readAllLines, which ends a line at \n, \r or \r\n.
+        String injected = "x\rspring.jpa.properties.jakarta.persistence.schema-generation.database.action=create";
+        for (String[] property : new String[][] {{"zzz", injected}, {"a\rb", "x"}, {"a", "x\r\ny"}, {"a", "x\ny"}}) {
+            String message = inputError("{\"properties\":{" + Json.quote(property[0]) + ":" + Json.quote(property[1]) + "}}");
+            assertTrue(message.contains("single-line values"), message);
+        }
+        // What it accepts reads back as it was written, other separators and an `=` in a value included.
+        Map<String, String> accepted = new LinkedHashMap<>(SpringDiOptions.WITHOUT_SERVICES);
+        accepted.put("app.mode", "a=b\tc\u2028d\u0085e\u000bf\u000cg");
+        SpringDiOptions.checkProperties(accepted, null);
+        Path file = Files.createTempFile("projections-spring-properties", ".txt");
+        try {
+            Files.writeString(file, Helper.lines(accepted), StandardCharsets.UTF_8);
+            Map<String, String> read = new LinkedHashMap<>();
+            for (String line : Files.readAllLines(file, StandardCharsets.UTF_8)) {
+                int separator = line.indexOf('=');
+                read.put(line.substring(0, separator), line.substring(separator + 1));
+            }
+            assertEqual(accepted, read);
+        } finally {
+            Files.delete(file);
+        }
+    }
+
+    @Test
     void theMetadataStageRejectsThePropertiesTheInputRejects() {
-        for (String[] property : new String[][] {{"", "x"}, {"a=b", "x"}, {"a", "two\nlines"}}) {
+        for (String[] property : new String[][] {{"", "x"}, {"a=b", "x"}, {"a", "two\nlines"}, {"a", "two\rlines"}}) {
             String input = inputError("{\"properties\":{" + Json.quote(property[0]) + ":" + Json.quote(property[1]) + "}}");
             Pipeline<Container> pipeline = byHand(Include.APPLICATION, Map.of(property[0], property[1]));
             StageFailedException failed = assertThrows(
@@ -117,6 +148,54 @@ public final class OptionsTest {
         // A snapshot runs nothing, so it needs no trust.
         Request snapshot = Request.read(Fixtures.request(Json.parse("{\"snapshot\":\"missing.json\"}"), false));
         assertDoesNotThrow(() -> SpringDi.extract(snapshot, SpringDi::defaults, never));
+    }
+
+    @Test
+    void readingTheApplicationRejectsWhatTheInputsRejectBeforeItLooksForTheProject() {
+        Request request = Request.read(Fixtures.request(Json.parse("{}"), true));
+        Map<SpringDiOptions, String> given = Map.of(
+                new SpringDiOptions(null, "", null, Include.APPLICATION, null, Map.of(), null), "{\"project\":\"\"}",
+                new SpringDiOptions(null, ".", null, Include.APPLICATION, " ", Map.of(), null), "{\"mainClass\":\" \"}",
+                new SpringDiOptions(null, ".", null, Include.APPLICATION, null, Map.of("a=b", "x"), null),
+                "{\"properties\":{\"a=b\":\"x\"}}",
+                new SpringDiOptions(null, ".", null, Include.APPLICATION, null, Map.of(), List.of("")), "{\"profiles\":[\"\"]}");
+        given.forEach((options, inputs) -> assertEqual(
+                inputError(inputs),
+                assertThrows(ExtractorFailedException.class, () -> Application.read(request, options)).getMessage()));
+    }
+
+    @Test
+    void analysisRejectsAnApplicationItsInputsWouldRejectBeforeItRunsAnything() {
+        Request trusted = Request.read(Fixtures.request(Json.parse("{}"), true));
+        java.nio.file.Path here = Fixtures.directory().resolve("revision");
+        assertEqual(
+                inputError("{\"mainClass\":\"\"}"),
+                assertThrows(ExtractorFailedException.class, () -> SpringDi.analyze(
+                                trusted, new Application(here, BuildTool.GRADLE, "", Map.of())))
+                        .getMessage());
+        assertEqual(
+                inputError("{\"properties\":{\"a\":\"two\\nlines\"}}"),
+                assertThrows(ExtractorFailedException.class, () -> SpringDi.analyze(
+                                trusted, new Application(here, BuildTool.GRADLE, null, Map.of("a", "two\nlines"))))
+                        .getMessage());
+        assertEqual(
+                "inputs.project isn't a directory in the repository: set it to the Spring Boot application's project directory. First: inputs.project must be the application's project directory",
+                assertThrows(ExtractorFailedException.class, () -> SpringDi.analyze(
+                                trusted, new Application(here.resolve("missing"), BuildTool.GRADLE, null, Map.of())))
+                        .getMessage());
+        // Running the application requires trust before anything is checked.
+        Request untrusted = Request.read(Fixtures.request(Json.parse("{}"), false));
+        IllegalStateException refused = assertThrows(IllegalStateException.class, () -> SpringDi.analyze(
+                untrusted, new Application(here, BuildTool.GRADLE, "", Map.of())));
+        assertTrue(refused.getMessage().contains("--trust"), refused.getMessage());
+    }
+
+    @Test
+    void anApplicationKeepsItsProjectAsAnAbsolutePath() {
+        java.nio.file.Path relative = java.nio.file.Path.of("app");
+        assertEqual(
+                relative.toAbsolutePath().normalize(),
+                new Application(relative, BuildTool.MAVEN, null, Map.of()).project());
     }
 
     private static void assertDoesNotThrow(com.githubnext.projections.extractor.TestRunner.Throwing run) {

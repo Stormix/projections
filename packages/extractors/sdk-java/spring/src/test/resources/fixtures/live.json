@@ -1,0 +1,454 @@
+[
+  {
+    "name": "no-build",
+    "inputs": {},
+    "files": {
+      "README.md": {
+        "content": "# App\n"
+      }
+    }
+  },
+  {
+    "name": "project-file",
+    "inputs": {
+      "project": "README.md"
+    },
+    "files": {
+      "build.gradle": {
+        "content": "plugins { id 'java' }\n"
+      },
+      "README.md": {
+        "content": "# App\n"
+      }
+    }
+  },
+  {
+    "name": "gradle-missing",
+    "inputs": {},
+    "files": {
+      "build.gradle": {
+        "content": "plugins { id 'java' }\n"
+      }
+    }
+  },
+  {
+    "name": "maven-missing",
+    "inputs": {
+      "build": "maven"
+    },
+    "files": {
+      "build.gradle": {
+        "content": "plugins { id 'java' }\n"
+      },
+      "pom.xml": {
+        "content": "<project/>\n"
+      }
+    }
+  },
+  {
+    "name": "gradle-wrapper-unrunnable",
+    "inputs": {},
+    "files": {
+      "build.gradle": {
+        "content": "plugins { id 'java' }\n"
+      },
+      "gradlew": {
+        "content": "#!/bin/sh\nexit 0\n"
+      }
+    }
+  },
+  {
+    "name": "gradle-failed",
+    "inputs": {
+      "mainClass": "com.example.App"
+    },
+    "files": {
+      "build.gradle": {
+        "content": "plugins { id 'java' }\n"
+      },
+      "gradlew": {
+        "content": "#!/bin/sh\nprintf '%s' 'Cannot find a Java installation matching languageVersion=17\n' >&2\nexit 1\n",
+        "executable": true
+      }
+    }
+  },
+  {
+    "name": "gradle-not-java",
+    "inputs": {},
+    "files": {
+      "build.gradle": {
+        "content": "plugins { id 'java' }\n"
+      },
+      "gradlew": {
+        "content": "#!/bin/sh\nprintf '%s' 'Task '\\''projectionsClasspath'\\'' not found in root project '\\''app'\\''.\n' >&2\nexit 1\n",
+        "executable": true
+      }
+    }
+  },
+  {
+    "name": "maven-failed",
+    "inputs": {},
+    "files": {
+      "pom.xml": {
+        "content": "<project/>\n"
+      },
+      "mvnw": {
+        "content": "#!/bin/sh\nprintf '%s' '[ERROR] No compiler is provided in this environment\n'\nexit 1\n",
+        "executable": true
+      }
+    }
+  },
+  {
+    "name": "gradle-unreported",
+    "inputs": {},
+    "files": {
+      "build.gradle": {
+        "content": "plugins { id 'java' }\n"
+      },
+      "gradlew": {
+        "content": "#!/bin/sh\nexit 0\n",
+        "executable": true
+      }
+    },
+    "compare": "sdk-words"
+  },
+  {
+    "name": "maven-unreported",
+    "inputs": {},
+    "files": {
+      "pom.xml": {
+        "content": "<project/>\n"
+      },
+      "mvnw": {
+        "content": "#!/bin/sh\nexit 0\n",
+        "executable": true
+      }
+    },
+    "compare": "sdk-words"
+  },
+  {
+    "name": "gradle-empty-classpath",
+    "inputs": {},
+    "files": {
+      "build.gradle": {
+        "content": "plugins { id 'java' }\n"
+      },
+      "gradlew": {
+        "content": "#!/bin/sh\nfor argument in \"$@\"; do\n  case \"$argument\" in\n    -Pprojections.output=*) printf '%s' '\n\n' > \"${argument#-Pprojections.output=}\" ;;\n    -Dmdep.outputFile=*) printf '%s' '\n\n' > \"${argument#-Dmdep.outputFile=}\" ;;\n  esac\ndone\nexit 0\n",
+        "executable": true
+      }
+    }
+  },
+  {
+    "name": "javac-missing",
+    "inputs": {},
+    "files": {
+      "build.gradle": {
+        "content": "plugins { id 'java' }\n"
+      },
+      "gradlew": {
+        "content": "#!/bin/sh\nfor argument in \"$@\"; do\n  case \"$argument\" in\n    -Pprojections.output=*) printf '%s' '/deps/spring-core.jar:/build/classes\n/build/classes\n' > \"${argument#-Pprojections.output=}\" ;;\n    -Dmdep.outputFile=*) printf '%s' '/deps/spring-core.jar:/build/classes\n/build/classes\n' > \"${argument#-Dmdep.outputFile=}\" ;;\n  esac\ndone\nexit 0\n",
+        "executable": true
+      }
+    }
+  },
+  {
+    "name": "javac-boot-2",
+    "inputs": {},
+    "files": {
+      "build.gradle": {
+        "content": "plugins { id 'java' }\n"
+      },
+      "gradlew": {
+        "content": "#!/bin/sh\nfor argument in \"$@\"; do\n  case \"$argument\" in\n    -Pprojections.output=*) printf '%s' '/deps/spring-core.jar:/build/classes\n/build/classes\n' > \"${argument#-Pprojections.output=}\" ;;\n    -Dmdep.outputFile=*) printf '%s' '/deps/spring-core.jar:/build/classes\n/build/classes\n' > \"${argument#-Dmdep.outputFile=}\" ;;\n  esac\ndone\nexit 0\n",
+        "executable": true
+      },
+      "bin/javac": {
+        "content": "#!/bin/sh\nprintf '%s' '/helper/projections/spring/Extractor.java:21: error: cannot find symbol\nimport org.springframework.boot.SpringApplicationHook;\n' >&2\nexit 1\n",
+        "executable": true
+      }
+    }
+  },
+  {
+    "name": "javac-failed",
+    "inputs": {},
+    "files": {
+      "build.gradle": {
+        "content": "plugins { id 'java' }\n"
+      },
+      "gradlew": {
+        "content": "#!/bin/sh\nfor argument in \"$@\"; do\n  case \"$argument\" in\n    -Pprojections.output=*) printf '%s' '/deps/spring-core.jar:/build/classes\n/build/classes\n' > \"${argument#-Pprojections.output=}\" ;;\n    -Dmdep.outputFile=*) printf '%s' '/deps/spring-core.jar:/build/classes\n/build/classes\n' > \"${argument#-Dmdep.outputFile=}\" ;;\n  esac\ndone\nexit 0\n",
+        "executable": true
+      },
+      "bin/javac": {
+        "content": "#!/bin/sh\nprintf '%s' 'error: invalid source release: 17\n' >&2\nexit 1\n",
+        "executable": true
+      }
+    }
+  },
+  {
+    "name": "java-missing",
+    "inputs": {},
+    "files": {
+      "build.gradle": {
+        "content": "plugins { id 'java' }\n"
+      },
+      "gradlew": {
+        "content": "#!/bin/sh\nfor argument in \"$@\"; do\n  case \"$argument\" in\n    -Pprojections.output=*) printf '%s' '/deps/spring-core.jar:/build/classes\n/build/classes\n' > \"${argument#-Pprojections.output=}\" ;;\n    -Dmdep.outputFile=*) printf '%s' '/deps/spring-core.jar:/build/classes\n/build/classes\n' > \"${argument#-Dmdep.outputFile=}\" ;;\n  esac\ndone\nexit 0\n",
+        "executable": true
+      },
+      "bin/javac": {
+        "content": "#!/bin/sh\nprintf '%s' '/app/src/main/java/com/example/Client.java:31: warning: Not generating getKey(): A method with that name already exists\nNote: Recompile with -Xlint:deprecation for details.\n2 warnings\n' >&2\nexit 0\n",
+        "executable": true
+      }
+    }
+  },
+  {
+    "name": "maven-classes-only",
+    "inputs": {},
+    "files": {
+      "pom.xml": {
+        "content": "<project/>\n"
+      },
+      "mvnw": {
+        "content": "#!/bin/sh\nfor argument in \"$@\"; do\n  case \"$argument\" in\n    -Pprojections.output=*) printf '%s' '' > \"${argument#-Pprojections.output=}\" ;;\n    -Dmdep.outputFile=*) printf '%s' '' > \"${argument#-Dmdep.outputFile=}\" ;;\n  esac\ndone\nexit 0\n",
+        "executable": true
+      },
+      "bin/javac": {
+        "content": "#!/bin/sh\nprintf '%s' '/app/src/main/java/com/example/Client.java:31: warning: Not generating getKey(): A method with that name already exists\nNote: Recompile with -Xlint:deprecation for details.\n2 warnings\n' >&2\nexit 0\n",
+        "executable": true
+      }
+    }
+  },
+  {
+    "name": "helper-diagnosed",
+    "inputs": {},
+    "files": {
+      "build.gradle": {
+        "content": "plugins { id 'java' }\n"
+      },
+      "gradlew": {
+        "content": "#!/bin/sh\nfor argument in \"$@\"; do\n  case \"$argument\" in\n    -Pprojections.output=*) printf '%s' '/deps/spring-core.jar:/build/classes\n/build/classes\n' > \"${argument#-Pprojections.output=}\" ;;\n    -Dmdep.outputFile=*) printf '%s' '/deps/spring-core.jar:/build/classes\n/build/classes\n' > \"${argument#-Dmdep.outputFile=}\" ;;\n  esac\ndone\nexit 0\n",
+        "executable": true
+      },
+      "bin/javac": {
+        "content": "#!/bin/sh\nprintf '%s' '/app/src/main/java/com/example/Client.java:31: warning: Not generating getKey(): A method with that name already exists\nNote: Recompile with -Xlint:deprecation for details.\n2 warnings\n' >&2\nexit 0\n",
+        "executable": true
+      },
+      "bin/java": {
+        "content": "#!/bin/sh\nprintf '%s' '2026-12-08T10:00:00.000Z ERROR 1 --- [main] o.s.boot.SpringApplication : Application run failed\norg.springframework.beans.factory.BeanCreationException: Error creating bean with name '\\''client'\\''\n\tat org.springframework.beans.factory.support.AbstractAutowireCapableBeanFactory.doCreateBean(AbstractAutowireCapableBeanFactory.java:1)\nCaused by: java.net.ConnectException: Connection refused\n\nProjections.Spring failure:\ncom.example.App'\\''s application context can'\\''t start without a service it connects to while starting (java.net.ConnectException: Connection refused). Activate a profile that uses an embedded database or other in-process alternatives (inputs.profiles), or set inputs.properties to reach a running service.\n2026-12-08T10:00:00.100Z INFO 1 --- [ionShutdownHook] o.s.b.SpringApplicationShutdownHook : closed\n' >&2\nexit 1\n",
+        "executable": true
+      }
+    }
+  },
+  {
+    "name": "helper-undiagnosed",
+    "inputs": {},
+    "files": {
+      "build.gradle": {
+        "content": "plugins { id 'java' }\n"
+      },
+      "gradlew": {
+        "content": "#!/bin/sh\nfor argument in \"$@\"; do\n  case \"$argument\" in\n    -Pprojections.output=*) printf '%s' '/deps/spring-core.jar:/build/classes\n/build/classes\n' > \"${argument#-Pprojections.output=}\" ;;\n    -Dmdep.outputFile=*) printf '%s' '/deps/spring-core.jar:/build/classes\n/build/classes\n' > \"${argument#-Dmdep.outputFile=}\" ;;\n  esac\ndone\nexit 0\n",
+        "executable": true
+      },
+      "bin/javac": {
+        "content": "#!/bin/sh\nprintf '%s' '/app/src/main/java/com/example/Client.java:31: warning: Not generating getKey(): A method with that name already exists\nNote: Recompile with -Xlint:deprecation for details.\n2 warnings\n' >&2\nexit 0\n",
+        "executable": true
+      },
+      "bin/java": {
+        "content": "#!/bin/sh\nprintf '%s' 'Error: Could not find or load main class projections.spring.Extractor\n' >&2\nexit 1\n",
+        "executable": true
+      }
+    }
+  },
+  {
+    "name": "helper-not-json",
+    "inputs": {},
+    "files": {
+      "build.gradle": {
+        "content": "plugins { id 'java' }\n"
+      },
+      "gradlew": {
+        "content": "#!/bin/sh\nfor argument in \"$@\"; do\n  case \"$argument\" in\n    -Pprojections.output=*) printf '%s' '/deps/spring-core.jar:/build/classes\n/build/classes\n' > \"${argument#-Pprojections.output=}\" ;;\n    -Dmdep.outputFile=*) printf '%s' '/deps/spring-core.jar:/build/classes\n/build/classes\n' > \"${argument#-Dmdep.outputFile=}\" ;;\n  esac\ndone\nexit 0\n",
+        "executable": true
+      },
+      "bin/javac": {
+        "content": "#!/bin/sh\nprintf '%s' '/app/src/main/java/com/example/Client.java:31: warning: Not generating getKey(): A method with that name already exists\nNote: Recompile with -Xlint:deprecation for details.\n2 warnings\n' >&2\nexit 0\n",
+        "executable": true
+      },
+      "bin/java": {
+        "content": "#!/bin/sh\nprintf '%s' 'Started OrdersApplication\n'\nexit 0\n",
+        "executable": true
+      }
+    },
+    "compare": "sdk-words"
+  },
+  {
+    "name": "helper-model-mismatch",
+    "inputs": {},
+    "files": {
+      "build.gradle": {
+        "content": "plugins { id 'java' }\n"
+      },
+      "gradlew": {
+        "content": "#!/bin/sh\nfor argument in \"$@\"; do\n  case \"$argument\" in\n    -Pprojections.output=*) printf '%s' '/deps/spring-core.jar:/build/classes\n/build/classes\n' > \"${argument#-Pprojections.output=}\" ;;\n    -Dmdep.outputFile=*) printf '%s' '/deps/spring-core.jar:/build/classes\n/build/classes\n' > \"${argument#-Dmdep.outputFile=}\" ;;\n  esac\ndone\nexit 0\n",
+        "executable": true
+      },
+      "bin/javac": {
+        "content": "#!/bin/sh\nprintf '%s' '/app/src/main/java/com/example/Client.java:31: warning: Not generating getKey(): A method with that name already exists\nNote: Recompile with -Xlint:deprecation for details.\n2 warnings\n' >&2\nexit 0\n",
+        "executable": true
+      },
+      "bin/java": {
+        "content": "#!/bin/sh\nprintf '%s' '{\"beans\":[]}'\nexit 0\n",
+        "executable": true
+      }
+    },
+    "compare": "sdk-words"
+  },
+  {
+    "name": "gradle-live",
+    "inputs": {},
+    "files": {
+      "build.gradle": {
+        "content": "plugins { id 'java' }\n"
+      },
+      "gradlew": {
+        "content": "#!/bin/sh\nfor argument in \"$@\"; do\n  case \"$argument\" in\n    -Pprojections.output=*) printf '%s' '/deps/spring-core.jar:/build/classes\n/build/classes\n' > \"${argument#-Pprojections.output=}\" ;;\n    -Dmdep.outputFile=*) printf '%s' '/deps/spring-core.jar:/build/classes\n/build/classes\n' > \"${argument#-Dmdep.outputFile=}\" ;;\n  esac\ndone\nexit 0\n",
+        "executable": true
+      },
+      "bin/javac": {
+        "content": "#!/bin/sh\nprintf '%s' '/app/src/main/java/com/example/Client.java:31: warning: Not generating getKey(): A method with that name already exists\nNote: Recompile with -Xlint:deprecation for details.\n2 warnings\n' >&2\nexit 0\n",
+        "executable": true
+      },
+      "bin/java": {
+        "content": "#!/bin/sh\nwhile IFS= read -r line || [ -n \"$line\" ]; do printf '%s\\n' \"$line\"; done < \"${0%/*}/model.json\"\nexit 0\n",
+        "executable": true
+      },
+      "bin/model.json": {
+        "from": "models/branches.json"
+      }
+    }
+  },
+  {
+    "name": "maven-live",
+    "inputs": {
+      "build": "maven",
+      "include": "all",
+      "mainClass": "com.example.shop.ShopApplication",
+      "properties": {
+        "spring.kafka.admin.auto-create": "true"
+      },
+      "profiles": [
+        "demo"
+      ]
+    },
+    "files": {
+      "build.gradle": {
+        "content": "plugins { id 'java' }\n"
+      },
+      "pom.xml": {
+        "content": "<project/>\n"
+      },
+      "mvnw": {
+        "content": "#!/bin/sh\nfor argument in \"$@\"; do\n  case \"$argument\" in\n    -Pprojections.output=*) printf '%s' '/deps/spring-core.jar' > \"${argument#-Pprojections.output=}\" ;;\n    -Dmdep.outputFile=*) printf '%s' '/deps/spring-core.jar' > \"${argument#-Dmdep.outputFile=}\" ;;\n  esac\ndone\nexit 0\n",
+        "executable": true
+      },
+      "bin/javac": {
+        "content": "#!/bin/sh\nprintf '%s' '/app/src/main/java/com/example/Client.java:31: warning: Not generating getKey(): A method with that name already exists\nNote: Recompile with -Xlint:deprecation for details.\n2 warnings\n' >&2\nexit 0\n",
+        "executable": true
+      },
+      "bin/java": {
+        "content": "#!/bin/sh\nwhile IFS= read -r line || [ -n \"$line\" ]; do printf '%s\\n' \"$line\"; done < \"${0%/*}/model.json\"\nexit 0\n",
+        "executable": true
+      },
+      "bin/model.json": {
+        "from": "models/branches.json"
+      }
+    }
+  },
+  {
+    "name": "parent-wrapper",
+    "inputs": {
+      "project": "app"
+    },
+    "files": {
+      "app/build.gradle": {
+        "content": "plugins { id 'java' }\n"
+      },
+      "gradlew": {
+        "content": "#!/bin/sh\nfor argument in \"$@\"; do\n  case \"$argument\" in\n    -Pprojections.output=*) printf '%s' '/deps/spring-core.jar:/build/classes\n/build/classes\n' > \"${argument#-Pprojections.output=}\" ;;\n    -Dmdep.outputFile=*) printf '%s' '/deps/spring-core.jar:/build/classes\n/build/classes\n' > \"${argument#-Dmdep.outputFile=}\" ;;\n  esac\ndone\nexit 0\n",
+        "executable": true
+      },
+      "bin/javac": {
+        "content": "#!/bin/sh\nprintf '%s' '/app/src/main/java/com/example/Client.java:31: warning: Not generating getKey(): A method with that name already exists\nNote: Recompile with -Xlint:deprecation for details.\n2 warnings\n' >&2\nexit 0\n",
+        "executable": true
+      },
+      "bin/java": {
+        "content": "#!/bin/sh\nwhile IFS= read -r line || [ -n \"$line\" ]; do printf '%s\\n' \"$line\"; done < \"${0%/*}/model.json\"\nexit 0\n",
+        "executable": true
+      },
+      "bin/model.json": {
+        "from": "models/branches.json"
+      }
+    }
+  },
+  {
+    "name": "java-home",
+    "inputs": {},
+    "javaHome": "jdk",
+    "files": {
+      "build.gradle": {
+        "content": "plugins { id 'java' }\n"
+      },
+      "gradlew": {
+        "content": "#!/bin/sh\nfor argument in \"$@\"; do\n  case \"$argument\" in\n    -Pprojections.output=*) printf '%s' '/deps/spring-core.jar:/build/classes\n/build/classes\n' > \"${argument#-Pprojections.output=}\" ;;\n    -Dmdep.outputFile=*) printf '%s' '/deps/spring-core.jar:/build/classes\n/build/classes\n' > \"${argument#-Dmdep.outputFile=}\" ;;\n  esac\ndone\nexit 0\n",
+        "executable": true
+      },
+      "jdk/bin/javac": {
+        "content": "#!/bin/sh\nprintf '%s' '/app/src/main/java/com/example/Client.java:31: warning: Not generating getKey(): A method with that name already exists\nNote: Recompile with -Xlint:deprecation for details.\n2 warnings\n' >&2\nexit 0\n",
+        "executable": true
+      },
+      "jdk/bin/java": {
+        "content": "#!/bin/sh\nwhile IFS= read -r line || [ -n \"$line\" ]; do printf '%s\\n' \"$line\"; done < \"${0%/*}/model.json\"\nexit 0\n",
+        "executable": true
+      },
+      "jdk/bin/model.json": {
+        "from": "models/branches.json"
+      }
+    }
+  },
+  {
+    "name": "java-home-missing",
+    "inputs": {},
+    "javaHome": "jdk",
+    "files": {
+      "build.gradle": {
+        "content": "plugins { id 'java' }\n"
+      },
+      "gradlew": {
+        "content": "#!/bin/sh\nfor argument in \"$@\"; do\n  case \"$argument\" in\n    -Pprojections.output=*) printf '%s' '/deps/spring-core.jar:/build/classes\n/build/classes\n' > \"${argument#-Pprojections.output=}\" ;;\n    -Dmdep.outputFile=*) printf '%s' '/deps/spring-core.jar:/build/classes\n/build/classes\n' > \"${argument#-Dmdep.outputFile=}\" ;;\n  esac\ndone\nexit 0\n",
+        "executable": true
+      },
+      "jdk/bin/javac": {
+        "content": "#!/bin/sh\nexit 0\n",
+        "executable": true
+      }
+    }
+  },
+  {
+    "name": "javac-real",
+    "inputs": {},
+    "path": "jdk",
+    "files": {
+      "build.gradle": {
+        "content": "plugins { id 'java' }\n"
+      },
+      "gradlew": {
+        "content": "#!/bin/sh\nfor argument in \"$@\"; do\n  case \"$argument\" in\n    -Pprojections.output=*) printf '%s' '/nonexistent/spring-core.jar\n\n' > \"${argument#-Pprojections.output=}\" ;;\n    -Dmdep.outputFile=*) printf '%s' '/nonexistent/spring-core.jar\n\n' > \"${argument#-Dmdep.outputFile=}\" ;;\n  esac\ndone\nexit 0\n",
+        "executable": true
+      }
+    },
+    "compare": "summary"
+  }
+]

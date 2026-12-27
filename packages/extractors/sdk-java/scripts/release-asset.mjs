@@ -107,6 +107,9 @@ function build(artifact, version, scratch, classpath, files) {
   const manifestFile = join(scratch, artifact.artifactId, 'MANIFEST.MF')
   writeFileSync(manifestFile, manifest(artifact, version))
   const base = join(files, `${artifact.artifactId}-${version}`)
+  // Resources (spring-di's helper sources, compiled at extraction time) ship beside the classes.
+  const resources = join(sdk, artifact.directory, 'src/main/resources')
+  const bundled = existsSync(resources) ? ['-C', resources, '.'] : []
   // A multi-release jar: Java 22 and newer load the versioned classes in place of their Java 17 versions.
   const versionedSources = join(sdk, artifact.directory, `src/main/java${versionedRelease}`)
   const versioned = existsSync(versionedSources) ? join(scratch, artifact.artifactId, `classes-${versionedRelease}`) : undefined
@@ -130,7 +133,7 @@ function build(artifact, version, scratch, classpath, files) {
   }
   const versionedClasses = versioned ? ['--release', `${versionedRelease}`, '-C', versioned, '.'] : []
   const versionedSourceFiles = versioned ? ['--release', `${versionedRelease}`, '-C', versionedSources, '.'] : []
-  jdk('jar', ['--create', '--file', `${base}.jar`, '--manifest', manifestFile, '-C', classes, '.', ...versionedClasses])
+  jdk('jar', ['--create', '--file', `${base}.jar`, '--manifest', manifestFile, '-C', classes, '.', ...bundled, ...versionedClasses])
   jdk('jar', ['--create', '--no-manifest', '--file', `${base}-sources.jar`, '-C', sources, '.', ...versionedSourceFiles])
   jdk('javadoc', ['-quiet', '-Xdoclint:all,-missing', '-d', docs, ...compiled])
   jdk('jar', ['--create', '--no-manifest', '--file', `${base}-javadoc.jar`, '-C', docs, '.'])

@@ -2,6 +2,7 @@ package projections.spring;
 
 import java.io.IOException;
 import java.io.PrintStream;
+import java.lang.reflect.Array;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
@@ -143,7 +144,9 @@ public final class Extractor {
                             default -> "projections";
                         };
                     }
-                    return null;
+                    // A method this proxy doesn't handle returns its type's zero value, never null for a primitive.
+                    Class<?> returned = method.getReturnType();
+                    return returned.isPrimitive() && returned != void.class ? Array.get(Array.newInstance(returned, 1), 0) : null;
                 });
         };
         try {

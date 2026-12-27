@@ -1,0 +1,1 @@
+{"failure":{"first":{"message":"The project's Maven build failed: Extractor tool <root>/mvnw failed: <root>/mvnw exited with exit code 1: [ERROR] No compiler is provided in this environment\n"},"summary":"The project's build failed: make it build where extraction runs, with the JDK and anything else it needs"},"protocolVersion":0}

@@ -1,10 +1,13 @@
 package com.githubnext.projections.extractors.spring;
 
+import com.githubnext.projections.extractor.Extractor;
+import com.githubnext.projections.extractor.ExtractorFailedException;
 import com.githubnext.projections.extractor.Request;
 import com.githubnext.projections.extractor.Pipeline;
 import com.githubnext.projections.extractor.Stage;
 import com.githubnext.projections.extractor.StageFailedException;
 import com.githubnext.projections.extractor.schema.Extraction;
+import java.io.IOException;
 import java.util.List;
 import java.util.Map;
 import java.util.SortedMap;
@@ -33,8 +36,7 @@ import java.util.function.Function;
  *         }
  *     }
  * });
- * Extractor.run(request -> SpringDi.extract(
- *         request, options -> SpringDi.defaults(options).after(SpringDi.STAGE_REGISTRATIONS, contexts), source));
+ * SpringDi.run(options -> SpringDi.defaults(options).after(SpringDi.STAGE_REGISTRATIONS, contexts));
  * }</pre>
  */
 public final class SpringDi {
@@ -152,6 +154,52 @@ public final class SpringDi {
         Container container = new Container(BeanModel.of(model.json().deepCopy()));
         pipeline.run(container);
         return Snapshots.exported(container.extraction().json());
+    }
+
+    /**
+     * The bean model of {@code application} ({@link Application#read}): its Gradle or Maven build reports its runtime
+     * classpath, and the helper, compiled against it with the repository's JDK ({@code JAVA_HOME}, else {@code javac}
+     * and {@code java} on PATH), runs its main method without a web server and writes the beans its own bean factory
+     * composed. Running it is running repository code, so the run must be trusted; the application is checked
+     * ({@link Application#check}) before anything runs.
+     *
+     * @param request the request
+     * @param application the application
+     * @return the bean model
+     * @throws ExtractorFailedException the run isn't trusted, or the build, the helper's compilation or the application
+     *     failed, saying why in spring-di's words
+     * @throws IOException the scratch directory the build and the helper write can't be written
+     */
+    public static BeanModel analyze(Request request, Application application) throws IOException {
+        return Helper.analyze(request, application);
+    }
+
+    /**
+     * The extraction {@code compose(options)} draws of the application the definition {@code request} runs selects,
+     * the bean model read by running it ({@link BeanModelSource#LIVE}): the built-in is
+     * {@code SpringDi.extract(request, SpringDi::defaults)}.
+     *
+     * @param request the request
+     * @param compose the composition for the options: {@code SpringDi::defaults}, or the defaults with stages of a
+     *     team's own
+     * @return the extraction, which the entry point finishes and writes
+     * @throws Exception the run isn't trusted, an input is invalid, the application couldn't be built or run, or a
+     *     stage failed
+     */
+    public static Extraction extract(Request request, Function<SpringDiOptions, Pipeline<Container>> compose)
+            throws Exception {
+        return extract(request, compose, BeanModelSource.LIVE);
+    }
+
+    /**
+     * Runs {@code compose(options)} as an extractor process, reading the request on stdin and writing the extraction on
+     * stdout ({@link Extractor#run}): the built-in is {@code SpringDi.run(SpringDi::defaults)}, and an extension's
+     * the defaults with stages of its own.
+     *
+     * @param compose the composition for the options
+     */
+    public static void run(Function<SpringDiOptions, Pipeline<Container>> compose) {
+        Extractor.run(request -> extract(request, compose));
     }
 
     /**

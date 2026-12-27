@@ -197,8 +197,10 @@ fn read_properties(value: &Value, properties: &mut BTreeMap<String, String>) -> 
 }
 
 /// That the property `name` set to `value` is what `inputs.properties` must map: a property name to a single-line value.
+/// Neither holds a line terminator the helper's `Files.readAllLines` splits on (`\n` or `\r`), which would let a value
+/// add a property of its own.
 fn check_property(name: &str, value: &str) -> Result<()> {
-    if name.is_empty() || name.contains(['=', '\n']) || value.contains('\n') {
+    if name.is_empty() || name.contains(['=', '\n', '\r']) || value.contains(['\n', '\r']) {
         return Err(anyhow!("inputs.properties must map property names to single-line values"));
     }
     Ok(())

@@ -52,6 +52,8 @@ fn builds_are_detected_and_wrappers_preferred() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../../target/spring-beans-unit-tests")
         .join(format!("{}-detect", std::process::id()));
+    fs::create_dir_all(&root).unwrap();
+    let root = fs::canonicalize(&root).unwrap();
     let (gradle, maven) = (root.join("gradle"), root.join("maven"));
     for (directory, file) in [(&gradle, "settings.gradle.kts"), (&maven, "pom.xml")] {
         fs::create_dir_all(directory).unwrap();
@@ -61,7 +63,7 @@ fn builds_are_detected_and_wrappers_preferred() {
     assert_eq!(detect(&maven), Some(Build::Maven));
     assert_eq!(detect(&root), None);
     assert_eq!(launcher(&gradle, &gradle, "gradlew", "gradle"), "gradle");
-    let wrapper = if cfg!(windows) { "gradlew.cmd" } else { "gradlew" };
+    let wrapper = if cfg!(windows) { "gradlew.bat" } else { "gradlew" };
     fs::write(root.join(wrapper), "").unwrap();
     assert_eq!(
         launcher(&root, &gradle, "gradlew", "gradle"),
@@ -69,6 +71,38 @@ fn builds_are_detected_and_wrappers_preferred() {
         "the wrapper in a parent directory within the repository"
     );
     let _ = fs::remove_dir_all(&root);
+}
+
+#[test]
+fn the_wrapper_search_stops_at_the_repository_root_however_it_is_spelled() {
+    let parent = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../../target/spring-beans-unit-tests")
+        .join(format!("{}-boundary", std::process::id()));
+    fs::create_dir_all(parent.join("repo").join("services").join("shop")).unwrap();
+    let parent = fs::canonicalize(&parent).unwrap();
+    let repository = parent.join("repo");
+    let project = repository.join("services").join("shop");
+    let wrapper = if cfg!(windows) { "gradlew.bat" } else { "gradlew" };
+    fs::write(parent.join(wrapper), "").unwrap();
+    let spellings = [repository.clone(), repository.join("."), repository.join("services").join("..")];
+    for spelled in &spellings {
+        assert_eq!(launcher(spelled, &project, "gradlew", "gradle"), "gradle", "{spelled:?}");
+        assert_eq!(launcher(spelled, &project.join("."), "gradlew", "gradle"), "gradle", "{spelled:?}");
+    }
+    assert_eq!(
+        launcher(&repository, &parent, "gradlew", "gradle"),
+        "gradle",
+        "a project outside the repository"
+    );
+    fs::write(repository.join(wrapper), "").unwrap();
+    for spelled in &spellings {
+        assert_eq!(
+            launcher(spelled, &project, "gradlew", "gradle"),
+            repository.join(wrapper).to_string_lossy(),
+            "the repository root's wrapper serves a project directories below it: {spelled:?}"
+        );
+    }
+    let _ = fs::remove_dir_all(&parent);
 }
 
 #[test]
@@ -191,6 +225,18 @@ fn the_application_starts_without_its_services_unless_the_definitions_properties
     assert_eq!(started["spring.docker.compose.enabled"], "true");
     assert_eq!(started["spring.kafka.listener.auto-startup"], "false");
     assert_eq!(started["app.mode"], "x");
+}
+
+/// A carriage return would end a line of the properties file the helper reads with `Files.readAllLines`, so a value
+/// could add a property of its own, such as turning schema generation on.
+#[test]
+fn a_property_holding_a_line_terminator_is_refused() {
+    let injected = "x\rspring.jpa.properties.jakarta.persistence.schema-generation.database.action=create";
+    for (name, value) in [("zzz", injected), ("a\rb", "x"), ("a", "x\r\ny"), ("a", "x\ny")] {
+        let properties = BTreeMap::from([(name.to_owned(), value.to_owned())]);
+        let error = crate::options::check_properties(&properties, None).unwrap_err();
+        assert!(format!("{error:#}").contains("single-line values"), "{name:?}={value:?}: {error:#}");
+    }
 }
 
 /// The helper's MissingService, compiled and run with the user's JDK: a context that fails because a service it
