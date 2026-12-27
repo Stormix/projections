@@ -7,7 +7,7 @@ import {syncBuiltinESMExports} from 'node:module'
 import {join} from 'node:path'
 import {mock, test} from 'node:test'
 import {runInNewContext} from 'node:vm'
-import {basis, basisDigest, canonicalJson, extraction, generations, type Presentation} from '../src/extractor.ts'
+import {Written, basis, basisDigest, canonicalJson, extraction, generations, writtenText, type Presentation} from '../src/extractor.ts'
 import {Context, Pipeline} from '../src/extractor/pipeline.ts'
 import {failureSummary} from '../src/extractor/report.ts'
 import {writeAll} from '../src/extractor/stdout.ts'
@@ -628,4 +628,40 @@ test('a command line is never parsed for its program', () => {
     signal: null,
   })
   assert.equal(failureSummary(ran), 'A command exited with exit code 2')
+})
+
+test("a written form's signature is its fragments' text, and a structure's text is its fragments'", () => {
+  const params = '/signatures/0/parameters'
+  const written = new Written()
+    .push('function ', {kind: 'keyword'})
+    .push('f', {kind: 'name'})
+    .push('(', {of: params})
+    .push('a', {of: `${params}/0`, kind: 'parameter'})
+    .push(': ', {of: `${params}/0`})
+    .push('string', {of: `${params}/0/type`, kind: 'type'})
+    .push(', ', {of: params, kind: 'separator'})
+    .push('b', {of: `${params}/1`, kind: 'parameter'})
+    .push('', {of: `${params}/1`})
+    .push('?: ', {of: `${params}/1`})
+    .push('number', {of: `${params}/1/type`, kind: 'type'})
+    .push(')', {of: params})
+    .push(': ', {of: '/signatures/0'})
+    .push('void', {of: '/signatures/0/returns', kind: 'type'})
+  assert.equal(written.signature, 'function f(a: string, b?: number): void')
+  assert.deepEqual(written.fragments.slice(0, 3), [
+    {text: 'function ', kind: 'keyword'},
+    {text: 'f', kind: 'name'},
+    {text: '(', of: params},
+  ])
+  assert.ok(
+    written.fragments.every(fragment => fragment.text),
+    'empty text appends nothing',
+  )
+  const {fragments} = written
+  assert.equal(writtenText(fragments), written.signature)
+  assert.equal(writtenText(fragments, `${params}/1`), 'b?: number')
+  assert.equal(writtenText(fragments, params), '(a: string, b?: number)')
+  assert.equal(writtenText(fragments, '/signatures/0'), '(a: string, b?: number): void')
+  // A pointer belongs to a structure segment by segment, never by a prefix of a segment.
+  assert.equal(writtenText(fragments, '/signatures/0/param'), '')
 })

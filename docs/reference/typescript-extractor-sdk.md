@@ -747,6 +747,47 @@ Reports `warning` about the examined revision without failing: `result()` writes
 its `warnings`, which the runner records with the saved extraction's limitations; it is also written to stderr. A
 string is a message without a location. At most {@link MAX_WARNINGS} are kept.
 
+### `Written`
+
+```ts
+class Written
+```
+
+A declaration's written form, built a fragment at a time, so `signature` and `fragments` (`data.written`) come from
+the same calls and always agree.
+
+| Member | Signature | Description |
+|---|---|---|
+| `constructor` | `new (): Written` |  |
+| `fragments` | `` readonly fragments: Array<Merge<Required<{ readonly kind: { readonly description: "What it is: a `keyword`, the declaration's own `name`, a `parameter`'s name, an argument `label`, a `receiver` the contract has no fact for (Python's `self`), a `type`, a `literal`, an `operator` (Python's `*`), or a `separator` between two siblings of its structure. Absent: other text."; readonly type: "enum"; readonly values: readonly ["keyword", "name", "parameter", "label", "receiver", "type", "literal", "operator", "separator"] }; readonly of: { readonly description: "The innermost `contract` structure it belongs to, a JSON Pointer such as `/signatures/0`, `/signatures/0/parameters` (the list, brackets included), `/signatures/0/parameters/1` and its `/type`, `/signatures/0/returns`, `/type/union/2` or `/supertypes/0`; it also belongs to each structure whose pointer prefixes it. Absent: none."; readonly type: "string" }; readonly text: { readonly description: "Its text, never empty."; readonly required: true; readonly type: "string" } }> & Optional<{ readonly kind: { readonly description: "What it is: a `keyword`, the declaration's own `name`, a `parameter`'s name, an argument `label`, a `receiver` the contract has no fact for (Python's `self`), a `type`, a `literal`, an `operator` (Python's `*`), or a `separator` between two siblings of its structure. Absent: other text."; readonly type: "enum"; readonly values: readonly ["keyword", "name", "parameter", "label", "receiver", "type", "literal", "operator", "separator"] }; readonly of: { readonly description: "The innermost `contract` structure it belongs to, a JSON Pointer such as `/signatures/0`, `/signatures/0/parameters` (the list, brackets included), `/signatures/0/parameters/1` and its `/type`, `/signatures/0/returns`, `/type/union/2` or `/supertypes/0`; it also belongs to each structure whose pointer prefixes it. Absent: none."; readonly type: "string" }; readonly text: { readonly description: "Its text, never empty."; readonly required: true; readonly type: "string" } }>>> `` | The fragments so far, in order: `data.written`. |
+| `push` | `push(text: string, { of, kind }?: { kind?: WrittenKind; of?: string }): Written` | Appends `text`, belonging to the `contract` structure `of` (a JSON Pointer) and of kind `kind`. Empty text appends nothing. |
+| `signature` | `readonly signature: string` | The declaration's text: the fragments' texts joined, `data.signature`. |
+
+### `WrittenFragment`
+
+```ts
+type WrittenFragment = Merge<Required<{ readonly kind: { readonly description: "What it is: a `keyword`, the declaration's own `name`, a `parameter`'s name, an argument `label`, a `receiver` the contract has no fact for (Python's `self`), a `type`, a `literal`, an `operator` (Python's `*`), or a `separator` between two siblings of its structure. Absent: other text."; readonly type: "enum"; readonly values: readonly ["keyword", "name", "parameter", "label", "receiver", "type", "literal", "operator", "separator"] }; readonly of: { readonly description: "The innermost `contract` structure it belongs to, a JSON Pointer such as `/signatures/0`, `/signatures/0/parameters` (the list, brackets included), `/signatures/0/parameters/1` and its `/type`, `/signatures/0/returns`, `/type/union/2` or `/supertypes/0`; it also belongs to each structure whose pointer prefixes it. Absent: none."; readonly type: "string" }; readonly text: { readonly description: "Its text, never empty."; readonly required: true; readonly type: "string" } }> & Optional<{ readonly kind: { readonly description: "What it is: a `keyword`, the declaration's own `name`, a `parameter`'s name, an argument `label`, a `receiver` the contract has no fact for (Python's `self`), a `type`, a `literal`, an `operator` (Python's `*`), or a `separator` between two siblings of its structure. Absent: other text."; readonly type: "enum"; readonly values: readonly ["keyword", "name", "parameter", "label", "receiver", "type", "literal", "operator", "separator"] }; readonly of: { readonly description: "The innermost `contract` structure it belongs to, a JSON Pointer such as `/signatures/0`, `/signatures/0/parameters` (the list, brackets included), `/signatures/0/parameters/1` and its `/type`, `/signatures/0/returns`, `/type/union/2` or `/supertypes/0`; it also belongs to each structure whose pointer prefixes it. Absent: none."; readonly type: "string" }; readonly text: { readonly description: "Its text, never empty."; readonly required: true; readonly type: "string" } }>>
+```
+
+One fragment of a declaration's written form: its text, the `contract` structure it belongs to, and what it is.
+
+### `WrittenKind`
+
+```ts
+type WrittenKind = "keyword" | "label" | "literal" | "name" | "operator" | "parameter" | "receiver" | "separator" | "type"
+```
+
+What a written fragment is, lexically.
+
+### `writtenText`
+
+```ts
+writtenText(fragments: ReadonlyArray<Merge<Required<{ readonly kind: { readonly description: "What it is: a `keyword`, the declaration's own `name`, a `parameter`'s name, an argument `label`, a `receiver` the contract has no fact for (Python's `self`), a `type`, a `literal`, an `operator` (Python's `*`), or a `separator` between two siblings of its structure. Absent: other text."; readonly type: "enum"; readonly values: readonly ["keyword", "name", "parameter", "label", "receiver", "type", "literal", "operator", "separator"] }; readonly of: { readonly description: "The innermost `contract` structure it belongs to, a JSON Pointer such as `/signatures/0`, `/signatures/0/parameters` (the list, brackets included), `/signatures/0/parameters/1` and its `/type`, `/signatures/0/returns`, `/type/union/2` or `/supertypes/0`; it also belongs to each structure whose pointer prefixes it. Absent: none."; readonly type: "string" }; readonly text: { readonly description: "Its text, never empty."; readonly required: true; readonly type: "string" } }> & Optional<{ readonly kind: { readonly description: "What it is: a `keyword`, the declaration's own `name`, a `parameter`'s name, an argument `label`, a `receiver` the contract has no fact for (Python's `self`), a `type`, a `literal`, an `operator` (Python's `*`), or a `separator` between two siblings of its structure. Absent: other text."; readonly type: "enum"; readonly values: readonly ["keyword", "name", "parameter", "label", "receiver", "type", "literal", "operator", "separator"] }; readonly of: { readonly description: "The innermost `contract` structure it belongs to, a JSON Pointer such as `/signatures/0`, `/signatures/0/parameters` (the list, brackets included), `/signatures/0/parameters/1` and its `/type`, `/signatures/0/returns`, `/type/union/2` or `/supertypes/0`; it also belongs to each structure whose pointer prefixes it. Absent: none."; readonly type: "string" }; readonly text: { readonly description: "Its text, never empty."; readonly required: true; readonly type: "string" } }>>>, of?: string): string
+```
+
+A written form's text: every fragment's joined, or, given a structure's JSON Pointer `of`, only the fragments that
+belong to it (whose `of` is that pointer or one inside it).
+
 ## Options (`@githubnext/projections-sdk/extractor/options`)
 
 ### `OptionsError`

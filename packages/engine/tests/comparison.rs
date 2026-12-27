@@ -619,3 +619,38 @@ fn an_unchanged_change_belongs_to_no_group() {
     value["groups"] = json!([{"id": "x", "changes": ["x", "y"]}]);
     rejects(&before, &after, &value, "unchanged-in-group", "/comparison/groups/0/changes/0");
 }
+
+/// One `schema` extraction of entity `a`, its data `data`.
+fn of_schema(schema: &str, data: Value) -> Value {
+    normalize(
+        &json!({"protocolVersion": 0, "schema": schema, "entities": [{"id": "a", "kind": "function", "label": "a", "data": data}], "relationships": []}),
+        "",
+    )
+    .unwrap()
+}
+
+#[test]
+fn an_api_declarations_written_form_is_never_a_change_of_its_own() {
+    let api = |written: Value| of_schema("api/v0", json!({"signature": "a()", "written": written}));
+    let plain = api(json!([{"text": "a()"}]));
+    let tagged = api(json!([{"text": "a", "kind": "name"}, {"text": "()"}]));
+    let without = of_schema("api/v0", json!({"signature": "a()"}));
+    // Tagged anew, or written on one side only: unchanged, and omitting the change hides nothing.
+    for (before, after) in [(&plain, &tagged), (&without, &plain)] {
+        accepts(before, after, &comparison(vec![change("a", &["a"], &["a"], "unchanged", "exact")]));
+        accepts(before, after, &comparison(vec![]));
+        let message = rejects(
+            before,
+            after,
+            &comparison(vec![change("a", &["a"], &["a"], "modified", "exact")]),
+            "inconsistent-status",
+            "/comparison/changes/0/status",
+        );
+        assert_eq!(message, "Content is canonically equal, so the change cannot be modified");
+    }
+    // Another schema's `written` is data like any other: its change must be claimed.
+    let graph = |text: &str| of_schema("graph/v0", json!({"written": [{"text": text}]}));
+    let (one, other) = (graph("a"), graph("b"));
+    accepts(&one, &other, &comparison(vec![change("a", &["a"], &["a"], "modified", "exact")]));
+    rejects(&one, &other, &comparison(vec![]), "hidden-change", "/comparison/changes");
+}

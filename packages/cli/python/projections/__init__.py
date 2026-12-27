@@ -53,6 +53,7 @@ from ._tools import (
     _run_tool,
     _tool_environment,
 )
+from ._written_form import Written, written_text
 
 __all__ = [
     "DEFAULT_SCHEMA",
@@ -77,6 +78,7 @@ __all__ = [
     "ToolNotStartedError",
     "ToolOutput",
     "ToolOutputTooLargeError",
+    "Written",
     "basis",
     "basis_digest",
     "canonical_json",
@@ -93,6 +95,7 @@ __all__ = [
     "sha256",
     "stage_names",
     "warn",
+    "written_text",
 ]
 
 # The mode in which the runner gives the revision as Git objects, with nothing on disk.

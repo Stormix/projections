@@ -11,7 +11,13 @@ import {
   useDrawnItem,
   useSelectControl,
 } from '@githubnext/projections-renderer-kit/react'
-import {identifier, labelRuns, runsFormat, type EntityChange} from '@githubnext/projections-renderer-sdk/presentation'
+import {
+  identifier,
+  labelRuns,
+  runsFormat,
+  type EntityChange,
+  type PresentationFields,
+} from '@githubnext/projections-renderer-sdk/presentation'
 import type {SectionId} from './sections.js'
 import {partGroups, partsSummary, routeParts, routePartPlaces, type RouteParts} from './route-parts.js'
 import {Attributes} from './attributes-view.js'
@@ -67,6 +73,8 @@ export interface PartOptions {
   compatibility: Compatibility | undefined
   onSelect: (id: string) => void
   selectedId: string | null
+  /** The comparison's presentation fields (`presentationFields`), which a part's changes never show. */
+  presentation: PresentationFields
 }
 
 /** Whether a route's parts disclosure is open, how to toggle it, and the parts its route presents while it is closed. */
@@ -169,7 +177,7 @@ export function RoutePartList({
 
 /** One part: its name, signature and attributes, its changes and classification, then the parts it holds, set in. */
 function RoutePart({row, parts, ...options}: {row: EntityChange<Entity>; parts: RouteParts} & PartOptions) {
-  const {side, diff, comparing, emphasis: emphasisOf, compatibility, onSelect, selectedId} = options
+  const {side, diff, comparing, emphasis: emphasisOf, compatibility, onSelect, selectedId, presentation} = options
   const select = useSelectControl()
   useDrawnItem(isChanged(row))
   const emphasis = emphasisOf(row)
@@ -192,7 +200,7 @@ function RoutePart({row, parts, ...options}: {row: EntityChange<Entity>; parts: 
       )}
       {diff ? <DiffSignature row={row} /> : <RevisionSignature row={row} side={side} emphasized={emphasis > 0} />}
       <Attributes row={row} side={diff ? undefined : side} emphasized={emphasis > 0} />
-      {diff && <DataChanges row={row} emphasis={emphasis} />}
+      {diff && <DataChanges row={row} emphasis={emphasis} presentation={presentation.of('entities', row.before, row.after)} />}
       {diff && classified && (
         <p
           className="api-compatibility-reason"

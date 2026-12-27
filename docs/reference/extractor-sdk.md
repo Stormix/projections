@@ -1445,6 +1445,15 @@ parser ignore and some editors write. `read_json` and
 `crate::Context::read_json` drop it already; use this for JSON (a lockfile,
 a package manifest) read another way.
 
+### `written_text`
+
+```rust
+pub fn written_text(fragments: &[WrittenFragment], of: Option<&str>) -> String
+```
+
+A written form's text: every fragment's joined, or, given a structure's JSON Pointer `of`, only the fragments that
+belong to it (whose `of` is that pointer or one inside it).
+
 ## Other items
 
 ### `apart`
@@ -1857,13 +1866,14 @@ pub mod api
 | `interface` | `pub fn interface(id: &str, label: &str, data: &ExportData) -> Entity` | A `interface` entity, its `data` the record given. |
 | `member` | `pub fn member(id: &str, label: &str, data: &ExportData) -> Entity` | A `member` entity, its `data` the record given. |
 | `method` | `pub fn method(id: &str, label: &str, data: &ExportData) -> Entity` | A `method` entity, its `data` the record given. |
-| `Parameter` | `pub struct Parameter { .. }` | A parameter, in position order. |
+| `Parameter` | `pub struct Parameter { .. }` | A parameter, in position order; where arguments are named and their order carries no meaning (GraphQL), sorted by name. |
 | `property` | `pub fn property(id: &str, label: &str, data: &ExportData) -> Entity` | A `property` entity, its `data` the record given. |
 | `Signature` | `pub struct Signature { .. }` | One way to call or construct a declaration. |
 | `Supertype` | `pub struct Supertype { .. }` | A type a declaration derives from or implements. |
 | `type` | `pub fn type(id: &str, label: &str, data: &ExportData) -> Entity` | A `type` entity, its `data` the record given. |
 | `TypeParameter` | `pub struct TypeParameter { .. }` | A generic parameter. |
 | `TypeRef` | `pub struct TypeRef { .. }` | A type where values flow: its text as the language writes it, and, when the extractor resolves it, its union constituents. |
+| `WrittenFragment` | `pub struct WrittenFragment { .. }` | One fragment of a declaration as its language writes it. |
 
 ### `schema::database`
 
@@ -2561,6 +2571,7 @@ What an entity's `data` holds when its kind is `export`, `type`, `member`, `func
 | `contract` | `pub contract: Option<Contract>` | The facts compatibility rules read about the declaration, in terms every ecosystem shares. |
 | `signature` | `pub signature: String` | The declaration as source shows it, such as `(a: string) => void`. |
 | `unknown` | `pub unknown: Map<String, Value>` | Fields this release doesn't know, kept so that what is read is written back unchanged. |
+| `written` | `pub written: Option<Vec<WrittenFragment>>` | The declaration as its language writes it, as ordered fragments joined to exactly its `signature` (which a declaration with a written form always has), each pointing into `contract` at the structure it writes: each structure's fragments are contiguous, and a parameter list's run holds one for each parameter. Presentation: a difference in it is never a change. |
 
 ### `schema::api::Parameter`
 
@@ -2568,7 +2579,8 @@ What an entity's `data` holds when its kind is `export`, `type`, `member`, `func
 pub struct Parameter { .. }
 ```
 
-A parameter, in position order.
+A parameter, in position order; where arguments are named and their order carries no meaning (GraphQL), sorted
+by name.
 
 | Member | Signature | Description |
 |---|---|---|
@@ -2636,6 +2648,20 @@ constituents.
 |---|---|---|
 | `text` | `pub text: String` | The type as the language writes it, such as `System.Int32` or `number \| undefined`. |
 | `union` | `pub union: Option<Vec<Constituent>>` | Each constituent of the type, a single one when it is no union; absent when the extractor resolves no unions. |
+
+### `schema::api::WrittenFragment`
+
+```rust
+pub struct WrittenFragment { .. }
+```
+
+One fragment of a declaration as its language writes it.
+
+| Member | Signature | Description |
+|---|---|---|
+| `kind` | `pub kind: Option<String>` | What it is: a `keyword`, the declaration's own `name`, a `parameter`'s name, an argument `label`, a `receiver` the contract has no fact for (Python's `self`), a `type`, a `literal`, an `operator` (Python's `*`), or a `separator` between two siblings of its structure. Absent: other text. |
+| `of` | `pub of: Option<String>` | The innermost `contract` structure it belongs to, a JSON Pointer such as `/signatures/0`, `/signatures/0/parameters` (the list, brackets included), `/signatures/0/parameters/1` and its `/type`, `/signatures/0/returns`, `/type/union/2` or `/supertypes/0`; it also belongs to each structure whose pointer prefixes it. Absent: none. |
+| `text` | `pub text: String` | Its text, never empty. |
 
 ### `schema::Capabilities`
 
@@ -3167,3 +3193,20 @@ Whether an extractor can execute ecosystem tools or repository code.
 | `as_str` | `pub fn as_str(self) -> &'static str` |  |
 | `None` | `None` |  |
 | `WhenExecutingTools` | `WhenExecutingTools` |  |
+
+### `Written`
+
+```rust
+pub struct Written { .. }
+```
+
+A declaration's written form, built a fragment at a time, so `Written::signature` and `Written::fragments`
+(`data.written`) come from the same calls and always agree.
+
+| Member | Signature | Description |
+|---|---|---|
+| `fragments` | `pub fn fragments(&self) -> &[WrittenFragment]` | The fragments so far, in order: `data.written`. |
+| `into_fragments` | `pub fn into_fragments(self) -> Vec<WrittenFragment>` | The fragments, in order: `data.written`. |
+| `new` | `pub fn new() -> Self` | An empty written form. |
+| `push` | `pub fn push(&mut self, text: impl Into<String>, of: Option<&str>, kind: Option<&str>) -> &mut Self` | Appends `text`, belonging to the `contract` structure `of` (a JSON Pointer) and of kind `kind`. Empty text appends nothing. |
+| `signature` | `pub fn signature(&self) -> String` | The declaration's text: the fragments' texts joined, `data.signature`. |

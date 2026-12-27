@@ -18,6 +18,7 @@ The engine checks every typed field, and reports a violation at its path. Other 
 |---|---|---|---|---|
 | `export`, `type`, `member`, `function`, `class`, `interface`, `method`, `property`, `enum` | `data.signature` | string | Yes | The declaration as source shows it, such as `(a: string) => void`. |
 | Every kind | `data.contract` | [`contract`](#contract) |  | The facts compatibility rules read about the declaration, in terms every ecosystem shares. |
+| Every kind | `data.written` | array of [`writtenFragment`](#writtenfragment) |  | The declaration as its language writes it, as ordered fragments joined to exactly its `signature` (which a declaration with a written form always has), each pointing into `contract` at the structure it writes: each structure's fragments are contiguous, and a parameter list's run holds one for each parameter. Presentation: a difference in it is never a change. |
 
 ## Definitions
 
@@ -58,7 +59,7 @@ No other properties are allowed.
 
 ### `parameter`
 
-A parameter, in position order.
+A parameter, in position order; where arguments are named and their order carries no meaning (GraphQL), sorted by name.
 
 | Property | Type | Required | Description |
 |---|---|---|---|
@@ -138,5 +139,17 @@ The language-neutral facts compatibility rules read about one declaration. Boole
 | `constraints` | array of string |  | What an associated type must satisfy, each as the language writes it. |
 | `printed` | string |  | The declaration as its language's own toolchain prints it (TypeScript's declaration emit), normalized: a container's text leaves out the members drawn as declarations of their own. A change only this fact shows is still a change, classified `unknown`; a `printed` present on only one side of a comparison is ignored. |
 | `native` | object |  | Ecosystem-specific facts, read only by that ecosystem's compatibility rules. Each public API extractor documents its own. |
+
+No other properties are allowed.
+
+### `writtenFragment`
+
+One fragment of a declaration as its language writes it.
+
+| Property | Type | Required | Description |
+|---|---|---|---|
+| `text` | string | Yes | Its text, never empty. |
+| `of` | string |  | The innermost `contract` structure it belongs to, a JSON Pointer such as `/signatures/0`, `/signatures/0/parameters` (the list, brackets included), `/signatures/0/parameters/1` and its `/type`, `/signatures/0/returns`, `/type/union/2` or `/supertypes/0`; it also belongs to each structure whose pointer prefixes it. Absent: none. |
+| `kind` | `"keyword"` or `"name"` or `"parameter"` or `"label"` or `"receiver"` or `"type"` or `"literal"` or `"operator"` or `"separator"` |  | What it is: a `keyword`, the declaration's own `name`, a `parameter`'s name, an argument `label`, a `receiver` the contract has no fact for (Python's `self`), a `type`, a `literal`, an `operator` (Python's `*`), or a `separator` between two siblings of its structure. Absent: other text. |
 
 No other properties are allowed.

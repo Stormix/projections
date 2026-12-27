@@ -1,0 +1,5 @@
+---
+section: authoring
+---
+
+- **API declarations can say how they are written** (#1360). An `api/v0` declaration may carry `data.written`: its text as its language writes it, as fragments that join to exactly its `signature`, each pointing (a JSON Pointer such as `/signatures/0/parameters/1`) at the structure of its `contract` it writes, and optionally naming what kind of text it is. Renderers read it instead of parsing the signature; the Engine checks it (it joins to the signature, points at real structures, keeps each structure's fragments together and writes every parameter of a list it writes); `api/v0` marks it as [presentation data](docs/contracts/extractions.md#presentation-data), so a change only it shows is never a change. Every extractor SDK has a builder that writes the signature and its written form together, and a helper that reads a structure's text: see [how an API declaration is written](docs/design/signature-pieces.md) and decision [0049](.decisions/0049-written-declarations.md). The built-in extractors start writing it in a later release.

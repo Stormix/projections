@@ -265,6 +265,37 @@
             ]
           },
           "required": false
+        },
+        {
+          "name": "written",
+          "type": {
+            "array": {
+              "record": "writtenFragment",
+              "fields": [
+                {"name":"text","type":"string","required":true},
+                {"name":"of","type":"string","required":false},
+                {
+                  "name": "kind",
+                  "type": {
+                    "enum": [
+                      "keyword",
+                      "name",
+                      "parameter",
+                      "label",
+                      "receiver",
+                      "type",
+                      "literal",
+                      "operator",
+                      "separator"
+                    ]
+                  },
+                  "required": false
+                }
+              ]
+            }
+          },
+          "required": false,
+          "presentation": true
         }
       ]
     },

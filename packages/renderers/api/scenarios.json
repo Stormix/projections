@@ -73,6 +73,13 @@
       "comparator": "../../comparators/api-compatibility/api-compatibility.comparator.yaml"
     },
     {
+      "id": "parameter-changes",
+      "title": "Parameters added, removed, retyped and moved",
+      "description": "Hand-written declarations in five languages, each with its written form (fragments pointing at its contract's parameters) as extractors will write it: a parameter appended after the others, one removed from the middle, a type narrowed, a parameter moved to the front, a default value holding commas extended, a constructor parameter appended after a default that is a comma, a GraphQL argument renamed and retyped, and a Python constructor gaining keyword-only parameters after losing one. Each signature marks only the parameter, or the part of it, that changed, never the separator beside it.",
+      "before": "fixtures/parameters-before.json",
+      "after": "fixtures/parameters-after.json"
+    },
+    {
       "id": "http-client-major-release",
       "title": "HTTP client 2.0",
       "description": "A major release removes token handling and an enum, widens several signatures, renames fetchJson to getJson, and adds streaming and retry types.",

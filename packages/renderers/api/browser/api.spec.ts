@@ -1020,7 +1020,7 @@ test("a changed signature's runs read in source order, with each insert in place
 
 /**
  * A string-literal union, as a schema's enum writes it, gaining members: at a desktop's and a phone's width, each run
- * the diff marks is a whole member or its separator, never part of an unchanged member, and, at every width its row
+ * the diff marks is a whole member, never part of an unchanged member nor the `|` beside it, and, at every width its row
  * narrows to, a member's text wraps only between its words, never inside a code such as `4C8P`.
  */
 test("a union's added members are marked whole, and its members wrap between their words", async ({page}) => {
@@ -1031,7 +1031,8 @@ test("a union's added members are marked whole, and its members wrap between the
     const runs = await row('schema:HarnessRequest profile')
       .locator('ins')
       .evaluateAll(marks => marks.map(mark => mark.textContent.trim()))
-    expect(runs, `${width}px`).toEqual(['"trunk-3c8p"', '|', '"trunk-3c12p"', '|', '"trunk-4c12p"', '|'])
+    // The `|` beside each is only a separator, drawn plain.
+    expect(runs, `${width}px`).toEqual(['"trunk-3c8p"', '"trunk-3c12p"', '"trunk-4c12p"'])
     // Every line break across the label union as its row narrows: the two characters either side of each.
     const inside = await row('schema:Harness profile').evaluate(pre => {
       const found = new Set<string>()

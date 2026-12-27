@@ -484,6 +484,31 @@ known, its `path` (relative to the project), `line`, `column` and `code`. `resul
 among its `warnings`, which Projections records with the saved extraction's limitations; it also goes to stderr. At
 most `MAX_WARNINGS` are kept.
 
+### `Written`
+
+```python
+class Written
+```
+
+A declaration's written form, built a fragment at a time, so `signature` and `fragments` (`data.written`) come
+from the same calls and always agree.
+
+| Member | Signature | Description |
+|---|---|---|
+| `__init__` | `def __init__(self)` |  |
+| `fragments` | `fragments` | The fragments so far, in order, as dicts: `data.written`. |
+| `push` | `def push(self, text, of=None, kind=None)` | Append `text`, belonging to the `contract` structure `of` (a JSON Pointer) and of kind `kind`; return the written form. Empty text appends nothing. |
+| `signature` | `signature` | The declaration's text: the fragments' texts joined, `data.signature`. |
+
+### `written_text`
+
+```python
+def written_text(fragments, of=None)
+```
+
+A written form's text: every fragment's joined, or, given a structure's JSON Pointer `of`, only the fragments
+that belong to it (whose `of` is that pointer or one inside it).
+
 ## Testing (`projections.testing`)
 
 ### `compose`

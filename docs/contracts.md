@@ -186,6 +186,8 @@ rules shared across all of them.
   work.
 - [The extractor's environment](contracts/extractor-environment.md) lists the
   variables an extractor process receives, by default and when granted.
+- [The failure's log](contracts/extractor-failure-log.md) says where, on your
+  own machine, the CLI keeps a failed extraction's whole error.
 - [Projection definitions](contracts/definitions.md) documents the definition
   file format.
 - [Conventions](contracts/conventions.md) specifies `inputs.conventions`, the

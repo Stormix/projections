@@ -73,6 +73,28 @@ public final class Api {
             set("contract", value, Contract.CODEC);
             return this;
         }
+
+        /**
+         * The declaration as its language writes it, as ordered fragments joined to exactly its <code>signature</code>
+         * (which a declaration with a written form always has), each pointing into <code>contract</code> at the
+         * structure it writes: each structure's fragments are contiguous, and a parameter list's run holds one for each
+         * parameter. Presentation: a difference in it is never a change. Null when it is absent; otherwise the record's
+         * own list, which writes it.
+         */
+        public List<WrittenFragment> written() {
+            return list("written", WrittenFragment.CODEC);
+        }
+
+        /**
+         * Sets the declaration as its language writes it, as ordered fragments joined to exactly its
+         * <code>signature</code> (which a declaration with a written form always has), each pointing into
+         * <code>contract</code> at the structure it writes: each structure's fragments are contiguous, and a parameter
+         * list's run holds one for each parameter. Presentation: a difference in it is never a change. Null removes it.
+         */
+        public ExportData written(List<? extends WrittenFragment> value) {
+            setList("written", value, WrittenFragment.CODEC);
+            return this;
+        }
     }
 
     /**
@@ -729,7 +751,10 @@ public final class Api {
         }
     }
 
-    /** A parameter, in position order. */
+    /**
+     * A parameter, in position order; where arguments are named and their order carries no meaning (GraphQL), sorted by
+     * name.
+     */
     public static final class Parameter extends JsonRecord {
         /** Reads and writes a JSON object as this record. */
         public static final Codec<Parameter> CODEC = Codec.record(Parameter::of);
@@ -983,6 +1008,88 @@ public final class Api {
         /** Sets the type, as the language writes it. Required. Null removes it. */
         public Supertype type(String value) {
             set("type", value, Codec.STRING);
+            return this;
+        }
+    }
+
+    /** One fragment of a declaration as its language writes it. */
+    public static final class WrittenFragment extends JsonRecord {
+        /** Reads and writes a JSON object as this record. */
+        public static final Codec<WrittenFragment> CODEC = Codec.record(WrittenFragment::of);
+
+        /** A new WrittenFragment. */
+        public WrittenFragment() {
+            super(new JsonObject());
+        }
+
+        private WrittenFragment(JsonObject json) {
+            super(json);
+        }
+
+        /**
+         * The WrittenFragment {@code json} holds, which reads and writes it.
+         *
+         * @param json the object
+         * @return the record over it
+         */
+        public static WrittenFragment of(JsonObject json) {
+            return new WrittenFragment(json);
+        }
+
+        /** Its text, never empty. Required. Null when it is absent. */
+        public String text() {
+            return get("text", Codec.STRING);
+        }
+
+        /** Sets its text, never empty. Required. Null removes it. */
+        public WrittenFragment text(String value) {
+            set("text", value, Codec.STRING);
+            return this;
+        }
+
+        /**
+         * The innermost <code>contract</code> structure it belongs to, a JSON Pointer such as
+         * <code>/signatures/0</code>, <code>/signatures/0/parameters</code> (the list, brackets included),
+         * <code>/signatures/0/parameters/1</code> and its <code>/type</code>, <code>/signatures/0/returns</code>,
+         * <code>/type/union/2</code> or <code>/supertypes/0</code>; it also belongs to each structure whose pointer
+         * prefixes it. Absent: none. Null when it is absent.
+         */
+        public String of() {
+            return get("of", Codec.STRING);
+        }
+
+        /**
+         * Sets the innermost <code>contract</code> structure it belongs to, a JSON Pointer such as
+         * <code>/signatures/0</code>, <code>/signatures/0/parameters</code> (the list, brackets included),
+         * <code>/signatures/0/parameters/1</code> and its <code>/type</code>, <code>/signatures/0/returns</code>,
+         * <code>/type/union/2</code> or <code>/supertypes/0</code>; it also belongs to each structure whose pointer
+         * prefixes it. Absent: none. Null removes it.
+         */
+        public WrittenFragment of(String value) {
+            set("of", value, Codec.STRING);
+            return this;
+        }
+
+        /**
+         * What it is: a <code>keyword</code>, the declaration's own <code>name</code>, a <code>parameter</code>'s name,
+         * an argument <code>label</code>, a <code>receiver</code> the contract has no fact for (Python's
+         * <code>self</code>), a <code>type</code>, a <code>literal</code>, an <code>operator</code> (Python's
+         * <code>*</code>), or a <code>separator</code> between two siblings of its structure. Absent: other text. Null
+         * when it is absent.
+         */
+        public String kind() {
+            return get("kind", Codec.STRING);
+        }
+
+        /**
+         * Sets what it is: a <code>keyword</code>, the declaration's own <code>name</code>, a <code>parameter</code>'s
+         * name, an argument <code>label</code>, a <code>receiver</code> the contract has no fact for (Python's
+         * <code>self</code>), a <code>type</code>, a <code>literal</code>, an <code>operator</code> (Python's
+         * <code>*</code>), or a <code>separator</code> between two siblings of its structure. Absent: other text. Null
+         * removes it.
+         */
+        public WrittenFragment kind(String value) {
+            set("kind", value, Codec.STRING);
             return this;
         }
     }

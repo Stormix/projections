@@ -90,6 +90,15 @@ const fn field(name: &'static str, field_type: FieldType, required: bool) -> Fie
     }
 }
 
+/// An optional top-level field that only shows facts the item holds
+/// elsewhere (decision 0074).
+const fn presentation(name: &'static str, field_type: FieldType) -> Field {
+    Field {
+        presentation: true,
+        ..field(name, field_type, false)
+    }
+}
+
 use FieldType::*;
 
 /// The vocabularies an extraction may declare, and the schemas each applies to.
@@ -139,7 +148,10 @@ pub const DATA_RULES: &[DataRule] = &[
         vocabulary: None,
         collection: "entities",
         kinds: None,
-        fields: &[field("contract", Record(&api::CONTRACT), false)],
+        fields: &[
+            field("contract", Record(&api::CONTRACT), false),
+            presentation("written", Array(&Record(&api::WRITTEN_FRAGMENT))),
+        ],
     },
     DataRule {
         schema: "database/v0",

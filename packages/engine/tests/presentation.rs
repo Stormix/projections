@@ -1,7 +1,7 @@
 //! Presentation data (decision 0074): an extraction's own `presentation`
 //! fields, read and normalized, never a change on a matched pair when both
 //! sides declare them, still in the digest and still compared by reruns.
-//! Fields a schema marks are tested where one is marked.
+//! `api/v0`'s `written` is the field a schema marks.
 
 mod common;
 
@@ -167,5 +167,23 @@ fn reruns_must_agree_on_presentation() {
     assert_eq!(
         undeclared.beyond.iter().map(|beyond| beyond.path.as_str()).collect::<Vec<_>>(),
         ["/presentation"]
+    );
+}
+
+#[test]
+fn a_field_the_schema_marks_is_the_schemas_and_never_volatile() {
+    let api = |presentation: Value, volatile: Value| {
+        let value = json!({"protocolVersion": 0, "schema": "api/v0", "entities": [], "relationships": [],
+            "presentation": presentation, "volatile": volatile});
+        let failure = normalize(&value, "").unwrap_err();
+        (failure[0].code.clone(), failure[0].path.clone())
+    };
+    assert_eq!(
+        api(json!([{"field": "written"}]), json!([])),
+        ("presentation-schema-field".to_owned(), "/presentation/0/field".to_owned())
+    );
+    assert_eq!(
+        api(json!([]), json!([{"path": "/data/written"}])),
+        ("presentation-volatile".to_owned(), "/volatile".to_owned())
     );
 }

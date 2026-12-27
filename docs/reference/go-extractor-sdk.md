@@ -6,7 +6,7 @@ The public API of the `github.com/githubnext/projections/packages/extractors/sdk
 way it shows your modules' APIs; descriptions are the sources' doc comments. Start with
 [the guide](../../packages/extractors/sdk-go/README.md).
 
-> Package extractor writes Projections extractors in Go, so an extractor handles none of the protocol's JSON: `ReadRequest` reads the extractor request on stdin, with accessors such as `Request.Root` and `Request.Inputs`, and `Result` writes the extraction to stdout with the protocol's fields filled in and its items sorted. `Run` does both around your function. For extractors that write generated values, `NewBasis` records what a value was generated from, `BasisDigest` names it, and `LoadGenerations` reuses a value the runner's generation store already holds for the same declared path and basis, so equal inputs give byte-identical text.
+> Package extractor writes Projections extractors in Go, so an extractor handles none of the protocol's JSON: `ReadRequest` reads the extractor request on stdin, with accessors such as `Request.Root` and `Request.Inputs`, and `Result` writes the extraction to stdout with the protocol's fields filled in and its items sorted. `Run` does both around your function. For extractors that write generated values, `NewBasis` records what a value was generated from, `BasisDigest` names it, and `LoadGenerations` reuses a value the runner's generation store already holds for the same declared path and basis, so equal inputs give byte-identical text. An api/v0 extractor writes a declaration's signature and written form together with `Written`.
 
 ## Constants
 
@@ -405,6 +405,15 @@ func Write(w io.Writer, e Extraction) (Extraction, error)
 
 Write writes the normalized extraction to w as JSON, and returns it. A value JSON can't hold (a non-finite number,
 a channel) is an error naming its item.
+
+### `WrittenText`
+
+```go
+func WrittenText(fragments []WrittenFragment, of string) string
+```
+
+WrittenText is a written form's text: every fragment's joined when of is empty, or else only the fragments that
+belong to the structure whose JSON Pointer is of (whose Of is that pointer or one inside it).
 
 ## Types
 
@@ -949,3 +958,34 @@ both sides combine, the tighter winning.
 | `Kinds` | `Kinds []string` | Kinds is the kinds it applies to; absent for every kind. |
 | `Path` | `Path string` | Path is a JSON pointer under `/data/`, with RFC 6901 escapes; a `*` segment matches any object key or array index, so a key that is literally `*` cannot be addressed. |
 | `Tolerance` | `Tolerance *Tolerance` | Tolerance is how much a number may vary; absent for any difference. |
+
+### `Written`
+
+```go
+type Written struct
+```
+
+Written is a declaration's written form, built a fragment at a time, so `Written.Signature` and
+`Written.Fragments` (data.written) come from the same calls and always agree. Its zero value is empty and ready.
+
+| Member | Signature | Description |
+|---|---|---|
+| `Fragments` | `func (*Written) Fragments() []WrittenFragment` | Fragments is a copy of the fragments so far, in order: data.written. |
+| `Push` | `func (*Written) Push(text string, of string, kind string) *Written` | Push appends text, belonging to the contract structure of (a JSON Pointer; empty for none) and of kind kind (empty for none). Empty text appends nothing. |
+| `Signature` | `func (*Written) Signature() string` | Signature is the declaration's text: the fragments' texts joined, data.signature. |
+
+### `WrittenFragment`
+
+```go
+type WrittenFragment struct
+```
+
+WrittenFragment is one fragment of a declaration's written form: its text, never empty; the JSON Pointer of the
+contract structure it belongs to, if any; and what it is, lexically (keyword, name, parameter, label, receiver,
+type, literal, operator or separator), if anything.
+
+| Member | Signature | Description |
+|---|---|---|
+| `Kind` | `Kind string` |  |
+| `Of` | `Of string` |  |
+| `Text` | `Text string` |  |

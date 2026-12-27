@@ -124,3 +124,26 @@ pub const CONTRACT: Record = Record {
         field("native", Object, false),
     ],
 };
+
+/// What a fragment of a declaration's written form is (`writtenKinds`).
+pub const WRITTEN_KINDS: &[&str] = &[
+    "keyword",
+    "name",
+    "parameter",
+    "label",
+    "receiver",
+    "type",
+    "literal",
+    "operator",
+    "separator",
+];
+
+/// One fragment of a declaration as its language writes it (`apiWritten`).
+pub const WRITTEN_FRAGMENT: Record = Record {
+    name: "writtenFragment",
+    fields: &[
+        field("text", String, true),
+        field("of", String, false),
+        field("kind", Enum(WRITTEN_KINDS), false),
+    ],
+};

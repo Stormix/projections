@@ -4,6 +4,7 @@ import {changedValue, identifier, type EntityChange} from '@githubnext/projectio
 import {classifyChange, statusIcons, type ChangeClassification} from '@githubnext/projections-renderer-kit'
 import {BreakableText, Icon} from '@githubnext/projections-renderer-kit/react'
 import {Marked, Plain, Segments} from './runs.js'
+import {writtenOverloads} from './written.js'
 import {signatureLayout, signatureOf, signatureSegments, signatureTokens, type Side} from './signature.js'
 
 type Tone = Exclude<ChangeClassification, 'unchanged'>
@@ -40,10 +41,10 @@ function Line({tone, signed = true, children}: {tone?: Tone | undefined; signed?
 export function DiffSignature({row}: {row: EntityChange<Entity>}) {
   const before = row.before && signatureOf(row.before),
     after = row.after && signatureOf(row.after)
-  const segments = useMemo(
-    () => (before !== undefined && after !== undefined && before !== after ? signatureSegments(before, after) : undefined),
-    [before, after],
-  )
+  const segments = useMemo(() => {
+    if (before === undefined || after === undefined || before === after) return undefined
+    return signatureSegments(before, after, {before: writtenOverloads(row.before, before), after: writtenOverloads(row.after, after)})
+  }, [before, after, row.before, row.after])
   if (after === undefined) {
     return (
       <Line tone="removed">
@@ -103,9 +104,11 @@ export function RevisionSignature({row, side, emphasized}: {row: EntityChange<En
   const otherSignature = other && signatureOf(other)
   const tokens = useMemo(() => {
     if (!emphasized || otherSignature === undefined || otherSignature === own) return undefined
-    const segments = side === 'before' ? signatureSegments(own, otherSignature) : signatureSegments(otherSignature, own)
+    const [was, now] = side === 'before' ? [own, otherSignature] : [otherSignature, own]
+    const forms = {before: writtenOverloads(row.before, was), after: writtenOverloads(row.after, now)}
+    const segments = signatureSegments(was, now, forms)
     return signatureLayout(segments) === 'inline' ? signatureTokens(segments, side) : undefined
-  }, [emphasized, own, otherSignature, side])
+  }, [emphasized, own, otherSignature, side, row.before, row.after])
   const change = classifyChange(row)
   if (!emphasized || otherSignature === own || change === 'unchanged') {
     return (

@@ -1,3 +1,4 @@
+use super::written::check_written;
 use crate::data_rules::check_data;
 use crate::model::{Collection, Entity, Extraction, Relationship};
 use crate::{Failure, Path, fail, fail_at, pointer};
@@ -17,6 +18,9 @@ pub(crate) fn validate_domain(extraction: &Extraction, path: &str) -> Result<(),
         for (index, item) in extraction.items(collection).iter().enumerate() {
             let item_path = collection_path.index(index);
             check_data(schema, &extraction.vocabularies, item, &item_path)?;
+            if schema == "api/v0" && collection == Collection::Entities {
+                check_written(item.data, &item_path.key("data"))?;
+            }
             // A treemap leaf, an entity that contains nothing, must be weighted.
             if schema == "treemap/v0"
                 && collection == Collection::Entities

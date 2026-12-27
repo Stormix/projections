@@ -5,6 +5,7 @@
 //! sorts them.
 
 mod domain;
+mod written;
 
 pub(crate) use domain::validate_domain;
 

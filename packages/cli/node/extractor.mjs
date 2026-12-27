@@ -3612,6 +3612,46 @@ var Pipeline = class Pipeline {
     context.finish()
   }
 }
+// src/extractor/written.ts
+/**
+ * A declaration's written form, built a fragment at a time, so `signature` and `fragments` (`data.written`) come from
+ * the same calls and always agree.
+ */
+var Written = class {
+  #fragments = []
+  /**
+   * Appends `text`, belonging to the `contract` structure `of` (a JSON Pointer) and of kind `kind`. Empty text appends
+   * nothing.
+   */
+  push(text, {of, kind} = {}) {
+    if (!text) return this
+    this.#fragments.push({
+      text,
+      ...(of === void 0 ? {} : {of}),
+      ...(kind === void 0 ? {} : {kind}),
+    })
+    return this
+  }
+  /** The declaration's text: the fragments' texts joined, `data.signature`. */
+  get signature() {
+    return writtenText(this.#fragments)
+  }
+  /** The fragments so far, in order: `data.written`. */
+  get fragments() {
+    return this.#fragments.map(fragment => ({...fragment}))
+  }
+}
+/** Whether a fragment belonging to `of` belongs to the structure `structure`: its pointer, or one inside it. */
+function belongsTo(of, structure) {
+  return of !== void 0 && (of === structure || of.startsWith(`${structure}/`))
+}
+/**
+ * A written form's text: every fragment's joined, or, given a structure's JSON Pointer `of`, only the fragments that
+ * belong to it (whose `of` is that pointer or one inside it).
+ */
+function writtenText(fragments, of) {
+  return (of === void 0 ? fragments : fragments.filter(fragment => belongsTo(fragment.of, of))).map(fragment => fragment.text).join('')
+}
 // src/extractor.ts
 const partName = /^[A-Za-z][\w-]{0,63}$/u
 /**
@@ -3716,6 +3756,7 @@ export {
   ToolFailedError,
   ToolNotStartedError,
   ToolOutputTooLargeError,
+  Written,
   basis,
   basisDigest,
   canonicalJson,
@@ -3732,4 +3773,5 @@ export {
   sha256,
   stageNames,
   warn,
+  writtenText,
 }

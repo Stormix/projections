@@ -441,3 +441,51 @@ fn a_printed_declaration_on_one_side_only_is_no_change() {
     assert_eq!(change(&comparison, "a")["status"], "modified");
     validate_comparison(&with, &other, &comparison).unwrap();
 }
+
+/// An `api/v0` function `f(a: A): void`, its signature `signature`, with `written` when given.
+fn written_declaration(signature: &str, written: Option<Value>) -> Value {
+    let contract = json!({"declaration": "function", "term": "function", "visibility": "public", "signatures": [{
+        "parameters": [{"name": "a", "type": {"text": "A"}, "optional": false, "variadic": false, "passing": "value"}],
+        "returns": {"text": "void"}}]});
+    let mut data = json!({"signature": signature, "contract": contract});
+    if let Some(written) = written {
+        data["written"] = written;
+    }
+    json!({"id": "f", "kind": "function", "label": "f", "data": data})
+}
+
+#[test]
+fn a_declarations_written_form_is_presentation_never_a_change() {
+    let api = |item: Value| extraction("api/v0", json!([item]), json!([]));
+    let plain = json!([{"text": "f(a: A): void"}]);
+    let tagged = json!([
+        {"text": "f", "kind": "name", "of": "/signatures/0"}, {"text": "(", "of": "/signatures/0/parameters"},
+        {"text": "a: ", "of": "/signatures/0/parameters/0"}, {"text": "A", "kind": "type", "of": "/signatures/0/parameters/0/type"},
+        {"text": ")", "of": "/signatures/0/parameters"}, {"text": ": void", "of": "/signatures/0"}
+    ]);
+    let without = api(written_declaration("f(a: A): void", None));
+    let untagged = api(written_declaration("f(a: A): void", Some(plain)));
+    let retagged = api(written_declaration("f(a: A): void", Some(tagged)));
+    // Written on one side only (an older extraction), or tagged differently: nothing changed, and a comparison that
+    // says so omits no change.
+    for (before, after) in [(&without, &retagged), (&retagged, &without), (&untagged, &retagged)] {
+        let comparison = run(before, after).unwrap();
+        assert!(comparison["changes"].as_array().unwrap().is_empty(), "{comparison}");
+        validate_comparison(before, after, &comparison).unwrap();
+    }
+    // The text changing is a change, in `signature`, however it is written.
+    let changed = api(written_declaration("f(a: B): void", Some(json!([{"text": "f(a: B): void"}]))));
+    let comparison = run(&retagged, &changed).unwrap();
+    assert_eq!(change(&comparison, "f")["status"], "modified");
+    validate_comparison(&retagged, &changed, &comparison).unwrap();
+    // Only `api/v0` says `written` is presentation: in another schema it is data like any other.
+    let graph = |text: &str| {
+        extraction(
+            "graph/v0",
+            json!([{"id": "n", "kind": "node", "label": "n", "data": {"written": text}}]),
+            json!([]),
+        )
+    };
+    let comparison = run(&graph("a"), &graph("b")).unwrap();
+    assert_eq!(change(&comparison, "n")["status"], "modified");
+}

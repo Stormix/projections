@@ -294,26 +294,9 @@ workspace strategy that can hold the commit.
 
 ### The failure's log
 
-Outside CI (no `GITHUB_ACTIONS=true`, and no `CI` set to anything but `0` or
-`false`), the CLI writes each failed extraction's whole error to a file of its
-own, and the failure, shared or in the CLI's own report, names it from `~`: how
-the run's log says the failure, then everything the extractor wrote to stderr as
-the runner kept it (its last 1 MiB), with the credentials of URLs removed, as
-the run's log has them. If the extractor wrote nothing to stderr, the file says
-so. The files are in the per-user cache's `logs/` directory
-(`~/Library/Caches/projections/logs/` on macOS,
-`$XDG_CACHE_HOME/projections/logs/`, by default `~/.cache/projections/logs/`, on
-Linux, and `%LOCALAPPDATA%\projections\logs\` on Windows, or under
-`PROJECTIONS_CACHE_DIR`), named by when the extraction started, the projection
-and the extractor (`2026-12-20T10-49-59Z-api-typescript-public-api.log`). Only
-you can read them (the directory is mode 700 and each file 600 on Unix), and the
-directory keeps the latest 32 logs and none older than 14 days. Nothing is sent
-anywhere. If the file can't be written, the failure names the run's log instead,
-and the extraction fails as it would have anyway. A built-in that cuts a tool's
-output says where all of it is:
-`[34 more lines of output omitted; the whole error is in the run's log]`. It
-writes all the tool said to stderr too, so locally that's in the file the
-failure names.
+Outside CI, the CLI writes each failed extraction's whole error to a file only
+you can read, and the failure names it: see
+[the failure's log](extractor-failure-log.md).
 
 An extractor that doesn't report one is said, where others read it, by how it
 exited (`python3 exited with exit status: 1`), with a note that it didn't report
@@ -454,6 +437,8 @@ from `packages/schemas/src/sdk.ts`), so edit the contract rather than the table:
 | Reuse or generate a value | `Generations.generate` | `Generations.generate` | `Generations::generate` | `Generate` | `Generations.Generate()` | `Generations.generate()` |
 | Canonical JSON | `canonicalJson()` | `canonical_json()` | `canonical_json` | `CanonicalJSON` | `CanonicalJson.Write()` | `CanonicalJson.write()` |
 | The basis limits | `MAX_BASIS_PARTS`, `MAX_BASIS_PART_BYTES` | `MAX_BASIS_PARTS`, `MAX_BASIS_PART_BYTES` | `MAX_BASIS_PARTS`, `MAX_BASIS_PART_BYTES` | `MaxBasisParts`, `MaxBasisPartBytes` | `MaxBasisParts`, `MaxBasisPartBytes` | `MAX_BASIS_PARTS`, `MAX_BASIS_PART_BYTES` |
+| Write a declaration's written form | `Written` | `Written` | `Written` | `Written` | `Written` | `Written` |
+| A written form's text | `writtenText()` | `written_text()` | `written_text` | `WrittenText` | `Written.Text()` | `Written.text()` |
 | Compose a pipeline of stages | `Pipeline` | `Pipeline` | `pipeline::Pipeline` | `pipeline.Pipeline` | `Pipeline` | `Pipeline` |
 | Check an extension preserves the built-in's items | `compose()` | `compose()` | `testing::compose` | `pipeline.Preserve` | `Preservation.Compose()` | `Preservation.compose()` |
 | Report a warning | `warn()` | `warn()` | `Context::warn` | `Request.Warn` | `Request.Warn()` | `Request.warn()` |

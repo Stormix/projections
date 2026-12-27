@@ -168,7 +168,8 @@ export const apiContract = {
             items: {
               type: 'record',
               name: 'parameter',
-              about: 'A parameter, in position order.',
+              about:
+                'A parameter, in position order; where arguments are named and their order carries no meaning (GraphQL), sorted by name.',
               fields: {
                 name: {type: 'string', required: true, description: "The parameter's name."},
                 type: {...apiType, required: true, description: "The parameter's type."},
@@ -231,4 +232,37 @@ export const apiContract = {
         "Ecosystem-specific facts, read only by that ecosystem's compatibility rules. Each public API extractor documents its own.",
     },
   },
+} as const
+
+/** What a fragment of a declaration's written form is, lexically: for highlighting, and for the diff's separator rule. */
+export const writtenKinds = ['keyword', 'name', 'parameter', 'label', 'receiver', 'type', 'literal', 'operator', 'separator'] as const
+
+/**
+ * A declaration's written form (`data.written`): its text as its language writes it, as ordered fragments, each pointing
+ * into `contract` at the structure it belongs to (docs/design/signature-pieces.md, decision 0049).
+ */
+export const apiWritten = {
+  type: 'array',
+  items: {
+    type: 'record',
+    name: 'writtenFragment',
+    about: 'One fragment of a declaration as its language writes it.',
+    fields: {
+      text: {type: 'string', required: true, description: 'Its text, never empty.'},
+      of: {
+        type: 'string',
+        description:
+          'The innermost `contract` structure it belongs to, a JSON Pointer such as `/signatures/0`, `/signatures/0/parameters` (the list, brackets included), `/signatures/0/parameters/1` and its `/type`, `/signatures/0/returns`, `/type/union/2` or `/supertypes/0`; it also belongs to each structure whose pointer prefixes it. Absent: none.',
+      },
+      kind: {
+        type: 'enum',
+        values: writtenKinds,
+        description:
+          "What it is: a `keyword`, the declaration's own `name`, a `parameter`'s name, an argument `label`, a `receiver` the contract has no fact for (Python's `self`), a `type`, a `literal`, an `operator` (Python's `*`), or a `separator` between two siblings of its structure. Absent: other text.",
+      },
+    },
+  },
+  description:
+    "The declaration as its language writes it, as ordered fragments joined to exactly its `signature` (which a declaration with a written form always has), each pointing into `contract` at the structure it writes: each structure's fragments are contiguous, and a parameter list's run holds one for each parameter.",
+  presentation: true,
 } as const

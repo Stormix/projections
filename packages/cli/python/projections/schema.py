@@ -444,6 +444,11 @@ ApiExportData = TypedDict(
         "signature": str,
         # The facts compatibility rules read about the declaration, in terms every ecosystem shares.
         "contract": "ApiContract",
+        # The declaration as its language writes it, as ordered fragments joined to exactly its `signature` (which a
+        # declaration with a written form always has), each pointing into `contract` at the structure it writes: each
+        # structure's fragments are contiguous, and a parameter list's run holds one for each parameter. Presentation: a
+        # difference in it is never a change.
+        "written": list["ApiWrittenFragment"],
     },
     total=False,
 )
@@ -582,7 +587,8 @@ ApiSignature = TypedDict(
     total=False,
 )
 
-# A parameter, in position order.
+# A parameter, in position order; where arguments are named and their order carries no meaning (GraphQL), sorted by
+# name.
 # Required: name, type, optional, variadic, passing.
 ApiParameter = TypedDict(
     "ApiParameter",
@@ -633,6 +639,26 @@ ApiSupertype = TypedDict(
         "relation": Literal["extends", "implements"],
         # The type, as the language writes it.
         "type": str,
+    },
+    total=False,
+)
+
+# One fragment of a declaration as its language writes it.
+# Required: text.
+ApiWrittenFragment = TypedDict(
+    "ApiWrittenFragment",
+    {
+        # Its text, never empty.
+        "text": str,
+        # The innermost `contract` structure it belongs to, a JSON Pointer such as `/signatures/0`,
+        # `/signatures/0/parameters` (the list, brackets included), `/signatures/0/parameters/1` and its `/type`,
+        # `/signatures/0/returns`, `/type/union/2` or `/supertypes/0`; it also belongs to each structure whose pointer
+        # prefixes it. Absent: none.
+        "of": str,
+        # What it is: a `keyword`, the declaration's own `name`, a `parameter`'s name, an argument `label`, a `receiver`
+        # the contract has no fact for (Python's `self`), a `type`, a `literal`, an `operator` (Python's `*`), or a
+        # `separator` between two siblings of its structure. Absent: other text.
+        "kind": Literal["keyword", "name", "parameter", "label", "receiver", "type", "literal", "operator", "separator"],
     },
     total=False,
 )

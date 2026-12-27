@@ -165,6 +165,54 @@ class CanonicalTest(unittest.TestCase):
                 projections.canonical_json({"n": value})
 
 
+class WrittenTest(unittest.TestCase):
+    PARAMETERS = "/signatures/0/parameters"
+    FIRST = PARAMETERS + "/0"
+    SECOND = PARAMETERS + "/1"
+
+    def written(self):
+        return (
+            projections.Written()
+            .push("def ", kind="keyword")
+            .push("f", kind="name")
+            .push("(", self.PARAMETERS)
+            .push("a", self.FIRST, "parameter")
+            .push(": ", self.FIRST)
+            .push("str", self.FIRST + "/type", "type")
+            .push(", ", self.PARAMETERS, "separator")
+            .push("b", self.SECOND, "parameter")
+            .push("", self.SECOND)
+            .push(": ", self.SECOND)
+            .push("int", self.SECOND + "/type", "type")
+            .push(")", self.PARAMETERS)
+            .push(" -> ", "/signatures/0")
+            .push("bool", "/signatures/0/returns", "type")
+        )
+
+    def test_its_signature_is_its_fragments_text(self):
+        written = self.written()
+        self.assertEqual(written.signature, "def f(a: str, b: int) -> bool")
+        self.assertTrue(all(fragment["text"] for fragment in written.fragments), "empty text appends nothing")
+        self.assertEqual(written.fragments[:3], [
+            {"text": "def ", "kind": "keyword"},
+            {"text": "f", "kind": "name"},
+            {"text": "(", "of": self.PARAMETERS},
+        ])
+
+    def test_a_structures_text_is_its_fragments(self):
+        fragments = self.written().fragments
+        for of, expected in [
+            (None, "def f(a: str, b: int) -> bool"),
+            (self.SECOND, "b: int"),
+            (self.PARAMETERS, "(a: str, b: int)"),
+            ("/signatures/0", "(a: str, b: int) -> bool"),
+            # A pointer belongs to a structure segment by segment, never by a prefix of a segment.
+            ("/signatures/0/param", ""),
+        ]:
+            with self.subTest(of=of):
+                self.assertEqual(projections.written_text(fragments, of), expected)
+
+
 class FailureTest(unittest.TestCase):
     def test_an_uncaught_base_exception_is_a_failure_report(self):
         saved, shown = sys.excepthook, []

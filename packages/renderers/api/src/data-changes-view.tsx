@@ -88,17 +88,20 @@ export function DataChanges({
   row,
   emphasis,
   methods,
+  presentation,
 }: {
   row: EntityChange<Entity>
   emphasis: number
   methods?: {was?: string | undefined; now?: string | undefined} | undefined
+  /** The row's presentation fields (`presentationFields`), which never show as changes. */
+  presentation?: ReadonlySet<string> | undefined
 }) {
   const {before, after, status} = row
   const {was, now} = methods ?? {}
   const changes = useMemo(() => {
-    const all = before && after && status !== 'unchanged' ? dataChanges(before, after) : []
+    const all = before && after && status !== 'unchanged' ? dataChanges(before, after, presentation) : []
     return was === undefined || now === undefined ? all : all.filter(change => !showsMethodChange(change, was, now))
-  }, [before, after, status, was, now])
+  }, [before, after, status, was, now, presentation])
   if (!changes.length) return null
   const more = changes.length - dataChangeLimit
   return (

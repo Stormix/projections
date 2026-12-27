@@ -30,6 +30,16 @@ public static class Api
         public Contract? Contract { get; set; }
 
         /// <summary>
+        /// The declaration as its language writes it, as ordered fragments joined to exactly its <c>signature</c>
+        /// (which a declaration with a written form always has), each pointing into <c>contract</c> at the structure it
+        /// writes: each structure's fragments are contiguous, and a parameter list's run holds one for each parameter.
+        /// Presentation: a difference in it is never a change.
+        /// </summary>
+        [JsonPropertyName("written")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public List<WrittenFragment>? Written { get; set; }
+
+        /// <summary>
         /// Fields this release doesn't know, kept so that what is read is written back unchanged.
         /// </summary>
         [JsonExtensionData]
@@ -328,7 +338,8 @@ public static class Api
     }
 
     /// <summary>
-    /// A parameter, in position order.
+    /// A parameter, in position order; where arguments are named and their order carries no meaning (GraphQL), sorted
+    /// by name.
     /// </summary>
     public sealed partial class Parameter
     {
@@ -428,6 +439,38 @@ public static class Api
         /// </summary>
         [JsonPropertyName("type")]
         public required string Type { get; set; }
+    }
+
+    /// <summary>
+    /// One fragment of a declaration as its language writes it.
+    /// </summary>
+    public sealed partial class WrittenFragment
+    {
+        /// <summary>
+        /// Its text, never empty.
+        /// </summary>
+        [JsonPropertyName("text")]
+        public required string Text { get; set; }
+
+        /// <summary>
+        /// The innermost <c>contract</c> structure it belongs to, a JSON Pointer such as <c>/signatures/0</c>,
+        /// <c>/signatures/0/parameters</c> (the list, brackets included), <c>/signatures/0/parameters/1</c> and its
+        /// <c>/type</c>, <c>/signatures/0/returns</c>, <c>/type/union/2</c> or <c>/supertypes/0</c>; it also belongs to
+        /// each structure whose pointer prefixes it. Absent: none.
+        /// </summary>
+        [JsonPropertyName("of")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? Of { get; set; }
+
+        /// <summary>
+        /// What it is: a <c>keyword</c>, the declaration's own <c>name</c>, a <c>parameter</c>'s name, an argument
+        /// <c>label</c>, a <c>receiver</c> the contract has no fact for (Python's <c>self</c>), a <c>type</c>, a
+        /// <c>literal</c>, an <c>operator</c> (Python's <c>*</c>), or a <c>separator</c> between two siblings of its
+        /// structure. Absent: other text.
+        /// </summary>
+        [JsonPropertyName("kind")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? Kind { get; set; }
     }
 
     /// <summary>

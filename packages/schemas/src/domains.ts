@@ -5,7 +5,7 @@
 // Rules type only the fields built-in renderers and comparators read; every other `data` field stays open
 // JSON. The engine enforces each rule with a diagnostic at the field's JSON path.
 
-import {apiContract, apiDeclarationKinds} from './api-contract.js'
+import {apiContract, apiDeclarationKinds, apiWritten} from './api-contract.js'
 import {databaseRules} from './database-rules.js'
 import type {DomainSchema, Json, LabelFormat, Vocabulary} from './constants.js'
 
@@ -286,6 +286,7 @@ export const dataRules = [
         ...apiContract,
         description: 'The facts compatibility rules read about the declaration, in terms every ecosystem shares.',
       },
+      written: apiWritten,
     },
   },
   ...databaseRules,

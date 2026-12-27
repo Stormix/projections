@@ -217,6 +217,16 @@ fn every_rule_field_accepts_its_type_and_rejects_others_at_its_path() {
                 for value in [valid(field.field_type)].into_iter().chain(also_valid(field.field_type)) {
                     let mut with = base.clone();
                     with.insert(field.name.into(), value.clone());
+                    // A written form needs the signature it joins to.
+                    if field.name == "written" {
+                        let joined: String = value
+                            .as_array()
+                            .into_iter()
+                            .flatten()
+                            .filter_map(|fragment| fragment["text"].as_str())
+                            .collect();
+                        with.insert("signature".into(), json!(joined));
+                    }
                     assert!(
                         normalize(&extraction((rule.schema, rule.vocabulary), rule.collection, kind, with), "").is_ok(),
                         "{} {kind} {} = {value}",

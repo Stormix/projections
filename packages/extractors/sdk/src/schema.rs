@@ -492,6 +492,12 @@ pub mod api {
         /// The facts compatibility rules read about the declaration, in terms every ecosystem shares.
         #[serde(rename = "contract", default, skip_serializing_if = "Option::is_none")]
         pub contract: Option<Contract>,
+        /// The declaration as its language writes it, as ordered fragments joined to exactly its `signature` (which a
+        /// declaration with a written form always has), each pointing into `contract` at the structure it writes: each
+        /// structure's fragments are contiguous, and a parameter list's run holds one for each parameter. Presentation:
+        /// a difference in it is never a change.
+        #[serde(rename = "written", default, skip_serializing_if = "Option::is_none")]
+        pub written: Option<Vec<WrittenFragment>>,
         /// Fields this release doesn't know, kept so that what is read is written back unchanged.
         #[serde(flatten)]
         pub unknown: Map<String, Value>,
@@ -648,7 +654,8 @@ pub mod api {
         pub type_parameters: Option<Vec<TypeParameter>>,
     }
 
-    /// A parameter, in position order.
+    /// A parameter, in position order; where arguments are named and their order carries no meaning (GraphQL), sorted
+    /// by name.
     #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
     pub struct Parameter {
         /// The parameter's name.
@@ -702,6 +709,25 @@ pub mod api {
         /// The type, as the language writes it.
         #[serde(rename = "type")]
         pub r#type: String,
+    }
+
+    /// One fragment of a declaration as its language writes it.
+    #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+    pub struct WrittenFragment {
+        /// Its text, never empty.
+        #[serde(rename = "text")]
+        pub text: String,
+        /// The innermost `contract` structure it belongs to, a JSON Pointer such as `/signatures/0`,
+        /// `/signatures/0/parameters` (the list, brackets included), `/signatures/0/parameters/1` and its `/type`,
+        /// `/signatures/0/returns`, `/type/union/2` or `/supertypes/0`; it also belongs to each structure whose pointer
+        /// prefixes it. Absent: none.
+        #[serde(rename = "of", default, skip_serializing_if = "Option::is_none")]
+        pub of: Option<String>,
+        /// What it is: a `keyword`, the declaration's own `name`, a `parameter`'s name, an argument `label`, a
+        /// `receiver` the contract has no fact for (Python's `self`), a `type`, a `literal`, an `operator` (Python's
+        /// `*`), or a `separator` between two siblings of its structure. Absent: other text.
+        #[serde(rename = "kind", default, skip_serializing_if = "Option::is_none")]
+        pub kind: Option<String>,
     }
 
     /// A `export` entity, its `data` the record given.

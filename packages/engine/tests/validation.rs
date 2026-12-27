@@ -647,6 +647,177 @@ fn api_declarations_need_a_signature() {
     accepts(&domain("api/v0", "package", json!({})));
 }
 
+/// A declaration `f(a: A, b: B): void` with one signature of two parameters, written as `written` says.
+fn written(written: Value) -> Value {
+    let parameter =
+        |name: &str| json!({"name": name, "type": {"text": name.to_uppercase()}, "optional": false, "variadic": false, "passing": "value"});
+    domain(
+        "api/v0",
+        "function",
+        json!({
+            "signature": "f(a: A, b: B): void",
+            "written": written,
+            "contract": {"declaration": "function", "term": "function", "visibility": "public",
+                "signatures": [{"parameters": [parameter("a"), parameter("b")], "returns": {"text": "void"}}]},
+        }),
+    )
+}
+
+/// `f(a: A, b: B): void` as fragments, each `[text, of]`.
+fn fragments(parts: &[(&str, Option<&str>)]) -> Value {
+    Value::Array(
+        parts
+            .iter()
+            .map(|(text, of)| match of {
+                Some(of) => json!({"text": text, "of": of}),
+                None => json!({"text": text}),
+            })
+            .collect(),
+    )
+}
+
+const SIGNATURE: Option<&str> = Some("/signatures/0");
+const LIST: Option<&str> = Some("/signatures/0/parameters");
+const A: Option<&str> = Some("/signatures/0/parameters/0");
+const B: Option<&str> = Some("/signatures/0/parameters/1");
+
+#[test]
+fn a_declarations_written_form_joins_to_its_signature_and_points_into_its_contract() {
+    let whole = [
+        ("f", SIGNATURE),
+        ("(", LIST),
+        ("a: A", A),
+        (", ", LIST),
+        ("b: B", B),
+        (")", LIST),
+        (": void", SIGNATURE),
+    ];
+    accepts(&written(fragments(&whole)));
+    // Kinds, a type's own run, and a fragment pointing at nothing.
+    accepts(&written(json!([
+        {"text": "f", "kind": "name", "of": "/signatures/0"}, {"text": "(", "of": "/signatures/0/parameters"},
+        {"text": "a", "kind": "parameter", "of": "/signatures/0/parameters/0"}, {"text": ": ", "of": "/signatures/0/parameters/0"},
+        {"text": "A", "kind": "type", "of": "/signatures/0/parameters/0/type"},
+        {"text": ", ", "kind": "separator", "of": "/signatures/0/parameters"}, {"text": "b: B", "of": "/signatures/0/parameters/1"},
+        {"text": ")", "of": "/signatures/0/parameters"}, {"text": ": void"}
+    ])));
+    // Text alone: no structure, so nothing to cover. An empty list says nothing.
+    accepts(&written(json!([{"text": "f(a: A, b: B): void"}])));
+    accepts(&written(json!([])));
+    // An unknown kind, or a field a fragment doesn't have.
+    rejects(
+        &written(json!([{"text": "f(a: A, b: B): void", "kind": "word"}])),
+        "invalid-domain-value",
+        "/x/entities/0/data/written/0/kind",
+    );
+    rejects(
+        &written(json!([{"text": "f(a: A, b: B): void", "at": 0}])),
+        "unknown-field",
+        "/x/entities/0/data/written/0/at",
+    );
+    // A pointer that prefixes a structure without being one (a union's list, not one of its members).
+    let union = domain(
+        "api/v0",
+        "type",
+        json!({"signature": "A | B", "written": [{"text": "A | B", "of": "/type/union"}], "contract": {"declaration": "alias", "term": "type",
+            "visibility": "public", "type": {"text": "A | B", "union": [{"text": "A"}, {"text": "B"}]}}}),
+    );
+    let message = rejects(&union, "invalid-domain-value", "/x/entities/0/data/written/0/of");
+    assert!(message.contains("is no structure"), "{message}");
+    // Only `api/v0` entities have a written form: elsewhere `written` is data like any other.
+    accepts(&domain("graph/v0", "node", json!({"signature": "a", "written": [{"text": "b"}]})));
+    // Its shape is checked on every declaration, not only those whose `signature` is required (a GraphQL `field`).
+    let field = domain("api/v0", "field", json!({"signature": "f", "written": [{"text": "f", "of": 7}]}));
+    rejects(&field, "invalid-type", "/x/entities/0/data/written/0/of");
+    // A written form needs the signature it joins to, even where `signature` is optional: its text is compared there.
+    let unsigned = domain("api/v0", "field", json!({"written": [{"text": "f: String"}]}));
+    let message = rejects(&unsigned, "invalid-domain-value", "/x/entities/0/data/written");
+    assert_eq!(message, "A written form needs the signature it joins to");
+    accepts(&domain("api/v0", "field", json!({"written": []})));
+}
+
+#[test]
+fn a_written_form_that_breaks_a_rule_is_rejected() {
+    let reject = |value: Value, path: &str| rejects(&written(value), "invalid-domain-value", path);
+    // Joined, it isn't the signature.
+    let message = reject(fragments(&[("f(a: A, b: B): string", None)]), "/x/entities/0/data/written");
+    assert_eq!(message, "The written fragments, joined, are not the declaration's signature");
+    // An empty fragment.
+    reject(
+        json!([{"text": ""}, {"text": "f(a: A, b: B): void"}]),
+        "/x/entities/0/data/written/0/text",
+    );
+    // A pointer that isn't a structure, isn't canonical, or reaches nothing.
+    for of in [
+        "/signatures/0/parameters/0/name",
+        "signatures/0",
+        "/signatures/00",
+        "/signatures/-1",
+        "/name",
+    ] {
+        let message = reject(
+            json!([{"text": "f(a: A, b: B): void", "of": of}]),
+            "/x/entities/0/data/written/0/of",
+        );
+        assert!(message.contains("is no structure"), "{of}: {message}");
+    }
+    for of in [
+        "/signatures/1",
+        "/signatures/0/parameters/2",
+        "/type",
+        "/signatures/0/typeParameters/0",
+    ] {
+        let message = reject(
+            json!([{"text": "f(a: A, b: B): void", "of": of}]),
+            "/x/entities/0/data/written/0/of",
+        );
+        assert!(message.contains("points at nothing"), "{of}: {message}");
+    }
+    // A structure's fragments split by another's: the overload by text that belongs to nothing.
+    let message = reject(
+        fragments(&[
+            ("f", SIGNATURE),
+            ("(", None),
+            ("a: A", A),
+            (", ", LIST),
+            ("b: B", B),
+            (")", LIST),
+            (": void", SIGNATURE),
+        ]),
+        "/x/entities/0/data/written",
+    );
+    assert_eq!(message, "The fragments of `/signatures` are not contiguous");
+    // A parameter's run split by its list's text.
+    let message = reject(
+        fragments(&[
+            ("f", SIGNATURE),
+            ("(", LIST),
+            ("a", A),
+            (": ", LIST),
+            ("A", A),
+            (", ", LIST),
+            ("b: B", B),
+            (")", LIST),
+            (": void", SIGNATURE),
+        ]),
+        "/x/entities/0/data/written",
+    );
+    assert_eq!(message, "The fragments of `/signatures/0/parameters/0` are not contiguous");
+    // A parameter list written without one of its parameters.
+    let message = reject(
+        fragments(&[
+            ("f", SIGNATURE),
+            ("(", LIST),
+            ("a: A", A),
+            (", b: B", LIST),
+            (")", LIST),
+            (": void", SIGNATURE),
+        ]),
+        "/x/entities/0/data/written",
+    );
+    assert_eq!(message, "`/signatures/0/parameters` is written without its parameter 1");
+}
+
 #[test]
 fn database_columns_need_a_type_and_an_optional_boolean_nullable() {
     accepts(&domain("database/v0", "column", json!({"type": "int"})));

@@ -438,7 +438,7 @@ per-user cache's `logs/` directory, which keeps the latest 32 logs and none
 older than 14 days; an error names the log. Outside CI, a failed extraction's
 whole error, its stderr with URL credentials removed, is a log of its own there
 too, which the failure names
-([the failure's log](../contracts/extractors.md#the-failures-log)).
+([the failure's log](../contracts/extractor-failure-log.md)).
 
 ## Scopes
 

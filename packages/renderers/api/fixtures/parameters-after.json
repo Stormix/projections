@@ -1,0 +1,1194 @@
+{
+  "protocolVersion": 0,
+  "schema": "api/v0",
+  "entities": [
+    {
+      "confidence": "authoritative",
+      "id": "ts:charge",
+      "kind": "function",
+      "label": "charge",
+      "data": {
+        "signature": "charge(cardToken: string, amountCents: number, signal?: AbortSignal): Promise<string>",
+        "contract": {
+          "declaration": "function",
+          "term": "function",
+          "visibility": "public",
+          "signatures": [
+            {
+              "parameters": [
+                {
+                  "name": "cardToken",
+                  "optional": false,
+                  "passing": "value",
+                  "type": {
+                    "text": "string"
+                  },
+                  "variadic": false
+                },
+                {
+                  "name": "amountCents",
+                  "optional": false,
+                  "passing": "value",
+                  "type": {
+                    "text": "number"
+                  },
+                  "variadic": false
+                },
+                {
+                  "name": "signal",
+                  "optional": true,
+                  "passing": "value",
+                  "type": {
+                    "text": "AbortSignal"
+                  },
+                  "variadic": false
+                }
+              ],
+              "returns": {
+                "text": "Promise<string>"
+              }
+            }
+          ]
+        },
+        "written": [
+          {
+            "text": "charge",
+            "of": "/signatures/0",
+            "kind": "name"
+          },
+          {
+            "text": "(",
+            "of": "/signatures/0/parameters"
+          },
+          {
+            "text": "cardToken",
+            "of": "/signatures/0/parameters/0",
+            "kind": "parameter"
+          },
+          {
+            "text": ": ",
+            "of": "/signatures/0/parameters/0"
+          },
+          {
+            "text": "string",
+            "of": "/signatures/0/parameters/0/type",
+            "kind": "type"
+          },
+          {
+            "text": ", ",
+            "of": "/signatures/0/parameters",
+            "kind": "separator"
+          },
+          {
+            "text": "amountCents",
+            "of": "/signatures/0/parameters/1",
+            "kind": "parameter"
+          },
+          {
+            "text": ": ",
+            "of": "/signatures/0/parameters/1"
+          },
+          {
+            "text": "number",
+            "of": "/signatures/0/parameters/1/type",
+            "kind": "type"
+          },
+          {
+            "text": ", ",
+            "of": "/signatures/0/parameters",
+            "kind": "separator"
+          },
+          {
+            "text": "signal",
+            "of": "/signatures/0/parameters/2",
+            "kind": "parameter"
+          },
+          {
+            "text": "?: ",
+            "of": "/signatures/0/parameters/2"
+          },
+          {
+            "text": "AbortSignal",
+            "of": "/signatures/0/parameters/2/type",
+            "kind": "type"
+          },
+          {
+            "text": ")",
+            "of": "/signatures/0/parameters"
+          },
+          {
+            "text": ": ",
+            "of": "/signatures/0"
+          },
+          {
+            "text": "Promise<string>",
+            "of": "/signatures/0/returns",
+            "kind": "type"
+          }
+        ]
+      }
+    },
+    {
+      "confidence": "authoritative",
+      "id": "ts:refund",
+      "kind": "function",
+      "label": "refund",
+      "data": {
+        "signature": "refund(chargeId: string, reason: string): Promise<void>",
+        "contract": {
+          "declaration": "function",
+          "term": "function",
+          "visibility": "public",
+          "signatures": [
+            {
+              "parameters": [
+                {
+                  "name": "chargeId",
+                  "optional": false,
+                  "passing": "value",
+                  "type": {
+                    "text": "string"
+                  },
+                  "variadic": false
+                },
+                {
+                  "name": "reason",
+                  "optional": false,
+                  "passing": "value",
+                  "type": {
+                    "text": "string"
+                  },
+                  "variadic": false
+                }
+              ],
+              "returns": {
+                "text": "Promise<void>"
+              }
+            }
+          ]
+        },
+        "written": [
+          {
+            "text": "refund",
+            "of": "/signatures/0",
+            "kind": "name"
+          },
+          {
+            "text": "(",
+            "of": "/signatures/0/parameters"
+          },
+          {
+            "text": "chargeId",
+            "of": "/signatures/0/parameters/0",
+            "kind": "parameter"
+          },
+          {
+            "text": ": ",
+            "of": "/signatures/0/parameters/0"
+          },
+          {
+            "text": "string",
+            "of": "/signatures/0/parameters/0/type",
+            "kind": "type"
+          },
+          {
+            "text": ", ",
+            "of": "/signatures/0/parameters",
+            "kind": "separator"
+          },
+          {
+            "text": "reason",
+            "of": "/signatures/0/parameters/1",
+            "kind": "parameter"
+          },
+          {
+            "text": ": ",
+            "of": "/signatures/0/parameters/1"
+          },
+          {
+            "text": "string",
+            "of": "/signatures/0/parameters/1/type",
+            "kind": "type"
+          },
+          {
+            "text": ")",
+            "of": "/signatures/0/parameters"
+          },
+          {
+            "text": ": ",
+            "of": "/signatures/0"
+          },
+          {
+            "text": "Promise<void>",
+            "of": "/signatures/0/returns",
+            "kind": "type"
+          }
+        ]
+      }
+    },
+    {
+      "confidence": "authoritative",
+      "id": "ts:transfer",
+      "kind": "function",
+      "label": "transfer",
+      "data": {
+        "signature": "transfer(amountCents: number, from: Account, to: Account): Promise<Receipt>",
+        "contract": {
+          "declaration": "function",
+          "term": "function",
+          "visibility": "public",
+          "signatures": [
+            {
+              "parameters": [
+                {
+                  "name": "amountCents",
+                  "optional": false,
+                  "passing": "value",
+                  "type": {
+                    "text": "number"
+                  },
+                  "variadic": false
+                },
+                {
+                  "name": "from",
+                  "optional": false,
+                  "passing": "value",
+                  "type": {
+                    "text": "Account"
+                  },
+                  "variadic": false
+                },
+                {
+                  "name": "to",
+                  "optional": false,
+                  "passing": "value",
+                  "type": {
+                    "text": "Account"
+                  },
+                  "variadic": false
+                }
+              ],
+              "returns": {
+                "text": "Promise<Receipt>"
+              }
+            }
+          ]
+        },
+        "written": [
+          {
+            "text": "transfer",
+            "of": "/signatures/0",
+            "kind": "name"
+          },
+          {
+            "text": "(",
+            "of": "/signatures/0/parameters"
+          },
+          {
+            "text": "amountCents",
+            "of": "/signatures/0/parameters/0",
+            "kind": "parameter"
+          },
+          {
+            "text": ": ",
+            "of": "/signatures/0/parameters/0"
+          },
+          {
+            "text": "number",
+            "of": "/signatures/0/parameters/0/type",
+            "kind": "type"
+          },
+          {
+            "text": ", ",
+            "of": "/signatures/0/parameters",
+            "kind": "separator"
+          },
+          {
+            "text": "from",
+            "of": "/signatures/0/parameters/1",
+            "kind": "parameter"
+          },
+          {
+            "text": ": ",
+            "of": "/signatures/0/parameters/1"
+          },
+          {
+            "text": "Account",
+            "of": "/signatures/0/parameters/1/type",
+            "kind": "type"
+          },
+          {
+            "text": ", ",
+            "of": "/signatures/0/parameters",
+            "kind": "separator"
+          },
+          {
+            "text": "to",
+            "of": "/signatures/0/parameters/2",
+            "kind": "parameter"
+          },
+          {
+            "text": ": ",
+            "of": "/signatures/0/parameters/2"
+          },
+          {
+            "text": "Account",
+            "of": "/signatures/0/parameters/2/type",
+            "kind": "type"
+          },
+          {
+            "text": ")",
+            "of": "/signatures/0/parameters"
+          },
+          {
+            "text": ": ",
+            "of": "/signatures/0"
+          },
+          {
+            "text": "Promise<Receipt>",
+            "of": "/signatures/0/returns",
+            "kind": "type"
+          }
+        ]
+      }
+    },
+    {
+      "confidence": "authoritative",
+      "id": "rs:Limiter::retry",
+      "kind": "method",
+      "label": "retry",
+      "data": {
+        "signature": "pub fn retry(&self, attempts: u8, backoff: Duration) -> Result<(), Error>",
+        "contract": {
+          "declaration": "method",
+          "term": "method",
+          "visibility": "public",
+          "signatures": [
+            {
+              "parameters": [
+                {
+                  "name": "self",
+                  "optional": false,
+                  "passing": "value",
+                  "type": {
+                    "text": "&Self"
+                  },
+                  "variadic": false
+                },
+                {
+                  "name": "attempts",
+                  "optional": false,
+                  "passing": "value",
+                  "type": {
+                    "text": "u8"
+                  },
+                  "variadic": false
+                },
+                {
+                  "name": "backoff",
+                  "optional": false,
+                  "passing": "value",
+                  "type": {
+                    "text": "Duration"
+                  },
+                  "variadic": false
+                }
+              ],
+              "returns": {
+                "text": "Result<(), Error>"
+              }
+            }
+          ]
+        },
+        "written": [
+          {
+            "text": "pub",
+            "of": "/signatures/0",
+            "kind": "keyword"
+          },
+          {
+            "text": " ",
+            "of": "/signatures/0"
+          },
+          {
+            "text": "fn",
+            "of": "/signatures/0",
+            "kind": "keyword"
+          },
+          {
+            "text": " ",
+            "of": "/signatures/0"
+          },
+          {
+            "text": "retry",
+            "of": "/signatures/0",
+            "kind": "name"
+          },
+          {
+            "text": "(",
+            "of": "/signatures/0/parameters"
+          },
+          {
+            "text": "&self",
+            "of": "/signatures/0/parameters/0",
+            "kind": "parameter"
+          },
+          {
+            "text": ", ",
+            "of": "/signatures/0/parameters",
+            "kind": "separator"
+          },
+          {
+            "text": "attempts",
+            "of": "/signatures/0/parameters/1",
+            "kind": "parameter"
+          },
+          {
+            "text": ": ",
+            "of": "/signatures/0/parameters/1"
+          },
+          {
+            "text": "u8",
+            "of": "/signatures/0/parameters/1/type",
+            "kind": "type"
+          },
+          {
+            "text": ", ",
+            "of": "/signatures/0/parameters",
+            "kind": "separator"
+          },
+          {
+            "text": "backoff",
+            "of": "/signatures/0/parameters/2",
+            "kind": "parameter"
+          },
+          {
+            "text": ": ",
+            "of": "/signatures/0/parameters/2"
+          },
+          {
+            "text": "Duration",
+            "of": "/signatures/0/parameters/2/type",
+            "kind": "type"
+          },
+          {
+            "text": ")",
+            "of": "/signatures/0/parameters"
+          },
+          {
+            "text": " -> ",
+            "of": "/signatures/0"
+          },
+          {
+            "text": "Result<(), Error>",
+            "of": "/signatures/0/returns",
+            "kind": "type"
+          }
+        ]
+      }
+    },
+    {
+      "confidence": "authoritative",
+      "id": "py:export_rows",
+      "kind": "function",
+      "label": "export_rows",
+      "data": {
+        "signature": "def export_rows(rows: list[Row], *, delimiter: str = ', ', columns: tuple[str, ...] = ('id', 'amount', 'memo')) -> str",
+        "contract": {
+          "declaration": "function",
+          "term": "function",
+          "visibility": "public",
+          "signatures": [
+            {
+              "parameters": [
+                {
+                  "name": "rows",
+                  "optional": false,
+                  "passing": "value",
+                  "type": {
+                    "text": "list[Row]"
+                  },
+                  "variadic": false
+                },
+                {
+                  "name": "delimiter",
+                  "optional": true,
+                  "passing": "value",
+                  "type": {
+                    "text": "str"
+                  },
+                  "variadic": false,
+                  "default": "', '"
+                },
+                {
+                  "name": "columns",
+                  "optional": true,
+                  "passing": "value",
+                  "type": {
+                    "text": "tuple[str, ...]"
+                  },
+                  "variadic": false,
+                  "default": "('id', 'amount', 'memo')"
+                }
+              ],
+              "returns": {
+                "text": "str"
+              }
+            }
+          ]
+        },
+        "written": [
+          {
+            "text": "def",
+            "of": "/signatures/0",
+            "kind": "keyword"
+          },
+          {
+            "text": " ",
+            "of": "/signatures/0"
+          },
+          {
+            "text": "export_rows",
+            "of": "/signatures/0",
+            "kind": "name"
+          },
+          {
+            "text": "(",
+            "of": "/signatures/0/parameters"
+          },
+          {
+            "text": "rows",
+            "of": "/signatures/0/parameters/0",
+            "kind": "parameter"
+          },
+          {
+            "text": ": ",
+            "of": "/signatures/0/parameters/0"
+          },
+          {
+            "text": "list[Row]",
+            "of": "/signatures/0/parameters/0/type",
+            "kind": "type"
+          },
+          {
+            "text": ", ",
+            "of": "/signatures/0/parameters",
+            "kind": "separator"
+          },
+          {
+            "text": "*",
+            "of": "/signatures/0/parameters",
+            "kind": "operator"
+          },
+          {
+            "text": ", ",
+            "of": "/signatures/0/parameters",
+            "kind": "separator"
+          },
+          {
+            "text": "delimiter",
+            "of": "/signatures/0/parameters/1",
+            "kind": "parameter"
+          },
+          {
+            "text": ": ",
+            "of": "/signatures/0/parameters/1"
+          },
+          {
+            "text": "str",
+            "of": "/signatures/0/parameters/1/type",
+            "kind": "type"
+          },
+          {
+            "text": " = ",
+            "of": "/signatures/0/parameters/1"
+          },
+          {
+            "text": "', '",
+            "of": "/signatures/0/parameters/1",
+            "kind": "literal"
+          },
+          {
+            "text": ", ",
+            "of": "/signatures/0/parameters",
+            "kind": "separator"
+          },
+          {
+            "text": "columns",
+            "of": "/signatures/0/parameters/2",
+            "kind": "parameter"
+          },
+          {
+            "text": ": ",
+            "of": "/signatures/0/parameters/2"
+          },
+          {
+            "text": "tuple[str, ...]",
+            "of": "/signatures/0/parameters/2/type",
+            "kind": "type"
+          },
+          {
+            "text": " = ",
+            "of": "/signatures/0/parameters/2"
+          },
+          {
+            "text": "('id', 'amount', 'memo')",
+            "of": "/signatures/0/parameters/2",
+            "kind": "literal"
+          },
+          {
+            "text": ")",
+            "of": "/signatures/0/parameters"
+          },
+          {
+            "text": " -> ",
+            "of": "/signatures/0"
+          },
+          {
+            "text": "str",
+            "of": "/signatures/0/returns",
+            "kind": "type"
+          }
+        ]
+      }
+    },
+    {
+      "confidence": "authoritative",
+      "id": "php:CsvWriter::__construct",
+      "kind": "method",
+      "label": "__construct",
+      "data": {
+        "signature": "public function __construct(private string $separator = ',', private bool $header = true)",
+        "contract": {
+          "declaration": "method",
+          "term": "method",
+          "visibility": "public",
+          "signatures": [
+            {
+              "parameters": [
+                {
+                  "name": "separator",
+                  "optional": true,
+                  "passing": "value",
+                  "type": {
+                    "text": "string"
+                  },
+                  "variadic": false,
+                  "default": "','"
+                },
+                {
+                  "name": "header",
+                  "optional": true,
+                  "passing": "value",
+                  "type": {
+                    "text": "bool"
+                  },
+                  "variadic": false,
+                  "default": "true"
+                }
+              ],
+              "returns": {
+                "text": "void"
+              }
+            }
+          ]
+        },
+        "written": [
+          {
+            "text": "public",
+            "kind": "keyword",
+            "of": "/signatures/0"
+          },
+          {
+            "text": " ",
+            "of": "/signatures/0"
+          },
+          {
+            "text": "function",
+            "kind": "keyword",
+            "of": "/signatures/0"
+          },
+          {
+            "text": " ",
+            "of": "/signatures/0"
+          },
+          {
+            "text": "__construct",
+            "kind": "name",
+            "of": "/signatures/0"
+          },
+          {
+            "text": "(",
+            "of": "/signatures/0/parameters"
+          },
+          {
+            "text": "private",
+            "kind": "keyword",
+            "of": "/signatures/0/parameters/0"
+          },
+          {
+            "text": " ",
+            "of": "/signatures/0/parameters/0"
+          },
+          {
+            "text": "string",
+            "kind": "type",
+            "of": "/signatures/0/parameters/0/type"
+          },
+          {
+            "text": " ",
+            "of": "/signatures/0/parameters/0"
+          },
+          {
+            "text": "$separator",
+            "kind": "parameter",
+            "of": "/signatures/0/parameters/0"
+          },
+          {
+            "text": " = ",
+            "of": "/signatures/0/parameters/0"
+          },
+          {
+            "text": "','",
+            "kind": "literal",
+            "of": "/signatures/0/parameters/0"
+          },
+          {
+            "text": ", ",
+            "of": "/signatures/0/parameters",
+            "kind": "separator"
+          },
+          {
+            "text": "private",
+            "kind": "keyword",
+            "of": "/signatures/0/parameters/1"
+          },
+          {
+            "text": " ",
+            "of": "/signatures/0/parameters/1"
+          },
+          {
+            "text": "bool",
+            "kind": "type",
+            "of": "/signatures/0/parameters/1/type"
+          },
+          {
+            "text": " ",
+            "of": "/signatures/0/parameters/1"
+          },
+          {
+            "text": "$header",
+            "kind": "parameter",
+            "of": "/signatures/0/parameters/1"
+          },
+          {
+            "text": " = ",
+            "of": "/signatures/0/parameters/1"
+          },
+          {
+            "text": "true",
+            "kind": "literal",
+            "of": "/signatures/0/parameters/1"
+          },
+          {
+            "text": ")",
+            "of": "/signatures/0/parameters"
+          }
+        ]
+      }
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "field",
+          "signatures": [
+            {
+              "parameters": [
+                {
+                  "name": "after",
+                  "optional": true,
+                  "passing": "value",
+                  "type": {
+                    "text": "String"
+                  },
+                  "variadic": false
+                },
+                {
+                  "name": "categoryId",
+                  "optional": true,
+                  "passing": "value",
+                  "type": {
+                    "text": "ID"
+                  },
+                  "variadic": false
+                },
+                {
+                  "default": "25",
+                  "name": "first",
+                  "optional": true,
+                  "passing": "value",
+                  "type": {
+                    "text": "Int"
+                  },
+                  "variadic": false
+                }
+              ],
+              "returns": {
+                "text": "ProductConnection!"
+              }
+            }
+          ],
+          "term": "field",
+          "type": {
+            "text": "ProductConnection!"
+          },
+          "visibility": "public"
+        },
+        "signature": "products(first: Int = 25, after: String, categoryId: ID): ProductConnection!",
+        "written": [
+          {
+            "text": "products",
+            "of": "/signatures/0",
+            "kind": "name"
+          },
+          {
+            "text": "(",
+            "of": "/signatures/0/parameters"
+          },
+          {
+            "text": "first",
+            "of": "/signatures/0/parameters/2",
+            "kind": "parameter"
+          },
+          {
+            "text": ": ",
+            "of": "/signatures/0/parameters/2"
+          },
+          {
+            "text": "Int",
+            "of": "/signatures/0/parameters/2/type",
+            "kind": "type"
+          },
+          {
+            "text": " = ",
+            "of": "/signatures/0/parameters/2"
+          },
+          {
+            "text": "25",
+            "of": "/signatures/0/parameters/2",
+            "kind": "literal"
+          },
+          {
+            "text": ", ",
+            "of": "/signatures/0/parameters",
+            "kind": "separator"
+          },
+          {
+            "text": "after",
+            "of": "/signatures/0/parameters/0",
+            "kind": "parameter"
+          },
+          {
+            "text": ": ",
+            "of": "/signatures/0/parameters/0"
+          },
+          {
+            "text": "String",
+            "of": "/signatures/0/parameters/0/type",
+            "kind": "type"
+          },
+          {
+            "text": ", ",
+            "of": "/signatures/0/parameters",
+            "kind": "separator"
+          },
+          {
+            "text": "categoryId",
+            "of": "/signatures/0/parameters/1",
+            "kind": "parameter"
+          },
+          {
+            "text": ": ",
+            "of": "/signatures/0/parameters/1"
+          },
+          {
+            "text": "ID",
+            "of": "/signatures/0/parameters/1/type",
+            "kind": "type"
+          },
+          {
+            "text": ")",
+            "of": "/signatures/0/parameters"
+          },
+          {
+            "text": ": ",
+            "of": "/signatures/0"
+          },
+          {
+            "text": "ProductConnection!",
+            "of": "/signatures/0/returns",
+            "kind": "type"
+          }
+        ]
+      },
+      "id": "gql:Query.products",
+      "kind": "field",
+      "label": "products"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "constructor",
+          "native": {
+            "generated": "dataclass",
+            "parameterKinds": [
+              [
+                "positional-or-keyword",
+                "positional-or-keyword",
+                "positional-or-keyword",
+                "keyword-only",
+                "keyword-only"
+              ]
+            ]
+          },
+          "signatures": [
+            {
+              "parameters": [
+                {
+                  "name": "account",
+                  "optional": false,
+                  "passing": "value",
+                  "type": {
+                    "text": "str"
+                  },
+                  "variadic": false
+                },
+                {
+                  "name": "amount",
+                  "optional": false,
+                  "passing": "value",
+                  "type": {
+                    "text": "Amount"
+                  },
+                  "variadic": false
+                },
+                {
+                  "default": "Kind.DEBIT",
+                  "name": "kind",
+                  "optional": true,
+                  "passing": "value",
+                  "type": {
+                    "text": "Kind"
+                  },
+                  "variadic": false
+                },
+                {
+                  "default": "<factory>",
+                  "name": "tags",
+                  "optional": true,
+                  "passing": "value",
+                  "type": {
+                    "text": "list[str]"
+                  },
+                  "variadic": false
+                },
+                {
+                  "default": "None",
+                  "name": "memo",
+                  "optional": true,
+                  "passing": "value",
+                  "type": {
+                    "text": "str | None"
+                  },
+                  "variadic": false
+                }
+              ],
+              "returns": {
+                "text": "None"
+              }
+            }
+          ],
+          "term": "constructor",
+          "visibility": "public"
+        },
+        "signature": "def __init__(self, account: str, amount: Amount, kind: Kind = Kind.DEBIT, *, tags: list[str] = <factory>, memo: str | None = None) -> None",
+        "written": [
+          {
+            "text": "def",
+            "of": "/signatures/0",
+            "kind": "keyword"
+          },
+          {
+            "text": " ",
+            "of": "/signatures/0"
+          },
+          {
+            "text": "__init__",
+            "of": "/signatures/0",
+            "kind": "name"
+          },
+          {
+            "text": "(",
+            "of": "/signatures/0/parameters"
+          },
+          {
+            "text": "self",
+            "of": "/signatures/0/parameters",
+            "kind": "receiver"
+          },
+          {
+            "text": ", ",
+            "of": "/signatures/0/parameters",
+            "kind": "separator"
+          },
+          {
+            "text": "account",
+            "of": "/signatures/0/parameters/0",
+            "kind": "parameter"
+          },
+          {
+            "text": ": ",
+            "of": "/signatures/0/parameters/0"
+          },
+          {
+            "text": "str",
+            "of": "/signatures/0/parameters/0/type",
+            "kind": "type"
+          },
+          {
+            "text": ", ",
+            "of": "/signatures/0/parameters",
+            "kind": "separator"
+          },
+          {
+            "text": "amount",
+            "of": "/signatures/0/parameters/1",
+            "kind": "parameter"
+          },
+          {
+            "text": ": ",
+            "of": "/signatures/0/parameters/1"
+          },
+          {
+            "text": "Amount",
+            "of": "/signatures/0/parameters/1/type",
+            "kind": "type"
+          },
+          {
+            "text": ", ",
+            "of": "/signatures/0/parameters",
+            "kind": "separator"
+          },
+          {
+            "text": "kind",
+            "of": "/signatures/0/parameters/2",
+            "kind": "parameter"
+          },
+          {
+            "text": ": ",
+            "of": "/signatures/0/parameters/2"
+          },
+          {
+            "text": "Kind",
+            "of": "/signatures/0/parameters/2/type",
+            "kind": "type"
+          },
+          {
+            "text": " = ",
+            "of": "/signatures/0/parameters/2"
+          },
+          {
+            "text": "Kind.DEBIT",
+            "of": "/signatures/0/parameters/2",
+            "kind": "literal"
+          },
+          {
+            "text": ", ",
+            "of": "/signatures/0/parameters",
+            "kind": "separator"
+          },
+          {
+            "text": "*",
+            "of": "/signatures/0/parameters",
+            "kind": "operator"
+          },
+          {
+            "text": ", ",
+            "of": "/signatures/0/parameters",
+            "kind": "separator"
+          },
+          {
+            "text": "tags",
+            "of": "/signatures/0/parameters/3",
+            "kind": "parameter"
+          },
+          {
+            "text": ": ",
+            "of": "/signatures/0/parameters/3"
+          },
+          {
+            "text": "list[str]",
+            "of": "/signatures/0/parameters/3/type",
+            "kind": "type"
+          },
+          {
+            "text": " = ",
+            "of": "/signatures/0/parameters/3"
+          },
+          {
+            "text": "<factory>",
+            "of": "/signatures/0/parameters/3",
+            "kind": "literal"
+          },
+          {
+            "text": ", ",
+            "of": "/signatures/0/parameters",
+            "kind": "separator"
+          },
+          {
+            "text": "memo",
+            "of": "/signatures/0/parameters/4",
+            "kind": "parameter"
+          },
+          {
+            "text": ": ",
+            "of": "/signatures/0/parameters/4"
+          },
+          {
+            "text": "str | None",
+            "of": "/signatures/0/parameters/4/type",
+            "kind": "type"
+          },
+          {
+            "text": " = ",
+            "of": "/signatures/0/parameters/4"
+          },
+          {
+            "text": "None",
+            "of": "/signatures/0/parameters/4",
+            "kind": "literal"
+          },
+          {
+            "text": ")",
+            "of": "/signatures/0/parameters"
+          },
+          {
+            "text": " -> ",
+            "of": "/signatures/0"
+          },
+          {
+            "text": "None",
+            "of": "/signatures/0/returns",
+            "kind": "type"
+          }
+        ]
+      },
+      "id": "py:Entry.__init__",
+      "kind": "method",
+      "label": "__init__"
+    }
+  ],
+  "relationships": []
+}

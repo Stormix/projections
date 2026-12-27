@@ -64,7 +64,7 @@ or the application said, which can quote a connection string or a value read
 from configuration, stays in the run's log, with URL credentials removed, and
 every failure says where that is: the CI job's log, or, on your own machine, a
 file only you can read in your per-user cache
-([the failure's log](../contracts/extractors.md#the-failures-log)).
+([the failure's log](../contracts/extractor-failure-log.md)).
 
 Learn more: [the extractor process](../contracts/extractors.md#process) and
 [container isolation](../runner/environments.md#optional-container-isolation).

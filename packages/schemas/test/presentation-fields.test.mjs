@@ -34,3 +34,10 @@ test('an item on one side only has no presentation fields', () => {
   const sides = {before: extraction([{field: 'display'}]), after: extraction([{field: 'display'}])}
   assert.deepEqual([...presentationFields(sides).of('entities', undefined, service)], [])
 })
+
+test("a field the schema marks is presentation on its own: api/v0's written", () => {
+  const api = {protocolVersion: 0, schema: 'api/v0', entities: [], relationships: []}
+  const fields = presentationFields({before: api, after: api})
+  assert.deepEqual([...fields.of('entities', {kind: 'function'}, {kind: 'function'})], ['written'])
+  assert.deepEqual([...fields.of('relationships', {kind: 'contains'}, {kind: 'contains'})], [])
+})
