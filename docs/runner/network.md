@@ -104,7 +104,7 @@ covers Node packages: a commit whose lockfiles differ from the working tree's
 runs over the working tree's installed packages, and so with the extractor they
 hold, rather than its own. Other ecosystems' per-commit installs (Python, Go,
 the JVM and .NET) join as the built-ins move into their ecosystems' SDKs
-([decision 0067](../../.decisions/0067-built-ins-move-to-their-ecosystem-runtime.md))
+([decision 0092](../../.decisions/0092-built-ins-may-require-ecosystem-runtimes.md))
 and that support lands. Nothing installs, and nothing goes online. The
 extraction is `approximate` and says so: "the extractor was held fixed
 (--hold-extractor), so the working tree's installed packages, and the extractor

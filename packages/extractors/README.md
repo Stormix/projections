@@ -136,7 +136,7 @@ Node.js for `prisma-schema`. Projections assumes the runtime is already there,
 on CI machines and dev boxes, and never installs it. A moved built-in that still
 only reads files still needs no `--trust`. It's a deliberate trade: a team
 customizes the extractor in the language it already writes
-([decision 0067](../../.decisions/0067-built-ins-move-to-their-ecosystem-runtime.md)).
+([decision 0092](../../.decisions/0092-built-ins-may-require-ecosystem-runtimes.md)).
 The table below says what each needs in this release.
 
 <!-- prettier-ignore -->
@@ -151,7 +151,7 @@ The table below says what each needs in this release.
 | `rust-public-api` | The project's Cargo with a nightly toolchain for rustdoc JSON format 61 ([Rust public API](rust-public-api/README.md)) |
 | `dotnet-public-api`, `dotnet-di`, `efcore-schema` | .NET SDK 8.0.100+; the slim helper ships prebuilt and uses the SDK's Roslyn and the application's own dependency injection and EF Core ([.NET support](dotnet-support/README.md)) |
 | `django-schema` | Python with the project's Django, and Python 3.9 or newer on `PATH`, outside the repository, which runs its program ([Django](django-schema/README.md)) |
-| `django-migrations` | Python 3.9 or newer on `PATH`, outside the repository, which runs its program, except at a revision without migrations: it reads the migrations as text and never imports them or the project, so it needs no `--trust` ([Django migrations](django-migrations/README.md)). Before this release it needed nothing ([0067](https://github.com/githubnext/projections/pull/1844)) |
+| `django-migrations` | Python 3.9 or newer on `PATH`, outside the repository, which runs its program, except at a revision without migrations: it reads the migrations as text and never imports them or the project, so it needs no `--trust` ([Django migrations](django-migrations/README.md)). Before this release it needed nothing ([0092][0092]) |
 | `spring-di` | A JDK 17+ with `javac`, which runs its prebuilt program and compiles the helper, and the project's Gradle or Maven (wrapper or on PATH); Spring Boot 3.0+ ([Spring](spring-di/README.md), [Java support](java-support/README.md)) |
 | `cargo-dependencies`, `nuget-dependencies`, `terraform-infrastructure`, `azure-what-if` | The ecosystem's tool when not importing a pre-exported model |
 | `swift-package-dependencies` | Nothing; a Swift toolchain only with `manifest: "dump-package"` ([Swift package dependencies](swift-package-dependencies/README.md)) |
@@ -169,6 +169,8 @@ The table below says what each needs in this release.
 | `command-output` | Whatever the configured repository commands run |
 | `tetragon-policies` | Nothing, or the repository's own `helm` or `kustomize` when it renders a chart or kustomization ([Tetragon policies](tetragon-policies/README.md)) |
 | All others | Nothing beyond the executable |
+
+[0092]: ../../.decisions/0092-built-ins-may-require-ecosystem-runtimes.md
 
 `prisma-schema` parses Prisma schemas itself instead of using the project's
 `prisma` installation, a deliberate exception: Prisma has no stable public API

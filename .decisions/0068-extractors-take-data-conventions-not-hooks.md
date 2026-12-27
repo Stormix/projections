@@ -55,6 +55,7 @@ links:
   - ".decisions/0021-built-ins-from-public-parts.md"
   - ".decisions/0039-cel-and-starlark-boundary.md"
   - ".decisions/0067-built-ins-move-to-their-ecosystem-runtime.md"
+  - ".decisions/0092-built-ins-may-require-ecosystem-runtimes.md"
   - "https://github.com/githubnext/projections/pull/1256"
 ---
 
@@ -75,7 +76,7 @@ export.
 Hooks were a second custom programming model beside stages: another language to
 learn, check, bound and document, for the few conventions data can't say.
 Built-ins move to their ecosystem's SDK
-([0067](0067-built-ins-move-to-their-ecosystem-runtime.md)), so a team already
+([0092](0092-built-ins-may-require-ecosystem-runtimes.md)), so a team already
 customizes them in a language it uses, with that language's errors, tests and
 versioning ([0017](0017-correctness-over-zero-setup.md),
 [0021](0021-built-ins-from-public-parts.md)). One way to go beyond data is

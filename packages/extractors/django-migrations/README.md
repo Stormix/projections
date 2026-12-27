@@ -23,12 +23,12 @@ It reads files only, as text: no Django, project dependencies, settings or
 database, and no `--trust`. It needs Python 3.9 or newer on `PATH`, outside the
 repository, which runs its program (a revision without migrations needs none);
 nothing is installed for you
-([0067](https://github.com/githubnext/projections/pull/1844)). Every revision
-can be read, however old its dependencies, a pull request's base from Git
-objects included, and a sweep reads each revision in about the time it takes to
-list its files. [`django-schema`](../django-schema/README.md), which imports the
-project and reads Django's model registry, is the alternative for a project that
-wants exactly what Django builds at runtime, or has no migrations.
+([0092](../../../.decisions/0092-built-ins-may-require-ecosystem-runtimes.md)).
+Every revision can be read, however old its dependencies, a pull request's base
+from Git objects included, and a sweep reads each revision in about the time it
+takes to list its files. [`django-schema`](../django-schema/README.md), which
+imports the project and reads Django's model registry, is the alternative for a
+project that wants exactly what Django builds at runtime, or has no migrations.
 
 - `inputs.apps`: globs of the app directories to read (the directories that hold
   a `migrations/` package); without it, every app. A reusable library names its

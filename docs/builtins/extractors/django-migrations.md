@@ -40,7 +40,7 @@ a Python program that reads the migrations as text with Python's standard
 library, so you customize it in the language your project already uses. Your CI
 job and your machine have Python already for a Django project; Projections never
 installs it. Earlier releases needed no Python
-([0067](https://github.com/githubnext/projections/pull/1844)).
+([0092](../../../.decisions/0092-built-ins-may-require-ecosystem-runtimes.md)).
 
 A library's own apps are read and its test apps left out by default, so the
 diagram shows what the library ships. Use `apps` to choose which apps to read.

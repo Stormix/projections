@@ -166,7 +166,7 @@ too.
 
 A built-in for a code ecosystem is written in that ecosystem's language, on its
 extractor SDK ([0018](../../.decisions/0018-integrations-as-extractors.md),
-[0067](../../.decisions/0067-built-ins-move-to-their-ecosystem-runtime.md)). The
+[0092](../../.decisions/0092-built-ins-may-require-ecosystem-runtimes.md)). The
 Ruby, Elixir, PHP and Swift SDKs are in progress
 ([#1787](https://github.com/githubnext/projections/issues/1787) tracks them),
 and today's Rust readers for those ecosystems (`rails-routes`, `rails-schema`,

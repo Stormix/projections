@@ -1,11 +1,11 @@
 ---
 id: '0067'
 title: "Built-ins move to their ecosystem's SDK even when that adds a runtime requirement"
-status: accepted
+status: superseded
 date: 2026-12-26
 kind: decision
 supersedes: []
-superseded_by: []
+superseded_by: ['0092']
 keywords:
   - runtime requirement
   - runtime requirements

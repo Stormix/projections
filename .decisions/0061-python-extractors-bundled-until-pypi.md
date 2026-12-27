@@ -93,7 +93,8 @@ definition twice.
   the same layouts so the two never drift.
 - `django-migrations` moves too, though it reads migrations without importing
   them: built-ins move to their ecosystem's SDK even when that adds a runtime
-  requirement ([0067](https://github.com/githubnext/projections/pull/1844)). Its
+  requirement ([0092](0092-built-ins-may-require-ecosystem-runtimes.md), which
+  superseded [0067](0067-built-ins-move-to-their-ecosystem-runtime.md)). Its
   core is the module `projections_django.migrations`; it runs the program with
   the machine's Python alone and needs no `--trust`, and the Rust `django` crate
   keeps only the rules `projections explore` finds apps with, which a test runs
