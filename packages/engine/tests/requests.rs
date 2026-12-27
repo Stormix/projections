@@ -117,6 +117,7 @@ fn every_operation_rejects_unknown_fields() {
         ("parse-json", json!({"json": "{}"})),
         ("normalize", json!({"extraction": extraction})),
         ("canonicalize", json!({"extraction": extraction})),
+        ("digest", json!({"extraction": extraction})),
         (
             "validate-comparison",
             json!({"before": extraction, "after": extraction, "comparison": {}}),
@@ -201,7 +202,14 @@ fn normalize_and_canonicalize_report_paths_under_the_extraction() {
         r#"{"entities":[{"data":{},"id":"a","kind":"entity","label":"a"},{"data":{},"id":"b","kind":"entity","label":"b"}],"protocolVersion":0,"relationships":[],"schema":"graph/v0"}"#
     );
     assert_eq!(result["digest"], format!("{:x}", Sha256::digest(canonical.as_bytes())));
-    for operation in ["normalize", "canonicalize"] {
+    // `digest` is `normalize` and `canonicalize`'s digest in one request, without the canonical bytes.
+    let digested = request(&json!({"version": 0, "operation": "digest", "extraction": extraction}));
+    assert_eq!(
+        digested["result"],
+        json!({"extraction": normalized["result"], "digest": result["digest"]}),
+        "{digested}"
+    );
+    for operation in ["normalize", "canonicalize", "digest"] {
         error(
             &request(&json!({"version": 0, "operation": operation, "extraction": []})),
             "invalid-type",

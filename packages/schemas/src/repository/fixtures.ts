@@ -90,6 +90,7 @@ export const ConformanceSchema = Closed({
             'decode',
             'normalize',
             'canonicalize',
+            'digest',
             'pair',
             'presence',
             'vary',

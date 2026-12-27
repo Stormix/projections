@@ -87,7 +87,7 @@ function repositoryExtractions() {
 
 test('engine vectors: what the engine accepts the schema accepts, and what it rejects the schema rejects unless only the engine can check it', async () => {
   const corpus = JSON.parse(readFileSync(join(root, 'packages/schemas/fixtures/conformance.json'), 'utf8'))
-  const cases = [...corpus.cases, ...engineCases].filter(item => ['normalize', 'canonicalize'].includes(item.request.operation))
+  const cases = [...corpus.cases, ...engineCases].filter(item => ['normalize', 'canonicalize', 'digest'].includes(item.request.operation))
   assert.ok(cases.length > 40)
   for (const item of cases) {
     const extraction = item.request.extraction

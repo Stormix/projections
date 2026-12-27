@@ -38,14 +38,21 @@ fn execute(request: &Value) -> Result<Value, Failure> {
                 normalize(&parsed, "")
             }
         }
-        "normalize" | "canonicalize" => {
+        "normalize" | "canonicalize" | "digest" => {
             fields(request, &["version", "operation", "extraction"], "")?;
             let extraction = normalize(&request["extraction"], "/extraction")?;
-            if operation == "normalize" {
-                Ok(extraction)
-            } else {
-                let (canonical, digest) = canonicalize(&extraction)?;
-                Ok(json!({"canonical": canonical, "digest": digest}))
+            match operation {
+                "normalize" => Ok(extraction),
+                "canonicalize" => {
+                    let (canonical, digest) = canonicalize(&extraction)?;
+                    Ok(json!({"canonical": canonical, "digest": digest}))
+                }
+                // The normalized extraction and its digest in one pass, without the canonical bytes: what a host that
+                // verifies a saved extraction's digest needs, in one request rather than `normalize` then `canonicalize`.
+                _ => {
+                    let (_, digest) = canonicalize(&extraction)?;
+                    Ok(json!({"extraction": extraction, "digest": digest}))
+                }
             }
         }
         "validate-comparison" => {

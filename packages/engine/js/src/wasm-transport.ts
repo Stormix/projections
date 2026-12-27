@@ -53,8 +53,9 @@ export async function createWasmTransport(options: WasmEngineOptions): Promise<(
       const packed = exports.engine_call(inputPointer, input.length)
       outputPointer = Number(packed & packedLowMask)
       outputLength = Number(packed >> packedHalfBits)
-      if (!outputPointer || outputLength > limits.responseBytes) {
-        throw new EngineTransportError('Wasm response violated its byte limit')
+      if (!outputPointer) throw new EngineTransportError('Wasm response violated its byte limit')
+      if (outputLength > limits.responseBytes) {
+        throw new EngineTransportError('Wasm response violated its byte limit', {code: 'response-size'})
       }
       return new Uint8Array(exports.memory.buffer, outputPointer, outputLength).slice()
     } catch (cause) {

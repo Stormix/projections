@@ -23,6 +23,7 @@
                   "decode",
                   "normalize",
                   "canonicalize",
+                  "digest",
                   "pair",
                   "presence",
                   "vary",

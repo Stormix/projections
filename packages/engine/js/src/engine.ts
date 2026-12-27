@@ -7,6 +7,7 @@ import type {
   Comparison,
   ComparisonReview,
   DefinitionPairing,
+  DigestedExtraction,
   EngineRequest,
   EngineResponse,
   Extraction,
@@ -33,6 +34,8 @@ const isExtraction = (value: unknown): value is Extraction =>
   isObject(value) && has(value, 'schema', 'string') && isArrayAt(value, 'entities') && isArrayAt(value, 'relationships')
 const isCanonical = (value: unknown): value is CanonicalExtraction =>
   isObject(value) && has(value, 'canonical', 'string') && has(value, 'digest', 'string')
+const isDigested = (value: unknown): value is DigestedExtraction =>
+  isObject(value) && has(value, 'digest', 'string') && isExtraction(value.extraction)
 const isComparison = (value: unknown): value is Comparison => isObject(value) && isArrayAt(value, 'changes') && isArrayAt(value, 'steps')
 const isVariation = (value: unknown): value is Variation =>
   isObject(value) && has(value, 'equal', 'boolean') && isArrayAt(value, 'within') && isArrayAt(value, 'beyond')
@@ -125,6 +128,7 @@ export function engine(
     normalize: extraction => result({version: 0, operation: 'normalize', extraction}, isExtraction),
     decode: json => result({version: 0, operation: 'decode', json}, isExtraction),
     canonicalize: extraction => result({version: 0, operation: 'canonicalize', extraction}, isCanonical),
+    digest: extraction => result({version: 0, operation: 'digest', extraction}, isDigested),
     validateComparison,
     vary: (before, after) => result({version: 0, operation: 'vary', before, after}, isVariation),
     review: comparison => {

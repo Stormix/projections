@@ -293,10 +293,19 @@ when it granted trust
 ## One implementation, native and browser
 
 Both the native and browser Engines implement the same request/response contract
-(engine ABI version 0), exposing eleven operations: `parse-json`, `decode`,
-`normalize`, `canonicalize`, `validate-comparison`, `validate-revision`, `vary`,
-`pair`, `review`, `presence`, and `attribute`.
+(engine ABI version 0), exposing twelve operations: `parse-json`, `decode`,
+`normalize`, `canonicalize`, `digest`, `validate-comparison`,
+`validate-revision`, `vary`, `pair`, `review`, `presence`, and `attribute`.
 
+- `digest` (`{extraction}`) returns `{extraction, digest}`: what `normalize`
+  returns and `canonicalize`'s `digest`, in one request and one normalization,
+  without the canonical bytes. `loadArtifact` checks each saved extraction's
+  digest with it (`engine.digest`). It's optional in `ProjectionEngine`, so an
+  engine from before it still implements the interface, and `loadArtifact` calls
+  `normalize` and then `canonicalize` when an engine lacks it, answers
+  `unsupported-operation`, or can't return its slightly longer response within a
+  byte limit (`response-size-limit`, or an `EngineTransportError` with code
+  `response-size`).
 - `review` (`{comparison}`, reading only each change's `status`,
   `correspondence`, and `varied` fields on an engine-validated comparison)
   summarizes what a comparison asks of a reviewer:

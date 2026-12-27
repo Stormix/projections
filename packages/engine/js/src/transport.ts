@@ -48,9 +48,13 @@ export class EngineError extends Error {
  * `cause`, when set, is the underlying error. There is no fallback engine, so the operation has not run.
  */
 export class EngineTransportError extends Error {
-  constructor(message: string, options?: ErrorOptions) {
+  /** `response-size` when a response exceeded its byte limit, which a smaller request may not; otherwise unset. */
+  readonly code: 'response-size' | undefined
+
+  constructor(message: string, options?: ErrorOptions & {code?: 'response-size'}) {
     super(message, options)
     this.name = 'EngineTransportError'
+    this.code = options?.code
   }
 }
 

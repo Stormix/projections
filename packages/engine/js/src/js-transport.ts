@@ -77,7 +77,10 @@ function jsTransport(factory: JsModuleFactory): (input: Uint8Array) => Uint8Arra
       // The engine ABI packs pointer | length << 32: wasm2js returns the low half and passes the high one to `setTempRet0`.
       outputPointer = exports.engine_call(inputPointer, input.length) >>> 0
       outputLength = state.high >>> 0
-      if (!outputPointer || outputLength > limits.responseBytes) throw new EngineTransportError('Engine response violated its byte limit')
+      if (!outputPointer) throw new EngineTransportError('Engine response violated its byte limit')
+      if (outputLength > limits.responseBytes) {
+        throw new EngineTransportError('Engine response violated its byte limit', {code: 'response-size'})
+      }
       return new Uint8Array(exports.memory.buffer, outputPointer, outputLength).slice()
     } catch (cause) {
       if (cause instanceof EngineTransportError) throw cause
