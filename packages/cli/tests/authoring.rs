@@ -3087,7 +3087,9 @@ printf '%s' '{"protocolVersion":0,"schema":"graph/v0","presence":"absent","missi
 /// A spring-di sweep of a Spring Boot application whose context can't reach its database (#676): every extraction
 /// fails with the helper's diagnosis, not with what the application logged before it, cut to its end, or the compiler
 /// warnings and notes the build wrote, which come after it (a synthetic JDK and Gradle wrapper write what the real
-/// ones do).
+/// ones do). The synthetic JDK's `java` runs spring-di's program with the real JDK's `java` (the program is built here
+/// first, with `packages/extractors/sdk-java/scripts/publish.mjs`, which needs a JDK 17 or newer), and answers as the
+/// helper does otherwise.
 #[test]
 #[cfg(unix)]
 fn a_spring_di_failure_is_summarized_by_its_diagnosis_not_the_builds_warnings() {
@@ -3097,18 +3099,36 @@ fn a_spring_di_failure_is_summarized_by_its_diagnosis_not_the_builds_warnings() 
         fs::write(path, script).unwrap();
         fs::set_permissions(path, fs::Permissions::from_mode(0o755)).unwrap();
     };
+    let published = Command::new(std::env::var("PROJECTIONS_NODE").unwrap_or_else(|_| "node".into()))
+        .arg(Path::new(env!("CARGO_MANIFEST_DIR")).join("../extractors/sdk-java/scripts/publish.mjs"))
+        .status()
+        .unwrap();
+    assert!(
+        published.success(),
+        "spring-di's program can't be built: it needs a JDK 17 or newer"
+    );
+    let java = std::env::var_os("JAVA_HOME")
+        .map(|home| Path::new(&home).join("bin/java"))
+        .filter(|java| java.is_file())
+        .or_else(|| {
+            std::env::split_paths(&std::env::var_os("PATH").unwrap_or_default())
+                .map(|directory| directory.join("java"))
+                .find(|java| java.is_file())
+        })
+        .expect("a JDK's java");
     let diagnosis = "com.example.App's application context can't start without a service it connects to while starting (java.net.ConnectException: Connection refused). spring-di starts the application without its services: no Docker Compose, migrations or SQL scripts. Activate a profile that uses an embedded database or other in-process alternatives (inputs.profiles), or set inputs.properties to reach a running service.";
     let jdk = tempfile::tempdir().unwrap();
     executable(&jdk.path().join("bin/javac"), "#!/bin/sh\nexit 0\n");
     executable(
         &jdk.path().join("bin/java"),
         &format!(
-            "#!/bin/sh\ncat >&2 <<'EOF'\n\
+            "#!/bin/sh\ncase \" $* \" in *' -jar '*) exec '{}' \"$@\" ;; esac\ncat >&2 <<'EOF'\n\
              2026-12-08T10:00:00.000Z ERROR 1 --- [main] o.s.boot.SpringApplication : Application run failed\n\
              org.springframework.beans.factory.BeanCreationException: Error creating bean with name 'client'\nEOF\n\
              i=0; while [ $i -lt 100 ]; do printf '\\tat com.example.Client.connect(Client.java:%s)\\n' $i >&2; i=$((i+1)); done\n\
              cat >&2 <<'EOF'\nCaused by: java.net.ConnectException: Connection refused\n\n\
-             Projections.Spring failure:\n{diagnosis}\nEOF\nexit 1\n"
+             Projections.Spring failure:\n{diagnosis}\nEOF\nexit 1\n",
+            java.display()
         ),
     );
     let repo = repository(None);

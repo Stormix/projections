@@ -1,1 +1,3 @@
 build/
+# The built-ins' programs scripts/publish.mjs builds, which the CLI embeds.
+cmd/publish/

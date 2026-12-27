@@ -1,1 +1,0 @@
-Maven can't be run: commit the Maven wrapper (mvnw), or put mvn on PATH where extraction runs. First: The project's Maven build failed: spring-di runs the project's Maven build: commit the Maven wrapper (mvnw) or put mvn on PATH; `mvn` could not be run: Extractor tool mvn failed; install the selected ecosystem's required tool explicitly: Could not start mvn: No such file

@@ -16,25 +16,10 @@ import java.util.stream.Stream;
 import javax.tools.ToolProvider;
 
 /**
- * The helper this library ships: first-party Java source using only the JDK and the application's Spring, the same
- * sources the Rust built-in ships until it's removed, and its diagnoses, compiled and run with this JDK without Spring
- * ({@code fixtures/helper-checks}, the Rust built-in's checks).
+ * The helper this library ships: first-party Java source using only the JDK and the application's Spring, and its
+ * diagnoses, compiled and run with this JDK without Spring ({@code fixtures/helper-checks}).
  */
 public final class HelperTest {
-    /**
-     * The repository this checkout is: where the tests' fixtures are, a few directories up.
-     *
-     * @return its directory
-     */
-    public static Path repository() {
-        for (Path directory = Fixtures.directory(); directory != null; directory = directory.getParent()) {
-            if (Files.isDirectory(directory.resolve(".decisions")) && Files.isDirectory(directory.resolve("packages"))) {
-                return directory;
-            }
-        }
-        throw new IllegalStateException("The tests' fixtures aren't in a Projections checkout");
-    }
-
     /** The directory of the helper's sources among this library's resources, as the tests' classpath has them. */
     private static Path helper() {
         try {
@@ -67,23 +52,6 @@ public final class HelperTest {
     void theHelperWritesItsDiagnosisAfterTheMarkerTheExtractorReads() throws IOException {
         String constants = Files.readString(helper().resolve("projections/spring/Constants.java"));
         assertTrue(constants.contains("FAILURE_MARKER = \"" + ToolErrors.FAILURE_MARKER + "\";"), constants);
-    }
-
-    @Test
-    void theHelperAndItsChecksAreTheRustBuiltInsUntilItIsRemoved() throws IOException {
-        Path rust = repository().resolve("packages/extractors/spring-beans");
-        if (!Files.isDirectory(rust)) {
-            return;
-        }
-        for (String source : Helper.SOURCES) {
-            assertEqual(Files.readString(rust.resolve("helper").resolve(source)), Files.readString(helper().resolve(source)));
-        }
-        Path checks = Fixtures.directory().resolve("helper-checks");
-        try (Stream<Path> files = Files.list(checks)) {
-            for (Path check : files.toList()) {
-                assertEqual(Files.readString(rust.resolve("tests").resolve(check.getFileName())), Files.readString(check));
-            }
-        }
     }
 
     /**

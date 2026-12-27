@@ -39,16 +39,26 @@ the definition sets `execution.timeoutMs` (at most 3600000); give a first run,
 which downloads dependencies, the most.
 
 The built-in is composable: it is the default composition of the public
-[`spring-beans`](../spring-beans/README.md) library's stages, and this crate
-only describes it. A team's own conventions, such as a stereotype annotation or
-a company's `@Bean` factory pattern, are stages it adds in a small custom
-extractor; see [Extending](#extending).
+[`projections-spring`](../sdk-java/spring/README.md) Java library's stages, on
+the [Java extractor SDK](../sdk-java/README.md). Its program
+([`sdk-java/cmd/spring-di`](../sdk-java/cmd/spring-di)) is that composition,
+`SpringDi.run(SpringDi::defaults)`, prebuilt into one jar of first-party code
+that the CLI embeds and runs with the repository's own JDK. This crate only
+describes the built-in, reads a snapshot, checks the inputs and looks for the
+project before anything runs, and runs the program
+([`java-support`](../java-support/README.md)). A team's own conventions, such as
+a stereotype annotation or a company's `@Bean` factory pattern, are stages it
+adds in a small custom extractor; see [Extending](#extending).
 
 ## How it works
 
 Everything runs with the project's own toolchain, and Projections ships no
 Spring and no third-party Java code:
 
+0. **The built-in's program** runs with the repository's JDK (`JAVA_HOME`, else
+   `java` on PATH), the request on stdin: the `projections-spring` library and
+   the Java extractor SDK, compiled for Java 17. Everything below is the
+   library's.
 1. **The project's build** reports the runtime classpath. Gradle (the project's
    `gradlew`, else `gradle` on PATH) runs `classes` through a first-party init
    script that redirects every project's build directory into a scratch
@@ -57,10 +67,12 @@ Spring and no third-party Java code:
    as its own build would. Test dependencies (Testcontainers, Spring Boot's
    Docker Compose support declared for tests) are never on the classpath.
    Dependencies resolve from the user's usual Gradle or Maven caches.
-2. **The helper** ([`spring-beans/helper/`](../spring-beans/helper), about 1,600
-   lines of first-party Java) is compiled from source with the project's own
-   `javac` against that classpath, so it uses the application's own Spring. The
-   CLI ships the source, never a compiled class.
+2. **The helper**
+   ([`helper/`](../sdk-java/spring/src/main/resources/com/githubnext/projections/extractors/spring/helper/projections/spring),
+   about 1,600 lines of first-party Java the library ships as resources) is
+   compiled from source with the project's own `javac` against that classpath,
+   so it uses the application's own Spring. The library ships the source, never
+   a compiled class.
 3. **The application's main method runs** under a `SpringApplicationHook`, the
    mechanism Spring Boot's own AOT processing uses. The hook makes the
    application non-web (`spring.main.web-application-type=none`) and eager
@@ -78,8 +90,8 @@ Spring and no third-party Java code:
    `derived`, the recorded ones `authoritative`. The helper writes what it read
    as the bean model: each bean's registration facts, the annotations on its
    class and `@Bean` method, and its dependencies.
-5. **Stages draw the bean model**, in Rust: `spring-di/select` keeps the beans
-   `include` asks for, `spring-di/registrations` draws each one's service,
+5. **Stages draw the bean model**, in the library: `spring-di/select` keeps the
+   beans `include` asks for, `spring-di/registrations` draws each one's service,
    registration and implementation, `spring-di/dependencies` its dependencies on
    the kept beans, and `spring-di/metadata` the versions, the main class and the
    limitations.
@@ -130,9 +142,9 @@ generation run. When the context then reads a table that doesn't exist,
 extraction fails leading with the `inputs.properties` that lets Hibernate create
 the tables of the application's entities:
 `spring.jpa.properties.jakarta.persistence.schema-generation.database.action`,
-set to `create` (`spring-beans/helper/projections/spring/MissingSchema.java`).
-It says so only when the entity manager factory is Spring Boot's auto-configured
-one (which reads `spring.jpa.properties`), it had started before the failure, no
+set to `create` (the helper's `MissingSchema.java`). It says so only when the
+entity manager factory is Spring Boot's auto-configured one (which reads
+`spring.jpa.properties`), it had started before the failure, no
 `HibernatePropertiesCustomizer` of the application's could change its settings,
 its schema generation is still off, and every `DataSource` is Spring Boot's own
 and connects to an in-memory database. The URL is the one each data source was
@@ -144,15 +156,15 @@ through a data source of its own (HikariCP's `dataSourceClassName`) has no known
 URL. Otherwise, or when any of this can't be read, the failure is Spring's own.
 
 The helper writes its diagnosis of any failure last, on the line after
-`Projections.Spring failure:` (`FAILURE_MARKER` in
-`spring-beans/src/constants.rs`), after whatever the application logged, so it
-survives a long stderr cut to its end. The extractor reports that line as its
-own error (`spring-beans/src/failure.rs`), which leads what it writes and is
-what a failure summary shows. The build's compiler warnings and notes can't
-stand in for it: they come after the error, and every Java compilation, the
-helper's and the Gradle build's, runs with `-nowarn` and `-XDsuppressNotes`
-(`QUIET_JAVAC`) so that they say nothing when it succeeds, and the Gradle
-build's compilations without the lint the build enables (`-Xlint` arguments and
+`Projections.Spring failure:` (`FAILURE_MARKER` in the helper's `Constants.java`
+and the library's `ToolErrors.java`), after whatever the application logged, so
+it survives a long stderr cut to its end. The extractor reports that line as its
+own error (the library's `Helper.java`), which leads what it writes and is what
+a failure summary shows. The build's compiler warnings and notes can't stand in
+for it: they come after the error, and every Java compilation, the helper's and
+the Gradle build's, runs with `-nowarn` and `-XDsuppressNotes` (`QUIET_JAVAC`)
+so that they say nothing when it succeeds, and the Gradle build's compilations
+without the lint the build enables (`-Xlint` arguments and
 `options.deprecation`), which javac would report anyway.
 
 Running `main` and refreshing the context run application code (constructors,
@@ -195,13 +207,22 @@ parameter name reflection made up (`arg0`, when the class was compiled without
 ## Requirements
 
 - A JDK 17 or newer with `javac` (`JAVA_HOME`, else `java` and `javac` on PATH),
-  as the project's own build uses. Like every extractor, `spring-di` sees only
-  the variables the definition grants, so list `JAVA_HOME` (and
-  `GRADLE_USER_HOME`, if you set it) in `execution.environment` to use them.
+  as the project's own build uses: it runs the built-in's program, and compiles
+  and runs the helper. Like every extractor, `spring-di` sees only the variables
+  the definition grants, so list `JAVA_HOME` (and `GRADLE_USER_HOME`, if you set
+  it) in `execution.environment` to use them.
 - The project's Gradle (the wrapper, else `gradle` on PATH) or Maven (the
   wrapper, else `mvn` on PATH).
 - Spring Boot 3.0 or newer (`SpringApplicationHook`); Spring Boot 3.x and 4.x
   are tested.
+
+`spring-di` always needed the repository's JDK and `--trust`, so running it
+needs nothing new. Building Projections now needs a JDK 17 or newer too, to
+build the program its CLI embeds
+(`node packages/extractors/sdk-java/scripts/publish.mjs`, which `npm run build`
+runs): a build without one omits the program, with a warning, and `spring-di`
+then reports that the distribution was built without it (a snapshot still reads
+without it).
 
 ## Limitations
 
@@ -234,31 +255,35 @@ Encode the convention as a stage of your own. The helper records every
 annotation on a bean's class and `@Bean` method (with the annotations those are
 annotated with, and each attribute as Spring merges it) in the bean model, so a
 stage reads them without starting the application again. The extension is a
-custom extractor: a small Rust program that runs the library's `run` with the
-default composition and your stage. It draws every item the built-in draws,
-under the same IDs, plus what your stage adds:
+custom extractor: a small Java program on the
+[`projections-spring`](../sdk-java/spring/README.md) library that runs
+`SpringDi.run` with the default composition and your stage. It draws every item
+the built-in draws, under the same IDs, plus what your stage adds:
 
-```rust
-use projections_extractor_spring_beans::{STAGE_REGISTRATIONS, Stage, defaults, registration_id};
-use serde_json::json;
+```java
+import com.githubnext.projections.extractor.Stage;
+import com.githubnext.projections.extractor.json.JsonString;
+import com.githubnext.projections.extractor.schema.Entity;
+import com.githubnext.projections.extractors.spring.Annotation;
+import com.githubnext.projections.extractors.spring.Bean;
+import com.githubnext.projections.extractors.spring.BeanItems;
+import com.githubnext.projections.extractors.spring.Container;
+import com.githubnext.projections.extractors.spring.SpringDi;
 
-fn main() -> std::process::ExitCode {
-    // `@UseCase(context = "refunds")`: the bean belongs to its bounded context's module.
-    let contexts = Stage::new("contexts", |container| {
-        let modules: Vec<(String, String)> = (container.model.beans.iter())
-            .filter_map(|bean| {
-                let context = bean.annotation("com.example.UseCase")?.text("context")?;
-                Some((registration_id(&bean.name), context.to_owned()))
-            })
-            .collect();
-        for (id, module) in modules {
-            if let Some(registration) = container.entities.get_mut(&id) {
-                registration["data"]["module"] = json!(module);
+public final class Beans {
+    public static void main(String[] args) {
+        // `@UseCase(context = "refunds")`: the bean belongs to its bounded context's module.
+        Stage<Container> contexts = new Stage<>("contexts", container -> {
+            for (Bean bean : container.model().beans()) {
+                Annotation useCase = bean.annotation("com.example.UseCase");
+                Entity registration = container.entities().get(BeanItems.registrationId(bean.name()));
+                if (useCase != null && useCase.text("context") != null && registration != null) {
+                    registration.data().put("module", JsonString.of(useCase.text("context")));
+                }
             }
-        }
-        Ok(())
-    });
-    projections_extractor_spring_beans::run(|options| defaults(options).after(STAGE_REGISTRATIONS, [contexts]))
+        });
+        SpringDi.run(options -> SpringDi.defaults(options).after(SpringDi.STAGE_REGISTRATIONS, contexts));
+    }
 }
 ```
 
@@ -266,7 +291,7 @@ fn main() -> std::process::ExitCode {
 {
   "id": "beans",
   "extractor": {
-    "command": ["cargo", "run", "--quiet", "--manifest-path", "tools/beans/Cargo.toml"],
+    "command": ["java", "-jar", "tools/beans/target/beans.jar"],
     "sources": ["tools/beans"]
   },
   "renderer": "dependency-injection",
@@ -275,10 +300,10 @@ fn main() -> std::process::ExitCode {
 }
 ```
 
-The [`spring-beans` README](../spring-beans/README.md) describes the bean model,
-the stages and the drawing utilities, and the complete example its extension
-conformance test runs: the stereotype, the company's `@RemoteClient` factory
-convention and a platform library's beans kept as the application's own.
+The [`projections-spring` README](../sdk-java/spring/README.md) describes the
+bean model, the stages and the drawing utilities, and the complete example its
+extension conformance test runs: the stereotype, the company's `@RemoteClient`
+factory convention and a platform library's beans kept as the application's own.
 
 ## Validation
 
@@ -299,20 +324,27 @@ PROJECTIONS_NATIVE_SPRING=1 cargo test -p projections-cli --test native_tools na
 
 It passed on macOS arm64 with Temurin JDK 21.0.13, Gradle 9.8.2 and Maven
 3.9.16, and on Linux x64 with Temurin JDK 27.0.1, Gradle 9.9.3 and Maven 3.9.11
-(Spring Boot 4.1.2 and 3.5.16). `tests/fixtures/spring.json` is the Gradle
-build's extraction, imported by the Rust tests.
+(Spring Boot 4.1.2 and 3.5.16); through the Java program, on Linux x64 with
+Temurin JDK 27.0.1, Gradle 9.8.2 and Maven 3.9.9. `tests/fixtures/spring.json`
+is the Gradle build's extraction, imported by the Rust tests.
 
 `tests/output.rs` pins what the built-in writes in `tests/fixtures/goldens`,
-byte for byte: the extraction or failure, and the diagnostics, for each input
-and each way a tool can answer (a failed or missing build, JDK or helper). With
-`PROJECTIONS_NATIVE_SPRING=1` it also builds and runs the fixture application
-with Gradle and Maven, with and without the overlays, and pins each extraction
-or failure, and the bean model the helper writes for the Gradle build
-(`gradle.model.json`), which the default stages draw as `gradle.json` in every
-run, without a JDK. `PROJECTIONS_UPDATE_GOLDEN=1` rewrites them:
+byte for byte: the extraction or failure, and the diagnostics, for what this
+crate answers itself (a snapshot, trust, an invalid input, a revision without
+the project, a distribution without the program). With
+`PROJECTIONS_NATIVE_SPRING=1` it also runs the program: on a project that's a
+file or has no build, and building and running the fixture application with
+Gradle and Maven, with and without the overlays, pinning each extraction or
+failure. Those goldens were written by the built-in's Rust implementation,
+before it moved to the Java library, and the program writes them byte for byte.
+How the program's own failures read, each tool answering as the real one does,
+and how the stages draw a bean model without a JDK, are the library's tests to
+pin (its `LiveTest` and `GoldenTest`). `PROJECTIONS_UPDATE_GOLDEN=1` rewrites
+them:
 
 ```sh
 cargo test -p projections-extractor-spring-di
+node packages/extractors/sdk-java/scripts/publish.mjs
 PROJECTIONS_NATIVE_SPRING=1 cargo test -p projections-extractor-spring-di --test output
 ```
 

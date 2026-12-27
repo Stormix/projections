@@ -1,2 +1,0 @@
-inputs.project isn't a Java project: set it to the Spring Boot application's project, which applies the java plugin. First: The project's Gradle build failed. inputs.project must be the Spring Boot application's project, which applies the java plugin: Extractor tool gradle failed: gradle exited with exit code 1: Task 'projectionsClasspath' not found in root project 'app'.
-

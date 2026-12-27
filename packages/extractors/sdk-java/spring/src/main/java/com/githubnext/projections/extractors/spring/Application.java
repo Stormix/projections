@@ -6,6 +6,7 @@ import com.githubnext.projections.extractor.ExtractorFailedException;
 import com.githubnext.projections.extractor.ExtractorInputException;
 import com.githubnext.projections.extractor.Request;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.util.Collections;
 import java.util.Map;
@@ -61,7 +62,7 @@ public record Application(Path project, BuildTool build, String mainClass, Map<S
             SpringDiOptions.mainClassName(options.mainClass());
         }
         SpringDiOptions.checkProperties(options.properties(), options.profiles());
-        if (!request.subjectExists(project)) {
+        if (!exists(request, project)) {
             return null;
         }
         Path directory;
@@ -79,6 +80,50 @@ public record Application(Path project, BuildTool build, String mainClass, Map<S
                     "The project directory has no build.gradle, build.gradle.kts, settings.gradle, settings.gradle.kts or pom.xml"));
         }
         return new Application(directory, build, options.mainClass(), options.effectiveProperties());
+    }
+
+    /**
+     * Whether the revision has {@code project}, a path relative to the definition's project, resolved by name as
+     * {@link Request#resolvePath} resolves it ({@code .} and empty segments dropped, each {@code ..} climbing one
+     * directory, and on Windows split at {@code \} too): {@code app/.} and {@code app/../app} are {@code app}. Within the
+     * definition's project it is an anchor of the subject ({@link Request#subjectExists}), which the SDKs name without
+     * {@code ..}; a project beside it ({@code ../app}) is looked for on disk, within the repository and never through a
+     * symlink.
+     */
+    private static boolean exists(Request request, String project) {
+        String anchor = anchor(request, project);
+        if (anchor != null) {
+            return request.subjectExists(anchor);
+        }
+        try {
+            return Files.exists(request.resolvePath(project, true), LinkOption.NOFOLLOW_LINKS);
+        } catch (ExtractorInputException refused) {
+            throw Extractor.fail(SpringDiOptions.PROJECT, Diagnostic.of(refused.getMessage()));
+        }
+    }
+
+    /**
+     * {@code project} as an anchor in the definition's project ({@code .} for the project itself), or null when it
+     * leaves the project or the repository.
+     */
+    private static String anchor(Request request, String project) {
+        String path;
+        String base;
+        try {
+            path = request.repositoryPath(project);
+            base = request.repositoryPath(".");
+        } catch (ExtractorInputException refused) {
+            return null;
+        }
+        if (path.equals(base)) {
+            return ".";
+        } else if (base.isEmpty()) {
+            return path;
+        } else if (path.startsWith(base + "/")) {
+            return path.substring(base.length() + 1);
+        } else {
+            return null;
+        }
     }
 
     /**

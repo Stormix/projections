@@ -1,1 +1,0 @@
-The build reported an empty runtime classpath: set inputs.project to the Spring Boot application's project. First: The build reported an empty runtime classpath

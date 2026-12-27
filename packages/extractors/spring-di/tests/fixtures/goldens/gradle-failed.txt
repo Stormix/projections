@@ -1,2 +1,0 @@
-The project's build failed: make it build where extraction runs, with the JDK and anything else it needs. First: The project's Gradle build failed: Extractor tool gradle failed: gradle exited with exit code 1: Cannot find a Java installation matching languageVersion=17
-

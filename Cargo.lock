@@ -2027,6 +2027,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "projections-extractor-java-support"
+version = "0.12.0"
+dependencies = [
+ "anyhow",
+ "projections-extractor-sdk",
+ "serde_json",
+]
+
+[[package]]
 name = "projections-extractor-jpa"
 version = "0.12.0"
 dependencies = [
@@ -2560,23 +2569,12 @@ dependencies = [
 ]
 
 [[package]]
-name = "projections-extractor-spring-beans"
-version = "0.12.0"
-dependencies = [
- "anyhow",
- "projections-extractor-sdk",
- "serde",
- "serde_json",
- "tempfile",
-]
-
-[[package]]
 name = "projections-extractor-spring-di"
 version = "0.12.0"
 dependencies = [
  "anyhow",
+ "projections-extractor-java-support",
  "projections-extractor-sdk",
- "projections-extractor-spring-beans",
  "serde_json",
 ]
 

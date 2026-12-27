@@ -22,9 +22,13 @@ the JDK alone, from Java 17. It's released with the SDK
 </dependency>
 ```
 
-The built-in is still the Rust [`spring-beans`](../../spring-beans/README.md)
-crate while this library is ported to draw exactly what it draws, byte for byte:
-`GoldenTest` and `LiveTest` hold it to the Rust built-in's output.
+The `spring-di` built-in is this library's default composition: its program,
+[`cmd/spring-di`](../cmd/spring-di), is `SpringDi.run(SpringDi::defaults)`,
+which the CLI embeds as a jar (`../scripts/publish.mjs`) and runs with the
+repository's JDK ([`spring-di`](../../spring-di/README.md) describes the
+built-in). It draws exactly what the built-in's Rust implementation drew before
+it moved here, byte for byte: `GoldenTest` and `LiveTest` hold it to that
+implementation's output.
 
 ## How it reads the application
 

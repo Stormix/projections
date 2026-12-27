@@ -1,2 +1,0 @@
-The project's build failed: make it build where extraction runs, with the JDK and anything else it needs. First: The project's Maven build failed: Extractor tool mvn failed: mvn exited with exit code 1: [ERROR] No compiler is provided in this environment
-

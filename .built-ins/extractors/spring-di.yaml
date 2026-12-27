@@ -1,7 +1,10 @@
 parts:
   extractors/spring-di:
-    library: [packages/extractors/spring-beans]
-    entry: [packages/extractors/spring-di/src/lib.rs]
-    composition: defaults
-    conformance: packages/extractors/spring-beans/tests/extend.rs
+    library: [packages/extractors/sdk-java/spring]
+    entry:
+      - packages/extractors/spring-di/src/lib.rs
+      - packages/extractors/sdk-java/cmd/spring-di/src/main/java/com/githubnext/projections/cmd/springdi/Main.java
+    runtime: packages/extractors/java-support
+    composition: SpringDi.defaults()
+    conformance: packages/extractors/sdk-java/spring/src/test/java/com/githubnext/projections/extractors/spring/extend/ExtendTest.java
 pending: []

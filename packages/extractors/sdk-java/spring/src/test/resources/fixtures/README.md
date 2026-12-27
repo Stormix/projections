@@ -36,8 +36,11 @@ The inputs:
 
 The goldens came from the Rust crates at commit
 `516913324e97f745c636c3e02f7597d841b622fb`, through a scratch test that isn't
-committed. To produce them again from a checkout where the Rust `spring-beans`
-and `spring-di` crates still exist, save this as
+committed. The Rust `spring-beans` crate was removed when `spring-di` moved to
+this library, so produce them again from a checkout of that commit (`git
+worktree add ../goldens 516913324e97f745c636c3e02f7597d841b622fb`, then copy
+this `fixtures` directory to the same path in it, where the scratch test reads
+and writes it): save this as
 `packages/extractors/spring-di/tests/zz_java_goldens.rs`, then, from the
 repository's root, run
 `CARGO_INCREMENTAL=0 cargo test -p projections-extractor-spring-di --test zz_java_goldens -- --nocapture`.
@@ -139,8 +142,9 @@ case explicitly, having checked the golden says what it replaces:
 
 The live goldens came from the Rust crates at the same commit,
 `516913324e97f745c636c3e02f7597d841b622fb`, through another scratch test that
-isn't committed. On Linux or macOS, from a checkout where the Rust
-`spring-beans` and `spring-di` crates still exist, with a JDK's `javac` on PATH,
+isn't committed. On Linux or macOS, from a checkout of that commit with this
+`fixtures` directory copied into it, as for the goldens above, and a JDK's
+`javac` on PATH,
 save this as `packages/extractors/spring-di/tests/zz_java_live_goldens.rs`,
 then, from the repository's root, run
 `CARGO_INCREMENTAL=0 cargo test -p projections-extractor-spring-di --test zz_java_live_goldens -- --nocapture`.

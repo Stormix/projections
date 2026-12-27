@@ -25,7 +25,7 @@ export const TOOLCHAINS = {
     args: ['-c', 'import sys; print("%d.%d.%d" % sys.version_info[:3])'],
     version: new RegExp(`^${DOTTED}`, 'mu'),
   },
-  // A JDK in JAVA_HOME is the one Java's built-ins run, as spring-beans' helper chooses it; else the one on PATH.
+  // A JDK in JAVA_HOME is the one Java's built-ins run, as the projections-spring library chooses it; else the one on PATH.
   java: {programs: ['java'], home: 'JAVA_HOME', args: ['-version'], version: new RegExp(`version "${DOTTED}`, 'u')},
   dotnet: {programs: ['dotnet'], args: ['--version'], version: new RegExp(`^${DOTTED}`, 'mu')},
   node: {programs: ['node'], args: ['--version'], version: new RegExp(`^v${DOTTED}`, 'mu')},

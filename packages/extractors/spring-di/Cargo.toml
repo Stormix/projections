@@ -8,8 +8,8 @@ rust-version.workspace = true
 
 [dependencies]
 anyhow = "1"
+projections-extractor-java-support = { path = "../java-support" }
 projections-extractor-sdk = { path = "../sdk" }
-projections-extractor-spring-beans = { path = "../spring-beans" }
 serde_json = { version = "1", features = ["float_roundtrip"] }
 
 [dev-dependencies]

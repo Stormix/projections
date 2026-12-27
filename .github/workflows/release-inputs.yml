@@ -2,7 +2,7 @@ name: Release inputs
 # A dist plan job (plan-jobs in dist-workspace.toml). It builds the platform-neutral
 # inputs every release executable embeds, once, so every platform embeds identical
 # bytes: the Inspector client with renderer bundles and notices, the default
-# comparator, and the .NET and TypeScript helpers. It also builds the VS Code
+# comparator, the .NET and TypeScript helpers, and the Java built-ins' programs. It also builds the VS Code
 # extension's platform-neutral code, which each proof job packages with its own
 # executable.
 on:
@@ -44,6 +44,12 @@ jobs:
           # The helper builds with any SDK from 8; the built-ins' programs with the one sdk-dotnet's global.json pins.
           dotnet-version: 8.0.x
           global-json-file: packages/extractors/sdk-dotnet/global.json
+      # The Java built-ins' programs (spring-di's) build for Java 17, the Java SDK's floor, with the JDK alone.
+      - if: steps.needed.outputs.build == 'true'
+        uses: actions/setup-java@v6.2.0
+        with:
+          distribution: temurin
+          java-version: '17'
       - if: steps.needed.outputs.build == 'true'
         shell: bash
         env:
@@ -58,12 +64,13 @@ jobs:
           # Only what the artifacts below hold, each with the workspaces it needs (`tools build`): the Inspector client,
           # which builds the Engine (the default comparator), the comparator runtime (the rules interpreter and its
           # notices) and every renderer; the TypeScript helper; and the VS Code extension. The .NET helper is published on
-          # its own. `npm run build` also built Storybook and a release CLI that no build job uses: each builds its own.
+          # its own, and so are the Java built-ins' programs. `npm run build` also built Storybook and a release CLI that no build job uses: each builds its own.
           # A missing input fails the upload (if-no-files-found: error), and every build requires the helpers.
           npm run --silent tools -- build packages/host/inspector
           npm run --silent tools -- build packages/extractors/typescript-support
           npm run --silent tools -- build packages/integrations/vscode
           node packages/extractors/dotnet-support/scripts/publish.mjs
+          node packages/extractors/sdk-java/scripts/publish.mjs
       - if: steps.needed.outputs.build == 'true'
         uses: actions/upload-artifact@v7.0.2
         with:
@@ -77,6 +84,7 @@ jobs:
             packages/comparators/default/dist/default-comparator.wasm
             packages/extractors/dotnet-support/helper/publish/
             packages/extractors/sdk-dotnet/cmd/publish/
+            packages/extractors/sdk-java/cmd/publish/
             packages/extractors/typescript-support/dist/extractor.mjs
             packages/comparators/rules/dist/rules.wasm
             packages/comparators/rules/dist/THIRD_PARTY_NOTICES.txt

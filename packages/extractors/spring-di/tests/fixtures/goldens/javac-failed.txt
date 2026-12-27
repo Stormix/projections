@@ -1,2 +1,0 @@
-The Spring helper doesn't compile against the application's runtime classpath: use a JDK 17 or newer, as the project's own build does. First: Cannot compile the Spring helper against the application's runtime classpath: Extractor tool javac failed: javac exited with exit code 1: error: invalid source release: 17
-

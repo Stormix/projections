@@ -199,12 +199,13 @@ large apps open at readable zoom near the root with scroll and zoom controls.
 ## Extending it with your conventions
 
 The built-in is composable: it is composed from the public
-[`spring-beans`](../../../packages/extractors/spring-beans/README.md) library.
-When your code follows conventions Spring knows nothing about, such as a
+[`projections-spring`](../../../packages/extractors/sdk-java/spring/README.md)
+Java library, on the Java extractor SDK, whose program the CLI runs with your
+JDK. When your code follows conventions Spring knows nothing about, such as a
 stereotype annotation that says which bounded context a service belongs to or a
 company's `@Bean` factory pattern for clients of other teams' services, encode
-each one as a pass that reads the annotations the extractor records on every
-bean's class and `@Bean` method. You write this in a small typed program, run as
+each one as a stage that reads the annotations the extractor records on every
+bean's class and `@Bean` method. You write this in a small Java program, run as
 a custom extractor, without forking the built-in; it keeps every item the
 built-in draws, under the same IDs. See
 [Extending](../../../packages/extractors/spring-di/README.md#extending).

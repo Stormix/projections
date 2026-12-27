@@ -1,0 +1,1 @@
+inputs.properties isn't a map of property names to single-line values: fix the entry the first error names. First: inputs.properties must map property names to single-line values

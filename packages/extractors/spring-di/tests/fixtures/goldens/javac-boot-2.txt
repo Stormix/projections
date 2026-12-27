@@ -1,3 +1,0 @@
-spring-di requires Spring Boot 3.0 or newer, which the application's runtime classpath doesn't have: upgrade the application to Spring Boot 3. First: spring-di requires Spring Boot 3.0 or newer on the application's runtime classpath: Extractor tool javac failed: javac exited with exit code 1: /helper/projections/spring/Extractor.java:21: error: cannot find symbol
-import org.springframework.boot.SpringApplicationHook;
-

@@ -196,8 +196,9 @@ Java the command starts
 schemas; don't edit them, `tools fix --only sdkgen` regenerates them. Everything
 else is written by hand. `extractor-testing/` is the harness, `spring/` the
 `spring-di` built-in's library, `jpa/` a port of the `jpa-schema` built-in's
-library (not published; the built-in is still Rust), `conformance/` the suite's
-driver, and `extractor/src/test/` the SDK's own tests.
+library (not published; the built-in is still Rust), `cmd/` the built-ins'
+programs, `conformance/` the suite's driver, and `extractor/src/test/` the SDK's
+own tests.
 
 ## Built-ins in Java
 
@@ -211,6 +212,17 @@ nothing else; its extension test (`@Test`) is in another package and uses the
 composition through the library; each `STAGE_*` name has a public factory
 returning its `Stage`; and only an `*Options.java` file reads the definition's
 inputs.
+
+The built-in's program is a project of its own under `cmd/<built-in>`, its one
+entry in a package of its own (`com.githubnext.projections.cmd.springdi.Main`
+for `spring-di`) that runs the library's default composition.
+`scripts/publish.mjs` builds each program, with its library and the SDK, into
+one jar of first-party code, for Java 17 with the JDK alone, in the gitignored
+`cmd/publish/`, which the CLI embeds; `npm run build` runs it, and omits the
+programs with a warning without a JDK 17 or newer, unless
+`PROJECTIONS_REQUIRE_HELPERS=1`, which releases and CI set. The built-in's Rust
+crate describes it and runs its jar with the repository's own JDK
+([`java-support`](../java-support/README.md)).
 
 ## Building and testing
 

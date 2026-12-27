@@ -1,3 +1,0 @@
-/app/src/main/java/com/example/Client.java:31: warning: Not generating getKey(): A method with that name already exists
-Note: Recompile with -Xlint:deprecation for details.
-2 warnings

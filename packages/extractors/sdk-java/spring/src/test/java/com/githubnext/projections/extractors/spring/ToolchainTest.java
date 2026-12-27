@@ -10,7 +10,6 @@ import com.githubnext.projections.extractor.json.Json;
 import com.githubnext.projections.extractor.json.JsonObject;
 import com.githubnext.projections.extractor.json.JsonBoolean;
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -20,8 +19,8 @@ import java.util.TreeMap;
 
 /**
  * The toolchain: builds are detected and wrappers preferred, the JDK's tools are {@code JAVA_HOME}'s, argument files
- * quote every argument, and the build, {@code javac} and {@code java} run with the arguments and properties the Rust
- * built-in gives them, recorded by tools that answer as the real ones do.
+ * quote every argument, and the build, {@code javac} and {@code java} run with the arguments and properties spring-di
+ * has always given them, recorded by tools that answer as the real ones do.
  */
 public final class ToolchainTest {
     /** A tool that records its name and arguments in {@code calls.log} beside the revision, then reports a classpath. */
@@ -208,18 +207,6 @@ public final class ToolchainTest {
         assertEqual("false", overridden.get("spring.kafka.listener.auto-startup"));
         assertEqual("x", overridden.get("app.mode"));
         LiveRuns.remove(root);
-    }
-
-    @Test
-    void theGradleInitScriptIsTheRustBuiltInsUntilItIsRemoved() throws IOException {
-        Path toolchain = HelperTest.repository().resolve("packages/extractors/spring-beans/src/toolchain.rs");
-        if (!Files.isRegularFile(toolchain)) {
-            return;
-        }
-        String rust = Files.readString(toolchain, StandardCharsets.UTF_8);
-        int start = rust.indexOf("r#\"") + "r#\"".length();
-        String script = rust.substring(start, rust.indexOf("\"#;", start));
-        assertEqual(script.replace("PROJECTIONS_QUIET_JAVAC", "['-nowarn', '-XDsuppressNotes']"), Toolchain.gradleInit());
     }
 
     /** A revision with {@code build} whose wrapper is {@code wrapper}, run with {@code inputs} and a recording JDK. */

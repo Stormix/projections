@@ -1,14 +1,17 @@
 //! spring-di's output, pinned: the extraction (or failure) and the diagnostics it writes for each fixture and input,
 //! byte for byte, so a change to how it is built can prove its output unchanged.
 //!
-//! The cases that answer each tool like the real one (a failed build, a missing JDK, a helper's diagnosis) always run.
-//! The cases that build the fixture application with Gradle and Maven and run its context with the user's JDK need
-//! them, and the network for the application's dependencies, so they run with `PROJECTIONS_NATIVE_SPRING=1` (or
-//! `PROJECTIONS_NATIVE_TESTS=1`), as `packages/cli/tests/native_tools/spring.rs` does; the application's own logging
-//! (timestamps, process IDs) is their diagnostics, so only their extraction or failure is pinned.
+//! The cases this crate answers itself, before the built-in's program runs (a snapshot, the trust running the
+//! application requires, an invalid input, a revision without the project, a distribution without the program), always
+//! run. The cases its program answers (the `projections-spring` Java library, run with the user's JDK) need the program
+//! built (`node packages/extractors/sdk-java/scripts/publish.mjs`) and a JDK, and those that build the fixture
+//! application with Gradle and Maven and run its context need them and the network for the application's dependencies,
+//! so they run with `PROJECTIONS_NATIVE_SPRING=1` (or `PROJECTIONS_NATIVE_TESTS=1`), as
+//! `packages/cli/tests/native_tools/spring.rs` does; the application's own logging (timestamps, process IDs) is their
+//! diagnostics, so only their extraction or failure is pinned. How the program's own failures read, each tool answering
+//! as the real one does, is the library's `LiveTest`'s to pin.
 
-use projections_extractor_sdk::{Context, Failure, Output, testing};
-use projections_extractor_spring_beans::{Application, Model, VOCABULARY, analyze, compose, defaults, options};
+use projections_extractor_sdk::{Context, testing};
 use projections_extractor_spring_di::{ID, collect};
 use serde_json::{Value, json};
 use std::fs;
@@ -116,91 +119,6 @@ fn scratch(name: &str) -> PathBuf {
     root.canonicalize().unwrap()
 }
 
-/// What each tool answers, by its name (`gradle`, `mvn`, `javac`, `java`): its output, or how it failed. A tool
-/// without an answer is missing.
-#[derive(Clone, Default)]
-struct Tools {
-    gradle: Option<Answer>,
-    maven: Option<Answer>,
-    javac: Option<Answer>,
-    java: Option<Answer>,
-    /// The runtime classpath and class directories the build reports, one line each; none writes no report.
-    report: Option<&'static str>,
-}
-
-#[derive(Clone)]
-enum Answer {
-    Writes(&'static str, &'static str),
-    Fails(&'static str, &'static str),
-}
-
-/// Pins a run of `inputs` on an empty project with a build of its own, whose tools answer as `tools` says.
-fn orchestrated(name: &str, inputs: Value, tools: Tools) {
-    let root = scratch(name);
-    fs::write(root.join("build.gradle"), "plugins { id 'java' }\n").unwrap();
-    fs::write(root.join("pom.xml"), "<project/>\n").unwrap();
-    let cx = testing::trusted(&root, definition(inputs)).with_tools(move |call| {
-        let argv = call.argv;
-        let tool = Path::new(&argv[0]).file_stem().unwrap().to_string_lossy().into_owned();
-        let report = argv.iter().find_map(|arg| {
-            arg.strip_prefix("-Pprojections.output=")
-                .or_else(|| arg.strip_prefix("-Dmdep.outputFile="))
-        });
-        let answer = match tool.as_str() {
-            "gradle" => tools.gradle.clone(),
-            "mvn" => tools.maven.clone(),
-            "javac" => tools.javac.clone(),
-            "java" => tools.java.clone(),
-            _ => None,
-        };
-        let Some(answer) = answer else {
-            let missing = std::io::Error::new(std::io::ErrorKind::NotFound, "No such file");
-            return Err(anyhow::Error::new(missing).context(format!("Could not start {}", argv[0])));
-        };
-        if let (Some(file), Some(text)) = (report, tools.report) {
-            fs::write(file, text)?;
-        }
-        match answer {
-            Answer::Writes(stdout, stderr) => Ok(Output {
-                stdout: stdout.into(),
-                stderr: stderr.into(),
-            }),
-            Answer::Fails(stdout, stderr) => Err(Failure {
-                message: format!("{} exited with exit code 1", argv[0]),
-                stdout: stdout.into(),
-                stderr: stderr.into(),
-            }
-            .into()),
-        }
-    });
-    check(name, &cx, &root, true);
-    let _ = fs::remove_dir_all(&root);
-}
-
-const CLASSPATH: &str = "/deps/spring-core.jar:/build/classes\n/build/classes\n";
-
-/// What javac writes about the application's sources while the build succeeds.
-const WARNINGS: &str = "/app/src/main/java/com/example/Client.java:31: warning: Not generating getKey(): A method with that name already exists\nNote: Recompile with -Xlint:deprecation for details.\n2 warnings\n";
-
-/// The helper's diagnosis after the application's logging and stack trace, and its shutdown's logging after it.
-const DIAGNOSED: &str = "2026-12-08T10:00:00.000Z ERROR 1 --- [main] o.s.boot.SpringApplication : Application run failed\n\
-org.springframework.beans.factory.BeanCreationException: Error creating bean with name 'client'\n\
-\tat org.springframework.beans.factory.support.AbstractAutowireCapableBeanFactory.doCreateBean(AbstractAutowireCapableBeanFactory.java:1)\n\
-Caused by: java.net.ConnectException: Connection refused\n\n\
-Projections.Spring failure:\n\
-com.example.App's application context can't start without a service it connects to while starting (java.net.ConnectException: Connection refused). Activate a profile that uses an embedded database or other in-process alternatives (inputs.profiles), or set inputs.properties to reach a running service.\n\
-2026-12-08T10:00:00.100Z INFO 1 --- [ionShutdownHook] o.s.b.SpringApplicationShutdownHook : closed\n";
-
-fn built(report: &'static str) -> Tools {
-    Tools {
-        gradle: Some(Answer::Writes("", "")),
-        maven: Some(Answer::Writes("", "")),
-        javac: Some(Answer::Writes("", WARNINGS)),
-        report: Some(report),
-        ..Tools::default()
-    }
-}
-
 #[test]
 fn snapshots_inputs_and_trust() {
     let root = fixtures();
@@ -214,111 +132,30 @@ fn snapshots_inputs_and_trust() {
         true,
     );
     pinned("project-absent", json!({"project": "missing"}));
-    pinned("project-file", json!({"project": "spring.json"}));
-    pinned("no-build", json!({}));
     pinned("build-invalid", json!({"project": "app", "build": "ant"}));
     pinned("include-invalid", json!({"project": "app", "include": "some"}));
     pinned("properties-not-strings", json!({"project": "app", "properties": {"a": 1}}));
     pinned("properties-multiline", json!({"project": "app", "properties": {"a": "x\ny"}}));
+    // A carriage return would start a property of its own in the file the helper reads, overriding a default.
+    let action = "spring.jpa.properties.jakarta.persistence.schema-generation.database.action";
+    pinned(
+        "properties-carriage-return",
+        json!({"project": "app", "properties": {"zzz": format!("x\r{action}=create")}}),
+    );
     pinned("profiles-invalid", json!({"project": "app", "profiles": "demo"}));
-    pinned("gradle-missing", json!({"project": "app"}));
-    pinned("maven-missing", json!({"project": "app", "build": "maven"}));
 }
 
+/// A distribution built without the program reports it, rather than run anything.
 #[test]
-fn builds() {
-    let gradle = json!({"build": "gradle", "mainClass": "com.example.App"});
-    let maven = json!({"build": "maven", "mainClass": "com.example.App"});
-    let failed = |stdout, stderr| Tools {
-        gradle: Some(Answer::Fails(stdout, stderr)),
-        maven: Some(Answer::Fails(stdout, stderr)),
-        ..Tools::default()
-    };
-    // Maven reports its errors on stdout.
-    orchestrated(
-        "maven-failed",
-        maven.clone(),
-        failed("[ERROR] No compiler is provided in this environment\n", ""),
-    );
-    orchestrated(
-        "gradle-failed",
-        gradle.clone(),
-        failed("", "Cannot find a Java installation matching languageVersion=17\n"),
-    );
-    orchestrated(
-        "gradle-not-java",
-        gradle.clone(),
-        failed("", "Task 'projectionsClasspath' not found in root project 'app'.\n"),
-    );
-    let unreported = Tools {
-        gradle: Some(Answer::Writes("", "")),
-        maven: Some(Answer::Writes("", "")),
-        ..Tools::default()
-    };
-    orchestrated("gradle-unreported", gradle.clone(), unreported.clone());
-    orchestrated("maven-unreported", maven.clone(), unreported);
-    orchestrated("gradle-empty-classpath", gradle.clone(), built("\n\n"));
-    orchestrated("maven-classes-only", maven.clone(), built(""));
-}
-
-#[test]
-fn the_helper() {
-    let gradle = json!({"build": "gradle"});
-    orchestrated(
-        "javac-missing",
-        gradle.clone(),
-        Tools {
-            javac: None,
-            ..built(CLASSPATH)
-        },
-    );
-    orchestrated(
-        "javac-boot-2",
-        gradle.clone(),
-        Tools {
-            javac: Some(Answer::Fails(
-                "",
-                "/helper/projections/spring/Extractor.java:21: error: cannot find symbol\nimport org.springframework.boot.SpringApplicationHook;\n",
-            )),
-            ..built(CLASSPATH)
-        },
-    );
-    orchestrated(
-        "javac-failed",
-        gradle.clone(),
-        Tools {
-            javac: Some(Answer::Fails("", "error: invalid source release: 17\n")),
-            ..built(CLASSPATH)
-        },
-    );
-    orchestrated("java-missing", gradle.clone(), built(CLASSPATH));
-    orchestrated(
-        "helper-diagnosed",
-        gradle.clone(),
-        Tools {
-            java: Some(Answer::Fails("", DIAGNOSED)),
-            ..built(CLASSPATH)
-        },
-    );
-    orchestrated(
-        "helper-undiagnosed",
-        gradle.clone(),
-        Tools {
-            java: Some(Answer::Fails(
-                "",
-                "Error: Could not find or load main class projections.spring.Extractor\n",
-            )),
-            ..built(CLASSPATH)
-        },
-    );
-    orchestrated(
-        "helper-not-json",
-        gradle,
-        Tools {
-            java: Some(Answer::Writes("Started OrdersApplication\n", "")),
-            ..built(CLASSPATH)
-        },
-    );
+fn a_distribution_without_the_program_says_so() {
+    let root = fixtures();
+    let empty = scratch("without-program");
+    let installed = empty.clone();
+    let cx = testing::trusted(&root, definition(json!({"project": "app"}))).with_helpers(move || Ok(Some(installed.clone())));
+    let error = format!("{:#}", testing::extract(&cx, collect).unwrap_err());
+    let error = error.replace(&*empty.to_string_lossy(), "<helpers>").replace('\\', "/");
+    golden(&goldens().join("program-missing.txt"), &format!("{error}\n"));
+    let _ = fs::remove_dir_all(&empty);
 }
 
 /// Whether the native suite is selected.
@@ -337,44 +174,7 @@ fn native_case(name: &str, overlays: &[&str], inputs: Value) {
     }
     let cx = Context::new(ID, testing::request(&root, definition(inputs), true)).unwrap();
     check(name, &cx, &root, false);
-    if name == MODELED {
-        let application = Application::read(&cx, &options(cx.definition()).unwrap()).unwrap().unwrap();
-        let model = analyze(&cx, &application).unwrap();
-        golden(
-            &goldens().join(format!("{name}.model.json")),
-            &pretty(&serde_json::to_value(model).unwrap()),
-        );
-    }
     let _ = fs::remove_dir_all(&root);
-}
-
-/// The native case whose bean model, as the helper writes it, is pinned beside its extraction (`<name>.model.json`),
-/// so the stages' drawing of it is checked without a JDK.
-const MODELED: &str = "gradle";
-
-fn pretty(value: &Value) -> String {
-    format!("{}\n", serde_json::to_string_pretty(value).unwrap())
-}
-
-/// The default stages draw the pinned bean model of the fixture application as the built-in drew it, byte for byte.
-#[test]
-fn the_default_stages_draw_the_pinned_bean_model() {
-    let model: Model = serde_json::from_str(&fs::read_to_string(goldens().join(format!("{MODELED}.model.json"))).unwrap()).unwrap();
-    let root = fixtures();
-    let cx = testing::trusted(&root, definition(json!({"project": "app"})));
-    let extraction = testing::extract(&cx, |cx| {
-        let options = options(cx.definition())?;
-        Application::read(cx, &options)?.expect("the fixture application");
-        let mut extraction = compose(model, &defaults(&options))?;
-        extraction["vocabularies"] = json!([VOCABULARY]);
-        Ok(extraction)
-    })
-    .unwrap();
-    let expected = fs::read_to_string(goldens().join(format!("{MODELED}.json"))).unwrap();
-    assert!(
-        pretty(&extraction) == expected,
-        "the passes draw {MODELED}.model.json differently from {MODELED}.json"
-    );
 }
 
 #[test]
@@ -382,6 +182,11 @@ fn native_spring_boot_contexts() {
     if !native() {
         return;
     }
+    // The program's own input failures, once the project is there: a file, and a directory without a build.
+    let root = fixtures();
+    let real = |inputs: Value| Context::new(ID, testing::request(&root, definition(inputs), true)).unwrap();
+    check("project-file", &real(json!({"project": "spring.json"})), &root, false);
+    check("no-build", &real(json!({})), &root, false);
     native_case("gradle", &[], json!({}));
     native_case("gradle-after", &["after"], json!({}));
     native_case(
