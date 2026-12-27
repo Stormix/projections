@@ -72,7 +72,9 @@ the same tasks: [explore](agents/explore.md), [install](agents/install.md),
   and refer to [structural rules](contracts/structural-rules.md).
 - **Renderers** draw extractions and comparisons. Start with
   [develop a renderer](guides/develop-a-renderer.md) (and
-  [say where its output comes from](guides/renderer-source.md)), the
+  [say where its output comes from](guides/renderer-source.md), the
+  [renderer checks](guides/renderer-checks.md) and
+  [share code across renderers](guides/share-code-across-renderers.md)), the
   [renderer kit guide](guides/renderer-kit.md) (including
   [graphs](guides/renderer-kit-graphs.md) and
   [components](guides/renderer-kit-components.md),

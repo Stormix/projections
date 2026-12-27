@@ -433,7 +433,7 @@ From here, pick the guide that matches what you're building:
 - [Write your first extractor](first-extractor.md) — write a custom extractor,
   define its projection, and run it to show and compare revisions.
 - [Develop a renderer](develop-a-renderer.md) — author scenarios, use the
-  fixtures workbench, run checks, and test in CI.
+  fixtures workbench, run [checks](renderer-checks.md), and test in CI.
 - [Control the order of changes](order-of-changes.md) — configure the default
   comparator or write a custom one.
 - [Extraction and comparison schemas](schemas.md) — inspect the exact shape of

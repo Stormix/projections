@@ -1,6 +1,6 @@
 // Writes the lists of look and behavior checks into off-system.md, beside the testing README, between its check-groups
-// markers, from their one source, src/checks/groups.ts; the README and the renderer guide
-// (docs/guides/develop-a-renderer.md) link to them. With --check, writes nothing and fails if they're out of date.
+// markers, from their one source, src/checks/groups.ts; the README and the renderer checks
+// (docs/guides/renderer-checks.md) link to them. With --check, writes nothing and fails if they're out of date.
 // Usage: node packages/renderers/testing/scripts/check-groups.mjs [--check]
 import {spawnSync} from 'node:child_process'
 import {readFileSync, writeFileSync} from 'node:fs'
