@@ -49,6 +49,7 @@ export const generators: Generator[] = [
       'packages/extractors/sdk/src/**',
       'packages/extractors/sdk-go/extractor/**',
       'packages/cli/python/projections/**',
+      'packages/extractors/sdk-php/src/**',
       'docs/setup/**',
       'tools/scripts/reference-docs.mjs',
       'tools/scripts/reference-docs/**',

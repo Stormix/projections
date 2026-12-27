@@ -206,6 +206,8 @@ runs:
           (cd packages/cli && node --test test/*.test.mjs)
           npm run test:go
           npm run test:java
+          # The PHP SDK's tests: on Ubuntu 24.04's PHP 8.3, the SDK's floor, and on macOS Homebrew's.
+          npm run test:php
           # Every extractor SDK against the shared conformance cases (.sdks/, docs/contracts/extractors.md#conformance).
           npm run test:sdk-conformance
           # Every built-in extractor's end-to-end cases (packages/extractors/<id>/tests/cases), through the CLI the build

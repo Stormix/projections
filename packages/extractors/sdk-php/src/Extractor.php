@@ -7,7 +7,8 @@ namespace GitHubNext\Projections\Extractor;
 use GitHubNext\Projections\Extractor\Schema\Extraction;
 
 /**
- * An extractor's entry point:
+ * An extractor's entry point: `Extractor::run` reads the request on stdin, runs the extractor and publishes its
+ * extraction, or a failure report in the SDK's words.
  *
  * ```php
  * Extractor::run(function (Request $request): Extraction {
@@ -20,8 +21,8 @@ use GitHubNext\Projections\Extractor\Schema\Extraction;
  * });
  * ```
  *
- * It reads the request on stdin, runs the extractor, and publishes its extraction (finished: items checked and in
- * order, the subject's presence filled in, the warnings beside it) where the runner asked for it. Every error is a
+ * The extraction is finished first (its items checked and in order, the subject's presence filled in, the warnings
+ * beside it) and published where the runner asked for it. Every error is a
  * failure report instead, with the warnings so far: an `ExtractorFailedException` (`Extractor::fail`) as it says, any
  * other in the SDK's words alone (which stage failed, how a tool `Request::run` ran ended, or the error's class), never
  * its message, which can hold a tool's output or a secret. The whole error goes to stderr, the run's log, and the

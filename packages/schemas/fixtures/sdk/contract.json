@@ -581,7 +581,7 @@
         "go": ["NewBasis"],
         "dotnet": ["Basis.Of()"],
         "java": ["Basis.of()"],
-        "php": {"gap":"not yet: the generated-values tier comes next"}
+        "php": ["Basis::of()"]
       }
     },
     {
@@ -593,7 +593,7 @@
         "go": ["BasisDigest"],
         "dotnet": ["Basis.Digest()"],
         "java": ["Basis.digest()"],
-        "php": {"gap":"not yet: the generated-values tier comes next"}
+        "php": ["Basis::digest()"]
       }
     },
     {
@@ -605,7 +605,7 @@
         "go": ["LoadGenerations"],
         "dotnet": ["Generations.Read()"],
         "java": ["Generations.read()"],
-        "php": {"gap":"not yet: the generated-values tier comes next"}
+        "php": ["Generations::read()"]
       }
     },
     {
@@ -617,7 +617,7 @@
         "go": ["Generate"],
         "dotnet": ["Generations.Generate()"],
         "java": ["Generations.generate()"],
-        "php": {"gap":"not yet: the generated-values tier comes next"}
+        "php": ["Generations::generate()"]
       }
     },
     {
@@ -678,7 +678,7 @@
         "go": ["pipeline.Preserve"],
         "dotnet": ["Preservation.Compose()"],
         "java": ["Preservation.compose()"],
-        "php": {"gap":"not yet: the pipeline tier comes next"}
+        "php": ["Preservation::compose()"]
       }
     },
     {
@@ -751,7 +751,7 @@
         "go": ["Request.EstimateTokens"],
         "dotnet": ["Request.EstimateTokens()"],
         "java": ["Request.estimateTokens()"],
-        "php": {"gap":"not yet: the tokens tier comes next"}
+        "php": ["Request::estimateTokens()"]
       }
     },
     {
@@ -763,7 +763,7 @@
         "go": ["EstimateTokens"],
         "dotnet": ["Tokens.Estimate()"],
         "java": ["Tokens.estimate()"],
-        "php": {"gap":"not yet: the tokens tier comes next"}
+        "php": ["Tokens::estimate()"]
       }
     },
     {
@@ -775,7 +775,7 @@
         "go": ["TokenEstimators"],
         "dotnet": ["Tokens.Estimators"],
         "java": ["Tokens.ESTIMATORS"],
-        "php": {"gap":"not yet: the tokens tier comes next"}
+        "php": ["Tokens::estimators()"]
       }
     }
   ],

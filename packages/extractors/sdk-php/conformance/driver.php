@@ -18,6 +18,8 @@ use GitHubNext\Projections\Extractor\Schema\Extraction;
 use GitHubNext\Projections\Extractor\Stage;
 use GitHubNext\Projections\Extractor\StageFailedException;
 use GitHubNext\Projections\Extractor\Summaries;
+use GitHubNext\Projections\Extractor\Testing\Preservation;
+use GitHubNext\Projections\Extractor\Tokens;
 use GitHubNext\Projections\Extractor\ToolException;
 use GitHubNext\Projections\Extractor\ToolFailedException;
 
@@ -198,6 +200,58 @@ function raisedAround(stdClass $wrap, Throwable $error, ToolException $tool): Th
     }
 }
 
+/** A tokens case: the estimate, and the pieces the pre-tokenizer splits the text into. */
+function tokens(stdClass $case): mixed
+{
+    return (object) [
+        'expected' => Tokens::estimate($case->text, $case->estimator, $case->family ?? null),
+        'pieces' => Tokens::pieces($case->text, $case->estimator),
+    ];
+}
+
+/** A composition case: its stages, each recording its name in the context (one named `fails` fails), composed. */
+function composition(stdClass $case): mixed
+{
+    $stage = static fn (string $name): Stage => new Stage($name, static function (ArrayObject $ran) use ($name): void {
+        if ($name === 'fails') {
+            throw new RuntimeException('the stage `fails` ran');
+        }
+        $ran[] = $name;
+    });
+    $pipeline = new Pipeline(...array_map($stage, $case->stages));
+    foreach ($case->operations as $operation) {
+        [$verb, $name] = $operation;
+        $pipeline = match ($verb) {
+            'replace' => $pipeline->replace($name, $stage($operation[2])),
+            'without' => $pipeline->without($name),
+            default => $pipeline->{$verb}($name, ...array_map($stage, $operation[2])),
+        };
+    }
+    if (!($case->run ?? false)) {
+        return array_map(static fn (Stage $each): string => $each->name, $pipeline->stages);
+    }
+    $ran = new ArrayObject();
+    $pipeline->run($ran);
+
+    return $ran->getArrayCopy();
+}
+
+/** A preservation case: the harness over the built-in's extraction and the extension's (`again` the second time). */
+function preservation(stdClass $case): mixed
+{
+    $runs = 0;
+    $composed = Preservation::compose(
+        static fn (): stdClass => Json::tree($case->builtIn),
+        static function () use ($case, &$runs): stdClass {
+            $runs++;
+
+            return Json::tree($runs > 1 && isset($case->again) ? $case->again : $case->extended);
+        },
+    );
+
+    return (object) ['added' => $composed->added];
+}
+
 /**
  * A result case: an extractor run as a process of its own, as `Extractor::run` runs one, on the case's request naming a
  * result file. Its answer is its exit status and what it wrote to stdout; the runner reads its result.
@@ -259,6 +313,9 @@ $families = [
     'contract' => contract(...),
     'failures' => failures(...),
     'result' => result(...),
+    'tokens' => tokens(...),
+    'composition' => composition(...),
+    'preservation' => preservation(...),
 ];
 $run = $families[$given->family] ?? null;
 if ($run === null) {

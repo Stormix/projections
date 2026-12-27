@@ -11,4 +11,4 @@ driver:
   # Without php.ini, so the SDK runs on PHP's built-in extensions alone and no debugger or profiler a machine enables
   # writes to its output.
   run: {argv: [php, -n, packages/extractors/sdk-php/conformance/driver.php]}
-tiers: [core]
+tiers: [core, paths-and-processes, generated-values, tokens, pipeline]

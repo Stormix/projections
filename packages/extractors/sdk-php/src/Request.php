@@ -26,8 +26,20 @@ final class Request
     /** @var resource|null Where warnings are written: `Extractor::run`'s stderr, else this process's. */
     private $log = null;
 
+    /** The most `readBytes` reads unless told otherwise: 32 MiB, as the Rust and C# SDKs read. */
+    public const int MAX_READ_BYTES = 32 * 1024 * 1024;
+
     /** @var list<string>|null The project's files, once listed. */
     private ?array $listing = null;
+
+    /** @var array<string, true>|null The revision's own files and declared build outputs, repository-relative, once listed. */
+    private ?array $revisionFiles = null;
+
+    /** The examined commit's Git objects, in `git-objects` mode, opened once. */
+    private ?GitTree $gitTree = null;
+
+    /** @var array{list<string>, array<string, true>}|null The declared scope, and its entries as `/`-separated paths. */
+    private ?array $scopeIndex = null;
 
     private function __construct(private readonly Message $message)
     {
@@ -220,14 +232,124 @@ final class Request
         if ($repository->files !== null) {
             return RevisionFiles::listed($repository->files->file);
         } elseif ($repository->mode === self::GIT_OBJECTS) {
-            throw new \RuntimeException(
-                "The PHP SDK doesn't read a revision from Git objects yet: run the projection with the revision on disk",
-            );
+            return $this->gitTree()->files();
         } elseif ($repository->mode === 'materialized') {
             return RevisionFiles::walked($this->repositoryRoot());
         } else {
             return RevisionFiles::gitListed($this->repositoryRoot());
         }
+    }
+
+    /** The examined commit's Git objects (`repository.git`), opened when first needed. */
+    private function gitTree(): GitTree
+    {
+        $git = $this->repository()->git;
+
+        return $this->gitTree ??= new GitTree($git?->directory ?? '', $git?->tree ?? '', $this->log);
+    }
+
+    // Paths and reading files.
+
+    /**
+     * `relative`, a path in the project, as a repository-relative `/`-separated path: `..` may leave the project, but
+     * never the repository.
+     *
+     * @throws ExtractorInputException the path leaves the repository
+     */
+    public function repositoryPath(string $relative): string
+    {
+        return RepositoryPaths::join($this->project(), $relative);
+    }
+
+    /**
+     * Where `relative`, a path in the project, is on disk: in the revision's directory, reached through directories
+     * alone, never a symbolic link, and existing unless `allowMissing`. Use it for a directory to run a tool in; read
+     * files with `readBytes` or `readText`.
+     *
+     * @throws ExtractorInputException the path leaves the repository, traverses a link, or doesn't exist
+     */
+    public function resolvePath(string $relative, bool $allowMissing = false): string
+    {
+        return RepositoryPaths::resolve($this->repositoryRoot(), $this->repositoryPath($relative), $allowMissing, $relative);
+    }
+
+    /**
+     * The bytes of `relative`, a file of the revision (a path in the project), at most `maxBytes`. It is never read
+     * through a symbolic link, and only when it is one of the revision's own files: within the declared scope, and among
+     * its files (a file Git ignores in a checkout isn't one). A commit the runner gives as Git objects
+     * (`repository.mode` `git-objects`), with nothing on disk, is read from them: a symbolic link is listed but never
+     * read, and a submodule isn't a file.
+     *
+     * @throws ExtractorInputException the path is refused, saying why
+     * @throws \RuntimeException the file can't be read, or holds more than `maxBytes`
+     */
+    public function readBytes(string $relative, int $maxBytes = self::MAX_READ_BYTES): string
+    {
+        $normalized = $this->repositoryPath($relative);
+        $this->requireScope($normalized, $relative);
+        $objects = $this->repository()->mode === self::GIT_OBJECTS;
+        // A link is refused before the listing is read, so the refusal says why; Git objects refuse one when read.
+        if (!$objects) {
+            RepositoryPaths::resolve($this->repositoryRoot(), $normalized, false, $relative);
+        }
+        $this->revisionFiles ??= array_fill_keys(
+            array_map(static fn (string $name): string => implode('/', RepositoryPaths::segments($name)), [...$this->own(), ...($this->repository()->buildOutputs ?? [])]),
+            true,
+        );
+        if (!isset($this->revisionFiles[$normalized])) {
+            throw new ExtractorInputException(
+                "{$normalized} is not a file of the examined revision (it doesn't exist, or Git ignores it)",
+                $relative,
+            );
+        }
+        if ($objects) {
+            return $this->gitTree()->read($normalized, $maxBytes);
+        }
+
+        return RepositoryPaths::readBeneath($this->repositoryRoot(), $normalized, $maxBytes, $relative);
+    }
+
+    /**
+     * `relative`, a UTF-8 file of the revision (a path in the project, at most `MAX_READ_BYTES`), read as `readBytes`
+     * reads it. A leading byte order mark is kept.
+     *
+     * @throws ExtractorInputException the path is refused, saying why
+     * @throws \RuntimeException the file can't be read, is too large, or isn't UTF-8
+     */
+    public function readText(string $relative): string
+    {
+        $bytes = $this->readBytes($relative);
+        if (preg_match('//u', $bytes) !== 1) {
+            throw new \RuntimeException("Cannot read UTF-8 extractor input {$relative}");
+        }
+
+        return $bytes;
+    }
+
+    /**
+     * Refuses `normalized` (`relative`, as the extractor gave it) outside a declared scope. A scope's globs can list
+     * thousands of paths: indexed once, each read checks the path and its parents.
+     */
+    private function requireScope(string $normalized, string $relative): void
+    {
+        $scope = $this->repository()->scope;
+        if ($scope === null) {
+            return;
+        }
+        if ($this->scopeIndex === null || $this->scopeIndex[0] !== $scope) {
+            $entries = array_map(static fn (string $entry): string => implode('/', array_filter(explode('/', $entry), static fn (string $part): bool => $part !== '' && $part !== '.')), $scope);
+            $this->scopeIndex = [$scope, array_fill_keys($entries, true)];
+        }
+        $parts = explode('/', $normalized);
+        for ($end = 1; $end <= count($parts); $end++) {
+            if (isset($this->scopeIndex[1][implode('/', array_slice($parts, 0, $end))])) {
+                return;
+            }
+        }
+        throw new ExtractorInputException(
+            "The extractor read {$normalized}, outside its declared scope (" . implode(', ', $scope) . "); declare it in the definition's scope",
+            $relative,
+        );
     }
 
     // The subject's anchors.
@@ -434,6 +556,27 @@ final class Request
     public function failureReport(ExtractorFailedException $failure): \stdClass
     {
         return Extractor::report($failure, $this->warnings);
+    }
+
+    // Tokens.
+
+    /**
+     * Estimates how many tokens a language model counts in `text`, with the estimator version and family the
+     * definition's `tokens` names (`family` overrides its family). The version is never implicit, so an extraction's
+     * estimates are the same in every release.
+     *
+     * @throws \InvalidArgumentException the definition names no token estimator, or an unknown version or family
+     */
+    public function estimateTokens(string $text, ?string $family = null): TokenEstimate
+    {
+        $settings = $this->definition()->tokens ?? null;
+        $estimator = $settings instanceof \stdClass ? ($settings->estimator ?? null) : null;
+        if (!is_string($estimator)) {
+            throw new \InvalidArgumentException(Words::say(Messages::TOKENS_NEED_ESTIMATOR, ['function' => 'Request::estimateTokens()']));
+        }
+        $named = $settings->family ?? null;
+
+        return Tokens::estimate($text, $estimator, $family ?? (is_string($named) ? $named : null));
     }
 
     // Tools.

@@ -158,7 +158,7 @@
       }
     },
     "java-os-specific": {
-      "description": "The Java SDK's no-follow reads and processes, the Java libraries that read a revision (spring, jpa), and their tests: what macOS checks beyond Linux for Java, whose reads there go through openat (PosixReads) or SecureDirectoryStream by Java version, or from a revision on disk are refused on Java 17 to 21, which the libraries' tests assert",
+      "description": "The Java SDK's no-follow reads and processes, the Java libraries that read a revision (spring, jpa), their tests, and the PHP SDK: what macOS checks beyond Linux for Java and PHP, whose reads there go through openat (PosixReads) or SecureDirectoryStream by Java version, or from a revision on disk are refused on Java 17 to 21, which the libraries' tests assert",
       "when": {
         "changes": [
           "packages/extractors/sdk-java/extractor/src/main/java22/**",
@@ -171,7 +171,8 @@
           "packages/extractors/sdk-java/extractor/src/test/java/**/ToolsAndAnchorsTest.java",
           "packages/extractors/sdk-java/spring/pom.xml",
           "packages/extractors/sdk-java/spring/src/**",
-          "packages/extractors/sdk-java/jpa/src/**"
+          "packages/extractors/sdk-java/jpa/src/**",
+          "packages/extractors/sdk-php/**"
         ]
       }
     },
@@ -182,7 +183,7 @@
       }
     },
     "platform-dependent": {
-      "description": "OS-dependent code: the CLI's OS layer (processes, supervision, streams, signals, executables, links, toolchain caches), the Rust and Java SDKs' processes, tools and paths, Java's spring and jpa libraries (tests included), the .NET SDK's no-follow reads, packaging, the GitHub Action and VS Code extension, files guarded for one OS, and edits to OS-conditional code",
+      "description": "OS-dependent code: the CLI's OS layer (processes, supervision, streams, signals, executables, links, toolchain caches), the Rust, Java and PHP SDKs' processes, tools and paths, Java's spring and jpa libraries (tests included), the .NET SDK's no-follow reads, packaging, the GitHub Action and VS Code extension, files guarded for one OS, and edits to OS-conditional code",
       "when": {
         "any": [
           {
@@ -214,6 +215,7 @@
               "packages/extractors/sdk-java/spring/src/**",
               "packages/extractors/sdk-java/jpa/src/**",
               "packages/extractors/sdk-dotnet/GitHubNext.Projections.Extractor/Paths/NoFollow.cs",
+              "packages/extractors/sdk-php/**",
               "packages/cli/scripts/**",
               "**/action.yml",
               "packages/integrations/github-action/**",
@@ -335,7 +337,7 @@
         },
         {
           "name": "macos-latest, Node",
-          "description": "Rust, the GitHub Action, the CLI's packaging scripts, or the Java SDK's no-follow reads and processes and the Java libraries that read a revision: the checks (the Java SDK's tests among them), the Node suites and the installed CLI",
+          "description": "Rust, the GitHub Action, the CLI's packaging scripts, or the Java SDK's no-follow reads and processes and the Java libraries that read a revision, or the PHP SDK: the checks (the Java and PHP SDKs' tests among them), the Node suites and the installed CLI",
           "when": {"any": [{"if": "os-specific"}, {"if": "java-os-specific"}]},
           "with": {"os": "macos-latest", "part": "checks node"}
         }

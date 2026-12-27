@@ -1,7 +1,7 @@
 {
   "version": 0,
   "description": "Per SDK, each conformance case it does not run (<family>/<case>) and why: a case about values its types rule out, or behaviour it does not implement yet. The runner (tools/scripts/sdk-conformance.mjs) fails a gap for a case that no longer exists. ceiling is how many there are: a gap can only be removed, lowering it.",
-  "ceiling": 62,
+  "ceiling": 60,
   "gaps": {
     "go": {
       "protocol/items-that-are-a-string": "Extraction.Entities is a slice",
@@ -71,8 +71,6 @@
       "failures/a-tool-the-sdk-ran-that-a-signal-stopped": "The JDK gives a process a signal stopped an exit code (128 and the signal's number), never which signal it was"
     },
     "php": {
-      "protocol/a-commit-read-from-git-objects-is-its-tree": "The PHP SDK reads a revision only from a directory on disk, not yet from Git objects",
-      "protocol/a-nested-project-read-from-git-objects-is-its-part-of-the-tree": "The PHP SDK reads a revision only from a directory on disk, not yet from Git objects",
       "failures/failed-tools-held-together": "PHP has no error that holds several: an exception holds one previous error, and its message is its own",
       "failures/failed-tools-whose-output-overlaps": "PHP has no error that holds several: an exception holds one previous error, and its message is its own",
       "failures/a-failed-tool-past-many-errors": "PHP has no error that holds several: an exception holds one previous error, and its message is its own",

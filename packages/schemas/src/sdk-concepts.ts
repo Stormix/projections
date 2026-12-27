@@ -4,9 +4,6 @@ import type {SdkConcept} from './sdk.js'
 
 const scriptEntry = {gap: 'a script reads `request` and calls `result()`'}
 const scriptFail = {gap: '`fail()` writes it and exits'}
-const phpGenerated = {gap: 'not yet: the generated-values tier comes next'}
-const phpPipeline = {gap: 'not yet: the pipeline tier comes next'}
-const phpTokens = {gap: 'not yet: the tokens tier comes next'}
 
 /** Each shared concept and each SDK's names for it. */
 export const sdkConcepts: readonly SdkConcept[] = [
@@ -237,7 +234,7 @@ export const sdkConcepts: readonly SdkConcept[] = [
       go: ['NewBasis'],
       dotnet: ['Basis.Of()'],
       java: ['Basis.of()'],
-      php: phpGenerated,
+      php: ['Basis::of()'],
     },
   },
   {
@@ -249,7 +246,7 @@ export const sdkConcepts: readonly SdkConcept[] = [
       go: ['BasisDigest'],
       dotnet: ['Basis.Digest()'],
       java: ['Basis.digest()'],
-      php: phpGenerated,
+      php: ['Basis::digest()'],
     },
   },
   {
@@ -261,7 +258,7 @@ export const sdkConcepts: readonly SdkConcept[] = [
       go: ['LoadGenerations'],
       dotnet: ['Generations.Read()'],
       java: ['Generations.read()'],
-      php: phpGenerated,
+      php: ['Generations::read()'],
     },
   },
   {
@@ -273,7 +270,7 @@ export const sdkConcepts: readonly SdkConcept[] = [
       go: ['Generate'],
       dotnet: ['Generations.Generate()'],
       java: ['Generations.generate()'],
-      php: phpGenerated,
+      php: ['Generations::generate()'],
     },
   },
   {
@@ -334,7 +331,7 @@ export const sdkConcepts: readonly SdkConcept[] = [
       go: ['pipeline.Preserve'],
       dotnet: ['Preservation.Compose()'],
       java: ['Preservation.compose()'],
-      php: phpPipeline,
+      php: ['Preservation::compose()'],
     },
   },
   {
@@ -407,7 +404,7 @@ export const sdkConcepts: readonly SdkConcept[] = [
       go: ['Request.EstimateTokens'],
       dotnet: ['Request.EstimateTokens()'],
       java: ['Request.estimateTokens()'],
-      php: phpTokens,
+      php: ['Request::estimateTokens()'],
     },
   },
   {
@@ -419,7 +416,7 @@ export const sdkConcepts: readonly SdkConcept[] = [
       go: ['EstimateTokens'],
       dotnet: ['Tokens.Estimate()'],
       java: ['Tokens.estimate()'],
-      php: phpTokens,
+      php: ['Tokens::estimate()'],
     },
   },
   {
@@ -431,7 +428,7 @@ export const sdkConcepts: readonly SdkConcept[] = [
       go: ['TokenEstimators'],
       dotnet: ['Tokens.Estimators'],
       java: ['Tokens.ESTIMATORS'],
-      php: phpTokens,
+      php: ['Tokens::estimators()'],
     },
   },
 ]
