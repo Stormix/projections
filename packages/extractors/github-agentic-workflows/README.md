@@ -111,6 +111,13 @@ fail on it, and to say so:
 - **Drift is a notice.** A lock file compiled by a gh-aw newer than the pinned
   release gets a `newer-compiler` finding: fields that release added may show as
   unrecognized until the pin moves.
+- **Findings are facts with words.** Each finding states its facts beside its
+  English `message`: a `newer-compiler` finding its `compiledWith` and
+  `knownUpTo` releases, an `unrecognized` or `deprecated` one its `field` and
+  the `file` it is in (one finding per field), a lock finding its `file`. Its
+  `kind` and subject (`file`, `field`) identify it across revisions, so a
+  comparison shows a newer compiler as its release changing, not as one warning
+  resolved and another raised.
 
 To move to a new gh-aw release:
 

@@ -16,6 +16,14 @@
         "relationships dependency:[\"package:is-odd@0.1\",\"dependencies\",\"is-number\"]": "added",
         "relationships dependency:[\"package:is-odd@3\",\"dependencies\",\"is-number\"]": "modified"
       }
+    },
+    {
+      "extractor": "github-agentic-workflows",
+      "check": "identity",
+      "reason": "Findings state their facts since v0.12.0 (#1871): each finding gains the facts its message is worded from (a lock-stale finding its file and cause), beside an unchanged message, so the docs-bot fixture's issue-triage workflow, whose lock is stale, compares as modified. Leaves the list when the pin moves past it.",
+      "items": {
+        "entities workflow:.github/workflows/issue-triage.md": "modified"
+      }
     }
   ]
 }

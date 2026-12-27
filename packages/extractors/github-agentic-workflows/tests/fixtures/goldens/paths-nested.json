@@ -6,7 +6,8 @@
         "findings": [
           {
             "kind": "invalid",
-            "message": "Its front matter can't be read, so gh-aw can't compile it: Invalid YAML in front matter: unclosed bracket '[' at line 1 column 5"
+            "message": "Its front matter can't be read, so gh-aw can't compile it: Invalid YAML in front matter: unclosed bracket '[' at line 1 column 5",
+            "reason": "Invalid YAML in front matter: unclosed bracket '[' at line 1 column 5"
           }
         ],
         "path": ".github/workflows/bad-yaml.md"
@@ -155,16 +156,23 @@
         },
         "findings": [
           {
+            "file": "daily.lock.yml",
             "kind": "lock-missing",
             "message": "`daily.lock.yml` is missing: compile the workflow with `gh aw compile`."
           },
           {
+            "codemod": "permissions-read-to-read-all",
+            "field": "permissions: read",
             "kind": "deprecated",
-            "message": "`permissions: read` is now `permissions: read-all`; `gh aw fix` moves it (`permissions-read-to-read-all`)."
+            "message": "`permissions: read` is now `permissions: read-all`; `gh aw fix` moves it (`permissions-read-to-read-all`).",
+            "now": "permissions: read-all"
           },
           {
+            "codemod": "playwright-allowed-domains-migration",
+            "field": "tools.playwright.allowed_domains",
             "kind": "deprecated",
-            "message": "`tools.playwright.allowed_domains` is now `network.allowed`; `gh aw fix` moves it (`playwright-allowed-domains-migration`)."
+            "message": "`tools.playwright.allowed_domains` is now `network.allowed`; `gh aw fix` moves it (`playwright-allowed-domains-migration`).",
+            "now": "network.allowed"
           }
         ],
         "github": {
@@ -373,15 +381,22 @@
         },
         "findings": [
           {
+            "file": "everything.lock.yml",
             "kind": "lock-missing",
             "message": "`everything.lock.yml` is missing: compile the workflow with `gh aw compile`."
           },
           {
+            "field": "secret",
+            "file": "shared/component.md",
             "kind": "unrecognized",
+            "knownUpTo": "v1.3.0",
             "message": "gh-aw `v1.3.0` doesn't know `secret` in `shared/component.md`: a newer gh-aw's field, or one it rejects."
           },
           {
+            "field": "unknown-nested",
+            "file": "nested.md",
             "kind": "unrecognized",
+            "knownUpTo": "v1.3.0",
             "message": "gh-aw `v1.3.0` doesn't know `unknown-nested` in `nested.md`: a newer gh-aw's field, or one it rejects."
           }
         ],
@@ -696,15 +711,23 @@
         },
         "findings": [
           {
+            "cause": "front-matter",
+            "file": "inlined.lock.yml",
             "kind": "lock-stale",
             "message": "`inlined.lock.yml` is stale: its front matter or imports changed since it was compiled; run `gh aw compile`."
           },
           {
+            "field": "secret",
+            "file": "shared/component.md",
             "kind": "unrecognized",
+            "knownUpTo": "v1.3.0",
             "message": "gh-aw `v1.3.0` doesn't know `secret` in `shared/component.md`: a newer gh-aw's field, or one it rejects."
           },
           {
+            "field": "unknown-nested",
+            "file": "nested.md",
             "kind": "unrecognized",
+            "knownUpTo": "v1.3.0",
             "message": "gh-aw `v1.3.0` doesn't know `unknown-nested` in `nested.md`: a newer gh-aw's field, or one it rejects."
           }
         ],
@@ -878,6 +901,8 @@
         },
         "findings": [
           {
+            "cause": "front-matter",
+            "file": "legacy.lock.yml",
             "kind": "lock-stale",
             "message": "`legacy.lock.yml` is stale: its front matter or imports changed since it was compiled; run `gh aw compile`."
           }
@@ -978,6 +1003,7 @@
         },
         "findings": [
           {
+            "file": "deep.lock.yml",
             "kind": "lock-missing",
             "message": "`deep.lock.yml` is missing: compile the workflow with `gh aw compile`."
           }
@@ -1073,7 +1099,9 @@
         },
         "findings": [
           {
+            "compiledWith": "v9.0.0",
             "kind": "newer-compiler",
+            "knownUpTo": "v1.3.0",
             "message": "Compiled by gh-aw `v9.0.0`, newer than `v1.3.0`, the release whose front matter this extractor knows: fields it doesn't know are listed as unrecognized."
           }
         ],
@@ -1153,7 +1181,8 @@
         "findings": [
           {
             "kind": "invalid",
-            "message": "Its front matter can't be read, so gh-aw can't compile it: front matter must be a mapping"
+            "message": "Its front matter can't be read, so gh-aw can't compile it: front matter must be a mapping",
+            "reason": "front matter must be a mapping"
           }
         ],
         "path": ".github/workflows/not-a-mapping.md"
@@ -1196,6 +1225,8 @@
         },
         "findings": [
           {
+            "cause": "prompt",
+            "file": "prompt-full.lock.yml",
             "kind": "lock-stale",
             "message": "`prompt-full.lock.yml` is stale: its prompt changed since it was compiled; run `gh aw compile`."
           }
@@ -1393,6 +1424,8 @@
         },
         "findings": [
           {
+            "cause": "front-matter",
+            "file": "runtime.lock.yml",
             "kind": "lock-stale",
             "message": "`runtime.lock.yml` is stale: its front matter or imports changed since it was compiled; run `gh aw compile`."
           }
@@ -1474,7 +1507,8 @@
         "findings": [
           {
             "kind": "invalid",
-            "message": "Its front matter can't be read, so gh-aw can't compile it: its front matter has no closing '---' line"
+            "message": "Its front matter can't be read, so gh-aw can't compile it: its front matter has no closing '---' line",
+            "reason": "its front matter has no closing `---` line"
           }
         ],
         "path": ".github/workflows/unclosed.md"
@@ -1515,8 +1549,10 @@
         },
         "findings": [
           {
+            "file": "unverified.lock.yml",
             "kind": "lock-unverified",
-            "message": "Whether `unverified.lock.yml` is current can't be told: it records no source hash."
+            "message": "Whether `unverified.lock.yml` is current can't be told: it records no source hash.",
+            "reason": "it records no source hash"
           }
         ],
         "github": {
@@ -1615,6 +1651,7 @@
         },
         "findings": [
           {
+            "file": "guide.lock.yml",
             "kind": "lock-missing",
             "message": "`guide.lock.yml` is missing: compile the workflow with `gh aw compile`."
           }

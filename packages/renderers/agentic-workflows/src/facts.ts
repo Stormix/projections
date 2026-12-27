@@ -11,7 +11,8 @@ const lockWords: Record<string, string> = {
   unverified: 'Lock unverified',
 }
 
-const record = (value: unknown): Record<string, unknown> =>
+/** A JSON object's fields, or none for any other value. */
+export const record = (value: unknown): Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : {}
 /** A JSON value as text, as the kit writes a value (`formatValue`): a string as it is, never JSON. */
 export const asText = (value: unknown): string => formatValue(value)
@@ -29,11 +30,3 @@ export function facts(entity: WorkflowItem['entity'] | undefined) {
 }
 
 export const lockText = (lock: string) => lockWords[lock] ?? `Lock ${lock}`
-
-/** The messages of an entity's findings. */
-export function messagesOf(entity: WorkflowItem['entity'] | undefined): string[] {
-  const findings = dataOf(entity).findings
-  return (Array.isArray(findings) ? findings : [])
-    .map(finding => record(finding).message)
-    .filter((message): message is string => typeof message === 'string')
-}

@@ -52,16 +52,21 @@ Diff (the default) and Side by side. In the diff each entry that arrives or
 leaves is a pill with its sign, `+` or `−`, in its change's hue; one that
 changes in place reads old → new, or, when that's too long for a line, as the
 old pill leaving and the new one arriving; so does a card's engine, strict mode
-or lock state. A reworded description reads as a word diff in the body font.
-Each card and group carries its change, filled and edged as a kit region, and
-states it in words; one that shows changes inside it stays neutral (change
-colours never nest), its status words keeping their hue. With the comparator, a
-section whose change it interpreted says **Widened** (a warning icon) or
-**Narrowed** (an info icon) at the end of its title. Side by side, each pane
-draws its own revision, tinting the entries that differ from the other
-(arriving, leaving or changed in place) while the host highlights the change.
-Change decoration never moves anything: the same entries are laid out at every
-emphasis, and the direction labels sit out of the flow.
+or lock state. A reworded description reads as a word diff in the body font, and
+a value under **Also changed** (`lock.compiler`) reads as its path once and its
+value old → new. A warning is identified by its kind and what it is about (a
+field, a file), never by its words, and worded from the facts the extractor
+states: one that still applies with a fact changed (a newer compiler, `v1.4.0` →
+`v1.4.8`) reads as that fact old → new, and one about another field is resolved
+and the new one listed. Each card and group carries its change, filled and edged
+as a kit region, and states it in words; one that shows changes inside it stays
+neutral (change colours never nest), its status words keeping their hue. With
+the comparator, a section whose change it interpreted says **Widened** (a
+warning icon) or **Narrowed** (an info icon) at the end of its title. Side by
+side, each pane draws its own revision, tinting the entries that differ from the
+other (arriving, leaving or changed in place) while the host highlights the
+change. Change decoration never moves anything: the same entries are laid out at
+every emphasis, and the direction labels sit out of the flow.
 
 ## Development
 
@@ -73,4 +78,5 @@ npm run test:browser -w @githubnext/projections-renderer-harness -- agentic-work
 
 [`scenarios.json`](scenarios.json) holds the gallery's scenarios: the docs-bot
 and `repo-ask` pull requests from the extractor's fixtures, with and without the
-comparator, the matrix, and one revision of public workflows.
+comparator, the matrix, a gh-aw bump whose warnings still apply (from the
+extractor's goldens), and one revision of public workflows.

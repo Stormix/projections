@@ -64,6 +64,22 @@ pub fn finding(kind: &str, message: String) -> Value {
     json!({"kind": kind, "message": message})
 }
 
+/// A finding with the facts it states beside its `kind` and English `message`: `{kind, ...facts, message}`. A fact named
+/// `kind` or `message` is left out. For the kinds this crate writes, the agentic-workflows renderer words the warning from
+/// its facts and identifies it by its `kind` and subject (`file`, `field`), its other facts (a release, a reason) being
+/// values, so a newer release reads as that value changing. A kind of a team's own is still read, and identified, by its
+/// `message`: the renderer can't word it, so a reworded one reads as resolved and new.
+pub fn finding_with(kind: &str, facts: Value, message: String) -> Value {
+    let mut finding = json!({"kind": kind});
+    if let Value::Object(facts) = facts {
+        for (name, fact) in facts.into_iter().filter(|(name, _)| name != "kind" && name != "message") {
+            finding[name] = fact;
+        }
+    }
+    finding["message"] = json!(message);
+    finding
+}
+
 /// Whether a workflow's compiled lock file is current.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LockStatus {
@@ -103,7 +119,7 @@ pub struct Lock {
     pub body_changed: bool,
     /// Why it is [`LockStatus::Unverified`].
     pub reason: Option<String>,
-    /// Its findings ([`finding`]): missing, stale or unverified, or compiled by a newer gh-aw than the one known.
+    /// Its findings ([`finding_with`]): missing, stale or unverified, or compiled by a newer gh-aw than the one known.
     pub findings: Vec<Value>,
 }
 
@@ -140,7 +156,7 @@ pub fn lock(path: &str, document: &Document, inlined: bool, full_check: bool, re
     };
     let Some(content) = read(&lock.path) else {
         let message = format!("`{name}` is missing: compile the workflow with `gh aw compile`.");
-        lock.findings.push(finding("lock-missing", message));
+        lock.findings.push(finding_with("lock-missing", json!({"file": name}), message));
         return lock;
     };
     let header = header(&content);
@@ -150,8 +166,9 @@ pub fn lock(path: &str, document: &Document, inlined: bool, full_check: bool, re
         if let (Some(compiled), Some(known)) = (version(compiler), version(fields::release()))
             && compiled > known
         {
-            lock.findings.push(finding(
+            lock.findings.push(finding_with(
                 "newer-compiler",
+                json!({"compiledWith": compiler, "knownUpTo": fields::release()}),
                 format!(
                     "Compiled by gh-aw `{compiler}`, newer than `{}`, the release whose front matter this extractor knows: fields it doesn't know are listed as unrecognized.",
                     fields::release()
@@ -161,16 +178,19 @@ pub fn lock(path: &str, document: &Document, inlined: bool, full_check: bool, re
     }
     let Some(recorded) = header.frontmatter else {
         lock.reason = Some("its header records no front matter hash".to_owned());
-        lock.findings.push(finding(
+        let reason = "it records no source hash";
+        lock.findings.push(finding_with(
             "lock-unverified",
-            format!("Whether `{name}` is current can't be told: it records no source hash."),
+            json!({"file": name, "reason": reason}),
+            format!("Whether `{name}` is current can't be told: {reason}."),
         ));
         return lock;
     };
     match hashes(path, document, inlined, read) {
         Err(reason) => {
-            lock.findings.push(finding(
+            lock.findings.push(finding_with(
                 "lock-unverified",
+                json!({"file": name, "reason": reason}),
                 format!("Whether `{name}` is current can't be told: {reason}."),
             ));
             lock.reason = Some(reason);
@@ -180,13 +200,14 @@ pub fn lock(path: &str, document: &Document, inlined: bool, full_check: bool, re
             lock.status = LockStatus::Current;
             if recorded != computed.frontmatter || (lock.body_changed && full_check) {
                 lock.status = LockStatus::Stale;
-                let what = if recorded != computed.frontmatter {
-                    "its front matter or imports changed"
+                let (cause, what) = if recorded != computed.frontmatter {
+                    ("front-matter", "its front matter or imports changed")
                 } else {
-                    "its prompt changed"
+                    ("prompt", "its prompt changed")
                 };
-                lock.findings.push(finding(
+                lock.findings.push(finding_with(
                     "lock-stale",
+                    json!({"file": name, "cause": cause}),
                     format!("`{name}` is stale: {what} since it was compiled; run `gh aw compile`."),
                 ));
             }

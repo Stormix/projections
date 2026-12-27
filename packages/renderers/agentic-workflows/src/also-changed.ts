@@ -3,6 +3,7 @@ import {codeSpan} from '@githubnext/projections-schemas'
 import {formatValue, leafChanges} from '@githubnext/projections-renderer-kit'
 
 import type {Value} from './sections.js'
+import {shownFields} from './wording.js'
 
 type Data = Record<string, unknown>
 
@@ -49,17 +50,25 @@ const shownPaths = [
 ]
 /**
  * Paths drawn in part: Loads shows an import by its path, whether it was read and its classes (an import that arrives or
- * leaves changes the whole list), and the card's warnings are the findings' messages, which the diff lists for both
- * revisions.
+ * leaves changes the whole list), and the card's warnings are the findings: each one's kind, message and the facts its
+ * sentence is worded from (`warningShows`), which the diff lists for both revisions.
  */
-const shownPatterns = [
-  /^imports$/u,
-  /^imports\[\d+\]\.(?:path|found|classes)(?:[.[]|$)/u,
-  /^findings(?:$|\[\d+\](?:\.(?:message|kind|level))?$)/u,
-]
-const shown = (path: string) =>
+const shownPatterns = [/^imports$/u, /^imports\[\d+\]\.(?:path|found|classes)(?:[.[]|$)/u, /^findings(?:$|\[\d+\]$)/u]
+/** A finding's field, by path: `findings[2].compiledWith`. */
+const findingField = /^findings\[(\d+)\]\.([^.[]+)$/u
+
+/** Whether the warning this revision draws for a finding shows this field of it (`shownFields`). */
+function warningShows(path: string, data: Data): boolean {
+  const [, index, field] = findingField.exec(path) ?? []
+  if (index === undefined || field === undefined) return false
+  const findings = Array.isArray(data.findings) ? data.findings : []
+  return shownFields(findings[Number(index)]).has(field)
+}
+
+const shown = (path: string, data: Data) =>
   shownPaths.some(prefix => path === prefix || path.startsWith(`${prefix}.`) || path.startsWith(`${prefix}[`)) ||
-  shownPatterns.some(pattern => pattern.test(path))
+  shownPatterns.some(pattern => pattern.test(path)) ||
+  warningShows(path, data)
 
 /** Paths whose value is prose a person wrote, drawn as a passage in the body font, never as code. */
 const prosePaths = new Set(['description'])
@@ -68,12 +77,12 @@ const prosePaths = new Set(['description'])
 export function otherChanges(data: Data, theirs?: Data): Value[] {
   if (!theirs) return []
   return leafChanges(theirs, data, '')
-    .filter(change => !shown(change.key) && change.after !== undefined)
+    .filter(change => !shown(change.key, data) && change.after !== undefined)
     .map((change): Value => {
       const key = `other:${change.key}`
       if (prosePaths.has(change.key) && typeof change.after === 'string') {
         return {key, text: `${codeSpan(change.key)} ${change.after}`, prose: true}
       }
-      return {key, text: `${codeSpan(change.key)} ${code(change.after)}`}
+      return {key, text: `${codeSpan(change.key)} ${code(change.after)}`, name: change.key, value: formatValue(change.after)}
     })
 }

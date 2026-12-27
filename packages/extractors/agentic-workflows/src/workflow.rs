@@ -7,12 +7,12 @@ use crate::document::{Document, split};
 use crate::fields;
 use crate::hash::Read;
 use crate::imports::{Classes, Import, Skill, imports, skills};
-use crate::lock::{Lock, finding, lock};
+use crate::lock::{Lock, finding_with, lock};
 use crate::outputs::{SafeOutputs, outputs};
 use crate::settings::{Budget, Engine, concurrency, custom, engine, limits, secrets};
 use crate::triggers::{Activation, Trigger, activation, triggers};
 use projections_extractor_sdk::parse_yaml;
-use serde_json::{Map, Value};
+use serde_json::{Map, Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// A workflow file's name without `.md`, its label.
@@ -108,7 +108,7 @@ pub struct Workflow {
     pub unrecognized: Vec<String>,
     /// `{field, value, via?}`: each unknown field's value.
     pub unrecognized_values: Vec<Value>,
-    /// Its findings ([`crate::finding`]), after its lock's: unknown and renamed fields, or why it can't be read; a stage
+    /// Its findings ([`crate::finding`], [`crate::finding_with`]), after its lock's: unknown and renamed fields, or why it can't be read; a stage
     /// of a team's own adds to them.
     pub findings: Vec<Value>,
     /// Its group ([`crate::read_groups`]), when it has one.
@@ -155,7 +155,7 @@ impl Workflow {
             "Its front matter can't be read, so gh-aw can't compile it: {}",
             reason.replace('`', "'")
         );
-        workflow.findings.push(finding("invalid", message));
+        workflow.findings.push(finding_with("invalid", json!({"reason": reason}), message));
         workflow.invalid = Some(reason.to_owned());
         workflow
     }

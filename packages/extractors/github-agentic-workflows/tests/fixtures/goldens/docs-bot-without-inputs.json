@@ -585,6 +585,8 @@
         },
         "findings": [
           {
+            "cause": "front-matter",
+            "file": "issue-triage.lock.yml",
             "kind": "lock-stale",
             "message": "`issue-triage.lock.yml` is stale: its front matter or imports changed since it was compiled; run `gh aw compile`."
           }

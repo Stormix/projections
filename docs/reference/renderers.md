@@ -27,7 +27,7 @@ Built-in Projections agentic workflows renderer: each workflow's triggers, scope
 - Handles: `agentic-workflows`
 - Comparison modes: `diff`, `side-by-side`
 - Package: `@githubnext/projections-renderer-agentic-workflows`
-- Example scenarios ([`scenarios.json`](../../packages/renderers/agentic-workflows/scenarios.json)): Widen a documentation bot and drop a guardrail; The same change as a matrix; Widen a public workflow's network; The same change, default comparator; Public workflows at a glance
+- Example scenarios ([`scenarios.json`](../../packages/renderers/agentic-workflows/scenarios.json)): Widen a documentation bot and drop a guardrail; The same change as a matrix; Widen a public workflow's network; The same change, default comparator; Bump gh-aw with warnings that still apply; Public workflows at a glance
 
 ## `api`
 

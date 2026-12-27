@@ -3,7 +3,7 @@
 
 use crate::fields;
 use crate::imports::Import;
-use crate::lock::finding;
+use crate::lock::finding_with;
 use serde_json::{Map, Value, json};
 use std::collections::BTreeSet;
 
@@ -15,7 +15,8 @@ pub struct Diagnostics {
     pub fields: Vec<String>,
     /// `{field, value, via?}`: each unknown field's value, so a change to it changes the workflow.
     pub values: Vec<Value>,
-    /// One `unrecognized` finding per file with unknown fields, and one `deprecated` per renamed field ([`finding`]).
+    /// One `unrecognized` finding per unknown field and one `deprecated` per renamed field ([`finding_with`]), each
+    /// with the `field` and the `file` it is in (none for the workflow's own front matter).
     pub findings: Vec<Value>,
 }
 
@@ -51,12 +52,21 @@ pub fn diagnostics(front: &Map<String, Value>, imported: &[Import], deprecated: 
     }
     for (via, unknown, renamed) in sources {
         let place = via.map(|via| format!(" in `{via}`")).unwrap_or_default();
-        if !unknown.is_empty() {
-            let names = unknown.iter().map(|(field, _)| format!("`{field}`")).collect::<Vec<_>>().join(", ");
-            result.findings.push(finding(
+        let subject = |field: &str| {
+            let mut facts = json!({"field": field});
+            if let Some(via) = via {
+                facts["file"] = json!(via);
+            }
+            facts
+        };
+        for (field, _) in &unknown {
+            let mut facts = subject(field);
+            facts["knownUpTo"] = json!(fields::release());
+            result.findings.push(finding_with(
                 "unrecognized",
+                facts,
                 format!(
-                    "gh-aw `{}` doesn't know {names}{place}: a newer gh-aw's field, or one it rejects.",
+                    "gh-aw `{}` doesn't know `{field}`{place}: a newer gh-aw's field, or one it rejects.",
                     fields::release()
                 ),
             ));
@@ -72,15 +82,14 @@ pub fn diagnostics(front: &Map<String, Value>, imported: &[Import], deprecated: 
             result.values.push(entry);
         }
         for mut entry in renamed {
-            let (field, now, codemod) = (&entry["field"], &entry["now"], &entry["codemod"]);
-            result.findings.push(finding(
+            let (field, now, codemod) = (text(&entry["field"]), text(&entry["now"]), text(&entry["codemod"]));
+            let mut facts = subject(field);
+            facts["now"] = json!(now);
+            facts["codemod"] = json!(codemod);
+            result.findings.push(finding_with(
                 "deprecated",
-                format!(
-                    "`{}`{place} is now `{}`; `gh aw fix` moves it (`{}`).",
-                    text(field),
-                    text(now),
-                    text(codemod)
-                ),
+                facts,
+                format!("`{field}`{place} is now `{now}`; `gh aw fix` moves it (`{codemod}`)."),
             ));
             if let Some(via) = via {
                 entry["via"] = json!(via);

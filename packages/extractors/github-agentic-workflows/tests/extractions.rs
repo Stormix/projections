@@ -178,6 +178,7 @@ fn unknown_and_renamed_fields_are_reported_and_extraction_is_deterministic() {
         [
             "lock-missing",
             "unrecognized",
+            "unrecognized",
             "deprecated",
             "deprecated",
             "deprecated",
@@ -185,8 +186,21 @@ fn unknown_and_renamed_fields_are_reported_and_extraction_is_deterministic() {
             "deprecated"
         ]
     );
-    let imported = future["findings"][5]["message"].as_str().unwrap();
-    assert!(imported.contains("`tools.github.telepathy` in `shared/extra.md`"), "{imported}");
+    // Each finding states its facts beside its message: its subject (the field, and the import it is in) and values.
+    let imported = &future["findings"][6];
+    assert_eq!(
+        imported,
+        &json!({
+            "kind": "unrecognized", "field": "tools.github.telepathy", "file": "shared/extra.md", "knownUpTo": "v1.3.0",
+            "message": "gh-aw `v1.3.0` doesn't know `tools.github.telepathy` in `shared/extra.md`: a newer gh-aw's field, or one it rejects."
+        })
+    );
+    assert_eq!(future["findings"][1]["field"], "hologram");
+    assert_eq!(future["findings"][1].get("file"), None);
+    assert_eq!(
+        future["findings"][0],
+        json!({"kind": "lock-missing", "file": "future.lock.yml", "message": "`future.lock.yml` is missing: compile the workflow with `gh aw compile`."})
+    );
     assert_eq!(workflow(&first, "broken")["data"]["findings"][0]["kind"], "invalid");
     assert_eq!(first["metadata"]["workflows"], 2);
     // A change to an unknown field's value alone still changes the workflow.

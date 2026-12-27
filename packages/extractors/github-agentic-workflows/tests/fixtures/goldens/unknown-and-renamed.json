@@ -6,7 +6,8 @@
         "findings": [
           {
             "kind": "invalid",
-            "message": "Its front matter can't be read, so gh-aw can't compile it: Invalid YAML in front matter: unclosed bracket '[' at line 1 column 5"
+            "message": "Its front matter can't be read, so gh-aw can't compile it: Invalid YAML in front matter: unclosed bracket '[' at line 1 column 5",
+            "reason": "Invalid YAML in front matter: unclosed bracket '[' at line 1 column 5"
           }
         ],
         "path": ".github/workflows/broken.md"
@@ -75,36 +76,65 @@
         },
         "findings": [
           {
+            "file": "future.lock.yml",
             "kind": "lock-missing",
             "message": "`future.lock.yml` is missing: compile the workflow with `gh aw compile`."
           },
           {
+            "field": "hologram",
             "kind": "unrecognized",
-            "message": "gh-aw `v1.3.0` doesn't know `hologram`, `tools.github.telepathy`: a newer gh-aw's field, or one it rejects."
+            "knownUpTo": "v1.3.0",
+            "message": "gh-aw `v1.3.0` doesn't know `hologram`: a newer gh-aw's field, or one it rejects."
           },
           {
-            "kind": "deprecated",
-            "message": "`on.command` is now `on.slash_command`; `gh aw fix` moves it (`command-to-slash-command-migration`)."
-          },
-          {
-            "kind": "deprecated",
-            "message": "`timeout_minutes` is now `timeout-minutes`; `gh aw fix` moves it (`timeout-minutes-migration`)."
-          },
-          {
-            "kind": "deprecated",
-            "message": "`tools.github.toolset` is now `tools.github.toolsets`; `gh aw fix` moves it (`toolset-singular-to-toolsets`)."
-          },
-          {
+            "field": "tools.github.telepathy",
             "kind": "unrecognized",
+            "knownUpTo": "v1.3.0",
+            "message": "gh-aw `v1.3.0` doesn't know `tools.github.telepathy`: a newer gh-aw's field, or one it rejects."
+          },
+          {
+            "codemod": "command-to-slash-command-migration",
+            "field": "on.command",
+            "kind": "deprecated",
+            "message": "`on.command` is now `on.slash_command`; `gh aw fix` moves it (`command-to-slash-command-migration`).",
+            "now": "on.slash_command"
+          },
+          {
+            "codemod": "timeout-minutes-migration",
+            "field": "timeout_minutes",
+            "kind": "deprecated",
+            "message": "`timeout_minutes` is now `timeout-minutes`; `gh aw fix` moves it (`timeout-minutes-migration`).",
+            "now": "timeout-minutes"
+          },
+          {
+            "codemod": "toolset-singular-to-toolsets",
+            "field": "tools.github.toolset",
+            "kind": "deprecated",
+            "message": "`tools.github.toolset` is now `tools.github.toolsets`; `gh aw fix` moves it (`toolset-singular-to-toolsets`).",
+            "now": "tools.github.toolsets"
+          },
+          {
+            "field": "tools.github.telepathy",
+            "file": "shared/extra.md",
+            "kind": "unrecognized",
+            "knownUpTo": "v1.3.0",
             "message": "gh-aw `v1.3.0` doesn't know `tools.github.telepathy` in `shared/extra.md`: a newer gh-aw's field, or one it rejects."
           },
           {
+            "codemod": "safe-inputs-to-mcp-scripts",
+            "field": "safe-inputs",
+            "file": "shared/extra.md",
             "kind": "deprecated",
-            "message": "`safe-inputs` in `shared/extra.md` is now `mcp-scripts`; `gh aw fix` moves it (`safe-inputs-to-mcp-scripts`)."
+            "message": "`safe-inputs` in `shared/extra.md` is now `mcp-scripts`; `gh aw fix` moves it (`safe-inputs-to-mcp-scripts`).",
+            "now": "mcp-scripts"
           },
           {
+            "codemod": "github-repos-to-allowed-repos",
+            "field": "tools.github.repos",
+            "file": "shared/extra.md",
             "kind": "deprecated",
-            "message": "`tools.github.repos` in `shared/extra.md` is now `tools.github.allowed-repos`; `gh aw fix` moves it (`github-repos-to-allowed-repos`)."
+            "message": "`tools.github.repos` in `shared/extra.md` is now `tools.github.allowed-repos`; `gh aw fix` moves it (`github-repos-to-allowed-repos`).",
+            "now": "tools.github.allowed-repos"
           }
         ],
         "github": {

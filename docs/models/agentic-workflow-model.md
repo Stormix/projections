@@ -72,7 +72,27 @@ its label is the file name without `.md`.
 | `lock` | `{path, status, compiler?, body?, reason?}`, where status is `current`, `stale`, `missing`, or `unverified` |
 | `unrecognized`, `unrecognizedValues` | Fields the pinned schema doesn't define in the workflow or its imports, recorded as dotted paths (import fields are prefixed with their path and a colon, such as `shared/x.md: tools.github.telepathy`), paired with each value as `{field, value, via?}` so value-only edits still register as changes |
 | `deprecated` | Renamed fields read under their current names as `{field, now, codemod, via?}`, with `via` naming the import that uses them |
-| `findings` | `[{kind, message}]` warnings for this revision (`lock-stale`, `lock-missing`, `lock-unverified`, `newer-compiler`, `unrecognized`, `deprecated`, `invalid`), where `message` is text with inline code |
+| `findings` | `[{kind, ...facts, message}]` warnings for this revision, each stating its facts beside an English `message` (text with inline code); see [Findings](#findings) |
+
+#### Findings
+
+Each finding has a `kind`, the facts it states and an English `message` worded
+from them:
+
+| `kind`            | Facts                                                                                                                   |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `newer-compiler`  | `compiledWith`, the release that compiled the lock, and `knownUpTo`, the release whose front matter the extractor knows |
+| `unrecognized`    | `field`, `file?` and `knownUpTo`: one finding per unknown field                                                         |
+| `deprecated`      | `field`, `file?`, `now` (its current name) and `codemod`                                                                |
+| `lock-missing`    | `file`, the lock file                                                                                                   |
+| `lock-stale`      | `file` and `cause`: `front-matter` (its front matter or imports) or `prompt`                                            |
+| `lock-unverified` | `file` and `reason`                                                                                                     |
+| `invalid`         | `reason`                                                                                                                |
+
+`file` is the import a field is in, absent for the workflow's own front matter,
+or a lock finding's lock file. A finding's `kind` and subject (`file`, `field`)
+identify it across revisions; its other facts are values, so a newer release is
+a value that changed, not one warning resolved and another raised.
 
 ### group
 

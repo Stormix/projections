@@ -38,6 +38,14 @@
       "after": "../../extractors/github-agentic-workflows/tests/fixtures/repo-ask/after.expected.json"
     },
     {
+      "id": "gh-aw-bump",
+      "title": "Bump gh-aw with warnings that still apply",
+      "description": "A workflow recompiled by a newer gh-aw (v1.4.0 to v1.4.8), still newer than the release the extractor knows, so its compiler warning stays with its release changed; an unknown field gives way to another, and an import with an unknown field leaves while another stays. Interpreted by the agentic-workflows comparator.",
+      "before": "../../extractors/github-agentic-workflows/tests/fixtures/goldens/gh-aw-bump-before.json",
+      "after": "../../extractors/github-agentic-workflows/tests/fixtures/goldens/gh-aw-bump-after.json",
+      "comparator": "../../comparators/agentic-workflows/agentic-workflows.comparator.yaml"
+    },
+    {
       "id": "public",
       "title": "Public workflows at a glance",
       "group": "One revision",
