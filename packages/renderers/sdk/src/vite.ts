@@ -1,11 +1,12 @@
 import type {Plugin, UserConfig} from 'vite'
-import {hasOwnPostcssConfig, readText, recordDevServer, resolveDirectory} from '../build/dev-server.mjs'
+import {hasOwnPostcssConfig, readText, recordDevServer, resolveDirectory, sdkVersion} from '../build/dev-server.mjs'
 import {bundledFontFiles, bundleNotices} from '../build/notices.mjs'
 import {
   parseAccepts,
   parseComparisonModes,
   parseDeclaredNouns,
   rendererMetaContentSecurityPolicy,
+  sdkVersionMeta,
   type ComparisonMode,
   type DeclaredNouns,
   type RendererAccepts,
@@ -108,6 +109,12 @@ const preInitScript =
   "try{var m=new URLSearchParams(location.hash.slice(1)).get('color');" +
   "if(m==='light'||m==='dark')document.documentElement.dataset.colorMode=m}catch(e){}"
 
+/** The `<meta>` that records the SDK a renderer document was built or served with (`sdkVersionMeta`), if known. */
+function sdkMeta(): string {
+  const version = sdkVersion()
+  return version ? `<meta name="${sdkVersionMeta}" content="${escape(version)}">\n` : ''
+}
+
 /** Makes text safe inside an inline `<script>` or `<style>` element. */
 function inline(text: string, element: 'script' | 'style'): string {
   return text.replace(new RegExp(`</(${element})`, 'gi'), '<\\/$1')
@@ -170,7 +177,7 @@ export function rendererBundlePlugin(options: Omit<RendererBuildOptions, 'entry'
 <meta http-equiv="Content-Security-Policy" content="${escape(rendererMetaContentSecurityPolicy)}">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>${escape(options.title)}</title>
+${sdkMeta()}<title>${escape(options.title)}</title>
 <style>${preInitStyle}</style>
 <script>${preInitScript}</script>
 ${css ? `<style>\n${inline(css, 'style')}</style>\n` : ''}</head>
@@ -317,7 +324,7 @@ export function rendererDevServerPlugin(options: Omit<RendererBuildOptions, 'out
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>${escape(options.title)}</title>
+${sdkMeta()}<title>${escape(options.title)}</title>
 <style>${preInitStyle}</style>
 <script>${preInitScript}</script>
 <script>${devProbeScript}</script>

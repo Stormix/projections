@@ -75,7 +75,7 @@ export type {ControlValue} from './protocol/controls/values.js'
 export {annotationShapes, annotationTones, legendShapes} from './protocol/messages.js'
 export {parsePace} from './protocol/capabilities.js'
 export {parseRendererMessage} from './protocol/renderer-messages.js'
-export {drawnRemedy, drawnSinceSdk, fittingDrawnSize, isDrawnSize} from './protocol/drawn-message.js'
+export {drawnRemedy, drawnSinceSdk, fittingDrawnSize, isDrawnSize, sdkVersionMeta} from './protocol/drawn-message.js'
 export {parseDetails} from './protocol/details.js'
 export type {
   DetailsChange,

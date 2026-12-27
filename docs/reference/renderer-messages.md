@@ -348,10 +348,11 @@ A titled group of a renderer's details: a rule's clauses, its examples, its grad
 drawnRemedy: string
 ```
 
-Why a renderer most likely painted without saying what it draws, and what to do. A bundle doesn't record the SDK it
-was built with, so this names the likely cause rather than a detected one: a bundle built with an SDK before
-`drawnSinceSdk`, which neither sends `drawn` nor has the kit's components report it. Hosts show it in their renderer
-diagnostic, and the `drawn-reported` check in its failure.
+Why a renderer most likely painted without saying what it draws, and what to do. A host doesn't read the SDK a
+bundle records (`sdkVersionMeta`), so this names the likely cause rather than a detected one: a bundle built with an
+SDK before `drawnSinceSdk`, which neither sends `drawn` nor has the kit's components report it. Hosts show it in
+their renderer diagnostic, and the `drawn-reported` check in its failure when the bundle records no SDK version and
+its script never sends `drawn`.
 
 ### `drawnSinceSdk`
 
@@ -1280,6 +1281,16 @@ document itself.
 | `key` | `key?: string` | The scroll container: 1 to 256 letters, digits, spaces or `_.:>-`. Absent for the document. |
 | `x` | `x: number` | Horizontal scroll offset, never negative. |
 | `y` | `y: number` | Vertical scroll offset, never negative. |
+
+### `sdkVersionMeta`
+
+```ts
+sdkVersionMeta: "projections-renderer-sdk"
+```
+
+The `<meta>` name under which a renderer document records the renderer SDK it was built or served with, the SDK's
+semver version as `content` (docs/contracts/renderer-frames.md). The SDK's build writes it, and the `drawn-reported`
+check reads it to tell a bundle built before `drawnSinceSdk` from a view that drew nothing it reports.
 
 ### `SpaceStep`
 

@@ -238,6 +238,7 @@ export type ProbeCall =
   | 'motionLanded'
   | 'motionQuiet'
   | 'offSystem'
+  | 'sdk'
 
 export type {MotionFrame} from './motion-frame.js'
 

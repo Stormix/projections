@@ -2,6 +2,7 @@
 // and serve time in Node, but its sources stay free of Node imports).
 import {existsSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync} from 'node:fs'
 import {dirname, join, resolve} from 'node:path'
+import {fileURLToPath} from 'node:url'
 
 /**
  * Records a running development server at `file` under `root`, and returns a
@@ -71,4 +72,19 @@ export function hasOwnPostcssConfig(directory) {
 /** `directory` resolved from the working directory, as Vite resolves its root. */
 export function resolveDirectory(directory) {
   return resolve(directory ?? '.')
+}
+
+/**
+ * The version of the renderer SDK this module is part of: its nearest package.json with a name and version, the
+ * published `@githubnext/projections-sdk` or this workspace's package. `undefined` if none is found.
+ */
+export function sdkVersion() {
+  for (let directory = dirname(fileURLToPath(import.meta.url)); ; directory = dirname(directory)) {
+    const file = join(directory, 'package.json')
+    if (existsSync(file)) {
+      const manifest = JSON.parse(readFileSync(file, 'utf8'))
+      if (typeof manifest.name === 'string' && typeof manifest.version === 'string') return manifest.version
+    }
+    if (dirname(directory) === directory) return undefined
+  }
 }

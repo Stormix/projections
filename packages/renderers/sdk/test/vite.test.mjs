@@ -166,6 +166,9 @@ test('a view builds into the bundle with renderer.json from the same config', as
     await build({...config, root, configFile: false, logLevel: 'silent'})
     const html = readFileSync(join(root, 'dist/index.html'), 'utf8')
     assert.match(html, /\.pk\s*\{\s*display:\s*block/u, "the kit's styles are inlined")
+    // The bundle records the SDK that built it, as the renderer frame contract says and the drawn-reported check reads.
+    const {version} = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
+    assert.ok(html.includes(`<meta name="projections-renderer-sdk" content="${version}">`), 'the SDK version is recorded')
     const script = html.slice(html.lastIndexOf('<script>') + '<script>'.length, html.lastIndexOf('</script>'))
     // eslint-disable-next-line no-new-func -- Runs the built bundle's script, as the renderer document would.
     new Function(script)()

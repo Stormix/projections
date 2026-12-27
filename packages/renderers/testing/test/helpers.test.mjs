@@ -1896,11 +1896,11 @@ test('drawn-reported fails a renderer that painted without saying what it draws,
     steps: [{changes: ['a']}],
   }
   const changed = {mode: 'comparison', before: {...one, entities: []}, after: one, comparison}
-  const run = async (presented, drawn, comparisonModes = ['diff', 'animated']) => {
+  const run = async (presented, drawn, comparisonModes = ['diff', 'animated'], sdk = []) => {
     const driver = {
       load: async () => ({status: 'ready', capabilities: {changeHighlighting: 'supported', comparisonModes}, ...(drawn ? {drawn} : {})}),
       seek: async () => ({}),
-      measure: async () => [],
+      measure: async call => (call === 'sdk' ? sdk : []),
       sleep: async () => undefined,
       state: async () => ({}),
     }
@@ -1923,6 +1923,70 @@ test('drawn-reported fails a renderer that painted without saying what it draws,
   assert.equal((await run({mode: 'extraction', extraction: one}, {items: 1, changes: 1})).status, 'pass')
   assert.equal((await run({mode: 'extraction', extraction: one}, {items: 0, changes: 0})).status, 'pass')
   assert.equal((await run({mode: 'extraction', extraction: one}, undefined)).status, 'fail')
+})
+
+test('drawn-reported blames an old SDK only when the bundle was built with one, and otherwise names what went undrawn', async () => {
+  // A one-entity scenario of a kind the view doesn't draw, as a renderer scaffold's starter scenarios are.
+  const services = {
+    protocolVersion: 0,
+    schema: 'graph/v0',
+    entities: [{id: 'service:a', kind: 'service', label: 'a'}],
+    relationships: [],
+  }
+  const failure = async sdk => {
+    const driver = {
+      load: async () => ({status: 'ready', capabilities: {changeHighlighting: 'supported', comparisonModes: ['animated']}}),
+      seek: async () => ({}),
+      measure: async call => (call === 'sdk' ? sdk : []),
+      sleep: async () => undefined,
+      state: async () => ({}),
+    }
+    const [result] = await runChecks(driver, {mode: 'extraction', extraction: services}, {checks: ['drawn-reported']})
+    assert.equal(result.status, 'fail')
+    return result.details[0]
+  }
+  // A bundle built with a current SDK drew nothing for the scenario's entities: that is what the failure says.
+  const current = await failure({version: '0.12.1-dev.525968e', sendsDrawn: true})
+  assert.doesNotMatch(current, /before 0\.4\.0|rebuild the bundle/u)
+  assert.match(current, /built with renderer SDK 0\.12\.1-dev\.525968e/u)
+  assert.match(current, /drew nothing for these entities \(kind \x60service\x60\)/u)
+  assert.match(current, /Check how the renderer handles these kinds/u)
+  // A bundle from before SDKs recorded their version, whose SDK sends `drawn`, isn't blamed either.
+  const unrecorded = await failure({version: null, sendsDrawn: true})
+  assert.doesNotMatch(unrecorded, /before 0\.4\.0/u)
+  assert.match(unrecorded, /drew nothing for these entities \(kind \x60service\x60\)/u)
+  // One built with an SDK before 0.4.0 is rebuilt.
+  assert.match(
+    await failure({version: '0.3.2', sendsDrawn: false}),
+    /built with renderer SDK 0\.3\.2, before 0\.4\.0, which didn't send it: rebuild the bundle against the current SDK/u,
+  )
+  // A version that isn't semver is no version: whether the bundle sends `drawn` decides, and it is never printed.
+  const unreadable = await failure({version: 'v0.3.2', sendsDrawn: false})
+  assert.match(unreadable, /Most likely its bundle was built with a renderer SDK before 0\.4\.0/u)
+  assert.doesNotMatch(unreadable, /v0\.3\.2/u)
+  const junk = `0.12.1-${'x'.repeat(200)}`
+  const long = await failure({version: junk, sendsDrawn: true})
+  assert.match(long, /drew nothing for these entities/u)
+  assert.doesNotMatch(long, /x{65}/u)
+})
+
+test("the probe reads a bundle's SDK from its meta and its own scripts, never from the probe's", async () => {
+  const {rendererSdk} = await import('../dist/src/measure/sdk.js')
+  const page = (version, ...scripts) => ({
+    querySelector: selector => (version && selector.includes('projections-renderer-sdk') ? {content: version} : null),
+    querySelectorAll: () => scripts,
+  })
+  // The inlined probe posts its own `drawn` (the host's selection, as drawn), which isn't the renderer's.
+  const probe = {textContent: "send({type: 'drawn', id})"}
+  const oldBundle = {textContent: 'post({type:"rendered",frame:e})'}
+  assert.deepEqual(rendererSdk(page(undefined, probe, oldBundle), probe), {version: null, sendsDrawn: false})
+  const newer = {textContent: 'post({type:"drawn",...k(e)})'}
+  assert.deepEqual(rendererSdk(page(undefined, probe, newer), probe), {version: null, sendsDrawn: true})
+  assert.deepEqual(rendererSdk(page(' 0.12.1 ', probe, newer), probe), {version: '0.12.1', sendsDrawn: true})
+  // Content that isn't a semver version of at most 64 characters is no version.
+  for (const content of ['v0.3.2', 'latest', '0.12', `0.12.1-${'a'.repeat(64)}`]) {
+    assert.equal(rendererSdk(page(content, newer), probe).version, null, content)
+  }
 })
 
 test('extraction-status presents the After alone and names status room it reserves', async () => {
