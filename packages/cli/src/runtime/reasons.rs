@@ -426,6 +426,7 @@ done";
             overflow: None,
             runner_git: false,
             log: None,
+            printed: Vec::new(),
         };
         let error = super::with_circumstance(
             Some("This commit's lockfiles differ from the working tree's (package-lock.json), and it used the working tree's packages."),
@@ -462,6 +463,7 @@ done";
             overflow: None,
             runner_git: false,
             log: None,
+            printed: Vec::new(),
         };
         let go = "go: go.mod requires go >= 1.27.5 (running go 1.27.4; GOTOOLCHAIN=local)";
         // The Go built-ins' own diagnosis is the whole reason.

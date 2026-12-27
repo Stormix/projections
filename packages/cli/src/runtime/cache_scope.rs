@@ -3,7 +3,10 @@
 
 use super::Runner;
 use serde_json::{Value, json};
-use std::{collections::BTreeMap, path::Path};
+use std::{
+    collections::BTreeMap,
+    path::{Path, PathBuf},
+};
 
 impl Runner {
     /// Points `environment` at the caches the extraction of `definition` gets, names its extractor cache in `request`
@@ -55,5 +58,18 @@ impl Runner {
             location,
             projection: custom.then_some(projection),
         }
+    }
+
+    /// The `projections` Python module's directory, unpacked in this runner's
+    /// cache. A cache that can't hold it never fails an extraction: the module
+    /// is then missing, and an extractor that imports it says so.
+    pub(super) fn python_module(&self) -> Option<PathBuf> {
+        crate::python::directory_in(&self.cache_base().ok()?).ok()
+    }
+
+    /// The directory of `@githubnext/projections-sdk/extractor` for Node, unpacked
+    /// in this runner's cache; like [`Self::python_module`], never a failure.
+    pub(super) fn node_module(&self) -> Option<PathBuf> {
+        crate::node::directory_in(&self.cache_base().ok()?).ok()
     }
 }

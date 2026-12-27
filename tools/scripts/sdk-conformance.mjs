@@ -14,6 +14,7 @@ import {parse} from 'yaml'
 import {cargoTargetDirectory} from './cargo-target-directory.mjs'
 import {prepared} from './sdk-conformance/prepare.mjs'
 import {ratchet} from './sdk-conformance/ratchet.mjs'
+import {resultVerdict} from './sdk-conformance/result-cases.mjs'
 import {failuresVerdict, unrunNote, unrunnable} from './sdk-conformance/tool-cases.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..')
@@ -85,6 +86,12 @@ const portable = (family, value) => (pathFamilies.has(family) ? JSON.parse(JSON.
 /** `value`'s fields that `wanted` has. */
 const pick = (value, wanted) => Object.fromEntries(Object.keys(wanted).map(key => [key, value?.[key]]))
 
+/** The families whose cases are judged their own way, beyond comparing a successful answer with what is expected. */
+const ownVerdicts = {
+  failures: (family, testCase, answer) => failuresVerdict(testCase, answer, logged => matched(family, testCase, logged)),
+  result: (_family, testCase, answer) => resultVerdict(testCase, answer),
+}
+
 /** Whether a driver's answer is what the case expects, and if not, why. */
 export function verdict(family, testCase, answer) {
   if (testCase.error !== undefined) {
@@ -98,8 +105,7 @@ export function verdict(family, testCase, answer) {
       : `expected an error starting ${JSON.stringify(testCase.errorStartsWith)}, got ${JSON.stringify(answer)}`
   }
   if (answer.error !== undefined) return `failed: ${answer.error}`
-  if (family === 'failures') return failuresVerdict(testCase, answer, logged => matched(family, testCase, logged))
-  return matched(family, testCase, answer)
+  return (ownVerdicts[family] ?? matched)(family, testCase, answer)
 }
 
 /** Whether a successful `answer` is what `testCase` expects. */

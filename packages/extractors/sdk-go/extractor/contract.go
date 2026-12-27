@@ -86,6 +86,9 @@ const messageExtractionUnknownField = "An extraction has no field {field}; besid
 // messageResultWrittenTwice is said when the extraction was written a second time.
 const messageResultWrittenTwice = "{function} already wrote this extractor's extraction; call it once, with everything"
 
+// messageResultTooLarge is said when the extraction is larger than the request's `result.maxBytes`.
+const messageResultTooLarge = "The extraction is {bytes} bytes, more than the {maxBytes} the runner reads; raise execution.maxOutputBytes or extract less"
+
 // messageAnchorInvalid is said when a subject anchor is empty or not a path.
 const messageAnchorInvalid = "An anchor of the subject is a nonempty project-relative path or glob, not {anchor}"
 

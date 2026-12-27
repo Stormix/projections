@@ -151,3 +151,51 @@ fn with_no_sdk_installed_the_bundled_one_runs_and_the_extraction_says_so() {
         );
     }
 }
+
+/// What `projections show` says when the `sdk-probe` projection in `root` fails.
+fn show_failing(root: &Path) -> String {
+    let cache = tempfile::tempdir().unwrap();
+    let output: Output = support::projections()
+        .args(["show", "-p", "sdk-probe", "--trust", "--json"])
+        .current_dir(root)
+        .env("GIT_CONFIG_GLOBAL", "/dev/null")
+        .env("PROJECTIONS_CACHE_DIR", cache.path())
+        .output()
+        .unwrap();
+    let said = format!(
+        "{}{}",
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert!(!output.status.success(), "{said}");
+    said
+}
+
+#[test]
+fn the_sdk_publishes_its_result_beside_what_the_extractor_prints_and_within_its_bound() {
+    if !node_on_path() {
+        return;
+    }
+    // Printed to stdout around publishing, it is only log (`.decisions/0070-extractor-result-file.md`): the SDK
+    // publishes to the file the request names once it has read the request.
+    let printing = r#"import {request, result} from '@githubnext/projections-sdk/extractor'
+console.log('Loading the schema from', request.root)
+result({entities: {'probe:sdk': {kind: 'component', label: 'published beside the log'}}})
+console.log('Published')
+"#;
+    let repo = repository(&[
+        (".github/projections/sdk-probe/projection.json", DEFINITION),
+        ("extract.mjs", printing),
+    ]);
+    assert_eq!(labels(&show(repo.path())), ["published beside the log"]);
+    // An extraction larger than the runner reads fails saying so, in the SDKs' shared words: its failure report is
+    // larger than that bound too, and is read.
+    let bounded = r#"{"id": "sdk-probe", "renderer": "graph", "execution": {"maxOutputBytes": 20},
+        "extractor": {"command": ["node", "extract.mjs"], "sources": ["extract.mjs"]}}"#;
+    let repo = repository(&[
+        (".github/projections/sdk-probe/projection.json", bounded),
+        ("extract.mjs", printing),
+    ]);
+    let said = show_failing(repo.path());
+    assert!(said.contains("bytes, more than the 20 the runner reads"), "{said}");
+}

@@ -63,6 +63,9 @@ pub mod messages {
         "An extraction has no field {field}; besides its entities and relationships it may have {fields}";
     /// Said when the extraction was written a second time.
     pub const RESULT_WRITTEN_TWICE: &str = "{function} already wrote this extractor's extraction; call it once, with everything";
+    /// Said when the extraction is larger than the request's `result.maxBytes`.
+    pub const RESULT_TOO_LARGE: &str =
+        "The extraction is {bytes} bytes, more than the {maxBytes} the runner reads; raise execution.maxOutputBytes or extract less";
     /// Said when a subject anchor is empty or not a path.
     pub const ANCHOR_INVALID: &str = "An anchor of the subject is a nonempty project-relative path or glob, not {anchor}";
     /// Said when a subject anchor leaves the project.

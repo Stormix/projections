@@ -18,8 +18,11 @@ use super::{ProcessOutput, Runner};
 use crate::supervision::Group;
 use program::found_from;
 
+mod failure;
 mod paths;
 mod permitted;
+pub use failure::ProcessFailure;
+pub(super) use failure::SHOWN_BYTES;
 pub(super) use program::has_directory;
 
 /// How long one Git command may run.
@@ -43,6 +46,9 @@ pub(super) struct Bounds<'a> {
     /// this CLI is killed first ([`crate::supervision::reclaim`]).
     #[cfg_attr(not(unix), allow(dead_code))]
     pub(super) running: Option<&'a Path>,
+    /// The file the process may publish its result to instead of stdout ([`super::result_file`]): stdout is then only
+    /// log, never stopped for its length, and read as the result only when nothing was published.
+    pub(super) result: Option<&'a super::result_file::ResultFile>,
 }
 
 impl Bounds<'_> {
@@ -54,9 +60,14 @@ impl Bounds<'_> {
             log: None,
             memory: None,
             running: None,
+            result: None,
         }
     }
 }
+
+/// What a process that ran wrote: stdout, stderr and, when stdout was only log beside a result it published
+/// ([`super::result_file`]), what to show of it.
+type Ran = (Vec<u8>, Vec<u8>, Option<Vec<u8>>);
 
 impl Runner {
     pub fn run_argv(
@@ -88,7 +99,7 @@ impl Runner {
                     self.record_output(
                         self.current.lock().expect("revision lock")["ref"].as_str().unwrap_or(""),
                         &String::from_utf8_lossy(&output.stdout),
-                        &String::from_utf8_lossy(&output.stderr),
+                        &super::recorded_stderr(&output.stderr(), &String::from_utf8_lossy(&output.printed)),
                     );
                 }
                 return Err(error);
@@ -106,7 +117,8 @@ impl Runner {
                 return Err(error).context("Extractor stdout is not UTF-8");
             }
         };
-        Ok(ProcessOutput { stdout, stderr })
+        let printed = output.2.map(|printed| String::from_utf8_lossy(&printed).into_owned());
+        Ok(ProcessOutput { stdout, stderr, printed })
     }
 
     fn run_bytes(
@@ -119,6 +131,7 @@ impl Runner {
         maximum: usize,
     ) -> Result<(Vec<u8>, Vec<u8>)> {
         self.run_within(argv, cwd, input, timeout_ms, environment, &Bounds::stdout(maximum))
+            .map(|(stdout, stderr, _)| (stdout, stderr))
     }
 
     fn run_within(
@@ -129,7 +142,7 @@ impl Runner {
         timeout_ms: u64,
         environment: &BTreeMap<String, String>,
         bounds: &Bounds<'_>,
-    ) -> Result<(Vec<u8>, Vec<u8>)> {
+    ) -> Result<Ran> {
         self.check_cancelled()?;
         ensure!(
             (1..=super::MAX_TIMEOUT_MS).contains(&timeout_ms),
@@ -169,12 +182,19 @@ impl Runner {
         let stdout = child.0.stdout.take().context("Missing child stdout")?;
         let stderr = child.0.stderr.take().context("Missing child stderr")?;
         let (sender, receiver) = mpsc::channel();
-        let stdout = super::output::read_bounded(Box::new(stdout), bounds.stdout, bounds.drain, sender);
+        // With a result file, stdout may be only log: it is never stopped for its length, and its end is kept too.
+        let (drain, tail) = match bounds.result {
+            Some(_) => (usize::MAX, STDERR_TAIL),
+            None => (bounds.drain, 0),
+        };
+        let stdout = super::output::read_bounded(Box::new(stdout), bounds.stdout, drain, tail, sender);
         let stderr = super::output::read_tail(Box::new(stderr), STDERR_TAIL, bounds.log.map(Path::to_path_buf));
         let start = Instant::now();
         let mut failure = None;
         let mut timed_out = false;
         let mut watch = crate::footprint::Watch::new(bounds.memory);
+        // A result directory written past what a result may hold stops the run.
+        let mut overrun = super::result_file::Watch::new(bounds.result);
         let status = loop {
             if let Ok(message) = receiver.try_recv() {
                 failure = Some(anyhow!(message));
@@ -189,6 +209,7 @@ impl Runner {
             if failure.is_none() {
                 failure = watch.check(&child.0, || program_name(argv));
             }
+            failure = failure.or(overrun.check(argv));
             if let Some(status) = child.0.try_wait()? {
                 break status;
             }
@@ -198,14 +219,26 @@ impl Runner {
             }
             thread::sleep(Duration::from_millis(5));
         };
+        // Stopped by the runner, or due to be when it ended (a timeout or a cancellation seen as it exited), it published
+        // nothing it finished: a container's processes may still be writing until it is removed.
+        let stopped = child.1 || failure.is_some();
         if !child.1 {
             stop_child_group(&mut child)?;
             child.1 = true;
         }
         child.2.drain()?;
-        let (output, output_failure, overflow) = stdout.join().map_err(|_| anyhow!("Output reader panicked"))?;
+        let mut read = stdout.join().map_err(|_| anyhow!("Output reader panicked"))?;
         let diagnostic = stderr.join().map_err(|_| anyhow!("Diagnostic reader panicked"))?;
-        if let Some(message) = output_failure {
+        // Once the process and every one it started have ended, nothing writes its result any more.
+        let succeeded = status.success() && failure.is_none();
+        let (printed, unpublished) =
+            super::result_file::settle(bounds.result, &mut read, bounds.log, (stopped, succeeded), || program_name(argv));
+        if let Some(error) = unpublished {
+            failure.get_or_insert(error);
+        }
+        let output = read.kept;
+        let overflow = read.overflow;
+        if let Some(message) = read.failure {
             failure.get_or_insert(anyhow!(message));
         }
         if let Err(error) = writer.join().map_err(|_| anyhow!("Input writer panicked"))?
@@ -225,10 +258,11 @@ impl Runner {
                 overflow,
                 runner_git: false,
                 log: None,
+                printed: printed.unwrap_or_default(),
             }
             .into());
         }
-        Ok((output, diagnostic))
+        Ok((output, diagnostic, printed))
     }
 
     pub fn git(&self, root: &Path, args: &[&str], input: Option<&[u8]>, maximum: usize) -> Result<Vec<u8>> {
@@ -410,129 +444,6 @@ pub fn which_in(program: &str, path: &std::ffi::OsStr) -> Option<PathBuf> {
     })
 }
 
-/// A process that failed: what went wrong, and what it wrote.
-#[derive(Debug)]
-pub struct ProcessFailure {
-    pub(super) message: String,
-    pub(super) stdout: Vec<u8>,
-    pub(super) stderr: Vec<u8>,
-    /// Whether it was stopped for running past its timeout.
-    pub(super) timed_out: bool,
-    /// When it wrote more to stdout than it may, how much it wrote, if no more
-    /// than the runner counted.
-    pub(super) overflow: Option<Option<u64>>,
-    /// Whether it was Git the runner ran itself ([`Runner::git`]), set where it does: never a process a definition
-    /// named, whatever its executable is called.
-    pub(super) runner_git: bool,
-    /// The file the CLI wrote its whole error to, outside CI ([`super::failure_log`]), which its failure names.
-    pub(super) log: Option<PathBuf>,
-}
-
-impl ProcessFailure {
-    /// A process `program` stopped at its timeout, for tests.
-    #[cfg(test)]
-    pub(crate) fn timeout(program: &str) -> Self {
-        Self {
-            message: format!("{program} timed out"),
-            stdout: Vec::new(),
-            stderr: Vec::new(),
-            timed_out: true,
-            overflow: None,
-            runner_git: false,
-            log: None,
-        }
-    }
-    /// Whether the process was Git that the runner ran itself, rather than an extractor or tool a definition named:
-    /// known from where it ran, never from the executable's name, so an extractor called `git` is an extractor.
-    pub fn is_git(&self) -> bool {
-        self.runner_git
-    }
-    /// What went wrong, for example `node exited with exit status: 1`.
-    pub fn message(&self) -> &str {
-        &self.message
-    }
-    /// Whether it was stopped for running past its timeout.
-    pub fn timed_out(&self) -> bool {
-        self.timed_out
-    }
-
-    /// The process's stderr, as text.
-    pub fn stderr(&self) -> String {
-        String::from_utf8_lossy(&self.stderr).into_owned()
-    }
-
-    /// The process's stderr in at most about `maximum` bytes: all of it, or its
-    /// start (where the runner names the log holding all of it, and a built-in
-    /// extractor puts its error) and its end (where a tool says why it failed),
-    /// each cut at a line.
-    pub fn stderr_shown(&self, maximum: usize) -> String {
-        shown(self.stderr(), maximum)
-    }
-
-    /// [`Self::stderr_shown`] without the credentials of the URLs in it, removed from all of it before it is cut, so a
-    /// cut can't keep a password without the `@host` that marks it as one.
-    pub fn stderr_without_credentials(&self, maximum: usize) -> String {
-        let stderr = self.stderr();
-        shown(
-            projections_extractor_sdk::redaction::without_credentials(&stderr).into_owned(),
-            maximum,
-        )
-    }
-
-    /// A process that exited (or timed out) with `message`, having written `stderr`, for tests.
-    #[cfg(test)]
-    pub(crate) fn exited(message: &str, stderr: &str, timed_out: bool) -> Self {
-        Self {
-            message: message.into(),
-            stdout: Vec::new(),
-            stderr: stderr.as_bytes().to_vec(),
-            timed_out,
-            overflow: None,
-            runner_git: false,
-            log: None,
-        }
-    }
-
-    /// This failure as Git's that the runner ran itself ([`Runner::git`]), for tests.
-    #[cfg(test)]
-    pub(crate) fn of_runner_git(self) -> Self {
-        Self { runner_git: true, ..self }
-    }
-}
-/// `stderr` in at most about `maximum` bytes ([`ProcessFailure::stderr_shown`]).
-fn shown(stderr: String, maximum: usize) -> String {
-    if stderr.len() <= maximum {
-        return stderr;
-    }
-    let half = maximum / 2;
-    let mut head = half;
-    while !stderr.is_char_boundary(head) {
-        head -= 1;
-    }
-    let head = stderr[..head].rfind('\n').map_or(&stderr[..head], |newline| &stderr[..=newline]);
-    let mut tail = stderr.len() - half;
-    while !stderr.is_char_boundary(tail) {
-        tail += 1;
-    }
-    let tail = &stderr[tail..];
-    let tail = tail
-        .split_once('\n')
-        .filter(|(_, rest)| !rest.is_empty())
-        .map_or(tail, |(_, rest)| rest);
-    format!("{head}[…]\n{tail}")
-}
-
-impl std::fmt::Display for ProcessFailure {
-    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        if String::from_utf8_lossy(&self.stderr).trim().is_empty() {
-            return write!(formatter, "{}", self.message);
-        }
-        // Credentials are removed from all of it before it is cut, which could keep a password without its `@host`.
-        write!(formatter, "{}: {}", self.message, self.stderr_without_credentials(4096))
-    }
-}
-impl std::error::Error for ProcessFailure {}
-
 struct ChildGuard(std::process::Child, bool, Group);
 impl Drop for ChildGuard {
     fn drop(&mut self) {
@@ -553,7 +464,7 @@ fn stop_child_group(child: &mut ChildGuard) -> Result<()> {
 
 /// How a failure names a process: a built-in extractor by its ID, anything else
 /// by its file name, never by the absolute path it ran from.
-fn program_name(argv: &[String]) -> String {
+pub(super) fn program_name(argv: &[String]) -> String {
     if argv.get(1).map(String::as_str) == Some(crate::extractors::ENTRYPOINT)
         && let Some(id) = argv.get(2)
     {

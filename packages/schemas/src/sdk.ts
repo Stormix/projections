@@ -244,6 +244,12 @@ export const sdkMessages: readonly SdkMessage[] = [
     placeholders: {function: "the SDK's name for writing the extraction"},
   },
   {
+    name: 'resultTooLarge',
+    when: "the extraction is larger than the request's `result.maxBytes`",
+    template: 'The extraction is {bytes} bytes, more than the {maxBytes} the runner reads; raise execution.maxOutputBytes or extract less',
+    placeholders: {bytes: "the extraction's size, in UTF-8 bytes", maxBytes: "the request's `result.maxBytes`"},
+  },
+  {
     name: 'anchorInvalid',
     when: 'a subject anchor is empty or not a path',
     template: 'An anchor of the subject is a nonempty project-relative path or glob, not {anchor}',

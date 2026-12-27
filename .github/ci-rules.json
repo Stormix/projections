@@ -224,6 +224,7 @@
               "packages/cli/tests/environment.rs",
               "packages/cli/tests/execution.rs",
               "packages/cli/tests/generated.rs",
+              "packages/cli/tests/result_file.rs",
               "**/*_linux*.go",
               "**/*_darwin*.go",
               "**/*_bsd*.go",

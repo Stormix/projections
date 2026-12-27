@@ -48,6 +48,14 @@ public sealed partial class Request
     [JsonPropertyName("cache")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public ExtractorCache? Cache { get; set; }
+
+    /// <summary>
+    /// Where the extractor publishes its one document, the extraction or a failure report, instead of stdout, which is
+    /// then only log. Absent, it writes the document to stdout. The processes the extractor starts don't inherit it.
+    /// </summary>
+    [JsonPropertyName("result")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ResultFile? Result { get; set; }
 }
 
 /// <summary>
@@ -267,6 +275,28 @@ public sealed partial class ExtractorCache
     /// </summary>
     [JsonPropertyName("directory")]
     public required string Directory { get; set; }
+}
+
+/// <summary>
+/// Where the extractor publishes its one document, the extraction or a failure report, instead of stdout, which is then
+/// only log. Absent, it writes the document to stdout. The processes the extractor starts don't inherit it.
+/// </summary>
+public sealed partial class ResultFile
+{
+    /// <summary>
+    /// The absolute path of the file to publish the result to, in a private directory the runner made for this run:
+    /// write <c>&lt;file&gt;.tmp</c>, close it and rename it to <c>file</c>, once. The file does not exist when the
+    /// extractor starts.
+    /// </summary>
+    [JsonPropertyName("file")]
+    public required string File { get; set; }
+
+    /// <summary>
+    /// The most bytes the result may hold (the definition's <c>execution.maxOutputBytes</c>): over it, publish a
+    /// failure report with the shared <c>resultTooLarge</c> message instead and exit 1.
+    /// </summary>
+    [JsonPropertyName("maxBytes")]
+    public required long MaxBytes { get; set; }
 }
 
 /// <summary>

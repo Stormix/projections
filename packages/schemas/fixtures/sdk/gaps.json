@@ -1,7 +1,7 @@
 {
   "version": 0,
   "description": "Per SDK, each conformance case it does not run (<family>/<case>) and why: a case about values its types rule out, or behaviour it does not implement yet. The runner (tools/scripts/sdk-conformance.mjs) fails a gap for a case that no longer exists. ceiling is how many there are: a gap can only be removed, lowering it.",
-  "ceiling": 56,
+  "ceiling": 81,
   "gaps": {
     "go": {
       "protocol/items-that-are-a-string": "Extraction.Entities is a slice",
@@ -16,7 +16,12 @@
       "protocol/an-entity-without-a-label": "Label is a string, and an empty label is allowed",
       "protocol/a-field-an-extraction-has-not": "Extraction is a struct",
       "protocol/missing-inputs-that-are-not-an-array-are-left-for-the-runner": "MissingInputs is a []string",
-      "protocol/missing-inputs-that-are-not-all-strings-are-left-for-the-runner": "MissingInputs is a []string"
+      "protocol/missing-inputs-that-are-not-all-strings-are-left-for-the-runner": "MissingInputs is a []string",
+      "result/printed-by-the-extractor": "The Go SDK doesn't publish to the request's result file yet",
+      "result/printed-by-a-child-process": "The Go SDK doesn't publish to the request's result file yet",
+      "result/printed-after-publishing": "The Go SDK doesn't publish to the request's result file yet",
+      "result/printed-before-a-failure": "The Go SDK doesn't publish to the request's result file yet",
+      "result/a-result-over-its-bound": "The Go SDK doesn't publish to the request's result file yet"
     },
     "rust": {
       "protocol/items-that-are-a-string": "The Rust SDK leaves an extraction's items to the Engine, which checks their shape when the runner reads them",
@@ -41,7 +46,12 @@
       "failures/failed-tools-held-together": "Rust has no error that holds several",
       "failures/failed-tools-whose-output-overlaps": "Rust has no error that holds several",
       "failures/a-failed-tool-past-many-errors": "Rust has no error that holds several",
-      "failures/a-quote-of-a-failed-tool-past-many-errors": "Rust has no error that holds several"
+      "failures/a-quote-of-a-failed-tool-past-many-errors": "Rust has no error that holds several",
+      "result/printed-by-the-extractor": "The Rust SDK doesn't publish to the request's result file yet",
+      "result/printed-by-a-child-process": "The Rust SDK doesn't publish to the request's result file yet",
+      "result/printed-after-publishing": "The Rust SDK doesn't publish to the request's result file yet",
+      "result/printed-before-a-failure": "The Rust SDK doesn't publish to the request's result file yet",
+      "result/a-result-over-its-bound": "The Rust SDK doesn't publish to the request's result file yet"
     },
     "dotnet": {
       "protocol/items-that-are-a-string": "Extraction.Entities is a List<Entity>",
@@ -56,9 +66,20 @@
       "protocol/a-field-an-extraction-has-not": "Extraction is a class",
       "protocol/missing-inputs-that-are-not-an-array-are-left-for-the-runner": "MissingInputs is a List<string>",
       "protocol/missing-inputs-that-are-not-all-strings-are-left-for-the-runner": "MissingInputs is a List<string>",
-      "failures/a-tool-the-sdk-ran-that-a-signal-stopped": "The .NET runtime gives a process a signal stopped an exit code (128 and the signal's number), never which signal it was"
+      "failures/a-tool-the-sdk-ran-that-a-signal-stopped": "The .NET runtime gives a process a signal stopped an exit code (128 and the signal's number), never which signal it was",
+      "result/printed-by-the-extractor": "The .NET SDK doesn't publish to the request's result file yet",
+      "result/printed-by-a-child-process": "The .NET SDK doesn't publish to the request's result file yet",
+      "result/printed-after-publishing": "The .NET SDK doesn't publish to the request's result file yet",
+      "result/printed-before-a-failure": "The .NET SDK doesn't publish to the request's result file yet",
+      "result/a-result-over-its-bound": "The .NET SDK doesn't publish to the request's result file yet"
     },
-    "python": {},
+    "python": {
+      "result/printed-by-the-extractor": "The Python SDK doesn't publish to the request's result file yet",
+      "result/printed-by-a-child-process": "The Python SDK doesn't publish to the request's result file yet",
+      "result/printed-after-publishing": "The Python SDK doesn't publish to the request's result file yet",
+      "result/printed-before-a-failure": "The Python SDK doesn't publish to the request's result file yet",
+      "result/a-result-over-its-bound": "The Python SDK doesn't publish to the request's result file yet"
+    },
     "typescript": {
       "protocol/a-commit-read-from-git-objects-is-its-tree": "The TypeScript SDK reads a revision only from a directory on disk, not yet from Git objects",
       "protocol/a-nested-project-read-from-git-objects-is-its-part-of-the-tree": "The TypeScript SDK reads a revision only from a directory on disk, not yet from Git objects"
@@ -68,7 +89,12 @@
       "failures/failed-tools-whose-output-overlaps": "Java has no error that holds several: an exception holds one cause, and its suppressed ones aren't in its message",
       "failures/a-failed-tool-past-many-errors": "Java has no error that holds several: an exception holds one cause, and its suppressed ones aren't in its message",
       "failures/a-quote-of-a-failed-tool-past-many-errors": "Java has no error that holds several: an exception holds one cause, and its suppressed ones aren't in its message",
-      "failures/a-tool-the-sdk-ran-that-a-signal-stopped": "The JDK gives a process a signal stopped an exit code (128 and the signal's number), never which signal it was"
+      "failures/a-tool-the-sdk-ran-that-a-signal-stopped": "The JDK gives a process a signal stopped an exit code (128 and the signal's number), never which signal it was",
+      "result/printed-by-the-extractor": "The Java SDK doesn't publish to the request's result file yet",
+      "result/printed-by-a-child-process": "The Java SDK doesn't publish to the request's result file yet",
+      "result/printed-after-publishing": "The Java SDK doesn't publish to the request's result file yet",
+      "result/printed-before-a-failure": "The Java SDK doesn't publish to the request's result file yet",
+      "result/a-result-over-its-bound": "The Java SDK doesn't publish to the request's result file yet"
     }
   }
 }

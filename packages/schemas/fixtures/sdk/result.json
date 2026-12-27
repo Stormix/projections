@@ -1,0 +1,57 @@
+{
+  "version": 0,
+  "description": "The result family of the extractor SDK conformance suite (.decisions/0070-extractor-result-file.md): an extractor whose request names a result file (`result`: `{file, maxBytes}`, which the runner fills in) and that prints to stdout around publishing its document, which stdout must never carry. Its extractor reads the request; prints `print.before` to stdout as its language prints; runs `child`, a program the runner writes, whose stdout is the extractor's; then publishes `extraction` (an extraction of `entities`, with the SDK's call that writes one) or fails with `fail` (with the SDK's call that fails with a summary); and prints `print.after` after that call returns, where its language lets code run after it. The SDK writes the file named `<file>.tmp`, then renames it to `file`, once. A driver answers what the extractor wrote to stdout and its exit status (`{exit, stdout}`); the runner reads the file itself: it must be a regular file with nothing left beside it, one JSON document that is `expected.published`, or, with `expected.failure`, a failure report whose summary is that shared message with any `bytes` and the case's `maxBytes`. What the case printed is on stdout, in its order, and the document is not.",
+  "cases": [
+    {
+      "id": "printed-by-the-extractor",
+      "print": {"before": "Loading the schema"},
+      "entities": [{"id": "a", "kind": "k", "label": "A"}],
+      "expected": {
+        "exit": 0,
+        "stdout": ["Loading the schema"],
+        "published": {"protocolVersion": 0, "schema": "graph/v0", "entities": [{"id": "a", "kind": "k", "label": "A"}], "relationships": []}
+      }
+    },
+    {
+      "id": "printed-by-a-child-process",
+      "child": {"prints": "A child process inherits stdout"},
+      "entities": [{"id": "a", "kind": "k", "label": "A"}],
+      "expected": {
+        "exit": 0,
+        "stdout": ["A child process inherits stdout"],
+        "published": {"protocolVersion": 0, "schema": "graph/v0", "entities": [{"id": "a", "kind": "k", "label": "A"}], "relationships": []}
+      }
+    },
+    {
+      "id": "printed-after-publishing",
+      "print": {"before": "Loading the schema", "after": "Published"},
+      "entities": [{"id": "a", "kind": "k", "label": "A"}],
+      "expected": {
+        "exit": 0,
+        "stdout": ["Loading the schema", "Published"],
+        "published": {"protocolVersion": 0, "schema": "graph/v0", "entities": [{"id": "a", "kind": "k", "label": "A"}], "relationships": []}
+      }
+    },
+    {
+      "id": "printed-before-a-failure",
+      "print": {"before": "Loading the schema"},
+      "fail": "The schema has no tables",
+      "expected": {
+        "exit": 1,
+        "stdout": ["Loading the schema"],
+        "published": {"protocolVersion": 0, "failure": {"summary": "The schema has no tables"}}
+      }
+    },
+    {
+      "id": "a-result-over-its-bound",
+      "print": {"before": "Loading the schema"},
+      "maxBytes": 20,
+      "entities": [{"id": "a", "kind": "k", "label": "A"}],
+      "expected": {
+        "exit": 1,
+        "stdout": ["Loading the schema"],
+        "failure": "resultTooLarge"
+      }
+    }
+  ]
+}

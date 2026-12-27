@@ -135,13 +135,24 @@ fn logged_reason(failure: &super::ProcessFailure) -> String {
 /// stderr, under a failure the extractor reported with a summary alone, is there.
 pub fn logged(error: &anyhow::Error) -> String {
     let mut text = detail(error);
-    let stderr = error
+    let failure = error
         .chain()
         .filter_map(|cause| cause.downcast_ref::<super::ProcessFailure>())
-        .find(|failure| !failure.is_git())
+        .find(|failure| !failure.is_git());
+    let stderr = failure
         .map(|failure| projections_extractor_sdk::redaction::without_credentials(&failure.stderr()).into_owned())
         .unwrap_or_default();
-    for line in stderr.trim_end().lines().skip_while(|line| line.trim().is_empty()) {
+    // What it printed beside a result it published, which is log as stderr is, follows it.
+    let printed = failure.map(super::ProcessFailure::printed).unwrap_or_default();
+    let printed = if printed.trim().is_empty() {
+        printed
+    } else {
+        format!("[stdout]\n{printed}")
+    };
+    for line in [stderr, printed]
+        .iter()
+        .flat_map(|said| said.trim_end().lines().skip_while(|line| line.trim().is_empty()))
+    {
         text.push_str("\n  ");
         text.push_str(line);
     }
@@ -269,6 +280,7 @@ mod tests {
                 overflow: None,
                 runner_git: false,
                 log: None,
+                printed: Vec::new(),
             })
         };
         let authored = Runner::new(root.path().into(), false);

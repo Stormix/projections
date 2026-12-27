@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Extractor SDK conformance cases (internal)",
-  "description": "Generated from packages/schemas/src/repository; internal and unversioned, never published. Validates packages/schemas/fixtures/sdk/{composition,preservation,failures}.json (see .dollarlint.toml).",
+  "description": "Generated from packages/schemas/src/repository; internal and unversioned, never published. Validates packages/schemas/fixtures/sdk/{composition,preservation,failures,result}.json (see .dollarlint.toml).",
   "type": "object",
   "required": ["version", "description", "cases"],
   "properties": {

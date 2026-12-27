@@ -54,6 +54,11 @@ for (const target of ['/', '/repository']) {
   assert.ok(mount[5].split(',').includes('ro'), target + ' must be read-only')
 }
 await assert.rejects(writeFile('/repository/forbidden-write', 'forbidden'), {code: 'EROFS'})
+// The result directory is the one writable mount from the host, each file in it bounded by the kernel: twice the larger
+// of the definition's maxOutputBytes (64 MiB by default) and a failure report's 256 KiB (.decisions/0070).
+const result = mounts.find(fields => fields[4] === '/result')
+assert.ok(result && result[5].split(',').includes('rw'), '/result must be writable')
+assert.match(await readFile('/proc/self/limits', 'utf8'), /^Max file size\s+134217728\s+134217728\s+bytes\s*$/m)
 assert.ok(Object.values(networkInterfaces()).flat().every(address => address?.internal))
 const status = await readFile('/proc/self/status', 'utf8')
 assert.match(status, /^CapEff:\s+0+$/m)
@@ -77,6 +82,7 @@ await import('./collect.mjs')
       networkNone: true,
       noCapabilities: true,
       noNewPrivileges: true,
+      resultDirectoryBounded: true,
       hostUser: true,
       nativeDigestParity: true,
     }),

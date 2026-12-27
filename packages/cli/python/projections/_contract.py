@@ -60,6 +60,8 @@ MESSAGES = {
     "extraction_unknown_field": "An extraction has no field {field}; besides its entities and relationships it may have {fields}",
     # Said when the extraction was written a second time.
     "result_written_twice": "{function} already wrote this extractor's extraction; call it once, with everything",
+    # Said when the extraction is larger than the request's `result.maxBytes`.
+    "result_too_large": "The extraction is {bytes} bytes, more than the {maxBytes} the runner reads; raise execution.maxOutputBytes or extract less",
     # Said when a subject anchor is empty or not a path.
     "anchor_invalid": "An anchor of the subject is a nonempty project-relative path or glob, not {anchor}",
     # Said when a subject anchor leaves the project.

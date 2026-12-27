@@ -113,4 +113,23 @@ public final class Request extends JsonRecord {
         set("cache", value, ExtractorCache.CODEC);
         return this;
     }
+
+    /**
+     * Where the extractor publishes its one document, the extraction or a failure report, instead of stdout, which is
+     * then only log. Absent, it writes the document to stdout. The processes the extractor starts don't inherit it.
+     * Null when it is absent.
+     */
+    public ResultFile result() {
+        return get("result", ResultFile.CODEC);
+    }
+
+    /**
+     * Sets where the extractor publishes its one document, the extraction or a failure report, instead of stdout, which
+     * is then only log. Absent, it writes the document to stdout. The processes the extractor starts don't inherit it.
+     * Null removes it.
+     */
+    public Request result(ResultFile value) {
+        set("result", value, ResultFile.CODEC);
+        return this;
+    }
 }

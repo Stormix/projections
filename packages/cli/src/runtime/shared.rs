@@ -269,6 +269,7 @@ pub(crate) mod tests {
             assert!(unlinked.ends_with(". The whole error is in the run's log."), "{unlinked}");
             let local = ProcessFailure {
                 log: Some(file.clone()),
+                printed: Vec::new(),
                 ..failure
             };
             // A local file is named whether or not CI says where a run's log is: there is none.
@@ -293,6 +294,7 @@ pub(crate) mod tests {
         );
         let local = ProcessFailure {
             log: Some(file.clone()),
+            printed: Vec::new(),
             ..tool
         };
         assert_eq!(

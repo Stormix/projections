@@ -61,6 +61,13 @@ export const sdkFamilies: readonly SdkFamily[] = [
       'An extractor that ends with an error, raised as its language raises one; the failure report it writes and its exit status.',
   },
   {
+    name: 'result',
+    tier: 'core',
+    cases: 'sdk/result.json',
+    description:
+      'An extractor whose request names a result file, printing to stdout around publishing; the document it publishes there, which stdout never carries.',
+  },
+  {
     name: 'contract',
     tier: 'core',
     description: "A constant of the contract by name, and the value the SDK uses: the contract's, which every SDK echoes.",

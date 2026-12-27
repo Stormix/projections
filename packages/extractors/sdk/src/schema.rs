@@ -30,6 +30,10 @@ pub struct Request {
     /// under container isolation.
     #[serde(rename = "cache", default, skip_serializing_if = "Option::is_none")]
     pub cache: Option<ExtractorCache>,
+    /// Where the extractor publishes its one document, the extraction or a failure report, instead of stdout, which is
+    /// then only log. Absent, it writes the document to stdout. The processes the extractor starts don't inherit it.
+    #[serde(rename = "result", default, skip_serializing_if = "Option::is_none")]
+    pub result: Option<ResultFile>,
 }
 
 /// The projection's ID and definition.
@@ -163,6 +167,20 @@ pub struct ExtractorCache {
     /// none.
     #[serde(rename = "directory")]
     pub directory: String,
+}
+
+/// Where the extractor publishes its one document, the extraction or a failure report, instead of stdout, which is then
+/// only log. Absent, it writes the document to stdout. The processes the extractor starts don't inherit it.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct ResultFile {
+    /// The absolute path of the file to publish the result to, in a private directory the runner made for this run:
+    /// write `<file>.tmp`, close it and rename it to `file`, once. The file does not exist when the extractor starts.
+    #[serde(rename = "file")]
+    pub file: String,
+    /// The most bytes the result may hold (the definition's `execution.maxOutputBytes`): over it, publish a failure
+    /// report with the shared `resultTooLarge` message instead and exit 1.
+    #[serde(rename = "maxBytes")]
+    pub max_bytes: i64,
 }
 
 /// One aspect of the code at one revision, as produced by an extractor on stdout.

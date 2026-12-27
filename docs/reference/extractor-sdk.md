@@ -363,6 +363,14 @@ pub const REQUEST_PROTOCOL_VERSION: &str = "The extractor request has protocolVe
 
 Said when the request speaks another protocol version.
 
+### `contract::messages::RESULT_TOO_LARGE`
+
+```rust
+pub const RESULT_TOO_LARGE: &str = "The extraction is {bytes} bytes, more than the {maxBytes} the runner reads; raise execution.maxOutputBytes or extract less"
+```
+
+Said when the extraction is larger than the request's `result.maxBytes`.
+
 ### `contract::messages::RESULT_WRITTEN_TWICE`
 
 ```rust
@@ -1470,6 +1478,7 @@ The shared protocol messages, each with `{placeholder}`s the SDK fills.
 | `REQUEST_NOT_JSON` | `pub const REQUEST_NOT_JSON: &str = "The extractor request on stdin is not JSON: {error}"` | Said when the request is not JSON. |
 | `REQUEST_NOT_OBJECT` | `pub const REQUEST_NOT_OBJECT: &str = "The extractor request on stdin is not a JSON object"` | Said when the request is JSON but not an object. |
 | `REQUEST_PROTOCOL_VERSION` | `pub const REQUEST_PROTOCOL_VERSION: &str = "The extractor request has protocolVersion {version}; this module speaks {protocolVersion}. Use the module of the Projections that runs the extractor"` | Said when the request speaks another protocol version. |
+| `RESULT_TOO_LARGE` | `pub const RESULT_TOO_LARGE: &str = "The extraction is {bytes} bytes, more than the {maxBytes} the runner reads; raise execution.maxOutputBytes or extract less"` | Said when the extraction is larger than the request's `result.maxBytes`. |
 | `RESULT_WRITTEN_TWICE` | `pub const RESULT_WRITTEN_TWICE: &str = "{function} already wrote this extractor's extraction; call it once, with everything"` | Said when the extraction was written a second time. |
 | `SCHEMA_NOT_DOMAIN` | `pub const SCHEMA_NOT_DOMAIN: &str = "schema must name a domain schema, such as {defaultSchema}, not {schema}"` | Said when the extraction names something other than a domain schema. |
 | `STAGE_DUPLICATE` | `` pub const STAGE_DUPLICATE: &str = "the pipeline has two stages named `{name}`; its stages are {stages}" `` | Said when a pipeline has two stages with one name. |
@@ -1762,6 +1771,7 @@ so a document read and written back is unchanged.
 | `Relationship` | `pub struct Relationship { .. }` | A directed link between two entities, by their IDs. |
 | `Repository` | `pub struct Repository { .. }` | Where the examined revision is and what it is. |
 | `Request` | `pub struct Request { .. }` | The document an extractor receives on stdin. |
+| `ResultFile` | `pub struct ResultFile { .. }` | Where the extractor publishes its one document, the extraction or a failure report, instead of stdout, which is then only log. Absent, it writes the document to stdout. The processes the extractor starts don't inherit it. |
 | `Revision` | `pub struct Revision { .. }` | The examined revision: a commit, or the working tree. |
 | `Tolerance` | `pub struct Tolerance { .. }` | How much a numeric value may vary. Within when any declared bound holds; values that are not numbers on both sides are beyond. |
 | `Volatile` | `pub struct Volatile { .. }` | Values that may vary between runs at one revision. Without a tolerance any difference is expected variation; with one, only numbers within it are; a generated value is judged by its basis. A pair's declarations from both sides combine, the tighter winning. |
@@ -2876,6 +2886,21 @@ The document an extractor receives on stdin.
 | `projection` | `pub projection: Projection` | The projection's ID and definition. |
 | `protocol_version` | `pub protocol_version: i64` | The extractor protocol's version. |
 | `repository` | `pub repository: Repository` | Where the examined revision is and what it is. |
+| `result` | `pub result: Option<ResultFile>` | Where the extractor publishes its one document, the extraction or a failure report, instead of stdout, which is then only log. Absent, it writes the document to stdout. The processes the extractor starts don't inherit it. |
+
+### `schema::ResultFile`
+
+```rust
+pub struct ResultFile { .. }
+```
+
+Where the extractor publishes its one document, the extraction or a failure report, instead of stdout, which is then
+only log. Absent, it writes the document to stdout. The processes the extractor starts don't inherit it.
+
+| Member | Signature | Description |
+|---|---|---|
+| `file` | `pub file: String` | The absolute path of the file to publish the result to, in a private directory the runner made for this run: write `<file>.tmp`, close it and rename it to `file`, once. The file does not exist when the extractor starts. |
+| `max_bytes` | `pub max_bytes: i64` | The most bytes the result may hold (the definition's `execution.maxOutputBytes`): over it, publish a failure report with the shared `resultTooLarge` message instead and exit 1. |
 
 ### `schema::Revision`
 

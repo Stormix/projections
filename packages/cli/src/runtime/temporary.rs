@@ -48,6 +48,10 @@ impl Temporary {
         Some(temporary)
     }
 
+    pub(super) fn path(&self) -> &Path {
+        &self.0
+    }
+
     /// Points the extractor's temporary directory variables at this directory
     /// and, on Windows, its per-user data folders at directories inside it.
     fn apply(&self, environment: &mut BTreeMap<String, String>) {

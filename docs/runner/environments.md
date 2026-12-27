@@ -388,7 +388,12 @@ working directory), along with the `projections` Python module read-only at
 read-only at `/projections/node` (preloaded for a bare `node`). It updates the
 request root to match, drops Linux capabilities, disables networking, caps
 resources, uses a read-only container filesystem, and provides a bounded
-writable `/tmp`.
+writable `/tmp`. The one directory it may write on the host is `/result`, where
+the extractor publishes its result
+([publishing the result](../contracts/extractor-result.md)): the kernel bounds
+each file it writes (`--ulimit fsize`, never below what `/tmp` holds), and the
+runner stops the run once that directory holds anything but the result and its
+temporary file, or more than they may.
 
 Container provenance records the exact image digest as `pinned-toolchain` rather
 than `hermetic`. The container daemon itself remains trusted, and no socket,

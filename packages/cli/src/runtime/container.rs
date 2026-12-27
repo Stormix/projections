@@ -49,6 +49,9 @@ impl Runner {
         }
         let outcome = created.and_then(|created| self.attach(engine, &name, &run, &created, &host_environment));
         remove(&acquisition, engine, name, root, &host_environment, &outcome)?;
+        if let Some(result) = run.bounds.result {
+            result.clear_mapped(&acquisition, engine, root, &host_environment);
+        }
         outcome
     }
 
@@ -74,6 +77,9 @@ impl Runner {
         }
         if request["repository"]["files"]["file"].is_string() {
             request["repository"]["files"]["file"] = json!("/files.json");
+        }
+        if let Some(result) = run.bounds.result {
+            request["result"] = result.in_container();
         }
         // The working checkout is not mounted into the container.
         request["repository"]
@@ -161,6 +167,17 @@ fn create_argv(
         "--tmpfs".into(),
         "/tmp:rw,noexec,nosuid,size=64m,mode=1777".into(),
     ];
+    // The directory the extractor publishes its result to, the only one it may write outside /tmp. The kernel bounds
+    // each file it writes there; the runner's watch, what they hold together ([`super::result_file::Watch`]).
+    if let Some(result) = run.bounds.result {
+        let source = super::result_file::mount_source(result.directory())?;
+        create.extend([
+            "--mount".into(),
+            format!("type=bind,src={source},dst={}", super::result_file::CONTAINER_DIRECTORY),
+            "--ulimit".into(),
+            format!("fsize={}", result.container_file_bytes()),
+        ]);
+    }
     // The generation store's snapshot, read-only at a fixed path.
     if let Some(snapshot) = request["generations"]["file"].as_str() {
         ensure!(!snapshot.contains(','), "The generation snapshot path must not contain a comma");
@@ -273,6 +290,39 @@ fn remove(
 mod tests {
     use super::container_environment;
     use std::collections::BTreeMap;
+
+    #[test]
+    fn a_container_mounts_its_result_directory_each_file_bounded_by_the_kernel() {
+        let parent = tempfile::tempdir().unwrap();
+        let result = super::super::result_file::ResultFile::new(parent.path(), 100 * 1024 * 1024).unwrap();
+        let root = tempfile::tempdir().unwrap();
+        let (request, environment) = (serde_json::json!({}), BTreeMap::new());
+        let run = super::ContainerRun {
+            argv: &["node".to_owned()],
+            root: root.path(),
+            program: root.path(),
+            project: "",
+            request: &request,
+            timeout: 1000,
+            environment: &environment,
+            selected: &[],
+            python: None,
+            node: None,
+            bounds: super::super::process::Bounds {
+                stdout: 1,
+                drain: 1,
+                log: None,
+                memory: None,
+                running: None,
+                result: Some(&result),
+            },
+        };
+        let argv = super::create_argv("docker", "image", "name", &run, super::paths(&run).unwrap()).unwrap();
+        let mount = format!("type=bind,src={},dst=/result", result.directory().display());
+        assert!(argv.windows(2).any(|pair| pair == ["--mount", mount.as_str()]), "{argv:?}");
+        // Twice the larger bound, here the definition's 100 MiB.
+        assert!(argv.windows(2).any(|pair| pair == ["--ulimit", "fsize=209715200"]), "{argv:?}");
+    }
 
     #[test]
     fn a_container_gets_none_of_the_hosts_machine_variables_unless_granted() {

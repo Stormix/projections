@@ -4,6 +4,7 @@ import {spawnSync} from 'node:child_process'
 import {chmodSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
+import {preparedResult} from './result-cases.mjs'
 
 /** `value` with every string that is `from`, or a path under it, moved under `to`. */
 function moved(value, from, to) {
@@ -122,5 +123,9 @@ function preparedFailures(testCase) {
 export function prepared(family, testCase) {
   if ((family === 'protocol' || family === 'scope-globs') && testCase.stdin?.repository) return preparedProtocol(testCase)
   if (family === 'failures') return preparedFailures(testCase)
+  if (family === 'result') {
+    const {directory, cleanup} = temporary()
+    return {testCase: preparedResult(testCase, directory), cleanup}
+  }
   return {testCase}
 }

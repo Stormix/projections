@@ -1,11 +1,10 @@
-// `result()` writes an extractor's extraction to stdout, and `extraction()` builds it: the protocol's fields filled in,
+// `result()` publishes an extractor's extraction (to the request's result file, else stdout), and `extraction()` builds it: the protocol's fields filled in,
 // entities and relationships given as lists or keyed by ID, sorted in the Engine's order and checked for basic shape.
 import type {Entity, Extraction, Relationship} from '@githubnext/projections-schemas'
 import {DEFAULT_SCHEMA, PROTOCOL_VERSION} from './constants/contract.generated.ts'
 import {article, described, isObject, quoted, say} from './messages.ts'
 import {withSubject} from './subject.ts'
-import {extractionWritten, stdoutTaken, warnings, wroteExtraction} from './report.ts'
-import {writeAll} from './stdout.ts'
+import {extractionWritten, publishExtraction, stdoutTaken, warnings, wroteExtraction} from './report.ts'
 
 export {DEFAULT_SCHEMA, PROTOCOL_VERSION} from './constants/contract.generated.ts'
 
@@ -137,7 +136,7 @@ export function extraction(fields: ExtractionFields = {}): Extraction {
 let written = false
 
 /**
- * Writes the extraction to stdout and returns it: `extraction(fields)`, as JSON (so an extraction `extraction()` built
+ * Publishes the extraction, to the file the request names in `result` or else to stdout, and returns it: `extraction(fields)`, as JSON (so an extraction `extraction()` built
  * is written as it is), with the warnings `warn()` reported
  * beside it. Call it once, with everything. A value
  * JSON can't hold (a non-finite number, a bigint) is an error naming its item, rather than a silent `null`.
@@ -161,10 +160,10 @@ export function result(fields: ExtractionFields = {}): Extraction {
     }
     return value
   })
-  // A failure report holds stdout when an error ended the extractor first: stdout takes one document.
+  // A failure report is the one document when an error ended the extractor first.
   if (stdoutTaken()) return document
   // Whole, before it returns: fail() or an uncaught error may end the process next.
-  writeAll(1, text)
+  publishExtraction(text)
   written = true
   wroteExtraction()
   return document

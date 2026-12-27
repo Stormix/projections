@@ -172,7 +172,17 @@ fn logged(id: &str, error: &anyhow::Error, failure: &super::ProcessFailure) -> S
     } else {
         stderr
     };
-    format!("projections: {id} failed: {}\n\n{}\n", super::detail(error), stderr.trim_end())
+    let printed = failure.printed();
+    let printed = if printed.trim().is_empty() {
+        String::new()
+    } else {
+        format!("\n\nIt wrote to stdout, beside the result it published:\n{}", printed.trim_end())
+    };
+    format!(
+        "projections: {id} failed: {}\n\n{}{printed}\n",
+        super::detail(error),
+        stderr.trim_end()
+    )
 }
 
 /// Removes the file of the whole error of the failed extractor in `error`, when it has one: for a failure that is never
@@ -294,6 +304,20 @@ mod tests {
                 .ends_with("\n\nThe extractor wrote nothing to stderr.\n")
         );
         assert!(quiet.downcast_ref::<super::super::ProcessFailure>().unwrap().log.is_some());
+        // What it printed beside a result it published follows stderr, its credentials removed, in both logs.
+        let mut printing = super::super::ProcessFailure::exited("projections exited with 1", "an error\n", false);
+        printing.printed = format!("Loading https://user:{marker}@db.example.test/x\n").into_bytes();
+        let error = super::record(&again, "api/v1", anyhow::Error::from(printing));
+        let written = std::fs::read_to_string(&again).unwrap();
+        assert!(
+            written.ends_with("an error\n\nIt wrote to stdout, beside the result it published:\nLoading https://db.example.test/x\n"),
+            "{written}"
+        );
+        let logged = crate::runtime::logged(&error);
+        assert!(
+            logged.ends_with("\n  an error\n  [stdout]\n  Loading https://db.example.test/x"),
+            "{logged}"
+        );
     }
 
     #[test]

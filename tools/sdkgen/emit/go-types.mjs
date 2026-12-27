@@ -15,6 +15,7 @@ const records = [
   'Capabilities',
   'GenerationSnapshot',
   'ExtractorCache',
+  'ResultFile',
   'Entity',
   'Relationship',
   'Evidence',

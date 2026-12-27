@@ -83,6 +83,7 @@ mod tests {
                 overflow: None,
                 runner_git: false,
                 log: None,
+                printed: Vec::new(),
             })
             .context("Extractor typescript-public-api failed")
         };
@@ -110,6 +111,7 @@ mod tests {
             overflow: None,
             runner_git: false,
             log: None,
+            printed: Vec::new(),
         };
         let error = super::apart_advice(&definition, failure.into());
         // As an extraction's diagnostic: the runner's timeout, the fresh budget and the part, never a progress line.
@@ -137,6 +139,7 @@ mod tests {
             overflow: None,
             runner_git: false,
             log: None,
+            printed: Vec::new(),
         };
         let failed = anyhow::Error::from(failed);
         assert_eq!(super::super::diagnostics::detail(&failed), "Error: Cannot find module 'typescript'");

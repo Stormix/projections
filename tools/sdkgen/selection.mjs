@@ -11,6 +11,7 @@ export const protocolTypes = [
   {name: 'Capabilities', at: 'extractor-request/v0.json#/properties/capabilities'},
   {name: 'GenerationSnapshot', at: 'extractor-request/v0.json#/properties/generations'},
   {name: 'ExtractorCache', at: 'extractor-request/v0.json#/properties/cache'},
+  {name: 'ResultFile', at: 'extractor-request/v0.json#/properties/result'},
   {name: 'Revision', at: 'extraction-document/v0.json#/$defs/revision'},
   {name: 'Extraction', at: 'extraction/v0.json#'},
   {name: 'Entity', at: 'extraction/v0.json#/$defs/entity'},

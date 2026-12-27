@@ -208,6 +208,7 @@ fn an_extractor_that_times_out_in_a_partial_clone_is_told_to_fetch_first() {
             overflow: None,
             runner_git: false,
             log: None,
+            printed: Vec::new(),
         })
     };
     let message = format!("{:#}", Runner::new(root.clone(), false).timeout_advice(&definition, timed_out()));

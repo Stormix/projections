@@ -205,6 +205,12 @@
       "placeholders": {"function":"the SDK's name for writing the extraction"}
     },
     {
+      "name": "resultTooLarge",
+      "when": "the extraction is larger than the request's `result.maxBytes`",
+      "template": "The extraction is {bytes} bytes, more than the {maxBytes} the runner reads; raise execution.maxOutputBytes or extract less",
+      "placeholders": {"bytes":"the extraction's size, in UTF-8 bytes","maxBytes":"the request's `result.maxBytes`"}
+    },
+    {
       "name": "anchorInvalid",
       "when": "a subject anchor is empty or not a path",
       "template": "An anchor of the subject is a nonempty project-relative path or glob, not {anchor}",
@@ -638,6 +644,17 @@
     },
     {"concept":"The most warnings kept","constants":["maxWarnings"]},
     {
+      "concept": "Write to the run's log",
+      "cells": {
+        "typescript": ["log()"],
+        "python": {"gap":"none yet: write to `sys.stderr`"},
+        "rust": {"gap":"`eprintln!` writes to stderr, the run's log"},
+        "go": {"gap":"none yet: write to `os.Stderr`"},
+        "dotnet": {"gap":"none yet: write to `Console.Error`"},
+        "java": {"gap":"none yet: write to `System.err`"}
+      }
+    },
+    {
       "concept": "Report a failure",
       "cells": {
         "typescript": ["fail()"],
@@ -745,6 +762,12 @@
       "tier": "core",
       "cases": "sdk/failures.json",
       "description": "An extractor that ends with an error, raised as its language raises one; the failure report it writes and its exit status."
+    },
+    {
+      "name": "result",
+      "tier": "core",
+      "cases": "sdk/result.json",
+      "description": "An extractor whose request names a result file, printing to stdout around publishing; the document it publishes there, which stdout never carries."
     },
     {
       "name": "contract",

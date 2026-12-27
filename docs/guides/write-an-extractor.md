@@ -397,12 +397,12 @@ schema, `database/v0` drawn by the
 [`database` renderer](../builtins/renderers/database.md#the-extraction-it-reads),
 with tables, their columns, keys, foreign keys and enums. Last, `run` runs
 `extract` as the process Projections starts: the request on stdin, the
-extraction on stdout, or a failure report that Projections shows as the reason.
+extraction or failure report to a file (stdout is only log; use `log()`).
 
 ```ts
 import {request as stdinRequest, result} from '@githubnext/projections-sdk/extractor'
 
-/** Runs as an extractor process: the request on stdin, the extraction (or a failure report) on stdout. */
+/** Runs as an extractor process: the request on stdin, the extraction (or a failure report) published. */
 export async function run(compose: Compose = defaults, request: Request = stdinRequest): Promise<void> {
   result(await extract(request, compose))
 }

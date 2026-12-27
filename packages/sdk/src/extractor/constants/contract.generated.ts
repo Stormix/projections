@@ -59,6 +59,8 @@ export const messages = {
   extractionUnknownField: "An extraction has no field {field}; besides its entities and relationships it may have {fields}",
   /** Said when the extraction was written a second time. */
   resultWrittenTwice: "{function} already wrote this extractor's extraction; call it once, with everything",
+  /** Said when the extraction is larger than the request's `result.maxBytes`. */
+  resultTooLarge: "The extraction is {bytes} bytes, more than the {maxBytes} the runner reads; raise execution.maxOutputBytes or extract less",
   /** Said when a subject anchor is empty or not a path. */
   anchorInvalid: "An anchor of the subject is a nonempty project-relative path or glob, not {anchor}",
   /** Said when a subject anchor leaves the project. */

@@ -16,9 +16,11 @@ export type Summaries = 'sdk' | 'messages'
 
 /** The process's shared state. */
 export interface Shared {
-  /** The document stdout holds, once it holds one. */
+  /** The document the extractor published, once it published one: to stdout, or to `result`'s file. */
   stdout: 'extraction' | 'failure' | undefined
   summaries: Summaries
+  /** Where the runner asked for the document (its request's `result`), when it named a file. */
+  result?: {file: string; maxBytes: number}
 }
 
 /** Whether `value` is the shared state, as another copy of the SDK made it. */

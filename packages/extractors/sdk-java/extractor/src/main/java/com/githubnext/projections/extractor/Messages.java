@@ -57,6 +57,9 @@ final class Messages {
     /** Said when the extraction was written a second time. */
     static final String RESULT_WRITTEN_TWICE = "{function} already wrote this extractor's extraction; call it once, with everything";
 
+    /** Said when the extraction is larger than the request's <code>result.maxBytes</code>. */
+    static final String RESULT_TOO_LARGE = "The extraction is {bytes} bytes, more than the {maxBytes} the runner reads; raise execution.maxOutputBytes or extract less";
+
     /** Said when a subject anchor is empty or not a path. */
     static final String ANCHOR_INVALID = "An anchor of the subject is a nonempty project-relative path or glob, not {anchor}";
 

@@ -145,7 +145,7 @@ export const repositorySchemas: RepositorySchema[] = [
   {
     name: 'sdk-cases',
     title: 'Extractor SDK conformance cases',
-    files: 'packages/schemas/fixtures/sdk/{composition,preservation,failures}.json',
+    files: 'packages/schemas/fixtures/sdk/{composition,preservation,failures,result}.json',
     schema: fixtures.SdkCasesSchema,
   },
   {

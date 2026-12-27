@@ -1,6 +1,7 @@
 // Helpers for extractors, so an extractor handles none of the protocol's JSON: `request` is the request on stdin
-// (`readRequest()` reads it), with accessors such as `request.root` and `request.inputs`, and `result()` writes the
-// extraction to stdout (`extraction()` builds it), with the protocol's fields filled in and its items sorted. For
+// (`readRequest()` reads it), with accessors such as `request.root` and `request.inputs`, and `result()` publishes the
+// extraction to the file the request names, else stdout (`extraction()` builds it), with the protocol's fields filled
+// in and its items sorted; `log()` writes diagnostics to stderr, the run's log. For
 // extractors that write generated values (see docs/design/generated-values.md), `basis()` records what a value was
 // generated from, `basisDigest()` names it, and `generations()` reuses a value the runner's generation store already
 // holds for the same declared path and basis, so equal inputs give byte-identical text. An extractor library is a
@@ -20,6 +21,7 @@ export {Request, readRequest, request} from './extractor/request.ts'
 export {ToolError, ToolFailedError, ToolNotStartedError, ToolOutputTooLargeError} from './extractor/tool-error.ts'
 export type {ToolEnding} from './extractor/tool-error.ts'
 export type {ToolOptions, ToolOutput} from './extractor/tool-runner.ts'
+export {log} from './extractor/log.ts'
 export {MAX_WARNINGS, fail, setSummaries, warn} from './extractor/report.ts'
 export type {Diagnostic, Summaries} from './extractor/report.ts'
 export {TOKEN_ESTIMATORS, estimateTokens} from './extractor/tokens.ts'

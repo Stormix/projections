@@ -508,8 +508,12 @@ compared and what you couldn't verify.
 
 ## Extractor
 
-The extractor reads one JSON request on stdin and writes one extraction on
-stdout; stderr is for diagnostics. It runs as argv (no shell) from the
+The extractor reads one JSON request on stdin and publishes one extraction to
+the file the request names in `result.file`: write `<file>.tmp`, close it, then
+rename it to `file`, once (without `result`, write it to stdout). The TypeScript
+SDK does this for you, so stdout is free for any output there, with `log()` for
+diagnostics; the other SDKs still write stdout, which then holds the extraction
+alone, diagnostics on stderr. It runs as argv (no shell) from the
 definition's project (the directory holding its `.github/projections`; the
 repository root unless it is a nested project), with this repository's own
 toolchain: Projections never installs anything. Every path in the definition
@@ -519,7 +523,8 @@ toolchain: Projections never installs anything. Every path in the definition
 {"protocolVersion": 0, "projection": {"id": "...", "definition": {}},
  "repository": {"mode": "in-place", "root": "/abs/examined/revision", "project": "",
                 "revision": {"kind": "commit", "ref": "..."}, "checkout": "/abs/where/dependencies/are"},
- "capabilities": {"trusted": true, "network": false}}
+ "capabilities": {"trusted": true, "network": false},
+ "result": {"file": "/abs/private/extraction.json", "maxBytes": 67108864}}
 ```
 
 Read the examined revision under `repository.root`, the project's files in its
@@ -729,7 +734,7 @@ missing path in `missingInputs` when the subject doesn't exist.
 - Fail loudly (nonzero exit, a message on stderr). Never print an empty
   extraction to hide an error.
 - Limits: 30 s by default (`execution.timeoutMs`, up to 3600000), 64 MiB of
-  stdout (`execution.maxOutputBytes`, up to 134217728) and 50000 entities
+  extraction (`execution.maxOutputBytes`, up to 134217728; `result.maxBytes`) and 50000 entities
   (`execution.maxEntities`, up to 250000); stderr is unlimited. Declare what it reads in `execution.scope`, so other
   revisions check out only that (`--workspace sparse`): seconds, not minutes.
 - When it may read anywhere but what changes it usually lives in a few places,

@@ -208,7 +208,7 @@ What an extraction holds, for `extraction()` and `result()`.
 ### `ExtractorRequest`
 
 ```ts
-interface ExtractorRequest extends Omit<{ cache?: { directory: string; }; capabilities: { network: boolean; trusted: boolean; }; generations?: { file: string; }; projection: { definition: { $schema?: string; comparator?: string | { builtin: "api-compatibility"; options?: Record<string, Json>; } | { file: string; options?: Record<string, Json>; sources?: string[]; } | { options?: { order?: { by: "dependents" | `data.${string}`; direction?: "ascending" | "descending"; }; }; }; configuration?: string[]; correspondence?: Record<string, string[]>; description?: string; execution?: { buildOutputs?: string[]; determinism?: "environmental" | "observed" | "pure"; environment?: string[]; maxEntities?: number; maxOutputBytes?: number; network?: boolean; prepare?: string[]; reproducibility?: "external" | "hermetic" | "local" | "pinned-toolchain" | "unknown"; scope?: string[]; timeoutMs?: number; }; extractor: string | { access?: "checkout" | "files"; command: string[]; sources?: string[]; }; id: string; inputs?: Record<string, Json>; presentation?: { changesOnly?: boolean; durationMs?: number; highlighting?: "animated" | "off" | "on"; kinds?: Record<string, { color?: "amber" | "blue" | "citron" | "cyan" | "danger" | "emerald" | "green" | "indigo" | "info" | "lime" | "neutral" | "orange" | "pink" | "purple" | "red" | "rose" | "sky" | "success" | "teal" | "violet" | "warning"; fields?: Record<string, { phrase?: string; }>; icon?: string; noun?: { plural: string; singular: string; }; }>; mode?: "animated" | "diff" | "side-by-side" | "swipe"; noun?: { plural: string; singular: string; }; rendererOptions?: Record<string, boolean | number | string | { field: string; icon?: string; unit: string; }[]>; versionAttributes?: string[]; }; relevance?: string[]; renderer: string | { bundle: string; sources?: string[]; } | { source: string; sources?: string[]; }; title?: string; tokens?: { estimator: string; family?: string; }; }; id: string; }; protocolVersion: 0; repository: { buildOutputs?: string[]; checkout?: string; declaredScope?: string[]; files?: { file: string; }; git?: { directory: string; tree: string; }; mode: "git-objects" | "in-place" | "materialized" | "workspace"; project?: string; revision: { commit: string; dirty: boolean; kind: "commit" | "working-tree"; ref: string; }; root?: string; scope?: string[]; }; }, "projection" | "repository">
+interface ExtractorRequest extends Omit<{ cache?: { directory: string; }; capabilities: { network: boolean; trusted: boolean; }; generations?: { file: string; }; projection: { definition: { $schema?: string; comparator?: string | { builtin: "api-compatibility"; options?: Record<string, Json>; } | { file: string; options?: Record<string, Json>; sources?: string[]; } | { options?: { order?: { by: "dependents" | `data.${string}`; direction?: "ascending" | "descending"; }; }; }; configuration?: string[]; correspondence?: Record<string, string[]>; description?: string; execution?: { buildOutputs?: string[]; determinism?: "environmental" | "observed" | "pure"; environment?: string[]; maxEntities?: number; maxOutputBytes?: number; network?: boolean; prepare?: string[]; reproducibility?: "external" | "hermetic" | "local" | "pinned-toolchain" | "unknown"; scope?: string[]; timeoutMs?: number; }; extractor: string | { access?: "checkout" | "files"; command: string[]; sources?: string[]; }; id: string; inputs?: Record<string, Json>; presentation?: { changesOnly?: boolean; durationMs?: number; highlighting?: "animated" | "off" | "on"; kinds?: Record<string, { color?: "amber" | "blue" | "citron" | "cyan" | "danger" | "emerald" | "green" | "indigo" | "info" | "lime" | "neutral" | "orange" | "pink" | "purple" | "red" | "rose" | "sky" | "success" | "teal" | "violet" | "warning"; fields?: Record<string, { phrase?: string; }>; icon?: string; noun?: { plural: string; singular: string; }; }>; mode?: "animated" | "diff" | "side-by-side" | "swipe"; noun?: { plural: string; singular: string; }; rendererOptions?: Record<string, boolean | number | string | { field: string; icon?: string; unit: string; }[]>; versionAttributes?: string[]; }; relevance?: string[]; renderer: string | { bundle: string; sources?: string[]; } | { source: string; sources?: string[]; }; title?: string; tokens?: { estimator: string; family?: string; }; }; id: string; }; protocolVersion: 0; repository: { buildOutputs?: string[]; checkout?: string; declaredScope?: string[]; files?: { file: string; }; git?: { directory: string; tree: string; }; mode: "git-objects" | "in-place" | "materialized" | "workspace"; project?: string; revision: { commit: string; dirty: boolean; kind: "commit" | "working-tree"; ref: string; }; root?: string; scope?: string[]; }; result?: { file: string; maxBytes: number; }; }, "projection" | "repository">
 ```
 
 The document an extractor receives on stdin.
@@ -221,6 +221,7 @@ The document an extractor receives on stdin.
 | `projection` | `projection: { definition: Definition; id: string }` |  |
 | `protocolVersion` | `protocolVersion: 0` |  |
 | `repository` | `repository: Omit<{ buildOutputs?: string[]; checkout?: string; declaredScope?: string[]; files?: { file: string; }; git?: { directory: string; tree: string; }; mode: "git-objects" \| "in-place" \| "materialized" \| "workspace"; project?: string; revision: { commit: string; dirty: boolean; kind: "commit" \| "working-tree"; ref: string; }; root?: string; scope?: string[]; }, "revision"> & { revision: Revision }` |  |
+| `result` | `result?: { file: string; maxBytes: number; }` |  |
 
 ### `fail`
 
@@ -289,6 +290,16 @@ type Json = ReadonlyArray<Json> | boolean | null | number | string | { readonly 
 ```
 
 JSON values, as an extraction holds them.
+
+### `log`
+
+```ts
+log(...args: Array<unknown>): void
+```
+
+Writes `args` to stderr, the run's log, formatted as `console.log` formats them, on a line of their own. The way to
+write diagnostics: stdout isn't the extraction's any more, but stderr is always the log. A warning that should be
+shown with the projection is `warn()`'s, which reports it in the extraction.
 
 ### `MAX_BASIS_PART_BYTES`
 
@@ -460,7 +471,7 @@ protocol still work; `JSON.stringify(request)` writes the request as it came.
 result(fields?: ExtractionFields): Extraction
 ```
 
-Writes the extraction to stdout and returns it: `extraction(fields)`, as JSON (so an extraction `extraction()` built
+Publishes the extraction, to the file the request names in `result` or else to stdout, and returns it: `extraction(fields)`, as JSON (so an extraction `extraction()` built
 is written as it is), with the warnings `warn()` reported
 beside it. Call it once, with everything. A value
 JSON can't hold (a non-finite number, a bigint) is an error naming its item, rather than a silent `null`.

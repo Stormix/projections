@@ -59,6 +59,9 @@ internal static partial class Messages
     /// <summary>Said when the extraction was written a second time.</summary>
     internal const string ResultWrittenTwice = "{function} already wrote this extractor's extraction; call it once, with everything";
 
+    /// <summary>Said when the extraction is larger than the request's <c>result.maxBytes</c>.</summary>
+    internal const string ResultTooLarge = "The extraction is {bytes} bytes, more than the {maxBytes} the runner reads; raise execution.maxOutputBytes or extract less";
+
     /// <summary>Said when a subject anchor is empty or not a path.</summary>
     internal const string AnchorInvalid = "An anchor of the subject is a nonempty project-relative path or glob, not {anchor}";
 

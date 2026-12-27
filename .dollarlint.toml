@@ -528,6 +528,10 @@ file = "packages/schemas/fixtures/sdk/failures.json"
 schema = "./packages/schemas/internal/sdk-cases.json"
 
 [[schemas.associations]]
+file = "packages/schemas/fixtures/sdk/result.json"
+schema = "./packages/schemas/internal/sdk-cases.json"
+
+[[schemas.associations]]
 file = "packages/schemas/fixtures/sdk/gaps.json"
 schema = "./packages/schemas/internal/sdk-gaps.json"
 

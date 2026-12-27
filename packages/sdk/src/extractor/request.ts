@@ -8,6 +8,7 @@ import {join, sep} from 'node:path'
 import {isatty} from 'node:tty'
 import type {Definition, ExtractorRequest} from '@githubnext/projections-schemas'
 import {quoted, say} from './messages.ts'
+import {publishTo} from './publish.ts'
 import {reportFailures} from './report.ts'
 import {PROTOCOL_VERSION} from './result.ts'
 import {anchorName, byBytes, globExpression, recordAnchor, requireInScope} from './subject.ts'
@@ -323,6 +324,7 @@ export function readRequest(fd = 0): Request {
         : say('requestProtocolVersion', {version: quoted(version), protocolVersion: PROTOCOL_VERSION}),
     )
   }
+  publishTo((value as {result?: unknown}).result)
   return new Request(value as ExtractorRequest)
 }
 

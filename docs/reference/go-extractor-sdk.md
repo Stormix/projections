@@ -727,12 +727,28 @@ Request is the document an extractor receives on stdin.
 | `Repository` | `Repository Repository` | Repository is where the examined revision is and what it is. |
 | `RepositoryRoot` | `func (*Request) RepositoryRoot() (string, error)` | RepositoryRoot is the examined revision's root directory, Repository.Root. A request in git-objects mode has none, which is an error. |
 | `RequireTrust` | `func (*Request) RequireTrust() error` | RequireTrust fails unless the run is trusted (--trust): call it immediately before running ecosystem tools or repository code. `Request.Run` calls it unless told the tool runs no repository code. |
+| `Result` | `Result *ResultFile` | Result is where the extractor publishes its one document, the extraction or a failure report, instead of stdout, which is then only log. Absent, it writes the document to stdout. The processes the extractor starts don't inherit it. |
 | `Root` | `func (*Request) Root() (string, error)` | Root is the project's directory in the examined revision: read its files here, and give evidence relative to it. |
 | `Run` | `func (*Request) Run(command ToolCommand) (ToolOutput, error)` | Run runs command's tool with its arguments, each passed as it is, never through a shell, and waits for it: after checking trust (unless SkipTrustCheck), in the project's directory unless Dir names another, with `ToolEnvironment` of the definition's grants and its own Env over them, and stdout bounded by `Request.MaxToolOutput`. When it fails the error is a `*ToolError`, which a failure's summary says only in the SDK's words, led by its Purpose. |
 | `SubjectExists` | `func (*Request) SubjectExists(path string) (bool, error)` | SubjectExists is whether path, an anchor of what the projection describes (its subject: a workflow, a manifest, a schema file), is one of the project's `Request.Files` or a folder holding some. `Request.Finish` reports the subject's presence: `Absent` when no anchor checked exists (the extraction must then have no items, and names those anchors in MissingInputs), else `Present`, when anchors checked beside one that exists, such as a fallback location, aren't missing. Don't check inputs whose absence leaves the subject in place this way. |
 | `SubjectMatches` | `func (*Request) SubjectMatches(pattern string) (bool, error)` | SubjectMatches is `Request.SubjectExists` for a glob anchor: whether pattern (* within a folder, ** across folders, ? one character) matches one of the project's `Request.Files`. One that matches none is a missing input when no anchor exists. Like a path anchor, a pattern without a wildcard outside a declared scope is an error; one with a wildcard is matched within the scope. |
 | `Trusted` | `func (*Request) Trusted() bool` | Trusted is whether the run is trusted (--trust): call it before running repository code or ecosystem tools. |
 | `Warn` | `func (*Request) Warn(warning Diagnostic) error` | Warn reports warning about the examined revision without failing: `Request.Finish` puts it beside the extraction, among its warnings, which the runner records with the saved extraction's limitations, and it is written to stderr. At most `MaxWarnings` are kept. |
+
+### `ResultFile`
+
+```go
+type ResultFile struct
+```
+
+ResultFile is where the extractor publishes its one document, the extraction or a failure report, instead of stdout,
+which is then only log. Absent, it writes the document to stdout. The processes the extractor starts don't inherit
+it.
+
+| Member | Signature | Description |
+|---|---|---|
+| `File` | `File string` | File is the absolute path of the file to publish the result to, in a private directory the runner made for this run: write `<file>.tmp`, close it and rename it to `file`, once. The file does not exist when the extractor starts. |
+| `MaxBytes` | `MaxBytes int` | MaxBytes is the most bytes the result may hold (the definition's `execution.maxOutputBytes`): over it, publish a failure report with the shared `resultTooLarge` message instead and exit 1. |
 
 ### `Revision`
 

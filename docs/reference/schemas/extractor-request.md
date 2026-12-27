@@ -34,5 +34,8 @@ definitions into [`packages/schemas/schemas/extractor-request/v0.json`](../../..
 | `generations.file` | string | Yes | A read-only JSON Lines snapshot of the generation store: one `{"path", "basis", "value"}` per line, keyed by a generated declaration's `path` and its basis digest. At least 1 character. |
 | `cache` | object |  | A custom extractor's cache for what it builds and downloads, such as a harness it compiles against the examined revision; never its extractions, which must not depend on what it holds. Absent for built-in extractors and under container isolation. |
 | `cache.directory` | string | Yes | A directory the extractor may write, also named in `PROJECTIONS_EXTRACTOR_CACHE`: the projection's own, kept across runs and revisions and trimmed to a budget, or a private one removed when the run ends when there is none. At least 1 character. |
+| `result` | object |  | Where the extractor publishes its one document, the extraction or a failure report, instead of stdout, which is then only log. Absent, it writes the document to stdout. The processes the extractor starts don't inherit it. |
+| `result.file` | string | Yes | The absolute path of the file to publish the result to, in a private directory the runner made for this run: write `<file>.tmp`, close it and rename it to `file`, once. The file does not exist when the extractor starts. At least 1 character. |
+| `result.maxBytes` | integer | Yes | The most bytes the result may hold (the definition's `execution.maxOutputBytes`): over it, publish a failure report with the shared `resultTooLarge` message instead and exit 1. At least 1. At most 134217728. |
 
 No other properties are allowed.
