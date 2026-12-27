@@ -19,8 +19,8 @@ constant values and attributes) as
 [language-neutral contract facts](../../../docs/reference/schemas/api.md#contract),
 with C#'s word for each kind of declaration as `term` (such as `record class`);
 only the `virtual`, `override` and `sealed` modifiers, the members the compiler
-generated for a record, and the generic parameters each member's types name, by
-place (`placed`), are .NET's own, in `contract.native`. A record's
+generated for a record, and the generic parameters each member's or type's types
+name, by place (`placed`), are .NET's own, in `contract.native`. A record's
 compiler-generated members (`Equals`, `ToString`, `Deconstruct`, `<Clone>$` and
 the like) aren't listed as declarations; its type's `native.generated` names
 them, so compatibility still judges them. The extraction declares

@@ -110,6 +110,75 @@
     },
     {
       "after": [
+        "M:Sorter.Mixed``2"
+      ],
+      "before": [
+        "M:Sorter.Mixed``2"
+      ],
+      "collection": "entities",
+      "context": {
+        "after": [
+          "T:Sorter",
+          "contains:T:Sorter:M:Sorter.Mixed``2"
+        ],
+        "before": [
+          "T:Sorter",
+          "contains:T:Sorter:M:Sorter.Mixed``2"
+        ]
+      },
+      "correspondence": "exact",
+      "id": "M:Sorter.Mixed``2",
+      "status": "modified",
+      "summary": "Compatible: Attribute `System.ObsoleteAttribute` was added."
+    },
+    {
+      "after": [
+        "M:Sorter.Order``1"
+      ],
+      "before": [
+        "M:Sorter.Order``1"
+      ],
+      "collection": "entities",
+      "context": {
+        "after": [
+          "T:Sorter",
+          "contains:T:Sorter:M:Sorter.Order``1"
+        ],
+        "before": [
+          "T:Sorter",
+          "contains:T:Sorter:M:Sorter.Order``1"
+        ]
+      },
+      "correspondence": "exact",
+      "id": "M:Sorter.Order``1",
+      "status": "modified",
+      "summary": "Compatible: Type parameter `T`'s constraint changed from `System.IComparable<A>` to `System.IComparable<T>` only in the names of generic parameters; Type parameter `A` was renamed to `T`."
+    },
+    {
+      "after": [
+        "M:Sorter.Sort``2"
+      ],
+      "before": [
+        "M:Sorter.Sort``2"
+      ],
+      "collection": "entities",
+      "context": {
+        "after": [
+          "T:Sorter",
+          "contains:T:Sorter:M:Sorter.Sort``2"
+        ],
+        "before": [
+          "T:Sorter",
+          "contains:T:Sorter:M:Sorter.Sort``2"
+        ]
+      },
+      "correspondence": "exact",
+      "id": "M:Sorter.Sort``2",
+      "status": "modified",
+      "summary": "Breaking (binary, source): Type parameter `A`'s constraint `System.IComparable<A>` kept its text but names something else: `A` was generic parameter 1 of the method and is now generic parameter 2 of the method."
+    },
+    {
+      "after": [
         "M:Triple.Deconstruct(System.Int32@)"
       ],
       "before": [],
@@ -151,6 +220,58 @@
       "id": "T:Box`1",
       "status": "modified",
       "summary": "Compatible: Type parameter `T` lost the constraint `class`; code that compiled against it still does."
+    },
+    {
+      "after": [
+        "T:Constrained`2"
+      ],
+      "before": [
+        "T:Constrained`2"
+      ],
+      "collection": "entities",
+      "correspondence": "exact",
+      "id": "T:Constrained`2",
+      "status": "modified",
+      "summary": "Breaking (binary, source): Type parameter `A`'s constraint `System.IEquatable<A>` kept its text but names something else: `A` was generic parameter 1 of the type and is now generic parameter 2 of the type."
+    },
+    {
+      "after": [
+        "T:Contextual`3"
+      ],
+      "before": [
+        "T:Contextual`3"
+      ],
+      "collection": "entities",
+      "correspondence": "exact",
+      "id": "T:Contextual`3",
+      "status": "modified",
+      "summary": "Breaking (binary, source): Type parameter `T`'s constraint `notnull` kept its text but names something else: `notnull` was generic parameter 1 of the type and is now generic parameter 2 of the type."
+    },
+    {
+      "after": [
+        "T:Derived`2"
+      ],
+      "before": [
+        "T:Derived`2"
+      ],
+      "collection": "entities",
+      "correspondence": "exact",
+      "id": "T:Derived`2",
+      "status": "modified",
+      "summary": "Breaking (binary, source): Base type `System.Collections.Generic.List<A>` kept its text but names something else: `A` was generic parameter 1 of the type and is now generic parameter 2 of the type."
+    },
+    {
+      "after": [
+        "T:Downgraded`1"
+      ],
+      "before": [
+        "T:Downgraded`1"
+      ],
+      "collection": "entities",
+      "correspondence": "exact",
+      "id": "T:Downgraded`1",
+      "status": "modified",
+      "summary": "Compatible: Attribute `System.ObsoleteAttribute` was added."
     },
     {
       "after": [
@@ -198,6 +319,19 @@
     },
     {
       "after": [
+        "T:Marked`2"
+      ],
+      "before": [
+        "T:Marked`2"
+      ],
+      "collection": "entities",
+      "correspondence": "exact",
+      "id": "T:Marked`2",
+      "status": "modified",
+      "summary": "Breaking (binary, source): Implemented interface `IMarker<A>` kept its text but names something else: `A` was generic parameter 1 of the type and is now generic parameter 2 of the type."
+    },
+    {
+      "after": [
         "T:Named"
       ],
       "before": [
@@ -224,6 +358,42 @@
     },
     {
       "after": [
+        "T:Outer`1"
+      ],
+      "before": [
+        "T:Outer`1"
+      ],
+      "collection": "entities",
+      "correspondence": "exact",
+      "id": "T:Outer`1",
+      "status": "modified",
+      "summary": "Compatible: Type parameter `K` was renamed to `S`."
+    },
+    {
+      "after": [
+        "T:Outer`1.Inner`1"
+      ],
+      "before": [
+        "T:Outer`1.Inner`1"
+      ],
+      "collection": "entities",
+      "context": {
+        "after": [
+          "T:Outer`1",
+          "contains:T:Outer`1:T:Outer`1.Inner`1"
+        ],
+        "before": [
+          "T:Outer`1",
+          "contains:T:Outer`1:T:Outer`1.Inner`1"
+        ]
+      },
+      "correspondence": "exact",
+      "id": "T:Outer`1.Inner`1",
+      "status": "modified",
+      "summary": "Compatible: Implemented interface changed from `IMarker<K>` to `IMarker<S>` only in the names of generic parameters."
+    },
+    {
+      "after": [
         "T:Pair"
       ],
       "before": [
@@ -234,6 +404,19 @@
       "id": "T:Pair",
       "status": "modified",
       "summary": "Compatible: Now writes `ToString()` by hand instead of the compiler generating it; The compiler now generates `Deconstruct(out System.String, out System.String)` instead of the record writing it by hand."
+    },
+    {
+      "after": [
+        "T:Picked`2"
+      ],
+      "before": [
+        "T:Picked`2"
+      ],
+      "collection": "entities",
+      "correspondence": "exact",
+      "id": "T:Picked`2",
+      "status": "modified",
+      "summary": "Breaking (binary, source): Type parameter `B` lost the constraint `IMarker<A>`; Type parameter `A` gained the constraint `IMarker<A>`."
     },
     {
       "after": [
@@ -263,6 +446,32 @@
     },
     {
       "after": [
+        "T:RenamedByName`1"
+      ],
+      "before": [
+        "T:RenamedByName`1"
+      ],
+      "collection": "entities",
+      "correspondence": "exact",
+      "id": "T:RenamedByName`1",
+      "status": "modified",
+      "summary": "Compatible: Implemented interface changed from `IMarker<A>` to `IMarker<T>` only in the names of generic parameters; Type parameter `T`'s constraint changed from `IMarker<A>` to `IMarker<T>` only in the names of generic parameters; Type parameter `A` was renamed to `T`."
+    },
+    {
+      "after": [
+        "T:Renamed`1"
+      ],
+      "before": [
+        "T:Renamed`1"
+      ],
+      "collection": "entities",
+      "correspondence": "exact",
+      "id": "T:Renamed`1",
+      "status": "modified",
+      "summary": "Compatible: Base type changed from `System.Collections.Generic.List<A>` to `System.Collections.Generic.List<T>` only in the names of generic parameters; Type parameter `T`'s constraint changed from `System.IComparable<A>` to `System.IComparable<T>` only in the names of generic parameters; Type parameter `A` was renamed to `T`."
+    },
+    {
+      "after": [
         "T:Shape"
       ],
       "before": [
@@ -273,6 +482,69 @@
       "id": "T:Shape",
       "status": "modified",
       "summary": "Breaking (binary, source): Changed from `class` to `struct`."
+    },
+    {
+      "after": [
+        "T:Shell`2"
+      ],
+      "before": [
+        "T:Shell`2"
+      ],
+      "collection": "entities",
+      "correspondence": "exact",
+      "id": "T:Shell`2",
+      "status": "modified",
+      "summary": "Compatible: Type parameter `A` was renamed to `T`; Type parameter `B` was renamed to `A`."
+    },
+    {
+      "after": [
+        "T:Shell`2.Middle"
+      ],
+      "before": [
+        "T:Shell`2.Middle"
+      ],
+      "collection": "entities",
+      "context": {
+        "after": [
+          "T:Shell`2",
+          "contains:T:Shell`2:T:Shell`2.Middle"
+        ],
+        "before": [
+          "T:Shell`2",
+          "contains:T:Shell`2:T:Shell`2.Middle"
+        ]
+      },
+      "correspondence": "exact",
+      "id": "T:Shell`2.Middle",
+      "status": "modified",
+      "summary": "Breaking (binary, source): Implemented interface `IMarker<A>` kept its text but names something else: `A` was generic parameter 1 of the type that contains it and is now generic parameter 2 of the type that contains it."
+    },
+    {
+      "after": [
+        "T:Shell`2.Middle.Deep"
+      ],
+      "before": [
+        "T:Shell`2.Middle.Deep"
+      ],
+      "collection": "entities",
+      "context": {
+        "after": [
+          "T:Shell`2",
+          "T:Shell`2.Middle",
+          "contains:T:Shell`2.Middle:T:Shell`2.Middle.Deep",
+          "contains:T:Shell`2:T:Shell`2.Middle"
+        ],
+        "before": [
+          "T:Shell`2",
+          "T:Shell`2.Middle",
+          "contains:T:Shell`2.Middle:T:Shell`2.Middle.Deep",
+          "contains:T:Shell`2:T:Shell`2.Middle"
+        ]
+      },
+      "correspondence": "exact",
+      "id": "T:Shell`2.Middle.Deep",
+      "status": "modified",
+      "summary": "Breaking (binary, source): Implemented interface `IMarker<A>` kept its text but names something else: `A` was generic parameter 1 of the type 2 levels out and is now generic parameter 2 of the type 2 levels out."
     },
     {
       "after": [
@@ -539,6 +811,62 @@
           "level": "breaking",
           "reason": "Parameter `a` was renamed to `A`, breaking named arguments"
         },
+        "M:Sorter.Mixed``2": {
+          "findings": [
+            {
+              "level": "compatible",
+              "reason": "Attribute `System.ObsoleteAttribute` was added",
+              "rule": "CP0016"
+            }
+          ],
+          "level": "compatible",
+          "reason": "Attribute `System.ObsoleteAttribute` was added"
+        },
+        "M:Sorter.Order``1": {
+          "findings": [
+            {
+              "level": "compatible",
+              "reason": "Type parameter `T`'s constraint changed from `System.IComparable<A>` to `System.IComparable<T>` only in the names of generic parameters",
+              "rule": "type-parameter-name"
+            },
+            {
+              "level": "compatible",
+              "reason": "Type parameter `A` was renamed to `T`",
+              "rule": "type-parameter-name"
+            }
+          ],
+          "level": "compatible",
+          "reason": "Type parameter `T`'s constraint changed from `System.IComparable<A>` to `System.IComparable<T>` only in the names of generic parameters; Type parameter `A` was renamed to `T`"
+        },
+        "M:Sorter.Sort``2": {
+          "findings": [
+            {
+              "kinds": [
+                "binary",
+                "source"
+              ],
+              "level": "breaking",
+              "reason": "Type parameter `A`'s constraint `System.IComparable<A>` kept its text but names something else: `A` was generic parameter 1 of the method and is now generic parameter 2 of the method",
+              "rule": "CP0021"
+            },
+            {
+              "level": "compatible",
+              "reason": "Type parameter `A` was renamed to `T`",
+              "rule": "type-parameter-name"
+            },
+            {
+              "level": "compatible",
+              "reason": "Type parameter `B` was renamed to `A`",
+              "rule": "type-parameter-name"
+            }
+          ],
+          "kinds": [
+            "binary",
+            "source"
+          ],
+          "level": "breaking",
+          "reason": "Type parameter `A`'s constraint `System.IComparable<A>` kept its text but names something else: `A` was generic parameter 1 of the method and is now generic parameter 2 of the method"
+        },
         "M:Triple.Deconstruct(System.Int32@)": {
           "findings": [
             {
@@ -585,6 +913,104 @@
           ],
           "level": "compatible",
           "reason": "Type parameter `T` lost the constraint `class`; code that compiled against it still does"
+        },
+        "T:Constrained`2": {
+          "findings": [
+            {
+              "kinds": [
+                "binary",
+                "source"
+              ],
+              "level": "breaking",
+              "reason": "Type parameter `A`'s constraint `System.IEquatable<A>` kept its text but names something else: `A` was generic parameter 1 of the type and is now generic parameter 2 of the type",
+              "rule": "CP0021"
+            },
+            {
+              "level": "compatible",
+              "reason": "Type parameter `A` was renamed to `T`",
+              "rule": "type-parameter-name"
+            },
+            {
+              "level": "compatible",
+              "reason": "Type parameter `B` was renamed to `A`",
+              "rule": "type-parameter-name"
+            }
+          ],
+          "kinds": [
+            "binary",
+            "source"
+          ],
+          "level": "breaking",
+          "reason": "Type parameter `A`'s constraint `System.IEquatable<A>` kept its text but names something else: `A` was generic parameter 1 of the type and is now generic parameter 2 of the type"
+        },
+        "T:Contextual`3": {
+          "findings": [
+            {
+              "kinds": [
+                "binary",
+                "source"
+              ],
+              "level": "breaking",
+              "reason": "Type parameter `T`'s constraint `notnull` kept its text but names something else: `notnull` was generic parameter 1 of the type and is now generic parameter 2 of the type",
+              "rule": "CP0021"
+            },
+            {
+              "level": "compatible",
+              "reason": "Type parameter `notnull` was renamed to `X`",
+              "rule": "type-parameter-name"
+            },
+            {
+              "level": "compatible",
+              "reason": "Type parameter `U` was renamed to `notnull`",
+              "rule": "type-parameter-name"
+            }
+          ],
+          "kinds": [
+            "binary",
+            "source"
+          ],
+          "level": "breaking",
+          "reason": "Type parameter `T`'s constraint `notnull` kept its text but names something else: `notnull` was generic parameter 1 of the type and is now generic parameter 2 of the type"
+        },
+        "T:Derived`2": {
+          "findings": [
+            {
+              "kinds": [
+                "binary",
+                "source"
+              ],
+              "level": "breaking",
+              "reason": "Base type `System.Collections.Generic.List<A>` kept its text but names something else: `A` was generic parameter 1 of the type and is now generic parameter 2 of the type",
+              "rule": "CP0007"
+            },
+            {
+              "level": "compatible",
+              "reason": "Type parameter `A` was renamed to `T`",
+              "rule": "type-parameter-name"
+            },
+            {
+              "level": "compatible",
+              "reason": "Type parameter `B` was renamed to `A`",
+              "rule": "type-parameter-name"
+            }
+          ],
+          "kinds": [
+            "binary",
+            "source"
+          ],
+          "level": "breaking",
+          "reason": "Base type `System.Collections.Generic.List<A>` kept its text but names something else: `A` was generic parameter 1 of the type and is now generic parameter 2 of the type"
+        },
+        "T:Downgraded`1": {
+          "findings": [
+            {
+              "level": "compatible",
+              "reason": "Attribute `System.ObsoleteAttribute` was added",
+              "rule": "CP0016"
+            }
+          ],
+          "level": "compatible",
+          "reason": "Attribute `System.ObsoleteAttribute` was added"
         },
         "T:Helpers": {
           "findings": [
@@ -641,6 +1067,35 @@
           "level": "additive",
           "reason": "`Node` was added"
         },
+        "T:Marked`2": {
+          "findings": [
+            {
+              "kinds": [
+                "binary",
+                "source"
+              ],
+              "level": "breaking",
+              "reason": "Implemented interface `IMarker<A>` kept its text but names something else: `A` was generic parameter 1 of the type and is now generic parameter 2 of the type",
+              "rule": "CP0008"
+            },
+            {
+              "level": "compatible",
+              "reason": "Type parameter `A` was renamed to `T`",
+              "rule": "type-parameter-name"
+            },
+            {
+              "level": "compatible",
+              "reason": "Type parameter `B` was renamed to `A`",
+              "rule": "type-parameter-name"
+            }
+          ],
+          "kinds": [
+            "binary",
+            "source"
+          ],
+          "level": "breaking",
+          "reason": "Implemented interface `IMarker<A>` kept its text but names something else: `A` was generic parameter 1 of the type and is now generic parameter 2 of the type"
+        },
         "T:Named": {
           "findings": [
             {
@@ -674,6 +1129,28 @@
           "level": "compatible",
           "reason": "Only nullable annotations or formatting changed"
         },
+        "T:Outer`1": {
+          "findings": [
+            {
+              "level": "compatible",
+              "reason": "Type parameter `K` was renamed to `S`",
+              "rule": "type-parameter-name"
+            }
+          ],
+          "level": "compatible",
+          "reason": "Type parameter `K` was renamed to `S`"
+        },
+        "T:Outer`1.Inner`1": {
+          "findings": [
+            {
+              "level": "compatible",
+              "reason": "Implemented interface changed from `IMarker<K>` to `IMarker<S>` only in the names of generic parameters",
+              "rule": "type-parameter-name"
+            }
+          ],
+          "level": "compatible",
+          "reason": "Implemented interface changed from `IMarker<K>` to `IMarker<S>` only in the names of generic parameters"
+        },
         "T:Pair": {
           "findings": [
             {
@@ -689,6 +1166,44 @@
           ],
           "level": "compatible",
           "reason": "Now writes `ToString()` by hand instead of the compiler generating it; The compiler now generates `Deconstruct(out System.String, out System.String)` instead of the record writing it by hand"
+        },
+        "T:Picked`2": {
+          "findings": [
+            {
+              "kinds": [
+                "binary",
+                "source"
+              ],
+              "level": "breaking",
+              "reason": "Type parameter `B` lost the constraint `IMarker<A>`",
+              "rule": "CP0021"
+            },
+            {
+              "kinds": [
+                "binary",
+                "source"
+              ],
+              "level": "breaking",
+              "reason": "Type parameter `A` gained the constraint `IMarker<A>`",
+              "rule": "CP0021"
+            },
+            {
+              "level": "compatible",
+              "reason": "Type parameter `A` was renamed to `B`",
+              "rule": "type-parameter-name"
+            },
+            {
+              "level": "compatible",
+              "reason": "Type parameter `B` was renamed to `A`",
+              "rule": "type-parameter-name"
+            }
+          ],
+          "kinds": [
+            "binary",
+            "source"
+          ],
+          "level": "breaking",
+          "reason": "Type parameter `B` lost the constraint `IMarker<A>`; Type parameter `A` gained the constraint `IMarker<A>`"
         },
         "T:Point": {
           "findings": [
@@ -725,6 +1240,48 @@
           "level": "compatible",
           "reason": "The compiler now generates `Deconstruct(out System.Int32)` instead of the record writing it by hand"
         },
+        "T:RenamedByName`1": {
+          "findings": [
+            {
+              "level": "compatible",
+              "reason": "Implemented interface changed from `IMarker<A>` to `IMarker<T>` only in the names of generic parameters",
+              "rule": "type-parameter-name"
+            },
+            {
+              "level": "compatible",
+              "reason": "Type parameter `T`'s constraint changed from `IMarker<A>` to `IMarker<T>` only in the names of generic parameters",
+              "rule": "type-parameter-name"
+            },
+            {
+              "level": "compatible",
+              "reason": "Type parameter `A` was renamed to `T`",
+              "rule": "type-parameter-name"
+            }
+          ],
+          "level": "compatible",
+          "reason": "Implemented interface changed from `IMarker<A>` to `IMarker<T>` only in the names of generic parameters; Type parameter `T`'s constraint changed from `IMarker<A>` to `IMarker<T>` only in the names of generic parameters; Type parameter `A` was renamed to `T`"
+        },
+        "T:Renamed`1": {
+          "findings": [
+            {
+              "level": "compatible",
+              "reason": "Base type changed from `System.Collections.Generic.List<A>` to `System.Collections.Generic.List<T>` only in the names of generic parameters",
+              "rule": "type-parameter-name"
+            },
+            {
+              "level": "compatible",
+              "reason": "Type parameter `T`'s constraint changed from `System.IComparable<A>` to `System.IComparable<T>` only in the names of generic parameters",
+              "rule": "type-parameter-name"
+            },
+            {
+              "level": "compatible",
+              "reason": "Type parameter `A` was renamed to `T`",
+              "rule": "type-parameter-name"
+            }
+          ],
+          "level": "compatible",
+          "reason": "Base type changed from `System.Collections.Generic.List<A>` to `System.Collections.Generic.List<T>` only in the names of generic parameters; Type parameter `T`'s constraint changed from `System.IComparable<A>` to `System.IComparable<T>` only in the names of generic parameters; Type parameter `A` was renamed to `T`"
+        },
         "T:Shape": {
           "findings": [
             {
@@ -743,6 +1300,60 @@
           ],
           "level": "breaking",
           "reason": "Changed from `class` to `struct`"
+        },
+        "T:Shell`2": {
+          "findings": [
+            {
+              "level": "compatible",
+              "reason": "Type parameter `A` was renamed to `T`",
+              "rule": "type-parameter-name"
+            },
+            {
+              "level": "compatible",
+              "reason": "Type parameter `B` was renamed to `A`",
+              "rule": "type-parameter-name"
+            }
+          ],
+          "level": "compatible",
+          "reason": "Type parameter `A` was renamed to `T`; Type parameter `B` was renamed to `A`"
+        },
+        "T:Shell`2.Middle": {
+          "findings": [
+            {
+              "kinds": [
+                "binary",
+                "source"
+              ],
+              "level": "breaking",
+              "reason": "Implemented interface `IMarker<A>` kept its text but names something else: `A` was generic parameter 1 of the type that contains it and is now generic parameter 2 of the type that contains it",
+              "rule": "CP0008"
+            }
+          ],
+          "kinds": [
+            "binary",
+            "source"
+          ],
+          "level": "breaking",
+          "reason": "Implemented interface `IMarker<A>` kept its text but names something else: `A` was generic parameter 1 of the type that contains it and is now generic parameter 2 of the type that contains it"
+        },
+        "T:Shell`2.Middle.Deep": {
+          "findings": [
+            {
+              "kinds": [
+                "binary",
+                "source"
+              ],
+              "level": "breaking",
+              "reason": "Implemented interface `IMarker<A>` kept its text but names something else: `A` was generic parameter 1 of the type 2 levels out and is now generic parameter 2 of the type 2 levels out",
+              "rule": "CP0008"
+            }
+          ],
+          "kinds": [
+            "binary",
+            "source"
+          ],
+          "level": "breaking",
+          "reason": "Implemented interface `IMarker<A>` kept its text but names something else: `A` was generic parameter 1 of the type 2 levels out and is now generic parameter 2 of the type 2 levels out"
         },
         "T:Swapped`2": {
           "findings": [
@@ -817,8 +1428,8 @@
       },
       "counts": {
         "additive": 2,
-        "breaking": 9,
-        "compatible": 11,
+        "breaking": 17,
+        "compatible": 19,
         "unknown": 0
       },
       "ecosystem": "dotnet",
@@ -845,16 +1456,32 @@
     },
     {
       "changes": [
+        "M:Sorter.Mixed``2",
+        "M:Sorter.Order``1",
+        "M:Sorter.Sort``2",
         "T:Bag`1",
         "T:Box`1",
+        "T:Constrained`2",
+        "T:Contextual`3",
+        "T:Derived`2",
+        "T:Downgraded`1",
         "T:Helpers",
         "T:Holder`1",
+        "T:Marked`2",
         "T:Named",
         "T:Noted`1",
+        "T:Outer`1",
+        "T:Outer`1.Inner`1",
         "T:Pair",
+        "T:Picked`2",
         "T:Point",
         "T:Quad",
+        "T:RenamedByName`1",
+        "T:Renamed`1",
         "T:Shape",
+        "T:Shell`2",
+        "T:Shell`2.Middle",
+        "T:Shell`2.Middle.Deep",
         "T:Swapped`2",
         "T:Tagged",
         "T:Triple",

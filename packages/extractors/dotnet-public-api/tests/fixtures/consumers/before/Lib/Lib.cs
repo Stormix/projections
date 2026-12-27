@@ -63,6 +63,19 @@ public class GenericSlotKeep<A, B> { public A Get(A p) => p; }
 public class GenericGlobalRename<Item> { public global::Item Get() => new global::Item(); }
 public class GenericGlobalCapture<Item> { public global::Item Get() => new global::Item(); }
 
+// Generic parameters renamed so that a supertype or a constraint keeps its text but names another place: `A` moves
+// from the first position to the second. In B, GenericBaseKeep and GenericConstraintKeep rename A in place, as the
+// controls.
+public interface IGenericMarker<T> { }
+public class GenericBaseMove<A, B> : List<A> { }
+public class GenericInterfaceMove<A, B> : IGenericMarker<A> { }
+public class GenericConstraintMove<A, B> where B : IEquatable<A> { }
+public static class GenericMethodConstraintMove { public static void M<A, B>() where B : IEquatable<A> { } }
+public class GenericBaseKeep<A> : List<A> { }
+public class GenericConstraintKeep<A> where A : IComparable<A> { }
+// A constraint that reads `notnull` throughout: the keyword here, a generic parameter named notnull in B.
+public class GenericKeywordConstraintMove<X, T> where T : notnull { }
+
 // dynamic and object, swapped in B.
 public static class DynamicReturn { public static dynamic M() => "text"; }
 public static unsafe class DynamicPointerParameter { public static void M(delegate*<object, void> p) { } }

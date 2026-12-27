@@ -2374,6 +2374,16 @@
                 "label": "op_Inequality(Partials.Pair<T>, Partials.Pair<T>)"
               }
             ],
+            "placed": {
+              "constraints": [
+                [
+                  "notnull"
+                ]
+              ],
+              "supertypes": [
+                "System.IEquatable<Partials.Pair<`0.0>>"
+              ]
+            },
             "sealed": true
           },
           "sealed": true,

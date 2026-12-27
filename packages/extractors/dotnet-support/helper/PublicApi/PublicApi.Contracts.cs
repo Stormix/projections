@@ -30,82 +30,130 @@ internal static partial class PublicApi
         (type.TypeKind == TypeKind.Class && !type.InstanceConstructors.Any(Exported));
 
     private static object[] TypeParameters(IEnumerable<ITypeParameterSymbol> parameters) =>
-        parameters.Select(parameter =>
+        parameters.Select(parameter => (object)new Dictionary<string, object?>
         {
-            var constraints = new List<string>();
-            if (parameter.HasUnmanagedTypeConstraint) constraints.Add("unmanaged");
-            else if (parameter.HasValueTypeConstraint) constraints.Add("struct");
-            if (parameter.HasReferenceTypeConstraint) constraints.Add("class");
-            if (parameter.HasNotNullConstraint) constraints.Add("notnull");
-            if (parameter.HasConstructorConstraint) constraints.Add("new()");
-            constraints.AddRange(parameter.ConstraintTypes.Select(ContractType).Order(StringComparer.Ordinal));
-            return (object)new Dictionary<string, object?> { ["name"] = parameter.Name, ["constraints"] = constraints };
+            ["name"] = parameter.Name,
+            ["constraints"] = Constraints(parameter, ContractType),
         }).ToArray();
+
+    /// <summary>
+    /// A generic parameter's constraints: its keywords, then its types, each written by <paramref name="write"/>, in
+    /// the order of their text, so the contract's constraints and their <see cref="Placed"/> forms line up.
+    /// </summary>
+    private static List<string> Constraints(ITypeParameterSymbol parameter, Func<ITypeSymbol, string> write)
+    {
+        var constraints = new List<string>();
+        if (parameter.HasUnmanagedTypeConstraint) constraints.Add("unmanaged");
+        else if (parameter.HasValueTypeConstraint) constraints.Add("struct");
+        if (parameter.HasReferenceTypeConstraint) constraints.Add("class");
+        if (parameter.HasNotNullConstraint) constraints.Add("notnull");
+        if (parameter.HasConstructorConstraint) constraints.Add("new()");
+        constraints.AddRange(InTextOrder(parameter.ConstraintTypes).Select(write));
+        return constraints;
+    }
+
+    /// <summary>Types in the order of their text, and, where two read the same, of what they name.</summary>
+    private static IEnumerable<ITypeSymbol> InTextOrder(IEnumerable<ITypeSymbol> types) =>
+        types.Select(type => (type, text: ContractType(type), named: type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)))
+            .OrderBy(item => item.text, StringComparer.Ordinal)
+            .ThenBy(item => item.named, StringComparer.Ordinal)
+            .Select(item => item.type);
 
     /// <summary>A type where values flow, as api/v0 writes it: its text.</summary>
     private static Dictionary<string, object?> TypeRef(string text) => new() { ["text"] = text };
 
     /// <summary>
     /// A type's text as <see cref="ContractType"/> writes it, with each generic parameter it names written as its
-    /// place instead of its name: <c>`depth.position</c>, where depth 0 is the member's own generic parameters, 1 its
-    /// declaring type's and each further one the type around that. The text alone can't tell a generic parameter from
+    /// place instead of its name: <c>`depth.position</c>, where depth 0 is the generic parameters of
+    /// <paramref name="scope"/> itself (a member's or a type's own), and each further one a type around it: 1 a
+    /// member's declaring type, or a nested type's containing type. The text alone can't tell a generic parameter from
     /// a type of the same name: <c>global::Item</c> is written <c>Item</c> too.
     /// </summary>
-    private static string Placed(ITypeSymbol type, ISymbol member) =>
+    private static string Placed(ITypeSymbol type, ISymbol scope) =>
         string.Concat(type.ToDisplayParts(ContractTypeFormat).Select(part =>
             part is { Kind: SymbolDisplayPartKind.TypeParameterName, Symbol: ITypeParameterSymbol parameter }
-                ? $"`{Depth(parameter, member)}.{parameter.Ordinal}"
+                ? $"`{Depth(parameter, scope)}.{parameter.Ordinal}"
                 : part.ToString()));
 
-    /// <summary>How far out from <paramref name="member"/> the declaration of <paramref name="parameter"/> is.</summary>
-    private static int Depth(ITypeParameterSymbol parameter, ISymbol member)
+    /// <summary>How far out from <paramref name="scope"/> the declaration of <paramref name="parameter"/> is.</summary>
+    private static int Depth(ITypeParameterSymbol parameter, ISymbol scope)
     {
         if (parameter.TypeParameterKind == TypeParameterKind.Method) return 0;
-        var depth = 1;
-        for (var type = member.ContainingType;
+        var depth = scope is INamedTypeSymbol ? 0 : 1;
+        for (var type = scope as INamedTypeSymbol ?? scope.ContainingType;
              type is not null && !SymbolEqualityComparer.Default.Equals(type.OriginalDefinition, parameter.DeclaringType?.OriginalDefinition);
              type = type.ContainingType)
             depth++;
         return depth;
     }
 
-    /// <summary>Whether a member can name a generic parameter: its own, or a containing type's.</summary>
-    private static bool InGenericScope(ISymbol member)
+    /// <summary>Whether a member or type can name a generic parameter: its own, or a containing type's.</summary>
+    private static bool InGenericScope(ISymbol symbol)
     {
-        if (member is IMethodSymbol { TypeParameters.Length: > 0 }) return true;
-        for (var type = member.ContainingType; type is not null; type = type.ContainingType)
+        if (symbol is IMethodSymbol { TypeParameters.Length: > 0 }) return true;
+        for (var type = symbol as INamedTypeSymbol ?? symbol.ContainingType; type is not null; type = type.ContainingType)
             if (type.TypeParameters.Length > 0) return true;
         return false;
     }
 
     /// <summary>
-    /// The native <c>placed</c> fact of a member that can name a generic parameter: its <c>type</c>, what it
-    /// <c>returns</c> and its <c>parameters</c>' types, each as <see cref="Placed"/> writes it, so compatibility
-    /// compares what each name binds to; null for another member, which names none.
+    /// The native <c>placed</c> fact of a member or type that can name a generic parameter, each type in it as
+    /// <see cref="Placed"/> writes it, so compatibility compares what each name binds to: a member's <c>type</c>, what
+    /// it <c>returns</c> and its <c>parameters</c>' types; a type's <c>supertypes</c>, in the contract's order; and the
+    /// <c>constraints</c> of each of their generic parameters, by position, each in the contract's order. Null for
+    /// another declaration, which names none.
     /// </summary>
-    private static Dictionary<string, object?>? PlacedTypes(ISymbol member)
+    private static Dictionary<string, object?>? PlacedTypes(ISymbol symbol)
     {
-        if (!InGenericScope(member)) return null;
-        string[] PlacedParameters(IEnumerable<IParameterSymbol> parameters) => parameters.Select(item => Placed(item.Type, member)).ToArray();
+        if (!InGenericScope(symbol)) return null;
+        string[] PlacedParameters(IEnumerable<IParameterSymbol> parameters) => parameters.Select(item => Placed(item.Type, symbol)).ToArray();
         var placed = new Dictionary<string, object?>();
-        switch (member)
+        switch (symbol)
         {
+            case INamedTypeSymbol type:
+                Put(placed, "supertypes", Supertypes(type).Select(item => Placed(item.Type, symbol)).ToArray());
+                PutConstraints(placed, type.TypeParameters, symbol);
+                break;
             case IMethodSymbol method:
-                placed["returns"] = RefPrefix(method.RefKind) + Placed(method.ReturnType, member);
+                placed["returns"] = RefPrefix(method.RefKind) + Placed(method.ReturnType, symbol);
                 Put(placed, "parameters", PlacedParameters(method.Parameters));
+                PutConstraints(placed, method.TypeParameters, symbol);
                 break;
             case IPropertySymbol property:
-                placed["type"] = RefPrefix(property.RefKind) + Placed(property.Type, member);
+                placed["type"] = RefPrefix(property.RefKind) + Placed(property.Type, symbol);
                 Put(placed, "parameters", PlacedParameters(property.Parameters));
                 break;
             case IFieldSymbol field:
-                placed["type"] = Placed(field.Type, member);
+                placed["type"] = Placed(field.Type, symbol);
                 break;
             case IEventSymbol @event:
-                placed["type"] = Placed(@event.Type, member);
+                placed["type"] = Placed(@event.Type, symbol);
                 break;
         }
         return placed;
+    }
+
+    /// <summary>
+    /// Sets <c>constraints</c> to each generic parameter's, placed, when any has one: a keyword too, since a
+    /// generic parameter can be named <c>notnull</c> or <c>unmanaged</c>, and only its place tells the two apart.
+    /// </summary>
+    private static void PutConstraints(Dictionary<string, object?> placed, IEnumerable<ITypeParameterSymbol> parameters, ISymbol scope)
+    {
+        var constraints = parameters.Select(parameter => Constraints(parameter, type => Placed(type, scope))).ToArray();
+        if (constraints.Any(list => list.Count > 0)) placed["constraints"] = constraints;
+    }
+
+    /// <summary>
+    /// The types a type derives from, as its contract lists them: a class's every ancestor class (<c>extends</c>,
+    /// nearest first, without <c>System.Object</c>), then every exported interface it implements, in text order.
+    /// </summary>
+    private static IEnumerable<(string Relation, INamedTypeSymbol Type)> Supertypes(INamedTypeSymbol type)
+    {
+        if (type.TypeKind == TypeKind.Class)
+            for (var baseType = type.BaseType; baseType is { SpecialType: not SpecialType.System_Object }; baseType = baseType.BaseType)
+                yield return ("extends", baseType);
+        foreach (var item in InTextOrder(type.AllInterfaces.Where(Exported)))
+            yield return ("implements", (INamedTypeSymbol)item);
     }
 
     /// <summary>Who can use a symbol: public, or protected (protected internal too: only its assembly adds to that).</summary>
@@ -176,15 +224,12 @@ internal static partial class PublicApi
             Put(contract, "underlying", type.EnumUnderlyingType is { } underlying ? ContractType(underlying) : null);
             Put(contract, "attributes", AttributesOf(type.GetAttributes()));
             Put(contract, "typeParameters", TypeParameters(type.TypeParameters));
-            var supertypes = new List<object>();
-            if (type.TypeKind == TypeKind.Class)
-                for (var baseType = type.BaseType; baseType is { SpecialType: not SpecialType.System_Object }; baseType = baseType.BaseType)
-                    supertypes.Add(new Dictionary<string, object?> { ["relation"] = "extends", ["type"] = ContractType(baseType) });
-            supertypes.AddRange(type.AllInterfaces.Where(Exported).Select(ContractType).Order(StringComparer.Ordinal)
-                .Select(item => new Dictionary<string, object?> { ["relation"] = "implements", ["type"] = item }));
-            Put(contract, "supertypes", supertypes);
+            Put(contract, "supertypes", Supertypes(type)
+                .Select(item => (object)new Dictionary<string, object?> { ["relation"] = item.Relation, ["type"] = ContractType(item.Type) })
+                .ToList());
             Put(native, "sealed", type.IsSealed);
             Put(native, "generated", Generated(type));
+            Put(native, "placed", PlacedTypes(type));
             Put(contract, "native", native);
             return contract;
         }

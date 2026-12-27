@@ -33,7 +33,7 @@ Contract (`dotnet`):
 | `attributes` | all, parameters, return values (`returnAttributes`) | Each attribute as Roslyn writes it |
 | `native.virtual`, `native.override`, `native.sealed` | members (`sealed` on types too) | The modifiers, which CP0012, CP0013, CP0018, CP0021 and CP0009's reason distinguish |
 | `native.generated` | records | The members the compiler generated for it, each as a declaration would be: its `id`, `kind`, a `label` of its name and parameter types (without nullable annotations) and its contract |
-| `native.placed` | members that can name a generic parameter (their own or a containing type's) | Their `type`, what they `returns` and their `parameters`' types, each as its text with every generic parameter written as its place, `` `depth.position `` (depth 0 the member's own, 1 its declaring type's, then each type further out), from what each name binds to |
+| `native.placed` | members and types that can name a generic parameter (their own or a containing type's) | The types they name, with each generic parameter written as its place (see [what compiled code sees](#what-compiled-code-sees)): a member's `type`, `returns` and `parameters`, a type's `supertypes`, and their generic parameters' `constraints` |
 
 A record's compiler-generated members (`Equals`, `GetHashCode`, `ToString`,
 `==`, `!=`, `Deconstruct`, `<Clone>$`, `PrintMembers`, `EqualityContract` and
@@ -52,8 +52,8 @@ and ApiCompat ignores them too.
 | CP0002 | A member is removed, or its type changes (the old member is missing) | `breaking` (binary, source); only its unmanaged calling conventions reordered: `breaking` (binary); see [what compiled code sees](#what-compiled-code-sees) |
 | CP0005 | An abstract member is added to a type that wasn't effectively sealed | `breaking` (binary, source) |
 | CP0006 | A member without a default implementation is added to an interface | `breaking` (binary, source) |
-| CP0007 | An ancestor class is removed | `breaking` (binary, source) |
-| CP0008 | An implemented interface is removed | `breaking` (binary, source) |
+| CP0007 | An ancestor class is removed, or keeps its text while a generic parameter it names moves | `breaking` (binary, source) |
+| CP0008 | An implemented interface is removed, or keeps its text while a generic parameter it names moves | `breaking` (binary, source) |
 | CP0009 | A type becomes effectively sealed | `breaking` (binary, source) |
 | CP0010 | An enum's underlying type changes | `breaking` (binary, source) |
 | CP0011 | An enum member's value changes | `breaking` (binary) |
@@ -62,7 +62,7 @@ and ApiCompat ignores them too.
 | CP0017 | A parameter is renamed (breaks named arguments) | `breaking` (source) |
 | CP0018 | `sealed` is added to an interface member, or a `static abstract` one becomes plain `static` | `breaking` (binary, source) |
 | CP0019 | Visibility is reduced (`public` to `protected`) | `breaking` (binary, source) |
-| CP0021 | A generic constraint is added, or removed outside a sealed type or non-virtual method | `breaking` (binary, source); removed on a sealed type or non-virtual method: `compatible` |
+| CP0021 | A generic constraint is added, removed outside a sealed type or non-virtual method, or keeps its text while a generic parameter it names moves | `breaking` (binary, source); removed on a sealed type or non-virtual method: `compatible` |
 | CP0013, CP0016, CP0020 | `virtual` added, attribute added, visibility expanded: reported only in strict mode | `compatible` |
 
 Additional rules come from the
@@ -83,7 +83,7 @@ Additional rules come from the
 | A record loses a compiler-generated member (CP0002), such as a no longer positional record's `Deconstruct`; gains one (`generated`): `additive` | `breaking` (binary, source) |
 | A generated member a record keeps, writes by hand instead or no longer writes by hand: judged by the member rules above (CP0017 for a parameter renamed) | as those rules say; `compatible` (`generated`) when a caller sees no change |
 | A member's type changes only in what the compiler reads and compiled code doesn't: tuple element names, `dynamic` for `object`, `nint` or `nuint` for `System.IntPtr` or `System.UIntPtr` (`compile-time-type`) | `breaking` (source); tuple element names that no caller can see: `compatible` (see [what compiled code sees](#what-compiled-code-sees)) |
-| A generic parameter is renamed, or a member's type changes only by such a name, with every generic parameter it names keeping its place (`type-parameter-name`) | `compatible` |
+| A generic parameter is renamed, or a member's type, a supertype or a constraint changes only by such a name, with every generic parameter it names keeping its place (`type-parameter-name`) | `compatible` |
 | Only nullable annotations or formatting change (`annotations`) | `compatible` |
 
 Not reproduced: assembly identity (CP0003) and package-level checks (PKV), which
@@ -130,20 +130,36 @@ accessible constructor, which a public subclass can open to consumers.
 A type's text can't say what each name binds to: Roslyn writes `global::Item` as
 `Item`, just like a generic parameter named `Item`. So the comparator reads each
 generic parameter's place from `native.placed`, which `dotnet-public-api` takes
-from Roslyn's binding. An extraction without it, such as an older one or one
-written by hand, falls back to the names: those of the member's own generic
-parameters and of up to eight containing types'. Then a generic parameter that
-shares a name with a type in scope can be misread, and a rename of a generic
-parameter of a type nested deeper keeps CP0002, because the rules can't follow
-an unbounded chain. When only one side has `native.placed`, as beside an older
-extraction, both sides are read from the names, and `native.placed` alone is no
-change.
+from Roslyn's binding: each generic parameter is written `` `depth.position ``,
+where depth 0 is the member's or type's own and each further one a type around
+it (1 a member's declaring type, or a nested type's containing type), and each
+list is in the order of the contract's. An extraction without it, such as an
+older one or one written by hand, falls back to the names: those of the member's
+or type's own generic parameters and of up to eight containing types'. Then a
+generic parameter that shares a name with a type in scope can be misread, and a
+rename of a generic parameter of a type nested deeper is still a break (CP0002,
+or CP0007, CP0008 or CP0021 in a type's supertypes and constraints), because the
+rules can't follow an unbounded chain. When only one side has `native.placed`,
+as beside an older extraction, both sides are read from the names, and
+`native.placed` alone is no change. The same holds for its `supertypes` and
+`constraints`, which an older extraction's `native.placed` doesn't have.
 
-Places are read only for a member's types. A type's supertypes and its generic
-parameters' constraints are still compared by text, so a generic parameter that
-keeps its name but moves there goes unseen: from `Derived<A, B> : List<A>` to
-`Derived<T, A> : List<A>`, the base type reads `List<A>` on both sides
-([#1836](https://github.com/githubnext/projections/issues/1836)).
+A type's supertypes and its generic parameters' constraints (a generic method's
+too) are compared by place the same way. From `Derived<A, B> : List<A>` to
+`Derived<T, A> : List<A>`, the base type reads `List<A>` on both sides, but it
+names the type's second generic parameter instead of its first, so
+`List<string> l = new Derived<string, int>();` no longer compiles and a cast
+compiled earlier throws `InvalidCastException`. A supertype or constraint is
+lost or gained when no supertype or constraint on the other side names the same
+places, and renamed when one does under other names:
+
+<!-- prettier-ignore -->
+| What differs | Rule | Classification |
+|---|---|---|
+| Only the names of generic parameters, each in the same place | `type-parameter-name` | `compatible` |
+| Nothing in a base type's text, but a generic parameter it names is in another place | CP0007 | `breaking` (binary, source) |
+| Nothing in an implemented interface's text, but a generic parameter it names is in another place | CP0008 | `breaking` (binary, source) |
+| Nothing in a constraint's text, but a generic parameter it names is in another place | CP0021 | `breaking` (binary, source) |
 
 Each classification rests on consumers that were compiled against revision A and
 run; run again, without recompiling, with B's assembly in place of A's; then
@@ -182,6 +198,12 @@ PROJECTIONS_NATIVE_DOTNET=1 cargo test -p projections-cli --test native_tools na
 | Control: a type's first generic parameter renamed in place (`A Get(A)` in `C<A, B>` to `T Get(T)` in `C<T, B>`) | `new C<string, int>().Get("text")`, as a method group too | runs | compiles | `compatible` |
 | A generic parameter `Item` renamed to `T` while the member keeps returning `global::Item`, a global type: both texts read `Item` | `global::Item i = new C<int>().Get();` | runs | compiles | `compatible` |
 | A member of `C<Item>` that returned `global::Item` returns the generic parameter `Item`: both texts read `Item` | `global::Item i = new C<int>().Get();` | `MissingMethodException` | CS0029 | `breaking` (binary, source) |
+| A base type that still reads `List<A>` while `A` moves from first to second (`C<A, B> : List<A>` to `C<T, A> : List<A>`) | `(List<string>)(object)new C<string, int>()`, `List<string> l = new C<string, int>();` | `InvalidCastException` | CS0029 | `breaking` (binary, source) |
+| An implemented interface that still reads `I<A>` while `A` moves from first to second | `(I<string>)(object)new C<string, int>()`, `I<string> i = new C<string, int>();` | `InvalidCastException` | CS0266 | `breaking` (binary, source) |
+| A type's constraint that still reads `IEquatable<A>` while `A` moves from first to second (`C<A, B> where B : IEquatable<A>` to `C<T, A> where A : IEquatable<A>`) | `new C<string, Text>()`, where `Text : IEquatable<string>` | `TypeLoadException` | CS0311 | `breaking` (binary, source) |
+| The same in a generic method's constraint | `C.M<string, Text>()` | `VerificationException` | CS0311 | `breaking` (binary, source) |
+| A constraint that reads `notnull` on both sides: the keyword, then a generic parameter named `notnull` (`C<X, T> where T : notnull` to `C<@notnull, T> where T : @notnull`) | `new C<string, int>()` | `TypeLoadException` | CS0315 | `breaking` (binary, source) |
+| Control: a type's generic parameter renamed in place, in its base type and constraint (`C<A> : List<A>` to `C<T> : List<T>`, `where A : IComparable<A>` to `where T : IComparable<T>`) | `List<string> l = new C<string>();`, `new D<int>()` | runs | compiles | `compatible` |
 | Tuple names in a return type, renamed with the generic parameter one shares a name with (`(int T, int b) M<T>()`) | `C.M<int>().T` | runs | CS1061 | `breaking` (source) |
 | `dynamic` return type to `object` | `C.M().Length` | runs | CS1061 | `breaking` (source) |
 | `object` to `dynamic` in a function pointer's parameter | `C.M(&Target)` | runs | compiles | `breaking` (source), conservatively |

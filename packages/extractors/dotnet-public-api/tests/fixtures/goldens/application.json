@@ -3723,6 +3723,11 @@
           "declaration": "method",
           "native": {
             "placed": {
+              "constraints": [
+                [
+                  "struct"
+                ]
+              ],
               "parameters": [
                 "`1.0",
                 "`0.0"
@@ -5450,6 +5455,15 @@
       "data": {
         "contract": {
           "declaration": "interface",
+          "native": {
+            "placed": {
+              "constraints": [
+                [
+                  "class"
+                ]
+              ]
+            }
+          },
           "term": "interface",
           "typeParameters": [
             {
@@ -5929,6 +5943,16 @@
       "data": {
         "contract": {
           "declaration": "class",
+          "native": {
+            "placed": {
+              "constraints": [
+                [
+                  "class",
+                  "new()"
+                ]
+              ]
+            }
+          },
           "term": "class",
           "typeParameters": [
             {
@@ -5987,6 +6011,16 @@
         "contract": {
           "declaration": "class",
           "native": {
+            "placed": {
+              "constraints": [
+                [
+                  "class"
+                ]
+              ],
+              "supertypes": [
+                "Fixture.IRepository<`0.0>"
+              ]
+            },
             "sealed": true
           },
           "sealed": true,
@@ -6374,6 +6408,12 @@
         "contract": {
           "declaration": "type",
           "native": {
+            "placed": {
+              "supertypes": [
+                "System.ICloneable",
+                "System.Runtime.Serialization.ISerializable"
+              ]
+            },
             "sealed": true
           },
           "sealed": true,

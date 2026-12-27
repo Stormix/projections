@@ -813,6 +813,224 @@
       }
     },
     {
+      "id": "api:Lib:T:Lib.GenericBaseMove`2",
+      "change": "A base type whose text stays `List<A>` while `A` moves from a type's first generic parameter to its second (`<A, B>` to `<T, A>`), with the interfaces `List<A>` implements",
+      "classification": {
+        "level": "breaking",
+        "kinds": [
+          "binary",
+          "source"
+        ],
+        "rules": [
+          "CP0007",
+          "CP0008",
+          "type-parameter-name"
+        ]
+      },
+      "consumers": {
+        "GenericBaseMoveUse": [
+          "binary",
+          "source"
+        ]
+      }
+    },
+    {
+      "id": "api:Lib:M:Lib.GenericBaseMove`2.#ctor",
+      "change": "A type's generic parameters renamed so that one name moves to another position, in its constructor's signature",
+      "classification": {
+        "level": "compatible",
+        "kinds": [],
+        "rules": [
+          "annotations"
+        ]
+      },
+      "consumers": {
+        "GenericSupertypeMoveNew": []
+      }
+    },
+    {
+      "id": "api:Lib:T:Lib.GenericInterfaceMove`2",
+      "change": "An implemented interface whose text stays `IGenericMarker<A>` while `A` moves from a type's first generic parameter to its second",
+      "classification": {
+        "level": "breaking",
+        "kinds": [
+          "binary",
+          "source"
+        ],
+        "rules": [
+          "CP0008",
+          "type-parameter-name"
+        ]
+      },
+      "consumers": {
+        "GenericInterfaceMoveUse": [
+          "binary",
+          "source"
+        ]
+      }
+    },
+    {
+      "id": "api:Lib:M:Lib.GenericInterfaceMove`2.#ctor",
+      "change": "A type's generic parameters renamed so that one name moves to another position, in its constructor's signature",
+      "classification": {
+        "level": "compatible",
+        "kinds": [],
+        "rules": [
+          "annotations"
+        ]
+      },
+      "consumers": {
+        "GenericSupertypeMoveNew": []
+      }
+    },
+    {
+      "id": "api:Lib:T:Lib.GenericConstraintMove`2",
+      "change": "A constraint whose text stays `IEquatable<A>` while `A` moves from the generic parameter it constrains another to the one it constrains (`<A, B> where B : IEquatable<A>` to `<T, A> where A : IEquatable<A>`)",
+      "classification": {
+        "level": "breaking",
+        "kinds": [
+          "binary",
+          "source"
+        ],
+        "rules": [
+          "CP0021",
+          "type-parameter-name"
+        ]
+      },
+      "consumers": {
+        "GenericConstraintMoveNew": [
+          "binary",
+          "source"
+        ]
+      }
+    },
+    {
+      "id": "api:Lib:M:Lib.GenericConstraintMove`2.#ctor",
+      "change": "A type's generic parameters renamed so that one name moves to another position, in its constructor's signature",
+      "classification": {
+        "level": "compatible",
+        "kinds": [],
+        "rules": [
+          "annotations"
+        ]
+      },
+      "consumers": {
+        "GenericSupertypeMoveNew": []
+      }
+    },
+    {
+      "id": "api:Lib:M:Lib.GenericMethodConstraintMove.M``2",
+      "change": "A method's constraint whose text stays `IEquatable<A>` while `A` moves from the generic parameter it constrains another to the one it constrains",
+      "classification": {
+        "level": "breaking",
+        "kinds": [
+          "binary",
+          "source"
+        ],
+        "rules": [
+          "CP0021",
+          "type-parameter-name"
+        ]
+      },
+      "consumers": {
+        "GenericMethodConstraintMoveCall": [
+          "binary",
+          "source"
+        ]
+      }
+    },
+    {
+      "id": "api:Lib:T:Lib.GenericKeywordConstraintMove`2",
+      "change": "A constraint that reads `notnull` on both sides: the keyword, then a generic parameter named `notnull` (`<X, T> where T : notnull` to `<@notnull, T> where T : @notnull`)",
+      "classification": {
+        "level": "breaking",
+        "kinds": [
+          "binary",
+          "source"
+        ],
+        "rules": [
+          "CP0021",
+          "type-parameter-name"
+        ]
+      },
+      "consumers": {
+        "GenericKeywordConstraintMoveNew": [
+          "binary",
+          "source"
+        ]
+      }
+    },
+    {
+      "id": "api:Lib:M:Lib.GenericKeywordConstraintMove`2.#ctor",
+      "change": "A type's first generic parameter renamed to `@notnull`, in its constructor's signature",
+      "classification": {
+        "level": "compatible",
+        "kinds": [],
+        "rules": [
+          "annotations"
+        ]
+      },
+      "consumers": {
+        "GenericSupertypeMoveNew": []
+      }
+    },
+    {
+      "id": "api:Lib:T:Lib.GenericBaseKeep`1",
+      "change": "Control: a type's generic parameter renamed in place, in its base type and the interfaces that implements (`<A> : List<A>` to `<T> : List<T>`)",
+      "classification": {
+        "level": "compatible",
+        "kinds": [],
+        "rules": [
+          "type-parameter-name"
+        ]
+      },
+      "consumers": {
+        "GenericBaseKeepUse": []
+      }
+    },
+    {
+      "id": "api:Lib:M:Lib.GenericBaseKeep`1.#ctor",
+      "change": "Control: a type's generic parameter renamed in place, in its constructor's signature",
+      "classification": {
+        "level": "compatible",
+        "kinds": [],
+        "rules": [
+          "annotations"
+        ]
+      },
+      "consumers": {
+        "GenericBaseKeepUse": []
+      }
+    },
+    {
+      "id": "api:Lib:T:Lib.GenericConstraintKeep`1",
+      "change": "Control: a type's generic parameter renamed in place, in its constraint (`<A> where A : IComparable<A>` to `<T> where T : IComparable<T>`)",
+      "classification": {
+        "level": "compatible",
+        "kinds": [],
+        "rules": [
+          "type-parameter-name"
+        ]
+      },
+      "consumers": {
+        "GenericConstraintKeepNew": []
+      }
+    },
+    {
+      "id": "api:Lib:M:Lib.GenericConstraintKeep`1.#ctor",
+      "change": "Control: a type's generic parameter renamed in place, in its constructor's signature",
+      "classification": {
+        "level": "compatible",
+        "kinds": [],
+        "rules": [
+          "annotations"
+        ]
+      },
+      "consumers": {
+        "GenericConstraintKeepNew": []
+      }
+    },
+    {
       "id": "api:Lib:M:Lib.GenericAbstractRename.M``1(``0)",
       "change": "An abstract method's generic parameter renamed",
       "classification": {

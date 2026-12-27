@@ -459,6 +459,18 @@ functions:
               'text': 'Return type {old} kept its text but names something else: {moves}'},
             'parameter-moved': {'level': 'breaking', 'rule': 'CP0002', 'kinds': ['binary', 'source'],
               'text': "Parameter {name}'s type {old} kept its text but names something else: {moves}"},
+            'base-renamed': {'level': 'compatible', 'rule': 'type-parameter-name',
+              'text': 'Base type changed from {old} to {new} only in the names of generic parameters'},
+            'interface-renamed': {'level': 'compatible', 'rule': 'type-parameter-name',
+              'text': 'Implemented interface changed from {old} to {new} only in the names of generic parameters'},
+            'constraint-renamed': {'level': 'compatible', 'rule': 'type-parameter-name',
+              'text': "Type parameter {name}'s constraint changed from {old} to {new} only in the names of generic parameters"},
+            'base-moved': {'level': 'breaking', 'rule': 'CP0007', 'kinds': ['binary', 'source'],
+              'text': 'Base type {old} kept its text but names something else: {moves}'},
+            'interface-moved': {'level': 'breaking', 'rule': 'CP0008', 'kinds': ['binary', 'source'],
+              'text': 'Implemented interface {old} kept its text but names something else: {moves}'},
+            'constraint-moved': {'level': 'breaking', 'rule': 'CP0021', 'kinds': ['binary', 'source'],
+              'text': "Type parameter {name}'s constraint {old} kept its text but names something else: {moves}"},
           },
           'rust': {
             'type': {'level': 'breaking', 'rule': 'type-changed', 'text': 'Its type changed from {old} to {new}'},
@@ -956,7 +968,7 @@ functions:
         term(after) == 'class' && !is(before, 'abstract') && is(after, 'abstract'):
           breaks('dotnet', breaking('abstract-added', 'Became `abstract`; it can no longer be instantiated')),
       })
-      + supertypeChanges('dotnet', before, after)
+      + dotnetSupertypeChanges(before, after)
       + collect({
         changedText(fact(before, 'underlying'), fact(after, 'underlying')):
           breaks('dotnet', breaking('CP0010', template('Its underlying type changed from {old} to {new}',
@@ -1198,7 +1210,7 @@ functions:
       - name: filled
         expression: |-
           {'name': fields.?name.orValue(''), 'old': fields.old, 'new': fields.new,
-            'moves': old == new ? dotnetMoves(dotnetTokens(old), oldTokens, newTokens) : ''}
+            'moves': old == new ? dotnetMoves(dotnetTokens(old), oldTokens, newTokens, false) : ''}
     body: |-
       retyped('dotnet', cond({
         oldTokens == newTokens: situation + '-renamed',
@@ -1236,10 +1248,16 @@ functions:
       engine already sees no change in `placed` written on one side only.
     params: ['before', 'after']
     body: "nativeFact(before, 'placed') != null && nativeFact(after, 'placed') != null"
+  dotnetBothPlacedFor:
+    description: >-
+      Whether the extractor placed one list (`key`: `supertypes` or `constraints`) on both sides. An older extraction
+      places a generic method's types but not its constraints, so both sides are then read from names.
+    params: ['before', 'after', {name: key, type: string}]
+    body: 'dotnetPlaced(before, key) != null && dotnetPlaced(after, key) != null'
   dotnetPlaced:
     description: >-
       What the extractor placed (native `placed`, each type's text with its generic parameters written as
-      `` `depth.position ``) for a member's `type` or what it `returns`; null where it placed nothing.
+      `` `depth.position ``) for a member's `type`, what it `returns`, or a list of them; null where it placed nothing.
     params: ['d', {name: key, type: string}]
     body: "field(nativeFact(d, 'placed'), key)"
   dotnetPlacedParameter:
@@ -1249,32 +1267,39 @@ functions:
   dotnetMoves:
     description: >-
       The generic parameters an unchanged text names in another place, each once, with its old place and its new:
-      `names` are the text's tokens, `olds` and `news` the same tokens numbered by place on each side.
-    params: [{name: names, type: list<string>}, {name: olds, type: list<string>}, {name: news, type: list<string>}]
+      `names` are the text's tokens, `olds` and `news` the same tokens numbered by place on each side, in the words of
+      a type's own generic parameters (`type`) or a member's.
+    params:
+      [{name: names, type: list<string>}, {name: olds, type: list<string>}, {name: news, type: list<string>}, {name: type, type: bool}]
     returns: string
     variables:
       - name: moves
         expression: |-
           lists.enumerate(names).filter(e, olds[e[0]] != news[e[0]]).map(e, template('{name} was {old} and is now {new}',
-            {'name': prose.code(e[1]), 'old': dotnetPlace(olds[e[0]]), 'new': dotnetPlace(news[e[0]])}))
+            {'name': prose.code(e[1]), 'old': dotnetPlace(olds[e[0]], type), 'new': dotnetPlace(news[e[0]], type)}))
     body: |-
       lists.enumerate(variables.moves).filter(e, !lists.enumerate(variables.moves).exists(f, f[0] < e[0] && f[1] == e[1]))
         .map(e, e[1]).join(', ')
   dotnetPlace:
     description: >-
       A generic parameter's place (`dotnetGenericNumber`'s `` `scope.position ``) in words: its position from 1, and
-      the method, the declaring type or the type so many levels out that declares it; or not a generic parameter, for a
-      name the rules couldn't place, such as a type's.
-    params: [{name: t, type: string}]
+      what declares it: for a member's types, the method, the declaring type or the type so many levels out; for a
+      type's own supertypes and constraints (`type`), the type, the type that contains it or the type so many levels
+      out. Or not a generic parameter, for a name the rules couldn't place, such as a type's.
+    params: [{name: t, type: string}, {name: type, type: bool}]
     returns: string
     variables:
       - name: scope
         expression: "t.split('.')[0]"
+      - name: further
+        expression: "'the type ' + variables.scope.substring(1) + ' levels out'"
+      - name: declarer
+        expression: |-
+          type ? match(variables.scope, {'`0': 'the type', '`1': 'the type that contains it'}, variables.further)
+            : match(variables.scope, {'`0': 'the method', '`1': 'the declaring type'}, variables.further)
     body: |-
       !t.startsWith('`') ? 'not a generic parameter'
-        : 'generic parameter ' + string(int(t.split('.')[1]) + 1) + ' of '
-          + match(variables.scope, {'`0': 'the method', '`1': 'the declaring type'},
-            'the type ' + variables.scope.substring(1) + ' levels out')
+        : 'generic parameter ' + string(int(t.split('.')[1]) + 1) + ' of ' + variables.declarer
   dotnetWithoutMethodGroup:
     description: >-
       Whether only passing arguments to a member's parameters reaches them: a class's or struct's constructor, or an
@@ -1318,8 +1343,9 @@ functions:
         .map(e, e[1])
   dotnetGenericScopes:
     description: >-
-      The generic parameters a member's types can name, innermost first: its own, then each of up to eight containing
-      types'. Rules can't recurse, so a name from a type nested deeper stays a name, and a rename of it keeps CP0002.
+      The generic parameters a member's or type's types can name, innermost first: its own, then each of up to eight
+      containing types'. Rules can't recurse, so a name from a type nested deeper stays a name, and a rename of it
+      keeps CP0002.
     params: ['d']
     variables:
       - name: t1
@@ -1339,7 +1365,7 @@ functions:
       - name: t8
         expression: dotnetContaining(variables.t7)
     body: |-
-      [signatureList(d, 'typeParameters')] + [variables.t1, variables.t2, variables.t3, variables.t4, variables.t5,
+      [generics(d)] + [variables.t1, variables.t2, variables.t3, variables.t4, variables.t5,
         variables.t6, variables.t7, variables.t8].map(t, t == null ? [] : listed(t, 'typeParameters'))
   dotnetContaining:
     description: >-
@@ -1449,25 +1475,123 @@ functions:
         a == 'init' && 'write' in new: binary(breaking('accessor', 'Its `init` accessor became a setter')),
       }, breaks('dotnet', breaking('accessor', 'Lost its ' + dotnetAccessorName(a))))
   dotnetConstraints:
-    description: |-
-      CP0021: constraints may only be removed where no code can observe it.
+    description: >-
+      CP0021: constraints may only be removed where no code can observe it. Each generic parameter's constraints, by
+      position, compare as `dotnetPlacedChanges` does, so a constraint that keeps its text while a generic parameter it
+      names moves, as `IEquatable<A>` does from `C<A, B> where B : IEquatable<A>` to `C<T, A> where A : IEquatable<A>`,
+      breaks.
     params: ['before', 'after', 'removalPermitted']
+    variables:
+      - name: placed
+        expression: dotnetBothPlacedFor(before, after, 'constraints')
     body: |-
-      lists.zip(generics(before), generics(after))
-        .map(pair, dotnetConstraint(pair[0], pair[1], removalPermitted)).flatten()
+      lists.enumerate(lists.zip(generics(before), generics(after))).map(e, dotnetConstraint(e[1][1].name,
+        dotnetPlacedChanges(dotnetConstraintsPlaced(before, e[0], e[1][0], variables.placed),
+          dotnetConstraintsPlaced(after, e[0], e[1][1], variables.placed)),
+        removalPermitted, isType(before))).flatten()
+  dotnetConstraintsPlaced:
+    description: >-
+      The constraints of generic parameter `i` (`p`) of `d`, each with its `text` and its `places`: as the extractor
+      placed it (native `placed`'s `constraints`, by position) when both sides have them (`placed`), or from the names
+      in scope (`dotnetPlaces`), as beside an older extraction, whose `placed` has none.
+    params: ['d', {name: i, type: int}, 'p', {name: placed, type: bool}]
+    body: |-
+      lists.enumerate(p.constraints).map(c, {'text': c[1], 'places': dotnetConstraintPlaces(d, c[1],
+        placed ? dotnetPlaced(d, 'constraints')[?i].orValue([])[?c[0]].orValue(null) : null)})
+  dotnetConstraintPlaces:
+    description: >-
+      One constraint's `text` in tokens with its generic parameters placed (`dotnetPlaces`). Read from names, a keyword
+      (`class`, `struct`, `unmanaged`, `notnull`, `new()`) names nothing, though a generic parameter can be named
+      `notnull` or `unmanaged`; the extractor's places (`placed`) tell the two apart.
+    params: ['d', {name: text, type: string}, 'placed']
+    returns: list<string>
+    body: |-
+      cond({
+        placed == null && text in ['class', 'struct', 'unmanaged', 'notnull', 'new()']: [text],
+      }, dotnetPlaces(d, text, placed))
   dotnetConstraint:
-    params: ['old', 'new', 'removalPermitted']
+    description: >-
+      The constraints generic parameter `name` gained, lost, kept in another place or renamed in place (`changes`, from
+      `dotnetPlacedChanges`), in the words of a type's generic parameters (`type`) or a method's.
+    params: ['name', 'changes', {name: removalPermitted, type: bool}, {name: type, type: bool}]
     variables:
       - name: parameter
-        expression: prose.code(new.name)
+        expression: prose.code(name)
     body: |-
-      missing(new.constraints, old.constraints).map(c, breaks('dotnet', breaking('CP0021',
-        template('Type parameter {parameter} gained the constraint {c}', {'parameter': variables.parameter, 'c': prose.code(c)}))))
-      + missing(old.constraints, new.constraints).map(c, removalPermitted
+      changes.gained.map(c, breaks('dotnet', breaking('CP0021',
+        template('Type parameter {parameter} gained the constraint {c}', {'parameter': variables.parameter, 'c': prose.code(c.text)}))))
+      + changes.lost.map(c, removalPermitted
         ? compatible('CP0021', template('Type parameter {parameter} lost the constraint {c}; code that compiled against it still does',
-          {'parameter': variables.parameter, 'c': prose.code(c)}))
+          {'parameter': variables.parameter, 'c': prose.code(c.text)}))
         : breaks('dotnet', breaking('CP0021',
-          template('Type parameter {parameter} lost the constraint {c}', {'parameter': variables.parameter, 'c': prose.code(c)}))))
+          template('Type parameter {parameter} lost the constraint {c}', {'parameter': variables.parameter, 'c': prose.code(c.text)}))))
+      + changes.moved.map(m, retyped('dotnet', 'constraint-moved', false, dotnetMovedFields(variables.parameter, m, type)))
+      + changes.renamed.map(m, retyped('dotnet', 'constraint-renamed', false,
+        {'name': variables.parameter, 'old': prose.code(m[0].text), 'new': prose.code(m[1].text)}))
+  dotnetSupertypeChanges:
+    description: >-
+      The supertypes a type lost or gained (`supertypeChanges`), kept in another place or renamed in place, compared as
+      `dotnetPlacedChanges` does in each relation, so a base type or interface that keeps its text while a generic
+      parameter it names moves, as `List<A>` does from `Derived<A, B> : List<A>` to `Derived<T, A> : List<A>`, is no
+      longer derived from or implemented (CP0007, CP0008).
+    params: ['before', 'after']
+    variables:
+      - name: placed
+        expression: dotnetBothPlacedFor(before, after, 'supertypes')
+      - name: olds
+        expression: dotnetSupertypesPlaced(before, variables.placed)
+      - name: news
+        expression: dotnetSupertypesPlaced(after, variables.placed)
+    body: |-
+      [['extends', 'base'], ['implements', 'interface']].map(r, dotnetSupertypeChange(r[0], r[1],
+        dotnetPlacedChanges(variables.olds.filter(s, s.relation == r[0]), variables.news.filter(s, s.relation == r[0])))).flatten()
+  dotnetSupertypesPlaced:
+    description: >-
+      A type's supertypes, each with its `relation`, its `text` and its `places`: as the extractor placed it (native
+      `placed`'s `supertypes`, in the contract's order) when both sides have them (`placed`), or from the names in
+      scope (`dotnetPlaces`).
+    params: ['d', {name: placed, type: bool}]
+    body: |-
+      lists.enumerate(listed(d, 'supertypes')).map(e, {'relation': e[1].relation, 'text': e[1].type,
+        'places': dotnetPlaces(d, e[1].type, placed ? dotnetPlaced(d, 'supertypes')[?e[0]].orValue(null) : null)})
+  dotnetSupertypeChange:
+    description: >-
+      The findings for one relation's supertypes (`changes`, from `dotnetPlacedChanges`): the policy's rows for those
+      lost and gained, and the `situation`'s (`base` or `interface`) for those moved or renamed.
+    params: [{name: relation, type: string}, {name: situation, type: string}, 'changes']
+    body: |-
+      policy('supertypes')['dotnet'].filter(row, row.relation == relation)
+        .map(row, (row.lost ? changes.lost : changes.gained).map(s, found(row, {'type': prose.code(s.text)}))).flatten()
+      + changes.moved.map(m, retyped('dotnet', situation + '-moved', false, dotnetMovedFields('', m, true)))
+      + changes.renamed.map(m, retyped('dotnet', situation + '-renamed', false,
+        {'old': prose.code(m[0].text), 'new': prose.code(m[1].text)}))
+  dotnetPlacedChanges:
+    description: >-
+      How two lists of types (`olds` and `news`, each with its `text` and its `places`, as `dotnetPlaces` gives them)
+      differ, compared by place: those `lost` and `gained`; pairs `moved`, whose text stayed while a generic parameter
+      it names moved, which are neither lost nor gained; and pairs `renamed`, in the same places under other names.
+    params: ['olds', 'news']
+    variables:
+      - name: lost
+        expression: 'olds.filter(o, !news.exists(n, n.places == o.places))'
+      - name: gained
+        expression: 'news.filter(n, !olds.exists(o, o.places == n.places))'
+    body: |-
+      {
+        'lost': variables.lost.filter(o, !variables.gained.exists(n, n.text == o.text)),
+        'gained': variables.gained.filter(n, !variables.lost.exists(o, o.text == n.text)),
+        'moved': variables.lost.map(o, variables.gained.filter(n, n.text == o.text).map(n, [o, n])).flatten(),
+        'renamed': olds.map(o, news.filter(n, n.places == o.places && n.text != o.text).map(n, [o, n])).flatten(),
+      }
+  dotnetMovedFields:
+    description: >-
+      The fields of a type that kept its text while a generic parameter it names moved (`m`, an old and new pair from
+      `dotnetPlacedChanges`): its text and each move, in the words of a type's generic parameters (`type`) or a
+      method's.
+    params: ['name', 'm', {name: type, type: bool}]
+    body: |-
+      {'name': name, 'old': prose.code(m[0].text), 'new': prose.code(m[1].text),
+        'moves': dotnetMoves(dotnetTokens(m[0].text), m[0].places, m[1].places, type)}
   # Go: apidiff's rules, reproduced.
   goAdded:
     description: >-
