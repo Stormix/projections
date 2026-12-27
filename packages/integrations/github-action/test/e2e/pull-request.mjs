@@ -1,7 +1,7 @@
 // The compare and comment commands in the Action's end-to-end check: `setup` writes what the stand-in for GitHub's API
-// (test/fake-pull-request-api.mjs) serves for fixture.mjs's pull request: this run as the pull request's, with the
-// artifact the Action just made, and no base branch run, which hasn't projected the base. `verify` checks the comment
-// the comment command left says so.
+// (test/fake-pull-request-api.mjs) serves for fixture.mjs's pull request: this run, on this attempt (GITHUB_RUN_ATTEMPT,
+// 2 or later on a re-run), as the pull request's, with the artifact the Action just made, and no base branch run, which
+// hasn't projected the base. `verify` checks the comment the comment command left says so.
 //
 //   node packages/integrations/github-action/test/e2e/pull-request.mjs setup MANIFEST EVENT ARTIFACT_NAME SETUP_FILE
 //   node packages/integrations/github-action/test/e2e/pull-request.mjs verify STATE_FILE
@@ -26,6 +26,8 @@ if (command === 'setup') {
         head_repository: repository,
         pull_requests: [{number: pull.number}],
         status: 'completed',
+        // The attempt this is, which uploaded the artifact: a re-run's is 2 or later.
+        run_attempt: Number(process.env.GITHUB_RUN_ATTEMPT || 1),
         workflow_id: 1,
         artifacts: [{id: 1, name: artifactName, directory: path.dirname(manifestPath)}],
       },
