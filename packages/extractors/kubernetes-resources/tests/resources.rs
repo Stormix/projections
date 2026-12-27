@@ -237,6 +237,7 @@ fn a_chart_is_rendered_by_the_users_helm_only_with_trust() {
         "shop",
         "./charts/shop",
         "--skip-tests",
+        "--include-crds",
         "--namespace",
         "shop",
         "--values",
@@ -309,6 +310,7 @@ fn nothing_a_definition_names_is_an_option_or_a_url_to_helm() {
             "release",
             checked,
             "--skip-tests",
+            "--include-crds",
             "--values",
             "./--post-renderer=run.yaml"
         ]
@@ -417,4 +419,263 @@ fn a_chart_that_renders_invalid_yaml_fails_without_quoting_it() {
     let error = format!("{failed:#}");
     assert!(error.contains("helm template charts/shop isn't valid YAML"), "{error}");
     assert!(!error.contains("fixture-password"), "{error}");
+}
+
+#[test]
+fn a_values_glob_gives_helm_each_file_it_matches_in_order() {
+    let (root, _) = shop_chart();
+    for file in [
+        "charts/shop/ci/b-values.yaml",
+        "charts/shop/ci/a-values.yaml",
+        "charts/shop/ci/README.md",
+    ] {
+        fs::create_dir_all(root.path().join("charts/shop/ci")).unwrap();
+        fs::write(root.path().join(file), "replicas: 3\n").unwrap();
+    }
+    let chart = json!({"chart": "charts/shop", "values": ["./charts/shop/ci/*-values.yaml", "charts/staging/*.yaml"]});
+    let (extraction, calls) = helm(root.path(), json!({"helm": chart}), true, &[RENDERED]);
+    let extraction = extraction.unwrap();
+    let values: Vec<&str> = calls[0]
+        .iter()
+        .skip_while(|argument| *argument != "--values")
+        .map(String::as_str)
+        .collect();
+    assert_eq!(
+        values,
+        [
+            "--values",
+            "./charts/shop/ci/a-values.yaml",
+            "--values",
+            "./charts/shop/ci/b-values.yaml"
+        ]
+    );
+    // A glob that matches none of the revision's files is missing there, as a file the revision lacks is.
+    assert_eq!(extraction["missingInputs"], json!(["charts/staging/*.yaml"]));
+}
+
+/// An umbrella chart whose `charts/` directory lacks its dependencies, one from a directory of the repository and, when
+/// `repository` names one, one from it, with its lock (when `lock`) and a values file.
+fn umbrella_of(lock: bool, repository: Option<&str>) -> tempfile::TempDir {
+    let root = tempfile::tempdir().unwrap();
+    let local = ("common", "1.0.0", "file://../common");
+    let dependencies: Vec<(&str, &str, &str)> = repository.map(|url| ("metrics", "6.4.1", url)).into_iter().chain([local]).collect();
+    let listed = |version: fn(&str) -> &str| {
+        dependencies
+            .iter()
+            .map(|(name, pinned, url)| format!("  - name: {name}\n    version: \"{}\"\n    repository: {url}\n", version(pinned)))
+            .collect::<String>()
+    };
+    let chart = format!("apiVersion: v2\nname: stack\nversion: 1.0.0\ndependencies:\n{}", listed(|_| "*"));
+    let locked = format!("dependencies:\n{}", listed(|pinned| pinned));
+    let mut files = vec![
+        ("charts/stack/Chart.yaml", chart.as_str()),
+        ("charts/stack/templates/api.yaml", "{{ raw }}\n"),
+        ("charts/stack/ci/prod-values.yaml", "replicas: 2\n"),
+        ("charts/common/Chart.yaml", "apiVersion: v2\nname: common\nversion: 1.0.0\n"),
+    ];
+    if lock {
+        files.push(("charts/stack/Chart.lock", locked.as_str()));
+    }
+    for (file, text) in files {
+        let path = root.path().join(file);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, text).unwrap();
+    }
+    root
+}
+
+/// [`umbrella_of`] with a dependency from an OCI registry.
+fn umbrella(lock: bool) -> tempfile::TempDir {
+    umbrella_of(lock, Some("oci://registry.example/charts"))
+}
+
+/// One tool's run: its arguments, where it ran and Helm's repository file, if it was given one.
+type Call = (Vec<String>, PathBuf, Option<String>);
+
+/// The extraction of the umbrella chart at `root` in `mode`, with or without the network, where Git ignores the chart's
+/// `charts/` directory when `ignored` and `helm dependency build` writes each archive the lock pins; and the tools'
+/// runs.
+fn umbrella_extraction(root: &Path, mode: &str, network: bool, ignored: bool) -> (anyhow::Result<Value>, Vec<Call>, Vec<String>) {
+    let calls = Arc::new(Mutex::new(Vec::<Call>::new()));
+    let recorded = calls.clone();
+    let mut files = vec![];
+    listed(root, root, &mut files);
+    files.sort();
+    let inputs = json!({"helm": {"chart": "charts/stack", "values": ["charts/stack/ci/prod-values.yaml"], "namespace": "shop"}});
+    let definition = json!({"id": "stack", "extractor": "kubernetes-resources", "inputs": inputs});
+    let mut request = testing::request(root, definition, true);
+    request["repository"]["mode"] = json!(mode);
+    request["capabilities"]["network"] = json!(network);
+    let cx = projections_extractor_sdk::Context::new("kubernetes-resources", request)
+        .unwrap()
+        .with_environment(Default::default())
+        .with_files(files)
+        .with_tools(move |call| {
+            let repositories = call
+                .environment
+                .get("HELM_REPOSITORY_CONFIG")
+                .and_then(|file| fs::read_to_string(file).ok());
+            recorded
+                .lock()
+                .unwrap()
+                .push((call.argv.to_vec(), call.cwd.to_path_buf(), repositories));
+            let output = |stdout: &str| {
+                Ok(projections_extractor_sdk::Output {
+                    stdout: stdout.to_owned(),
+                    stderr: String::new(),
+                })
+            };
+            match call.argv[1].as_str() {
+                "check-ignore" if ignored => output(""),
+                "check-ignore" => Err(anyhow::anyhow!("git check-ignore exited with exit code 1")),
+                "dependency" => {
+                    // As Helm does, every dependency the chart lists is built, whatever charts/ holds.
+                    let charts = call.cwd.join("charts/stack/charts");
+                    fs::create_dir_all(&charts).unwrap();
+                    let chart = fs::read_to_string(call.cwd.join("charts/stack/Chart.yaml")).unwrap();
+                    for (name, archive) in [("metrics", "metrics-6.4.1.tgz"), ("common", "common-1.0.0.tgz")] {
+                        if chart.contains(&format!("name: {name}")) {
+                            fs::write(charts.join(archive), "").unwrap();
+                        }
+                    }
+                    output("")
+                }
+                _ => {
+                    // The chart renders with its values file and dependencies where it runs.
+                    assert!(call.cwd.join("charts/stack/ci/prod-values.yaml").is_file());
+                    assert!(call.cwd.join("charts/stack/charts/common-1.0.0.tgz").is_file());
+                    output(RENDERED)
+                }
+            }
+        });
+    let extraction = testing::extract(&cx, collect);
+    let warnings = cx.warnings().iter().map(|warning| warning.message.clone()).collect();
+    let calls = calls.lock().unwrap().clone();
+    (extraction, calls, warnings)
+}
+
+/// The tool each of `calls` ran, with its subcommand: `helm dependency`, `git check-ignore`.
+fn commands(calls: &[Call]) -> Vec<String> {
+    calls.iter().map(|(argv, ..)| format!("{} {}", argv[0], argv[1])).collect()
+}
+
+#[test]
+fn a_charts_missing_dependencies_are_fetched_only_when_the_run_allows_the_network() {
+    let root = umbrella(true);
+    // By default, and offline, nothing is fetched or rendered, and the failure says what would allow it.
+    let (refused, calls, _) = umbrella_extraction(root.path(), "materialized", false, false);
+    let failed = Failed::summarized(&refused.unwrap_err(), Summaries::Sdk);
+    assert!(
+        failed.summary.contains("metrics 6.4.1") && failed.summary.contains("pass --remote"),
+        "{}",
+        failed.summary
+    );
+    assert!(calls.is_empty(), "{calls:?}");
+
+    // Allowed, a copy of the revision builds them in place, pinned by the lock, and renders with them.
+    let (extraction, calls, warnings) = umbrella_extraction(root.path(), "materialized", true, false);
+    extraction.unwrap();
+    assert_eq!(commands(&calls), ["helm dependency", "helm template", "helm template"]);
+    assert_eq!(calls[0].0, ["helm", "dependency", "build", "./charts/stack"]);
+    let revision = projections_extractor_sdk::canonical(root.path()).unwrap();
+    assert!(calls.iter().all(|(_, cwd, _)| *cwd == revision), "{calls:?}");
+    assert!(root.path().join("charts/stack/charts/metrics-6.4.1.tgz").is_file());
+    assert_eq!(warnings.len(), 1);
+    assert!(
+        warnings[0].contains("over the network") && warnings[0].contains("dependencies metrics 6.4.1 over"),
+        "{warnings:?}"
+    );
+    // Its template is in the chart's `crds/` directory too.
+    assert!(calls[1].0.contains(&"--include-crds".to_owned()));
+
+    // With them in charts/, nothing is fetched again.
+    let (_, calls, warnings) = umbrella_extraction(root.path(), "materialized", false, false);
+    assert_eq!(commands(&calls), ["helm template", "helm template"]);
+    assert!(warnings.is_empty());
+}
+
+#[test]
+fn the_working_tree_gets_a_charts_dependencies_in_place_only_where_git_ignores_them() {
+    // Not ignored: a copy of the chart builds them, and the working tree is left as it was.
+    let root = umbrella(true);
+    let (extraction, calls, _) = umbrella_extraction(root.path(), "in-place", true, false);
+    extraction.unwrap();
+    assert_eq!(
+        commands(&calls),
+        ["git check-ignore", "helm dependency", "helm template", "helm template"]
+    );
+    let revision = projections_extractor_sdk::canonical(root.path()).unwrap();
+    let copy = &calls[1].1;
+    assert_ne!(*copy, revision);
+    assert!(calls[2..].iter().all(|(_, cwd, _)| cwd == copy), "{calls:?}");
+    assert!(!root.path().join("charts/stack/charts").exists());
+    assert!(!copy.exists(), "the copy is removed after the rendering");
+
+    // Ignored, as a chart repository's CI leaves them: in place, as chart-testing builds them.
+    let (extraction, calls, _) = umbrella_extraction(root.path(), "in-place", true, true);
+    extraction.unwrap();
+    assert_eq!(
+        commands(&calls),
+        [
+            "git check-ignore",
+            "git check-ignore",
+            "helm dependency",
+            "helm template",
+            "helm template"
+        ]
+    );
+    assert!(calls.iter().all(|(_, cwd, _)| *cwd == revision), "{calls:?}");
+    assert!(root.path().join("charts/stack/charts/metrics-6.4.1.tgz").is_file());
+}
+
+#[test]
+fn a_charts_local_dependencies_are_built_without_the_network_and_unpinned_ones_never_fetched() {
+    // Only local dependencies: built without the network.
+    let local = umbrella_of(true, None);
+    let (extraction, calls, warnings) = umbrella_extraction(local.path(), "materialized", false, false);
+    extraction.unwrap();
+    assert_eq!(commands(&calls), ["helm dependency", "helm template", "helm template"]);
+    assert!(warnings.is_empty(), "nothing came from the network: {warnings:?}");
+
+    // One from a registry is in charts/ already, but building the local one fetches it again, as Helm builds every
+    // dependency, so that needs the network too.
+    let root = umbrella(true);
+    fs::create_dir_all(root.path().join("charts/stack/charts")).unwrap();
+    fs::write(root.path().join("charts/stack/charts/metrics-6.4.1.tgz"), "").unwrap();
+    let (refused, calls, _) = umbrella_extraction(root.path(), "materialized", false, false);
+    let failed = Failed::summarized(&refused.unwrap_err(), Summaries::Sdk);
+    assert!(
+        failed.summary.contains("common 1.0.0") && failed.summary.contains("--remote"),
+        "{}",
+        failed.summary
+    );
+    assert!(calls.is_empty());
+
+    // Without a lock, nothing pins the version to fetch.
+    let unlocked = umbrella(false);
+    let (refused, calls, _) = umbrella_extraction(unlocked.path(), "materialized", true, false);
+    let failed = Failed::summarized(&refused.unwrap_err(), Summaries::Sdk);
+    assert!(failed.summary.contains("no Chart.lock"), "{}", failed.summary);
+    assert!(calls.is_empty());
+}
+
+#[test]
+fn helm_is_told_the_chart_repositories_its_dependencies_come_from() {
+    let root = umbrella_of(true, Some("https://charts.example/stable"));
+    let (extraction, calls, _) = umbrella_extraction(root.path(), "materialized", true, false);
+    extraction.unwrap();
+    let repositories = calls[0].2.as_deref().unwrap_or_default();
+    assert!(repositories.contains("url: \"https://charts.example/stable\""), "{repositories}");
+    // Its index is fetched before the dependency, so the repository is refreshed.
+    assert!(!calls[0].0.contains(&"--skip-refresh".to_owned()));
+}
+
+#[test]
+fn a_working_tree_without_a_lock_builds_its_local_dependencies_in_a_copy() {
+    // Helm writes a Chart.lock for a chart without one, which Git doesn't ignore.
+    let root = umbrella_of(false, None);
+    let (extraction, calls, _) = umbrella_extraction(root.path(), "in-place", false, true);
+    extraction.unwrap();
+    assert_eq!(commands(&calls), ["helm dependency", "helm template", "helm template"]);
+    assert_ne!(calls[0].1, projections_extractor_sdk::canonical(root.path()).unwrap());
 }

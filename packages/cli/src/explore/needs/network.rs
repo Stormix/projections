@@ -17,8 +17,13 @@ type Rule = fn(&Path, &Path, &Value) -> Option<String>;
 const RULES: &[Rule] = &[declared, libman];
 
 /// The declared rule: what the extractor declares its tools reach with the candidate's inputs, and what `--offline`
-/// does about it.
+/// does about it. A need met only with `--remote` isn't one: by default the extraction reaches nothing, and the
+/// extractor's own discovery says when a candidate needs `--remote` (a chart lacking dependencies).
 fn declared(_root: &Path, _project: &Path, definition: &Value) -> Option<String> {
+    let remote_only = crate::extractors::network(definition).is_some_and(|need| need.remote_only);
+    if remote_only && definition["execution"]["network"] != true {
+        return None;
+    }
     crate::network::declared::summary(definition)
 }
 

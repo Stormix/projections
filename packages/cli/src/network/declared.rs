@@ -110,19 +110,27 @@ pub fn add_offline_variables(runner: &Runner, environment: &mut BTreeMap<String,
 }
 
 /// The request's `capabilities.network`: whether the extractor may use the network, which it may when it declares a
-/// need (or its definition does) and `runner` isn't offline. In a container, which has none, only what the
-/// definition says, which the container refuses.
+/// need (or its definition does) and `runner` isn't offline. A need met only with remote use
+/// ([`Network::remote_only`]) needs `--remote` (or the configuration's `remote`) too, unless the definition says it
+/// uses the network. In a container, which has none, only what the definition says, which the container refuses.
 pub fn allowed(runner: &Runner, definition: &Value, container: bool) -> bool {
     if container {
         return named(definition);
     }
-    !offline(runner) && (named(definition) || crate::extractors::network(definition).is_some())
+    let declared = crate::extractors::network(definition).is_some_and(|need| !need.remote_only || runner.network().remote);
+    !offline(runner) && (named(definition) || declared)
 }
 
 /// What `definition`'s extractor reaches over the network, for `explore`, `doctor` and hosts to show: "may download
 /// from the crates registry (cargo metadata)", or none.
 pub fn describe(definition: &Value) -> Option<String> {
-    match crate::extractors::network(definition) {
+    let need = crate::extractors::network(definition);
+    // A need the default leaves out says what turns it on.
+    let remote = match need {
+        Some(Network { remote_only: true, .. }) if !named(definition) => " only with --remote",
+        _ => "",
+    };
+    let described = match need {
         Some(Network {
             kind: NetworkKind::Registry,
             reaches,
@@ -140,7 +148,8 @@ pub fn describe(definition: &Value) -> Option<String> {
         }) => Some(format!("reaches {reaches}")),
         None if named(definition) => Some("uses the network, as its definition says (execution.network)".to_owned()),
         None => None,
-    }
+    };
+    described.map(|described| format!("{described}{remote}"))
 }
 
 /// What `definition`'s extractor reaches over the network and what `--offline` does about it, in a sentence for

@@ -16,6 +16,7 @@ says so before each access, and one switch turns every access off
 | Verifying an `--artifact DIR`'s attestation                                                     | `--remote` beside `--artifact DIR` (a directory alone is read offline)             |
 | A commit's own Node packages, installed for a trusted extraction whose lockfiles differ         | `--trust` and `--remote`                                                           |
 | The files a partial clone (`git clone --filter`) lacks, fetched from its remote                 | Reading a revision whose files aren't here: the clone fetches them whatever you do |
+| A Helm chart's dependencies that its `charts/` directory lacks, for a chart a built-in renders  | `--trust` and `--remote`                                                           |
 | [Prepare steps](environments.md), extractors, renderer builds                                   | `--trust`: they are the repository's own code, and go online if they do            |
 
 Each access the CLI starts prints one line on stderr first:
@@ -80,7 +81,7 @@ themselves: they ask the CLI, which goes online as above.
 ## `--offline`
 
 `--offline`, `PROJECTIONS_OFFLINE=1` or `"network": "off"` in your user
-configuration turns every access in the table's first six rows off. Each one
+configuration turns every access in the table's first seven rows off. Each one
 that would have happened fails instead, saying which switch refused it: "Not
 listing this repository's open pull requests with gh: it needs the network,
 which --offline turns off". A commit's own Node packages install from the
@@ -133,6 +134,15 @@ with the rest.
   planning a `directory`), or the services an application's startup reaches
   (`spring-di`, `dotnet-di`, `efcore-schema`). A mode that reads a saved result
   declares nothing.
+- **Some need `--remote` too.** `kubernetes-resources` and `tetragon-policies`
+  rendering a Helm chart fetch the dependencies its `charts/` directory lacks
+  (`helm dependency build`, as `Chart.lock` pins them) only with remote use on,
+  as the runner's installs are (`--remote`, the configuration's `"remote"`, or a
+  host's `projections.remote`), or with `"execution": {"network": true}` in the
+  definition: it's a step the chart's own CI takes before rendering. By default,
+  and offline, the chart renders from what `charts/` holds, and one that lacks a
+  dependency fails, naming `--remote`. A fetch is said on stderr before it
+  starts, and recorded as a warning with the extraction.
 - **A live service must be named** in the definition:
   `"execution": {"network": true}`, so the repository says so in review.
   `projections explore` proposes it that way; a definition without it fails,

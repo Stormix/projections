@@ -72,10 +72,10 @@ projections validate /tmp/services.extraction.json
   several projects in one picture is proposed once for all of them (a monorepo's
   TypeScript packages are one `typescript-public-api` candidate, listing them in
   `basis.packages`). One that reads one project or file at a time is proposed
-  once per project, and the sweep tries only the 5 of an extractor's candidates
-  whose files the most of the swept changes touched, a count from `git diff`
-  alone; it lists the rest as not swept with their counts. `--all` sweeps every
-  candidate. Use `-p ID` to narrow the sweep, and `--json` to print the
+  once per project (each Helm chart too), and the sweep tries only the 5 of an
+  extractor's candidates whose files the most of the swept changes touched (from
+  `git diff`), listing the rest as not swept with their counts. `--all` sweeps
+  every candidate. Use `-p ID` to narrow the sweep, and `--json` to print the
   `projections.sweep` document with `botChanges`, each change's `author` and
   `bot`, and each ready projection's `signal` (listed in
   [Quick start](../setup/quick-start.md#step-2-explore-your-repository)),
@@ -196,10 +196,10 @@ projections validate /tmp/services.extraction.json
   `execution.environment`, custom renderers (and running dev servers),
   comparator files, tracked paths this platform can't write to disk (naming each
   one; see [Execution](execution.md)), the agent skill, and an available browser
-  for images and checks, what `explore` says an adopted proposal still needs,
-  and Node package managers missing. It never runs repository code or modifies
-  files, exits nonzero if anything is missing, and supports `--json` for the
-  `projections.doctor` document.
+  for images and checks, what `explore` says an adopted proposal still needs, a
+  Helm chart's missing dependencies, and Node package managers missing. It never
+  runs repository code or modifies files, exits nonzero if anything is missing,
+  and supports `--json` for the `projections.doctor` document.
 - `prepare` runs the environment file's prepare steps in the working tree—or,
   with `--revision REV`, in the workspace for that commit. Each step runs only
   if its key files changed since its last run there or an earlier step ran

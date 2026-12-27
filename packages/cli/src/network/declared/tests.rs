@@ -100,3 +100,26 @@ fn the_summary_says_what_offline_does() {
     );
     assert!(summary(json!({"extractor": {"command": ["t"]}, "execution": {"network": true}})).ends_with("--offline refuses it"));
 }
+
+#[test]
+fn a_need_met_only_with_remote_use_is_allowed_only_with_remote_or_the_definition_saying_so() {
+    let chart = json!({"id": "stack", "extractor": "kubernetes-resources", "inputs": {"helm": {"chart": "charts/stack"}}});
+    let with = |remote: bool, offline: bool| Runner::new(std::env::temp_dir(), true).with_network(Policy { remote, offline });
+    assert!(!allowed(&with(false, false), &chart, false), "the default fetches nothing");
+    assert!(allowed(&with(true, false), &chart, false));
+    assert!(!allowed(&with(true, true), &chart, false), "offline wins");
+    let mut named = chart.clone();
+    named["execution"] = json!({"network": true});
+    assert!(allowed(&with(false, false), &named, false));
+    // A registry need without the restriction is allowed whenever the run isn't offline, as before.
+    let cargo = json!({"id": "crates", "extractor": "cargo-dependencies", "inputs": {}});
+    assert!(allowed(&with(false, false), &cargo, false));
+    let said = describe(&chart).unwrap();
+    assert!(
+        said.starts_with("may download from the chart repositories") && said.ends_with("only with --remote"),
+        "{said}"
+    );
+    assert!(!describe(&named).unwrap().ends_with("only with --remote"));
+    // Offline, the chart still renders from what charts/ holds.
+    assert!(refuse_offline(&with(false, true), &chart).is_ok());
+}

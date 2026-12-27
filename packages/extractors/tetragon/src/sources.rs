@@ -4,7 +4,7 @@
 use crate::failure::failing;
 use crate::options::{Helm, Kustomize, Sources, check_sources, entries, invalid, required};
 use anyhow::Result;
-use projections_extractor_kubernetes_rendering::{Chart, Rendered, render_chart, render_kustomization};
+use projections_extractor_kubernetes_rendering::{Chart, Rendered, render_chart, render_chart_without_fetching, render_kustomization};
 use projections_extractor_sdk::{Context, globs, read_source};
 use serde_json::{Value, json};
 use std::path::Path;
@@ -33,8 +33,14 @@ fn rendered(helm: Option<&Helm>, kustomize: Option<&Kustomize>, cx: &Context) ->
             namespace: helm.namespace.as_deref(),
             values: &helm.values,
         };
-        // A revision without the chart (before it was added) renders nothing from it.
-        sources.extend(render_chart(cx, &chart)?);
+        // A revision without the chart (before it was added) renders nothing from it. Beside a kustomization, the run's
+        // network permission is the kustomization's, which needs no --remote, so the chart's dependencies aren't fetched.
+        let rendered = if kustomize.is_some() {
+            render_chart_without_fetching(cx, &chart)?
+        } else {
+            render_chart(cx, &chart)?
+        };
+        sources.extend(rendered);
     }
     if let Some(kustomize) = kustomize {
         let directory = kustomize.path.as_deref().ok_or_else(|| required("inputs.kustomize.path"))?;

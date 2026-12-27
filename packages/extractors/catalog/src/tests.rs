@@ -403,6 +403,10 @@ fn every_built_in_that_runs_a_tool_says_what_it_reaches_over_the_network() {
     let restore = network(&definition("nuget-dependencies", json!({}))).unwrap();
     assert!(matches!(restore.offline, projections_extractor_sdk::Offline::Unavailable(Some(_))));
     assert!(network(&definition("nuget-dependencies", json!({"assetsPaths": ["a.json"]}))).is_none());
+    // A chart's dependencies, fetched only with remote use, and rendered without them offline.
+    let chart = network(&definition("kubernetes-resources", json!({"helm": {"chart": "charts/app"}}))).unwrap();
+    assert!(chart.remote_only && chart.offline == projections_extractor_sdk::Offline::Supported);
+    assert!(network(&definition("kubernetes-resources", json!({"paths": ["deploy/*.yaml"]}))).is_none());
     // Nothing, for a built-in that reads files or runs only the project's own compiler, or a custom extractor.
     assert!(network(&definition("typescript-public-api", json!({}))).is_none());
     assert!(network(&definition("github-actions-jobs", json!({}))).is_none());

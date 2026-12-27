@@ -49,6 +49,7 @@ pub fn network(inputs: &Value) -> Option<projections_extractor_sdk::Network> {
         reaches: "the providers' cloud APIs and the state backend (terraform plan)",
         kind: NetworkKind::LiveService,
         offline: Offline::Unavailable(Some("read a saved plan with planJsonPath or planPath")),
+        remote_only: false,
     })
 }
 

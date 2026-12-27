@@ -59,6 +59,7 @@ pub fn network(inputs: &Value) -> Option<projections_extractor_sdk::Network> {
         reaches: "Azure Resource Manager (az deployment … what-if)",
         kind: NetworkKind::LiveService,
         offline: Offline::Unavailable(Some("read a saved what-if result with whatIfJsonPath")),
+        remote_only: false,
     })
 }
 

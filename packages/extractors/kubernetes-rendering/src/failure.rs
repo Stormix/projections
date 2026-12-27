@@ -54,6 +54,16 @@ impl Tool {
     }
 }
 
+/// The failure of `helm dependency build`, for `error`: it couldn't start, or couldn't build the chart's dependencies.
+pub(crate) fn dependencies(error: anyhow::Error) -> anyhow::Error {
+    let summary = if not_started(&error) {
+        "Helm couldn't start: install it, or set inputs.helm.helmPath to its executable"
+    } else {
+        "helm dependency build couldn't build the chart's dependencies: fix what the first error says"
+    };
+    failing(summary, error)
+}
+
 /// The failure of the input `label` that isn't what it must be, for `error`.
 pub(crate) fn invalid(label: &str, error: anyhow::Error) -> anyhow::Error {
     let summary = match label {

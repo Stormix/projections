@@ -1,5 +1,6 @@
 //! An object's fields as values, one per path, with the secrets Projections never copies replaced.
 
+use crate::embedded::embedded;
 use crate::object::Object;
 use projections_extractor_sdk::sha256;
 use regex::{Captures, Regex};
@@ -60,7 +61,9 @@ const ORDERED_LISTS: [&str; 2] = ["initContainers", "env"];
 pub fn values(object: &Object) -> Map<String, Value> {
     let mut out = Map::new();
     let ordered = Ordered(!object.builtin());
-    let secret = object.kind() == "Secret" && object.group().is_empty();
+    let core = object.group().is_empty();
+    let secret = object.kind() == "Secret" && core;
+    let config_map = object.kind() == "ConfigMap" && core;
     for (key, value) in object.value.as_object().into_iter().flatten() {
         match key.as_str() {
             "apiVersion" | "kind" | "status" => {}
@@ -68,6 +71,18 @@ pub fn values(object: &Object) -> Map<String, Value> {
             "data" | "stringData" if secret => {
                 for name in value.as_object().into_iter().flatten().map(|(name, _)| name) {
                     out.insert(join(key, name), json!(SENSITIVE));
+                }
+            }
+            "data" if config_map && value.as_object().is_some_and(|data| !data.is_empty()) => {
+                // `{name: DB_PASSWORD, value: …}`: the value is what its name says, as [`field`] reads it.
+                let named = value.get("name").and_then(Value::as_str);
+                for (name, value) in value.as_object().into_iter().flatten() {
+                    let said = if name == "value" { named.unwrap_or(name) } else { name };
+                    match value.as_str().and_then(|text| embedded(said, text)) {
+                        // What order means in a program's configuration is the program's to say.
+                        Some(configuration) => field(&join(key, name), said, &configuration, Ordered(true), &mut out),
+                        None => field(&join(key, name), said, value, ordered, &mut out),
+                    }
                 }
             }
             _ => field(key, key, value, ordered, &mut out),
@@ -154,6 +169,11 @@ fn field(path: &str, name: &str, value: &Value, ordered: Ordered, out: &mut Map<
     }
 }
 
+/// Whether `text` reads as its size and digest: it has several lines, or is longer than [`LONGEST_TEXT`].
+pub(crate) fn digested(text: &str) -> bool {
+    text.trim_end().lines().count() > 1 || text.chars().count() > LONGEST_TEXT
+}
+
 /// What names each item of a list: the first of [`ITEM_NAMES`] that every item has and that tells them all apart.
 fn item_names(items: &[Value]) -> Option<Vec<String>> {
     ITEM_NAMES.iter().find_map(|field| {
@@ -202,7 +222,7 @@ fn written(name: &str, text: &str) -> String {
         return SENSITIVE.to_owned();
     }
     let lines = text.trim_end().lines().count();
-    if lines > 1 || text.chars().count() > LONGEST_TEXT {
+    if digested(text) {
         let digest = &sha256(text)[..DIGEST_LENGTH];
         return if lines > 1 {
             format!("({lines} lines, sha256 {digest})")
@@ -274,7 +294,7 @@ fn unquoted(word: &str) -> &str {
 }
 
 /// Whether a text only refers to a variable, `$(PASSWORD)` or `${PASSWORD}`, rather than being a value.
-fn refers(text: &str) -> bool {
+pub(crate) fn refers(text: &str) -> bool {
     let inner = text
         .strip_prefix("$(")
         .and_then(|rest| rest.strip_suffix(')'))
@@ -284,7 +304,7 @@ fn refers(text: &str) -> bool {
 
 /// Whether a name says it holds a secret (`DB_PASSWORD`, `apiToken`, `signing_key`, `tls.key`), but not one that only
 /// identifies or describes one (`secretName`, `token_url`, `topologyKey`).
-fn sensitive_name(name: &str) -> bool {
+pub(crate) fn sensitive_name(name: &str) -> bool {
     let lower = name.to_lowercase();
     let plain = lower.replace(['_', '-', '.'], "");
     let holds = [
@@ -488,5 +508,20 @@ mod tests {
         assert!(one.starts_with("(2 lines, sha256 ") && !one.contains("hunter2"), "{one}");
         assert_ne!(config("a = 2\npassword = hunter2\n")["data[app.ini]"], json!(one));
         assert_eq!(config("a = 1")["data[app.ini]"], "a = 1");
+    }
+
+    #[test]
+    fn a_config_maps_value_is_what_its_name_entry_says() {
+        let data = json!({"name": "DB_PASSWORD", "value": "hunter2"});
+        let config = read(json!({"apiVersion": "v1", "kind": "ConfigMap", "metadata": {"name": "c"}, "data": data}));
+        assert_eq!(config["data.value"], SENSITIVE);
+        let data = json!({"name": "DB_PASSWORD", "value": "{\n  \"payload\": \"hunter2\"\n}\n"});
+        let config = read(json!({"apiVersion": "v1", "kind": "ConfigMap", "metadata": {"name": "c"}, "data": data}));
+        assert!(
+            !config
+                .values()
+                .any(|value| value.as_str().is_some_and(|text| text.contains("hunter2"))),
+            "{config:?}"
+        );
     }
 }

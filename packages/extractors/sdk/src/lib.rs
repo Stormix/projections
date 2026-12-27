@@ -59,4 +59,4 @@ pub use values::{
     parse_json, percent, pre_exported_schema, pre_exported_snapshot, relationship, review, stable, strings, text, unique_relationships,
 };
 pub use written::{Written, written_text};
-pub use yaml::{parse_yaml, parse_yaml_documents};
+pub use yaml::{parse_yaml, parse_yaml_documents, parse_yaml_within};

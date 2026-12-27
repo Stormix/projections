@@ -10,6 +10,12 @@ pub struct Network {
     pub reaches: &'static str,
     pub kind: NetworkKind,
     pub offline: Offline,
+    /// Whether the tools reach it only when remote use is on (`--remote`, the configuration's `remote`, or a host's
+    /// `projections.remote`), as for the runner's own installs, or the definition says it uses the network
+    /// (`execution.network: true`): what they fetch is a step the project's own CI takes before it runs, not part of
+    /// reading the revision, so the default leaves it out and [`crate::Context::network_allowed`] is false without one
+    /// of those.
+    pub remote_only: bool,
 }
 
 /// What kind of thing a tool reaches.
@@ -42,7 +48,14 @@ impl Network {
             reaches,
             kind: NetworkKind::Registry,
             offline: Offline::Supported,
+            remote_only: false,
         }
+    }
+
+    /// The same need, met only with remote use on or the definition saying it uses the network
+    /// ([`Network::remote_only`]).
+    pub const fn only_with_remote(self) -> Self {
+        Self { remote_only: true, ..self }
     }
 
     /// The same need, with no offline mode: `instead` says what to do instead, if anything.

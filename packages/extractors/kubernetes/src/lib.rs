@@ -33,6 +33,7 @@
 
 mod cluster;
 mod documents;
+mod embedded;
 mod failure;
 mod object;
 mod options;
@@ -72,7 +73,7 @@ pub const LIMITATIONS: [&str; 4] = [
     "This is what the manifests declare, not what a cluster runs: defaults the API server fills in, admission changes, controllers' own objects and drift aren't shown.",
     "A Helm chart is rendered only when inputs.helm names it, and Kustomize overlays aren't: render those to a file and set inputs.renderedManifestsPath to read them.",
     "A Secret's values are never shown, so a change to one alone doesn't show; literals under secret-sounding names are replaced too.",
-    "A text of several lines, or a very long one, reads as its size and digest.",
+    "A text of several lines, or a very long one, reads as its size and digest, except a ConfigMap value holding a YAML or JSON mapping, which reads as its fields.",
 ];
 
 /// The `architecture/v0` extraction `pipeline` make of `manifests`, whose objects that name no namespace are in

@@ -91,13 +91,16 @@ impl Runner {
     ) -> Result<String> {
         // A pure extraction is a function of the files; an environmental one
         // also of the environment it ran in.
-        let environment = match determinism(definition) {
+        let mut environment = match determinism(definition) {
             projections_extractor_sdk::Determinism::Pure => None,
             _ => Some(json!([
                 self.fingerprint(definition)?,
                 self.dependencies(examined, program, definition, files_only)?
             ])),
         };
+        if let Some(allowed) = self.remote_network(definition) {
+            environment = Some(json!([environment, {"network": allowed}]));
+        }
         // A custom program from another revision may read files it doesn't declare.
         let program_tree = if program.repository == examined.repository || definition["extractor"].is_string() {
             None
@@ -117,6 +120,15 @@ impl Runner {
             project: crate::project::prefix(),
             executables,
         })
+    }
+
+    /// Whether `definition`'s extractor may use the network, for one whose need only `--remote` meets
+    /// ([`projections_extractor_sdk::Network::remote_only`]): what it reads then differs (a chart's locked dependencies
+    /// rather than the ones it vendors), so a run with it never reuses one without it, pure or not.
+    pub(super) fn remote_network(&self, definition: &Value) -> Option<bool> {
+        crate::extractors::network(definition)
+            .is_some_and(|need| need.remote_only)
+            .then(|| crate::network::declared::allowed(self, definition, self.isolation.is_some()))
     }
 
     /// What a toolchain extraction of `examined` would use as dependencies, for

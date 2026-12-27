@@ -30,7 +30,7 @@ pub fn descriptor() -> Descriptor {
             "exclude":"Array of globs to skip",
             "namespace":"Namespace for TracingPolicyNamespaced resources and workloads that name none",
             "renderedManifestsPath":"A file of already rendered manifests (for example helm template output from CI) to read instead of paths",
-            "helm":"{chart, values?, releaseName?, namespace?, helmPath?}: render a chart in the repository with helm template (requires trust)",
+            "helm":"{chart, values?, releaseName?, namespace?, helmPath?}: render a chart in the repository with helm template (requires trust). values lists files or globs of them. Dependencies its charts/ directory lacks are fetched as Chart.lock pins them only with --remote",
             "kustomize":"{path, kustomizePath?}: render a kustomization in the repository with kustomize build (requires trust)",
             "crdPath":"A file, or array of files, holding the TracingPolicy CRDs the repository deploys; policies are checked against them",
             "agentValuesPath":"The Tetragon Helm chart values file the repository deploys the agent with",
@@ -50,15 +50,22 @@ pub fn requires_trust(inputs: &Value) -> bool {
         .any(|tool| inputs.get(*tool).is_some_and(|value| !value.is_null()))
 }
 
-/// What its tools reach over the network with `inputs`: rendering a kustomization fetches the remote bases it names;
-/// reading manifests reaches nothing.
+/// What its tools reach over the network with `inputs`: rendering a kustomization fetches the remote bases it names,
+/// and rendering a chart the dependencies its `charts/` directory lacks, only with `--remote`; reading manifests
+/// reaches nothing.
 pub fn network(inputs: &Value) -> Option<projections_extractor_sdk::Network> {
     let rendered = inputs.get("renderedManifestsPath").is_some_and(|value| !value.is_null());
     let kustomize = inputs.get("kustomize").is_some_and(|value| !value.is_null());
-    (kustomize && !rendered).then_some(
-        projections_extractor_sdk::Network::registry("remote bases a kustomization names (kustomize build)")
-            .without_offline_mode(Some("read rendered manifests with renderedManifestsPath")),
-    )
+    if rendered {
+        return None;
+    }
+    if kustomize {
+        return Some(
+            projections_extractor_sdk::Network::registry("remote bases a kustomization names (kustomize build)")
+                .without_offline_mode(Some("read rendered manifests with renderedManifestsPath")),
+        );
+    }
+    projections_extractor_kubernetes_rendering::helm_network(inputs)
 }
 
 /// The files whose changes may change what it shows, given `inputs`: its default relevance hints, globs relative to the

@@ -8,11 +8,17 @@
 
 use anyhow::Result;
 use projections_extractor_kubernetes::{DEFAULT_PATHS, collect as compose, defaults};
-use projections_extractor_kubernetes_rendering::helm_program;
-use projections_extractor_sdk::{Access, Context, Descriptor, Determinism, Program, Trust};
+use projections_extractor_kubernetes_rendering::{helm_network, helm_program};
+use projections_extractor_sdk::{Access, Context, Descriptor, Determinism, Network, Program, Trust};
 use serde_json::{Value, json};
 
 pub use projections_extractor_kubernetes::declares_object;
+/// What a chart's `charts/` directory lacks of the dependencies it lists, which rendering it builds
+/// ([`network`]), for `projections doctor` and `explore` to say without running anything.
+pub use projections_extractor_kubernetes_rendering::{
+    Advice as ChartAdvice, Dependency as ChartDependency, Needs as ChartNeeds, advice as chart_advice,
+    advice_without_fetching as chart_advice_without_fetching, needs as chart_needs,
+};
 
 pub const ID: &str = "kubernetes-resources";
 
@@ -30,7 +36,7 @@ pub fn descriptor() -> Descriptor {
             "paths": "Array of globs selecting the manifests to read; default every .yaml and .yml file. Files without Kubernetes objects, and Helm charts' templates, are skipped",
             "exclude": "Array of globs to skip",
             "renderedManifestsPath": "A file of rendered manifests (helm template or kustomize build output) to read instead of paths: a committed one, or one CI writes that execution.buildOutputs declares",
-            "helm": "{chart, values?, releaseName?, namespace?, helmPath?}: render a chart in the repository with helm template (requires trust), and read paths only when it is set too",
+            "helm": "{chart, values?, releaseName?, namespace?, helmPath?}: render a chart in the repository with helm template --include-crds (requires trust), and read paths only when it is set too. values lists files or globs of them. Dependencies its charts/ directory lacks are fetched as Chart.lock pins them only with --remote",
             "namespace": "Namespace of the objects that name none, by default helm.namespace; custom resources are left without one"
         }),
         template_inputs: None,
@@ -48,6 +54,12 @@ pub fn requires_trust(inputs: &Value) -> bool {
 /// The programs this extractor runs with `inputs`, which `projections doctor` and `explore` check are installed.
 pub fn programs(inputs: &Value) -> Vec<Program> {
     helm_program(inputs).into_iter().collect()
+}
+
+/// What its tools reach over the network with `inputs`: rendering a chart fetches the dependencies its `charts/`
+/// directory lacks, only with `--remote`; reading manifests reaches nothing.
+pub fn network(inputs: &Value) -> Option<Network> {
+    helm_network(inputs)
 }
 
 /// The files whose changes may change what it shows, given `inputs`: its default relevance hints, globs relative to the

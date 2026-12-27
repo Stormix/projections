@@ -1,14 +1,21 @@
 //! Renders Kubernetes manifests with the user's own `helm` or `kustomize`, for the extractors that read them
 //! (`kubernetes-resources`, `tetragon-policies`): without a shell, in the examined revision, and only with trust,
-//! because a chart's post-renderers and a kustomization's plugins run code. Nothing is installed or downloaded, and
-//! Helm is given empty directories in place of the user's own cache, settings and plugins.
+//! because a chart's post-renderers and a kustomization's plugins run code. Nothing is installed, and Helm is given
+//! empty directories in place of the user's own cache, settings and plugins. Nothing is downloaded either, but a
+//! chart's dependencies its `charts/` directory lacks, which `helm dependency build` fetches as the chart's lock pins
+//! them only when the run allows it ([`helm_network`]).
 
+mod bounds;
+mod build;
+mod dependencies;
 mod failure;
 
 use anyhow::{Context as _, Result, anyhow};
+pub use dependencies::{Advice, Dependency, Needs, advice, advice_without_fetching, needs};
 use failure::{Tool, failing, invalid, outside};
-use projections_extractor_sdk::{Context, Program, Scratch, path, relevance, strings, text};
+use projections_extractor_sdk::{Context, Network, Program, Scratch, path, relevance, strings, text};
 use serde_json::Value;
+use std::path::{Path, PathBuf};
 
 /// What a tool wrote.
 pub struct Rendered {
@@ -20,12 +27,16 @@ pub struct Rendered {
     purpose: &'static str,
     homes: &'static [(&'static str, bool)],
     tool: Tool,
+    /// Where it runs: the revision's root, or the copy of the chart its dependencies were built in.
+    dir: PathBuf,
+    /// That copy, removed with the rendering.
+    _copy: Option<Scratch>,
 }
 
 /// Where Helm keeps its cache, its settings, its repositories, its registry logins and its plugins: the user's own,
 /// which are no part of a revision. Each names a directory (`true`) or a file, and Helm's more particular variables
 /// are set as well as its homes, so one the definition grants doesn't lead back to the user's own.
-const HELM_HOMES: &[(&str, bool)] = &[
+pub(crate) const HELM_HOMES: &[(&str, bool)] = &[
     ("HELM_CACHE_HOME", true),
     ("HELM_CONFIG_HOME", true),
     ("HELM_DATA_HOME", true),
@@ -35,8 +46,43 @@ const HELM_HOMES: &[(&str, bool)] = &[
     ("HELM_REGISTRY_CONFIG", false),
 ];
 
+/// What `argv` writes, run in `dir` for `purpose`, with new, empty directories for the tool's own `homes` (and files
+/// there that don't exist, but for each of `written`, a home and what it holds), removed after it; with the base
+/// environment and the definition's grants without them.
+pub(crate) fn run_tool(
+    cx: &Context,
+    argv: &[String],
+    purpose: &str,
+    homes: &[(&str, bool)],
+    written: &[(&str, String)],
+    dir: &Path,
+) -> Result<String> {
+    let command = cx.tool(&argv[0]).args(&argv[1..]).dir(dir).purpose(purpose);
+    if homes.is_empty() {
+        return Ok(command.run()?.stdout);
+    }
+    // The run's own homes replace what the definition grants under any spelling: Windows reads `helm_plugins` and
+    // `HELM_PLUGINS` as one variable, and would keep whichever came last.
+    let mut environment = cx.environment(&cx.granted()?);
+    environment.retain(|name, _| !homes.iter().any(|(home, _)| home.eq_ignore_ascii_case(name)));
+    let mut scratch = None;
+    {
+        let directory = &scratch.insert(Scratch::temporary("helm")?).0;
+        for (home, is_directory) in homes {
+            let path = directory.join(home.to_ascii_lowercase());
+            if *is_directory {
+                std::fs::create_dir(&path).with_context(|| format!("Cannot create {}", path.display()))?;
+            } else if let Some((_, text)) = written.iter().find(|(name, _)| name == home) {
+                std::fs::write(&path, text).with_context(|| format!("Cannot write {}", path.display()))?;
+            }
+            environment.insert((*home).to_owned(), path.to_string_lossy().into_owned());
+        }
+    }
+    Ok(command.env_clear().envs(environment).run()?.stdout)
+}
+
 impl Rendered {
-    fn run(cx: &Context, label: String, argv: Vec<String>, tool: Tool) -> Result<Self> {
+    fn run(cx: &Context, label: String, argv: Vec<String>, tool: Tool, built: Built) -> Result<Self> {
         let (purpose, homes) = match tool {
             Tool::Helm => ("Rendering the chart's manifests", HELM_HOMES),
             Tool::Kustomize => ("Rendering the kustomization's manifests", &[][..]),
@@ -48,6 +94,8 @@ impl Rendered {
             purpose,
             homes,
             tool,
+            dir: built.dir,
+            _copy: built.copy,
         };
         Ok(Rendered {
             text: rendered.again(cx)?,
@@ -58,31 +106,23 @@ impl Rendered {
     /// What the same command writes when it runs again: where it differs, the output isn't the revision's alone.
     /// Each run has new, empty directories for the tool's own homes, and files there that don't exist, removed after it.
     pub fn again(&self, cx: &Context) -> Result<String> {
-        let command = cx.tool(&self.argv[0]).args(&self.argv[1..]).dir(cx.root()).purpose(self.purpose);
-        if self.homes.is_empty() {
-            return Ok(command.run().map_err(|error| self.tool.failed(error))?.stdout);
+        run_tool(cx, &self.argv, self.purpose, self.homes, &[], &self.dir).map_err(|error| self.tool.failed(error))
+    }
+}
+
+/// Where a chart renders once its dependencies are in its `charts/` directory: the revision's root, or a copy.
+pub(crate) struct Built {
+    pub(crate) dir: PathBuf,
+    pub(crate) copy: Option<Scratch>,
+}
+
+impl Built {
+    /// The revision's root, as it is.
+    pub(crate) fn in_place(cx: &Context) -> Self {
+        Self {
+            dir: cx.root().to_path_buf(),
+            copy: None,
         }
-        // The run's own homes replace what the definition grants under any spelling: Windows reads `helm_plugins` and
-        // `HELM_PLUGINS` as one variable, and would keep whichever came last.
-        let mut environment = cx.environment(&cx.granted()?);
-        environment.retain(|name, _| !self.homes.iter().any(|(home, _)| home.eq_ignore_ascii_case(name)));
-        let mut scratch = None;
-        {
-            let directory = &scratch.insert(Scratch::temporary("helm")?).0;
-            for (home, is_directory) in self.homes {
-                let path = directory.join(home.to_ascii_lowercase());
-                if *is_directory {
-                    std::fs::create_dir(&path).with_context(|| format!("Cannot create {}", path.display()))?;
-                }
-                environment.insert((*home).to_owned(), path.to_string_lossy().into_owned());
-            }
-        }
-        Ok(command
-            .env_clear()
-            .envs(environment)
-            .run()
-            .map_err(|error| self.tool.failed(error))?
-            .stdout)
     }
 }
 
@@ -169,7 +209,7 @@ pub struct Chart<'a> {
     /// `releaseName`, by default `release`.
     pub release_name: Option<&'a str>,
     pub namespace: Option<&'a str>,
-    /// `values`: the values files, of which those the revision has are given to Helm.
+    /// `values`: the values files, or globs of them, of which those the revision has are given to Helm.
     pub values: &'a [String],
 }
 
@@ -202,8 +242,29 @@ pub fn helm_template(cx: &Context, inputs: &Value) -> Result<Option<Rendered>> {
 }
 
 /// `helm template` of `chart`, with the values files the revision has; `None` when the revision has no such chart
-/// (before it was added).
+/// (before it was added). The dependencies its `charts/` directory lacks are fetched when the run allows the network,
+/// as [`helm_network`] declares it.
 pub fn render_chart(cx: &Context, chart: &Chart<'_>) -> Result<Option<Rendered>> {
+    render(cx, chart, Fetching::AsAllowed)
+}
+
+/// [`render_chart`] for an extractor whose network declaration isn't [`helm_network`]'s, such as one that also renders
+/// a kustomization, whose remote bases the run allows without `--remote`: the chart's dependencies are never fetched,
+/// and a chart that lacks one fails, saying so.
+pub fn render_chart_without_fetching(cx: &Context, chart: &Chart<'_>) -> Result<Option<Rendered>> {
+    render(cx, chart, Fetching::Never)
+}
+
+/// Whether rendering a chart may fetch its dependencies.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Fetching {
+    /// When the run allows the network ([`Context::network_allowed`]).
+    AsAllowed,
+    /// Never: the run's network permission isn't the chart's.
+    Never,
+}
+
+fn render(cx: &Context, chart: &Chart<'_>, fetching: Fetching) -> Result<Option<Rendered>> {
     Tool::Helm.trusted(cx)?;
     let present = cx
         .subject_exists(chart.chart)
@@ -212,44 +273,77 @@ pub fn render_chart(cx: &Context, chart: &Chart<'_>) -> Result<Option<Rendered>>
     if !present {
         cx.missing_input(chart.chart);
     }
-    // Every values file the revision lacks is recorded as missing, whether or not it has the chart.
-    let mut values = vec![];
-    for file in chart.values {
-        // Helm reads `--values a,b` as two files, and only the first would be the checked one.
-        if file.contains(',') {
-            return Err(failing(
-                "inputs.helm.values names a file with a comma, which Helm reads as two files: rename the file without it",
-                anyhow!("inputs.helm.values may not name a file with a comma: {file}"),
-            ));
-        }
-        // It reads the name only up to a line break too.
-        if file.chars().any(char::is_control) {
-            return Err(control(
-                "inputs.helm.values",
-                anyhow!("inputs.helm.values may not name a file with a control character: {file:?}"),
-            ));
-        }
-        if cx.input_exists(file).map_err(|error| outside("inputs.helm.values", error))? {
-            values.extend(["--values".into(), inside(cx, file, "inputs.helm.values")?]);
+    // Every values file the revision lacks, and every glob that matches none of its files, is recorded as missing,
+    // whether or not it has the chart.
+    let (mut values, mut files) = (vec![], vec![]);
+    for given in chart.values {
+        values_name(given)?;
+        for file in values_files(cx, given)? {
+            values_name(&file)?;
+            values.extend(["--values".into(), inside(cx, &file, "inputs.helm.values")?]);
+            files.push(file);
         }
     }
     if !present {
         return Ok(None);
     }
     let release = chart.release_name.map(|name| named(name, "releaseName", 53, true)).transpose()?;
+    let checked = inside(cx, chart.chart, "inputs.helm.chart")?;
     let mut argv = vec![
         chart.helm_path.unwrap_or("helm").to_owned(),
         "template".into(),
         release.unwrap_or_else(|| "release".into()),
-        inside(cx, chart.chart, "inputs.helm.chart")?,
+        checked.clone(),
         "--skip-tests".into(),
+        // What `helm install` creates includes the chart's crds/ directory, which `helm template` leaves out without it.
+        "--include-crds".into(),
     ];
     if let Some(namespace) = chart.namespace {
         argv.extend(["--namespace".into(), named(namespace, "namespace", 63, false)?]);
     }
     argv.extend(values);
+    let built = build::dependencies(cx, chart, &checked, &files, fetching)?;
+    argv[0] = build::program_for(cx, &argv[0], &built);
     let label = format!("helm template {}", chart.chart);
-    Rendered::run(cx, label, argv, Tool::Helm).map(Some)
+    Rendered::run(cx, label, argv, Tool::Helm, built).map(Some)
+}
+
+/// That `file`, a values file's name or a glob of them, is one Helm reads as a whole.
+fn values_name(file: &str) -> Result<()> {
+    // Helm reads `--values a,b` as two files, and only the first would be the checked one.
+    if file.contains(',') {
+        return Err(failing(
+            "inputs.helm.values names a file with a comma, which Helm reads as two files: rename the file without it",
+            anyhow!("inputs.helm.values may not name a file with a comma: {file}"),
+        ));
+    }
+    // It reads the name only up to a line break too.
+    if file.chars().any(char::is_control) {
+        return Err(control(
+            "inputs.helm.values",
+            anyhow!("inputs.helm.values may not name a file with a control character: {file:?}"),
+        ));
+    }
+    Ok(())
+}
+
+/// The files of the revision the entry `given` of `inputs.helm.values` names: the file itself when it exists, or, for a
+/// glob (`charts/shop/ci/*-values.yaml`), each file it matches, in byte order, which is the order Helm reads them in. A
+/// file the revision lacks, or a glob that matches none of its files, is recorded as missing and names none.
+fn values_files(cx: &Context, given: &str) -> Result<Vec<String>> {
+    if !given.contains(['*', '?']) {
+        let exists = cx.input_exists(given).map_err(|error| outside("inputs.helm.values", error))?;
+        return Ok(if exists { vec![given.to_owned()] } else { vec![] });
+    }
+    let pattern = given.trim_start_matches("./");
+    let glob = projections_extractor_sdk::glob(pattern).map_err(|error| invalid("inputs.helm.values", error))?;
+    let mut matched: Vec<String> = cx.files()?.iter().filter(|file| glob.is_match(file)).cloned().collect();
+    // In byte order, whatever order the revision lists its files in: Helm's precedence follows it.
+    matched.sort();
+    if matched.is_empty() {
+        cx.missing_input(given);
+    }
+    Ok(matched)
 }
 
 /// `kustomize build` of the kustomization `inputs.kustomize` names (`{path, kustomizePath?}`): see
@@ -283,7 +377,7 @@ pub fn render_kustomization(cx: &Context, directory: &str, program: Option<&str>
         inside(cx, directory, "inputs.kustomize.path")?,
     ];
     let label = format!("kustomize build {directory}");
-    Rendered::run(cx, label, argv, Tool::Kustomize).map(Some)
+    Rendered::run(cx, label, argv, Tool::Kustomize, Built::in_place(cx)).map(Some)
 }
 
 /// The `helm` that `inputs` run, if they name a chart, which `projections doctor` and `explore` check is installed.
@@ -295,6 +389,18 @@ pub fn helm_program(inputs: &Value) -> Option<Program> {
         "helm.helmPath",
         "install Helm (https://helm.sh/docs/intro/install/)",
     )
+}
+
+/// What rendering the chart `inputs` name reaches over the network: the repositories its lock names, from which
+/// `helm dependency build` fetches the dependencies its `charts/` directory lacks, only when remote use is on by name
+/// (`--remote`) or the definition says it uses the network. Offline, and by default, nothing is fetched.
+pub fn helm_network(inputs: &Value) -> Option<Network> {
+    given(inputs, "helm").map(|_| {
+        Network::registry(
+            "the chart repositories its Chart.lock names, for the dependencies its charts/ directory lacks (helm dependency build)",
+        )
+        .only_with_remote()
+    })
 }
 
 /// The `kustomize` that `inputs` run, if they name a kustomization.
@@ -316,13 +422,14 @@ fn program(inputs: &Value, name: &str, path: &str, input: &'static str, install:
     })
 }
 
-/// The relevance hints of what `inputs` render: the chart or kustomization, and the chart's values files.
+/// The relevance hints of what `inputs` render: the chart or kustomization, and the chart's values files, which may be
+/// globs (`envs/*-values.yaml`).
 pub fn relevance(inputs: &Value) -> Vec<String> {
     let mut hints: Vec<String> = [("helm", "chart"), ("kustomize", "path")]
         .iter()
         .filter_map(|(tool, directory)| relevance::path(&inputs[*tool], directory))
         .collect();
-    hints.extend(relevance::named(&inputs["helm"], &["values"]));
+    hints.extend(relevance::globs(&inputs["helm"], &["values"]));
     hints
 }
 
@@ -334,6 +441,23 @@ mod tests {
     use std::collections::BTreeMap;
     use std::path::PathBuf;
     use std::sync::{Arc, Mutex};
+
+    #[test]
+    fn values_globs_are_relevance_globs() {
+        let hints = relevance(&json!({"helm": {"chart": "charts/app", "values": ["envs/*-values.yaml"]}}));
+        assert!(hints.contains(&"envs/*-values.yaml".to_owned()), "{hints:?}");
+    }
+
+    #[test]
+    fn a_values_glob_names_its_files_in_byte_order() {
+        let root = Scratch::temporary("values-order").unwrap();
+        let definition = json!({"id": "p", "extractor": "kubernetes-resources", "inputs": {}});
+        let cx = testing::context(&root.0, definition).with_files(vec!["ci/b-values.yaml".into(), "ci/a-values.yaml".into()]);
+        assert_eq!(
+            values_files(&cx, "ci/*-values.yaml").unwrap(),
+            ["ci/a-values.yaml", "ci/b-values.yaml"]
+        );
+    }
 
     #[test]
     fn helm_runs_with_empty_homes_of_its_own_that_are_removed_after_it() {
@@ -381,5 +505,69 @@ mod tests {
         assert_eq!(seen.len(), 2);
         assert_ne!(seen[0], seen[1], "each run has its own");
         assert!(seen.iter().flatten().all(|home| !home.exists()));
+    }
+
+    /// A revision with an umbrella chart lacking a dependency from a registry, run in `mode` with the network, whose
+    /// tools' runs `with_tools` records.
+    /// Each tool's run: its arguments and where it ran.
+    type Calls = Arc<Mutex<Vec<(Vec<String>, PathBuf)>>>;
+
+    fn umbrella(mode: &str, helm: Value) -> (Scratch, Context, Calls) {
+        let root = Scratch::temporary("rendering-test").unwrap();
+        let chart = "apiVersion: v2\nname: stack\ndependencies:\n  - {name: metrics, version: 6.4.1, repository: \"oci://registry.example/charts\"}\n";
+        let lock = "dependencies:\n  - {name: metrics, version: 6.4.1, repository: \"oci://registry.example/charts\"}\n";
+        std::fs::create_dir_all(root.0.join("stack")).unwrap();
+        std::fs::write(root.0.join("stack/Chart.yaml"), chart).unwrap();
+        std::fs::write(root.0.join("stack/Chart.lock"), lock).unwrap();
+        let definition = json!({"id": "p", "extractor": "kubernetes-resources", "inputs": {"helm": helm}});
+        let mut request = testing::request(&root.0, definition, true);
+        request["repository"]["mode"] = json!(mode);
+        request["capabilities"]["network"] = json!(true);
+        let calls = Arc::new(Mutex::new(vec![]));
+        let recorded = calls.clone();
+        let cx = Context::new("kubernetes-resources", request)
+            .unwrap()
+            .with_environment(Default::default())
+            .with_files(vec!["stack/Chart.lock".into(), "stack/Chart.yaml".into()])
+            .with_tools(move |call| {
+                recorded.lock().unwrap().push((call.argv.to_vec(), call.cwd.to_path_buf()));
+                if call.argv[0] == "git" {
+                    anyhow::bail!("git check-ignore exited with exit code 1");
+                }
+                Ok(Output {
+                    stdout: String::new(),
+                    stderr: String::new(),
+                })
+            });
+        (root, cx, calls)
+    }
+
+    #[test]
+    fn a_helm_path_in_the_repository_runs_from_it_when_the_chart_renders_in_a_copy() {
+        let (root, cx, calls) = umbrella("in-place", json!({"chart": "stack", "helmPath": "tools/helm"}));
+        helm_template(&cx, &cx.definition()["inputs"].clone()).unwrap().unwrap();
+        let calls = calls.lock().unwrap();
+        let installed = projections_extractor_sdk::canonical(&root.0).unwrap().join("tools/helm");
+        assert_eq!(calls[0].0[0], "git");
+        for (argv, cwd) in &calls[1..] {
+            assert_ne!(*cwd, projections_extractor_sdk::canonical(&root.0).unwrap(), "it runs in a copy");
+            assert_eq!(PathBuf::from(&argv[0]), installed, "{argv:?}");
+        }
+    }
+
+    #[test]
+    fn a_chart_beside_a_kustomization_never_fetches_its_dependencies() {
+        let (_root, cx, calls) = umbrella("materialized", json!({"chart": "stack"}));
+        let chart = Chart {
+            chart: "stack",
+            helm_path: None,
+            release_name: None,
+            namespace: None,
+            values: &[],
+        };
+        let failed = render_chart_without_fetching(&cx, &chart).err().unwrap();
+        let summary = projections_extractor_sdk::Failed::summarized(&failed, projections_extractor_sdk::Summaries::Sdk).summary;
+        assert!(summary.contains("not beside a kustomization"), "{summary}");
+        assert!(calls.lock().unwrap().is_empty());
     }
 }

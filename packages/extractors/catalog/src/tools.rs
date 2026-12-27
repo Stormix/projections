@@ -104,12 +104,12 @@ pub(crate) const TOOLS: &[(&str, Programs, Reaches)] = &[
         projections_extractor_tetragon_policies::programs,
         projections_extractor_tetragon_policies::network,
     ),
-    // `helm template` of a chart in the repository, which fetches nothing: a chart whose dependencies aren't vendored
-    // fails, naming them.
+    // `helm template` of a chart in the repository, and, only with `--remote`, `helm dependency build` of the
+    // dependencies its `charts/` directory lacks.
     (
         projections_extractor_kubernetes_resources::ID,
         projections_extractor_kubernetes_resources::programs,
-        reaches_nothing,
+        projections_extractor_kubernetes_resources::network,
     ),
     // The project's own TypeScript compiler, from its installed packages, which downloads nothing.
     (

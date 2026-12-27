@@ -272,13 +272,10 @@ pub fn explored(runner: &Runner, root: &Path, ids: &[String]) -> Result<Explored
         if !(policy.applies)(&scan, &matched) {
             continue;
         }
-        let matched = match (policy.propose)(&scan, matched) {
-            policies::Outcome::Template(matched) => matched,
-            policies::Outcome::Suppress => continue,
-            policies::Outcome::Propose(found) => {
-                specific.extend(found);
-                continue;
-            }
+        let (matched, found) = (policy.propose)(&scan, matched).split();
+        specific.extend(found);
+        let Some(matched) = matched else {
+            continue;
         };
         let mut basis = json!({
             "pattern": pattern,
@@ -436,7 +433,7 @@ pub fn text(candidates: &[Value]) -> String {
     let mut shown = std::collections::BTreeMap::<&str, usize>::new();
     let mut hidden = std::collections::BTreeMap::<&str, usize>::new();
     for candidate in candidates {
-        if candidate["basis"]["file"].is_string() {
+        if candidate["basis"]["file"].is_string() || candidate["basis"]["chart"].is_string() {
             let extractor = candidate["extractor"].as_str().unwrap_or_default();
             let count = shown.entry(extractor).or_default();
             *count += 1;
@@ -486,7 +483,7 @@ pub fn text(candidates: &[Value]) -> String {
     }
     for (extractor, count) in hidden {
         text.push_str(&format!(
-            "  …and {count} more {extractor} candidates, one per project or file: projections explore --list --json lists them\n"
+            "  …and {count} more {extractor} candidates, one per project, chart or file: projections explore --list --json lists them\n"
         ));
     }
     text.push_str(&cap::hint(candidates));

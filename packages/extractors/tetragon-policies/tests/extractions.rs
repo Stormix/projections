@@ -656,6 +656,7 @@ fn helm_and_kustomize_render_with_the_users_tools_only_with_trust() {
             "guard",
             "./deploy/tetragon",
             "--skip-tests",
+            "--include-crds",
             "--namespace",
             "security",
             "--values",

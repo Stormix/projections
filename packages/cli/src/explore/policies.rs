@@ -44,6 +44,8 @@ pub(super) enum Outcome<'a> {
     Suppress,
     /// These proposals, in place of the template's.
     Propose(Vec<Value>),
+    /// The template's proposal, its basis these detected files, and these proposals besides it.
+    TemplateAnd(Vec<Match<'a>>, Vec<Value>),
 }
 
 impl<'a> Outcome<'a> {
@@ -57,6 +59,16 @@ impl<'a> Outcome<'a> {
         match found {
             Some(found) => Self::of(found),
             None => Self::Template(matched),
+        }
+    }
+
+    /// The detected files the template's proposal is based on, when it makes one, and the proposals besides it.
+    pub(super) fn split(self) -> (Option<Vec<Match<'a>>>, Vec<Value>) {
+        match self {
+            Self::Template(matched) => (Some(matched), vec![]),
+            Self::Suppress => (None, vec![]),
+            Self::Propose(found) => (None, found),
+            Self::TemplateAnd(matched, found) => (Some(matched), found),
         }
     }
 }
