@@ -7,7 +7,8 @@ writes anything, so a run it rejects leaves the repository as it was.
 A projection has three parts, each optional to customize:
   extractor   turns a revision into entities and relationships. Default: a starter program in the
               repository's toolchain (Node for package.json; Python for pyproject.toml, requirements.txt,
-              setup.py or Pipfile; Go for go.mod; Swift for Package.swift), or --language. --extractor
+              setup.py or Pipfile; Java for pom.xml or build.gradle(.kts); Go for go.mod; Swift for
+              Package.swift), or --language. --extractor
               uses a built-in one and --command an existing program.
   renderer    presents an extraction or comparison. Default: the built-in graph renderer. --renderer NAME
               picks another built-in; --renderer custom scaffolds a TypeScript, Vite and React package using

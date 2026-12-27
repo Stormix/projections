@@ -148,6 +148,12 @@ fn helpers(destination: &Path) -> String {
             "The Java built-ins' prebuilt programs (node packages/extractors/sdk-java/scripts/publish.mjs)",
         ),
         (
+            "helpers/java-sdk",
+            "../extractors/sdk-java/extractor/publish",
+            // Interim, until the Java extractor SDK publishes to Maven Central (.decisions/0091-sdks-bundled-until-their-registry-publishes.md).
+            "The Java extractor SDK's jar, which a custom Java extractor runs with (node packages/extractors/sdk-java/scripts/publish.mjs, with a JDK 22 or newer)",
+        ),
+        (
             "helpers/dotnet",
             "../extractors/dotnet-support/helper/publish",
             "The prebuilt .NET helper (node packages/extractors/dotnet-support/scripts/publish.mjs)",

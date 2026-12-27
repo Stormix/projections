@@ -19,6 +19,8 @@ pub enum Language {
     Node,
     /// A Python 3 script (extract.py)
     Python,
+    /// A Java program (Extract.java, run with Java's source launcher, 17 or newer; the CLI puts the Java extractor SDK on its class path)
+    Java,
     /// A Go program (extract.go, run with go run)
     Go,
     /// A Swift script (extract.swift, run with swift; it speaks the extractor protocol itself)
@@ -182,6 +184,7 @@ pub fn init(directory: &Path, args: Init) -> Result<()> {
         (None, None, Some(language)) => Some(scaffold::Extractor::Starter(Some(match language {
             Language::Node => scaffold::Language::Node,
             Language::Python => scaffold::Language::Python,
+            Language::Java => scaffold::Language::Java,
             Language::Go => scaffold::Language::Go,
             Language::Swift => scaffold::Language::Swift,
         }))),

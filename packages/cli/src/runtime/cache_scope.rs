@@ -72,4 +72,23 @@ impl Runner {
     pub(super) fn node_module(&self) -> Option<PathBuf> {
         crate::node::directory_in(&self.cache_base().ok()?).ok()
     }
+
+    /// The Java extractor SDK's jar ([`crate::java::jar_in`]), unpacked in this runner's cache, when a custom
+    /// extractor's `argv` takes it on its class path ([`crate::java::takes_class_path`]) and the launcher options its
+    /// `environment` passes name none, or the failure that says this CLI was built without it. Interim,
+    /// `.decisions/0091-sdks-bundled-until-their-registry-publishes.md`.
+    pub(super) fn java_sdk(
+        &self,
+        custom: bool,
+        argv: &[String],
+        environment: &BTreeMap<String, String>,
+    ) -> anyhow::Result<Option<PathBuf>> {
+        use anyhow::Context as _;
+        let options = environment.get(crate::java::OPTIONS_VARIABLE).map(String::as_str);
+        if !custom || !crate::java::takes_class_path(argv) || crate::java::options_name_class_path(options) {
+            return Ok(None);
+        }
+        let jar = crate::java::jar_in(self.cache_base().ok().as_deref())?.context(crate::java::MISSING)?;
+        Ok(Some(jar))
+    }
 }

@@ -55,7 +55,7 @@ never overwrites existing files:
 | File | What it is |
 |---|---|
 | `.github/projections/service-map/projection.json` | The definition: title, extractor command and renderer (`graph` unless `--renderer` names another) |
-| `.github/projections/service-map/extract.mjs` | A starter extractor in your project's toolchain: Node for `package.json`; Python (`extract.py`) for `pyproject.toml`, `requirements.txt`, `setup.py` or `Pipfile`; Go (`extract.go`) for `go.mod`; Swift (`extract.swift`) for `Package.swift`. `--language` chooses, and `--command` uses a program you already have, in any language |
+| `.github/projections/service-map/extract.mjs` | A starter extractor in your toolchain: Node for `package.json`; Python (`extract.py`) for `pyproject.toml`, `requirements.txt`, `setup.py` or `Pipfile`; Java (`Extract.java`) for Maven or Gradle; Go (`extract.go`) for `go.mod`; Swift (`extract.swift`) for `Package.swift`. `--language` chooses; `--command` uses an existing program in any language |
 | `.agents/skills/projections/SKILL.md` | The skill a coding agent loads to build and verify a projection here, updated by every run of `init`. `--claude` adds it for Claude Code; [agent skills](agent-skills.md) says which agents read which directory |
 
 Each projection is a folder named for its ID; its rules, a custom comparator and

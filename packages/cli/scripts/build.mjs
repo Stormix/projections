@@ -13,7 +13,7 @@ import {fileURLToPath} from 'node:url'
 import path from 'node:path'
 import {parseArgs} from 'node:util'
 import {publishHelper, publishPrograms} from '../../extractors/dotnet-support/scripts/publish.mjs'
-import {publishJavaPrograms} from '../../extractors/sdk-java/scripts/publish.mjs'
+import {publishJavaPrograms, publishJavaSdk} from '../../extractors/sdk-java/scripts/publish.mjs'
 import {cargoTargetDirectory} from '../../../tools/scripts/cargo-target-directory.mjs'
 
 const {values} = parseArgs({options: {target: {type: 'string'}}})
@@ -31,8 +31,10 @@ function run(command, args, env) {
 // the .NET SDK packages/extractors/sdk-dotnet/global.json pins, and are omitted the same way without it.
 publishHelper()
 publishPrograms()
-// The Java built-ins' programs (spring-di's) need a JDK 17 or newer, and are omitted the same way without one.
+// The Java built-ins' programs (spring-di's) need a JDK 17 or newer, and are omitted the same way without one. The Java
+// extractor SDK's jar, which a custom Java extractor runs with, needs a JDK 22 or newer.
 publishJavaPrograms()
+publishJavaSdk()
 const target = values.target
 run('cargo', ['build', '--locked', '--release', '-p', 'projections-cli', ...(target ? ['--target', target] : [])], {
   ...process.env,

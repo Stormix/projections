@@ -165,6 +165,10 @@ enum Commands {
     /// to import `@githubnext/projections-sdk/extractor`, to run one by hand
     #[command(name = "__node-require", hide = true)]
     NodeRequire,
+    /// Print the Java extractor SDK's jar, which the runner puts on the class path
+    /// of custom extractors run with `java`, to run one by hand
+    #[command(name = "__java-class-path", hide = true)]
+    JavaClassPath,
     /// Print the command line as JSON, for the generated CLI reference
     /// (tools/scripts/reference-docs.mjs)
     #[command(name = "__reference", hide = true)]
@@ -352,6 +356,11 @@ async fn run(directory: &Path, command: Commands) -> Result<()> {
         Commands::NodeRequire => {
             let directory = projections_cli::node::directory_in(&projections_cli::cache::base()?)?;
             writeln!(io::stdout().lock(), "{}", directory.join(projections_cli::node::PRELOAD).display())?;
+            Ok(())
+        }
+        Commands::JavaClassPath => {
+            let jar = projections_cli::java::jar_in(None)?.context(projections_cli::java::MISSING)?;
+            writeln!(io::stdout().lock(), "{}", jar.display())?;
             Ok(())
         }
         Commands::Reference => {

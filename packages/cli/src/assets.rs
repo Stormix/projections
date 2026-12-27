@@ -67,6 +67,12 @@ pub fn embedded_helpers() -> bool {
     !HELPERS.is_empty()
 }
 
+/// One embedded extractor helper file by its installed name (for example `helpers/java-sdk/projections-extractor.jar`),
+/// or `None` when this build doesn't embed it.
+pub fn embedded_helper(name: &str) -> Option<&'static [u8]> {
+    HELPERS.iter().find(|(path, _)| *path == name).map(|(_, bytes)| *bytes)
+}
+
 /// The MIT license and the complete third-party notices for everything this
 /// executable embeds, or `None` for a build without the Inspector client, whose
 /// notices file covers the native CLI, the engines and the browser assets.

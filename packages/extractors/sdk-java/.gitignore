@@ -1,3 +1,5 @@
 build/
 # The built-ins' programs scripts/publish.mjs builds, which the CLI embeds.
 cmd/publish/
+# The Java extractor SDK's jar scripts/publish.mjs builds, which the CLI embeds.
+extractor/publish/

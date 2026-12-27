@@ -128,6 +128,20 @@ same helpers as a Go module (`go get` it, since Projections doesn't inject it):
 `extractor.Run` reads the request and writes what your function returns, with
 `request.Root()`, `request.Files()` and `request.Inputs()` to read the revision.
 
+In Java, the [Java extractor SDK](../../packages/extractors/sdk-java/README.md)
+gives you the same helpers, and Projections puts its own copy on the class path
+of an extractor run with `java`, so there's nothing to install or commit:
+`projections init <id> --language java` writes one file, `Extract.java`, that
+Java's source launcher runs (Java 17 or newer, no build step). `Extractor.run`
+reads the request and writes what your function returns, with `request.root()`,
+`request.files()` and `request.inputs()` to read the revision. A class path the
+command names comes first, so a build that pins the SDK runs with its own copy.
+Until the SDK publishes to Maven Central, this copy is the one way to use it
+without adding the release's Maven repository
+([0091](../../.decisions/0091-sdks-bundled-until-their-registry-publishes.md)).
+To run the extractor by hand while debugging:
+`java -cp "$(projections __java-class-path)" Extract.java < request.json`.
+
 ## 2. Define the projection
 
 ```json

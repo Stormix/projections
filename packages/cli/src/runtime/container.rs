@@ -25,6 +25,9 @@ pub(super) struct ContainerRun<'a> {
     /// The Node extractor module's directory, mounted read-only at
     /// [`crate::node::CONTAINER_DIRECTORY`] and preloaded into a bare `node`.
     pub(super) node: Option<&'a Path>,
+    /// The Java extractor SDK's jar, mounted read-only at [`crate::java::CONTAINER_JAR`] and put on a bare `java`'s
+    /// class path.
+    pub(super) java: Option<&'a Path>,
     /// What the extractor may write: stdout to the definition's limit, and
     /// stderr to its log.
     pub(super) bounds: super::process::Bounds<'a>,
@@ -38,7 +41,12 @@ impl Runner {
         let name = format!("projections-{}", uuid::Uuid::new_v4());
         let acquisition = Runner::new(root.to_owned(), false);
         let host_environment = self.environment(&[])?;
-        let create = create_argv(engine, image, &name, &run, paths)?;
+        // A bare `java` given the SDK keeps the class path the image sets, which a class path option would replace.
+        let image_environment = run
+            .java
+            .map(|_| image_environment(&acquisition, engine, image, root, &host_environment))
+            .unwrap_or_default();
+        let create = create_argv(engine, image, &name, &run, paths, &image_environment)?;
         let created = acquisition.run_argv(&create, root, None, 30_000, &host_environment);
         if created.as_ref().err().is_some_and(|error| {
             error
@@ -125,6 +133,7 @@ fn create_argv(
     name: &str,
     run: &ContainerRun<'_>,
     (root_text, program_text): (&str, &str),
+    image_environment: &[String],
 ) -> Result<Vec<String>> {
     let ContainerRun {
         argv,
@@ -136,6 +145,7 @@ fn create_argv(
         selected,
         python,
         node,
+        java,
         ..
     } = *run;
     #[cfg(unix)]
@@ -236,12 +246,41 @@ fn create_argv(
         ]);
         argv = crate::node::preload(&argv, crate::node::CONTAINER_DIRECTORY, '/');
     }
+    // The Java extractor SDK's jar, read-only, on a bare `java`'s class path, after the one the container's
+    // environment or its image sets, unless launcher options from either name one.
+    let variable = |name: &str| {
+        container_environment.get(name).map(String::as_str).or_else(|| {
+            image_environment
+                .iter()
+                .find_map(|variable| variable.strip_prefix(name)?.strip_prefix('='))
+        })
+    };
+    if let Some(jar) = java.and_then(Path::to_str).filter(|jar| !jar.contains(','))
+        && !crate::java::options_name_class_path(variable(crate::java::OPTIONS_VARIABLE))
+    {
+        create.extend([
+            "--mount".into(),
+            format!("type=bind,src={jar},dst={},readonly", crate::java::CONTAINER_JAR),
+        ]);
+        let inherited = variable(crate::java::VARIABLE);
+        argv = crate::java::class_path(&argv, crate::java::CONTAINER_JAR, ':', inherited);
+    }
     for (key, value) in container_environment {
         create.extend(["--env".into(), format!("{key}={value}")]);
     }
     create.push(image.into());
     create.extend(argv);
     Ok(create)
+}
+
+/// The variables `image` sets (its `ENV`, `NAME=value`), as `engine` reports them; none when they can't be read.
+fn image_environment(acquisition: &Runner, engine: &str, image: &str, root: &Path, environment: &BTreeMap<String, String>) -> Vec<String> {
+    let inspect = [engine, "image", "inspect", "--format", "{{json .Config.Env}}", image].map(str::to_owned);
+    acquisition
+        .run_argv(&inspect, root, None, 30_000, environment)
+        .ok()
+        .and_then(|output| serde_json::from_str::<Option<Vec<String>>>(output.stdout.trim()).ok().flatten())
+        .unwrap_or_default()
 }
 
 /// The environment the container's process gets from the extractor's `environment`: its own home and temporary
@@ -316,6 +355,7 @@ mod tests {
             selected: &[],
             python: None,
             node: None,
+            java: None,
             bounds: super::super::process::Bounds {
                 stdout: 1,
                 drain: 1,
@@ -325,11 +365,70 @@ mod tests {
                 result: Some(&result),
             },
         };
-        let argv = super::create_argv("docker", "image", "name", &run, super::paths(&run).unwrap()).unwrap();
+        let argv = super::create_argv("docker", "image", "name", &run, super::paths(&run).unwrap(), &[]).unwrap();
         let mount = format!("type=bind,src={},dst=/result", result.directory().display());
         assert!(argv.windows(2).any(|pair| pair == ["--mount", mount.as_str()]), "{argv:?}");
         // Twice the larger bound, here the definition's 100 MiB.
         assert!(argv.windows(2).any(|pair| pair == ["--ulimit", "fsize=209715200"]), "{argv:?}");
+    }
+
+    #[test]
+    fn a_container_mounts_the_java_sdk_and_puts_it_on_a_bare_javas_class_path() {
+        let root = tempfile::tempdir().unwrap();
+        let jar = root.path().join("projections-extractor.jar");
+        let (request, environment) = (serde_json::json!({}), BTreeMap::new());
+        let run = super::ContainerRun {
+            argv: &["java".to_owned(), "Extract.java".to_owned()],
+            root: root.path(),
+            program: root.path(),
+            project: "",
+            request: &request,
+            timeout: 1000,
+            environment: &environment,
+            selected: &[],
+            python: None,
+            node: None,
+            java: Some(&jar),
+            bounds: super::super::process::Bounds {
+                stdout: 1,
+                drain: 1,
+                log: None,
+                memory: None,
+                running: None,
+                result: None,
+            },
+        };
+        let argv = super::create_argv("docker", "image", "name", &run, super::paths(&run).unwrap(), &[]).unwrap();
+        let mount = format!("type=bind,src={},dst={},readonly", jar.display(), crate::java::CONTAINER_JAR);
+        assert!(argv.windows(2).any(|pair| pair == ["--mount", mount.as_str()]), "{argv:?}");
+        assert!(
+            argv.ends_with(&["image", "java", "-cp", &format!(".:{}", crate::java::CONTAINER_JAR), "Extract.java"].map(str::to_owned)),
+            "{argv:?}"
+        );
+        // The class path the image sets stays first.
+        let image = ["PATH=/usr/bin".to_owned(), "CLASSPATH=/opt/x/*".to_owned()];
+        let argv = super::create_argv("docker", "image", "name", &run, super::paths(&run).unwrap(), &image).unwrap();
+        assert!(
+            argv.ends_with(
+                &[
+                    "image",
+                    "java",
+                    "-cp",
+                    &format!("/opt/x/*:{}", crate::java::CONTAINER_JAR),
+                    "Extract.java"
+                ]
+                .map(str::to_owned)
+            ),
+            "{argv:?}"
+        );
+        // Launcher options the image sets that name a class path keep it: the command runs as written.
+        let image = ["JDK_JAVA_OPTIONS=-cp /opt/libs/*".to_owned()];
+        let argv = super::create_argv("docker", "image", "name", &run, super::paths(&run).unwrap(), &image).unwrap();
+        assert!(argv.ends_with(&["image", "java", "Extract.java"].map(str::to_owned)), "{argv:?}");
+        assert!(
+            !argv.iter().any(|argument| argument.contains(crate::java::CONTAINER_JAR)),
+            "{argv:?}"
+        );
     }
 
     #[test]

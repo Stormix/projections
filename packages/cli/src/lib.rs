@@ -27,6 +27,7 @@ pub mod headless;
 pub mod help_text;
 pub mod history;
 pub mod html_export;
+pub mod java;
 pub mod json_text;
 pub mod layout;
 pub mod mcp;
