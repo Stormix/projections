@@ -35,9 +35,11 @@ export const pascal = name => words(name).map(capitalized).join('')
 /** `max_basis_part_bytes`: Python's other names. */
 export const snake = name => words(name).join('_')
 
-/** A constant's name in `language`. */
+/** A constant's name in `language`: Elixir's are `Projections.Contract`'s functions. */
 export function constantName(language, name) {
-  return language === 'go' || language === 'dotnet' ? pascal(name) : screaming(name)
+  if (language === 'elixir') return `Contract.${snake(name)}()`
+  else if (language === 'go' || language === 'dotnet') return pascal(name)
+  else return screaming(name)
 }
 
 /** The bytes in a KiB, and the most units a size is written in (KiB, then MiB). */

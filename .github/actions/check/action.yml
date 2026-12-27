@@ -102,6 +102,16 @@ runs:
         java-version: |
           17
           25
+    # The Elixir SDK's checks (checks: the elixir gate) and tests and conformance driver (node) on its floor, Elixir 1.16
+    # on OTP 25 (.decisions/0087). hex.pm builds OTP 25 for Ubuntu 24.04 and not later, and its build runs on later
+    # Ubuntus, so Linux asks for that one (setup-beam picks builds by ImageOS).
+    - if: (contains(inputs.part, 'checks') || contains(inputs.part, 'node')) && runner.os == 'Linux'
+      uses: erlef/setup-beam@v1.24.1
+      env: {ImageOS: ubuntu24}
+      with: {otp-version: '25', elixir-version: '1.16'}
+    - if: (contains(inputs.part, 'checks') || contains(inputs.part, 'node')) && runner.os != 'Linux'
+      uses: erlef/setup-beam@v1.24.1
+      with: {otp-version: '25', elixir-version: '1.16'}
     # The PHP SDK's checks (checks: the php gate) and its tests and conformance driver (node) need PHP. Ubuntu's and
     # Windows' images have it, 8.3 (the SDK's floor) and newer; macOS's doesn't, so Homebrew installs its PHP there.
     - if: runner.os == 'macOS' && (contains(inputs.part, 'checks') || contains(inputs.part, 'node'))
@@ -206,6 +216,7 @@ runs:
           (cd packages/cli && node --test test/*.test.mjs)
           npm run test:go
           npm run test:java
+          npm run test:elixir
           # The PHP SDK's tests: on Ubuntu 24.04's PHP 8.3, the SDK's floor, and on macOS Homebrew's.
           npm run test:php
           # Every extractor SDK against the shared conformance cases (.sdks/, docs/contracts/extractors.md#conformance).

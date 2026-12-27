@@ -15,7 +15,9 @@ export function affectedReport(root: string, since?: string) {
     const unit = byPath.get(path)
     return (
       unit?.scripts.includes('test') === true ||
-      unit?.kinds.some(kind => kind === 'crate' || kind === 'go' || kind === 'dotnet' || kind === 'java' || kind === 'php') === true
+      unit?.kinds.some(
+        kind => kind === 'crate' || kind === 'go' || kind === 'dotnet' || kind === 'java' || kind === 'elixir' || kind === 'php',
+      ) === true
     )
   })
   return {

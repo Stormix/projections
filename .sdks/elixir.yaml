@@ -1,0 +1,13 @@
+# yaml-language-server: $schema=../packages/schemas/internal/sdks.json
+# The Elixir extractor SDK (docs/contracts/extractors.md#conformance), for Elixir 1.16 and later with Elixir and OTP alone.
+language: elixir
+title: Elixir
+root: packages/extractors/sdk-elixir
+packages: [packages/extractors/sdk-elixir/lib]
+published: githubnext_projections
+manifest: packages/extractors/sdk-elixir/mix.exs
+driver:
+  # The SDK and its driver (conformance/), compiled with the conformance environment into the build directory.
+  build: {argv: [mix, compile], cwd: packages/extractors/sdk-elixir, env: {MIX_ENV: conformance, MIX_BUILD_PATH: '{out}/build'}}
+  run: {argv: [elixir, -pa, '{out}/build/lib/githubnext_projections/ebin', -e, 'Projections.Conformance.Driver.main()']}
+tiers: [core]

@@ -117,6 +117,8 @@ export function optionalToolchains(root: string, skipDotnet = false): Toolchain[
     ['python', pin('python-version'), ['python3', '--version']],
     ['go', pin('go-version'), ['go', 'version']],
     ['java', pin('java-version'), ['java', '-version']],
+    // `elixir --version` names the OTP and its runtime's version first.
+    ['elixir', pin('elixir-version'), ['elixir', '-e', 'IO.puts(System.version())']],
     ['terraform', pin('terraform_version'), ['terraform', 'version']],
   ]
   return tools

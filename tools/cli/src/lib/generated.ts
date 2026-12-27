@@ -117,7 +117,7 @@ export const generators: Generator[] = [
   {
     name: 'sdkgen',
     description:
-      "What every extractor SDK shares, from one source: the SDK contract's constants, shared messages and token weight tables as modules of the TypeScript, Python, Go, Rust, .NET, Java and PHP SDKs, the protocol's and domain schemas' types (Go structs, Rust's schema module, Python TypedDicts, C# classes, Java records over JSON, PHP readonly classes), and the extractor contract's concept table",
+      "What every extractor SDK shares, from one source: the SDK contract's constants, shared messages and token weight tables, the protocol's and domain schemas' types in each SDK, and the concept table in the extractor contract",
     outputs: [
       'packages/sdk/src/extractor/constants/contract.generated.ts',
       'packages/sdk/src/extractor/constants/token-weights.generated.ts',
@@ -148,6 +148,11 @@ export const generators: Generator[] = [
       'packages/extractors/sdk-java/extractor/src/main/java/com/githubnext/projections/extractor/json/JsonMessages.java',
       'packages/extractors/sdk-java/extractor/src/main/java/com/githubnext/projections/extractor/schema/*.java',
       'packages/extractors/sdk-java/extractor/src/main/java/com/githubnext/projections/extractor/domains/*.java',
+      'packages/extractors/sdk-elixir/lib/projections/contract.ex',
+      'packages/extractors/sdk-elixir/lib/projections/messages.ex',
+      'packages/extractors/sdk-elixir/lib/projections/token_weights.ex',
+      'packages/extractors/sdk-elixir/lib/projections/schema/*.ex',
+      'packages/extractors/sdk-elixir/lib/projections/domains/*.ex',
       'packages/extractors/sdk-php/src/Contract.php',
       'packages/extractors/sdk-php/src/Messages.php',
       'packages/extractors/sdk-php/src/TokenWeights.php',

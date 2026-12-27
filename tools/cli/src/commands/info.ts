@@ -8,10 +8,13 @@ import {changedFiles, gitState, resolveBase} from '../lib/git.ts'
 import {decisionsDirectory} from '../lib/decision-format.ts'
 import {loadSource} from '../lib/decision-records.ts'
 import {clip, describe, firstParagraph} from '../lib/markdown.ts'
-import {findUnit, loadUnits, ownerOf, type Unit} from '../lib/packages.ts'
+import {findUnit, type Kind, loadUnits, ownerOf, type Unit} from '../lib/packages.ts'
 import {readText, relativeTo} from '../lib/repo.ts'
 import {toolchains} from '../lib/toolchains.ts'
 import {areaDescriptionLength, contextCommitLength, contextPackagesListed, purposeLength, relatedTestsListed} from '../constants.ts'
+
+/** The kinds of unit whose tests `tools test <unit>` runs with the language's own runner. */
+const testedByTools: ReadonlySet<Kind> = new Set(['go', 'dotnet', 'java', 'elixir', 'php'])
 
 /** The repository's invariants: its accepted `kind: invariant` decision records (.decisions/), never this CLI. */
 export function invariants(root: string): string[] {
@@ -165,7 +168,7 @@ export function explainReport(root: string, target: string) {
   if (unit) {
     if (unit.kinds.includes('npm') && unit.scripts.includes('test')) tests.push(`${TOOLS} test ${unit.path}`)
     if (unit.kinds.includes('crate')) tests.push(`${TOOLS} test ${unit.path} --rust`)
-    if (unit.kinds.some(each => ['go', 'dotnet', 'java', 'php'].includes(each))) tests.push(`${TOOLS} test ${unit.path}`)
+    if (unit.kinds.some(unitKind => testedByTools.has(unitKind))) tests.push(`${TOOLS} test ${unit.path}`)
     if (unit.scripts.includes('test:browser')) tests.push(`${TOOLS} test ${unit.path} --browser chromium-desktop`)
   }
   return {

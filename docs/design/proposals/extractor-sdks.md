@@ -1074,12 +1074,13 @@ follow:
   folder, a wheel file), as it does the npm tarball today.
 - **Each SDK's core depends on its language's standard library alone**, as the
   Go SDK does: `System.Text.Json` in .NET, `json` in Python, Ruby and PHP,
-  Elixir's `JSON` (1.18 and later), Foundation in Swift. Java has no JSON parser
-  in the JDK, so its core carries a small strict reader of its own, which it
-  needs anyway to reject duplicate keys and unsafe numbers as the Engine does. A
-  team adding an SDK then fetches nothing new, and the ecosystems the proxy
-  doesn't serve (Go, Cargo, RubyGems, Hex, Composer, SwiftPM) need nothing from
-  it.
+  Foundation in Swift. Java has no JSON parser in the JDK, so its core carries a
+  small strict reader of its own, which it needs anyway to reject duplicate keys
+  and unsafe numbers as the Engine does. Elixir's does too: its `JSON` arrived
+  in 1.18, past the oldest Elixir still supported
+  ([0087](../../../.decisions/0087-elixir-sdk-elixir-and-otp-alone.md)). A team
+  adding an SDK then fetches nothing new, and the ecosystems the proxy doesn't
+  serve (Go, Cargo, RubyGems, Hex, Composer, SwiftPM) need nothing from it.
 
 ## Built from public parts: the rule and its gate
 

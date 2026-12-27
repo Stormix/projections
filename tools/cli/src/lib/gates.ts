@@ -6,6 +6,7 @@ import {linkProblems} from './links.ts'
 import {decisionProblems} from './decisions.ts'
 import {dotnetPackagesPlan, dotnetPlan} from './dotnet.ts'
 import {goPlan} from './go-modules.ts'
+import {elixirPlan} from './elixir.ts'
 import {javaPlan} from './java.ts'
 import {phpPlan} from './php.ts'
 import {affectedCrates, serdeJsonGate} from './rust-gates.ts'
@@ -286,6 +287,12 @@ export const gates: Gate[] = [
     fast: true,
     description: 'Java projects compile for Java 17, every lint an error; the Maven repository packs and proves (npm run check:java)',
     plan: javaPlan,
+  },
+  {
+    name: 'elixir',
+    fast: true,
+    description: 'Mix projects are formatted as mix format formats them and compile with every warning an error (npm run check:elixir)',
+    plan: elixirPlan,
   },
   {
     name: 'php',

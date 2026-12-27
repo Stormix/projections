@@ -19,6 +19,7 @@ workflows:
         - 'actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9'
         - 'actions/upload-artifact@v7.0.2'
         - 'dollarlint/dollarlint@v0.1.28'
+        - 'erlef/setup-beam@v1.24.1'
         - 'github/codeql-action@915412ff23e8b7659517e607487dbeae018f2934'
         - 'gradle/actions@v6.4.1'
         - 'hashicorp/setup-terraform@v4.0.1'
@@ -194,6 +195,11 @@ dependencies:
         repo_id: 1231499217
         uses:
             - 'github/codeql-action@v4.39.3'
+    'erlef/setup-beam@v1.24.1':
+        ref: 'v1.24.1'
+        commit: 'sha1-54075bcc5e249e4758d363f27d099f55d843f124'
+        owner_id: 47606891
+        repo_id: 331103973
     'github/codeql-action@915412ff23e8b7659517e607487dbeae018f2934':
         ref: 'v4.39.5'
         commit: 'sha1-915412ff23e8b7659517e607487dbeae018f2934'

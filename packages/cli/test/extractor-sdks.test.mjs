@@ -61,6 +61,19 @@ const languages = {
       new RegExp(`^\\s*public\\s+[^;=(){}\\n]*\\b${name}\\s*(?:[({<=;]|=>)`, 'mu'),
     ],
   },
+  elixir: {
+    source: name => name.endsWith('.ex'),
+    declares: name => {
+      // A name may end with `?`, which a regular expression reads as syntax, or `!`.
+      const literal = name.replaceAll('?', '\\?')
+      return [
+        // A module, by its last segment (`defmodule Projections.Request`).
+        new RegExp(`^\\s*defmodule\\s+(?:[\\w.]+\\.)?${literal}\\s+do\\b`, 'mu'),
+        // A public function.
+        new RegExp(`^\\s*def\\s+${literal}(?:[\\s(,]|$)`, 'mu'),
+      ]
+    },
+  },
   java: {
     source: name => name.endsWith('.java'),
     declares: name => [
