@@ -9,7 +9,7 @@
   <modelVersion>4.0.0</modelVersion>
   <groupId>com.githubnext.projections</groupId>
   <artifactId>projections-extractor</artifactId>
-  <version>0.12.0</version>
+  <version>0.13.0</version>
   <packaging>jar</packaging>
   <name>Projections extractor SDK</name>
   <description>Write Projections extractors in Java: the extractor request, the extraction, failures and warnings, tools, paths, generated values, token estimates and pipelines of named stages</description>

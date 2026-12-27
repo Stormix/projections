@@ -8,7 +8,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "githubnext-projections-python"
-version = "0.12.0"
+version = "0.13.0"
 description = "A Python package's public API for Projections extractors: the python-public-api built-in's library, to compose your conventions on"
 readme = "README.md"
 license = { text = "MIT" }
