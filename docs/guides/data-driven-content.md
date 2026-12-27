@@ -18,10 +18,13 @@ side.
 
 Keep embedded files small. An extractor's output is capped at 64 MiB by default
 (see [Extractors](../contracts/extractors.md)). A pull request's Artifacts page
-is limited to 16 MiB as a whole: both sides' extractions plus the renderer. A
-page that would be larger isn't refused: it's drawn with the schema's built-in
-renderer instead, with a notice saying why, so large fonts or images cost
-reviewers the custom drawing.
+is limited to 16 MiB as a whole: both sides' extractions plus the renderer. When
+the custom renderer is what makes a page too large, the page leaves it out and
+draws with the schema's built-in renderer instead, with a notice saying why. The
+extractions always go in whole, though, so a page whose extractions alone are
+too large isn't published at all: the GitHub Action warns that it's more than
+GitHub takes, and large fonts or images cost the pull request its Artifacts
+page.
 
 ```js
 const bytes = readFileSync(join(request.root, "brand/font.woff2"));
@@ -67,44 +70,62 @@ you expect before you draw it, and draw a placeholder when it isn't.
   Inspector does (see the [host UI guide](host-ui.md)). A frame can't load a
   linked stylesheet (`style-src 'unsafe-inline'`), and Chrome on a machine with
   no fonts installed can fail a data-URL `@font-face` in CSS, even an inline
-  one, but loads a face made from its bytes. Cap the size before decoding, and
-  reserve the specimen's box so loading the font doesn't move anything:
+  one, but loads a face made from its bytes. Cap the size before decoding, treat
+  base64 that doesn't decode as a font that didn't load, start each new font as
+  not loaded, and reserve the specimen's box so loading the font doesn't move
+  anything:
 
   ```tsx
   const MAX_FONT_BASE64 = 2 * 1024 * 1024;
 
   function useFontFace(family: string, base64: string) {
-    const [loaded, setLoaded] = useState(false);
+    const [loaded, setLoaded] = useState<{ family: string; base64: string }>();
     useEffect(() => {
+      setLoaded(undefined);
       if (base64.length > MAX_FONT_BASE64) return;
-      const bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
+      let bytes: Uint8Array<ArrayBuffer>;
+      try {
+        bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
+      } catch {
+        return;
+      }
       const face = new FontFace(family, bytes);
       document.fonts.add(face);
       let live = true;
       face.load().then(
-        () => live && setLoaded(true),
-        () => live && setLoaded(false),
+        () => live && setLoaded({ family, base64 }),
+        () => live && setLoaded(undefined),
       );
       return () => {
         live = false;
         document.fonts.delete(face);
       };
     }, [family, base64]);
-    return loaded;
+    // Only the font these inputs name: the render before the effect still holds the last one.
+    return loaded?.family === family && loaded.base64 === base64;
   }
   ```
 
 - **Images** — use an `<img>` with the `data:` URL, once it is one. Prefer it to
   inlining SVG markup from the repository, since an `<img>` never runs the SVG's
-  scripts. The policy blocks other schemes anyway; the check keeps a broken
-  image out of the drawing:
+  scripts. The policy blocks other schemes anyway. The check reads only the
+  URL's scheme, though: a `data:image/` URL whose bytes aren't an image still
+  draws a broken image, so fall back to the placeholder when it fails to load:
 
   ```tsx
-  const image = src.startsWith("data:image/") ? src : undefined;
+  const [failed, setFailed] = useState<string>();
+  const image = src.startsWith("data:image/") && failed !== src ? src : undefined;
 
-  <div data-projections-off-system="logo from the repository">
+  <div data-projections-off-system="logo from the repository" style={{ width: 96, height: 32 }}>
     {image ? (
-      <img src={image} alt={label} width={96} height={32} style={{ objectFit: "contain" }} />
+      <img
+        src={image}
+        alt={label}
+        width={96}
+        height={32}
+        style={{ objectFit: "contain" }}
+        onError={() => setFailed(image)}
+      />
     ) : (
       <span>{label}</span>
     )}
