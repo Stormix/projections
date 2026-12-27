@@ -133,13 +133,21 @@ export async function fakeGitHub(repository, {onRequest} = {}) {
       return response.end()
     }
     if (request.method === 'GET' && (match = /^\/actions\/workflows\/(\d+)\/runs$/u.exec(route))) {
+      // Each filter the query gives: the head commit, the event, the head branch and when it was made (`>=`), newest first,
+      // a page at a time.
+      const filters = {head_sha: 'head_sha', event: 'event', branch: 'head_branch'}
+      const created = /^>=(.+)$/u.exec(url.searchParams.get('created') ?? '')?.[1]
+      const perPage = Number(url.searchParams.get('per_page') ?? Infinity)
+      const page = Number(url.searchParams.get('page') ?? 1)
       const runs = state.runs
         .filter(
           run =>
             run.workflow_id === Number(match[1]) &&
-            run.head_sha === url.searchParams.get('head_sha') &&
-            run.event === url.searchParams.get('event'),
+            Object.entries(filters).every(([name, field]) => !url.searchParams.has(name) || run[field] === url.searchParams.get(name)) &&
+            (!created || !run.created_at || Date.parse(run.created_at) >= Date.parse(created)),
         )
+        .toSorted((a, b) => b.id - a.id)
+        .slice((page - 1) * perPage, page * perPage)
         .map(({artifacts, ...run}) => run)
       return reply(200, {total_count: runs.length, workflow_runs: runs})
     }
@@ -148,6 +156,27 @@ export async function fakeGitHub(repository, {onRequest} = {}) {
         .filter(run => run.head_sha === url.searchParams.get('head_sha') && run.event === url.searchParams.get('event'))
         .map(({artifacts, ...run}) => run)
       return reply(200, {total_count: runs.length, workflow_runs: runs})
+    }
+    if (request.method === 'GET' && (match = /^\/compare\/(\w+)\.\.\.(\w+)$/u.exec(route))) {
+      // How the head commit relates to the base, through the commits' parents.
+      const reaches = (from, to) => {
+        const seen = new Set()
+        const queue = [from]
+        while (queue.length) {
+          const at = queue.shift()
+          if (at === to) return true
+          if (seen.has(at)) continue
+          seen.add(at)
+          queue.push(...(state.commits.get(at) ?? []))
+        }
+        return false
+      }
+      const [, from, to] = match
+      if (!state.commits.has(from) || !state.commits.has(to)) return reply(404)
+      let status = 'diverged'
+      if (reaches(to, from)) status = 'ahead'
+      else if (reaches(from, to)) status = 'behind'
+      return reply(200, {status})
     }
     if (request.method === 'GET' && (match = /^\/commits\/(\w+)$/u.exec(route))) {
       const parents = state.commits.get(match[1])

@@ -12,7 +12,9 @@ on:
         type: string
         required: true
       expected-base:
-        description: The base branch commit whose run's completion planned it, which its merge commit must merge into
+        description: >-
+          The base branch commit whose run's completion planned it, which its merge commit must merge into (or several,
+          space-separated, any of which it may)
         type: string
         default: ''
       artifact-name:

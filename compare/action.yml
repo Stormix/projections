@@ -22,7 +22,8 @@ inputs:
   expected-base:
     description: >-
       Compare only when the pull request's merge commit merges into this commit, else skip: the base branch commit
-      whose run's completion triggered the comparison. Empty compares with whatever the merge commit merges into.
+      whose run's completion triggered the comparison, or several, space-separated, any of which it may merge into.
+      Empty compares with whatever the merge commit merges into.
     default: ''
   artifact-name:
     description: The artifact the Projections Action uploads in both runs (its artifact-name)

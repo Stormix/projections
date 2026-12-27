@@ -48,7 +48,11 @@ const artifacts = gitHub({
 const fail = why => {
   throw new Error(`The comparison can't be published: ${why}`)
 }
-const {run, problem: untriggered} = await comparedRun(client.request, event, index.head.run, repository)
+const {run, problem: untriggered, unreadable: unread} = await comparedRun(client.request, event, index.head.run, repository, index.number)
+if (unread) {
+  warn(unread)
+  process.exit(0)
+}
 if (untriggered) fail(untriggered)
 if (run.event !== 'pull_request' || run.head_sha !== index.head.head) fail(`it is not of a pull request at the head run ${run.id} ran for`)
 const {pull, problem: unbound} = await runPullRequest(client.request, run, index.number)

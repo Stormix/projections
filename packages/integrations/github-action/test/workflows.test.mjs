@@ -51,7 +51,10 @@ test('the pull request workflow needs only contents: read, and the images step a
   // Without contents: write, the images step is refused: it is the job that commits.
   assert.deepEqual(overreaching('.github/workflows/pull-request-images.yml', comments), ['images asks for contents: write'])
   // This repository's own pull request workflow grants only what the pull request workflow needs.
-  assert.deepEqual(read('.github/workflows/projections-pull-request.yml').jobs['pull-request'].permissions, comments)
+  const caller = read('.github/workflows/projections-pull-request.yml').jobs['pull-request']
+  assert.deepEqual(caller.permissions, comments)
+  // It compares every completed run, a cancelled one too: a comparison defers to any newer artifact (decision 0066).
+  assert.equal(caller.if, undefined)
 })
 
 test("the images step queues with the comment jobs and reads the comparison artifacts they're named after", () => {
@@ -60,10 +63,13 @@ test("the images step queues with the comment jobs and reads the comparison arti
   // One queue per pull request: the comment job's group, with the number from the images step's matrix.
   assert.equal(step.concurrency.group, comment.concurrency.group.replace('needs.compare.outputs.number', 'matrix.number'))
   assert.deepEqual({...step.concurrency, group: ''}, {...comment.concurrency, group: ''})
-  // The comparison artifact pull-request-run.yml uploads, by the compared run, which the plan's pattern matches.
+  // The comparison artifact pull-request-run.yml uploads, by the run it was asked to compare, which the plan's pattern
+  // matches. The plan names that run `artifact` when the comparison compared a newer run of the pull request (`run`).
   const uploaded = read('.github/workflows/pull-request-run.yml').jobs.compare.steps[0].with['comparison-artifact-name']
   assert.match(uploaded, /^projections-comparison-\$\{\{ inputs\.run-id \}\}$/u)
-  for (const used of step.steps) assert.match(used.with['artifact-name'], /^projections-comparison-\$\{\{ matrix\.run \}\}$/u)
+  for (const used of step.steps) {
+    assert.match(used.with['artifact-name'], /^projections-comparison-\$\{\{ matrix\.artifact \|\| matrix\.run \}\}$/u)
+  }
   const plan = read('.github/actions/pull-request-images-plan/action.yml')
   assert.equal(plan.runs.steps[0].with.pattern, 'projections-comparison-+([0-9])')
 })

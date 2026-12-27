@@ -10,7 +10,14 @@ const runId = value => Number.isSafeInteger(value) && value > 0
 /** Each optional field of a base, and what it must be. */
 const baseFields = {
   pending: value => value === true,
+  // The newest base artifact the comparison looked at, used or not (ranking.mjs).
+  seen: runId,
   finished: value => Array.isArray(value) && value.length <= maxBaseRuns && value.every(runId),
+  // The base branch runs the comparison saw, each with its attempt and whether it had finished (ranking.mjs).
+  observed: value =>
+    Array.isArray(value) &&
+    value.length <= maxBaseRuns &&
+    value.every(run => runId(run?.run) && runId(run.attempt) && typeof run.completed === 'boolean'),
   moved: (value, base) => commitSha.test(String(value)) && Boolean(base.missing),
   // The pull request below in a stack, whose head is the base branch: a number the comment prints as it is.
   stacked: runId,

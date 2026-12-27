@@ -1,7 +1,9 @@
 // The images step's plan (.github/workflows/pull-request-images.yml): which of this workflow run's comparisons have
 // images to publish, each with its pull request, so each publishes and comments in the pull request's comment queue.
 // Reads the comparison artifacts the pull request workflow uploaded in this run, each named after the pull request run
-// it compared (projections-comparison-<run ID>), downloaded into PROJECTIONS_COMPARISONS (see downloaded).
+// it was asked to compare (projections-comparison-<run ID>), downloaded into PROJECTIONS_COMPARISONS (see downloaded).
+// Each comparison it plans names the run it compared (`run`), and the one its artifact is named after when that is
+// another (`artifact`).
 import {appendFileSync, existsSync, readFileSync, readdirSync} from 'node:fs'
 import path from 'node:path'
 import {checkIndex} from './comment.mjs'
@@ -38,11 +40,15 @@ const comparisons = []
 for (const {name, file, run} of downloaded()) {
   const index = checkIndex(JSON.parse(readFileSync(file, 'utf8')))
   if (index.repository !== repository) throw new Error(`${name} is ${index.repository}'s comparison, not ${repository}'s`)
-  // checkIndex holds head.run to a positive safe integer.
-  if (run !== undefined && String(index.head.run) !== run) throw new Error(`${name} compares run ${index.head.run}, not run ${run}`)
+  // The artifact is named after the run the comparison was asked for, which compared that pull request's newest run
+  // when it had a newer one. checkIndex holds both to positive safe integers.
+  const requested = index.requestedRun ?? index.head.run
+  if (run !== undefined && String(requested) !== run) throw new Error(`${name} is the comparison for run ${requested}, not run ${run}`)
   // The comment shows only notable projections, and images only of those that have them.
   const drawn = index.projections.some(projection => projection.notable && projection.images?.length)
-  if (notable(index) && drawn) comparisons.push({run: index.head.run, number: index.number})
+  if (notable(index) && drawn) {
+    comparisons.push({run: index.head.run, number: index.number, ...(requested === index.head.run ? {} : {artifact: requested})})
+  }
 }
 console.log(
   comparisons.length

@@ -74,11 +74,11 @@ jobs:
       - id: publish
         uses: $/publish
         with:
-          artifact-name: projections-comparison-${{ matrix.run }}
+          artifact-name: projections-comparison-${{ matrix.artifact || matrix.run }}
           branch: ${{ inputs.branch }}
           run-id: ${{ matrix.run }}
       - uses: $/comment
         with:
-          artifact-name: projections-comparison-${{ matrix.run }}
+          artifact-name: projections-comparison-${{ matrix.artifact || matrix.run }}
           images: ${{ steps.publish.outputs.images }}
           images-only: true

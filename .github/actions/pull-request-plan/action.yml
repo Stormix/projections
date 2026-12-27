@@ -15,7 +15,7 @@ outputs:
   runs:
     description: >-
       JSON array of the pull request runs to compare: [{run, number, base}], base (when set) being the commit the run's
-      merge commit must merge into
+      merge commit must merge into, or several, space-separated, any of which it may
     value: ${{ steps.plan.outputs.runs }}
   expected-base:
     description: With a base branch's push run, its commit, which each compared merge commit must merge into

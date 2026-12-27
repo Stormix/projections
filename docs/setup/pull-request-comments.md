@@ -42,17 +42,22 @@ keyed by branch alone. Remove that condition, so base branch runs reach it too,
 and use the concurrency group above, so one base commit's run doesn't cancel
 another's.
 
-When a pull request's run completes, it compares that run. When a push run of a
-base branch completes, it compares each open pull request into that branch whose
-merge commit, as GitHub has it, merges into that commit and whose newest run at
-its head is waiting on that commit's artifact, so a pull request synced just
-after a merge, while the base branch's run was still going, is compared as soon
-as that run finishes. A pull request whose merge commit merges into another
-commit is left to that commit's run: it's never compared with a different
-ancestor. A first `plan` job (`actions: read`, `pull-requests: read`) picks the
-runs from the event and GitHub's API alone, at most 20 for one base branch run,
-the most recently updated first. Each comparison then runs two jobs, each with
-only the permissions it needs:
+When a pull request's run completes, it compares the pull request's newest run
+that uploaded an artifact: usually that run, but runs finish in any order. When
+a push run of a base branch completes, it compares each open pull request into
+that branch with a run at its head that may have merged into that commit (one
+made while the branch was at it), or whose merge commit, as GitHub has it now,
+merges into it. So a pull request synced just after a merge, while the base
+branch's run was still going, is compared as soon as that run finishes, even if
+the branch has moved on again since. A run is never compared with a different
+ancestor than the one it merged into. A first `plan` job (`actions: read`,
+`contents: read`, `pull-requests: read`) picks the runs from the event and
+GitHub's API alone, at most 20 for one base branch run: first those that may be
+waiting on that commit's projections, then those it would only tell are out of
+date, each the most recently updated first. Past 20 waiting on one commit, the
+rest are compared on their next run, and until then their comment may show an
+older comparison. Each comparison then runs two jobs, each with only the
+permissions it needs:
 
 1. **compare** (`actions: read`, `pull-requests: read`, plus `contents: read`
    for the workflow's merge-parent checks, stacked trees and legacy comparators)
@@ -87,6 +92,33 @@ extracts it; it updates when that run finishes. If the base branch moves on
 again before then, the comment says the comparison is out of date: push to the
 pull request or re-run its workflow to compare it with the current base.
 
+**Which comparison the comment shows.** Several runs compare one pull request
+(its own runs and their re-runs, and the base branch's runs), and they finish in
+any order. The comment always shows the best of their comparisons, in one order:
+
+1. a comparison of the pull request's current head;
+2. then one with the newer base;
+3. then the more complete one: every projection compared, then some (in a stack,
+   as described below), then none, while it waits for the base;
+4. then the newer pull request run, and its newer attempt;
+5. then the one that compared the newer base artifact: of two base branch runs
+   for the same commit, the one that uploaded last, whichever run it is;
+6. then the one that saw more of the base branch's runs.
+
+A comparison writes the comment only when the comment, which records its own
+comparison's rank in a hidden line, doesn't show a better one. When the best
+comparison changes no projection, it deletes the comment. A comparison also
+leaves the comment alone when GitHub already has something newer than what it
+compared, whose own comparison decides: a newer run or attempt of the pull
+request that uploaded an artifact, or a base artifact newer than any it looked
+at (that base run's completion compares the pull request again, even once the
+branch has moved on). That way, a late comparison never brings back a comment a
+better one deleted. A comparison that can only say the base branch has moved on
+corrects a comment waiting for that base, but never adds one. When an older run
+of the pull request finishes after a newer one, its comparison compares the
+newer run instead. A new head none of whose runs uploaded an artifact can't be
+compared, so the comment stays as the previous head's comparison left it.
+
 **Stacked pull requests.** In a stack, each pull request above the bottom one
 targets the head branch of the pull request below it. That branch gets
 `pull_request` runs, never `push` runs. When the base branch has no push run for
@@ -104,8 +136,14 @@ records that it couldn't have differed from a push run's: a built-in extractor
 that reads only the revision's files and runs no tool (determinism `pure`), with
 the base commit's tree, and no build outputs, prepare steps or granted
 variables. Any other projection is listed as not compared, because only a push
-run of the base branch can compare it. The comment names the pull request whose
-run supplied the base. So projections that read only the repository's files no
+run of the base branch can compare it. Of the artifacts that pull request's runs
+uploaded, compare takes the newest that compares every projection, else the
+newest that compares some. A re-run replaces its run's earlier artifact, so if a
+re-run of the pull request below leaves projections uncompared that its first
+attempt compared, comparisons from then on are partial, and the comment lists
+those projections as not compared, even when an earlier complete comparison had
+found no change and removed it. The comment names the pull request whose run
+supplied the base. So projections that read only the repository's files no
 longer need the workflow to run on `push` to every branch. The rest are listed
 as not compared until the stack below merges, unless you keep a
 `push: branches: ['**']` trigger for them, which runs the Projections job a
@@ -182,10 +220,12 @@ To arrange the jobs yourself, use the commands directly, for example
 `pull-requests: read` for the current merge, and `contents: read`, which a
 private repository needs to read the merge commit it compares, the current one
 included, and every repository needs for v0/v1 custom comparators. Then use
-`githubnext/projections/comment@v0` in a job with `pull-requests: write` (and
-`actions: read` outside `workflow_run`, to read the compared run). Each binds
-the pull request an artifact names to the one GitHub associates with the run,
-and refuses anything ambiguous.
+`githubnext/projections/comment@v0` in a job with `pull-requests: write` and
+`actions: read`, which it needs outside `workflow_run` to read the compared run,
+and always to tell whether a newer comparison has decided: without it, the
+comment step warns, and a comparison that comments late may bring back a comment
+a better one deleted. Each binds the pull request an artifact names to the one
+GitHub associates with the run, and refuses anything ambiguous.
 
 The commands' inputs and outputs are in the
 [GitHub Action reference](../reference/github-action.md#compare).

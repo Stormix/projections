@@ -103,7 +103,7 @@ Every input is optional.
 | Input | Default | Description |
 |---|---|---|
 | `run-id` | `${{ github.event.workflow_run.id }}` | The pull request's Projections run to compare. The default, on a workflow_run event, is the run that triggered this one. |
-| `expected-base` |  | Compare only when the pull request's merge commit merges into this commit, else skip: the base branch commit whose run's completion triggered the comparison. Empty compares with whatever the merge commit merges into. |
+| `expected-base` |  | Compare only when the pull request's merge commit merges into this commit, else skip: the base branch commit whose run's completion triggered the comparison, or several, space-separated, any of which it may merge into. Empty compares with whatever the merge commit merges into. |
 | `artifact-name` | `projections` | The artifact the Projections Action uploads in both runs (its artifact-name). |
 | `comparison-artifact-name` | `projections-comparison` | The name to upload the comparison under. |
 | `html` | `false` | Also export each projection the pull request changes as a self-contained interactive viewer, <id>.html, drawn as the images are, and upload them as the <comparison-artifact-name>-html artifact. 'true' exports them. |

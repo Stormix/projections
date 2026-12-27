@@ -20,8 +20,9 @@ concurrency:
 permissions: {}
 jobs:
   pull-request:
-    # A cancelled run (a newer commit superseded it) has nothing to compare; a failed one still says what it found.
-    if: github.event.workflow_run.conclusion != 'cancelled'
+    # Every completed run, a cancelled one included: it may have uploaded its artifact before it was cancelled, and a
+    # comparison that saw that artifact leaves the comment to this run's (decision 0066). One with none compares nothing
+    # new.
     uses: $/.github/workflows/pull-request.yml
     permissions:
       actions: read # plan and compare: the runs and their artifacts

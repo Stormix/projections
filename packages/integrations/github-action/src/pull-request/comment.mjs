@@ -4,6 +4,7 @@ import {commentLimit, commitSha, htmlText, markdownCode, markdownText, projectio
 import {baseState, invalidBaseField} from './base-state.mjs'
 import {invalidPrArtifact} from './artifacts.mjs'
 import {picture} from './picture.mjs'
+import {comparisonRank, invalidRankField, rankLine} from './ranking.mjs'
 import {animationName, htmlName, imageName, listsImages, maxChangeText, maxNoteText, maxNotes, maxNotices, maxNoticeText} from './lib.mjs'
 
 /** Starts the sticky comment, so a later run finds and updates it. */
@@ -43,6 +44,8 @@ export function checkIndex(index) {
   const count = value => Number.isSafeInteger(value) && value >= 0
   const id = value => Number.isSafeInteger(value) && value > 0
   if (!id(index.head.run) || (index.base.run !== undefined && !id(index.base.run))) fail('a run ID is invalid')
+  const unranked = invalidRankField(index)
+  if (unranked) fail(`${unranked} is invalid`)
   if (typeof index.base.ref !== 'string' || !index.base.ref) fail('no base branch')
   const invalid = invalidBaseField(index.base)
   if (invalid) fail(`base.${invalid} is invalid`)
@@ -156,7 +159,14 @@ export function comparisonComment(
   const run = id => (id ? ` ([run](${server}/${index.repository}/actions/runs/${id}))` : '')
   const shown = index.projections.filter(projection => projection.notable)
   const rest = index.projections.filter(projection => !projection.notable)
-  const head = [comparisonMarker, comparisonState(index), ...(identity ? [identity] : []), '### Projections', '']
+  const head = [
+    comparisonMarker,
+    comparisonState(index),
+    rankLine(comparisonRank(index)),
+    ...(identity ? [identity] : []),
+    '### Projections',
+    '',
+  ]
   if (index.base.missing) {
     const lead = index.base.moved ? "This pull request's comparison is out of date" : "This pull request can't be compared yet"
     head.push(
