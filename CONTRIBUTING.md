@@ -518,7 +518,9 @@ Follow [runner and extractor guidance](docs/runner.md) and the language-neutral
 examples when building new extractors; supported-domain extractors shouldn't
 need their names added to the Engine. To add a built-in extractor, read
 [contribute a built-in extractor](docs/guides/contribute-a-built-in-extractor.md)
-first. Keep fixtures synthetic and reproducible— never commit credentials,
+first; an extractor for Ruby, Elixir, PHP or Swift targets that ecosystem's SDK,
+not a Rust reader of its source, with an issue first while the SDK isn't
+released. Keep fixtures synthetic and reproducible— never commit credentials,
 private source, captured private artifacts, or machine state—and keep generated
 build output out of source changes.
 

@@ -19,6 +19,10 @@ and draws its task graph: each task, and the tasks it depends on. The same shape
 fits any tool whose configuration you can read: an ORM's schema, a job queue's
 definitions, a router's routes.
 
+This guide uses the TypeScript SDK. The Ruby, Elixir, PHP and Swift SDKs are in
+progress: to contribute an extractor for one of those ecosystems, read
+[share an extractor](share-an-extractor.md#contribute-it-to-projections) first.
+
 You need Node.js 22.18 or later (it runs `.ts` files directly), npm, the
 [Projections CLI](../setup/install.md), and a Git repository with at least one
 commit, since Projections reads revisions through Git.
@@ -563,20 +567,9 @@ this extractor.
 
 ## 9. Share it
 
-To use the extractor in more than one repository, publish it as a package that
-exports `extract`, `run`, `defaults`, each stage factory, the stage names, the
-options schema and the model's types. Node doesn't run TypeScript inside
-`node_modules`, so build it to JavaScript with declarations (`tsc` with
-`rewriteRelativeImportExtensions` and `declaration`) and point `exports` at the
-build. Depend on `@githubnext/projections-sdk` as a peer dependency, so a
-repository installs the version that matches its CLI, and move what the
-extractor imports when it runs (`jsonc-parser`, `typebox`) to `dependencies`. A
-repository then writes the two-line `main.ts` of step 5, or step 7's
-composition, against your package.
-
-Your stage names, the stage factories' options and the model's types are your
-package's public API: renaming or removing one is a breaking change under its
-semantic version.
+To use the extractor in more than one repository, publish it as a package, or
+contribute it to Projections as a built-in:
+[share an extractor](share-an-extractor.md) covers both.
 
 ## See also
 
