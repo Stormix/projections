@@ -112,6 +112,12 @@
   color: var(--muted);
   overflow-wrap: anywhere;
 }
+/* In a still image, nothing opens the parts: what the summary says stands as text in its place. */
+.api-route-parts-summary {
+  margin: 0;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
 /* Opened, the parts are set in from the route's summary behind a neutral rule, so their statuses read as theirs. */
 .api-route-parts-body {
   min-width: 0;

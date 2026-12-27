@@ -121,13 +121,16 @@ keeps its name, signature, attributes, changed fields, compatibility and change
 status, and is selectable, a change the host counts while it is drawn. The
 disclosure opens at first when a part is modified in place, changes while its
 route doesn't, is classified, or is selected; a part added or removed with its
-route, which the route's own signature names, waits to be opened. A route counts
-as shown and as a change in the Changes scope and past the limit when one of its
-parts does, and a route one of whose parts breaks is listed with the breaking
-changes and kept by **Breaking only**. Parts aren't counted in a section's
-header or in the shared route prefix. Declarations shared between operations (an
-OpenAPI document's components) aren't contained by them, so they stay rows of
-their own section.
+route, which the route's own signature names, waits to be opened. While it is
+closed, the route's row presents its parts (`data-entity-aliases`), so the
+host's selection, hover and filter of one find the row. In a still image nothing
+can open it: what it says is drawn as text, with the parts under it when it is
+open. A route counts as shown and as a change in the Changes scope and past the
+limit when one of its parts does, and a route one of whose parts breaks is
+listed with the breaking changes and kept by **Breaking only**. Parts aren't
+counted in a section's header or in the shared route prefix. Declarations shared
+between operations (an OpenAPI document's components) aren't contained by them,
+so they stay rows of their own section.
 
 ## Comparison modes
 

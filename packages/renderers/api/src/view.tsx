@@ -1,6 +1,7 @@
 import {useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode} from 'react'
 import type {Entity} from '@githubnext/projections-schemas'
 import {identifier, stripeAttribute, type EntityChange} from '@githubnext/projections-renderer-sdk/presentation'
+import {entityAliasesAttribute} from '@githubnext/projections-renderer-sdk/interactions'
 import type {RendererProjection} from '@githubnext/projections-renderer-sdk/protocol'
 import {
   changeMark,
@@ -50,7 +51,8 @@ import {DeclarationName} from './name-view.js'
 import {apiControls} from './controls.js'
 import {isMcpSurface} from './mcp.js'
 import {McpView} from './mcp-view.js'
-import {breaksWithParts, RoutePartList, routesPrefix, useRouteParts} from './route-parts-view.js'
+import {breaksWithParts, type PartOptions, RoutePartList, routesPrefix, useRouteParts, useRoutePartsDisclosure} from './route-parts-view.js'
+import type {RouteParts} from './route-parts.js'
 
 export {apiControls} from './controls.js'
 
@@ -124,6 +126,7 @@ function Declaration({
   routes,
   compact,
   side,
+  parts,
   children,
 }: {
   row: EntityChange<Entity>
@@ -152,9 +155,12 @@ function Declaration({
   compact: boolean
   /** The revision a pane shows, whose names it uses; none in the diff. */
   side?: Side | undefined
+  /** The comparison's route parts, which a route draws inside it after `children` (`RoutePartList`). */
+  parts: {parts: RouteParts; options: PartOptions}
   children: ReactNode
 }) {
   const selectControl = useSelectControl()
+  const disclosure = useRoutePartsDisclosure(row, parts.parts, parts.options)
   // A declaration is one thing the list draws, a change when it changed.
   useDrawnItem(isChanged(row))
   const classified = compatibility?.changes.get(row.id)
@@ -168,6 +174,7 @@ function Declaration({
       {...{[stripeAttribute]: ''}}
       {...listedMark()}
       {...(diff ? changeMark(row) : {})}
+      {...(disclosure.presents.length ? {[entityAliasesAttribute]: JSON.stringify(disclosure.presents)} : {})}
     >
       <div className="api-declaration-name">
         <span className="api-declaration-head" style={emphasisStyle(emphasis)}>
@@ -194,6 +201,7 @@ function Declaration({
       </div>
       <div className="api-declaration-signature">
         {children}
+        <RoutePartList route={row} parts={parts.parts} disclosure={disclosure} {...parts.options} />
         {diff && classified && (
           <p
             className="api-compatibility-reason"
@@ -371,7 +379,7 @@ function DeclarationsView(props: RendererProps<typeof accepts>) {
     return [{section: apiSection(id, entities), entries: inSection, count, prefix}]
   })
   const notices = (compatibility?.notices.length ?? 0) > 0 || total > drawn
-  const partOptions = {side, comparing, emphasis: emphasisOf, compatibility, onSelect, selectedId}
+  const partList = {parts: routeParts, options: {side, diff, comparing, emphasis: emphasisOf, compatibility, onSelect, selectedId}}
   const row = (entry: Folded<EntityChange<Entity>>) => {
     if (entry.type === 'fold') {
       return (
@@ -399,6 +407,7 @@ function DeclarationsView(props: RendererProps<typeof accepts>) {
       routePrefix: prefix,
       routes,
       compact,
+      parts: partList,
     }
     if (diff) {
       const pill = routePill(item, routes)
@@ -416,7 +425,6 @@ function DeclarationsView(props: RendererProps<typeof accepts>) {
             <Attributes row={item} emphasized={emphasisOf(item) > 0} />
           </div>
           <DataChanges row={item} emphasis={emphasisOf(item)} methods={pill} />
-          <RoutePartList route={item} parts={routeParts} diff {...partOptions} />
         </Declaration>
       )
     }
@@ -428,7 +436,6 @@ function DeclarationsView(props: RendererProps<typeof accepts>) {
           <RevisionSignature row={item} side={side} emphasized={emphasis > 0} />
           <Attributes row={item} side={side} emphasized={emphasis > 0} />
         </div>
-        <RoutePartList route={item} parts={routeParts} diff={false} {...partOptions} />
       </Declaration>
     )
   }

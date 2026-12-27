@@ -1,8 +1,16 @@
 // A route's parts drawn inside its row: a disclosure of what it contains that isn't a route of its own.
-import {useMemo, useState} from 'react'
+import {useCallback, useMemo, useState} from 'react'
 import type {Entity} from '@githubnext/projections-schemas'
 import {isAnnounced, isChanged, isDrawn, type ChangesScope, type ComparisonModel} from '@githubnext/projections-renderer-kit'
-import {BreakableText, ChangeFooter, LabelText, Prose, useDrawnItem, useSelectControl} from '@githubnext/projections-renderer-kit/react'
+import {
+  BreakableText,
+  ChangeFooter,
+  Interactive,
+  LabelText,
+  Prose,
+  useDrawnItem,
+  useSelectControl,
+} from '@githubnext/projections-renderer-kit/react'
 import {identifier, labelRuns, runsFormat, type EntityChange} from '@githubnext/projections-renderer-sdk/presentation'
 import type {SectionId} from './sections.js'
 import {partGroups, partsSummary, routeParts, routePartPlaces, type RouteParts} from './route-parts.js'
@@ -51,7 +59,7 @@ export function useRouteParts(model: ComparisonModel, side: Side | undefined, sc
   return {parts, effectiveScope, capChanges}
 }
 
-interface PartOptions {
+export interface PartOptions {
   side: Side
   diff: boolean
   comparing: boolean
@@ -61,14 +69,27 @@ interface PartOptions {
   selectedId: string | null
 }
 
+/** Whether a route's parts disclosure is open, how to toggle it, and the parts its route presents while it is closed. */
+export interface RoutePartsDisclosure {
+  open: boolean
+  toggle: (open: boolean) => void
+  /** Every part the route holds while the disclosure is closed (none while open): its row presents them to the host. */
+  presents: readonly string[]
+}
+
 /**
- * A route's parts, in a disclosure named for the kinds it holds (`Parameters and properties`) and counting its changes.
- * It opens at first when a part is modified in place, changes while its route doesn't, is classified, or is selected;
- * so a part added or removed with its route, which the route's own signature already shows, waits to be opened.
+ * Whether a route's parts disclosure is open. It opens at first when a part is modified in place, changes while its route
+ * doesn't, is classified, or is selected; so a part added or removed with its route, which the route's own signature
+ * already shows, waits to be opened. Then it stays as last toggled, until the selection changes: then it opens when the
+ * new selection is one of its parts. Closed, its route's row presents its parts (`presents`, the row's
+ * `data-entity-aliases`), so the host's selection, hover and filter of one find the row that holds it.
  */
-export function RoutePartList({route, parts, ...options}: {route: EntityChange<Entity>; parts: RouteParts} & PartOptions) {
-  const {side, diff, selectedId, compatibility} = options
-  const all = parts.of.get(route.id) ?? []
+export function useRoutePartsDisclosure(
+  route: EntityChange<Entity>,
+  parts: RouteParts,
+  {selectedId, compatibility}: Pick<PartOptions, 'selectedId' | 'compatibility'>,
+): RoutePartsDisclosure {
+  const all = useMemo(() => parts.of.get(route.id) ?? [], [parts, route.id])
   const changed = all.filter(isChanged)
   const hasSelection = all.some(row => row.id === selectedId)
   const initialOpen =
@@ -76,48 +97,73 @@ export function RoutePartList({route, parts, ...options}: {route: EntityChange<E
     (!isChanged(route) && changed.length > 0) ||
     changed.some(row => compatibility?.changes.has(row.id)) ||
     hasSelection
-  // Open or closed as last toggled, until the selection changes: then it opens when the new selection is one of its parts.
   const [state, setState] = useState({selection: selectedId, open: initialOpen})
   const selectionChanged = state.selection !== selectedId
   if (selectionChanged) setState({selection: selectedId, open: hasSelection || state.open})
   const open = selectionChanged ? hasSelection || state.open : state.open
+  const toggle = useCallback((next: boolean) => setState(previous => (previous.open === next ? previous : {...previous, open: next})), [])
+  const presents = useMemo(() => (open ? [] : all.map(row => row.id)), [open, all])
+  return {open, toggle, presents}
+}
+
+/**
+ * A route's parts, in a disclosure named for the kinds it holds (`Parameters and properties`) and counting its changes,
+ * open or closed as `disclosure` says (`useRoutePartsDisclosure`). In a still image (`Interactive`) nothing can open it:
+ * what it says stands as text in its summary's place, with the parts under it when it is open.
+ */
+export function RoutePartList({
+  route,
+  parts,
+  disclosure,
+  ...options
+}: {route: EntityChange<Entity>; parts: RouteParts; disclosure: RoutePartsDisclosure} & PartOptions) {
+  const {side, diff} = options
+  const {open, toggle} = disclosure
+  const all = parts.of.get(route.id) ?? []
+  const changedCount = all.filter(isChanged).length
   const groups = useMemo(() => partGroups(parts.inside.get(route.id) ?? [], diff ? undefined : side), [parts, route.id, diff, side])
   if (!all.length) return null
   const titled = groups.length > 1
-  return (
-    <details
-      className="api-route-parts"
-      open={open}
-      onToggle={event => {
-        const toggled = event.currentTarget.open
-        setState(previous => (previous.open === toggled ? previous : {...previous, open: toggled}))
-      }}
-    >
-      <summary
-        onClick={event => {
-          // The disclosure is controlled: a click (or Enter or Space on it) toggles its state in the same task, so a
-          // selection that follows at once never meets an open attribute its state hasn't caught up with.
-          event.preventDefault()
-          setState(previous => ({...previous, open: !open}))
-        }}
-      >{`${partsSummary(groups)}${changed.length > 0 ? ` (${changed.length} changed)` : ''}`}</summary>
-      {open && (
-        <div className="api-route-parts-body">
-          {groups.map(group => (
-            <div key={group.kind} className="api-route-part-group" role="group" aria-label={group.title}>
-              {titled && (
-                <p className="api-route-part-kind" aria-hidden="true">
-                  {group.title}
-                </p>
-              )}
-              {group.rows.map(row => (
-                <RoutePart key={row.id} row={row} parts={parts} {...options} />
-              ))}
-            </div>
+  const summary = `${partsSummary(groups)}${changedCount > 0 ? ` (${changedCount} changed)` : ''}`
+  const body = open && (
+    <div className="api-route-parts-body">
+      {groups.map(group => (
+        <div key={group.kind} className="api-route-part-group" role="group" aria-label={group.title}>
+          {titled && (
+            <p className="api-route-part-kind" aria-hidden="true">
+              {group.title}
+            </p>
+          )}
+          {group.rows.map(row => (
+            <RoutePart key={row.id} row={row} parts={parts} {...options} />
           ))}
         </div>
-      )}
-    </details>
+      ))}
+    </div>
+  )
+  return (
+    <Interactive
+      still={
+        <div className="api-route-parts" data-still="">
+          <p className="api-route-parts-summary">{summary}</p>
+          {body}
+        </div>
+      }
+    >
+      <details className="api-route-parts" open={open} onToggle={event => toggle(event.currentTarget.open)}>
+        <summary
+          onClick={event => {
+            // The disclosure is controlled: a click (or Enter or Space on it) toggles its state in the same task, so a
+            // selection that follows at once never meets an open attribute its state hasn't caught up with.
+            event.preventDefault()
+            toggle(!open)
+          }}
+        >
+          {summary}
+        </summary>
+        {body}
+      </details>
+    </Interactive>
   )
 }
 
