@@ -1,0 +1,931 @@
+{
+  "protocolVersion": 0,
+  "schema": "architecture/v0",
+  "entities": [
+    {
+      "id": "event:OrderPlaced",
+      "kind": "event",
+      "label": "OrderPlacedEvent"
+    },
+    {
+      "id": "event:OrderCancelled",
+      "kind": "event",
+      "label": "OrderCancelledEvent"
+    },
+    {
+      "id": "event:CustomerRegistered",
+      "kind": "event",
+      "label": "CustomerRegisteredEvent"
+    },
+    {
+      "id": "event:CustomerDeleted",
+      "kind": "event",
+      "label": "CustomerDeletedEvent"
+    },
+    {
+      "id": "event:ProductUpdated",
+      "kind": "event",
+      "label": "ProductUpdatedEvent"
+    },
+    {
+      "id": "event:CartItemAdded",
+      "kind": "event",
+      "label": "CartItemAddedEvent"
+    },
+    {
+      "id": "module:Storefront.Plugin.Recommendations.SearchAssistant",
+      "kind": "module",
+      "label": "Storefront.Plugin.Recommendations.SearchAssistant"
+    },
+    {
+      "id": "consumer:Storefront.Plugin.Recommendations.SearchAssistant.EventConsumer",
+      "kind": "consumer",
+      "label": "EventConsumer"
+    },
+    {
+      "id": "consumer:Storefront.Plugin.Recommendations.SearchAssistant.CacheConsumer",
+      "kind": "consumer",
+      "label": "CacheConsumer"
+    },
+    {
+      "id": "consumer:Storefront.Plugin.Recommendations.SearchAssistant.AuditConsumer",
+      "kind": "consumer",
+      "label": "AuditConsumer"
+    },
+    {
+      "id": "consumer:Storefront.Plugin.Recommendations.SearchAssistant.IndexConsumer",
+      "kind": "consumer",
+      "label": "IndexConsumer"
+    },
+    {
+      "id": "consumer:Storefront.Plugin.Recommendations.SearchAssistant.RecommendationConsumer",
+      "kind": "consumer",
+      "label": "RecommendationConsumer"
+    },
+    {
+      "id": "module:Storefront.Plugin.DiscountRules.CustomerSegments",
+      "kind": "module",
+      "label": "Storefront.Plugin.DiscountRules.CustomerSegments"
+    },
+    {
+      "id": "consumer:Storefront.Plugin.DiscountRules.CustomerSegments.EventConsumer",
+      "kind": "consumer",
+      "label": "EventConsumer"
+    },
+    {
+      "id": "consumer:Storefront.Plugin.DiscountRules.CustomerSegments.CacheConsumer",
+      "kind": "consumer",
+      "label": "CacheConsumer"
+    },
+    {
+      "id": "consumer:Storefront.Plugin.DiscountRules.CustomerSegments.AuditConsumer",
+      "kind": "consumer",
+      "label": "AuditConsumer"
+    },
+    {
+      "id": "consumer:Storefront.Plugin.DiscountRules.CustomerSegments.IndexConsumer",
+      "kind": "consumer",
+      "label": "IndexConsumer"
+    },
+    {
+      "id": "module:Storefront.Plugin.ExternalAuth.OpenIdConnect",
+      "kind": "module",
+      "label": "Storefront.Plugin.ExternalAuth.OpenIdConnect"
+    },
+    {
+      "id": "consumer:Storefront.Plugin.ExternalAuth.OpenIdConnect.EventConsumer",
+      "kind": "consumer",
+      "label": "EventConsumer"
+    },
+    {
+      "id": "consumer:Storefront.Plugin.ExternalAuth.OpenIdConnect.CacheConsumer",
+      "kind": "consumer",
+      "label": "CacheConsumer"
+    },
+    {
+      "id": "consumer:Storefront.Plugin.ExternalAuth.OpenIdConnect.AuditConsumer",
+      "kind": "consumer",
+      "label": "AuditConsumer"
+    },
+    {
+      "id": "consumer:Storefront.Plugin.ExternalAuth.OpenIdConnect.IndexConsumer",
+      "kind": "consumer",
+      "label": "IndexConsumer"
+    },
+    {
+      "id": "module:Storefront.Plugin.Payments.SubscriptionBilling",
+      "kind": "module",
+      "label": "Storefront.Plugin.Payments.SubscriptionBilling"
+    },
+    {
+      "id": "consumer:Storefront.Plugin.Payments.SubscriptionBilling.EventConsumer",
+      "kind": "consumer",
+      "label": "EventConsumer"
+    },
+    {
+      "id": "consumer:Storefront.Plugin.Payments.SubscriptionBilling.CacheConsumer",
+      "kind": "consumer",
+      "label": "CacheConsumer"
+    },
+    {
+      "id": "consumer:Storefront.Plugin.Payments.SubscriptionBilling.AuditConsumer",
+      "kind": "consumer",
+      "label": "AuditConsumer"
+    },
+    {
+      "id": "consumer:Storefront.Plugin.Payments.SubscriptionBilling.IndexConsumer",
+      "kind": "consumer",
+      "label": "IndexConsumer"
+    },
+    {
+      "id": "module:Storefront.Plugin.Shipping.FixedByWeightByTotal",
+      "kind": "module",
+      "label": "Storefront.Plugin.Shipping.FixedByWeightByTotal"
+    },
+    {
+      "id": "consumer:Storefront.Plugin.Shipping.FixedByWeightByTotal.EventConsumer",
+      "kind": "consumer",
+      "label": "EventConsumer"
+    },
+    {
+      "id": "consumer:Storefront.Plugin.Shipping.FixedByWeightByTotal.CacheConsumer",
+      "kind": "consumer",
+      "label": "CacheConsumer"
+    },
+    {
+      "id": "consumer:Storefront.Plugin.Shipping.FixedByWeightByTotal.AuditConsumer",
+      "kind": "consumer",
+      "label": "AuditConsumer"
+    },
+    {
+      "id": "consumer:Storefront.Plugin.Shipping.FixedByWeightByTotal.IndexConsumer",
+      "kind": "consumer",
+      "label": "IndexConsumer"
+    },
+    {
+      "id": "module:Storefront.Plugin.Widgets.CustomerReviewsCarousel",
+      "kind": "module",
+      "label": "Storefront.Plugin.Widgets.CustomerReviewsCarousel"
+    },
+    {
+      "id": "consumer:Storefront.Plugin.Widgets.CustomerReviewsCarousel.EventConsumer",
+      "kind": "consumer",
+      "label": "EventConsumer"
+    },
+    {
+      "id": "consumer:Storefront.Plugin.Widgets.CustomerReviewsCarousel.CacheConsumer",
+      "kind": "consumer",
+      "label": "CacheConsumer"
+    },
+    {
+      "id": "consumer:Storefront.Plugin.Widgets.CustomerReviewsCarousel.AuditConsumer",
+      "kind": "consumer",
+      "label": "AuditConsumer"
+    },
+    {
+      "id": "consumer:Storefront.Plugin.Widgets.CustomerReviewsCarousel.IndexConsumer",
+      "kind": "consumer",
+      "label": "IndexConsumer"
+    },
+    {
+      "id": "module:Storefront.Services",
+      "kind": "module",
+      "label": "Storefront.Services"
+    },
+    {
+      "id": "consumer:Storefront.Services.EventConsumer",
+      "kind": "consumer",
+      "label": "EventConsumer"
+    },
+    {
+      "id": "consumer:Storefront.Services.CacheConsumer",
+      "kind": "consumer",
+      "label": "CacheConsumer"
+    },
+    {
+      "id": "consumer:Storefront.Services.AuditConsumer",
+      "kind": "consumer",
+      "label": "AuditConsumer"
+    },
+    {
+      "id": "consumer:Storefront.Services.IndexConsumer",
+      "kind": "consumer",
+      "label": "IndexConsumer"
+    },
+    {
+      "id": "module:Storefront.Web",
+      "kind": "module",
+      "label": "Storefront.Web"
+    },
+    {
+      "id": "consumer:Storefront.Web.EventConsumer",
+      "kind": "consumer",
+      "label": "EventConsumer"
+    },
+    {
+      "id": "consumer:Storefront.Web.CacheConsumer",
+      "kind": "consumer",
+      "label": "CacheConsumer"
+    },
+    {
+      "id": "consumer:Storefront.Web.AuditConsumer",
+      "kind": "consumer",
+      "label": "AuditConsumer"
+    },
+    {
+      "id": "consumer:Storefront.Web.IndexConsumer",
+      "kind": "consumer",
+      "label": "IndexConsumer"
+    },
+    {
+      "id": "module:storefront-autoconfigure-integration-tests",
+      "kind": "module",
+      "label": "storefront-autoconfigure-integration-tests"
+    },
+    {
+      "id": "consumer:storefront-autoconfigure-integration-tests.EventConsumer",
+      "kind": "consumer",
+      "label": "EventConsumer"
+    },
+    {
+      "id": "consumer:storefront-autoconfigure-integration-tests.CacheConsumer",
+      "kind": "consumer",
+      "label": "CacheConsumer"
+    },
+    {
+      "id": "consumer:storefront-autoconfigure-integration-tests.AuditConsumer",
+      "kind": "consumer",
+      "label": "AuditConsumer"
+    },
+    {
+      "id": "consumer:storefront-autoconfigure-integration-tests.IndexConsumer",
+      "kind": "consumer",
+      "label": "IndexConsumer"
+    },
+    {
+      "id": "module:storefront-configuration-metadata-annotation-processor",
+      "kind": "module",
+      "label": "storefront-configuration-metadata-annotation-processor"
+    },
+    {
+      "id": "consumer:storefront-configuration-metadata-annotation-processor.EventConsumer",
+      "kind": "consumer",
+      "label": "EventConsumer"
+    },
+    {
+      "id": "consumer:storefront-configuration-metadata-annotation-processor.CacheConsumer",
+      "kind": "consumer",
+      "label": "CacheConsumer"
+    },
+    {
+      "id": "consumer:storefront-configuration-metadata-annotation-processor.AuditConsumer",
+      "kind": "consumer",
+      "label": "AuditConsumer"
+    },
+    {
+      "id": "consumer:storefront-configuration-metadata-annotation-processor.IndexConsumer",
+      "kind": "consumer",
+      "label": "IndexConsumer"
+    },
+    {
+      "id": "module:storefront-docker-compose-service-connections",
+      "kind": "module",
+      "label": "storefront-docker-compose-service-connections"
+    },
+    {
+      "id": "consumer:storefront-docker-compose-service-connections.EventConsumer",
+      "kind": "consumer",
+      "label": "EventConsumer"
+    },
+    {
+      "id": "consumer:storefront-docker-compose-service-connections.CacheConsumer",
+      "kind": "consumer",
+      "label": "CacheConsumer"
+    },
+    {
+      "id": "consumer:storefront-docker-compose-service-connections.AuditConsumer",
+      "kind": "consumer",
+      "label": "AuditConsumer"
+    },
+    {
+      "id": "consumer:storefront-docker-compose-service-connections.IndexConsumer",
+      "kind": "consumer",
+      "label": "IndexConsumer"
+    },
+    {
+      "id": "module:storefront-actuator",
+      "kind": "module",
+      "label": "storefront-actuator"
+    },
+    {
+      "id": "consumer:storefront-actuator.EventConsumer",
+      "kind": "consumer",
+      "label": "EventConsumer"
+    },
+    {
+      "id": "consumer:storefront-actuator.CacheConsumer",
+      "kind": "consumer",
+      "label": "CacheConsumer"
+    },
+    {
+      "id": "consumer:storefront-actuator.AuditConsumer",
+      "kind": "consumer",
+      "label": "AuditConsumer"
+    },
+    {
+      "id": "consumer:storefront-actuator.IndexConsumer",
+      "kind": "consumer",
+      "label": "IndexConsumer"
+    }
+  ],
+  "relationships": [
+    {
+      "id": "contains:module:Storefront.Plugin.Recommendations.SearchAssistant->consumer:Storefront.Plugin.Recommendations.SearchAssistant.EventConsumer",
+      "kind": "contains",
+      "from": "module:Storefront.Plugin.Recommendations.SearchAssistant",
+      "to": "consumer:Storefront.Plugin.Recommendations.SearchAssistant.EventConsumer"
+    },
+    {
+      "id": "notifies:event:OrderPlaced->consumer:Storefront.Plugin.Recommendations.SearchAssistant.EventConsumer",
+      "kind": "notifies",
+      "from": "event:OrderPlaced",
+      "to": "consumer:Storefront.Plugin.Recommendations.SearchAssistant.EventConsumer"
+    },
+    {
+      "id": "contains:module:Storefront.Plugin.Recommendations.SearchAssistant->consumer:Storefront.Plugin.Recommendations.SearchAssistant.CacheConsumer",
+      "kind": "contains",
+      "from": "module:Storefront.Plugin.Recommendations.SearchAssistant",
+      "to": "consumer:Storefront.Plugin.Recommendations.SearchAssistant.CacheConsumer"
+    },
+    {
+      "id": "notifies:event:OrderCancelled->consumer:Storefront.Plugin.Recommendations.SearchAssistant.CacheConsumer",
+      "kind": "notifies",
+      "from": "event:OrderCancelled",
+      "to": "consumer:Storefront.Plugin.Recommendations.SearchAssistant.CacheConsumer"
+    },
+    {
+      "id": "contains:module:Storefront.Plugin.Recommendations.SearchAssistant->consumer:Storefront.Plugin.Recommendations.SearchAssistant.AuditConsumer",
+      "kind": "contains",
+      "from": "module:Storefront.Plugin.Recommendations.SearchAssistant",
+      "to": "consumer:Storefront.Plugin.Recommendations.SearchAssistant.AuditConsumer"
+    },
+    {
+      "id": "notifies:event:CustomerRegistered->consumer:Storefront.Plugin.Recommendations.SearchAssistant.AuditConsumer",
+      "kind": "notifies",
+      "from": "event:CustomerRegistered",
+      "to": "consumer:Storefront.Plugin.Recommendations.SearchAssistant.AuditConsumer"
+    },
+    {
+      "id": "contains:module:Storefront.Plugin.Recommendations.SearchAssistant->consumer:Storefront.Plugin.Recommendations.SearchAssistant.IndexConsumer",
+      "kind": "contains",
+      "from": "module:Storefront.Plugin.Recommendations.SearchAssistant",
+      "to": "consumer:Storefront.Plugin.Recommendations.SearchAssistant.IndexConsumer"
+    },
+    {
+      "id": "notifies:event:CustomerDeleted->consumer:Storefront.Plugin.Recommendations.SearchAssistant.IndexConsumer",
+      "kind": "notifies",
+      "from": "event:CustomerDeleted",
+      "to": "consumer:Storefront.Plugin.Recommendations.SearchAssistant.IndexConsumer"
+    },
+    {
+      "id": "contains:module:Storefront.Plugin.Recommendations.SearchAssistant->consumer:Storefront.Plugin.Recommendations.SearchAssistant.RecommendationConsumer",
+      "kind": "contains",
+      "from": "module:Storefront.Plugin.Recommendations.SearchAssistant",
+      "to": "consumer:Storefront.Plugin.Recommendations.SearchAssistant.RecommendationConsumer"
+    },
+    {
+      "id": "notifies:event:ProductUpdated->consumer:Storefront.Plugin.Recommendations.SearchAssistant.RecommendationConsumer",
+      "kind": "notifies",
+      "from": "event:ProductUpdated",
+      "to": "consumer:Storefront.Plugin.Recommendations.SearchAssistant.RecommendationConsumer"
+    },
+    {
+      "id": "contains:module:Storefront.Plugin.DiscountRules.CustomerSegments->consumer:Storefront.Plugin.DiscountRules.CustomerSegments.EventConsumer",
+      "kind": "contains",
+      "from": "module:Storefront.Plugin.DiscountRules.CustomerSegments",
+      "to": "consumer:Storefront.Plugin.DiscountRules.CustomerSegments.EventConsumer"
+    },
+    {
+      "id": "notifies:event:OrderCancelled->consumer:Storefront.Plugin.DiscountRules.CustomerSegments.EventConsumer",
+      "kind": "notifies",
+      "from": "event:OrderCancelled",
+      "to": "consumer:Storefront.Plugin.DiscountRules.CustomerSegments.EventConsumer"
+    },
+    {
+      "id": "contains:module:Storefront.Plugin.DiscountRules.CustomerSegments->consumer:Storefront.Plugin.DiscountRules.CustomerSegments.CacheConsumer",
+      "kind": "contains",
+      "from": "module:Storefront.Plugin.DiscountRules.CustomerSegments",
+      "to": "consumer:Storefront.Plugin.DiscountRules.CustomerSegments.CacheConsumer"
+    },
+    {
+      "id": "notifies:event:CustomerRegistered->consumer:Storefront.Plugin.DiscountRules.CustomerSegments.CacheConsumer",
+      "kind": "notifies",
+      "from": "event:CustomerRegistered",
+      "to": "consumer:Storefront.Plugin.DiscountRules.CustomerSegments.CacheConsumer"
+    },
+    {
+      "id": "contains:module:Storefront.Plugin.DiscountRules.CustomerSegments->consumer:Storefront.Plugin.DiscountRules.CustomerSegments.AuditConsumer",
+      "kind": "contains",
+      "from": "module:Storefront.Plugin.DiscountRules.CustomerSegments",
+      "to": "consumer:Storefront.Plugin.DiscountRules.CustomerSegments.AuditConsumer"
+    },
+    {
+      "id": "notifies:event:CustomerDeleted->consumer:Storefront.Plugin.DiscountRules.CustomerSegments.AuditConsumer",
+      "kind": "notifies",
+      "from": "event:CustomerDeleted",
+      "to": "consumer:Storefront.Plugin.DiscountRules.CustomerSegments.AuditConsumer"
+    },
+    {
+      "id": "contains:module:Storefront.Plugin.DiscountRules.CustomerSegments->consumer:Storefront.Plugin.DiscountRules.CustomerSegments.IndexConsumer",
+      "kind": "contains",
+      "from": "module:Storefront.Plugin.DiscountRules.CustomerSegments",
+      "to": "consumer:Storefront.Plugin.DiscountRules.CustomerSegments.IndexConsumer"
+    },
+    {
+      "id": "notifies:event:ProductUpdated->consumer:Storefront.Plugin.DiscountRules.CustomerSegments.IndexConsumer",
+      "kind": "notifies",
+      "from": "event:ProductUpdated",
+      "to": "consumer:Storefront.Plugin.DiscountRules.CustomerSegments.IndexConsumer"
+    },
+    {
+      "id": "contains:module:Storefront.Plugin.ExternalAuth.OpenIdConnect->consumer:Storefront.Plugin.ExternalAuth.OpenIdConnect.EventConsumer",
+      "kind": "contains",
+      "from": "module:Storefront.Plugin.ExternalAuth.OpenIdConnect",
+      "to": "consumer:Storefront.Plugin.ExternalAuth.OpenIdConnect.EventConsumer"
+    },
+    {
+      "id": "notifies:event:CustomerRegistered->consumer:Storefront.Plugin.ExternalAuth.OpenIdConnect.EventConsumer",
+      "kind": "notifies",
+      "from": "event:CustomerRegistered",
+      "to": "consumer:Storefront.Plugin.ExternalAuth.OpenIdConnect.EventConsumer"
+    },
+    {
+      "id": "contains:module:Storefront.Plugin.ExternalAuth.OpenIdConnect->consumer:Storefront.Plugin.ExternalAuth.OpenIdConnect.CacheConsumer",
+      "kind": "contains",
+      "from": "module:Storefront.Plugin.ExternalAuth.OpenIdConnect",
+      "to": "consumer:Storefront.Plugin.ExternalAuth.OpenIdConnect.CacheConsumer"
+    },
+    {
+      "id": "notifies:event:CustomerDeleted->consumer:Storefront.Plugin.ExternalAuth.OpenIdConnect.CacheConsumer",
+      "kind": "notifies",
+      "from": "event:CustomerDeleted",
+      "to": "consumer:Storefront.Plugin.ExternalAuth.OpenIdConnect.CacheConsumer"
+    },
+    {
+      "id": "contains:module:Storefront.Plugin.ExternalAuth.OpenIdConnect->consumer:Storefront.Plugin.ExternalAuth.OpenIdConnect.AuditConsumer",
+      "kind": "contains",
+      "from": "module:Storefront.Plugin.ExternalAuth.OpenIdConnect",
+      "to": "consumer:Storefront.Plugin.ExternalAuth.OpenIdConnect.AuditConsumer"
+    },
+    {
+      "id": "notifies:event:ProductUpdated->consumer:Storefront.Plugin.ExternalAuth.OpenIdConnect.AuditConsumer",
+      "kind": "notifies",
+      "from": "event:ProductUpdated",
+      "to": "consumer:Storefront.Plugin.ExternalAuth.OpenIdConnect.AuditConsumer"
+    },
+    {
+      "id": "contains:module:Storefront.Plugin.ExternalAuth.OpenIdConnect->consumer:Storefront.Plugin.ExternalAuth.OpenIdConnect.IndexConsumer",
+      "kind": "contains",
+      "from": "module:Storefront.Plugin.ExternalAuth.OpenIdConnect",
+      "to": "consumer:Storefront.Plugin.ExternalAuth.OpenIdConnect.IndexConsumer"
+    },
+    {
+      "id": "notifies:event:CartItemAdded->consumer:Storefront.Plugin.ExternalAuth.OpenIdConnect.IndexConsumer",
+      "kind": "notifies",
+      "from": "event:CartItemAdded",
+      "to": "consumer:Storefront.Plugin.ExternalAuth.OpenIdConnect.IndexConsumer"
+    },
+    {
+      "id": "contains:module:Storefront.Plugin.Payments.SubscriptionBilling->consumer:Storefront.Plugin.Payments.SubscriptionBilling.EventConsumer",
+      "kind": "contains",
+      "from": "module:Storefront.Plugin.Payments.SubscriptionBilling",
+      "to": "consumer:Storefront.Plugin.Payments.SubscriptionBilling.EventConsumer"
+    },
+    {
+      "id": "notifies:event:CustomerDeleted->consumer:Storefront.Plugin.Payments.SubscriptionBilling.EventConsumer",
+      "kind": "notifies",
+      "from": "event:CustomerDeleted",
+      "to": "consumer:Storefront.Plugin.Payments.SubscriptionBilling.EventConsumer"
+    },
+    {
+      "id": "contains:module:Storefront.Plugin.Payments.SubscriptionBilling->consumer:Storefront.Plugin.Payments.SubscriptionBilling.CacheConsumer",
+      "kind": "contains",
+      "from": "module:Storefront.Plugin.Payments.SubscriptionBilling",
+      "to": "consumer:Storefront.Plugin.Payments.SubscriptionBilling.CacheConsumer"
+    },
+    {
+      "id": "notifies:event:ProductUpdated->consumer:Storefront.Plugin.Payments.SubscriptionBilling.CacheConsumer",
+      "kind": "notifies",
+      "from": "event:ProductUpdated",
+      "to": "consumer:Storefront.Plugin.Payments.SubscriptionBilling.CacheConsumer"
+    },
+    {
+      "id": "contains:module:Storefront.Plugin.Payments.SubscriptionBilling->consumer:Storefront.Plugin.Payments.SubscriptionBilling.AuditConsumer",
+      "kind": "contains",
+      "from": "module:Storefront.Plugin.Payments.SubscriptionBilling",
+      "to": "consumer:Storefront.Plugin.Payments.SubscriptionBilling.AuditConsumer"
+    },
+    {
+      "id": "notifies:event:CartItemAdded->consumer:Storefront.Plugin.Payments.SubscriptionBilling.AuditConsumer",
+      "kind": "notifies",
+      "from": "event:CartItemAdded",
+      "to": "consumer:Storefront.Plugin.Payments.SubscriptionBilling.AuditConsumer"
+    },
+    {
+      "id": "contains:module:Storefront.Plugin.Payments.SubscriptionBilling->consumer:Storefront.Plugin.Payments.SubscriptionBilling.IndexConsumer",
+      "kind": "contains",
+      "from": "module:Storefront.Plugin.Payments.SubscriptionBilling",
+      "to": "consumer:Storefront.Plugin.Payments.SubscriptionBilling.IndexConsumer"
+    },
+    {
+      "id": "notifies:event:OrderPlaced->consumer:Storefront.Plugin.Payments.SubscriptionBilling.IndexConsumer",
+      "kind": "notifies",
+      "from": "event:OrderPlaced",
+      "to": "consumer:Storefront.Plugin.Payments.SubscriptionBilling.IndexConsumer"
+    },
+    {
+      "id": "contains:module:Storefront.Plugin.Shipping.FixedByWeightByTotal->consumer:Storefront.Plugin.Shipping.FixedByWeightByTotal.EventConsumer",
+      "kind": "contains",
+      "from": "module:Storefront.Plugin.Shipping.FixedByWeightByTotal",
+      "to": "consumer:Storefront.Plugin.Shipping.FixedByWeightByTotal.EventConsumer"
+    },
+    {
+      "id": "notifies:event:ProductUpdated->consumer:Storefront.Plugin.Shipping.FixedByWeightByTotal.EventConsumer",
+      "kind": "notifies",
+      "from": "event:ProductUpdated",
+      "to": "consumer:Storefront.Plugin.Shipping.FixedByWeightByTotal.EventConsumer"
+    },
+    {
+      "id": "contains:module:Storefront.Plugin.Shipping.FixedByWeightByTotal->consumer:Storefront.Plugin.Shipping.FixedByWeightByTotal.CacheConsumer",
+      "kind": "contains",
+      "from": "module:Storefront.Plugin.Shipping.FixedByWeightByTotal",
+      "to": "consumer:Storefront.Plugin.Shipping.FixedByWeightByTotal.CacheConsumer"
+    },
+    {
+      "id": "notifies:event:CartItemAdded->consumer:Storefront.Plugin.Shipping.FixedByWeightByTotal.CacheConsumer",
+      "kind": "notifies",
+      "from": "event:CartItemAdded",
+      "to": "consumer:Storefront.Plugin.Shipping.FixedByWeightByTotal.CacheConsumer"
+    },
+    {
+      "id": "contains:module:Storefront.Plugin.Shipping.FixedByWeightByTotal->consumer:Storefront.Plugin.Shipping.FixedByWeightByTotal.AuditConsumer",
+      "kind": "contains",
+      "from": "module:Storefront.Plugin.Shipping.FixedByWeightByTotal",
+      "to": "consumer:Storefront.Plugin.Shipping.FixedByWeightByTotal.AuditConsumer"
+    },
+    {
+      "id": "notifies:event:OrderPlaced->consumer:Storefront.Plugin.Shipping.FixedByWeightByTotal.AuditConsumer",
+      "kind": "notifies",
+      "from": "event:OrderPlaced",
+      "to": "consumer:Storefront.Plugin.Shipping.FixedByWeightByTotal.AuditConsumer"
+    },
+    {
+      "id": "contains:module:Storefront.Plugin.Shipping.FixedByWeightByTotal->consumer:Storefront.Plugin.Shipping.FixedByWeightByTotal.IndexConsumer",
+      "kind": "contains",
+      "from": "module:Storefront.Plugin.Shipping.FixedByWeightByTotal",
+      "to": "consumer:Storefront.Plugin.Shipping.FixedByWeightByTotal.IndexConsumer"
+    },
+    {
+      "id": "notifies:event:OrderCancelled->consumer:Storefront.Plugin.Shipping.FixedByWeightByTotal.IndexConsumer",
+      "kind": "notifies",
+      "from": "event:OrderCancelled",
+      "to": "consumer:Storefront.Plugin.Shipping.FixedByWeightByTotal.IndexConsumer"
+    },
+    {
+      "id": "contains:module:Storefront.Plugin.Widgets.CustomerReviewsCarousel->consumer:Storefront.Plugin.Widgets.CustomerReviewsCarousel.EventConsumer",
+      "kind": "contains",
+      "from": "module:Storefront.Plugin.Widgets.CustomerReviewsCarousel",
+      "to": "consumer:Storefront.Plugin.Widgets.CustomerReviewsCarousel.EventConsumer"
+    },
+    {
+      "id": "notifies:event:CartItemAdded->consumer:Storefront.Plugin.Widgets.CustomerReviewsCarousel.EventConsumer",
+      "kind": "notifies",
+      "from": "event:CartItemAdded",
+      "to": "consumer:Storefront.Plugin.Widgets.CustomerReviewsCarousel.EventConsumer"
+    },
+    {
+      "id": "contains:module:Storefront.Plugin.Widgets.CustomerReviewsCarousel->consumer:Storefront.Plugin.Widgets.CustomerReviewsCarousel.CacheConsumer",
+      "kind": "contains",
+      "from": "module:Storefront.Plugin.Widgets.CustomerReviewsCarousel",
+      "to": "consumer:Storefront.Plugin.Widgets.CustomerReviewsCarousel.CacheConsumer"
+    },
+    {
+      "id": "notifies:event:OrderPlaced->consumer:Storefront.Plugin.Widgets.CustomerReviewsCarousel.CacheConsumer",
+      "kind": "notifies",
+      "from": "event:OrderPlaced",
+      "to": "consumer:Storefront.Plugin.Widgets.CustomerReviewsCarousel.CacheConsumer"
+    },
+    {
+      "id": "contains:module:Storefront.Plugin.Widgets.CustomerReviewsCarousel->consumer:Storefront.Plugin.Widgets.CustomerReviewsCarousel.AuditConsumer",
+      "kind": "contains",
+      "from": "module:Storefront.Plugin.Widgets.CustomerReviewsCarousel",
+      "to": "consumer:Storefront.Plugin.Widgets.CustomerReviewsCarousel.AuditConsumer"
+    },
+    {
+      "id": "notifies:event:OrderCancelled->consumer:Storefront.Plugin.Widgets.CustomerReviewsCarousel.AuditConsumer",
+      "kind": "notifies",
+      "from": "event:OrderCancelled",
+      "to": "consumer:Storefront.Plugin.Widgets.CustomerReviewsCarousel.AuditConsumer"
+    },
+    {
+      "id": "contains:module:Storefront.Plugin.Widgets.CustomerReviewsCarousel->consumer:Storefront.Plugin.Widgets.CustomerReviewsCarousel.IndexConsumer",
+      "kind": "contains",
+      "from": "module:Storefront.Plugin.Widgets.CustomerReviewsCarousel",
+      "to": "consumer:Storefront.Plugin.Widgets.CustomerReviewsCarousel.IndexConsumer"
+    },
+    {
+      "id": "notifies:event:CustomerRegistered->consumer:Storefront.Plugin.Widgets.CustomerReviewsCarousel.IndexConsumer",
+      "kind": "notifies",
+      "from": "event:CustomerRegistered",
+      "to": "consumer:Storefront.Plugin.Widgets.CustomerReviewsCarousel.IndexConsumer"
+    },
+    {
+      "id": "contains:module:Storefront.Services->consumer:Storefront.Services.EventConsumer",
+      "kind": "contains",
+      "from": "module:Storefront.Services",
+      "to": "consumer:Storefront.Services.EventConsumer"
+    },
+    {
+      "id": "notifies:event:OrderPlaced->consumer:Storefront.Services.EventConsumer",
+      "kind": "notifies",
+      "from": "event:OrderPlaced",
+      "to": "consumer:Storefront.Services.EventConsumer"
+    },
+    {
+      "id": "contains:module:Storefront.Services->consumer:Storefront.Services.CacheConsumer",
+      "kind": "contains",
+      "from": "module:Storefront.Services",
+      "to": "consumer:Storefront.Services.CacheConsumer"
+    },
+    {
+      "id": "notifies:event:OrderCancelled->consumer:Storefront.Services.CacheConsumer",
+      "kind": "notifies",
+      "from": "event:OrderCancelled",
+      "to": "consumer:Storefront.Services.CacheConsumer"
+    },
+    {
+      "id": "contains:module:Storefront.Services->consumer:Storefront.Services.AuditConsumer",
+      "kind": "contains",
+      "from": "module:Storefront.Services",
+      "to": "consumer:Storefront.Services.AuditConsumer"
+    },
+    {
+      "id": "notifies:event:CustomerRegistered->consumer:Storefront.Services.AuditConsumer",
+      "kind": "notifies",
+      "from": "event:CustomerRegistered",
+      "to": "consumer:Storefront.Services.AuditConsumer"
+    },
+    {
+      "id": "contains:module:Storefront.Services->consumer:Storefront.Services.IndexConsumer",
+      "kind": "contains",
+      "from": "module:Storefront.Services",
+      "to": "consumer:Storefront.Services.IndexConsumer"
+    },
+    {
+      "id": "notifies:event:CustomerDeleted->consumer:Storefront.Services.IndexConsumer",
+      "kind": "notifies",
+      "from": "event:CustomerDeleted",
+      "to": "consumer:Storefront.Services.IndexConsumer"
+    },
+    {
+      "id": "contains:module:Storefront.Web->consumer:Storefront.Web.EventConsumer",
+      "kind": "contains",
+      "from": "module:Storefront.Web",
+      "to": "consumer:Storefront.Web.EventConsumer"
+    },
+    {
+      "id": "notifies:event:OrderCancelled->consumer:Storefront.Web.EventConsumer",
+      "kind": "notifies",
+      "from": "event:OrderCancelled",
+      "to": "consumer:Storefront.Web.EventConsumer"
+    },
+    {
+      "id": "contains:module:Storefront.Web->consumer:Storefront.Web.CacheConsumer",
+      "kind": "contains",
+      "from": "module:Storefront.Web",
+      "to": "consumer:Storefront.Web.CacheConsumer"
+    },
+    {
+      "id": "notifies:event:CustomerRegistered->consumer:Storefront.Web.CacheConsumer",
+      "kind": "notifies",
+      "from": "event:CustomerRegistered",
+      "to": "consumer:Storefront.Web.CacheConsumer"
+    },
+    {
+      "id": "contains:module:Storefront.Web->consumer:Storefront.Web.AuditConsumer",
+      "kind": "contains",
+      "from": "module:Storefront.Web",
+      "to": "consumer:Storefront.Web.AuditConsumer"
+    },
+    {
+      "id": "notifies:event:CustomerDeleted->consumer:Storefront.Web.AuditConsumer",
+      "kind": "notifies",
+      "from": "event:CustomerDeleted",
+      "to": "consumer:Storefront.Web.AuditConsumer"
+    },
+    {
+      "id": "contains:module:Storefront.Web->consumer:Storefront.Web.IndexConsumer",
+      "kind": "contains",
+      "from": "module:Storefront.Web",
+      "to": "consumer:Storefront.Web.IndexConsumer"
+    },
+    {
+      "id": "notifies:event:ProductUpdated->consumer:Storefront.Web.IndexConsumer",
+      "kind": "notifies",
+      "from": "event:ProductUpdated",
+      "to": "consumer:Storefront.Web.IndexConsumer"
+    },
+    {
+      "id": "contains:module:storefront-autoconfigure-integration-tests->consumer:storefront-autoconfigure-integration-tests.EventConsumer",
+      "kind": "contains",
+      "from": "module:storefront-autoconfigure-integration-tests",
+      "to": "consumer:storefront-autoconfigure-integration-tests.EventConsumer"
+    },
+    {
+      "id": "notifies:event:CustomerRegistered->consumer:storefront-autoconfigure-integration-tests.EventConsumer",
+      "kind": "notifies",
+      "from": "event:CustomerRegistered",
+      "to": "consumer:storefront-autoconfigure-integration-tests.EventConsumer"
+    },
+    {
+      "id": "contains:module:storefront-autoconfigure-integration-tests->consumer:storefront-autoconfigure-integration-tests.CacheConsumer",
+      "kind": "contains",
+      "from": "module:storefront-autoconfigure-integration-tests",
+      "to": "consumer:storefront-autoconfigure-integration-tests.CacheConsumer"
+    },
+    {
+      "id": "notifies:event:CustomerDeleted->consumer:storefront-autoconfigure-integration-tests.CacheConsumer",
+      "kind": "notifies",
+      "from": "event:CustomerDeleted",
+      "to": "consumer:storefront-autoconfigure-integration-tests.CacheConsumer"
+    },
+    {
+      "id": "contains:module:storefront-autoconfigure-integration-tests->consumer:storefront-autoconfigure-integration-tests.AuditConsumer",
+      "kind": "contains",
+      "from": "module:storefront-autoconfigure-integration-tests",
+      "to": "consumer:storefront-autoconfigure-integration-tests.AuditConsumer"
+    },
+    {
+      "id": "notifies:event:ProductUpdated->consumer:storefront-autoconfigure-integration-tests.AuditConsumer",
+      "kind": "notifies",
+      "from": "event:ProductUpdated",
+      "to": "consumer:storefront-autoconfigure-integration-tests.AuditConsumer"
+    },
+    {
+      "id": "contains:module:storefront-autoconfigure-integration-tests->consumer:storefront-autoconfigure-integration-tests.IndexConsumer",
+      "kind": "contains",
+      "from": "module:storefront-autoconfigure-integration-tests",
+      "to": "consumer:storefront-autoconfigure-integration-tests.IndexConsumer"
+    },
+    {
+      "id": "notifies:event:CartItemAdded->consumer:storefront-autoconfigure-integration-tests.IndexConsumer",
+      "kind": "notifies",
+      "from": "event:CartItemAdded",
+      "to": "consumer:storefront-autoconfigure-integration-tests.IndexConsumer"
+    },
+    {
+      "id": "contains:module:storefront-configuration-metadata-annotation-processor->consumer:storefront-configuration-metadata-annotation-processor.EventConsumer",
+      "kind": "contains",
+      "from": "module:storefront-configuration-metadata-annotation-processor",
+      "to": "consumer:storefront-configuration-metadata-annotation-processor.EventConsumer"
+    },
+    {
+      "id": "notifies:event:CustomerDeleted->consumer:storefront-configuration-metadata-annotation-processor.EventConsumer",
+      "kind": "notifies",
+      "from": "event:CustomerDeleted",
+      "to": "consumer:storefront-configuration-metadata-annotation-processor.EventConsumer"
+    },
+    {
+      "id": "contains:module:storefront-configuration-metadata-annotation-processor->consumer:storefront-configuration-metadata-annotation-processor.CacheConsumer",
+      "kind": "contains",
+      "from": "module:storefront-configuration-metadata-annotation-processor",
+      "to": "consumer:storefront-configuration-metadata-annotation-processor.CacheConsumer"
+    },
+    {
+      "id": "notifies:event:ProductUpdated->consumer:storefront-configuration-metadata-annotation-processor.CacheConsumer",
+      "kind": "notifies",
+      "from": "event:ProductUpdated",
+      "to": "consumer:storefront-configuration-metadata-annotation-processor.CacheConsumer"
+    },
+    {
+      "id": "contains:module:storefront-configuration-metadata-annotation-processor->consumer:storefront-configuration-metadata-annotation-processor.AuditConsumer",
+      "kind": "contains",
+      "from": "module:storefront-configuration-metadata-annotation-processor",
+      "to": "consumer:storefront-configuration-metadata-annotation-processor.AuditConsumer"
+    },
+    {
+      "id": "notifies:event:CartItemAdded->consumer:storefront-configuration-metadata-annotation-processor.AuditConsumer",
+      "kind": "notifies",
+      "from": "event:CartItemAdded",
+      "to": "consumer:storefront-configuration-metadata-annotation-processor.AuditConsumer"
+    },
+    {
+      "id": "contains:module:storefront-configuration-metadata-annotation-processor->consumer:storefront-configuration-metadata-annotation-processor.IndexConsumer",
+      "kind": "contains",
+      "from": "module:storefront-configuration-metadata-annotation-processor",
+      "to": "consumer:storefront-configuration-metadata-annotation-processor.IndexConsumer"
+    },
+    {
+      "id": "notifies:event:OrderPlaced->consumer:storefront-configuration-metadata-annotation-processor.IndexConsumer",
+      "kind": "notifies",
+      "from": "event:OrderPlaced",
+      "to": "consumer:storefront-configuration-metadata-annotation-processor.IndexConsumer"
+    },
+    {
+      "id": "contains:module:storefront-docker-compose-service-connections->consumer:storefront-docker-compose-service-connections.EventConsumer",
+      "kind": "contains",
+      "from": "module:storefront-docker-compose-service-connections",
+      "to": "consumer:storefront-docker-compose-service-connections.EventConsumer"
+    },
+    {
+      "id": "notifies:event:ProductUpdated->consumer:storefront-docker-compose-service-connections.EventConsumer",
+      "kind": "notifies",
+      "from": "event:ProductUpdated",
+      "to": "consumer:storefront-docker-compose-service-connections.EventConsumer"
+    },
+    {
+      "id": "contains:module:storefront-docker-compose-service-connections->consumer:storefront-docker-compose-service-connections.CacheConsumer",
+      "kind": "contains",
+      "from": "module:storefront-docker-compose-service-connections",
+      "to": "consumer:storefront-docker-compose-service-connections.CacheConsumer"
+    },
+    {
+      "id": "notifies:event:CartItemAdded->consumer:storefront-docker-compose-service-connections.CacheConsumer",
+      "kind": "notifies",
+      "from": "event:CartItemAdded",
+      "to": "consumer:storefront-docker-compose-service-connections.CacheConsumer"
+    },
+    {
+      "id": "contains:module:storefront-docker-compose-service-connections->consumer:storefront-docker-compose-service-connections.AuditConsumer",
+      "kind": "contains",
+      "from": "module:storefront-docker-compose-service-connections",
+      "to": "consumer:storefront-docker-compose-service-connections.AuditConsumer"
+    },
+    {
+      "id": "notifies:event:OrderPlaced->consumer:storefront-docker-compose-service-connections.AuditConsumer",
+      "kind": "notifies",
+      "from": "event:OrderPlaced",
+      "to": "consumer:storefront-docker-compose-service-connections.AuditConsumer"
+    },
+    {
+      "id": "contains:module:storefront-docker-compose-service-connections->consumer:storefront-docker-compose-service-connections.IndexConsumer",
+      "kind": "contains",
+      "from": "module:storefront-docker-compose-service-connections",
+      "to": "consumer:storefront-docker-compose-service-connections.IndexConsumer"
+    },
+    {
+      "id": "notifies:event:OrderCancelled->consumer:storefront-docker-compose-service-connections.IndexConsumer",
+      "kind": "notifies",
+      "from": "event:OrderCancelled",
+      "to": "consumer:storefront-docker-compose-service-connections.IndexConsumer"
+    },
+    {
+      "id": "contains:module:storefront-actuator->consumer:storefront-actuator.EventConsumer",
+      "kind": "contains",
+      "from": "module:storefront-actuator",
+      "to": "consumer:storefront-actuator.EventConsumer"
+    },
+    {
+      "id": "notifies:event:CartItemAdded->consumer:storefront-actuator.EventConsumer",
+      "kind": "notifies",
+      "from": "event:CartItemAdded",
+      "to": "consumer:storefront-actuator.EventConsumer"
+    },
+    {
+      "id": "contains:module:storefront-actuator->consumer:storefront-actuator.CacheConsumer",
+      "kind": "contains",
+      "from": "module:storefront-actuator",
+      "to": "consumer:storefront-actuator.CacheConsumer"
+    },
+    {
+      "id": "notifies:event:OrderPlaced->consumer:storefront-actuator.CacheConsumer",
+      "kind": "notifies",
+      "from": "event:OrderPlaced",
+      "to": "consumer:storefront-actuator.CacheConsumer"
+    },
+    {
+      "id": "contains:module:storefront-actuator->consumer:storefront-actuator.AuditConsumer",
+      "kind": "contains",
+      "from": "module:storefront-actuator",
+      "to": "consumer:storefront-actuator.AuditConsumer"
+    },
+    {
+      "id": "notifies:event:OrderCancelled->consumer:storefront-actuator.AuditConsumer",
+      "kind": "notifies",
+      "from": "event:OrderCancelled",
+      "to": "consumer:storefront-actuator.AuditConsumer"
+    },
+    {
+      "id": "contains:module:storefront-actuator->consumer:storefront-actuator.IndexConsumer",
+      "kind": "contains",
+      "from": "module:storefront-actuator",
+      "to": "consumer:storefront-actuator.IndexConsumer"
+    },
+    {
+      "id": "notifies:event:CustomerRegistered->consumer:storefront-actuator.IndexConsumer",
+      "kind": "notifies",
+      "from": "event:CustomerRegistered",
+      "to": "consumer:storefront-actuator.IndexConsumer"
+    }
+  ]
+}

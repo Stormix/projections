@@ -1177,8 +1177,12 @@ compactCard(text: CompactCardText): CompactCard
 A compact card (`GraphCanvasProps.compact`), the same in every layout: one line (`compactCardMetrics.height`), with no
 kind line and no status footer, since what it stands for has no change; as wide as its icon, its label in the text
 font and its expander need between its insets, rounded up to an even unit, but no wider than `max` (the widest graph
-card by default, rounded down to an even unit), its label then cut short with an ellipsis. It is laid out at this size
-(`GraphTransitionOptions.heights`, `widths`), so its relationships meet its border.
+card by default, rounded down to an even unit). A label longer than that wraps, by the wrap-before-truncating rule:
+between its words and after its dots and hyphens onto at most `titleLines` lines, on the balanced block
+`wrappedLabelRoom` gives it, the card growing `cardTextMetrics.labelLine` for each further line. Only a label that
+needs more is cut, keeping its end, on the widest card, and a word longer than a whole line is cut there with an
+ellipsis, as data text is (`wrapText`), never broken inside: the card's tooltip has the label whole. It is laid out at this size (`GraphTransitionOptions.heights`,
+`widths`), so its relationships meet its border.
 
 ### `CompactCard`
 
@@ -1186,12 +1190,13 @@ card by default, rounded down to an even unit), its label then cut short with an
 interface CompactCard
 ```
 
-A compact card's size, in card units, and its label as drawn: whole, or cut short to fit (see `compactCard`).
+A compact card's size, in card units, and its label as drawn: whole, or wrapped and cut short to fit (see `compactCard`).
 
 | Member | Signature | Description |
 |---|---|---|
-| `height` | `height: number` | Its height, in card units: `compactCardMetrics.height`. |
-| `label` | `label: string` | Its label as drawn: whole, or cut short with an ellipsis. |
+| `height` | `height: number` | Its height, in card units: `compactCardMetrics.height`, and `cardTextMetrics.labelLine` more for each further line. |
+| `label` | `label: string` | Its label as drawn, its `lines` joined: whole, or cut short with an ellipsis. |
+| `lines` | `lines: Array<string>` | Its label's lines as drawn: one when it fits, else wrapped between its words (see `compactCard`). |
 | `width` | `width: number` | Its width, in card units: an even number. |
 
 ### `compactCardMetrics`
@@ -3311,6 +3316,7 @@ How `createGraphTransition` lays out a comparison.
 | `drawn` | `drawn?: ((relationship: Relationship) => string \| undefined) \| undefined` | How a relationship is drawn besides its change, such as its kind's color (`GraphCanvasProps.relationshipColor`): routes drawn differently never share a port or a trunk (`LayoutEdge.bundle`), so neither hides the other. |
 | `footer` | `footer?: boolean` | Whether cards reserve a status footer (`cardFooterHeight`): a comparison's do; one revision's have no status, so by default an extraction's don't. |
 | `grow` | `grow?: ReadonlyMap<string, number>` | How much taller a row's card is than its kind's in every layout, for rows that draw more (badge rows, say). |
+| `headings` | `headings?: ReadonlyMap<string, number>` | The width each row's heading needs on its line should the row be laid out as a boundary (its icon, kind and name): a boundary is at least that wide (`LayoutNode.headingWidth`), so its heading stays inside its outline. |
 | `heights` | `heights?: ReadonlyMap<string, number>` | Cards of a fixed height in every layout, whatever their kind, footer, growth or diff text, and whatever their layer's depth (they take no `layerBands` depth, nor a left-to-right layer's width), such as compact cards (`compactCard`). |
 | `held` | `held?: "after" \| "before"` | Lay out only the revision a held pane shows (`RendererEnvironment.pane`): every frame is that revision, placed in the union's order as the full transition places it. Its `layouts` hold that revision's alone, and its `paired` both revisions', so both panes are framed alike. |
 | `include` | `include?: ReadonlySet<string>` | Entity rows to present; relationships need both endpoints. Defaults to every row. |
@@ -4041,6 +4047,7 @@ A graph node to lay out: a card of its kind's height (see `cardHeight`) and `car
 
 | Member | Signature | Description |
 |---|---|---|
+| `headingWidth` | `headingWidth?: number \| undefined` | The least width its heading needs, should it become a compound boundary (its icon, kind and name): the boundary is laid out at least this wide, so its heading stays inside its outline. Unused for a card. |
 | `height` | `height?: number \| undefined` | The card's height, when its text makes it taller than its kind's (see `diffCardText`). |
 | `id` | `id: string` | Unique among the nodes: the key of its place in `GraphLayout.points` and `sizes`. |
 | `kind` | `kind: string` | The entity's kind, which sets the card's height (`cardHeight`) and whether it may become a boundary. |
@@ -7921,9 +7928,10 @@ it has an expander, and activated by a click, Enter or Space. Its size is `compa
 CompactCardFace(props: CompactCardFaceProps): Element
 ```
 
-A compact card's surface and its one line, centred on the origin and sized by `compactCard`: the icon at its left
-inset, the label after it in the text font, and the expander, when it has one, at its right inset. It has no kind
-line and no status footer: what it stands for has no change. Drawn inside a `.graph-node.pk-compact` (as
+A compact card's surface and its label, centred on the origin and sized by `compactCard`: the icon at its left inset,
+the label after it in the text font (on the lines `compactCard` wraps it onto, marked one wrapped text of its own,
+`wrapAttribute`), the icon level with its first line, and the expander, when it has one, at its right inset. It has
+no kind line and no status footer: what it stands for has no change. Drawn inside a `.graph-node.pk-compact` (as
 `CompactCard` and the graph canvas draw it), it is quieter than the cards around it.
 
 ### `CompactCardFaceProps`
@@ -7938,7 +7946,7 @@ What a compact card shows.
 |---|---|---|
 | `expanded` | `expanded?: boolean \| undefined` | Whether what it stands for is open (a collapse icon), or closed (expand); no expander when undefined. |
 | `icon` | `icon?: CardIconName \| undefined` | The icon at its left, such as its members' kind's. |
-| `label` | `label: string` | Its text, such as `2 unchanged packages`, cut short to fit as `compactCard` sizes it. |
+| `label` | `label: string` | Its text, such as `2 unchanged packages`, wrapped and cut short to fit as `compactCard` sizes it. |
 | `max` | `max?: number \| undefined` | The widest it may be (see `CompactCardText.max`). |
 | `textScale` | `textScale?: number \| undefined` | The theme's card text size over the default (see `GraphCardText.textScale`). |
 
@@ -7955,7 +7963,7 @@ A compact card as its own control, for a renderer that draws its own SVG cards.
 | `action` | `action?: string \| undefined` | Its accessible name, such as `Show 2 unchanged packages`; its label by default. |
 | `expanded` | `expanded?: boolean \| undefined` | Whether what it stands for is open (a collapse icon), or closed (expand); no expander when undefined. |
 | `icon` | `icon?: CardIconName \| undefined` | The icon at its left, such as its members' kind's. |
-| `label` | `label: string` | Its text, such as `2 unchanged packages`, cut short to fit as `compactCard` sizes it. |
+| `label` | `label: string` | Its text, such as `2 unchanged packages`, wrapped and cut short to fit as `compactCard` sizes it. |
 | `max` | `max?: number \| undefined` | The widest it may be (see `CompactCardText.max`). |
 | `onActivate` | `onActivate: () => void` | Activating it (a click, Enter or Space), such as to open or fold what it stands for. |
 | `textScale` | `textScale?: number \| undefined` | The theme's card text size over the default (see `GraphCardText.textScale`). |

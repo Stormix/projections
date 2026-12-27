@@ -23,6 +23,7 @@ import {
   stepHolds,
   wrapAcross,
 } from '../dist/index.js'
+import {cardTextMetrics} from '../dist/card-text.js'
 import {wrapRows} from '../dist/layout/wraps.js'
 import {alignRowTops} from '../dist/layout/row-tops.js'
 import {layerGap} from '../dist/layout/placement.js'
@@ -209,6 +210,21 @@ test('in a boundary too, cards side by side in a layer share their top, however 
       }
     }
   }
+})
+
+test('a boundary is laid out at least as wide as its heading needs, and a wider heading lays it out again', async () => {
+  const edges = [{id: 'contains:module->card', from: 'module', to: 'card', kind: 'contains'}]
+  const nodes = headingWidth => [
+    {id: 'module', kind: 'module', headingWidth},
+    {id: 'card', kind: 'component'},
+  ]
+  const narrow = await layoutGraph(nodes(100), edges, {compound: true})
+  assert.ok(narrow.sizes.get('module').width < 400, 'a short heading leaves the boundary as wide as its card needs')
+  const wide = await layoutGraph(nodes(400), edges, {compound: true})
+  assert.deepEqual(wide.groups.get('module'), ['card'])
+  assert.ok(wide.sizes.get('module').width >= 400, `as wide as its heading: ${wide.sizes.get('module').width}`)
+  // Its card stays centred under the heading.
+  assert.ok(Math.abs(wide.points.get('card').x - wide.points.get('module').x) < 1)
 })
 
 test('a card spanning two rows of its container keeps them where ELK placed them, rather than bringing both onto it', () => {
@@ -2267,7 +2283,7 @@ test("a wider-gap try places its cards as the first did, though their straight r
   assert.equal(new Set(across(fitted).map(([, x]) => x)).size, 3)
 })
 
-test('a compact card is one line, as wide as its icon, label and expander need, and never wider than the widest card', () => {
+test('a compact card is one line, as wide as its icon, label and expander need, and never wider than the widest card, its long label wrapping before it is cut', () => {
   const {height, inset, gap} = compactCardMetrics
   const plain = compactCard({
     label: '2 unchanged packages',
@@ -2292,8 +2308,27 @@ test('a compact card is one line, as wide as its icon, label and expander need, 
   })
   const widest = 2 * Math.floor((cardWidthRange.max + cardIconRoom) / 2)
   assert.equal(long.width, widest, 'the widest graph card with an icon')
-  assert.match(long.label, /…$/u, 'a label too long for the widest card is cut short')
-  assert.ok(long.label.length * 6.6 <= widest - 2 * inset, 'the cut label fits between the insets')
+  assert.match(long.label, /…$/u, 'a word too long for the widest card is cut short')
+  // It is cut where its line ends, never broken inside onto another line (the text-breaks rule).
+  assert.equal(long.lines.length, 2)
+  assert.equal(long.lines[0], 'Unchanged: ')
+  assert.match(long.lines[1], /^x+…$/u)
+  assert.ok(
+    long.lines.every(line => line.trimEnd().length * 6.6 <= widest - 2 * inset),
+    'each line of the cut label fits between the insets',
+  )
+  // A long qualified name, dotted or hyphenated, wraps after its separators, whole, the card growing for each line.
+  for (const label of ['Storefront.Plugin.Recommendations.SearchAssistant', 'storefront-docker-compose-service-connections']) {
+    const named = compactCard({label, icon: true, expander: true})
+    assert.ok(named.lines.length > 1, `${label} wraps`)
+    assert.equal(named.lines.join(''), label, `${label} is whole`)
+    assert.ok(
+      named.lines.slice(0, -1).every(line => /[.-]$/u.test(line)),
+      `${label} breaks after its separators`,
+    )
+    assert.equal(named.height, height + (named.lines.length - 1) * cardTextMetrics.labelLine)
+    assert.ok(named.width <= widest)
+  }
   // A renderer's own widest card holds what the graph's would cut.
   const own = compactCard({label: '21 unchanged registrations', icon: true, expander: true, max: 264})
   assert.equal(own.label, '21 unchanged registrations')

@@ -181,6 +181,11 @@ export interface LayoutNode {
   height?: number | undefined
   /** The card's width, when it is sized to its text (see `graphCardWidth`). */
   width?: number | undefined
+  /**
+   * The least width its heading needs, should it become a compound boundary (its icon, kind and name): the
+   * boundary is laid out at least this wide, so its heading stays inside its outline. Unused for a card.
+   */
+  headingWidth?: number | undefined
 }
 
 /**

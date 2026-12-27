@@ -47,8 +47,8 @@ lines, the card says the full value is in the detail panel.
 Several props tailor how cards look and behave:
 
 - `compound` accepts `true` for module boundaries, or a list of entity kinds
-  that can act as boundaries; a card contained by another card is placed in
-  their nearest boundary.
+  that can be boundaries; a contained card is placed in their nearest boundary,
+  which is at least as wide as its heading, so a long name stays inside it.
 - `kindLine` replaces a card's kind line (and a boundary's heading prefix) with
   renderer-supplied text—drawn in monospace when it is an identifier, with an
   optional sans `note`. The kind is the more important label: when the two don't
@@ -81,14 +81,14 @@ Several props tailor how cards look and behave:
 - `synthetic(id)` marks presentation-only summary cards and links for collapsed
   items, giving them `data-graph-synthetic` instead of a selection ID.
 - `compact(row)` draws a card as one quiet line (`compactCard`): its icon, its
-  label in sans and its expander, with no kind line and no status footer, on the
-  stage's fill with muted text. It is for a card that stands for items with no
-  change of their own, such as the Changes scope's group of unchanged neighbours
-  (`2 unchanged packages`), and is laid out at its own height and width
-  (`compactCardMetrics`), so its relationships meet its border. It is asked of
-  the row a card is drawn from, so a card fading out of a view that no longer
-  has it stays as it was drawn there. A renderer that draws its own SVG cards
-  draws the same card with `CompactCard` (a button at a given centre) or
+  label in sans and its expander, with no kind line or status footer, on the
+  stage's fill with muted text; a long label wraps after its words, dots and
+  hyphens onto up to three lines before it is cut. It stands for items with no
+  change of their own, such as the Changes scope's `2 unchanged packages`, and
+  is laid out at its own size (`compactCardMetrics`), so its relationships meet
+  its border. It is asked of the row a card is drawn from, so a card fading out
+  of a view that no longer has it stays as it was drawn there. Renderers drawing
+  their own SVG cards use `CompactCard` (a button at a given centre) or
   `CompactCardFace` (its surface and line) from the kit's React entry.
 
 `GraphCanvas` fills the frame height with its caption pinned at the bottom. By

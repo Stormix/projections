@@ -9,11 +9,18 @@ import type {ElkInput} from './elk-input.js'
 import {loopRooms} from './self-loops.js'
 import type {WrapCells} from './wraps.js'
 import {emptyBoundaryHeight} from '../constants.js'
+import {boundaryPaddingSide, boundaryWideningRuns} from '../constants/boundaries.js'
 
 let engine: ReturnType<typeof createLayoutEngine> | undefined
 
-/** A boundary's padding round its children: its heading above them, its status footer below. */
-const boundaryPadding = '[top=52,left=24,bottom=24,right=24]'
+/**
+ * A boundary's padding round its children: its heading above them, its status footer below, and `widened` more on
+ * each side than `boundaryPaddingSide` where its heading needs it wider (see `LayoutNode.headingWidth`).
+ */
+const boundaryPadding = (widened = 0) => {
+  const side = boundaryPaddingSide + widened
+  return `[top=52,left=${side},bottom=24,right=${side}]`
+}
 
 /**
  * How a layer's cards line up: on the left of a left-to-right layer, else at the top. Under boundaries the option
@@ -43,8 +50,51 @@ export type ElkRun = (
   wraps?: ReadonlyMap<string, WrapCells>,
 ) => Promise<ElkNode>
 
-/** ELK runs over `input` with layers `gap` apart. */
+/**
+ * The boundaries ELK laid out narrower than their headings need (`LayoutNode.headingWidth`), with how much more padding
+ * each side needs. ELK keeps no minimum size for a boundary it lays out with its children (`INCLUDE_CHILDREN`), so a
+ * boundary is widened by its padding instead, its children staying centred under its heading.
+ */
+function narrowBoundaries(input: ElkInput, result: ElkNode): Map<string, number> {
+  const sizes = new Map<string, number>()
+  const visit = (node: ElkNode) => {
+    for (const child of node.children ?? []) {
+      sizes.set(child.id, child.width ?? 0)
+      visit(child)
+    }
+  }
+  visit(result)
+  const narrow = new Map<string, number>()
+  for (const node of input.laid) {
+    const width = sizes.get(input.elkId.get(node.id) ?? '')
+    if (!input.groups.has(node.id) || node.headingWidth === undefined || width === undefined) continue
+    if (width < node.headingWidth) narrow.set(node.id, Math.ceil((node.headingWidth - width) / 2))
+  }
+  return narrow
+}
+
+/**
+ * ELK runs over `input` with layers `gap` apart. A run that leaves a boundary narrower than its heading needs is run
+ * again with that boundary widened (`narrowBoundaries`), at most `boundaryWideningRuns` times, and later runs start
+ * from the widening earlier ones found.
+ */
 export function elkRun(input: ElkInput, gap: number): ElkRun {
+  const widened = new Map<string, number>()
+  const run = elkPass(input, gap, widened)
+  return async (...args) => {
+    let result = await run(...args)
+    for (let again = 0; again < boundaryWideningRuns; again++) {
+      const narrow = narrowBoundaries(input, result)
+      if (!narrow.size) break
+      for (const [id, more] of narrow) widened.set(id, (widened.get(id) ?? 0) + more)
+      result = await run(...args)
+    }
+    return result
+  }
+}
+
+/** One ELK run over `input` with layers `gap` apart, each boundary's padding `widened` as `elkRun` found it needs. */
+function elkPass(input: ElkInput, gap: number, widened: ReadonlyMap<string, number>): ElkRun {
   const {nodes, direction, layering, groups, member, laid, elkId, byElk, stages, hintSizes} = input
   const loopRoom = loopRooms(input)
   return async (order, ports, alignment = 'BALANCED', ordering = false, wraps = new Map()) => {
@@ -74,8 +124,10 @@ export function elkRun(input: ElkInput, gap: number): ElkRun {
               id,
               children: [],
               // A boundary with nothing left in it (see `GraphLayoutOptions.boundaries`) keeps its heading and footer.
-              ...(groups.get(node.id)!.length ? {} : {width: node.width ?? cardWidth, height: emptyBoundaryHeight}),
-              layoutOptions: {...settings, ...hint(node.id), 'elk.padding': boundaryPadding},
+              ...(groups.get(node.id)!.length
+                ? {}
+                : {width: Math.max(node.width ?? cardWidth, node.headingWidth ?? 0), height: emptyBoundaryHeight}),
+              layoutOptions: {...settings, ...hint(node.id), 'elk.padding': boundaryPadding(widened.get(node.id))},
             },
           ]
         }

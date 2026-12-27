@@ -93,11 +93,13 @@ export function stageLayout(
           fixed ?? (moment === undefined ? heights?.get(row.id) : undefined) ?? cardHeight(kind, footer) + (options.grow?.get(row.id) ?? 0)
         const height = orientation === 'vertical' ? Math.max(band, own) : own
         const width = orientation === 'horizontal' && band ? Math.max(band, widths?.get(row.id) ?? cardWidth) : widths?.get(row.id)
+        const headingWidth = options.headings?.get(row.id)
         return {
           id: row.id,
           kind,
           ...(height !== cardHeight(kind) ? {height} : {}),
           ...(width !== undefined && width !== cardWidth ? {width} : {}),
+          ...(headingWidth === undefined ? {} : {headingWidth}),
         }
       })
   // Every step keeps its reference's (the union's) boundaries, so a boundary emptied by removals never becomes a card,

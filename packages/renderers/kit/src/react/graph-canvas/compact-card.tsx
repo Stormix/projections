@@ -1,7 +1,9 @@
-// A compact card's face (`GraphCanvasProps.compact`): one quiet line, an icon, a label and an expander. The graph
-// canvas draws it for its compact cards, and a renderer that draws its own SVG cards can draw it too (`CompactCard`).
-import type {KeyboardEvent, MouseEvent} from 'react'
+// A compact card's face (`GraphCanvasProps.compact`): a quiet label, an icon and an expander. The graph canvas draws it
+// for its compact cards, and a renderer that draws its own SVG cards can draw it too (`CompactCard`).
+import {useId, type KeyboardEvent, type MouseEvent} from 'react'
+import {keyed, wrapAttribute} from '@githubnext/projections-renderer-sdk/presentation'
 import {cardIconRoom, type CardIconName} from '../../card-icons.js'
+import {cardTextMetrics} from '../../card-text.js'
 import {compactCard, compactCardMetrics} from '../../graph-canvas/compact-card.js'
 import {capMiddle, cardCornerRadius, expanderMetrics} from '../../constants/react.js'
 import {SvgIcon} from '../icons.js'
@@ -9,7 +11,7 @@ import {CardIconGlyph} from './card-icon.js'
 
 /** What a compact card shows. */
 export interface CompactCardFaceProps {
-  /** Its text, such as `2 unchanged packages`, cut short to fit as `compactCard` sizes it. */
+  /** Its text, such as `2 unchanged packages`, wrapped and cut short to fit as `compactCard` sizes it. */
   label: string
   /** The icon at its left, such as its members' kind's. */
   icon?: CardIconName | undefined
@@ -22,9 +24,10 @@ export interface CompactCardFaceProps {
 }
 
 /**
- * A compact card's surface and its one line, centred on the origin and sized by `compactCard`: the icon at its left
- * inset, the label after it in the text font, and the expander, when it has one, at its right inset. It has no kind
- * line and no status footer: what it stands for has no change. Drawn inside a `.graph-node.pk-compact` (as
+ * A compact card's surface and its label, centred on the origin and sized by `compactCard`: the icon at its left inset,
+ * the label after it in the text font (on the lines `compactCard` wraps it onto, marked one wrapped text of its own,
+ * `wrapAttribute`), the icon level with its first line, and the expander, when it has one, at its right inset. It has
+ * no kind line and no status footer: what it stands for has no change. Drawn inside a `.graph-node.pk-compact` (as
  * `CompactCard` and the graph canvas draw it), it is quieter than the cards around it.
  */
 export function CompactCardFace(props: CompactCardFaceProps) {
@@ -41,6 +44,12 @@ export function SizedCompactFace({size, ...face}: CompactCardFaceProps & {size?:
   const card = compactCard({label, icon: icon !== undefined, expander: expanded !== undefined, textScale, max})
   const {width, height} = size ?? card
   const left = -width / 2 + compactCardMetrics.inset
+  // The label's lines stand centred on the card, its first line's baseline above the middle by half the others.
+  const first = capMiddle - ((card.lines.length - 1) * cardTextMetrics.labelLine) / 2
+  const x = left + (icon === undefined ? 0 : cardIconRoom)
+  // Keyed by the card itself, as a compact card may stand for no entity of its own (`data-graph-synthetic`) and two may
+  // share a label: each card's lines are read as one text, not with another's.
+  const wrap = `compact${useId()}lines`
   return (
     <>
       <rect
@@ -52,9 +61,15 @@ export function SizedCompactFace({size, ...face}: CompactCardFaceProps & {size?:
         height={height}
         rx={cardCornerRadius}
       />
-      {icon !== undefined && <CardIconGlyph name={icon} x={left} baseline={capMiddle} />}
-      <text className="node-compact-label" x={left + (icon === undefined ? 0 : cardIconRoom)} y={capMiddle}>
-        {card.label}
+      {icon !== undefined && <CardIconGlyph name={icon} x={left} baseline={first} />}
+      <text className="node-compact-label" x={x} y={first}>
+        {card.lines.length === 1
+          ? card.label
+          : keyed(card.lines, line => line).map(([key, line], index) => (
+              <tspan key={key} x={x} dy={index === 0 ? 0 : cardTextMetrics.labelLine} {...{[wrapAttribute]: wrap}}>
+                {line}
+              </tspan>
+            ))}
       </text>
       {expanded !== undefined && (
         <g className="node-expander">

@@ -126,6 +126,11 @@ export interface GraphTransitionOptions {
    */
   heights?: ReadonlyMap<string, number>
   /**
+   * The width each row's heading needs on its line should the row be laid out as a boundary (its icon, kind and name):
+   * a boundary is at least that wide (`LayoutNode.headingWidth`), so its heading stays inside its outline.
+   */
+  headings?: ReadonlyMap<string, number>
+  /**
    * How a relationship is drawn besides its change, such as its kind's color (`GraphCanvasProps.relationshipColor`):
    * routes drawn differently never share a port or a trunk (`LayoutEdge.bundle`), so neither hides the other.
    */

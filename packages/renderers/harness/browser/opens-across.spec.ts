@@ -69,6 +69,7 @@ const opensAcrossFrom: Record<string, StageWidth | 'pans'> = {
   'graph/identical-timeouts': 748,
   'graph/identical-timeouts-by-task': 748,
   'graph/mass-removal': 748,
+  'graph/long-module-names': 1280,
   'graph/mcp-tools': 'pans',
   'graph/mix-phoenix-update': 1280,
   'graph/mix-requirement-update': 1280,
