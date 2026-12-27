@@ -243,10 +243,22 @@ pub fn read_regular(path: &Path, maximum: usize) -> Result<Vec<u8>> {
         options.custom_flags(windows_sys::Win32::Storage::FileSystem::FILE_FLAG_OPEN_REPARSE_POINT);
     }
     let file = options.open(path)?;
-    ensure!(
-        file.metadata()?.is_file() && file.metadata()?.len() <= maximum as u64,
-        "Input must be a regular bounded file"
-    );
+    ensure!(file.metadata()?.is_file(), "Input must be a regular bounded file");
+    read_bounded(file, maximum)
+}
+
+/// The bytes of the regular file `filename` under `root`, at most `maximum`,
+/// opened without following a symlink or junction at any component below
+/// `root`: each directory is opened relative to the one before it
+/// ([`projections_extractor_sdk::open_beneath`]), so a directory swapped for a
+/// link after the path was checked can't redirect the read.
+pub(super) fn read_regular_beneath(root: &Path, filename: &str, maximum: usize) -> Result<Vec<u8>> {
+    read_bounded(projections_extractor_sdk::open_beneath(root, filename)?, maximum)
+}
+
+/// The bytes of `file`, a regular file, at most `maximum`.
+pub(super) fn read_bounded(file: fs::File, maximum: usize) -> Result<Vec<u8>> {
+    ensure!(file.metadata()?.len() <= maximum as u64, "Input must be a regular bounded file");
     let mut bytes = Vec::new();
     file.take(maximum as u64 + 1).read_to_end(&mut bytes)?;
     ensure!(bytes.len() <= maximum, "Input exceeded byte limit during read");

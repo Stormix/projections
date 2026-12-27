@@ -53,7 +53,7 @@ pub(super) fn sources<'a>(extractor: &str, root: &Path, matched: Vec<(&'a str, &
     let project = crate::project::directory(root);
     matched
         .into_iter()
-        .filter(|(_, file)| super::files::read(&project.join(file)).is_some_and(|text| holds(&text)))
+        .filter(|(_, file)| super::files::read(&project, file).is_some_and(|text| holds(&text)))
         .collect()
 }
 

@@ -30,7 +30,7 @@ pub(super) fn contexts<'a>(extractor: &str, root: &Path, matched: Vec<(&'a str, 
     let class = declaration();
     matched
         .into_iter()
-        .filter(|(_, file)| super::files::read(&project.join(file)).is_some_and(|text| declares_context(&class, &text)))
+        .filter(|(_, file)| super::files::read(&project, file).is_some_and(|text| declares_context(&class, &text)))
         .collect()
 }
 

@@ -31,7 +31,7 @@ pub(super) fn app_hosts<'a>(extractor: &str, root: &Path, matched: Vec<(&'a str,
     matched
         .into_iter()
         .filter(|(_, file)| {
-            super::files::read(&project.join(file)).is_some_and(|text| projections_extractor_catalog::declares_aspire_app_host(&text))
+            super::files::read(&project, file).is_some_and(|text| projections_extractor_catalog::declares_aspire_app_host(&text))
         })
         .collect()
 }
@@ -45,8 +45,7 @@ pub(super) fn scope(definition: &mut Value, extractor: &str, root: &Path, files:
     }
     let project = crate::project::directory(root);
     let app_hosts: Vec<&str> = matched.iter().map(|(_, file)| file.as_str()).collect();
-    if let Some(paths) =
-        projections_extractor_catalog::aspire_app_host_scope(&app_hosts, files, |file| super::files::read(&project.join(file)))
+    if let Some(paths) = projections_extractor_catalog::aspire_app_host_scope(&app_hosts, files, |file| super::files::read(&project, file))
     {
         definition["execution"]["scope"] = json!(paths);
     }

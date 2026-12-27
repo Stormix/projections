@@ -35,7 +35,7 @@ pub(super) fn prepare(definition: &mut Value, extractor: &str, root: &Path, matc
             entries.join(", "), if matched.len() > entries.len() { ", …" } else { "" })})];
     };
     definition["inputs"]["templateFile"] = json!(template);
-    let source = super::files::read(&crate::project::directory(root).join(template)).unwrap_or_default();
+    let source = super::files::read(&crate::project::directory(root), template).unwrap_or_default();
     let (scope, target) = scope(&source);
     if scope != "group" {
         definition["inputs"]["scope"] = json!(scope);

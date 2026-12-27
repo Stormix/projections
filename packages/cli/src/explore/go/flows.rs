@@ -41,7 +41,7 @@ pub(in crate::explore) fn candidates(
         for file in files.iter().filter(|file| source(file, module, &modules).is_some()) {
             let serves_http = *read
                 .entry(file.as_str())
-                .or_insert_with(|| super::super::files::read(&project.join(file.as_str())).is_some_and(|text| serves(&text)));
+                .or_insert_with(|| super::super::files::read(&project, file.as_str()).is_some_and(|text| serves(&text)));
             if serves_http {
                 serving = Some(file);
                 break;

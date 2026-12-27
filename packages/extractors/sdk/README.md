@@ -125,6 +125,12 @@ example with tests.
 - `path`, `read_source`, `read_json` and `read_file`: repository-contained paths
   that never traverse symlinks, and bounded reads. JSON is parsed by the
   Engine's strict parser, which rejects duplicate keys and unsafe numbers.
+- `open_beneath`, `read_beneath`, `read_link_beneath` and `link_beneath`: open a
+  file (or read a link's target) below a root, each directory opened relative to
+  the one before it, so a link at any component is refused at the open itself,
+  even one swapped in after the path was checked. `link_beneath` also says which
+  link it read (on Unix), so a caller can tell it's the one it inspected.
+  `read_source` and the context's reads use them.
 - `extraction`, `relationship`, `key`, `stable`, `exported` and friends: build
   extractions with stable, escaped identities; `normalize_extraction` checks and
   normalizes an extraction your data holds, such as a fixture, and `review` is

@@ -27,14 +27,11 @@ pub(super) const POLICIES: &[Policy] = &[Policy::template(EXTRACTOR)
 const MAX_SOURCE: u64 = 32 * 1024 * 1024;
 
 /// A whole source file, as the extractor parses it: a regular file (never a
-/// symbolic link, FIFO or device, which could block) of at most [`MAX_SOURCE`]
-/// bytes. A prefix of a larger one wouldn't parse.
-fn source(path: &Path) -> Option<String> {
-    let metadata = std::fs::symlink_metadata(path).ok()?;
-    if !metadata.file_type().is_file() || metadata.len() > MAX_SOURCE {
-        return None;
-    }
-    let bytes = std::fs::read(path).ok()?;
+/// symbolic link, FIFO or device, which could block, nor reached through a
+/// link) of at most [`MAX_SOURCE`] bytes. A prefix of a larger one wouldn't
+/// parse.
+fn source(project: &Path, file: &str) -> Option<String> {
+    let bytes = super::files::bytes(project, file, MAX_SOURCE)?;
     Some(String::from_utf8_lossy(&bytes).into_owned())
 }
 
@@ -48,7 +45,7 @@ pub(super) fn entities<'a>(extractor: &str, root: &Path, matched: Vec<(&'a str, 
     matched
         .into_iter()
         .filter(|(_, file)| projections_extractor_catalog::jpa_discovers(file))
-        .filter(|(_, file)| source(&project.join(file)).is_some_and(|text| projections_extractor_catalog::declares_jpa_entity(file, &text)))
+        .filter(|(_, file)| source(&project, file).is_some_and(|text| projections_extractor_catalog::declares_jpa_entity(file, &text)))
         .collect()
 }
 
@@ -62,7 +59,7 @@ fn configured(project: &Path, files: &[String]) -> Physical {
             let name = file.rsplit('/').next().unwrap_or(file);
             name.starts_with("application") && [".properties", ".yml", ".yaml"].iter().any(|extension| name.ends_with(extension))
         })
-        .filter_map(|file| Some(settings::physical(file, &super::files::read(&project.join(file))?)))
+        .filter_map(|file| Some(settings::physical(file, &super::files::read(project, file)?)))
         .max()
         .unwrap_or(Physical::Unset)
 }

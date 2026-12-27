@@ -8,7 +8,7 @@
 //! Git objects are read with one `git cat-file --batch` process, on demand.
 //! A declared scope narrows the files and refuses reads outside it.
 
-use crate::paths::{path, read_file, repository_files, repository_path};
+use crate::paths::{path, read_beneath, repository_files, repository_path};
 use anyhow::{Context as _, Result, anyhow, bail, ensure};
 use std::collections::BTreeMap;
 use std::io::{BufRead, BufReader, Read, Write};
@@ -274,7 +274,10 @@ impl Reader {
 
     pub(crate) fn read(&self, relative: &str, maximum: usize) -> Result<Vec<u8>> {
         match self {
-            Self::Directory { root, .. } => read_file(&path(root, relative, false, false)?, maximum),
+            Self::Directory { root, .. } => {
+                path(root, relative, false, false)?;
+                read_beneath(root, relative, maximum)
+            }
             Self::Objects(objects) => {
                 let (mode, object) = objects
                     .entries

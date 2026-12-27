@@ -99,3 +99,22 @@ fn errors_from_path_checks_name_the_path() {
         .to_string();
     assert!(error.contains("deep/link"), "{error}");
 }
+
+#[cfg(unix)]
+#[test]
+fn a_parent_swapped_for_a_symlink_after_the_check_is_refused() {
+    use super::{read_regular_beneath, working_entry};
+    use std::{fs, os::unix::fs::symlink};
+    let outside = tempfile::tempdir().unwrap();
+    fs::write(outside.path().join("file.txt"), "outside").unwrap();
+    let root = tempfile::tempdir().unwrap();
+    fs::create_dir(root.path().join("a")).unwrap();
+    fs::write(root.path().join("a").join("file.txt"), "inside").unwrap();
+    assert_eq!(read_regular_beneath(root.path(), "a/file.txt", 64).unwrap(), b"inside");
+    // The check passes; then, before the read, `a` becomes a link out of the revision.
+    assert!(working_entry(root.path(), "a/file.txt").unwrap().is_some());
+    fs::rename(root.path().join("a"), root.path().join("moved")).unwrap();
+    symlink(outside.path(), root.path().join("a")).unwrap();
+    let error = read_regular_beneath(root.path(), "a/file.txt", 64).unwrap_err();
+    assert!(error.to_string().contains("is a symlink or not a directory"), "{error}");
+}

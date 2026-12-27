@@ -28,6 +28,17 @@ serde_json = { version = "1", features = ["float_roundtrip"] }
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"
 
+# Opening each component of a path relative to the directory before it (`open_beneath`).
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = [
+  "Wdk_Foundation",
+  "Wdk_Storage_FileSystem",
+  "Win32_Foundation",
+  "Win32_Security",
+  "Win32_Storage_FileSystem",
+  "Win32_System_IO",
+] }
+
 [features]
 # Test contexts, golden-file helpers and the extension conformance harness for extractor tests.
 testing = []

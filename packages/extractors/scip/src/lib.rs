@@ -41,7 +41,7 @@ pub use pipeline::{
 pub use scip::types::{Document, Index, Occurrence, SymbolRole};
 
 use anyhow::{Context as _, Result};
-use projections_extractor_sdk::{Context, Diagnostic, Scratch, extraction, fail, path, percent, read_file, repository_path};
+use projections_extractor_sdk::{Context, Diagnostic, Scratch, extraction, fail, path, percent, read_beneath, read_file, repository_path};
 use protobuf::Message;
 use scip::symbol::{SymbolFormatOptions, format_symbol_with, is_local_symbol, parse_symbol};
 use serde_json::{Map, Value, json};
@@ -340,8 +340,12 @@ impl<'c> Database<'c> {
                     self.present = false;
                     return Ok(());
                 }
+                // Read from the repository's root, so a link in the project's own directories is refused too.
                 path(root, index, false, false)
-                    .and_then(|file| read_file(&file, MAX_INDEX_BYTES))
+                    .and_then(|_| {
+                        let repository = cx.repository_root().unwrap_or(root);
+                        read_beneath(repository, &cx.repository_path(index)?, MAX_INDEX_BYTES)
+                    })
                     .map_err(|error| {
                         failure::failing(
                             "The SCIP index can't be read: fix it, or set inputs.index to another",

@@ -13,7 +13,9 @@ use tempfile::TempDir;
 
 use super::MAX_BYTES;
 pub use super::entries::read_regular;
-pub(super) use super::entries::{listed_entry, listed_path, mode, safe_path, windows_symlink, working_entry, write_entry};
+pub(super) use super::entries::{
+    listed_entry, listed_path, mode, read_bounded, read_regular_beneath, safe_path, windows_symlink, working_entry, write_entry,
+};
 pub(super) use super::entries::{unsafe_reason, unwritable_reason};
 
 /// Where a revision's bytes are.
@@ -207,12 +209,16 @@ impl Revision {
         }
         let temporary = tempfile::Builder::new().prefix("projections-native-").tempdir()?;
         for filename in &self.files {
-            let source = self.root().join(filename);
-            let metadata = fs::symlink_metadata(&source)?;
+            let metadata = fs::symlink_metadata(self.root().join(filename))?;
+            // The stat only chooses how to read; each read refuses a link on the way.
             let bytes = if metadata.is_symlink() {
-                fs::read_link(&source)?.to_str().context("Non-UTF8 symlink")?.as_bytes().to_vec()
+                projections_extractor_sdk::read_link_beneath(self.root(), filename)?
+                    .to_str()
+                    .context("Non-UTF8 symlink")?
+                    .as_bytes()
+                    .to_vec()
             } else {
-                read_regular(&source, MAX_BYTES)?
+                read_regular_beneath(self.root(), filename, MAX_BYTES)?
             };
             let skipped = write_entry(temporary.path(), filename, &bytes, mode(&metadata))?;
             debug_assert!(skipped.is_none(), "a materialized revision's files have distinct names");
@@ -227,5 +233,34 @@ impl Revision {
             tree: self.tree.clone(),
             identity: self.identity.clone(),
         })
+    }
+}
+
+#[cfg(all(test, unix))]
+mod tests {
+    use super::{Revision, Storage};
+    use std::{fs, os::unix::fs::symlink};
+
+    #[test]
+    fn a_copy_never_reads_through_a_directory_swapped_for_a_link() {
+        let outside = tempfile::tempdir().unwrap();
+        fs::write(outside.path().join("file.txt"), "outside").unwrap();
+        let temporary = tempfile::tempdir().unwrap();
+        fs::create_dir(temporary.path().join("a")).unwrap();
+        fs::write(temporary.path().join("a").join("file.txt"), "inside").unwrap();
+        fs::rename(temporary.path().join("a"), temporary.path().join("moved")).unwrap();
+        symlink(outside.path(), temporary.path().join("a")).unwrap();
+        let revision = Revision {
+            storage: Storage::Temporary(temporary),
+            files: vec!["a/file.txt".into()],
+            entries: Default::default(),
+            skipped: Vec::new(),
+            unwritable: Default::default(),
+            repository: serde_json::json!({}),
+            tree: None,
+            identity: std::sync::OnceLock::new(),
+        };
+        let error = revision.copy().err().expect("a copy through a link fails");
+        assert!(error.to_string().contains("is a symlink or not a directory"), "{error}");
     }
 }

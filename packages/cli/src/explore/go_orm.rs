@@ -21,7 +21,7 @@ pub(super) fn sources<'a>(extractor: &str, root: &Path, matched: Vec<(&'a str, &
     matched
         .into_iter()
         .filter(|(_, file)| !file.ends_with("_test.go") && !file.split('/').any(|segment| segment == "vendor" || segment == "testdata"))
-        .filter(|(_, file)| super::files::read(&project.join(file)).is_some_and(|text| registers(&text)))
+        .filter(|(_, file)| super::files::read(&project, file).is_some_and(|text| registers(&text)))
         .collect()
 }
 

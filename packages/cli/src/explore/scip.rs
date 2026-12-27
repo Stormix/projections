@@ -43,7 +43,7 @@ pub(super) fn locate_roots(root: &Path, extractor: &str, candidates: &mut [Value
             directory = parent;
         }
         directories.push("");
-        let message = match read(&project.join(&index)) {
+        let message = match super::files::bytes(&project, &index, MAX_INDEX) {
             None => format!(
                 "{index} can't be read here: set inputs.root to the directory its document paths are relative to, unless that is the repository's root"
             ),
@@ -60,14 +60,4 @@ pub(super) fn locate_roots(root: &Path, extractor: &str, candidates: &mut [Value
         };
         candidate["needs"] = json!([{"kind": "configuration", "message": message}]);
     }
-}
-
-/// A regular file of at most [`MAX_INDEX`] bytes, never following a symbolic link: a FIFO or device in the checkout
-/// would block discovery.
-fn read(path: &Path) -> Option<Vec<u8>> {
-    let metadata = std::fs::symlink_metadata(path).ok()?;
-    if !metadata.file_type().is_file() || metadata.len() > MAX_INDEX {
-        return None;
-    }
-    std::fs::read(path).ok()
 }

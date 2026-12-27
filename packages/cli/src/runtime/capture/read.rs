@@ -6,8 +6,8 @@ use std::{fs, path::Path};
 use anyhow::{Context, Result, bail, ensure};
 
 use crate::runtime::{
-    MAX_BYTES, Runner, read_regular,
-    revision::{Revision, safe_path, working_entry},
+    MAX_BYTES, Runner,
+    revision::{Revision, read_regular_beneath, safe_path, working_entry},
 };
 
 impl Runner {
@@ -31,7 +31,7 @@ impl Runner {
                 .iter()
                 .map(|path| {
                     working_entry(root, path)?.with_context(|| format!("{path} does not exist in {}", revision.repository["ref"]))?;
-                    read_regular(&root.join(path), maximum).with_context(|| format!("Cannot read {path}"))
+                    read_regular_beneath(root, path, maximum).with_context(|| format!("Cannot read {path}"))
                 })
                 .collect();
         }
@@ -53,11 +53,15 @@ impl Runner {
             return paths
                 .iter()
                 .map(|path| {
-                    let path = root.join(path);
-                    if fs::symlink_metadata(&path)?.is_symlink() {
-                        Ok(fs::read_link(&path)?.to_str().context("Non-UTF8 symlink")?.as_bytes().to_vec())
+                    // The stat only chooses how to read; each read refuses a link on the way.
+                    if fs::symlink_metadata(root.join(path))?.is_symlink() {
+                        Ok(projections_extractor_sdk::read_link_beneath(root, path)?
+                            .to_str()
+                            .context("Non-UTF8 symlink")?
+                            .as_bytes()
+                            .to_vec())
                     } else {
-                        read_regular(&path, MAX_BYTES)
+                        read_regular_beneath(root, path, MAX_BYTES)
                     }
                 })
                 .collect();

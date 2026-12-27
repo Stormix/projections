@@ -766,6 +766,16 @@ returns it: the label is the runs joined. Empty runs are dropped and
 neighbours in one format joined; a label of one format is declared whole
 (`labelFormat`) instead, and an empty one not at all.
 
+### `link_beneath`
+
+```rust
+pub fn link_beneath(root: &Path, relative: &str) -> Result<Link>
+```
+
+`read_link_beneath`, with the identity of the link the target was read from, so a caller can tell it is the link
+it inspected earlier. On Unix the link's metadata is read relative to the same held directory before and after its
+target, and the read fails when they differ.
+
 ### `normalize_extraction`
 
 ```rust
@@ -781,6 +791,25 @@ as fixtures. Fails with the Engine's diagnostics when it isn't valid.
 ```rust
 pub fn object<'a>(value: &'a Value, label: &str) -> Result<&'a Map<String, Value>>
 ```
+
+### `open_beneath`
+
+```rust
+pub fn open_beneath(root: &Path, relative: &str) -> Result<File>
+```
+
+The regular file `relative` (`/`-separated, and on Windows also `\`) below the directory `root`, opened to read,
+reached without following a symlink or a junction at any component below `root`. `root` itself is opened as given,
+following a link it may be. On Unix each directory is opened with `openat` relative to the one before it, refusing
+a link (`O_NOFOLLOW | O_DIRECTORY`), and only to search it (`O_PATH` or `O_SEARCH`) when it may be searched but not
+read, as a lookup by path allows; the file is opened without blocking, so a FIFO swapped in is refused rather than
+waited on. On Windows each component is opened with `NtCreateFile` relative to the handle of the directory before
+it, as itself rather than what a reparse point names (`FILE_OPEN_REPARSE_POINT`, `OBJ_DONT_REPARSE`), and each
+directory is held to traverse, without delete sharing, until the file is open.
+
+Fails, keeping the operating system's error kind (`NotFound` for a missing component), when a component can't be
+opened, a directory on the way is a link or not a directory, or the file isn't a regular file; with
+`InvalidInput` when `relative` is empty, rooted, or climbs with `..`.
 
 ### `parent`
 
@@ -859,6 +888,19 @@ lexically: `.` and empty segments drop, and each `..` climbs one directory,
 out of the project if it must, but never out of the repository. The project
 itself is `project`; the repository's root is empty.
 
+### `read_beneath`
+
+```rust
+pub fn read_beneath(root: &Path, relative: &str, max_bytes: usize) -> Result<Vec<u8>>
+```
+
+Reads the bounded regular file `relative` below `root` without following a symlink or junction at any component
+below `root`: each directory is opened relative to the one before it (`crate::open_beneath`), so one swapped for
+a link after the path was checked can't redirect the read. Check the path first with `path` for its errors.
+`root` itself is opened as given: for a project below the repository's root, pass
+`crate::Context::repository_root` and `crate::Context::repository_path` so the project's own directories are
+protected too, as the context's reads (`crate::Context::read_bytes`) are.
+
 ### `read_failure_report`
 
 ```rust
@@ -884,11 +926,24 @@ pub fn read_json(root: &Path, relative: &str) -> Result<Value>
 A JSON file under `root`, parsed by the Engine, ignoring a leading byte
 order mark as Node, npm and .NET do.
 
+### `read_link_beneath`
+
+```rust
+pub fn read_link_beneath(root: &Path, relative: &str) -> Result<PathBuf>
+```
+
+The target of the symlink `relative` below the directory `root`, read relative to the directory holding it, which
+is reached as `open_beneath` reaches a file's: without following a link at any component below `root`. On Windows
+a symbolic link's or junction's target reads as `std::fs::read_link` reads it.
+
 ### `read_source`
 
 ```rust
 pub fn read_source(root: &Path, relative: &str) -> Result<String>
 ```
+
+A UTF-8 file below `root`, at most 32 MiB, read as `read_beneath` reads one: no link is followed below `root`,
+which is itself opened as given. `crate::Context::read_source` reads from the repository's root instead.
 
 ### `redaction::template_element_end`
 
@@ -2274,6 +2329,35 @@ declares neither is code.
 | `Code` | `Code` |  |
 | `name` | `pub fn name(self) -> &'static str` | The format as an extraction writes it. |
 | `Text` | `Text` |  |
+
+### `Link`
+
+```rust
+pub struct Link { .. }
+```
+
+A link read below a root (`link_beneath`).
+
+| Member | Signature | Description |
+|---|---|---|
+| `identity` | `pub identity: Option<LinkIdentity>` | On Unix, which link it is; elsewhere `None`. |
+| `target` | `pub target: PathBuf` | The link's target, as the link holds it. |
+
+### `LinkIdentity`
+
+```rust
+pub struct LinkIdentity { .. }
+```
+
+Which link a `Link` was read from: its device and inode, and its change time, which a rename or a replacement
+changes.
+
+| Member | Signature | Description |
+|---|---|---|
+| `changed` | `pub changed: i64` | When the link last changed, in seconds since the Unix epoch. |
+| `changed_nanoseconds` | `pub changed_nanoseconds: i64` | The nanoseconds of `LinkIdentity::changed`. |
+| `device` | `pub device: u64` | The device holding the link. |
+| `inode` | `pub inode: u64` | The link's inode on that device. |
 
 ### `Network`
 
