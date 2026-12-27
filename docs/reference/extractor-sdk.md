@@ -1141,7 +1141,10 @@ pub fn run(extractor: &str, collect: impl FnOnce(&Context) -> Result<Value>) -> 
 ```
 
 Runs an extractor process: reads the request on stdin, calls `collect` and
-writes its extraction on stdout, or its failure on stderr with a nonzero exit.
+publishes its extraction to the file the request names in `result` (else
+stdout), or its failure report there and the error on stderr with a nonzero
+exit. Stdout is then free for any output; write diagnostics to stderr, the
+run's log, with `eprintln!`.
 
 ```no_run
 use projections_extractor_sdk::{Context, extraction, key, read_source, relationship};

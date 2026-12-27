@@ -65,7 +65,19 @@ public static class Extractor
         {
             request = read();
             var extraction = request.Finish(await extract(request).ConfigureAwait(false));
-            request.Write(extraction, stdout);
+            using var document = new MemoryStream();
+            request.Write(extraction, document);
+            var target = Publishing.Target(request);
+            if (target is not null && document.Length > target.MaxBytes)
+            {
+                // More than the runner reads: the extractor fails saying so instead, in the shared words.
+                throw Fail(Messages.Say(
+                    Messages.ResultTooLarge,
+                    ("bytes", Request.Number(document.Length)),
+                    ("maxBytes", Request.Number(target.MaxBytes))));
+            }
+
+            Publishing.Publish(target, document.ToArray(), stdout);
             return 0;
         }
         catch (Exception error) when (error is not OutOfMemoryException)
@@ -78,9 +90,11 @@ public static class Extractor
             // gone can't take what goes to it, and that mustn't stop the other or replace the failure.
             try
             {
-                Request.WriteJson(Request.Report(failure, request?.Warnings ?? []), stdout);
+                using var report = new MemoryStream();
+                Request.WriteJson(Request.Report(failure, request?.Warnings ?? []), report);
+                Publishing.Publish(Publishing.Target(request), report.ToArray(), stdout);
             }
-            catch (IOException)
+            catch (Exception unwritable) when (unwritable is IOException or UnauthorizedAccessException)
             {
             }
 
@@ -380,6 +394,18 @@ public static class Extractor
     /// <paramref name="first"/>: <c>throw Extractor.Fail("The build failed with 2 errors", first);</c>.
     /// </summary>
     public static ExtractorFailedException Fail(string summary, Diagnostic? first = null) => new(summary, first);
+
+    /// <summary>
+    /// Writes <paramref name="args"/> to stderr, the run's log, separated by spaces, on a line of their own. The way to
+    /// write diagnostics: stdout isn't the extraction's any more, but stderr is always the log. A warning that should be
+    /// shown with the projection is <see cref="Request.Warn"/>'s, which reports it in the extraction.
+    /// </summary>
+    /// <param name="args">What to write, each as its <see cref="object.ToString"/> says, <see langword="null"/> as nothing.</param>
+    public static void Log(params object?[] args)
+    {
+        ArgumentNullException.ThrowIfNull(args);
+        Console.Error.WriteLine(string.Join(' ', args.Select(arg => Convert.ToString(arg, CultureInfo.InvariantCulture))));
+    }
 
     /// <summary>Writes <c>error: message</c> to <paramref name="stderr"/>, bounded as the runner reads it.</summary>
     private static void Error(TextWriter stderr, string message)

@@ -9,6 +9,7 @@ internal static class Families
     {
         ["protocol"] = ProtocolFamily.Answer,
         ["failures"] = FailuresFamily.Answer,
+        ["result"] = ResultFamily.Answer,
         ["scope-globs"] = ProtocolFamily.Answer,
         ["round-trip"] = RoundTripFamily.Answer,
         ["files"] = FilesFamily.Answer,

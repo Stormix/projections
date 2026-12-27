@@ -20,6 +20,9 @@ use std::rc::Rc;
 
 const CASE: &str = "PROJECTIONS_CONFORMANCE_CASE";
 
+#[path = "conformance/result.rs"]
+mod result;
+
 fn main() -> ExitCode {
     if std::env::args().any(|argument| argument == "--failure") {
         let case: Value = serde_json::from_str(&std::env::var(CASE).unwrap_or_default()).unwrap_or_default();
@@ -28,6 +31,9 @@ fn main() -> ExitCode {
             _ => Summaries::Sdk,
         };
         return serve_with(summaries, Context::read("conformance"), |cx| failing(cx, &case));
+    }
+    if std::env::args().any(|argument| argument == "--result") {
+        return result::extractor(CASE);
     }
     if std::env::args().any(|argument| argument == "--extract") {
         let case: Value = serde_json::from_str(&std::env::var(CASE).unwrap_or_default()).unwrap_or_default();
@@ -53,6 +59,7 @@ fn answer(input: &str) -> Result<Value> {
         "protocol" | "scope-globs" => protocol(case),
         "round-trip" => round_trip(case),
         "failures" => failures(case),
+        "result" => result::answer(case, CASE),
         "composition" => composition(case),
         "preservation" => preservation(case),
         "contract" => contract_value(case["name"].as_str().unwrap_or_default()),

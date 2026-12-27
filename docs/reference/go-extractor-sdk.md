@@ -276,6 +276,16 @@ LoadGenerations reads the generation store's snapshot the request names (Request
 one: the first run, --regenerate, or a runner that keeps no store. It never fails a run over the store: an
 unreadable snapshot is empty, and a damaged line is skipped, so its value is generated again.
 
+### `Log`
+
+```go
+func Log(args ...any)
+```
+
+Log writes args to stderr, the run's log, as [fmt.Println] formats them. The way to write diagnostics: stdout isn't
+the extraction's any more, but stderr is always the log. A warning that should be shown with the projection is
+`Request.Warn`'s, which reports it in the extraction.
+
 ### `NewBasis`
 
 ```go
@@ -322,8 +332,9 @@ terminal), it isn't a JSON object or it speaks another protocol version.
 func Result(e Extraction) (Extraction, error)
 ```
 
-Result writes the extraction to stdout and returns it as written: `Write` to os.Stdout. Call it once, with
-everything; a second call is an error.
+Result publishes the extraction, to the file the request names in `result` or else to stdout, and returns it as
+written (`Write`). Call it once, with everything; a second call is an error. An extraction larger than the runner
+reads is a `Fail` saying so, in the shared words.
 
 ### `Run`
 
@@ -332,8 +343,8 @@ func Run(extract func(*Request) (Extraction, error))
 ```
 
 Run runs an extractor: it reads the request on stdin, calls extract, adds what the subject checks found and the
-warnings it reported (`Request.Finish`) and writes the extraction to stdout. When any of it fails it writes the
-failure report to stdout, so the runner names the failure rather than a line of stderr: the one extract returned
+warnings it reported (`Request.Finish`) and publishes the extraction (`Result`). When any of it fails it publishes the
+failure report instead, so the runner names the failure rather than a line of stderr: the one extract returned
 (`Fail`), else one whose summary is only the SDK's words ([failedOf]), never the error's message. Then it writes
 "error: " and the message to stderr, the run's log the summary points to, and exits with status 1. Call it from your
 main function:

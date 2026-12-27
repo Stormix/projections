@@ -37,7 +37,8 @@ from ._objects import _OBJECTS_LOCK
 from ._objects import GitObjects as _GitObjects
 from ._paths import MAX_READ_BYTES, ExtractorInputError
 from ._pipeline import Context, Entry, Graph, Namespace, Pipeline, Stage, StageFailedError, relationship_id, stage_names
-from ._report import _extracted, _report_failures, _stdout_lock, _warnings, fail, set_summaries, warn
+from ._publish import _over_bound, _publish, _publish_to
+from ._report import _extracted, _report_failures, _stdout_lock, _warnings, fail, log, set_summaries, warn
 from ._streams import _lf_output
 from ._subject import _anchor, _anchor_name, _glob, _matches_any, _require_in_scope
 from ._tokens import TOKEN_ESTIMATORS, estimate_tokens
@@ -83,6 +84,7 @@ __all__ = [
     "extraction",
     "fail",
     "generations",
+    "log",
     "read_request",
     "relationship_id",
     "request",
@@ -402,6 +404,7 @@ def read_request(stream=None):
         if "protocolVersion" not in value:
             raise ValueError(_say("request_no_protocol_version", protocolVersion=PROTOCOL_VERSION))
         raise ValueError(_say("request_protocol_version", version=_quoted(version), protocolVersion=PROTOCOL_VERSION))
+    _publish_to(value.get("result"))
     return Request(value)
 
 
@@ -422,8 +425,8 @@ _written = False
 
 
 def result(entities=(), relationships=(), *, schema=None, **fields):
-    """Writes the extraction to stdout, with the warnings `warn()` reported beside it, and returns it. Call it once, with
-    everything; see `extraction()`."""
+    """Publishes the extraction, to the file the request names in `result` or else to stdout, with the warnings `warn()`
+    reported beside it, and returns it. Call it once, with everything; see `extraction()`."""
     global _written
     if _written:
         raise RuntimeError(_say("result_written_twice", function="result()"))
@@ -437,16 +440,13 @@ def result(entities=(), relationships=(), *, schema=None, **fields):
         # Encoded, so a failure to encode leaves stdout to the failure report; then claimed before it's written, so an
         # interrupt part-way through doesn't let one follow it.
         encoded = text.encode("utf-8")
+        bound = _over_bound(encoded)
+        if bound is not None:
+            # More than the runner reads: the extractor fails saying so instead, in the shared words.
+            fail(_say("result_too_large", bytes=len(encoded), maxBytes=bound))
         _written = True
         _extracted.append(True)
-        sys.stdout.flush()
-        buffer = getattr(sys.stdout, "buffer", None)
-        if buffer is not None:
-            buffer.write(encoded)
-            buffer.flush()
-        else:
-            sys.stdout.write(text)
-            sys.stdout.flush()
+        _publish(encoded)
     return document
 
 

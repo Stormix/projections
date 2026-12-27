@@ -88,6 +88,10 @@ pub fn run(cx: &Context, program: &Program) -> Result<Value> {
     std::fs::write(&listing, serde_json::to_vec(cx.repository_files()?)?)?;
     let mut request = cx.request().clone();
     request["repository"]["files"]["file"] = json!(listing.to_string_lossy());
+    // The program writes its extraction to stdout, which this reads: the request's result file is this process's own.
+    if let Some(fields) = request.as_object_mut() {
+        fields.remove("result");
+    }
     let bootstrap = scratch.0.join(BOOTSTRAP_FILE);
     std::fs::write(&bootstrap, BOOTSTRAP)?;
     let environment = cx.environment(&cx.granted()?);

@@ -1,12 +1,15 @@
 package com.githubnext.projections.extractor;
 
 import com.githubnext.projections.extractor.schema.Extraction;
+import com.githubnext.projections.extractor.schema.ResultFile;
+import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.io.PrintStream;
 import java.io.PrintWriter;
 import java.io.StringWriter;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.List;
@@ -98,7 +101,19 @@ public final class Extractor {
             request = read.get();
             request.logTo(stderr);
             Extraction extraction = request.finish(extract.extract(request));
-            request.write(extraction, stdout);
+            ByteArrayOutputStream document = new ByteArrayOutputStream();
+            request.write(extraction, document);
+            ResultFile target = Publishing.target(request);
+            if (target != null && document.size() > target.maxBytes()) {
+                // More than the runner reads: the extractor fails saying so instead, in the shared words.
+                throw fail(Words.say(
+                        Messages.RESULT_TOO_LARGE,
+                        "bytes",
+                        Integer.toString(document.size()),
+                        "maxBytes",
+                        Long.toString(target.maxBytes())));
+            }
+            Publishing.publish(target, document.toByteArray(), stdout);
             return 0;
         } catch (OutOfMemoryError exhausted) {
             throw exhausted;
@@ -111,7 +126,9 @@ public final class Extractor {
             // The report first, from the SDK's words alone: what logging the exception runs (its toString, its
             // message) is its own code, which mustn't keep the report from being written.
             try {
-                Output.writeJson(Output.report(failure, request == null ? List.of() : request.warnings()), stdout);
+                ByteArrayOutputStream report = new ByteArrayOutputStream();
+                Output.writeJson(Output.report(failure, request == null ? List.of() : request.warnings()), report);
+                Publishing.publish(Publishing.target(request), report.toByteArray(), stdout);
             } catch (RuntimeException unwritable) {
                 // A stream whose reader has gone can't take the report; stderr still says why.
             }
@@ -144,6 +161,17 @@ public final class Extractor {
      */
     public static ExtractorFailedException fail(String summary) {
         return new ExtractorFailedException(summary, null);
+    }
+
+    /**
+     * Writes {@code args} to stderr, the run's log, separated by spaces, on a line of their own. The way to write
+     * diagnostics: stdout isn't the extraction's any more, but stderr is always the log. A warning that should be shown
+     * with the projection is {@link Request#warn}'s, which reports it in the extraction.
+     *
+     * @param args what to write, each as {@link String#valueOf(Object)} says
+     */
+    public static void log(Object... args) {
+        System.err.println(String.join(" ", Arrays.stream(args).map(String::valueOf).toList()));
     }
 
     /**

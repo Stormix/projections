@@ -7,8 +7,8 @@ import (
 )
 
 // Run runs an extractor: it reads the request on stdin, calls extract, adds what the subject checks found and the
-// warnings it reported ([Request.Finish]) and writes the extraction to stdout. When any of it fails it writes the
-// failure report to stdout, so the runner names the failure rather than a line of stderr: the one extract returned
+// warnings it reported ([Request.Finish]) and publishes the extraction ([Result]). When any of it fails it publishes the
+// failure report instead, so the runner names the failure rather than a line of stderr: the one extract returned
 // ([Fail]), else one whose summary is only the SDK's words ([failedOf]), never the error's message. Then it writes
 // "error: " and the message to stderr, the run's log the summary points to, and exits with status 1. Call it from your
 // main function:
@@ -29,15 +29,16 @@ func RunWith(summaries Summaries, extract func(*Request) (Extraction, error)) {
 	}
 }
 
-// reportFailure writes err's failure report, its summary as summaries says, to stdout, unless stdout already holds its
-// one document: an extraction [Result] wrote, after which a failure is the log's alone.
+// reportFailure publishes err's failure report, its summary as summaries says, to the request's result file or else
+// stdout, unless the extractor already published its one document: an extraction [Result] wrote, after which a failure
+// is the log's alone.
 func reportFailure(stdout io.Writer, err error, request *Request, summaries Summaries) {
 	resultOnce.Lock()
 	defer resultOnce.Unlock()
 	if resultWritten {
 		return
 	}
-	_, _ = stdout.Write(FailureReport(failedWith(err, summaries), request))
+	_ = publish(stdout, FailureReport(failedWith(err, summaries), request))
 	resultWritten = true
 }
 

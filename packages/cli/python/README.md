@@ -6,8 +6,10 @@ description: The Python extractor SDK, githubnext-projections, which the CLI als
 
 `githubnext-projections` is the Python library for writing a Projections
 [extractor](../../../docs/contracts/extractors.md): a process that reads one
-extractor request on stdin and writes one extraction on stdout. Its
-`projections` module does what
+extractor request on stdin and
+[publishes](../../../docs/contracts/extractor-result.md) one extraction to the
+file the request names, so stdout is free for any output (`log()` writes
+diagnostics to stderr). Its `projections` module does what
 [`@githubnext/projections-sdk/extractor`](../../sdk/README.md) does for
 TypeScript: it reads the request, with accessors for what extractors usually
 read, and writes the extraction with the protocol's fields filled in and its

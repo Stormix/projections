@@ -101,7 +101,12 @@ pub fn collect(cx: &Context) -> Result<Value> {
     if let Some(module) = &module {
         path(cx.root(), module, false, false).map_err(invalid_module)?;
     }
-    let request = serde_json::to_string(cx.request())?;
+    // The program writes its extraction to stdout, which this reads: the request's result file is this process's own.
+    let mut request = cx.request().clone();
+    if let Some(fields) = request.as_object_mut() {
+        fields.remove("result");
+    }
+    let request = serde_json::to_string(&request)?;
     exported(run_program(cx, PROGRAM, vec![], Some(&request))?, "api/v0")
 }
 

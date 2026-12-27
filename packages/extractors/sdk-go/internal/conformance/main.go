@@ -19,6 +19,10 @@ func main() {
 		extractor.RunWith(summaries(), extract)
 		return
 	}
+	if len(os.Args) > 1 && os.Args[1] == "--result" {
+		publishing()
+		return
+	}
 	var given struct {
 		Family string          `json:"family"`
 		Case   json.RawMessage `json:"case"`
@@ -32,6 +36,7 @@ func main() {
 		"scope-globs":  protocol,
 		"round-trip":   roundTrip,
 		"failures":     failures,
+		"result":       result,
 		"composition":  composition,
 		"preservation": preservation,
 		"contract":     contract,

@@ -510,10 +510,9 @@ compared and what you couldn't verify.
 
 The extractor reads one JSON request on stdin and publishes one extraction to
 the file the request names in `result.file`: write `<file>.tmp`, close it, then
-rename it to `file`, once (without `result`, write it to stdout). The TypeScript
-SDK does this for you, so stdout is free for any output there, with `log()` for
-diagnostics; the other SDKs still write stdout, which then holds the extraction
-alone, diagnostics on stderr. It runs as argv (no shell) from the
+rename it to `file`, once (without `result`, write it to stdout). The SDKs do
+this for you, so stdout is free for any output; diagnostics go to stderr (the
+SDKs' `log`). It runs as argv (no shell) from the
 definition's project (the directory holding its `.github/projections`; the
 repository root unless it is a nested project), with this repository's own
 toolchain: Projections never installs anything. Every path in the definition

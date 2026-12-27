@@ -90,18 +90,21 @@ attaches it (`scripts/check-maven.mjs`).
 ## Packages
 
 - `com.githubnext.projections.extractor`: the entry point (`Extractor.run`,
-  `Extractor.run`, `Extractor.fail`); the request, its accessors, the revision's
-  files and the subject's anchors (`Request`); warnings and failures
-  (`Diagnostic`, `ExtractorFailedException`, `Summaries`); tools run with
-  bounded output (`Request.run`, `ToolCommand`, `ToolOutput`, `ToolException`);
-  files read inside the revision, never through a symlink or junction
-  (`Request.readText`, `Request.readBytes`, `RepositoryPaths`): each directory
-  is opened relative to the one before it, which the JDK offers on Linux, and on
-  macOS from Java 24 (`SecureDirectoryStream`); elsewhere from Java 22 the
-  operating system's own calls do it (the jar's Java 22 classes, through the
-  foreign function API: `openat` on macOS, and `NtCreateFile` relative to each
-  directory's handle on Windows), and on Windows and macOS with Java 17 to 21 a
-  read is refused rather than risked
+  `Extractor.fail`, which [publish](../../../docs/contracts/extractor-result.md)
+  the extraction or failure report to the file the request names, so stdout is
+  free for any output, and `Extractor.log`, which writes diagnostics to stderr);
+  the request, its accessors, the revision's files and the subject's anchors
+  (`Request`); warnings and failures (`Diagnostic`, `ExtractorFailedException`,
+  `Summaries`); tools run with bounded output (`Request.run`, `ToolCommand`,
+  `ToolOutput`, `ToolException`); files read inside the revision, never through
+  a symlink or junction (`Request.readText`, `Request.readBytes`,
+  `RepositoryPaths`): each directory is opened relative to the one before it,
+  which the JDK offers on Linux, and on macOS from Java 24
+  (`SecureDirectoryStream`); elsewhere from Java 22 the operating system's own
+  calls do it (the jar's Java 22 classes, through the foreign function API:
+  `openat` on macOS, and `NtCreateFile` relative to each directory's handle on
+  Windows), and on Windows and macOS with Java 17 to 21 a read is refused rather
+  than risked
   ([0060](../../../.decisions/0060-java-sdk-native-reads-from-java-22.md)). From
   Java 22 the JDK warns once that the SDK calls the operating system:
   `--enable-native-access=ALL-UNNAMED` quiets it; pipelines of named stages and

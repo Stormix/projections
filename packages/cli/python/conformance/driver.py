@@ -139,6 +139,35 @@ def _failures(case):
     return {"value": {"exit": run.returncode, "report": report, "stderr": run.stderr.decode("utf-8", "replace")}}
 
 
+def _result(case):
+    """A result case, run as an extractor runs: its exit status and what it wrote to stdout. The runner reads its result."""
+    run = subprocess.run(
+        [sys.executable, __file__, "--result"],
+        input=json.dumps(case["stdin"]).encode("utf-8"),
+        capture_output=True,
+        env={**os.environ, CASE: json.dumps(case), "PYTHONIOENCODING": "utf8"},
+        check=False,
+    )
+    return {"value": {"exit": run.returncode, "stdout": run.stdout.decode("utf-8", "replace")}}
+
+
+def _publishing(case):
+    """A result case's extractor: it reads the request, prints around publishing its extraction or failing, and runs its
+    child, whose stdout is the extractor's."""
+    import projections
+
+    projections.request.root  # noqa: B018 - reading the request is the point
+    if "before" in case.get("print", {}):
+        print(case["print"]["before"], flush=True)
+    if "child" in case:
+        subprocess.run(case["child"]["command"], check=True)
+    if "fail" in case:
+        projections.fail(case["fail"])
+    projections.result(entities=case.get("entities", ()))
+    if "after" in case.get("print", {}):
+        print(case["print"]["after"], flush=True)
+
+
 class _Group(Exception):
     """Python before 3.11's stand-in for `ExceptionGroup`, as the `exceptiongroup` backport is one: its `exceptions`."""
 
@@ -233,6 +262,7 @@ FAMILIES = {
     "scope-globs": _protocol,
     "round-trip": _round_trip,
     "failures": _failures,
+    "result": _result,
     "contract": _contract,
     "tokens": _tokens,
     "composition": _composition,
@@ -242,6 +272,8 @@ FAMILIES = {
 if __name__ == "__main__":
     if "--failure" in sys.argv:
         _failing(json.loads(os.environ[CASE]))
+    elif "--result" in sys.argv:
+        _publishing(json.loads(os.environ[CASE]))
     elif "--extract" in sys.argv:
         try:
             _extract(json.loads(os.environ[CASE]))

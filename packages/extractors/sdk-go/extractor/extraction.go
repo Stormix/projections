@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"os"
 	"slices"
 	"strings"
 	"sync"
@@ -237,21 +236,6 @@ func unrepresentable(item string, err error) error {
 
 var resultOnce sync.Mutex
 var resultWritten bool
-
-// Result writes the extraction to stdout and returns it as written: [Write] to os.Stdout. Call it once, with
-// everything; a second call is an error.
-func Result(e Extraction) (Extraction, error) {
-	resultOnce.Lock()
-	defer resultOnce.Unlock()
-	if resultWritten {
-		return e, errors.New(say(messageResultWrittenTwice, "function", "Result"))
-	}
-	normalized, err := Write(os.Stdout, e)
-	if err == nil {
-		resultWritten = true
-	}
-	return normalized, err
-}
 
 // decodeNumbers decodes text into v as encoding/json does, but numbers in untyped values as json.Number.
 func decodeNumbers(text []byte, v any) error {

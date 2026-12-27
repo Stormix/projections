@@ -15,6 +15,7 @@ from ._failed_tools import _next, _stored, _tool_failure, _tool_purpose
 from ._messages import _described, _quoted, _say
 from ._own_words import _WHITE_SPACE, _own_words, _without_tool
 from ._pipeline import _stage_words
+from ._publish import _publish_report
 from ._tools import ToolError
 
 _warnings = []
@@ -90,7 +91,7 @@ def fail(summary, first=None):
     with _stdout_lock:
         # Unless stdout already holds its one document, as when an exception's report came first.
         if not _extracted:
-            _write_stdout(json.dumps(_well_formed(report), ensure_ascii=False, separators=(",", ":")))
+            _publish_report(json.dumps(_well_formed(report), ensure_ascii=False, separators=(",", ":")).encode("utf-8"))
             # Stdout holds its one document now: an exception raised while the extractor exits is the log's alone.
             _extracted.append(True)
     stop = "" if summary.endswith((".", "!", "?", ":")) else "."
@@ -228,16 +229,11 @@ def _well_formed(value):
     return value
 
 
-def _write_stdout(text):
-    # UTF-8 whatever the locale's encoding, as `result()` writes the extraction.
-    sys.stdout.flush()
-    buffer = getattr(sys.stdout, "buffer", None)
-    if buffer is not None:
-        buffer.write(text.encode("utf-8"))
-        buffer.flush()
-    else:
-        sys.stdout.write(text)
-        sys.stdout.flush()
+def log(*args):
+    """Writes `args` to stderr, the run's log, as `print()` writes them, on a line of their own. The way to write
+    diagnostics: stdout isn't the extraction's any more, but stderr is always the log. A warning that should be shown
+    with the projection is `warn()`'s, which reports it in the extraction."""
+    print(*args, file=sys.stderr, flush=True)
 
 
 def _report_uncaught(error):
@@ -248,7 +244,7 @@ def _report_uncaught(error):
             report = {"protocolVersion": PROTOCOL_VERSION, "failure": {"summary": summary}}
             if _warnings:
                 report["warnings"] = _warnings
-            _write_stdout(json.dumps(_well_formed(report), ensure_ascii=False, separators=(",", ":")))
+            _publish_report(json.dumps(_well_formed(report), ensure_ascii=False, separators=(",", ":")).encode("utf-8"))
             _extracted.append(True)
     sys.stderr.write(f"error: {summary}\n")
     _log_subprocess_output(error)

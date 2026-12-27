@@ -1,4 +1,6 @@
-use crate::contract::MAX_ERROR_BYTES;
+use crate::contract::{MAX_ERROR_BYTES, messages};
+use crate::publish::{Target, publish};
+use crate::say::say;
 use crate::{Context, Diagnostic, Failed, Summaries, failure_report, take_warnings};
 use anyhow::Result;
 use serde_json::Value;
@@ -6,7 +8,10 @@ use std::io::Write;
 use std::process::ExitCode;
 
 /// Runs an extractor process: reads the request on stdin, calls `collect` and
-/// writes its extraction on stdout, or its failure on stderr with a nonzero exit.
+/// publishes its extraction to the file the request names in `result` (else
+/// stdout), or its failure report there and the error on stderr with a nonzero
+/// exit. Stdout is then free for any output; write diagnostics to stderr, the
+/// run's log, with `eprintln!`.
 ///
 /// ```no_run
 /// use projections_extractor_sdk::{Context, extraction, key, read_source, relationship};
@@ -50,25 +55,34 @@ pub fn serve(context: Result<Context>, collect: impl FnOnce(&Context) -> Result<
 
 /// [`serve`], its failure's summary as `summaries` says ([`run_with`]).
 pub fn serve_with(summaries: Summaries, context: Result<Context>, collect: impl FnOnce(&Context) -> Result<Value>) -> ExitCode {
-    let (result, diagnostics, warnings) = match context {
+    let (result, diagnostics, warnings, target) = match context {
         Ok(cx) => {
-            let result = collect(&cx).and_then(|value| with_warnings(&cx, cx.finish(value)?));
-            (result, cx.diagnostics(), cx.warnings())
+            let target = Target::of(cx.request());
+            let result = collect(&cx)
+                .and_then(|value| with_warnings(&cx, cx.finish(value)?))
+                .and_then(|extraction| within(target.as_ref(), extraction));
+            (result, cx.diagnostics(), cx.warnings(), target)
         }
-        Err(error) => (Err(error), String::new(), Vec::new()),
+        Err(error) => (Err(error), String::new(), Vec::new(), crate::publish::remembered()),
     };
     let mut stderr = std::io::stderr().lock();
     let mut stdout = std::io::stdout().lock();
     let code = match result {
-        Ok(extraction) => match stdout.write_all(extraction.as_bytes()).and_then(|()| stdout.flush()) {
+        Ok(extraction) => match publish(target.as_ref(), extraction.as_bytes(), &mut stdout) {
             Ok(()) => ExitCode::SUCCESS,
-            Err(_) => ExitCode::FAILURE,
+            Err(error) => {
+                let _ = writeln!(stderr, "The extraction could not be published: {error}");
+                ExitCode::FAILURE
+            }
         },
         Err(error) => {
-            // Every failure is reported on stdout, where the runner reads it: the one the extractor said ([`crate::fail`]),
-            // else its own error without what a tool wrote, so the runner never has to pick a line of stderr.
+            // Every failure is published where the runner reads it: the one the extractor said ([`crate::fail`]), else
+            // its own error without what a tool wrote, so the runner never has to pick a line of stderr.
             let failed = Failed::summarized(&error, summaries);
-            let _ = writeln!(stdout, "{}", failure_report(&failed, &warnings)).and_then(|()| stdout.flush());
+            let report = format!("{}\n", failure_report(&failed, &warnings));
+            if let Err(unpublished) = publish(target.as_ref(), report.as_bytes(), &mut stdout) {
+                let _ = writeln!(stderr, "The failure report could not be published: {unpublished}");
+            }
             // All of it, a tool's output included, goes to stderr, the run's log; the failure comes first, since runners
             // show the beginning of stderr.
             // An error that says nothing leaves its summary there, so the log the summary points to is never empty.
@@ -80,6 +94,24 @@ pub fn serve_with(summaries: Summaries, context: Result<Context>, collect: impl 
     };
     let _ = stderr.write_all(diagnostics.as_bytes());
     code
+}
+
+/// `extraction`, when it is no larger than the runner reads (`target`'s bound); else the failure saying so, in the
+/// shared words.
+fn within(target: Option<&Target>, extraction: String) -> Result<String> {
+    match target {
+        Some(target) if extraction.len() as u64 > target.max_bytes => Err(crate::fail(
+            say(
+                messages::RESULT_TOO_LARGE,
+                &[
+                    ("bytes", &extraction.len().to_string()),
+                    ("maxBytes", &target.max_bytes.to_string()),
+                ],
+            ),
+            None,
+        )),
+        _ => Ok(extraction),
+    }
 }
 
 /// `extraction` as JSON with the warnings reported while extracting it, its own (a helper's, say) first.

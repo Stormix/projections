@@ -52,11 +52,14 @@ rather than a batch file, or explicitly run `cmd.exe` with an authored command
 line.
 
 - `GitHubNext.Projections.Extractor`: the entry point (`Extractor.Run`,
-  `Extractor.Fail`); the request, its accessors, the revision's files and the
-  subject's anchors; warnings and failures; paths read inside the revision and
-  tools run with bounded output (`Request.ReadText`, `Request.Run`); canonical
-  JSON, generated values and token estimates; pipelines of stages
-  (`Pipeline<TContext>`, `Stage<TContext>`, `Graph`).
+  `Extractor.Fail`, which [publish](../../../docs/contracts/extractor-result.md)
+  the extraction or failure report to the file the request names, so stdout is
+  free for any output, and `Extractor.Log`, which writes diagnostics to stderr);
+  the request, its accessors, the revision's files and the subject's anchors;
+  warnings and failures; paths read inside the revision and tools run with
+  bounded output (`Request.ReadText`, `Request.Run`); canonical JSON, generated
+  values and token estimates; pipelines of stages (`Pipeline<TContext>`,
+  `Stage<TContext>`, `Graph`).
 - `GitHubNext.Projections.Extractor.Testing`: the extension conformance harness
   (`Preservation.Compose`).
 - `GitHubNext.Projections.Extractors.DotnetServices`, `.EfCore` and

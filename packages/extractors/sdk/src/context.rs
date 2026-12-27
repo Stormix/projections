@@ -215,6 +215,8 @@ impl Context {
         let text = std::str::from_utf8(&raw).context("Extractor request is not UTF-8")?;
         let request =
             parse_json(text).map_err(|error| anyhow::anyhow!(say(messages::REQUEST_NOT_JSON, &[("error", &format!("{error:#}"))])))?;
+        // Where the request asks for the document, even when it can't become a context: its failure goes there too.
+        crate::publish::remember(&request);
         Self::new(extractor, request)
     }
 

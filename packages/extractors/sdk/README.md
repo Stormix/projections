@@ -6,10 +6,13 @@ description: The Rust library for writing extractors
 
 `projections-extractor-sdk` is the Rust library for writing a Projections
 [extractor](../../../docs/contracts/extractors.md): a process that reads one
-extractor request on stdin and writes one extraction on stdout. Every built-in
-extractor is written with it and depends on nothing else from Projections, so
-the built-ins use exactly what a third-party extractor can. The SDKs for other
-languages share its concepts
+extractor request on stdin and
+[publishes](../../../docs/contracts/extractor-result.md) one extraction to the
+file the request names, so stdout is free for any output (write diagnostics to
+stderr, the run's log, with `eprintln!`). Every built-in extractor is written
+with it and depends on nothing else from Projections, so the built-ins use
+exactly what a third-party extractor can. The SDKs for other languages share its
+concepts
 ([SDK consistency](../../../docs/contracts/extractors.md#sdk-consistency)). No
 SDK is required: an extractor can be written in any language.
 

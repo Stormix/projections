@@ -47,6 +47,7 @@ public final class Driver {
             "round-trip", Driver::roundTrip,
             "contract", Driver::contract,
             "failures", Driver::failures,
+            "result", ResultFamily::answer,
             "composition", PipelineFamilies::composition,
             "preservation", PipelineFamilies::preservation,
             "tokens", TokensFamily::answer);
@@ -56,10 +57,14 @@ public final class Driver {
     /**
      * Answers the case on stdin.
      *
-     * @param args none
+     * @param args none, or {@code --result} to run as a result case's extractor
      * @throws IOException stdin can't be read
      */
     public static void main(String[] args) throws IOException {
+        if (args.length == 1 && ResultFamily.ARGUMENT.equals(args[0])) {
+            ResultFamily.publishing();
+            return;
+        }
         JsonObject given = (JsonObject) Json.parse(System.in.readAllBytes());
         String family = given.string("family");
         JsonObject testCase = given.object("case");

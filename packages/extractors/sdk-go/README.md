@@ -6,8 +6,10 @@ description: The Go library for writing extractors
 
 `github.com/githubnext/projections/packages/extractors/sdk-go` is the Go library
 for writing a Projections [extractor](../../../docs/contracts/extractors.md): a
-process that reads one extractor request on stdin and writes one extraction on
-stdout. Its `extractor` package does what
+process that reads one extractor request on stdin and
+[publishes](../../../docs/contracts/extractor-result.md) one extraction to the
+file the request names, so stdout is free for any output (`Log` writes
+diagnostics to stderr). Its `extractor` package does what
 [`@githubnext/projections-sdk/extractor`](../../sdk/README.md) does for
 TypeScript and [`projections-extractor-sdk`](../sdk/README.md) for Rust: it
 reads the request, and writes the extraction with the protocol's fields filled
@@ -108,8 +110,9 @@ line.
 ## What it provides
 
 - `Run(extract)` runs the extractor process: it reads the request, calls
-  `extract` and writes its extraction, or writes `error: ` and the message to
-  stderr, with nothing on stdout, and exits with status 1.
+  `extract` and publishes its extraction, or publishes a failure report, writes
+  `error: ` and the message to stderr and exits with status 1.
+- `Log(args...)` writes a line to stderr, the run's log, as `fmt.Println` does.
 - `ReadRequest(os.Stdin)` reads the request, failing with a clear message when
   there is none, it isn't a JSON object or it speaks another protocol version.
   `Request` holds the protocol's fields, with accessors:
@@ -147,7 +150,7 @@ line.
 - `Extraction`, `Entity`, `Relationship`, `Evidence` and the rest are the
   protocol's types. An `Extraction`'s JSON always carries the protocol's version
   and its schema (`graph/v0` unless `Schema` names another), so an extractor
-  can't leave either out. `Result` writes it to stdout once, `Write` to any
+  can't leave either out. `Result` publishes it once, `Write` writes it to any
   writer, and `Normalize` returns it as they write it: checked (nonempty IDs,
   unique across entities and relationships; each entity's kind; each
   relationship's kind, from and to; a domain schema) and its items sorted by ID

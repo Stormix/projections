@@ -24,12 +24,11 @@ request ([decision 0070](../../.decisions/0070-extractor-result-file.md)):
   rootless Podman does.
 - The extractor publishes its document, the extraction or a
   [failure report](extractors.md#failures-and-warnings), once: it writes
-  `<file>.tmp`, closes it and renames it to `file`. The TypeScript SDK does this
-  once it has read a request with `result`, and a hand-written extractor does
-  the same; the other SDKs still write their document to stdout, so with them
-  stdout holds the document alone. One that can't write the file (Node's
-  permission model may deny it) writes its document to stdout instead, as one
-  that publishes none does.
+  `<file>.tmp`, closes it and renames it to `file`. Every SDK does this once it
+  has read a request with `result`; a hand-written extractor does the same. The
+  TypeScript SDK, when it can't write the file (Node's permission model may deny
+  it), writes its document to stdout instead, as one that publishes none does;
+  the other SDKs fail.
 - `maxBytes` is the definition's `execution.maxOutputBytes`. A document over it
   isn't published: the extractor publishes a failure report saying so instead,
   with the SDKs' shared `resultTooLarge` message, and exits 1. A failure report
@@ -40,8 +39,9 @@ request ([decision 0070](../../.decisions/0070-extractor-result-file.md)):
 Stdout is then only log, like stderr: it's never stopped for its length, the
 runner adds it to the run's log after stderr, and a failure shows its start and
 end, saying how many bytes it left out between them. To write diagnostics, use
-TypeScript's `log()`, which always writes to stderr, or write to stderr
-yourself. A warning that should be shown with the projection is `warn()`'s,
+your SDK's `log` helper, which always writes to stderr: TypeScript and Python
+`log()`, Go `Log`, Java `Extractor.log()` and C# `Extractor.Log()`; in Rust,
+`eprintln!`. A warning that should be shown with the projection is `warn()`'s,
 reported in the extraction.
 
 While the extractor runs, the runner watches the directory and stops the run as

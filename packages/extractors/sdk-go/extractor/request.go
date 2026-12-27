@@ -58,6 +58,7 @@ func ReadRequest(r io.Reader) (*Request, error) {
 	if err := decodeNumbers(text, &request); err != nil {
 		return nil, fmt.Errorf("The extractor request on stdin doesn't match the protocol: %w", err)
 	}
+	publishTo(request.Result)
 	return &request, nil
 }
 

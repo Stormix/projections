@@ -225,7 +225,12 @@ fn run_assembly(cx: &Context, id: &str, executable: &str, helper: &Path, assembl
         let root = Path::new(executable).parent().unwrap_or(Path::new(""));
         environment.insert("DOTNET_ROOT".into(), root.to_string_lossy().into_owned());
     }
-    let request = serde_json::to_string(cx.request())?;
+    // The program writes its extraction to stdout, which this reads: the request's result file is this process's own.
+    let mut request = cx.request().clone();
+    if let Some(fields) = request.as_object_mut() {
+        fields.remove("result");
+    }
+    let request = serde_json::to_string(&request)?;
     // The program's own host policy: the granted DOTNET_ROLL_FORWARD is for the helper and the application, which run
     // on the .NET the repository selects, while the program runs on .NET [`PROGRAM_RUNTIME`] or any later major.
     let output = cx
