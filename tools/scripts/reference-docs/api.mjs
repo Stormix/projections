@@ -109,10 +109,11 @@ export function apiPage({
   group,
   skip = () => false,
   name = entity => entity.label,
+  docKey = location,
 }) {
   const {children, roots} = tree(extraction)
   const describe = entity => {
-    const doc = docs.get(location(entity))
+    const doc = docs.get(docKey(entity))
     return doc && docText(doc, language)
   }
   const members = entity =>
@@ -140,7 +141,7 @@ export function apiPage({
               code(member.label),
               code(member.data?.signature ?? member.label),
               // Inherited members (an `Error` subclass's `message`) are located at the class, whose comment isn't theirs.
-              location(member) === location(entity) ? '' : firstParagraph(describe(member)),
+              docKey(member) === docKey(entity) ? '' : firstParagraph(describe(member)),
             ]),
           )
         : '',

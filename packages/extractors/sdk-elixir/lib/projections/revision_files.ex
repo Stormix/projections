@@ -1,12 +1,10 @@
 defmodule Projections.RevisionFiles do
   @moduledoc false
   # The examined revision's own files, repository-relative and `/`-separated: those the runner listed
-  # (`repository.files`), else those of the commit's tree it gives as Git objects, else a walk of a materialized copy,
-  # else what Git lists in a checkout.
+  # (`repository.files`), else a walk of a materialized copy, else what Git lists in a checkout. A commit given as Git
+  # objects is listed by Projections.GitObjects.
 
   alias Projections.Words
-
-  @git_objects "git-objects"
 
   @doc false
   @spec names(map()) :: [String.t()]
@@ -15,7 +13,6 @@ defmodule Projections.RevisionFiles do
 
     cond do
       is_binary(listing) and listing != "" -> listed_before(listing)
-      repository["mode"] == @git_objects -> tree(repository["git"] || %{})
       repository["mode"] == "materialized" -> walk(root!(repository), "")
       true -> listed(root!(repository))
     end
@@ -79,33 +76,6 @@ defmodule Projections.RevisionFiles do
         )
     end)
   end
-
-  # The files of the commit's tree the runner gives as Git objects (`repository.git`): its blobs and symbolic links,
-  # never a submodule, which isn't a file.
-  defp tree(%{"directory" => directory, "tree" => tree})
-       when is_binary(directory) and is_binary(tree) do
-    File.cwd!()
-    |> git(["ls-tree", "-r", "-z", "--full-tree", tree], [
-      {"GIT_DIR", directory},
-      {"GIT_NO_REPLACE_OBJECTS", "1"}
-    ])
-    |> String.split(<<0>>, trim: true)
-    |> Enum.flat_map(fn entry ->
-      [mode_and_type, name] = String.split(entry, "\t", parts: 2)
-
-      case String.split(mode_and_type, " ") do
-        [_mode, "blob", _object] -> [name]
-        _ -> []
-      end
-    end)
-  end
-
-  defp tree(_git),
-    do:
-      raise(
-        Projections.RequestError,
-        "This request's repository.git names no Git directory and tree to read"
-      )
 
   defp git(directory, arguments, environment) do
     case System.cmd("git", arguments, cd: directory, env: environment, stderr_to_stdout: false) do

@@ -600,7 +600,7 @@
         "go": ["NewBasis"],
         "dotnet": ["Basis.Of()"],
         "java": ["Basis.of()"],
-        "elixir": {"gap":"not yet: the generated-values tier comes next"},
+        "elixir": ["Basis.new()"],
         "php": ["Basis::of()"]
       }
     },
@@ -613,7 +613,7 @@
         "go": ["BasisDigest"],
         "dotnet": ["Basis.Digest()"],
         "java": ["Basis.digest()"],
-        "elixir": {"gap":"not yet: the generated-values tier comes next"},
+        "elixir": ["Basis.digest()"],
         "php": ["Basis::digest()"]
       }
     },
@@ -626,7 +626,7 @@
         "go": ["LoadGenerations"],
         "dotnet": ["Generations.Read()"],
         "java": ["Generations.read()"],
-        "elixir": {"gap":"not yet: the generated-values tier comes next"},
+        "elixir": ["Generations.read()"],
         "php": ["Generations::read()"]
       }
     },
@@ -639,7 +639,7 @@
         "go": ["Generate"],
         "dotnet": ["Generations.Generate()"],
         "java": ["Generations.generate()"],
-        "elixir": {"gap":"not yet: the generated-values tier comes next"},
+        "elixir": ["Generations.generate()"],
         "php": ["Generations::generate()"]
       }
     },
@@ -652,7 +652,7 @@
         "go": ["CanonicalJSON"],
         "dotnet": ["CanonicalJson.Write()"],
         "java": ["CanonicalJson.write()"],
-        "elixir": {"gap":"not yet: the generated-values tier comes next"},
+        "elixir": ["CanonicalJSON.encode!()"],
         "php": ["CanonicalJson::encode()"]
       }
     },
@@ -705,7 +705,7 @@
         "go": ["pipeline.Preserve"],
         "dotnet": ["Preservation.Compose()"],
         "java": ["Preservation.compose()"],
-        "elixir": {"gap":"not yet: the pipeline tier comes next"},
+        "elixir": ["Preservation.compose()"],
         "php": ["Preservation::compose()"]
       }
     },
@@ -784,7 +784,7 @@
         "go": ["Request.EstimateTokens"],
         "dotnet": ["Request.EstimateTokens()"],
         "java": ["Request.estimateTokens()"],
-        "elixir": {"gap":"not yet: the tokens tier comes next"},
+        "elixir": ["Request.estimate_tokens()"],
         "php": ["Request::estimateTokens()"]
       }
     },
@@ -797,7 +797,7 @@
         "go": ["EstimateTokens"],
         "dotnet": ["Tokens.Estimate()"],
         "java": ["Tokens.estimate()"],
-        "elixir": {"gap":"not yet: the tokens tier comes next"},
+        "elixir": ["Tokens.estimate()"],
         "php": ["Tokens::estimate()"]
       }
     },
@@ -810,7 +810,7 @@
         "go": ["TokenEstimators"],
         "dotnet": ["Tokens.Estimators"],
         "java": ["Tokens.ESTIMATORS"],
-        "elixir": {"gap":"not yet: the tokens tier comes next"},
+        "elixir": ["Tokens.estimators()"],
         "php": ["Tokens::estimators()"]
       }
     }

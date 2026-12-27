@@ -63,6 +63,7 @@ the same tasks: [explore](agents/explore.md), [install](agents/install.md),
   [extractor SDK API](reference/extractor-sdk.md) (Rust), the
   [Go extractor SDK API](reference/go-extractor-sdk.md), the
   [Python extractor SDK API](reference/python-extractor-sdk.md), the
+  [Elixir extractor SDK API](reference/elixir-extractor-sdk.md), the
   [PHP extractor SDK API](reference/php-extractor-sdk.md) and the
   [extraction schemas](reference/schemas/README.md) nearby as references.
 - **Comparators** determine what changed between revisions. See real examples in

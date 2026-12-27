@@ -53,5 +53,10 @@ test('lookups: the generator of a file, and those whose inputs changed', () => {
     ['reference-docs', 'builtin-docs', 'schemas', 'sdkgen'],
   )
   assert.equal(generatorFor('docs/builtins/extractors/repository-map.md')?.name, 'builtin-docs')
+  assert.ok(
+    generatorsAffectedBy(['packages/extractors/sdk-elixir/lib/projections/request.ex']).some(
+      generator => generator.name === 'reference-docs',
+    ),
+  )
   assert.deepEqual(generatorsAffectedBy(['docs/guide.md']), [])
 })

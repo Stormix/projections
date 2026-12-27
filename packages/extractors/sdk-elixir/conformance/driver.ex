@@ -16,7 +16,10 @@ defmodule Projections.Conformance.Driver do
     "round-trip" => :round_trip,
     "contract" => :contract,
     "failures" => :failures,
-    "result" => :result
+    "result" => :result,
+    "tokens" => :tokens,
+    "composition" => :composition,
+    "preservation" => :preservation
   }
 
   defmodule Raised do
@@ -278,6 +281,59 @@ defmodule Projections.Conformance.Driver do
 
     {:ok, {_, printed}} = StringIO.close(stdout)
     %{"exit" => status, "stdout" => printed}
+  end
+
+  # A tokens case: the estimate, and the pieces the pre-tokenizer splits the text into.
+  def tokens(test_case) do
+    estimate =
+      Projections.Tokens.estimate(test_case["text"], test_case["estimator"], test_case["family"])
+
+    %{
+      "expected" => Projections.TokenEstimate.to_json(estimate),
+      "pieces" => Projections.Tokens.pieces(test_case["text"], test_case["estimator"])
+    }
+  end
+
+  # A composition case: its stages, each adding its name to the context (one named `fails` fails), composed.
+  def composition(test_case) do
+    stage = fn name ->
+      Stage.new(name, fn ran ->
+        if name == "fails", do: raise("the stage `fails` ran"), else: ran ++ [name]
+      end)
+    end
+
+    pipeline =
+      Enum.reduce(test_case["operations"], Pipeline.new(Enum.map(test_case["stages"], stage)), fn
+        ["replace", name, replacement], pipeline ->
+          Pipeline.replace(pipeline, name, stage.(replacement))
+
+        ["without", name], pipeline ->
+          Pipeline.without(pipeline, name)
+
+        ["before", name, names], pipeline ->
+          Pipeline.insert_before(pipeline, name, Enum.map(names, stage))
+
+        ["after", name, names], pipeline ->
+          Pipeline.insert_after(pipeline, name, Enum.map(names, stage))
+      end)
+
+    if test_case["run"], do: Pipeline.run(pipeline, []), else: Pipeline.names(pipeline)
+  end
+
+  # A preservation case: the harness over the built-in's extraction and the extension's (`again` the second time).
+  def preservation(test_case) do
+    runs = :counters.new(1, [])
+
+    extend = fn ->
+      :counters.add(runs, 1, 1)
+
+      if :counters.get(runs, 1) > 1 and Map.has_key?(test_case, "again"),
+        do: test_case["again"],
+        else: test_case["extended"]
+    end
+
+    composed = Projections.Testing.Preservation.compose(fn -> test_case["builtIn"] end, extend)
+    %{"added" => composed.added}
   end
 
   # An extractor run as Projections.Extractor.run/2 runs one, on the request `text`: what it wrote to stdout, decoded,

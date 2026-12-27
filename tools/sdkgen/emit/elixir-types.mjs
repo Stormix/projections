@@ -215,7 +215,11 @@ function constructor({collection, kind, data}) {
   const spec = call('@spec ', name, [...parameters.map(() => 'String.t()'), `${data}.t()`], ' ::', '  ')
   return [
     '',
-    ...heredoc('@doc', `A \`${kind}\` ${entity ? 'entity' : 'relationship'}, its \`data\` the record given.`, '  '),
+    ...heredoc(
+      '@doc',
+      `${/^[aeiou]/u.test(kind) ? 'An' : 'A'} \`${kind}\` ${entity ? 'entity' : 'relationship'}, its \`data\` the record given.`,
+      '  ',
+    ),
     ...spec,
     `          ${item}.t()`,
     `  def ${name}(${[...parameters, `%${data}{} = data`].join(', ')}),`,

@@ -4,8 +4,6 @@ import type {SdkConcept} from './sdk.js'
 
 const scriptEntry = {gap: 'a script reads `request` and calls `result()`'}
 const scriptFail = {gap: '`fail()` writes it and exits'}
-const elixirGenerated = {gap: 'not yet: the generated-values tier comes next'}
-const elixirTokens = {gap: 'not yet: the tokens tier comes next'}
 
 /** Each shared concept and each SDK's names for it. */
 export const sdkConcepts: readonly SdkConcept[] = [
@@ -254,7 +252,7 @@ export const sdkConcepts: readonly SdkConcept[] = [
       go: ['NewBasis'],
       dotnet: ['Basis.Of()'],
       java: ['Basis.of()'],
-      elixir: elixirGenerated,
+      elixir: ['Basis.new()'],
       php: ['Basis::of()'],
     },
   },
@@ -267,7 +265,7 @@ export const sdkConcepts: readonly SdkConcept[] = [
       go: ['BasisDigest'],
       dotnet: ['Basis.Digest()'],
       java: ['Basis.digest()'],
-      elixir: elixirGenerated,
+      elixir: ['Basis.digest()'],
       php: ['Basis::digest()'],
     },
   },
@@ -280,7 +278,7 @@ export const sdkConcepts: readonly SdkConcept[] = [
       go: ['LoadGenerations'],
       dotnet: ['Generations.Read()'],
       java: ['Generations.read()'],
-      elixir: elixirGenerated,
+      elixir: ['Generations.read()'],
       php: ['Generations::read()'],
     },
   },
@@ -293,7 +291,7 @@ export const sdkConcepts: readonly SdkConcept[] = [
       go: ['Generate'],
       dotnet: ['Generations.Generate()'],
       java: ['Generations.generate()'],
-      elixir: elixirGenerated,
+      elixir: ['Generations.generate()'],
       php: ['Generations::generate()'],
     },
   },
@@ -306,7 +304,7 @@ export const sdkConcepts: readonly SdkConcept[] = [
       go: ['CanonicalJSON'],
       dotnet: ['CanonicalJson.Write()'],
       java: ['CanonicalJson.write()'],
-      elixir: elixirGenerated,
+      elixir: ['CanonicalJSON.encode!()'],
       php: ['CanonicalJson::encode()'],
     },
   },
@@ -359,7 +357,7 @@ export const sdkConcepts: readonly SdkConcept[] = [
       go: ['pipeline.Preserve'],
       dotnet: ['Preservation.Compose()'],
       java: ['Preservation.compose()'],
-      elixir: {gap: 'not yet: the pipeline tier comes next'},
+      elixir: ['Preservation.compose()'],
       php: ['Preservation::compose()'],
     },
   },
@@ -438,7 +436,7 @@ export const sdkConcepts: readonly SdkConcept[] = [
       go: ['Request.EstimateTokens'],
       dotnet: ['Request.EstimateTokens()'],
       java: ['Request.estimateTokens()'],
-      elixir: elixirTokens,
+      elixir: ['Request.estimate_tokens()'],
       php: ['Request::estimateTokens()'],
     },
   },
@@ -451,7 +449,7 @@ export const sdkConcepts: readonly SdkConcept[] = [
       go: ['EstimateTokens'],
       dotnet: ['Tokens.Estimate()'],
       java: ['Tokens.estimate()'],
-      elixir: elixirTokens,
+      elixir: ['Tokens.estimate()'],
       php: ['Tokens::estimate()'],
     },
   },
@@ -464,7 +462,7 @@ export const sdkConcepts: readonly SdkConcept[] = [
       go: ['TokenEstimators'],
       dotnet: ['Tokens.Estimators'],
       java: ['Tokens.ESTIMATORS'],
-      elixir: elixirTokens,
+      elixir: ['Tokens.estimators()'],
       php: ['Tokens::estimators()'],
     },
   },

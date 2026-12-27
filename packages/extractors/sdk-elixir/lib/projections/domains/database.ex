@@ -154,7 +154,7 @@ defmodule Projections.Domains.Database do
     do: Projections.Domains.entity("view", id, label, data)
 
   @doc """
-  A `enum` entity, its `data` the record given.
+  An `enum` entity, its `data` the record given.
   """
   @spec enum(String.t(), String.t(), TableData.t()) ::
           Projections.Schema.Entity.t()

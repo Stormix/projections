@@ -23,6 +23,8 @@ keywords:
   - Erlang port
   - phoenix-routes
   - ecto-schema
+  - linkFree
+  - openat
 paths:
   - 'packages/extractors/sdk-elixir/**'
   - '.sdks/elixir.yaml'
@@ -34,6 +36,7 @@ links:
   - '.decisions/0013-committed-registry.md'
   - '.decisions/0058-java-sdk-jdk-alone.md'
   - '.decisions/0075-run-and-extract-entry-names.md'
+  - '.decisions/0073-reads-open-relative-to-each-directory.md'
 ---
 
 # The Elixir extractor SDK is built with Elixir and OTP alone, for Elixir 1.16, with idiomatic Elixir names
@@ -89,6 +92,16 @@ Elixir's idioms:
   its argument list as given, never parsing it. On Windows the tool starts
   directly, its stderr going to the run's log.
 
+- **Reads only from the runner's copy with no links in it.** Erlang opens a file
+  by its path, with no `openat` or `O_NOFOLLOW`, so it can't refuse a link at
+  the open itself, as reads of the analyzed checkout must
+  ([0073](0073-reads-open-relative-to-each-directory.md)). A check of each
+  component before the open would leave the window 0073 closes. So the SDK reads
+  a commit given as Git objects through `git cat-file`, and a revision on disk
+  only from the copy the runner makes when the definition names every operating
+  system in `extractor.linkFree`; without one it refuses, as the Java SDK does
+  where it can't open safely.
+
 ## Implications
 
 - An Elixir built-in's library (the planned `phoenix-routes` and `ecto-schema`)
@@ -97,6 +110,9 @@ Elixir's idioms:
 - A port reports a process a signal stopped as exit status 128 and the signal's
   number, and Elixir has no exception that holds several, so the conformance
   cases that need either are declared gaps.
+- An Elixir extractor that reads the revision's files declares
+  `"linkFree": ["linux", "macos", "windows"]`, so the runner copies the files it
+  may read on every run.
 - A team on Elixir 1.15 or earlier, or OTP 24, can't use the SDK; both are out
   of upstream support.
 

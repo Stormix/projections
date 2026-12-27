@@ -15,6 +15,16 @@ defmodule Projections.TrustRequiredError do
   defexception [:message]
 end
 
+defmodule Projections.ExtractorInputError do
+  @moduledoc """
+  A path of the examined revision the extractor may not read, saying why: it leaves the
+  repository, traverses a symlink, has a parent that isn't a directory, can't be accessed, is
+  outside the declared scope, or isn't one of the revision's files. `path` is the path the
+  extractor gave.
+  """
+  defexception [:message, :path]
+end
+
 defmodule Projections.ExtractorFailedError do
   @moduledoc """
   The extractor failed for `summary`, the first error it found being `first` (a

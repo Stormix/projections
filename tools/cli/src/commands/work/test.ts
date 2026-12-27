@@ -14,7 +14,7 @@ import {changeSet, UsageError} from './change-set.ts'
 import {failedStepTailLines, lowMemoryBytes, millisecondsPerSecond, testFailureLimit, testNextCommands} from '../../constants.ts'
 import {present} from '../../lib/guards.ts'
 import {solutionIn} from '../../lib/dotnet.ts'
-import {elixirTestArguments} from '../../lib/elixir.ts'
+import {elixirTestCommand} from '../../lib/elixir.ts'
 import {floorJdk, floorOutput, javaBuild} from '../../lib/java.ts'
 import {phpTests} from '../../lib/php.ts'
 
@@ -83,8 +83,9 @@ export function counts(printed: string): {passed?: number; failed?: number} {
     if (match[2] === 'passed') passed += Number(match[1])
     else if (match[2] === 'failed') failed += Number(match[1])
   }
-  // ExUnit's summary (mix test): `1 doctest, 12 tests, 0 failures`, its doctests counted beside its tests; from Elixir
-  // 1.20, `Result: 13 passed` or `Result: 12/13 passed`, of those that ran.
+  // ExUnit's summary (mix test): `1 doctest, 12 tests, 0 failures, 11 excluded` (`(11 excluded)` from Elixir 1.19), its
+  // doctests counted beside its tests and those it didn't run (excluded, skipped) among them; from Elixir 1.20,
+  // `Result: 13 passed` or `Result: 12/13 passed`, of those that ran.
   for (const match of output.matchAll(/^(?:(\d+) doctests?, )?(\d+) tests?, (\d+) failures?([^\r\n]*)/gmu)) {
     seen = true
     const failures = Number(match[3])
@@ -146,7 +147,7 @@ function javaTests(unit: Unit, filter: string | undefined): Run[] {
 
 /** A Mix project's tests (`mix test`), those whose full name is `filter`. */
 function elixirTest(unit: Unit, filter: string | undefined): Run {
-  return {target: unit.path, command: {argv: elixirTestArguments(filter), cwd: unit.path}}
+  return {target: unit.path, command: {...elixirTestCommand(filter), cwd: unit.path}}
 }
 
 /** A PHP project's tests, by its own runner (`php -n tests/run.php`), those whose name holds `filter`. */

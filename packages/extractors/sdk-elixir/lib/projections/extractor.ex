@@ -1,6 +1,7 @@
 defmodule Projections.Extractor do
   @moduledoc """
-  An extractor's entry point:
+  An extractor's entry point: `run/2` runs a function from the request to its extraction as the
+  extractor process.
 
       Projections.Extractor.run(fn request ->
         entities =

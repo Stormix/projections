@@ -10,4 +10,4 @@ driver:
   # The SDK and its driver (conformance/), compiled with the conformance environment into the build directory.
   build: {argv: [mix, compile], cwd: packages/extractors/sdk-elixir, env: {MIX_ENV: conformance, MIX_BUILD_PATH: '{out}/build'}}
   run: {argv: [elixir, -pa, '{out}/build/lib/githubnext_projections/ebin', -e, 'Projections.Conformance.Driver.main()']}
-tiers: [core]
+tiers: [core, paths-and-processes, generated-values, tokens, pipeline]

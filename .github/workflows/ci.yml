@@ -434,8 +434,8 @@ jobs:
             packages/cli/test/*.test.mjs || status=1
           # The .NET helper must be embedded, so its run on Windows is never skipped: the image has a .NET SDK.
           PROJECTIONS_REQUIRE_HELPERS=1 npm run test:installed || status=1
-          # The Java and PHP SDKs' tests, their Windows reads (NtCreateFile and junctions for Java) and processes among them.
-          for sdk in java php; do npm run "test:$sdk" || status=1; done
+          # The Java, Elixir and PHP SDKs' tests, including their Windows reads and processes.
+          for sdk in java elixir php; do npm run "test:$sdk" || status=1; done
           exit $status
   # Native Windows, end to end, as two parallel jobs (windows-integration's matrix in .github/ci-rules.json). browser:
   # the CLI's browser suite (its view server, starter renderer and Inspector in Chromium) and one renderer's browser

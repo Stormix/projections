@@ -183,9 +183,10 @@
       }
     },
     "platform-dependent": {
-      "description": "OS-dependent code: the CLI's OS layer (processes, supervision, streams, signals, executables, links, toolchain caches), the Rust, Java and PHP SDKs' processes, tools and paths, Java's spring and jpa libraries (tests included), the .NET SDK's no-follow reads, packaging, the GitHub Action and VS Code extension, files guarded for one OS, and edits to OS-conditional code",
+      "description": "OS-dependent code: the CLI's OS layer (processes, supervision, streams, signals, executables, links, toolchain caches), the Rust, Java, PHP and Elixir SDKs' processes, tools and paths, Java's spring and jpa libraries and tests, the .NET SDK's no-follow reads, packaging, the GitHub Action and VS Code extension, files guarded for one OS, and edits to OS-conditional code",
       "when": {
         "any": [
+          {"if": "java-os-specific"},
           {
             "changes": [
               "packages/cli/src/supervision**",
@@ -201,21 +202,10 @@
               "packages/extractors/sdk/src/paths.rs",
               "packages/extractors/swift-api/src/locations.rs",
               "packages/extractors/swift-public-api/tests/swift.rs",
-              "packages/extractors/sdk-java/extractor/src/main/java22/**",
-              "packages/extractors/sdk-java/extractor/src/test/java22/**",
-              "packages/extractors/sdk-java/extractor/src/main/java/**/NoFollow.java",
-              "packages/extractors/sdk-java/extractor/src/main/java/**/NativeReads.java",
-              "packages/extractors/sdk-java/extractor/src/main/java/**/RepositoryPaths.java",
               "packages/extractors/sdk-java/extractor/src/main/java/**/Windows*.java",
-              "packages/extractors/sdk-java/extractor/src/main/java/**/Tool*.java",
-              "packages/extractors/sdk-java/extractor/src/test/java/**/PathsTest.java",
-              "packages/extractors/sdk-java/extractor/src/test/java/**/ToolsAndAnchorsTest.java",
               "packages/extractors/sdk-java/extractor/src/test/java/**/WindowsArgumentsTest.java",
-              "packages/extractors/sdk-java/spring/pom.xml",
-              "packages/extractors/sdk-java/spring/src/**",
-              "packages/extractors/sdk-java/jpa/src/**",
               "packages/extractors/sdk-dotnet/GitHubNext.Projections.Extractor/Paths/NoFollow.cs",
-              "packages/extractors/sdk-php/**",
+              "packages/extractors/sdk-elixir/**",
               "packages/cli/scripts/**",
               "**/action.yml",
               "packages/integrations/github-action/**",
@@ -337,8 +327,8 @@
         },
         {
           "name": "macos-latest, Node",
-          "description": "Rust, the GitHub Action, the CLI's packaging scripts, or the Java SDK's no-follow reads and processes and the Java libraries that read a revision, or the PHP SDK: the checks (the Java and PHP SDKs' tests among them), the Node suites and the installed CLI",
-          "when": {"any": [{"if": "os-specific"}, {"if": "java-os-specific"}]},
+          "description": "Rust, the GitHub Action, the CLI's packaging scripts, the Java SDK's no-follow reads and processes and the Java libraries that read a revision, the PHP SDK, or the Elixir SDK's reads and tool runner: the checks (the Java, PHP and Elixir SDKs' tests among them), the Node suites and the installed CLI",
+          "when": {"any": [{"if": "os-specific"}, {"if": "java-os-specific"}, {"changes": ["packages/extractors/sdk-elixir/**"]}]},
           "with": {"os": "macos-latest", "part": "checks node"}
         }
       ]

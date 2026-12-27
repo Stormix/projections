@@ -273,6 +273,98 @@ defmodule Projections.Request do
   end
 
   @doc """
+  Estimates how many tokens a language model counts in `text`, with the estimator version and
+  family the definition's `tokens` names (`family` overrides its family). A definition without
+  `tokens` raises `ArgumentError`: the version is never implicit, so an extraction's estimates are
+  the same in every release.
+  """
+  @spec estimate_tokens(t(), String.t(), String.t() | nil) :: Projections.TokenEstimate.t()
+  def estimate_tokens(request, text, family \\ nil) do
+    case definition(request)["tokens"] do
+      %{"estimator" => estimator} = settings ->
+        Projections.Tokens.estimate(text, estimator, family || settings["family"])
+
+      _ ->
+        raise ArgumentError,
+              Words.say(:tokens_need_estimator, function: "Projections.Request.estimate_tokens/3")
+    end
+  end
+
+  @doc """
+  `relative`, a path in the project, as a repository-relative `/`-separated path: `..` may leave
+  the project, but never the repository, which raises `Projections.ExtractorInputError`.
+  """
+  @spec repository_path(t(), String.t()) :: String.t()
+  def repository_path(request, relative), do: Projections.Paths.join(project(request), relative)
+
+  @doc """
+  Where `relative`, a path in the project, is on disk: in the revision's directory, reached through
+  directories alone, never a symlink, and existing unless `allow_missing: true`; else
+  `Projections.ExtractorInputError` says why. Use it for a directory to run a tool in; read files
+  with `read_file/3`.
+  """
+  @spec resolve_path(t(), String.t(), keyword()) :: String.t()
+  def resolve_path(request, relative, options \\ []) do
+    normalized = repository_path(request, relative)
+
+    Projections.Paths.resolve(
+      repository_root(request),
+      normalized,
+      relative,
+      Keyword.get(options, :allow_missing, false)
+    )
+  end
+
+  @doc "The most `read_file/3` reads unless told otherwise: 32 MiB, as the other SDKs read."
+  @spec max_read_bytes() :: pos_integer()
+  def max_read_bytes, do: 32 * 1024 * 1024
+
+  @doc """
+  The bytes of `relative`, a file of the revision (a path in the project), at most `max_bytes:`
+  (`max_read_bytes/0`), as `{:ok, binary}`, or `{:error, exception}` saying why it can't be read.
+
+  It is read only when it is one of the revision's own files: within the declared scope, and among
+  its `files/1` (a file Git ignores in a checkout isn't one); never through a symlink. A commit the
+  runner gives as Git objects is read from them. On disk, Erlang can't open a file without
+  following a symlink at some component of its path, so the SDK reads only from the copy with no
+  links in it the runner gives (`repository.linkFree.root`), which a definition asks for by naming
+  every operating system in its extractor's `linkFree`; without one, a
+  read is refused rather than risked.
+  """
+  @spec read_file(t(), String.t(), keyword()) :: {:ok, binary()} | {:error, Exception.t()}
+  def read_file(request, relative, options \\ []) do
+    {:ok, read_file!(request, relative, options)}
+  rescue
+    error in Projections.ExtractorInputError -> {:error, error}
+  end
+
+  @doc """
+  `read_file/3`, raising `Projections.ExtractorInputError` for a path refused, a file that can't
+  be read, or one larger than `max_bytes:`.
+  """
+  @spec read_file!(t(), String.t(), keyword()) :: binary()
+  def read_file!(request, relative, options \\ []) do
+    Projections.Reads.read!(request, relative, Keyword.get(options, :max_bytes, max_read_bytes()))
+  end
+
+  @doc """
+  `relative`, a UTF-8 file of the revision, read as `read_file!/3` reads it; a file that isn't
+  UTF-8 raises `Projections.ExtractorInputError`. A leading byte order mark is kept.
+  """
+  @spec read_text!(t(), String.t(), keyword()) :: String.t()
+  def read_text!(request, relative, options \\ []) do
+    data = read_file!(request, relative, options)
+
+    unless String.valid?(data) do
+      raise Projections.ExtractorInputError,
+        message: "Cannot read UTF-8 extractor input #{relative}",
+        path: relative
+    end
+
+    data
+  end
+
+  @doc """
   The project's files in the examined revision, project-relative, `/`-separated and in byte order.
 
   Only those in `repository.scope` when it declares one. They are the revision's own files, what
@@ -303,6 +395,24 @@ defmodule Projections.Request do
     end)
   end
 
+  @doc false
+  # The declared scope's paths, normalized, as a set: what `read_file/3` checks a path and its parents against.
+  @spec scope_set(t()) :: MapSet.t(String.t())
+  def scope_set(request) do
+    cached(request, :scope_set, fn ->
+      MapSet.new(repository(request)["scope"] || [], &Projections.Paths.normalize/1)
+    end)
+  end
+
+  @doc false
+  # The revision's own files, normalized, as a set: those `read_file/3` may read, in the project or outside it.
+  @spec revision_set(t()) :: MapSet.t(String.t())
+  def revision_set(request) do
+    cached(request, :revision_set, fn ->
+      MapSet.new(revision_names(request), &Projections.Paths.normalize/1)
+    end)
+  end
+
   defp in_scope?(_path, nil), do: true
 
   defp in_scope?(path, scope) do
@@ -318,7 +428,14 @@ defmodule Projections.Request do
   defp revision_names(request) do
     repository = repository(request)
     outputs = repository["buildOutputs"]
-    RevisionFiles.names(repository) ++ if(is_list(outputs), do: outputs, else: [])
+    listing = get_in(repository, ["files", "file"])
+
+    names =
+      if repository["mode"] == "git-objects" and not (is_binary(listing) and listing != ""),
+        do: Projections.GitObjects.files(Projections.GitObjects.of(request)),
+        else: RevisionFiles.names(repository)
+
+    names ++ if(is_list(outputs), do: outputs, else: [])
   end
 
   @doc """

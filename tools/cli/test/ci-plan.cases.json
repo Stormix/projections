@@ -81,6 +81,16 @@
       }
     },
     {
+      "name": "The Elixir SDK runs its tools through /bin/sh or cmd.exe: a change to it runs its tests on macOS and Windows without a label",
+      "files": ["packages/extractors/sdk-elixir/lib/projections/tool_process.ex"],
+      "expect": {
+        "platforms": true,
+        "jobs": {
+          "windows-node": true
+        }
+      }
+    },
+    {
       "name": "Markdown a crate embeds or a generator reads or writes runs the Linux checks alone",
       "each": true,
       "files": [

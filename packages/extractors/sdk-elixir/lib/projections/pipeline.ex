@@ -11,6 +11,23 @@ defmodule Projections.Stage do
   @type t(context) :: %__MODULE__{name: String.t(), run: (context -> context)}
   @type t :: t(term())
 
+  @doc """
+  A stage's name, to give a library's stages as functions: `key` under `namespace`, so
+  `name("prisma", "tables")` is `"prisma/tables"`. Names are public API, and the namespace keeps two
+  extractors' stages apart when a pipeline composes both. Raises `ArgumentError` on a namespace or
+  key that isn't lowercase words joined by hyphens.
+  """
+  @spec name(String.t(), String.t()) :: String.t()
+  def name(namespace, key) do
+    unless Projections.Namespace.name?(namespace),
+      do: raise(ArgumentError, "Invalid stage namespace #{Projections.Words.quoted(namespace)}")
+
+    unless Projections.Namespace.name?(key),
+      do: raise(ArgumentError, "Invalid stage name #{Projections.Words.quoted(key)}")
+
+    "#{namespace}/#{key}"
+  end
+
   @doc "The stage `name`, which runs `run` on the context and gives the next stage what it returns."
   @spec new(String.t(), (context -> context)) :: t(context) when context: var
   def new(name, run) when is_binary(name) and name != "" and is_function(run, 1),

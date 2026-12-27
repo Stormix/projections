@@ -7,7 +7,7 @@ description: The Elixir extractor SDK (Elixir 1.16+, Elixir and OTP alone), its 
 `githubnext_projections`, the extractor SDK for Elixir, is being built in slices
 ([#1787](https://github.com/githubnext/projections/issues/1787), the plan in
 [extractor SDKs](../../../docs/design/proposals/extractor-sdks.md)). It passes
-the core tier of the
+every tier of the
 [conformance suite](../../../docs/contracts/extractors.md#conformance)
 (`.sdks/elixir.yaml`; the cases Elixir rules out are declared in
 [`gaps.json`](../../schemas/fixtures/sdk/gaps.json)). It isn't published yet.
@@ -74,17 +74,24 @@ release that runs your extractor:
   extraction as the runner does.
 - `Projections.Request`: the request, its accessors (`root/1`, `files/1`,
   `inputs/1`, `trusted?/1` …), the subject's anchors (`subject_exists?/2`,
-  `subject_matches?/2`), warnings (`warn/2`), tools run with bounded output
-  (`run/4`), and the finished extraction (`finish/2`, `write/3`). A request
-  keeps what the extractor reports to it, so any process may read it and warn
-  through it. A commit the runner gives as Git objects, with nothing on disk
-  (`repository.mode` `git-objects`), is listed from its tree.
+  `subject_matches?/2`), warnings (`warn/2`), the revision's files read safely
+  (`read_file/3`, `read_text!/3`, `resolve_path/3`), tools run with bounded
+  output (`run/4`), token estimates (`estimate_tokens/3`), and the finished
+  extraction (`finish/2`, `write/3`). A request keeps what the extractor reports
+  to it, so any process may read it and warn through it.
 - `Projections.Diagnostic`: a located message, for a warning or the first error
   of a failure.
-- `Projections.Pipeline` and `Projections.Stage`: pipelines of named stages over
-  a context of a library's own type, each stage a function from the context to
-  the next one, which a team extends by name (`insert_before/3`,
-  `insert_after/3`, `replace/3`, `without/2`).
+- `Projections.Pipeline`, `Projections.Stage`, `Projections.Graph` and
+  `Projections.Namespace`: pipelines of named stages over a context of a
+  library's own type, each stage a function from the context to the next one,
+  which a team extends by name (`insert_before/3`, `insert_after/3`,
+  `replace/3`, `without/2`), and the items they draw, kept once by ID.
+- `Projections.CanonicalJSON`, `Projections.Basis` and
+  `Projections.Generations`: canonical JSON and generated values.
+- `Projections.Tokens`: token estimates, a port of the reference estimator.
+- `Projections.Testing`: a request for a fixture directory, golden files, and
+  `Projections.Testing.Preservation.compose/3`, the check that an extension
+  keeps every item of the built-in it extends.
 - `Projections.JSON`: JSON read strictly, as the Engine reads it (a member given
   twice, a lone surrogate or a number no float holds is an error), and written
   with members in order of key. Elixir's own `JSON` arrived in 1.18, past the
@@ -101,6 +108,26 @@ release that runs your extractor:
   and a written form's text (`text/2`).
 - `Projections.Contract`: the contract's constants (`protocol_version/0`,
   `max_warnings/0` …).
+
+## Reading the revision's files
+
+Erlang opens a file by its path and can't refuse a symlink at the open itself,
+so the SDK reads a revision on disk only from the copy with no links in it that
+the runner makes for an extractor whose definition names every operating system
+in `extractor.linkFree`
+([#1853](https://github.com/githubnext/projections/pull/1853)):
+
+```json
+"extractor": {"command": ["mix", "run", "extract.exs"], "access": "files", "linkFree": ["linux", "macos", "windows"]}
+```
+
+Without the copy, `Projections.Request.read_file/3` refuses rather than risks
+reading outside the revision. A commit the runner gives as Git objects
+(`repository.mode` `git-objects`) is listed from its tree and read with
+`git cat-file`, a symbolic link listed but never read. Either way, a file is
+read only when it is one of the revision's own files, within the declared scope.
+Tools still run in the revision's directory (`resolve_path/3` names one, never
+through a symlink).
 
 ## Generated and hand-written
 

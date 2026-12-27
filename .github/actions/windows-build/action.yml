@@ -1,5 +1,5 @@
 name: Projections Windows build
-description: Node, Java, the pinned Rust toolchain and its build cache, the install and the build, for the native Windows jobs
+description: Node, Java, Elixir, the pinned Rust toolchain and its build cache, the install and the build, for the native Windows jobs
 inputs:
   cache-key:
     description: >-
@@ -42,6 +42,11 @@ runs:
         java-version: |
           17
           25
+    # The Elixir extractor SDK's tests (windows-node), on its floor (.decisions/0087).
+    - uses: erlef/setup-beam@v1.24.1
+      with:
+        otp-version: '25'
+        elixir-version: '1.16'
     - shell: bash
       run: rustup toolchain install
     # The dependencies' build output, as in .github/actions/check: keyed on the toolchain, Cargo.lock and what the job

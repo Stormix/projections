@@ -4,7 +4,7 @@
 // action.yml, the JSON Schemas, the renderer SDK's theme tokens, the built renderers' manifests, the CLI's extractor
 // catalog, and the SDKs' public APIs, which our own public-API extractors read (typescript-public-api,
 // rust-public-api from rustdoc JSON made with a pinned nightly, go-public-api with Go on PATH, python-public-api with
-// Python 3 on PATH, and php-public-api).
+// Python 3 on PATH, php-public-api, and the Elixir SDK's own docs chunks with Elixir on PATH).
 //
 //   node tools/scripts/reference-docs.mjs      regenerate every page (npm run docs:generate)
 //   node tools/scripts/reference-docs.mjs --check  fail when a page is stale (npm run docs:check)
@@ -22,6 +22,7 @@ import {agents, agentsDir} from './reference-docs/agents.mjs'
 import {builtins, missingPages} from './reference-docs/builtins.mjs'
 import {cli} from './reference-docs/cli.mjs'
 import {extractors} from './reference-docs/extractors.mjs'
+import {elixirApi} from './reference-docs/elixir-sdk.mjs'
 import {goApi} from './reference-docs/go-sdk.mjs'
 import {phpApi} from './reference-docs/php-sdk.mjs'
 import {pythonApi} from './reference-docs/python-sdk.mjs'
@@ -47,6 +48,7 @@ const generators = {
   'rust-sdk': rustApi,
   'go-sdk': goApi,
   'python-sdk': pythonApi,
+  'elixir-sdk': elixirApi,
   'php-sdk': phpApi,
   builtins,
 }

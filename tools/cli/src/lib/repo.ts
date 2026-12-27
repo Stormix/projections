@@ -230,7 +230,7 @@ export function probe(root: string, argv: readonly string[]): string | undefined
 
 /** Whether `name` resolves on PATH. */
 export function onPath(name: string): boolean {
-  const extensions = process.platform === 'win32' ? ['.exe', '.cmd', ''] : ['']
+  const extensions = process.platform === 'win32' ? ['.exe', '.cmd', '.bat', ''] : ['']
   return (process.env.PATH ?? '')
     .split(process.platform === 'win32' ? ';' : ':')
     .some(directory => extensions.some(extension => directory !== '' && existsSync(join(directory, `${name}${extension}`))))
