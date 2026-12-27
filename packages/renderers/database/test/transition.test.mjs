@@ -361,7 +361,7 @@ test('endpoints carry no change decoration; the middle states each change as tex
   // A column row shows the icon; the word is there for assistive technology and as the cell's title.
   assert.match(
     middle,
-    /<span class="pk-change-glyph database-glyph" data-change-footer="" title="Added" data-projections-surface="status"><span class="pk-status-text"[^>]*><span class="pk-status-part added" data-change-status="added" aria-hidden="true"><span class="pk-icon" data-icon="added" aria-hidden="true"><\/span><\/span><span class="sr-only">Added<\/span>/u,
+    /<span class="pk-change-glyph database-glyph" data-change-footer="" title="Added" data-projections-surface="status"><span class="pk-status-text" data-change-status="added"[^>]*><span class="pk-status-part added" aria-hidden="true"><span class="pk-icon" data-icon="added" aria-hidden="true"><\/span><\/span><span class="sr-only">Added<\/span>/u,
   )
   assert.match(
     middle,

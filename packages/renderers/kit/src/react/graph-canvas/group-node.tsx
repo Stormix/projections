@@ -77,6 +77,8 @@ export function GroupNode({node, drawing, holdsChanges = false}: {node: Transiti
         parts={statusOf(node)}
         x={node.x - node.width / 2 + groupCard.inset}
         y={node.y + node.height / 2 - groupCard.statusLift}
+        // Within the boundary's insets: words longer than the room end in an ellipsis, whole in the tooltip.
+        room={node.width - 2 * groupCard.inset}
         band
       />
     </g>

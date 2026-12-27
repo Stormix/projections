@@ -21,6 +21,7 @@ import type {Tone} from '../tone.js'
 import {surfaceMark} from '../surfaces.js'
 import {LineLimitedText} from './line-limit.js'
 import {tableHeadingLines} from '../constants/react.js'
+import {useKitMessage} from './messages.js'
 
 /** One column of a `DataTable`: its heading, what its cells show and how it sorts. */
 export interface DataTableColumn<T> extends SortableColumn<T> {
@@ -271,6 +272,7 @@ export function DataTable<T>({
   // The table reports a picture of nothing as its baseline, so an empty table says what it draws; its rows and folds
   // report themselves.
   useDrawnPart(nothingDrawn)
+  const changeHeading = useKitMessage('table.change-heading')
   // Where nothing can be selected, row headings are text, not buttons; sorting stays.
   const selectable = useSelectable()
   const ordered = useMemo(
@@ -360,7 +362,7 @@ export function DataTable<T>({
             })}
             {statusColumn && (
               <div role="columnheader" className="pk-table-cell pk-table-heading pk-table-status">
-                <span className="pk-table-text pk-label">Change</span>
+                <span className="pk-table-text pk-label">{changeHeading}</span>
               </div>
             )}
           </div>

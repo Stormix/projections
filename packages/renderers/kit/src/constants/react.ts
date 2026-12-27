@@ -245,3 +245,8 @@ export const layoutFitWidthSlack = 0.01
  * icon's ink `pairGap` from the words or the count before it.
  */
 export const trayCountSpacing = {inkStart: 2, inkEnd: 9, markGap: 2, pairGap: 8} as const
+
+// react/messages.ts
+
+/** The `ch` a wide character (Han, kana, Hangul, fullwidth forms) takes in a status cell's reserved room: two, as in a terminal. */
+export const wideCharacterAdvance = 2

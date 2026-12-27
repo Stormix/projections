@@ -1,6 +1,7 @@
 // One value marked with its own change, inline (`ValueMark`), and the marks `ValueList` sets its items in.
 import type {ReactNode} from 'react'
-import {paneChange, statusLabels, type ChangeClassification} from '../emphasis.js'
+import {paneChange, statusMessageIds, type ChangeClassification} from '../emphasis.js'
+import {useKitMessages} from './messages.js'
 import {useHeldPane} from './shell/frame.js'
 import {memberMark} from './changed-value.js'
 import {ChangeSign, signIcons} from './change-sign.js'
@@ -42,13 +43,14 @@ export function ValueMark({
   children: ReactNode
 }) {
   const pane = useHeldPane()
+  const messages = useKitMessages()
   const shown = paneChange(change, pane)
   if (shown === 'unchanged') return <>{children}</>
   // A held pane shows one revision: its changes in their hue, never struck through (`del`) or underlined (`ins`).
   const Tag = markTags[pane ? 'unchanged' : shown] ?? 'span'
   return (
     <Tag className="pk-value-mark" {...changePaint(shown, paint)} style={emphasisStyle(emphasis)} {...memberMark(shown, pane)}>
-      <span className="sr-only">{statusLabels[shown]}: </span>
+      <span className="sr-only">{messages[statusMessageIds[shown]]}: </span>
       {sign && !pane && signIcons[shown] && <ChangeSign change={shown} className="pk-value-sign" />}
       {children}
     </Tag>

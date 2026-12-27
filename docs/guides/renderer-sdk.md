@@ -372,10 +372,9 @@ change that adds it ("`v2-router.yml` doesn't exist at this revision. This
 change adds it."), "Workflow removed" after one that removes it, and otherwise
 "No workflow at this revision". Name the subject with `MountOptions.subjectNoun`
 (`workflow`); without it the titles are "Not added yet", "Removed" and "Not in
-this revision". A renderer that draws its sides through a transition draws
-`AbsentDomain` where it would otherwise say it is empty, and one whose empty
-state already says why sets `absent: 'renderer'` to draw absent revisions
-itself.
+this revision", which a renderer can [reword](renderer-kit-words.md). One that
+draws its sides through a transition draws `AbsentDomain` where it would say it
+is empty; one whose empty state already says why sets `absent: 'renderer'`.
 
 ## Theme tokens
 

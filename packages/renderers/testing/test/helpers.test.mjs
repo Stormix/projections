@@ -1673,6 +1673,11 @@ test('status-text fails a row in view whose status words are drawn out of view',
   assert.match(pushed.details[0], /^In the diff, the added "a" is in view but its status \("Added"\) is drawn out of view/u)
   const [shown] = await runChecks(textDriver([{id: 'a', text: 'a Added'}]), subject, {checks: ['status-text']})
   assert.equal(shown.status, 'pass', shown.details.join('\n'))
+  // A renderer's own word for a status counts in a status part it marks; unmarked, a word that isn't English doesn't.
+  const [marked] = await runChecks(textDriver([{id: 'a', text: 'a Añadido', marked: ['Añadido']}]), subject, {checks: ['status-text']})
+  assert.equal(marked.status, 'pass', marked.details.join('\n'))
+  const [unmarked] = await runChecks(textDriver([{id: 'a', text: 'a Añadido'}]), subject, {checks: ['status-text']})
+  assert.equal(unmarked.status, 'fail')
 })
 
 test('status-text expects status after a step only from what that step changes, not the ends of its relationships', async () => {

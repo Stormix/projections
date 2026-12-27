@@ -202,8 +202,12 @@ function missingStatus(
     const ids = new Set([id, ...change.before, ...change.after])
     const drawn = texts.filter(text => ids.has(text.id))
     if (!drawn.length) continue
-    if (!drawn.some(text => statedStatus.test(text.text))) {
-      failures.push(`${where}, the ${word.toLowerCase()} "${id}" states no status as text (expected "${word}" or another status word).`)
+    // A status part the renderer marks (`data-change-status`) states it in the renderer's words, in any language;
+    // unmarked, only the English words count.
+    if (!drawn.some(text => statedStatus.test(text.text) || (text.marked ?? []).length > 0)) {
+      failures.push(
+        `${where}, the ${word.toLowerCase()} "${id}" states no status as text (expected "${word}" or another status word, or a status part marked data-change-status).`,
+      )
     }
     // Words drawn for the eye but out of its view say nothing to it: the item shows, its status doesn't.
     const hidden = drawn.flatMap(text => text.outOfView ?? [])

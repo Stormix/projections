@@ -11,22 +11,48 @@ import {unitProgress} from './motion.js'
 import type {IconName} from '@githubnext/projections-renderer-sdk/protocol'
 import {isDrawn} from './policy/emphasis.js'
 import {presenceOpacity} from './policy/presence.js'
-import {joinStatusLabels, statusLine} from './status-line.js'
+import {statusLine} from './status-line.js'
 import {cssPrecision, percentWhole} from './constants.js'
+import {kitMessages, type KitMessageId, type KitMessages} from './messages.js'
 export {graphEdgeWeight} from './constants.js'
 export {joinStatusLabels, statusLine} from './status-line.js'
 
 /** Identity change and content change are orthogonal; presentation folds them into one label. */
 export type ChangeClassification = ChangeStatus | 'renamed'
 
-/** The word for each change, in sentence case, as status text and accessible names say it (`Added`, `Renamed`). */
-export const statusLabels: Record<ChangeClassification, string> = {
-  added: 'Added',
-  removed: 'Removed',
-  modified: 'Modified',
-  renamed: 'Renamed',
-  unchanged: 'Unchanged',
+/** The ID of each change's word in the kit's messages (`kitMessages`): `status.added` for `added`. */
+export const statusMessageIds = {
+  added: 'status.added',
+  removed: 'status.removed',
+  modified: 'status.modified',
+  renamed: 'status.renamed',
+  unchanged: 'status.unchanged',
+} as const satisfies Record<ChangeClassification, KitMessageId>
+
+/** The ID of the words for a renamed item that also changed (`describeChange`), by its other change. */
+const renamedAndMessageIds = {
+  added: 'status.renamed-and-added',
+  removed: 'status.renamed-and-removed',
+  modified: 'status.renamed-and-modified',
+} as const satisfies Record<Exclude<ChangeStatus, 'unchanged'>, KitMessageId>
+
+/** Each change's word in `messages`, in sentence case (`Added`, `Renamed`). */
+function statusWords(messages: KitMessages): Record<ChangeClassification, string> {
+  return {
+    added: messages[statusMessageIds.added],
+    removed: messages[statusMessageIds.removed],
+    modified: messages[statusMessageIds.modified],
+    renamed: messages[statusMessageIds.renamed],
+    unchanged: messages[statusMessageIds.unchanged],
+  }
 }
+
+/**
+ * The word for each change, in sentence case, as status text and accessible names say it (`Added`, `Renamed`): the
+ * English defaults of the kit's messages (`statusMessageIds`). Inside a renderer, read a word that the renderer may
+ * have replaced through `useKitMessage(statusMessageIds[status])`.
+ */
+export const statusLabels: Record<ChangeClassification, string> = statusWords(kitMessages)
 
 interface Classifiable {
   status: ChangeStatus
@@ -52,11 +78,30 @@ export function mixedChange(change: Classifiable): boolean {
   return Boolean(change.renamed) && change.status !== 'unchanged'
 }
 
-/** A change in words for titles and accessible names: its label, or both for a renamed and changed row. */
-export function describeChange(change: Classifiable): string {
-  return change.renamed && change.status !== 'unchanged'
-    ? joinStatusLabels([statusLabels.renamed, statusLabels[change.status]])
-    : statusLabels[classifyChange(change)]
+/**
+ * The kit's words a status helper was given, else its English: a helper passed straight to `Array.map` is given the
+ * index there, not words.
+ */
+function givenWords(messages: unknown): KitMessages {
+  return isWords(messages) ? messages : kitMessages
+}
+
+/** Whether a status helper's second argument is the kit's words (`KitMessages`), not an index. */
+function isWords(messages: unknown): messages is KitMessages {
+  return typeof messages === 'object' && messages !== null
+}
+
+/**
+ * A change in words for titles and accessible names: its label, or both for a renamed and changed row (`Renamed and
+ * modified`), in `messages` (the kit's English by default).
+ */
+export function describeChange(change: Classifiable): string
+// eslint-disable-next-line @typescript-eslint/unified-signatures -- one optional parameter would refuse `rows.map(describeChange)`
+export function describeChange(change: Classifiable, messages: KitMessages): string
+export function describeChange(change: Classifiable, messages?: unknown): string {
+  const words = givenWords(messages)
+  if (change.renamed && change.status !== 'unchanged') return words[renamedAndMessageIds[change.status]]
+  return words[statusMessageIds[classifyChange(change)]]
 }
 
 /**
@@ -109,13 +154,20 @@ export interface StatusPart {
  */
 export type StatusFit = 'cut' | 'fit'
 
-/** A change's status as glyph-and-word parts: one, or two for a renamed and otherwise changed item. */
-export function statusParts(change: Classifiable): StatusPart[] {
+/**
+ * A change's status as glyph-and-word parts: one, or two for a renamed and otherwise changed item, worded in `messages`
+ * (the kit's English by default).
+ */
+export function statusParts(change: Classifiable): StatusPart[]
+// eslint-disable-next-line @typescript-eslint/unified-signatures -- one optional parameter would refuse `rows.map(statusParts)`
+export function statusParts(change: Classifiable, messages: KitMessages): StatusPart[]
+export function statusParts(change: Classifiable, messages?: unknown): StatusPart[] {
+  const words = givenWords(messages)
   const part = (status: Exclude<ChangeClassification, 'unchanged'>) => ({
     status,
     glyph: statusGlyphs[status],
     icon: statusIcons[status],
-    label: statusLabels[status],
+    label: words[statusMessageIds[status]],
   })
   if (!isChanged(change)) return []
   const status = classifyChange(change)
@@ -128,19 +180,21 @@ export function statusParts(change: Classifiable): StatusPart[] {
  * does; while it doesn't, with `reserve`, the line of a status that may wrap (joined from more than one part, or beside
  * the volatile marker), laid out unseen with the marker, so it keeps its height as it fades (a lone word fits the line
  * its holder keeps anyway); else none. `worded` is a domain's own wording of the change (see `StatusPart`), its generic
- * parts otherwise.
+ * parts otherwise, worded in `messages` (the kit's English by default).
  */
 export function shownStatusParts(
   change: Classifiable,
   emphasis: number,
   reserve: boolean,
   worded?: readonly StatusPart[],
+  messages: KitMessages = kitMessages,
 ): {parts: StatusPart[]; drawn: boolean} {
   const drawn = isDrawn(emphasis)
-  const source = worded ?? statusParts(change)
-  const line = statusLine(source)
+  const source = worded ?? statusParts(change, messages)
+  const line = statusLine(source, messages)
   const all = line ? [line] : []
-  const wraps = source.length > 1 || variedBeyond(change)
+  // A renderer's own words may be wider than the room its holder keeps for a lone English word, so they're kept too.
+  const wraps = source.length > 1 || variedBeyond(change) || messages !== kitMessages
   return {parts: drawn || (reserve && wraps) ? all : [], drawn}
 }
 

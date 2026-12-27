@@ -4,6 +4,8 @@ import {identifier, type SubjectPresence} from '@githubnext/projections-renderer
 import {useDrawnPart} from './drawn-report.js'
 import {nothingDrawn} from '../drawn.js'
 import {absentNamed} from '../constants/react.js'
+import {useKitMessages} from './messages.js'
+import type {KitMessages} from '../messages.js'
 
 /** A missing input's last segment, which the absent state names: `v2-router.yml` for `.github/workflows/v2-router.yml`. */
 const baseName = (path: string) =>
@@ -27,12 +29,28 @@ const lackedBy: Record<'before' | 'after', {change: SubjectPresence['change']; t
   after: {change: 'removed', transition: 'removes'},
 }
 
-/** An absent pane's title: not added yet where the comparison adds it, removed where it removes it, else not in this revision. */
-function absentTitle(transition: 'adds' | 'removes' | undefined, noun: string | undefined, label: string | undefined): string {
-  if (transition === 'adds') return label ? `${label} not added yet` : 'Not added yet'
-  if (transition === 'removes') return label ? `${label} removed` : 'Removed'
-  return noun ? `No ${noun} at this revision` : 'Not in this revision'
+/**
+ * An absent pane's title: not added yet where the comparison adds it, removed where it removes it, else not in this
+ * revision. Without a noun it is one of the kit's `messages`; with one it is English, until the kit's messages take
+ * arguments.
+ */
+function absentTitle(
+  transition: 'adds' | 'removes' | undefined,
+  noun: string | undefined,
+  label: string | undefined,
+  messages: KitMessages,
+): string {
+  if (transition === 'adds') return label ? `${label} not added yet` : messages['absent.not-added-yet']
+  if (transition === 'removes') return label ? `${label} removed` : messages['absent.removed']
+  return noun ? `No ${noun} at this revision` : messages['absent.not-in-revision']
 }
+
+/** What an absent pane says when it names none of its missing inputs, by what the comparison does to them. */
+const unnamedExplanation = {
+  none: 'absent.explanation',
+  adds: 'absent.explanation-adds',
+  removes: 'absent.explanation-removes',
+} as const satisfies Record<'none' | 'adds' | 'removes', keyof KitMessages>
 
 /**
  * The state of a pane whose revision doesn't have what the projection describes (`SubjectPresence`), in place of an
@@ -63,9 +81,10 @@ export function AbsentDomain({
 }) {
   // It says what is absent in place of a picture: it draws nothing.
   useDrawnPart(nothingDrawn)
+  const messages = useKitMessages()
   const lacks = side ? lackedBy[side] : undefined
   const transition = lacks?.change === presence.change ? lacks.transition : undefined
-  const title = absentTitle(transition, noun, label)
+  const title = absentTitle(transition, noun, label, messages)
   // Only what this revision lacks: the other side may lack other inputs.
   const missing = presence.missing[side ?? 'after'] ?? []
   const named = missing.slice(0, absentNamed).map(path => ({
@@ -88,16 +107,14 @@ export function AbsentDomain({
   return (
     <div className="empty-state" role="status" data-presence={presence.change}>
       <h3>{title}</h3>
-      <p>
-        {missing.length ? (
-          <>
-            {listed} {one ? "doesn't" : "don't"} exist at this revision.
-          </>
-        ) : (
-          <>What this projection describes doesn&apos;t exist at this revision.</>
-        )}
-        {transition && ` This change ${transition} ${one || !missing.length ? 'it' : 'them'}.`}
-      </p>
+      {missing.length ? (
+        <p>
+          {listed} {one ? "doesn't" : "don't"} exist at this revision.
+          {transition && ` This change ${transition} ${one ? 'it' : 'them'}.`}
+        </p>
+      ) : (
+        <p>{messages[unnamedExplanation[transition ?? 'none']]}</p>
+      )}
     </div>
   )
 }

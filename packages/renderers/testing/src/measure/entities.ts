@@ -164,8 +164,23 @@ export function contentTop(root: Element = document.body): ContentTop {
 }
 
 /**
+ * The text of each status part `element` marks as its own (`data-change-status`), or its `aria-label`; not its nested
+ * entities', and not an unchanged part (a badge's `Unchanged`), which states no change.
+ */
+function markedStatus(element: Element): string[] {
+  return [...element.querySelectorAll('[data-change-status]:not([data-change-status="unchanged"])')]
+    .filter(part => part.parentElement?.closest('[data-entity-id]') === element)
+    .map(part => {
+      const text = part.textContent.trim()
+      return text === '' ? (part.getAttribute('aria-label')?.trim() ?? '') : text
+    })
+    .filter(text => text !== '')
+}
+
+/**
  * Every entity element's text, `aria-label`s and `title`s (its own and its descendants'), whether painted or not, and
- * its status words drawn out of view, its name read by its labels in `names` (by ID, see `outOfViewStatus`).
+ * its status words drawn out of view, its name read by its labels in `names` (by ID, see `outOfViewStatus`), and the
+ * text of the status parts it marks (`data-change-status`).
  */
 export function entityTexts(root: Element = document.body, names: EntityLabels = {}): EntityText[] {
   return [...root.querySelectorAll('[data-entity-id]')].map(element => {
@@ -179,10 +194,12 @@ export function entityTexts(root: Element = document.body, names: EntityLabels =
     ])
     const id = element.getAttribute('data-entity-id') ?? ''
     const outOfView = outOfViewStatus(element, statusParts(element), (Object.hasOwn(names, id) ? names[id] : undefined) ?? [])
+    const marked = markedStatus(element)
     return {
       id,
       text: [...labels.filter(Boolean), ...words].join(' '),
       ...(outOfView.length ? {outOfView} : {}),
+      ...(marked.length ? {marked} : {}),
     }
   })
 }

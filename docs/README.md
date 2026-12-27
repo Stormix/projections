@@ -85,6 +85,7 @@ the same tasks: [explore](agents/explore.md), [install](agents/install.md),
   [identical changes](guides/renderer-kit-change-groups.md),
   [edge labels](guides/renderer-kit-edge-labels.md),
   [scope switches](guides/renderer-kit-scope-switches.md),
+  [the kit's words](guides/renderer-kit-words.md),
   [change emphasis](guides/change-emphasis.md), and
   [still images](guides/still-images.md)), the
   [renderer SDK guide](guides/renderer-sdk.md) and the

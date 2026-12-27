@@ -1,6 +1,6 @@
 // A status whose lone explanation fits its band (`StatusFit` `fit`): broken between words, never cut inside one.
 import type {RefObject} from 'react'
-import {changedValue, variedBeyond, variedBeyondLabel} from '@githubnext/projections-renderer-sdk/presentation'
+import {changedValue, variedBeyond} from '@githubnext/projections-renderer-sdk/presentation'
 import type {StatusPart} from '../emphasis.js'
 import {SvgIcon} from './icons.js'
 import {surfaceMark} from '../surfaces.js'
@@ -8,6 +8,7 @@ import {isAnnounced} from '../policy/emphasis.js'
 import {markerRoom, statusIconTop, svgIcon, svgIconGap, wordLines, type StatusChange} from '../svg-status.js'
 import {statusFitMetrics} from '../constants.js'
 import {textAnchorShare} from '../constants/react.js'
+import {useKitMessage} from './messages.js'
 
 /**
  * A lone status part's explanation on at most `lines` lines no wider than `room`, broken between words at the drawn
@@ -41,6 +42,7 @@ export function FittedStatus({
   band: boolean
   word: RefObject<SVGTextElement | null>
 }) {
+  const varied = useKitMessage('status.varied-beyond-tolerance')
   const lead = svgIcon + svgIconGap
   const marker = variedBeyond(change)
   // Every line keeps the marker's room, as the card was laid out for (`markerRoom`).
@@ -77,8 +79,8 @@ export function FittedStatus({
         })}
       </g>
       {marker && (
-        <g className="pk-varied" data-varied="beyond" role="img" aria-label={variedBeyondLabel}>
-          <title>{variedBeyondLabel}</title>
+        <g className="pk-varied" data-varied="beyond" role="img" aria-label={varied}>
+          <title>{varied}</title>
           <SvgIcon name="varied" x={left + lead + width(firstLine) + svgIconGap * 2} y={statusIconTop(first)} size={svgIcon} />
         </g>
       )}

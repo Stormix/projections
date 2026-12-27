@@ -1,5 +1,6 @@
 // A `ValueList`'s lines of prose (`layout="lines"`): which item is a reworded line, and how one is drawn.
-import {statusLabels} from '../emphasis.js'
+import {statusMessageIds} from '../emphasis.js'
+import {useKitMessages} from './messages.js'
 import {ProseDiff} from './prose-diff.js'
 import {useHeldPane} from './shell/frame.js'
 import {ChangeSign} from './change-sign.js'
@@ -37,9 +38,10 @@ export function RewordedLine({
   emphasis?: number
 }) {
   const pane = useHeldPane()
+  const messages = useKitMessages()
   return (
     <>
-      <span className="sr-only">{statusLabels.modified}: </span>
+      <span className="sr-only">{messages[statusMessageIds.modified]}: </span>
       {sign && !pane && (
         <ChangeSign
           change="modified"

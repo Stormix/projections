@@ -1,7 +1,8 @@
 // A list of values whose items arrive, leave or change, marked inline in their change's hue rather than each drawn as a
 // pill (`ValueList`): on a line, one per line, or as lines of prose.
 import type {ReactNode} from 'react'
-import {paneChange, statusLabels, type ChangeClassification} from '../emphasis.js'
+import {paneChange, statusMessageIds, type ChangeClassification} from '../emphasis.js'
+import {useKitMessages} from './messages.js'
 import {ValueChange, ValueText} from './diff-components.js'
 import {memberMark} from './changed-value.js'
 import {Chip} from './chip.js'
@@ -131,6 +132,7 @@ export function ValueList({
   // Where nothing can be selected, the items are text, not buttons (a chip sees to its own).
   const selectable = useSelectable()
   const pane = useHeldPane()
+  const messages = useKitMessages()
   // A held pane shows each item as its side has it: a modified item's old value in Before, its new one in After.
   const own = (item: ValueItem) => (pane === 'before' && item.change === 'modified' && item.was !== undefined ? item.was : item.label)
   // In the diff, each item marks its own change at the host's emphasis, even in an unchanged card (whose emphasis is 0).
@@ -212,7 +214,7 @@ export function ValueList({
     if (both) {
       return (
         <>
-          <span className="sr-only">{statusLabels.modified}: </span>
+          <span className="sr-only">{messages[statusMessageIds.modified]}: </span>
           <ValueText before={text(item.was)} after={text(item.label, suffix)} paint={item.paint ?? true} />
         </>
       )

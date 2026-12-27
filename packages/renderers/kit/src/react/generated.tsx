@@ -1,9 +1,7 @@
 import {useId, useState, type ReactNode} from 'react'
 import type {Varied} from '@githubnext/projections-schemas'
 import {
-  generatedLabel,
   generatedText,
-  generatedTitle,
   generatedWords,
   identifier,
   keyed,
@@ -14,6 +12,7 @@ import {
 import {Prose} from './components.js'
 import {Icon} from './icons.js'
 import {Interactive} from './shell/frame.js'
+import {useKitMessages} from './messages.js'
 
 /** A word diff's run as the passage draws it: shared text plain, removed text struck through, added text inserted. */
 function wordRun(key: string, run: WordRun): ReactNode {
@@ -37,10 +36,11 @@ function wordRun(key: string, run: WordRun): ReactNode {
  * summary is never mistaken for an extracted fact. A field label, never a change badge.
  */
 export function GeneratedMark() {
+  const messages = useKitMessages()
   return (
-    <span className="pk-generated-mark" data-generated-mark="" title={generatedTitle}>
+    <span className="pk-generated-mark" data-generated-mark="" title={messages['generated.title']}>
       <Icon name="generated" />
-      {generatedLabel}
+      {messages['generated.label']}
     </span>
   )
 }
@@ -117,6 +117,7 @@ export function GeneratedText({
 }) {
   const [shown, setShown] = useState(false)
   const id = useId()
+  const messages = useKitMessages()
   const label = (
     <div className="pk-generated-label" id={id}>
       <span className="pk-generated-name" {...identifier}>
@@ -145,7 +146,7 @@ export function GeneratedText({
             <Prose>{words}</Prose>
           </span>
           <Toggle pressed={shown} onToggle={() => setShown(!shown)}>
-            {shown ? "After's wording" : "Before's wording"}
+            {shown ? messages['generated.after-wording'] : messages['generated.before-wording']}
           </Toggle>
         </div>
       </div>
@@ -159,17 +160,17 @@ export function GeneratedText({
   ) : (
     <div className="pk-generated-pair">
       <div className="pk-generated-side">
-        <div className="pk-generated-side-label">Before</div>
+        <div className="pk-generated-side-label">{messages['generated.before']}</div>
         {before === undefined ? (
-          <div className="pk-generated-passage pk-generated-absent">None</div>
+          <div className="pk-generated-passage pk-generated-absent">{messages['generated.none']}</div>
         ) : (
           <Passage value={before} side="before" />
         )}
       </div>
       <div className="pk-generated-side">
-        <div className="pk-generated-side-label">After</div>
+        <div className="pk-generated-side-label">{messages['generated.after']}</div>
         {after === undefined ? (
-          <div className="pk-generated-passage pk-generated-absent">None</div>
+          <div className="pk-generated-passage pk-generated-absent">{messages['generated.none']}</div>
         ) : (
           <Passage value={after} side="after" />
         )}
@@ -199,7 +200,7 @@ export function GeneratedText({
         <Interactive>
           <div className="pk-generated-note">
             <Toggle pressed={shown} onToggle={() => setShown(!shown)}>
-              Word diff
+              {messages['generated.word-diff']}
             </Toggle>
           </div>
         </Interactive>

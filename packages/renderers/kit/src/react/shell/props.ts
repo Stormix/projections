@@ -23,6 +23,7 @@ import type {EmphasisOf} from '../../emphasis.js'
 import type {ComparisonModel} from '../../model.js'
 import type {ScopedParts, ScopeView} from '../../scope.js'
 import type {ScheduledStep} from '../../timeline.js'
+import type {KitMessageId} from '../../messages.js'
 
 /**
  * The extraction type a renderer receives: `RendererProps<'database/v0'>` types a renderer of one domain
@@ -330,6 +331,17 @@ export interface MountOptions {
         context?: (all: ComparisonModel, changes: ReadonlySet<string>, renderer: string) => Iterable<string>
         groups?: boolean
       }
+  /**
+   * The renderer's own wording of the kit's fixed words, by ID (`kitMessages`, `KitMessageId`): the table's `Change`
+   * heading, the status words (`status.added`), an absent revision's titles and the rest. Each ID left out keeps its
+   * English. The kit's components read them through `useKitMessage`. Only words without arguments can be replaced so
+   * far: words with a count, a name or a noun in them stay English.
+   *
+   * ```tsx
+   * mountRenderer(View, {name: 'catalog', capabilities, messages: {'status.added': 'Añadido', 'table.change-heading': 'Cambio'}})
+   * ```
+   */
+  messages?: Partial<Record<KitMessageId, string>>
   /**
    * Splits every passage the renderer draws into sentences (`PassageDiff`, and `useSentenceSplitter` for passages of
    * your own) in place of the SDK's own rules, such as `nlcstSplitter(ParseEnglish)` from `parse-english`. A

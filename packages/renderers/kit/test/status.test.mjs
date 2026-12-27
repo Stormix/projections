@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {createElement} from 'react'
 import {renderToStaticMarkup} from 'react-dom/server'
 import {joinStatusLabels, statusLine, svgStatusWidth} from '../dist/index.js'
-import {ChangeFooter, ChangeGlyph, StatusTab, SvgChangeStatus} from '../dist/react.js'
+import {Badge, ChangeFooter, ChangeGlyph, Chip, StatusTab, SvgChangeStatus} from '../dist/react.js'
 
 const status = props => renderToStaticMarkup(createElement('svg', null, createElement(SvgChangeStatus, {emphasis: 1, y: 30, ...props})))
 const words = markup => [...markup.matchAll(/<text[^>]*>([^<]*)<\/text>/gu)].map(match => match[1])
@@ -151,6 +151,24 @@ test('a single extraction reserves no room for change status: no card footer ban
   assert.doesNotMatch(group(false), /pk-group-status/u)
 })
 
+test('a status cut short keeps each character whole, a letter with its accent', async () => {
+  const {fitWords} = await import('../dist/react/fit-words.js')
+  // Three accented letters, each a letter and a combining accent: measured in code units, 4 fits one with the ellipsis.
+  const accented = 'e\u0301'.repeat(3)
+  assert.deepEqual(
+    fitWords([accented], 4, parts => parts.join('').length),
+    ['e\u0301…'],
+  )
+})
+
+test('a status word whose next part is left out stays whole, however short, with an ellipsis for that part', async () => {
+  const {fitWords} = await import('../dist/react/fit-words.js')
+  const width = parts => parts.join(' ').length
+  // Room for one word and the ellipsis, but not for any of the second word.
+  assert.deepEqual(fitWords(['改', '変更'], 2, width), ['改…'])
+  assert.deepEqual(fitWords(['Renamed', 'Modified'], 9, width), ['Renamed…'])
+})
+
 test("a footer words a change in its domain's words, one icon and one string, the generic word in its tooltip", () => {
   const footer = props => renderToStaticMarkup(createElement(ChangeFooter, {emphasis: 1, ...props}))
   const labels = markup => [...markup.matchAll(/pk-status-word pk-label">([^<]*)</gu)].map(match => match[1])
@@ -193,4 +211,24 @@ test("no status draws more than one icon: parts are joined into one string with 
   assert.deepEqual(statusLine(parts), {status: 'modified', glyph: '~', icon: 'modified', label: 'Moved, minor upgrade and superseded'})
   // A later word keeps an acronym's capitals, and a repeated word is said once.
   assert.equal(joinStatusLabels(['Added', 'MCP tool', 'Added']), 'Added and MCP tool')
+})
+
+test('a badge, a glyph cell and a chip mark the element that holds their status words, so a check reads them in any language', () => {
+  const marked = markup => [...markup.matchAll(/data-change-status="([a-z]+)"[^>]*>([^<]*)/gu)].map(match => [match[1], match[2].trim()])
+  assert.deepEqual(marked(renderToStaticMarkup(createElement(Badge, {status: 'modified', renamed: true}))), [
+    ['renamed', ''],
+    ['modified', ''],
+  ])
+  assert.match(
+    renderToStaticMarkup(createElement(Badge, {status: 'added'})),
+    /data-change-status="added"[^>]*><span class="pk-label">Added</u,
+  )
+  assert.match(
+    renderToStaticMarkup(createElement(ChangeGlyph, {change: {status: 'removed'}, emphasis: 1})),
+    /class="pk-status-text" data-change-status="removed".*<span class="sr-only">Removed<\/span>/u,
+  )
+  assert.match(
+    renderToStaticMarkup(createElement(Chip, {label: 'a', id: 'a', change: 'added'})),
+    /<span class="sr-only" data-change-status="added">Added:/u,
+  )
 })

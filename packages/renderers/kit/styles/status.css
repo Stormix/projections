@@ -165,7 +165,14 @@
  */
 .pk {
   --pk-footer-height: calc(var(--projections-font-size-xs) * 1.5);
-  --pk-status-width: 11ch;
+  /*
+   * Room for `~ Modified`, and for a renderer's longer status words (`--pk-status-extra`, set by the shell) up to a third
+   * of the frame's width, so a long word never crowds a narrow pane's names and values: past that it ends in an
+   * ellipsis, the whole status its tooltip (`StatusText`).
+   */
+  --pk-status-width: max(11ch, min(calc(11ch + var(--pk-status-extra, 0ch)), var(--pk-status-most)));
+  /* The most a renderer's own status words widen a status: a third of the frame. */
+  --pk-status-most: 33vw;
 }
 .pk-change-footer {
   display: flex;
@@ -229,6 +236,30 @@
 }
 .pk-change-status .pk-status-part > .pk-icon {
   flex: none;
+}
+/*
+ * A status cut short (`data-status-cut`: a renderer's word wider than the room, measured by `StatusText`) keeps each
+ * part's icon and ends its word in an ellipsis, the whole status its tooltip. Only then: clipping a word that fits would
+ * cut off its last glyph's overhang.
+ */
+.pk-change-status [data-status-cut] .pk-status-part {
+  min-width: 0;
+  max-width: 100%;
+}
+.pk-change-status [data-status-cut] .pk-status-part > .pk-icon {
+  flex: none;
+}
+.pk-change-status [data-status-cut] .pk-status-part > .pk-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/*
+ * A renderer's own words (`data-kit-words`) widen a table's Change column, a `max-content` track (table.css), only to `--pk-status-most`, so a long word never crowds a
+ * narrow pane's names and values: past that it ends in an ellipsis, the whole status its tooltip (`StatusText`).
+ */
+.pk[data-kit-words] .pk-table-status > .pk-change-status {
+  max-width: max(var(--pk-status-width), var(--pk-status-most));
 }
 /*
  * A footer strip is one line high, reserved whether or not it shows anything, so a status there never wraps. Where its

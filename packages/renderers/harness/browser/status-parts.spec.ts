@@ -1,5 +1,5 @@
 import {expect, test} from '@playwright/test'
-import {openStage, type EntitySample} from '@githubnext/projections-renderer-testing/playwright'
+import {openStage, type EntitySample, type EntityText} from '@githubnext/projections-renderer-testing/playwright'
 import {harnessInspector} from '@githubnext/projections-renderer-harness/playwright'
 
 /**
@@ -32,4 +32,20 @@ test('the probe reads status parts apart from an entity’s name', async ({page}
   expect(status('probe:spoken')).toEqual([])
   // A nested entity is never its parent's status part, whatever its class.
   expect(status('probe:parent')).toEqual([])
+})
+
+test('the probe reads a marked status in any language, but never an unchanged one as a change', async ({page}, testInfo) => {
+  test.skip(testInfo.project.name !== 'chromium-desktop', 'The probe reads the DOM, the same in every engine.')
+  const stage = await openStage(page, harnessInspector(), {scenario: 'graph/npm-react-update', progress: 1, comparisonMode: 'diff'})
+  await stage.frame.locator('.pk').evaluate(root => {
+    const probe = document.createElement('div')
+    probe.innerHTML = `
+      <div data-entity-id="probe:localized"><span class="badge added" data-change-status="added">Añadido</span></div>
+      <div data-entity-id="probe:unchanged"><span class="badge unchanged" data-change-status="unchanged">Sin cambios</span></div>`
+    root.append(probe)
+  })
+  const texts = new Map((await stage.measure<EntityText[]>('statusText')).map(text => [text.id, text]))
+  expect(texts.get('probe:localized')?.marked).toEqual(['Añadido'])
+  // An Unchanged badge states no change, so `status-text` never takes it for one.
+  expect(texts.get('probe:unchanged')?.marked).toBeUndefined()
 })

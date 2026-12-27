@@ -94,11 +94,11 @@ test('a growing sign takes its growth in 64ths; a chip list, not the chip, keeps
 
 test('a chip says its status tab in words, and without its own emphasis fades the tab with the item around it', () => {
   const renamed = chip({label: 'x', change: 'modified', status: {status: 'modified', renamed: true}})
-  assert.match(renamed, /<span class="sr-only">Renamed and modified: <\/span>/u)
+  assert.match(renamed, /<span class="sr-only" data-change-status="modified">Renamed and modified: <\/span>/u)
   assert.match(renamed, /data-chip-inherits=""/u)
   assert.match(
     chip({label: 'x', status: {status: 'added'}}),
-    /<span class="sr-only">Added: <\/span>/u,
+    /<span class="sr-only" data-change-status="added">Added: <\/span>/u,
     'a status says itself without a change',
   )
   assert.doesNotMatch(chip({label: 'x', change: 'added', status: {status: 'added'}, emphasis: 0.5}), /data-chip-inherits/u)

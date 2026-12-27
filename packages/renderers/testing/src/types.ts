@@ -333,6 +333,11 @@ export interface EntityText {
    * its frame by a long cell.
    */
   outOfView?: string[]
+  /**
+   * The text of each status part the entity marks as its own (`data-change-status`), visible or for assistive
+   * technology: its status in the renderer's words, whatever language they are in.
+   */
+  marked?: string[]
 }
 
 /** Where the renderer's content starts: the top of its first entity, canvas or marked content region, and which element it is. */

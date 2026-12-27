@@ -1,7 +1,8 @@
 // Quiet text for a card's facts: a key-value list with human labels (`Facts`, `Fact`). Lists of values marked inline
 // (`ValueList`) are in value-list.tsx, exported from here too.
 import {use, type ReactNode} from 'react'
-import {paneChange, statusLabels, type ChangeClassification} from '../emphasis.js'
+import {paneChange, statusMessageIds, type ChangeClassification} from '../emphasis.js'
+import {useKitMessages} from './messages.js'
 import {memberMark} from './changed-value.js'
 import {useHeldPane} from './shell/frame.js'
 import {emphasisStyle, markTags, ValueMark} from './value-mark.js'
@@ -79,6 +80,7 @@ export function Fact({
   const value = (font ?? listFont) === 'code' && hasContent(children) ? codeValue(children) : children
   const name = labelIn(use(LabelFontContext), label)
   const pane = useHeldPane()
+  const messages = useKitMessages()
   const shown = paneChange(change, pane)
   const changed = shown !== 'unchanged'
   // A held pane shows one revision: its changes in their hue, never struck through (`del`) or underlined (`ins`).
@@ -88,7 +90,7 @@ export function Fact({
       <dt className="pk-type-label">
         {changed ? (
           <Label className="pk-value-mark" data-change={shown} {...memberMark(shown, pane)}>
-            <span className="sr-only">{statusLabels[shown]}: </span>
+            <span className="sr-only">{messages[statusMessageIds[shown]]}: </span>
             {name}
           </Label>
         ) : (

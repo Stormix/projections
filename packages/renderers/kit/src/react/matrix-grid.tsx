@@ -2,7 +2,8 @@
 // each cell only what its headings don't say, by default a mark that one exists there.
 import {isValidElement, type ReactNode} from 'react'
 import {declaredFont, identifier as identifierAttributes} from '@githubnext/projections-renderer-sdk/presentation'
-import {paneChange, statusLabels, type ChangeClassification} from '../emphasis.js'
+import {paneChange, statusMessageIds, type ChangeClassification} from '../emphasis.js'
+import {useKitMessage, useKitMessages} from './messages.js'
 import {memberMark} from './changed-value.js'
 import {useHeldPane, useSelectable} from './shell/frame.js'
 import {useDrawnPart} from './drawn-report.js'
@@ -134,7 +135,8 @@ function Heading({
 }) {
   const pane = useHeldPane()
   const shown = paneChange(value.change ?? 'unchanged', pane)
-  const status = said(shown) && <span className="sr-only">{statusLabels[shown]}: </span>
+  const word = useKitMessage(statusMessageIds[shown])
+  const status = said(shown) && <span className="sr-only">{word}: </span>
   const label = value.label ?? value.key
   const code = codeAxis(axis)
   const marks = axisMarks(axis)
@@ -196,8 +198,8 @@ export function MatrixGrid({
   columns,
   cell,
   caption,
-  vacant = 'None',
-  present = 'Present',
+  vacant: vacantSaid,
+  present: presentSaid,
   across = false,
   emphasis,
   onSelect,
@@ -236,6 +238,9 @@ export function MatrixGrid({
 }) {
   const style = emphasis === undefined ? undefined : ({'--emphasis': emphasis} as Record<string, number>)
   const pane = useHeldPane()
+  const messages = useKitMessages()
+  const vacant = vacantSaid ?? messages['matrix.vacant']
+  const present = presentSaid ?? messages['matrix.present']
   useDrawnPart(matrixDrawn(rows, columns, (row, column) => cell(row, column)?.change))
   const selectable = useSelectable()
   const selectControl = useSelectControl()
@@ -273,7 +278,7 @@ export function MatrixGrid({
             </span>
           )}
           <span className="sr-only">
-            {said(found.change) ? `${statusLabels[found.change]}: ` : ''}
+            {said(found.change) ? `${messages[statusMessageIds[found.change]]}: ` : ''}
             {found.title ?? (content ? '' : present)}
           </span>
         </Cell>

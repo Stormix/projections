@@ -21,6 +21,7 @@ import {cardMemberMark} from './changed-value.js'
 import {statusRoomFor, useComparing, useHeldPane, useSelectable} from './shell/frame.js'
 import {useSelectControl} from './select-control.js'
 import {mixedChange, type ChangeClassification, type StatusPart} from '../emphasis.js'
+import {useKitMessage} from './messages.js'
 import {cardMarks} from './card-marks.js'
 import {GridBand, GridFoldCard, GridFoldsProvider, useGridFolds, useGridSlot} from './grid-folds.js'
 import {DrawnContext, useDrawnCard, useDrawnGroup} from './drawn-report.js'
@@ -436,9 +437,10 @@ export function EntityCard({
 }
 
 /** A card's relationships, one selectable row each (`RelationshipItem`). */
-export function RelationshipList({children, label = 'Relationships'}: {children: ReactNode; label?: string}) {
+export function RelationshipList({children, label}: {children: ReactNode; label?: string}) {
+  const unnamed = useKitMessage('relationships.list')
   return (
-    <ul className="pk-relationship-list" aria-label={label}>
+    <ul className="pk-relationship-list" aria-label={label ?? unnamed}>
       {children}
     </ul>
   )

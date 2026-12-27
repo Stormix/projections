@@ -204,7 +204,7 @@ test('markup: identifiers are marked, effects are words, and status footers are 
   assert.doesNotMatch(diff, /[▲⇱⚠]/u, 'status is words, not glyphs')
   assert.match(
     diff,
-    /class="pk-chip pk-part rp-chip" data-projections-surface="chip" data-change="removed" data-chip-change="removed"[^>]*><span class="pk-chip-body"><span class="pk-icon pk-chip-sign" data-icon="removed" data-icon-variant="bare" aria-hidden="true"><\/span><span class="sr-only">Removed: <\/span>/u,
+    /class="pk-chip pk-part rp-chip" data-projections-surface="chip" data-change="removed" data-chip-change="removed"[^>]*><span class="pk-chip-body"><span class="pk-icon pk-chip-sign" data-icon="removed" data-icon-variant="bare" aria-hidden="true"><\/span><span class="sr-only" data-change-status="removed">Removed: <\/span>/u,
   )
 
   const quiet = renderToStaticMarkup(
