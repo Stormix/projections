@@ -17,6 +17,7 @@ import type {MoveWindow} from './held-crossings.js'
 import {stageLayout} from './layouts.js'
 import {bandsLayers, layerBands} from './bands.js'
 import {holdUnion} from './held-union.js'
+import {steadyRoutes} from './steady-routes.js'
 import {transitionTiming, type Ends} from './timing.js'
 
 /**
@@ -185,6 +186,9 @@ export async function createGraphTransition(
     })
   // Between the first step and the last, the union is held with no card moved one way that the last step moves back.
   if (union) holdUnion(stages, union, ends, axis, moves, looks, frameOf, redrawn)
+  // Where a move would redraw a relationship between cards that never move, it keeps one course throughout instead, where
+  // that leaves fewer routes redrawn than the held union does.
+  steadyRoutes(stages, union, kept, ends, looks, {moves, redrawnBy: redrawn, frame: frameOf})
   const frame = frameOf(stages)
   const diff = union ? diffFrame(union, entities, edgeAliases) : frame(1)
   return Object.assign(frame, {layouts: stages.filter((stage, index) => stages.indexOf(stage) === index), diff})

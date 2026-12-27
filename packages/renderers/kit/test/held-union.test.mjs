@@ -468,3 +468,55 @@ test('the held union, standing still, may run a held route along another only wh
   // Not drawn while the union is held: nothing to hide.
   assert.deepEqual([...heldLinesClash(held, new Set(['kept']), looks, {...drawing, routes: new Set(['kept'])})], [])
 })
+
+test('a relationship between cards that never move stays drawn while a card arrives beside its course, both ways', async () => {
+  // Two stars side by side. `app` gains a child where `worker`'s route to `tool` runs straight down at Before, so the
+  // router sends that route round the far side of `tls` at After: no morph carries a route across a card, and it would
+  // fade out on one course and in on the other while none of its cards moved.
+  const side = arrives =>
+    extraction(
+      'graph/v0',
+      ['app', 'base', 'tls', 'certs', ...(arrives ? ['extra'] : []), 'worker', 'runtime', 'tool', 'lib'].map(id => entity(id)),
+      [
+        ...['base', 'tls', 'certs', ...(arrives ? ['extra'] : [])].map(id => relationship(`app->${id}`, 'app', id)),
+        ...['runtime', 'tool', 'lib'].map(id => relationship(`worker->${id}`, 'worker', id)),
+      ],
+    )
+  for (const [before, after] of [
+    [side(false), side(true)],
+    [side(true), side(false)],
+  ]) {
+    const model = comparisonModel(before, after, await compare(before, after))
+    const transition = await createGraphTransition(model, scheduleSteps(model))
+    const drawn = progress =>
+      new Set(
+        transition(progress)
+          .edges.filter(edge => edge.opacity >= 0.999)
+          .map(edge => edge.key),
+      )
+    const kept = [...drawn(0)].filter(key => drawn(1).has(key))
+    assert.ok(kept.includes('worker->tool'))
+    const steps = Array.from({length: 101}, (_, index) => index / 100)
+    for (const progress of [...steps, ...steps.toReversed()]) {
+      const frame = transition(progress)
+      for (const key of kept) {
+        const edge = frame.edges.find(each => each.key === key)
+        assert.ok((edge?.opacity ?? 0) >= 0.999, `${key} fades to ${edge?.opacity ?? 0} at ${progress}`)
+        const through = frame.nodes.filter(
+          node =>
+            node.opacity > 0.5 &&
+            node.id !== edge.fromId &&
+            node.id !== edge.toId &&
+            sampleSpline(edge.points).some(
+              point => Math.abs(point.x - node.x) < node.width / 2 - 2 && Math.abs(point.y - node.y) < node.height / 2 - 2,
+            ),
+        )
+        assert.deepEqual(
+          through.map(node => node.id),
+          [],
+          `${key} passes through a card at ${progress}`,
+        )
+      }
+    }
+  }
+})

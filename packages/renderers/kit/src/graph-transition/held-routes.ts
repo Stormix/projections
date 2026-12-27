@@ -39,10 +39,10 @@ export function samePorts(a: RoutePorts | undefined, b: RoutePorts | undefined):
 }
 
 /** The block a card is in, if any. */
-const blockOf = (layout: GraphLayout, id: string) => [...layout.blocks.values()].find(block => block.members.includes(id))
+export const blockOf = (layout: GraphLayout, id: string) => [...layout.blocks.values()].find(block => block.members.includes(id))
 
 /** Whether two blocks are the same one: the same cards, in the same order, in the same box. */
-function sameBlock(a: LayoutBlock, b: LayoutBlock | undefined): boolean {
+export function sameBlock(a: LayoutBlock, b: LayoutBlock | undefined): boolean {
   return (
     !!b &&
     samePoint(a, b) &&
