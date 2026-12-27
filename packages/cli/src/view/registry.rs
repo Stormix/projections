@@ -24,13 +24,39 @@ pub struct Record {
     pub control: Option<String>,
     pub pid: u32,
     pub trust: bool,
+    /// It holds the extractor fixed (`--hold-extractor`, [`crate::runtime::hold`]).
+    pub hold_extractor: bool,
+    /// It refuses every network access (`--offline`, [`crate::network::offline`]).
+    pub offline: bool,
 }
 
 impl Record {
+    /// Why this viewer can't run this process's extractions: the switch it was started with, or without, that this
+    /// process differs on (`--hold-extractor`, `--offline`). Its runs take their switches from it, not from whoever
+    /// asks.
+    pub fn mismatch(&self) -> Option<String> {
+        let said = |switch: &str, running: bool| {
+            let (it, this) = if running { ("with", "without") } else { ("without", "with") };
+            format!(
+                "The running viewer was started {it} {switch}, and this command runs {this} it: run projections view show {this} it to restart the viewer, or this command {it} it"
+            )
+        };
+        if self.hold_extractor != crate::runtime::hold::held() {
+            return Some(said("--hold-extractor", self.hold_extractor));
+        }
+        (self.offline != crate::network::offline()).then(|| said("--offline", self.offline))
+    }
+
     pub fn json(&self) -> Value {
         let mut value = json!({"format": "projections.viewer", "version": 1, "url": self.url, "pid": self.pid, "trust": self.trust});
         if let Some(control) = &self.control {
             value["control"] = json!(control);
+        }
+        if self.hold_extractor {
+            value["holdExtractor"] = json!(true);
+        }
+        if self.offline {
+            value["offline"] = json!(true);
         }
         value
     }
@@ -63,6 +89,8 @@ impl Record {
             control: value["control"].as_str().map(str::to_owned),
             pid: u32::try_from(value["pid"].as_u64()?).ok()?,
             trust: value["trust"].as_bool()?,
+            hold_extractor: value["holdExtractor"].as_bool().unwrap_or(false),
+            offline: value["offline"].as_bool().unwrap_or(false),
         })
     }
 }
@@ -281,11 +309,27 @@ mod tests {
             control: Some("k".into()),
             pid: 7,
             trust: true,
+            hold_extractor: false,
+            offline: false,
         };
         assert_eq!(Record::parse(&record.json()), Some(record.clone()));
         // An earlier version's record, without a control key, still names its viewer.
-        let earlier = Record { control: None, ..record };
+        let earlier = Record {
+            control: None,
+            ..record.clone()
+        };
         assert_eq!(Record::parse(&earlier.json()), Some(earlier));
+        // One that holds the extractor fixed says so, and a record without it doesn't.
+        let held = Record {
+            hold_extractor: true,
+            offline: true,
+            ..record
+        };
+        assert_eq!(
+            (&held.json()["holdExtractor"], &held.json()["offline"]),
+            (&json!(true), &json!(true))
+        );
+        assert_eq!(Record::parse(&held.json()), Some(held));
         assert_eq!(Record::parse(&json!({"format": "other"})), None);
     }
 
@@ -296,6 +340,8 @@ mod tests {
             control: None,
             pid: 7,
             trust: false,
+            hold_extractor: false,
+            offline: false,
         };
         assert_eq!(record("http://127.0.0.1:4100/ab12/").address(), Some((4100, "ab12".to_owned())));
         assert_eq!(record("http://127.0.0.1:4100/../").address(), None);
@@ -310,6 +356,8 @@ mod tests {
             control,
             pid,
             trust: false,
+            hold_extractor: false,
+            offline: false,
         };
         // An earlier version's record has no control key: while its process runs, it is kept and nothing is sent.
         assert_eq!(verdict(&record(None, std::process::id()), limit).await, Verdict::Earlier);

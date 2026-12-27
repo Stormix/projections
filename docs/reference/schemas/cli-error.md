@@ -42,7 +42,7 @@ What failed (a stable code), where, the evidence and what to do next.
 
 | Property | Type | Required | Description |
 |---|---|---|---|
-| `code` | `"TRUST_REQUIRED"` or `"EXTRACTOR_FAILED"` or `"INVALID_EXTRACTION"` or `"INVALID_INPUT"` or `"INVALID_DEFINITION"` or `"ERROR"` | Yes |  |
+| `code` | `"TRUST_REQUIRED"` or `"INSTALL_NEEDS_NETWORK"` or `"EXTRACTOR_FAILED"` or `"INVALID_EXTRACTION"` or `"INVALID_INPUT"` or `"INVALID_DEFINITION"` or `"ERROR"` | Yes |  |
 | `message` | string | Yes |  |
 | `hint` | string |  | What to do next. |
 | `diagnostics` | array of [`diagnostic`](#diagnostic) | Yes |  |

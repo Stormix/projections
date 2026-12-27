@@ -129,7 +129,7 @@ test("a semicolon inside an item's signature doesn't end its guard", () => {
 test('a guard reads on past a block an expression carries on, and stops at the end of what it guards', () => {
   // Measured against tree-sitter: the scanner ended these two early, at their first block.
   assert.ok(plan('packages/cli/src/browser/session.rs', 144).platforms.length > 0, '`let … = if … { … } else { None };`')
-  assert.ok(plan('packages/cli/src/view/registry.rs', 337).platforms.length > 0, '`if unsafe { … } != 0 { … }`')
+  assert.ok(plan('packages/cli/src/view/registry.rs', 385).platforms.length > 0, '`if unsafe { … } != 0 { … }`')
   const rust = [
     'fn main() {', //  1
     '    #[cfg(unix)]', //  2

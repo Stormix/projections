@@ -26,7 +26,7 @@ var baseVariables = []string{
 	"LOCALAPPDATA",
 	// Set only offline (--offline), by the runner, so the tools an extractor runs download nothing where they can help it.
 	"CARGO_NET_OFFLINE", "GOPROXY", "GONOPROXY", "npm_config_offline", "YARN_ENABLE_OFFLINE_MODE",
-	"PIP_NO_INDEX", "UV_OFFLINE", "COMPOSER_DISABLE_NETWORK", "MAVEN_ARGS", "GIT_NO_LAZY_FETCH",
+	"COREPACK_ENABLE_NETWORK", "PIP_NO_INDEX", "UV_OFFLINE", "COMPOSER_DISABLE_NETWORK", "MAVEN_ARGS", "GIT_NO_LAZY_FETCH",
 }
 
 // ToolCommand is a tool to run with [Request.Run], without a shell.

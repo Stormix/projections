@@ -14,6 +14,7 @@ These apply to every command.
 | `-C, --directory <DIR>` | Run as if started in DIR, any directory of the repository. Default: `.`. |
 | `--root <DIR>` | The project: the directory whose .github/projections (or .projections) holds the definitions; outside the -C directory's repository, its own repository. Default: the nearest one from the -C directory up to the repository's root. |
 | `--offline` | Refuse every network access Projections would start: CI's extractions, pull requests, a commit's package installs and a partial clone's fetches; PROJECTIONS_OFFLINE=1 does the same. |
+| `--hold-extractor` | Run a commit whose lockfiles differ from the working tree's over the working tree's installed packages, and so with the extractor they hold, rather than fail when its own can't be installed; labeled in the extraction; PROJECTIONS_HOLD_EXTRACTOR=1 does the same. |
 
 ## Commands
 

@@ -11,8 +11,16 @@ impl Runner {
     /// working tree's installed packages ([`super::lend`]): a copy of the program's revision, or a copy or workspace
     /// of the examined commit whose dependencies are borrowed, as [`Runner::place`] decides, where the working tree
     /// has a `node_modules` beside the revision's files. Each copy is taken to hold its whole revision.
+    /// One that holds the extractor fixed ([`Runner::held_for`]), a built-in's included, runs over the working tree's
+    /// packages, lent or not; a run in a container never is.
     pub(in crate::runtime) fn may_lend(&self, examined: &Revision, program: &Revision, definition: &Value) -> Result<bool> {
-        if definition["extractor"].is_string() || self.isolation.is_some() {
+        if self.isolation.is_some() {
+            return Ok(false);
+        }
+        if self.held_for(examined, program, definition)? {
+            return Ok(true);
+        }
+        if definition["extractor"].is_string() {
             return Ok(false);
         }
         let root = self.repository_root()?;
@@ -42,6 +50,6 @@ impl Runner {
             return Ok(false);
         }
         let differing = self.borrowed_lockfiles_for(examined, definition)?;
-        Ok(!(self.trust && self.node_install(examined, definition, &differing).is_some()))
+        Ok(!(self.trust && !self.holds_extractor() && self.node_install(examined, definition, &differing).is_some()))
     }
 }

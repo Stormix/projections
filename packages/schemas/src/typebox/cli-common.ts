@@ -52,7 +52,15 @@ export const CliErrorReportSchema = define(
   'report',
   Closed(
     {
-      code: Type.Enum(['TRUST_REQUIRED', 'EXTRACTOR_FAILED', 'INVALID_EXTRACTION', 'INVALID_INPUT', 'INVALID_DEFINITION', 'ERROR']),
+      code: Type.Enum([
+        'TRUST_REQUIRED',
+        'INSTALL_NEEDS_NETWORK',
+        'EXTRACTOR_FAILED',
+        'INVALID_EXTRACTION',
+        'INVALID_INPUT',
+        'INVALID_DEFINITION',
+        'ERROR',
+      ]),
       message: Type.String(),
       hint: Type.Optional(Type.String({description: 'What to do next.'})),
       diagnostics: Type.Array(CliDiagnosticSchema),

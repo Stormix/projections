@@ -197,7 +197,13 @@ class ToolTest(unittest.TestCase):
         self.assertNotIn("PROJECTIONS_TEST_NOT_GRANTED", environment)
 
     def test_an_offline_run_passes_the_offline_variables_to_its_tools(self):
-        offline = {"PIP_NO_INDEX": "1", "UV_OFFLINE": "1", "npm_config_offline": "true", "GIT_NO_LAZY_FETCH": "1"}
+        offline = {
+            "PIP_NO_INDEX": "1",
+            "UV_OFFLINE": "1",
+            "npm_config_offline": "true",
+            "COREPACK_ENABLE_NETWORK": "0",
+            "GIT_NO_LAZY_FETCH": "1",
+        }
         for name, value in offline.items():
             os.environ[name] = value
             self.addCleanup(os.environ.pop, name, None)

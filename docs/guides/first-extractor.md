@@ -354,10 +354,10 @@ accurate in both cases:
 ## 6. Declare its environment (when it needs dependencies)
 
 An extractor that Node or Bun runs needs no environment file to get its
-packages: other commits borrow your installed packages, or, with `--trust`,
-install their own when their JavaScript lockfile differs (see the end of this
-section). Declare prepare steps only when the project needs more, such as a
-build or install scripts.
+packages: other commits borrow your installed packages, or, with `--trust` and
+`--remote`, install their own when their JavaScript lockfile differs (see the
+end of this section). Declare prepare steps only when the project needs more,
+such as a build or install scripts.
 
 If your extractor runs a project toolchain (`tsc`, `go list`, a build step, or
 the project's own code), it needs installed dependencies. In your working tree,
@@ -389,7 +389,8 @@ provide an environment file, other commits borrow your working tree's installed
 dependencies, and any extraction whose lockfile differs is marked _approximate_.
 An extractor that Node or Bun runs (`node extract.mjs`) is the exception: with
 `--trust` and `--remote`, a commit whose JavaScript lockfile differs installs
-its own packages in its workspace, with scripts disabled. See
+its own packages in its workspace, with scripts disabled; with `--trust` alone,
+it fails, unless `--hold-extractor` lends it yours. See
 [environments and workspaces](../runner/environments.md#environments-and-workspaces)
 for all available fields and workspace strategies.
 

@@ -62,13 +62,15 @@ pub const OFFLINE_FROM_SNAPSHOT: &str =
 /// The variables that turn ecosystem tools' downloads off, which the runner sets for every extractor, prepare step and
 /// renderer build when it is offline, and which [`crate::Context::environment`] passes on to the tools an extractor
 /// runs. Best effort outside a container: a tool that reads none of them still reaches the network.
-pub const OFFLINE_VARIABLES: [(&str, &str); 10] = [
+pub const OFFLINE_VARIABLES: [(&str, &str); 11] = [
     ("CARGO_NET_OFFLINE", "true"),
     ("GOPROXY", "off"),
     // A module `GOPRIVATE` names would otherwise come straight from its repository.
     ("GONOPROXY", "none"),
     ("npm_config_offline", "true"),
     ("YARN_ENABLE_OFFLINE_MODE", "1"),
+    // Corepack would otherwise download the package manager a project pins, before its own offline mode applies.
+    ("COREPACK_ENABLE_NETWORK", "0"),
     ("PIP_NO_INDEX", "1"),
     ("UV_OFFLINE", "1"),
     ("COMPOSER_DISABLE_NETWORK", "1"),

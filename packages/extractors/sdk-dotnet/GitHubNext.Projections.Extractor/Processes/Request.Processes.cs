@@ -48,6 +48,7 @@ public sealed partial class Request
         "GONOPROXY",
         "npm_config_offline",
         "YARN_ENABLE_OFFLINE_MODE",
+        "COREPACK_ENABLE_NETWORK",
         "PIP_NO_INDEX",
         "UV_OFFLINE",
         "COMPOSER_DISABLE_NETWORK",

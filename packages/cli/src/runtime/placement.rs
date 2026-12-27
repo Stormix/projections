@@ -12,8 +12,7 @@ use super::{
     in_place::Check,
     lending::{self, Lent},
     listing,
-    not_installed::{NotInstalled, borrowed_note},
-    revision::{Revision, named_paths, unwritable_limitation},
+    revision::{Revision, unwritable_limitation},
     short,
 };
 
@@ -325,125 +324,34 @@ impl Runner {
         let files = Some(listing::files_list(&paths)?);
         // Its dependencies: prepared there by the environment's steps, or
         // borrowed from the user's checkout.
-        let mut prepared = Vec::new();
-        let mut install_failed = false;
         // Declared, but they run repository code, which runs only with --trust.
         let selected = super::unprepared::selected(definition, environment.as_ref());
         let unprepared = super::unprepared::steps(&selected, environment.as_ref(), self.trust);
         limitations.extend(unprepared.as_deref().map(super::unprepared::limitation));
-        let mut fidelity = if unprepared.is_some() { "approximate" } else { "exact" };
-        let mut borrowed = None;
-        let checkout = match &environment {
+        let dependencies = match &environment {
             Some(environment) if !selected.is_empty() && self.trust => {
                 let keys = self.prepare_keys(examined, environment)?;
                 let options = super::unprepared::options(&selected, environment);
                 let outcomes =
                     crate::environment::prepare(self, &root, environment, &keys, &records, &options, &|event| self.progress(event))?;
-                prepared = outcomes
-                    .iter()
-                    .map(|outcome| json!({"id": outcome["id"], "key": outcome["key"]}))
-                    .collect();
-                root.clone()
-            }
-            _ => {
-                // Only the lockfiles that may pin what it reads: another's say nothing about this extraction.
-                let differing = self.borrowed_lockfiles_for(examined, definition)?;
-                let install = self.node_install(examined, definition, &differing);
-                let mut checkout = repository.clone();
-                let mut failure = None;
-                let mut refused = None;
-                if let Some(install) = install.as_ref().filter(|_| self.trust) {
-                    let path = self.environment(&[])?.get("PATH").map(std::ffi::OsString::from);
-                    let keys = self.prepare_keys(examined, &install.environment)?;
-                    let due = install.due(&keys, &records);
-                    // Installing may download from the registry, so it needs remote use; a workspace that holds the
-                    // commit's install already needs nothing.
-                    refused = due.then(|| crate::network::refusal(self, crate::network::Basis::Remote)).flatten();
-                    if refused.is_some() {
-                        // Refused: the side borrows the working tree's packages, saying why, below.
-                    } else if let Some(unavailable) = install.unavailable(path.as_deref(), &keys, &records) {
-                        // Nothing to run: say which tool is missing, once, rather than fail the same way each time.
-                        self.install_failed(super::InstallFailure {
-                            commit: commit.to_owned(),
-                            unavailable: Some(unavailable.clone()),
-                            failure: unavailable.clone(),
-                            said: Vec::new(),
-                            log: None,
-                        });
-                        failure = Some(unavailable);
-                    } else {
-                        if due {
-                            crate::network::allow(
-                                self,
-                                crate::network::Basis::Remote,
-                                format!(
-                                    "installing {}'s Node packages with {} (they may download from your registry)",
-                                    super::short(commit),
-                                    install.commands()
-                                ),
-                            )?;
-                        }
-                        match crate::environment::prepare(
-                            self,
-                            &root,
-                            &install.environment,
-                            &keys,
-                            &records,
-                            &crate::environment::Options::default(),
-                            &|event| self.progress(event),
-                        ) {
-                            Ok(outcomes) => {
-                                prepared = outcomes
-                                    .iter()
-                                    .map(|outcome| json!({"id": outcome["id"], "key": outcome["key"]}))
-                                    .collect();
-                                install.record(examined, &outcomes, lease.as_ref().map(|lease| &lease.records))?;
-                                limitations.push(format!(
-                                    "The workspace installed this commit's own Node packages with scripts disabled ({}), because its lockfiles differ from the working tree's ({}).",
-                                    install.commands(),
-                                    named_paths(&install.differing)
-                                ));
-                                checkout = root.clone();
-                            }
-                            Err(error) => {
-                                self.check_cancelled()?;
-                                let (reported, reason) = super::InstallFailure::of(commit, &error);
-                                self.install_failed(reported);
-                                failure = Some(reason);
-                            }
-                        }
-                    }
+                super::node_dependencies::Dependencies {
+                    checkout: root.clone(),
+                    prepared: outcomes
+                        .iter()
+                        .map(|outcome| json!({"id": outcome["id"], "key": outcome["key"]}))
+                        .collect(),
+                    ..Default::default()
                 }
-                if checkout == repository {
-                    let why = match (&failure, refused) {
-                        (Some(reason), _) => NotInstalled::Failed(reason.as_str()),
-                        (None, Some(refusal)) => NotInstalled::Refused(refusal),
-                        (None, None) if install.is_some() && !self.trust => NotInstalled::Untrusted,
-                        (None, None) => NotInstalled::Undeclared,
-                    };
-                    borrowed = borrowed_note(&differing, &why);
-                    if let Some(reason) = &failure {
-                        fidelity = "approximate";
-                        install_failed = true;
-                        limitations.push(format!(
-                            "Approximate: this commit's lockfiles differ from the working tree's ({}), and installing its own Node packages failed: {reason}. Dependencies were borrowed from the working tree instead.",
-                            named_paths(&differing)
-                        ));
-                    } else if !differing.is_empty() {
-                        fidelity = "approximate";
-                        let remedy = why.remedy();
-                        limitations.push(format!(
-                            "Approximate: dependencies were borrowed from the working tree, whose lockfiles differ from this commit's ({}). {remedy} {} so a workspace installs this commit's own.",
-                            named_paths(&differing),
-                            ".github/projections/environment.json"
-                        ));
-                    } else {
-                        limitations.push("Dependencies were borrowed from the working tree, whose lockfiles match this commit's.".into());
-                    }
-                }
-                checkout
             }
+            _ => self.node_dependencies(examined, definition, commit, &root, &records, lease.as_ref(), &repository)?,
         };
+        let fidelity = if unprepared.is_some() || dependencies.approximate {
+            "approximate"
+        } else {
+            "exact"
+        };
+        limitations.extend(dependencies.limitations);
+        let checkout = dependencies.checkout;
         let mut cwd = program_directory(&mut held, &mut lent, &mut notes)?;
         if cwd.as_os_str().is_empty() {
             cwd = root.clone();
@@ -470,11 +378,11 @@ impl Runner {
             tree: examined.tree.clone(),
             limitations,
             check: None,
-            prepared,
+            prepared: dependencies.prepared,
             build_outputs: Vec::new(),
             files,
-            install_failed,
-            borrowed,
+            install_failed: dependencies.install_failed,
+            borrowed: dependencies.borrowed,
             unprepared,
             _lent: lent,
             _lease: lease,

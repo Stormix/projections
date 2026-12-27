@@ -74,16 +74,16 @@ impl Runner {
         // Nor is a run that skips its prepare steps, for want of --trust.
         let skips = self.skips_preparation(program, definition, files_only)?;
         // Nor one lent the working tree's installed packages, whatever its determinism: what it loads from them is
-        // nothing the key holds.
+        // nothing the key holds. One that holds the extractor fixed runs over them ([`Runner::may_lend`]).
         let cacheable = self.cache.is_some() && !observed && !outside && !skips && (files_only || examined.is_commit());
         let key = (cacheable && !self.may_lend(examined, program, definition)?)
             .then(|| self.cache_key(examined, program, definition, &definition_digest, files_only))
             .transpose()?;
         // A commit's official extraction is the run its CI published: it comes
         // first, then this machine's cache. CI ran it with the commit's own
-        // environment file, so it doesn't stand for a run with another one.
+        // environment file, so it doesn't stand for a run with another one, nor for one that holds the extractor fixed.
         let mut unprojected = None;
-        if examined.is_commit() && self.same_environment(examined, program)? {
+        if self.ci_may_stand_for(examined, program, definition)? {
             match self.artifacts.find(
                 self,
                 examined.repository["commit"].as_str().unwrap_or_default(),

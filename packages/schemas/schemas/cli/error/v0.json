@@ -50,7 +50,15 @@
       "required": ["code", "message", "diagnostics"],
       "properties": {
         "code": {
-          "enum": ["TRUST_REQUIRED", "EXTRACTOR_FAILED", "INVALID_EXTRACTION", "INVALID_INPUT", "INVALID_DEFINITION", "ERROR"]
+          "enum": [
+            "TRUST_REQUIRED",
+            "INSTALL_NEEDS_NETWORK",
+            "EXTRACTOR_FAILED",
+            "INVALID_EXTRACTION",
+            "INVALID_INPUT",
+            "INVALID_DEFINITION",
+            "ERROR"
+          ]
         },
         "message": {"type": "string"},
         "hint": {"description": "What to do next.", "type": "string"},

@@ -143,7 +143,9 @@ impl Runner {
             let prepared: Vec<Value> = selected.iter().map(|step| json!([step.id, keys.get(&step.id)])).collect();
             return Ok(json!({"prepared": prepared}));
         }
+        // Held fixed, it borrows the working tree's packages rather than install its own.
         if self.trust
+            && !self.holds_extractor()
             && let Some(install) = self.node_install(examined, definition, &self.borrowed_lockfiles_for(examined, definition)?)
         {
             let keys = self.prepare_keys(examined, &install.environment)?;

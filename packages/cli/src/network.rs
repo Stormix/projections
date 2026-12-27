@@ -79,7 +79,7 @@ pub fn offline() -> bool {
 }
 
 /// Whether a switch variable's `value` turns it on.
-fn truthy(value: &str) -> bool {
+pub(crate) fn truthy(value: &str) -> bool {
     !matches!(value.trim().to_ascii_lowercase().as_str(), "" | "0" | "false" | "no" | "off")
 }
 
