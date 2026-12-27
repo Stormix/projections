@@ -48,6 +48,7 @@ import {
 } from '../src/lib.mjs'
 import {maxWidthInput} from '../src/max-width.mjs'
 import {maxImageBytes, publishTarget, repositoryDirectory, subjectProblem} from '../src/publish-target.mjs'
+import {cliCandidates} from '../src/pull-request/lib.mjs'
 import {releaseSignerPattern} from '../src/release.mjs'
 import {removedInputErrors, removedInputs} from '../src/removed.mjs'
 import {executableOnPath} from '../src/tools.mjs'
@@ -136,6 +137,7 @@ test('the install picks one release, verifies it to the approved job and tag, an
     majorFromCheckout,
     predatesBundles,
     projectionsRepositoryId,
+    releaseBefore,
     releaseDownloadUrl,
     releaseSignerIdentity,
   } = await import('../src/release.mjs')
@@ -246,6 +248,11 @@ test('the install picks one release, verifies it to the approved job and tag, an
   assert.equal(latestFloor('0.7.0-dev.abc1234'), 'v0.7.0')
   assert.equal(latestFloor('0.7.0-rc.1'), undefined)
   for (const version of [undefined, '', 'main', 'v0.7.0']) assert.equal(latestFloor(version), undefined, String(version))
+  // While the Action's own release isn't published, the latest release may be the version just before it.
+  assert.equal(releaseBefore('v0.13.0'), 'v0.12.0')
+  assert.equal(releaseBefore('v0.12.1'), 'v0.12.0')
+  assert.equal(releaseBefore('v0.12.3'), 'v0.12.2')
+  assert.equal(releaseBefore('v1.0.0'), 'v0.0.0')
   // Releases up to v0.6.0, and that release's prereleases, have no attached bundle, so the Action can't install them.
   for (const tag of ['v0.1.0', 'v0.5.0', 'v0.6.0-rc.1', 'v0.6.0']) assert.equal(predatesBundles(tag), true, tag)
   for (const tag of ['v0.6.1-rc.1', 'v0.6.1', 'v0.7.0', 'v0.10.0', 'v1.0.0', 'main', 'v0', undefined]) {
@@ -1243,33 +1250,106 @@ test('every host installs the same way: the release, its checksum and its bundle
     }
   }
   // The redirect chooses the release, so whoever can change it (a proxy that intercepts TLS) could offer an older one,
-  // still signed: latest is never older than the Action's own release, or a -dev version's base.
-  for (const [actionVersion, offered, refused] of [
-    ['0.8.0', 'v0.7.0', true],
-    ['0.8.0', 'v0.8.0-rc.1', true],
-    ['0.8.0-dev.abc1234', 'v0.7.0', true],
-    ['0.8.0', 'v0.9.0', false],
-    ['0.8.0-rc.1', 'v0.7.0', false],
+  // still signed: latest is never older than the Action's own release, or a -dev version's base. Between a version
+  // bump and its release, the Action's own release isn't published yet (its .sha256 answers 404) and the latest is the
+  // one before it: a workflow that sets allow-previous-release installs that and says so, never one older still. The
+  // workflow allows it, never the network alone, since the proxy could answer the 404 too.
+  const latestPage = 'https://github.com/githubnext/projections/releases/latest'
+  const sums = tag => `https://github.com/githubnext/projections/releases/download/${tag}/${asset}.sha256`
+  const escaped = text => text.replaceAll('.', '\\.')
+  for (const [actionVersion, offered, allowed, published, outcome] of [
+    ['0.8.0', 'v0.7.0', false, false, 'refused'],
+    ['0.8.0', 'v0.8.0-rc.1', false, true, 'refused'],
+    ['0.8.0-dev.abc1234', 'v0.7.0', false, false, 'refused'],
+    ['0.8.0', 'v0.9.0', false, true, 'installed'],
+    ['0.8.0-rc.1', 'v0.7.0', false, false, 'installed'],
+    ['0.8.0', 'v0.7.0', true, true, 'published'],
+    ['0.8.0-dev.abc1234', 'v0.7.0', true, true, 'published'],
+    ['0.8.0', 'v0.7.0', true, false, 'previous'],
+    ['0.8.0', 'v0.7.3', true, false, 'previous'],
+    ['0.8.0', 'v0.8.0-rc.1', true, false, 'previous'],
+    ['0.8.1', 'v0.8.0', true, false, 'previous'],
+    ['1.0.0', 'v0.12.0', true, false, 'previous'],
+    ['0.8.0', 'v0.6.9', true, false, 'too old'],
+    ['0.8.2', 'v0.8.0', true, false, 'too old'],
   ]) {
-    const result = fixture.install({INPUT_VERSION: 'latest'}, offered, {actionVersion})
-    const name = `${actionVersion} offered ${offered}`
-    if (refused) {
+    const floor = `v${actionVersion.replace(/-.*/u, '')}`
+    const ownRelease = published ? fixture.routes(floor) : {}
+    const result = fixture.install(
+      {
+        INPUT_VERSION: 'latest',
+        ...(allowed ? {INPUT_ALLOW_PREVIOUS_RELEASE: 'true'} : {}),
+        FAKE_ROUTES: JSON.stringify({...ownRelease, ...fixture.routes(offered)}),
+      },
+      offered,
+      {actionVersion},
+    )
+    const name = `${actionVersion} offered ${offered}${allowed ? ', allowed' : ''}${published ? ', published' : ''}`
+    const refused = `redirected to ${escaped(offered)}, older than this Action's own release ${escaped(floor)}, so the Action won't install it`
+    if (outcome === 'refused') {
       assert.notEqual(result.status, 0, name)
       assert.match(
         result.stderr,
         new RegExp(
-          `redirected to ${offered.replaceAll('.', '\\.')}, older than this Action's own release v0\\.8\\.0, so the Action won't install it\\. Set version to an exact release tag`,
+          `${refused}\\. Set version to an exact release tag, or allow-previous-release: true while ${escaped(floor)} isn't published`,
           'u',
         ),
         name,
       )
-      assert.deepEqual(fixture.fetched(), ['https://github.com/githubnext/projections/releases/latest'], name)
+      assert.deepEqual(fixture.fetched(), [latestPage], name)
       assert.deepEqual(fixture.calls(), [], name)
+    } else if (outcome === 'published') {
+      assert.notEqual(result.status, 0, name)
+      assert.match(
+        result.stderr,
+        new RegExp(`${refused}: ${escaped(floor)} is published\\. Set version to an exact release tag`, 'u'),
+        name,
+      )
+      assert.deepEqual(fixture.fetched(), [latestPage, sums(floor)], name)
+      assert.deepEqual(fixture.calls(), [], name)
+    } else if (outcome === 'too old') {
+      assert.notEqual(result.status, 0, name)
+      assert.match(
+        result.stderr,
+        new RegExp(
+          `redirected to ${escaped(offered)}, older than v0\\.\\d+\\.\\d+, the version just before this Action's own release ${escaped(floor)}`,
+          'u',
+        ),
+        name,
+      )
+      assert.deepEqual(fixture.fetched(), [latestPage], name)
+      assert.deepEqual(fixture.calls(), [], name)
+    } else if (outcome === 'previous') {
+      assert.equal(result.status, 0, `${name}: ${result.stderr}`)
+      assert.match(
+        result.stdout,
+        new RegExp(
+          `::notice title=Projections CLI older than the Action::${escaped(floor)}, this Action's own release, isn't published yet, so the Action installs the latest release, ${escaped(offered)}`,
+          'u',
+        ),
+        name,
+      )
+      assert.deepEqual(fixture.fetched(), [latestPage, sums(floor), ...downloads(offered)], name)
+      assert.deepEqual(fixture.calls(), [verify(offered)], name)
     } else {
       assert.equal(result.status, 0, `${name}: ${result.stderr}`)
+      assert.doesNotMatch(result.stdout, /isn't published yet/u, name)
       assert.deepEqual(fixture.calls(), [verify(offered)], name)
     }
   }
+  // Only a 404 says the Action's own release isn't published: any other answer fails the install.
+  const unanswered = fixture.install(
+    {
+      INPUT_VERSION: 'latest',
+      INPUT_ALLOW_PREVIOUS_RELEASE: 'true',
+      FAKE_ROUTES: JSON.stringify({...fixture.routes('v0.7.0'), [sums('v0.8.0')]: {status: 500, json: ''}}),
+    },
+    'v0.7.0',
+  )
+  assert.notEqual(unanswered.status, 0)
+  assert.match(unanswered.stderr, /Couldn't check whether v0\.8\.0 is published: .*answered HTTP 500/u)
+  assert.doesNotMatch(unanswered.stdout, /Downloading/u)
+  assert.deepEqual(fixture.calls(), [])
   // A latest page that doesn't redirect to one of the repository's releases fails the install.
   for (const redirect of [{status: 200}, {status: 302, redirect: 'https://github.com/octo-org/other/releases/tag/v9.0.0'}]) {
     const page = {'https://github.com/githubnext/projections/releases/latest': {...redirect, json: ''}}
@@ -1382,6 +1462,45 @@ test('no install path asks a GitHub API or passes a token to anything it runs', 
     for (const name of tokenNames) assert.doesNotMatch(environment, new RegExp(`^${name}=`, 'mu'))
   }
 })
+
+test(
+  'compare installs the release before an unpublished Action when both sides are development builds, with allow-previous-release',
+  ghStandIn,
+  () => {
+    const fixture = installFixture()
+    // The Action at main's head is at 0.13.0, not yet published, and the latest release is v0.12.0. Both sides were
+    // projected by development builds, which aren't releases: compare tries each, then latest, as resolve.mjs does.
+    const {tags} = cliCandidates({producer: {cli: 'projections 0.12.1-dev.319842e'}}, {producer: {cli: 'projections 0.12.1-dev.ddf91a1'}})
+    assert.deepEqual(tags, ['v0.12.1-dev.ddf91a1', 'v0.12.1-dev.319842e', undefined])
+    const compare = extra =>
+      tags.map(tag => fixture.install({INPUT_VERSION: tag ?? 'latest', ...extra}, 'v0.12.0', {actionVersion: '0.13.0'}))
+    const download = tag => `https://github\\.com/githubnext/projections/releases/download/${tag.replaceAll('.', '\\.')}/${fixture.asset}`
+    for (const extra of [{}, {INPUT_ALLOW_PREVIOUS_RELEASE: 'true'}]) {
+      const [newer, older, latest] = compare(extra)
+      for (const [result, tag] of [
+        [newer, 'v0.12.1-dev.ddf91a1'],
+        [older, 'v0.12.1-dev.319842e'],
+      ]) {
+        assert.notEqual(result.status, 0, tag)
+        assert.match(result.stderr, new RegExp(`Couldn't download ${fixture.asset}: ${download(tag)} answered HTTP 404`, 'u'))
+      }
+      if (extra.INPUT_ALLOW_PREVIOUS_RELEASE) {
+        assert.equal(latest.status, 0, latest.stderr)
+        assert.match(
+          latest.stdout,
+          /v0\.13\.0, this Action's own release, isn't published yet, so the Action installs the latest release, v0\.12\.0/u,
+        )
+        assert.ok(fixture.outputs().includes('cli-path='))
+      } else {
+        assert.notEqual(latest.status, 0)
+        assert.match(
+          latest.stderr,
+          /redirected to v0\.12\.0, older than this Action's own release v0\.13\.0, so the Action won't install it/u,
+        )
+      }
+    }
+  },
+)
 
 test('gh and curl are found on PATH outside the working directory, also as Windows looks them up', () => {
   const lookup = (name, pathVariable, platform, cwd, executables) =>

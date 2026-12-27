@@ -235,8 +235,9 @@ export function compareTags(a, b) {
  * when it sets none. `latest` trusts the `releases/latest` redirect to choose the release, so whoever can change that
  * answer (a proxy that intercepts TLS, say) could offer an older release that is still signed. The Action's version
  * is a released version (`tools version --tag` holds it to the release tag, and between releases it stays at the last
- * one), so a release older than the Action is never the latest. A `-dev` version's floor is its base release. A
- * prerelease Action (`0.7.0-rc.1`) sets none: the latest stable release is older than it.
+ * one), so once that release is published, a release older than the Action is never the latest. Between a version
+ * bump and its release it isn't published yet, and `releaseBefore` bounds the latest instead. A `-dev` version's floor
+ * is its base release. A prerelease Action (`0.7.0-rc.1`) sets none: the latest stable release is older than it.
  */
 export function latestFloor(version) {
   const match = /^(\d+)\.(\d+)\.(\d+)(?:-(.+))?$/u.exec(version ?? '')
@@ -244,6 +245,22 @@ export function latestFloor(version) {
   const [, major, minor, patch, prerelease] = match
   if (prerelease !== undefined && !/^dev(?:\.|$)/u.test(prerelease)) return undefined
   return `v${major}.${minor}.${patch}`
+}
+
+/**
+ * The oldest release `latest` may resolve to while `floor` (a `latestFloor`) isn't published yet: the version just
+ * before it, one less in its last part that isn't 0 and 0 after that (`v0.12.0` for `v0.13.0`, `v0.12.2` for
+ * `v0.12.3`). Between a version bump merging and its release, the latest release is at least that one, so this keeps
+ * a release older still from standing in for it.
+ */
+export function releaseBefore(floor) {
+  const match = /^v(\d+)\.(\d+)\.(\d+)$/u.exec(floor)
+  if (!match) throw new Error(`Only a release tag has a version before it, not ${floor}`)
+  const parts = match.slice(1).map(Number)
+  const last = parts.findLastIndex(part => part > 0)
+  // Up to the last part that isn't 0, as it is but one less there; 0 after it.
+  const before = parts.map((part, index) => (index <= last ? part - Number(index === last) : 0))
+  return `v${before.join('.')}`
 }
 
 /** The expected digest of `asset` in a `sha256sum`-format checksum file, such as the release's `<asset>.sha256`. */

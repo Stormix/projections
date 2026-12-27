@@ -30,3 +30,6 @@ jobs:
       pull-requests: write # comment: the comment and the pull request artifacts
     with:
       pr-artifacts: true
+      # Between a version bump and its release, main's version is ahead of the latest release: the comparison installs
+      # the release before it rather than fail.
+      allow-previous-release: true

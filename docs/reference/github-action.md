@@ -20,6 +20,7 @@ Every input is optional.
 |---|---|---|
 | `trust` | `false` | Pass --trust, allowing extractors that run repository code (custom commands and toolchain-based built-ins). On pull requests this runs code from the pull request's head. Leave false unless every projection you need requires it and the workflow has no secrets or write permissions. |
 | `version` |  | CLI release to install: a release tag such as v0.7.0, a major version such as v0 (only from an Action at that tag, where it's the Action's own release), or latest. Defaults to the Action's own version tag (for @v0, the release v0 points to), else latest. latest trusts github.com's releases/latest redirect to choose the release, never older than the Action's own; pin an exact tag where a rollback to an older signed release matters. |
+| `allow-previous-release` | `false` | Install the latest release when it's the version just before the Action's own, while the Action's own release isn't published yet (as between a version bump and its release), instead of failing; the log notes it. The Action can't tell an unpublished release from one a proxy hides, so leave it off where a rollback matters. |
 | `build-from-source` | `false` | Build the CLI from the action's source instead of installing a release (needs Rust; for testing unreleased versions). |
 | `cli-path` |  | Path of a Projections CLI an earlier step installed, to use instead of installing one: on GitHub Enterprise Server that syncs actions with actions-sync (which copies no release assets), or a runner that can't reach github.com's release assets or Sigstore. The Action neither downloads nor verifies it, and says so in the log, so verify it in that step (gh attestation verify --bundle with the release's <asset>.sigstore.json). Empty installs a verified release. |
 | `working-directory` | `.` | The checkout to examine. |
@@ -113,6 +114,7 @@ Every input is optional.
 | `custom-renderers` | `true` | Draw each projection with the repository's custom renderer, as the base branch's push run packaged it, when that run had trust (trust: true): only renderer code a maintainer already merged draws, never the pull request's. 'false' always draws with the built-in renderer for each schema. |
 | `max-width` |  | The most each image's width is, in CSS pixels; wider content is scaled down to fit. Empty hugs the content, up to the CLI's limit of 4000. The CLI checks the range. |
 | `retention-days` | `0` | Days to keep the comparison artifact (0 uses the repository default). |
+| `allow-previous-release` | `false` | When the CLI installed is the latest release, accept the version just before the Action's own while the Action's own release isn't published yet (as between a version bump and its release), instead of failing; the log notes it. The Action can't tell an unpublished release from one a proxy hides, so leave it off where a rollback matters. |
 | `token` | `${{ github.token }}` | Token that reads the runs, their artifacts and the pull request (actions read); installing the CLI takes none. |
 
 ### Outputs

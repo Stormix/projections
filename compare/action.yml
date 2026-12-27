@@ -70,6 +70,12 @@ inputs:
   retention-days:
     description: Days to keep the comparison artifact (0 uses the repository default)
     default: '0'
+  allow-previous-release:
+    description: >-
+      When the CLI installed is the latest release, accept the version just before the Action's own while the Action's
+      own release isn't published yet (as between a version bump and its release), instead of failing; the log notes it.
+      The Action can't tell an unpublished release from one a proxy hides, so leave it off where a rollback matters.
+    default: 'false'
   token:
     description: Token that reads the runs, their artifacts and the pull request (actions read); installing the CLI takes none
     default: ${{ github.token }}
@@ -124,6 +130,7 @@ runs:
         INPUT_EXPECTED_BASE: ${{ inputs.expected-base }}
         INPUT_ARTIFACT_NAME: ${{ inputs.artifact-name }}
         INPUT_CUSTOM_RENDERERS: ${{ inputs.custom-renderers }}
+        INPUT_ALLOW_PREVIOUS_RELEASE: ${{ inputs.allow-previous-release }}
       run: node "$GITHUB_ACTION_PATH/../packages/integrations/github-action/src/pull-request/resolve.mjs"
     # No token: the CLI compares and draws in the browser's sandbox.
     - id: render

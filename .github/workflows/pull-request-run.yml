@@ -49,6 +49,10 @@ on:
         description: The most each image's width is, in CSS pixels; 0 hugs the content
         type: number
         default: 0
+      allow-previous-release:
+        description: Accept the latest release, the version just before the Action's, while the Action's own isn't published
+        type: boolean
+        default: false
     outputs:
       html:
         description: With html, a JSON array of the viewers exported, [{id, path}], each path in the html artifact
@@ -86,6 +90,7 @@ jobs:
           pr-artifacts: ${{ inputs.pr-artifacts }}
           pr-artifact-art: ${{ inputs.pr-artifact-art }}
           custom-renderers: ${{ inputs.custom-renderers }}
+          allow-previous-release: ${{ inputs.allow-previous-release }}
           # Only 0 hugs the content (compare's empty); any other value reaches compare, which rejects a negative one.
           max-width: ${{ inputs.max-width != 0 && inputs.max-width || '' }}
   comment:

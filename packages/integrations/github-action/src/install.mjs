@@ -22,6 +22,7 @@ import {
   projectionsRepository,
   projectionsRepositoryId,
   releaseAsset,
+  releaseBefore,
   releaseDownloadUrl,
   releaseHost,
   releaseSignerIdentity,
@@ -123,9 +124,10 @@ function actionVersion() {
 /**
  * The release tag to install: the one given, the Action's own version for a major tag (`@v0` installs the release
  * that Action release was cut with, read from its checkout), or the latest release from where `releases/latest`
- * redirects, never older than the Action itself (`latestFloor`). No releases API is asked.
+ * redirects, never older than the Action itself (`latestFloor`) unless `previousRelease` allows it. No releases API
+ * is asked.
  */
-async function resolveTag(repository) {
+async function resolveTag(repository, asset) {
   const tag = releaseTag(process.env.INPUT_VERSION, process.env.ACTION_REF)
   if (isMajorTag(tag)) {
     const action = {ref: process.env.ACTION_REF, repository: process.env.ACTION_REPOSITORY, version: actionVersion()}
@@ -145,13 +147,44 @@ async function resolveTag(repository) {
   // latest (or an Action pinned to a commit or branch): one concrete release, so an older one can't be passed off as it.
   const latest = await needed(`find ${repository}'s latest release`, () => latestTag(repository))
   const floor = latestFloor(actionVersion())
-  if (floor && compareTags(latest, floor) < 0) {
-    throw new Error(
-      `${latestReleaseUrl(repository)} redirected to ${latest}, older than this Action's own release ${floor}, so the Action won't install it. Set version to an exact release tag`,
-    )
-  }
+  if (floor && compareTags(latest, floor) < 0) return previousRelease(repository, latest, floor, asset)
   console.log(`The latest release is ${latest}`)
   return latest
+}
+/**
+ * `latest`, older than `floor` (the Action's own release), only where the workflow sets `allow-previous-release`,
+ * `floor` isn't published yet and `latest` is no older than the version just before it (`releaseBefore`), as between
+ * a version bump and its release; otherwise the install fails. The workflow, not the network, allows it: whoever can
+ * rewrite the `releases/latest` redirect can answer the 404 too.
+ */
+async function previousRelease(repository, latest, floor, asset) {
+  const refused = `${latestReleaseUrl(repository)} redirected to ${latest}, older than this Action's own release ${floor}, so the Action won't install it`
+  if (process.env.INPUT_ALLOW_PREVIOUS_RELEASE !== 'true') {
+    throw new Error(`${refused}. Set version to an exact release tag, or allow-previous-release: true while ${floor} isn't published`)
+  }
+  const before = releaseBefore(floor)
+  if (compareTags(latest, before) < 0) {
+    throw new Error(
+      `${latestReleaseUrl(repository)} redirected to ${latest}, older than ${before}, the version just before this Action's own release ${floor}, so the Action won't install it, even with allow-previous-release. Set version to an exact release tag`,
+    )
+  }
+  if (await needed(`check whether ${floor} is published`, () => published(repository, floor, asset))) {
+    throw new Error(`${refused}: ${floor} is published. Set version to an exact release tag`)
+  }
+  console.log(
+    `::notice title=Projections CLI older than the Action::${floor}, this Action's own release, isn't published yet, so the Action installs the latest release, ${latest} (allow-previous-release)`,
+  )
+  return latest
+}
+/**
+ * Whether release `tag` is published, from whether its `asset`'s checksum downloads from the URL every install uses
+ * (no API): a 404 says it isn't yet, as between a version bump and its release; any other failure fails the install.
+ */
+function published(repository, tag, asset) {
+  const file = path.join(directory, `published-${asset}.sha256`)
+  const found = download(releaseDownloadUrl(repository, tag, `${asset}.sha256`), file, {missing: true})
+  rmSync(file, {force: true})
+  return found
 }
 /**
  * Downloads release `tag`'s `asset`, checks its SHA-256, and verifies the release's attestation bundle for it locally
@@ -250,7 +283,7 @@ if (given) {
   const repository = projectionsRepository
   const asset = releaseAsset(process.env.RUNNER_OS, process.env.RUNNER_ARCH)
   const file = path.join(directory, asset)
-  await installRelease(repository, await resolveTag(repository), asset, file)
+  await installRelease(repository, await resolveTag(repository, asset), asset, file)
   copyFileSync(file, installed)
 }
 if (!given && !windows) chmodSync(installed, 0o755)

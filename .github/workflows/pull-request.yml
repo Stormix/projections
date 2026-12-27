@@ -81,6 +81,14 @@ on:
           to the CLI's limit of 4000
         type: number
         default: 0
+      allow-previous-release:
+        description: >-
+          Compare with the latest release when it's the version just before this workflow's own, while that version's
+          release isn't published yet (as between a version bump and its release), instead of failing; the log notes
+          it. The install can't tell an unpublished release from one a proxy hides, so leave it off where a rollback
+          matters
+        type: boolean
+        default: false
     outputs:
       html:
         description: >-
@@ -141,3 +149,4 @@ jobs:
       custom-renderers: ${{ inputs.custom-renderers }}
       pr-artifact-art: ${{ inputs.pr-artifact-art }}
       max-width: ${{ inputs.max-width }}
+      allow-previous-release: ${{ inputs.allow-previous-release }}
