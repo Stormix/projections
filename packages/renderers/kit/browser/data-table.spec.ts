@@ -51,6 +51,13 @@ const layoutUnit = 1 / 64
 /** The tallest holder the centred-pixels check measures a centred box in, CSS px (its `wholePixelLargest`). */
 const centredRoom = 48
 
+/**
+ * How far, in levels of a color channel, a hairline's pixel where it crosses a row's rule may be from its pixel inside the
+ * row: what smoothing leaves at a fractional device pixel ratio (2.625), far less than a crossing without the hairline
+ * differs (229 against 238).
+ */
+const hairlineSmoothing = 4
+
 const modes: TableMode[] = [
   {diff: true, progress: 1, emphasis: 1},
   {diff: false, progress: 1, emphasis: 1},
@@ -1258,13 +1265,20 @@ test("where lines cross, the one that stands out more is drawn on top: a column'
   // Painted: at an endpoint, where the rule between two unchanged-looking rows meets the tinted column's start, the
   // hairline's color shows, not the rule's, so the hairline runs unbroken.
   await target.evaluate(shown => globalThis.showTable(shown), {diff: false, progress: 1, emphasis: 0, columnar: true} satisfies TableMode)
+  // Sampled in device pixels, mid-line: an engine paints a box's edge on the device pixel nearest its laid-out edge, so
+  // a cell starting at 596.77 CSS px draws its hairline from device pixel 597 at a ratio of 1 (1790 at 3), a whole CSS
+  // pixel wide. The floor of its CSS left is the cell before it, a CSS-scale shot blends a line split across pixels, and
+  // at a fractional ratio (2.625) a line's first and last device pixels are partly covered; its middle one isn't.
   const point = await target.locator('.pk-table-row[data-entity-id="export"]').evaluate(row => {
     const cell = row.children.item(2)?.getBoundingClientRect()
     const box = row.getBoundingClientRect()
-    return cell ? {x: Math.floor(cell.left), crossing: Math.floor(box.top), inside: Math.floor(cell.top + cell.height / 2)} : undefined
+    const ratio = window.devicePixelRatio
+    // The device pixel at the middle of a one-CSS-pixel line that starts at `at`.
+    const device = (at: number) => Math.floor((at + 1 / 2) * ratio)
+    return cell ? {x: device(cell.left), crossing: device(box.top), inside: Math.floor((cell.top + cell.height / 2) * ratio)} : undefined
   })
   if (!point) throw new Error('No tinted cell')
-  const shot = await target.screenshot({fullPage: true, scale: 'css'})
+  const shot = await target.screenshot({fullPage: true, scale: 'device'})
   const [crossing, inside] = await target.evaluate(
     async ([url, at]) => {
       const image = new Image()
@@ -1276,10 +1290,12 @@ test("where lines cross, the one that stands out more is drawn on top: a column'
       const context = canvas.getContext('2d', {willReadFrequently: true})
       if (!context) throw new Error('No canvas')
       context.drawImage(image, 0, 0)
-      const read = (y: number) => [...context.getImageData(at.x, y, 1, 1).data].slice(0, 3).join(',')
+      const read = (y: number) => [...context.getImageData(at.x, y, 1, 1).data].slice(0, 3)
       return [read(at.crossing), read(at.inside)]
     },
     [`data:image/png;base64,${shot.toString('base64')}`, point] as const,
   )
-  expect(crossing).toBe(inside)
+  // The same color within a few levels a channel (`hairlineSmoothing`): the hairline is drawn over the rule.
+  const furthest = Math.max(...crossing.map((channel, index) => Math.abs(channel - (inside[index] ?? channel))))
+  expect(furthest, `${crossing.join(',')} at the crossing, ${inside.join(',')} inside`).toBeLessThanOrEqual(hairlineSmoothing)
 })
