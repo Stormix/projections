@@ -306,10 +306,10 @@ the repository's own CI output.
 
 Passing `snapshots` tells the Action to render the listed projections into light
 and dark PNG images using the real renderer via
-[`projections show --png`](../runner/commands.md#images) and the runner's
-installed Chrome (GitHub-hosted runners include Chrome; set `browser` if yours
-doesn't). It renders straight from the documents it just collected without
-re-running extractors, and the render step receives no token.
+[`projections show --png`](../runner/images.md) and the runner's installed
+Chrome (GitHub-hosted runners include Chrome; set `browser` if yours doesn't).
+It renders straight from the documents it just collected without re-running
+extractors, and the render step receives no token.
 
 Snapshots show the commit the step projected, and only that commit:
 `<id>.light.png` and `<id>.dark.png`, for the pushed commit or a pull request's
