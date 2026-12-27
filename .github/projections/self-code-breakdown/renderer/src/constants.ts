@@ -9,24 +9,42 @@ export interface Segment {
   key: 'proved' | 'mutationChecked' | 'propertyTested' | 'unverified' | 'test' | 'other'
   label: string
   token: ThemeTokenName
-  /** Drawn hatched as well as in its color, so it reads without color too. */
-  hatched?: true
+  /** The share of `token` kept, in percent, the rest `INK` (`color-mix`); unset draws the token itself. */
+  keep?: number
 }
 
 /**
+ * The token a segment mixes toward for more ink: darker in light mode and brighter in dark, so a mix always moves away
+ * from the card and gains contrast in both.
+ */
+export const INK: ThemeTokenName = 'color-fg'
+
+/**
+ * How much of the product hue each verification level keeps, the rest `INK`: each stronger level one step more ink, so
+ * the levels read as an order (darker is more verified) in any color vision, where hues alone don't.
+ */
+export const LEVEL_KEEP = {propertyTested: 75, mutationChecked: 50, proved: 25} as const
+
+/** How much of the olive `chart-4` tests keep, the rest `INK`: plain `chart-4` is under 3:1 against a light card. */
+export const TEST_KEEP = 85
+
+/**
  * The segments a bar stacks, left to right: product code by how far it is verified, strongest first, then tests, then
- * everything else. Product is the blue family (`chart-1`, `chart-6`, `chart-8`) with proved in teal (`chart-2`),
- * hatched; tests pink (`chart-3`); other the neutral `color-border-emphasis` the palette reserves for "other". None is
- * a change hue.
+ * everything else. Product is one hue (`chart-8`), unverified as it is and each stronger level with more ink; tests are
+ * olive (`chart-4`), across the blue–yellow axis that protanopia and deuteranopia keep, so product and test stay apart
+ * there too; other is the neutral `color-border-emphasis` the palette reserves for "other". None is a change hue.
  */
 export const SEGMENTS: readonly Segment[] = [
-  {key: 'proved', label: 'Product, proved by Verus', token: 'chart-2', hatched: true},
-  {key: 'mutationChecked', label: 'Product, mutation-checked', token: 'chart-8'},
-  {key: 'propertyTested', label: 'Product, property-tested', token: 'chart-6'},
-  {key: 'unverified', label: 'Product, unverified', token: 'chart-1'},
-  {key: 'test', label: 'Test', token: 'chart-3'},
+  {key: 'proved', label: 'Product, proved by Verus', token: 'chart-8', keep: LEVEL_KEEP.proved},
+  {key: 'mutationChecked', label: 'Product, mutation-checked', token: 'chart-8', keep: LEVEL_KEEP.mutationChecked},
+  {key: 'propertyTested', label: 'Product, property-tested', token: 'chart-8', keep: LEVEL_KEEP.propertyTested},
+  {key: 'unverified', label: 'Product, unverified', token: 'chart-8'},
+  {key: 'test', label: 'Test', token: 'chart-4', keep: TEST_KEEP},
   {key: 'other', label: 'Other: fixtures, docs, tooling… (counted, not in bars)', token: 'color-border-emphasis'},
 ]
+
+/** Hexadecimal: the base of a `#rrggbb` theme color's channels. */
+export const HEX_RADIX = 16
 
 /** The view's sections in order; a section the extraction names that isn't here comes after them. */
 export const GROUP_ORDER = ['Core', 'Comparators', 'Renderers', 'Extractors', 'Hosts and integrations', 'Tooling', 'Examples', 'Repository']

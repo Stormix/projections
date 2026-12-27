@@ -23,6 +23,7 @@ import {GROUP_ORDER, SEGMENTS} from './constants.js'
 import {breakdownOf, isArea, mix, testsPerHundred, total, type Breakdown} from './data.js'
 import {BreakdownCard, ProjectTotals} from './card.js'
 import {declaredNouns} from './nouns.js'
+import {legendSwatch} from './colors.js'
 
 /** An extraction's totals: its areas added up. */
 const totalOf = (extraction: Extraction) => total(extraction.entities.filter(isArea).map(breakdownOf))
@@ -89,10 +90,11 @@ const stepSlots: StepSlotsOf = (steps, {model}) => {
 
 export const options: ViewOptions = {nouns: declaredNouns, facts, stepSlots}
 
-const legend = {
+/** The legend, in the host's current theme: a mixed segment's swatch is its color in that theme (`legendSwatch`). */
+const legendOf = (theme: RendererProps['environment']['theme']) => ({
   title: 'Lines of code',
-  items: SEGMENTS.map(segment => ({label: segment.label, token: segment.token})),
-}
+  items: SEGMENTS.map(segment => ({label: segment.label, ...legendSwatch(segment, theme)})),
+})
 
 /** One drawn card: its row, what it shows and how it is marked. */
 interface Item {
@@ -156,6 +158,7 @@ function towardAfter(row: ComparisonModel['entities'][number], timeline: ReturnT
 export function View(props: RendererProps) {
   const {model, diff, selectedId, onSelect} = props
   const pane = useHeldPane()
+  const legend = useMemo(() => legendOf(props.environment.theme), [props.environment.theme])
   useLegend(props.reportLegend, legend)
   const timeline = useMemo(() => createStagedTimeline(model, props.schedule), [model, props.schedule])
   const items = useMemo(() => itemsOf(model, diff, timeline, props.progress), [model, diff, timeline, props.progress])

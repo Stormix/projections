@@ -1,5 +1,6 @@
 import {SEGMENTS} from './constants.js'
 import {lines, segmentLines, type Breakdown} from './data.js'
+import {segmentColor} from './colors.js'
 
 /** The segments a bar stacks: product, by how far it is verified, then test. Other lines are counted, not drawn. */
 const DRAWN = SEGMENTS.filter(segment => segment.key !== 'other')
@@ -10,8 +11,8 @@ const DRAWN = SEGMENTS.filter(segment => segment.key !== 'other')
  * (fixtures, docs, generated…) are left out, so the test data a parser's fixtures hold doesn't drown its code. Each
  * segment carries its category, so the checks read its color as a category, not a change; `role="img"` says the
  * counts in words, after its `label` (Before, After) where a card draws two. A segment grows by its lines from a
- * minimum width (`.cb-segment`), so a sliver (0.4% proved) still reads as a segment, its hatch whole, rather than as a
- * mark on the bar's rounded end.
+ * minimum width (`.cb-segment`), so a sliver (0.4% proved) still reads as a segment rather than as a mark on the bar's
+ * rounded end.
  */
 export function StackedBar({breakdown, quiet = false, label}: {breakdown: Breakdown; quiet?: boolean; label?: string}) {
   const parts = DRAWN.map(segment => ({segment, count: segmentLines(breakdown, segment)})).filter(part => part.count > 0)
@@ -23,9 +24,8 @@ export function StackedBar({breakdown, quiet = false, label}: {breakdown: Breakd
         <span
           key={segment.key}
           className="cb-segment"
-          data-hatched={segment.hatched ? '' : undefined}
           data-projections-category={segment.key}
-          style={{flexGrow: count, backgroundColor: `var(--projections-${segment.token})`}}
+          style={{flexGrow: count, backgroundColor: segmentColor(segment)}}
         />
       ))}
     </span>

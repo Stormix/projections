@@ -1,9 +1,11 @@
 import type {ReactNode} from 'react'
+import {tokenVar} from '@githubnext/projections-sdk/renderer'
 import {fieldLines, type ComparisonModel, type FieldLine} from '@githubnext/projections-sdk/kit'
 import {EntityCard, Fact, Facts, Group, Swatch, useDrawnItem, ValueChange, ValueText} from '@githubnext/projections-sdk/kit/react'
 import {OTHER_KIND_WORDS, OTHER_NOTE_KINDS, SEGMENTS, type Segment} from './constants.js'
 import {breakdownOf, drawnChanged, lines, percent, type Breakdown} from './data.js'
 import {StackedBar} from './bar.js'
+import {segmentColor} from './colors.js'
 
 type Count = 'product' | 'test' | 'other' | 'proved' | 'mutationChecked' | 'propertyTested'
 
@@ -45,8 +47,8 @@ const BarCaption = ({children}: {children: string}) => (
   </span>
 )
 
-const tokens = new Map(SEGMENTS.map(entry => [entry.key, entry.token]))
-const swatch = (key: Segment['key']) => <Swatch category={key} color={`var(--projections-${tokens.get(key) ?? 'color-border-emphasis'})`} />
+const colors = new Map(SEGMENTS.map(entry => [entry.key, segmentColor(entry)]))
+const swatch = (key: Segment['key']) => <Swatch category={key} color={colors.get(key) ?? tokenVar('color-border-emphasis')} />
 
 /** What a card's body draws: a breakdown at each end and as it stands, and how it shows what changed. */
 interface BodyProps {

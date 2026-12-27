@@ -57,20 +57,11 @@
 
 /*
  * A segment grows by its lines (`flex-grow`, set per segment) from nothing, but never narrower than the bar is tall,
- * so the smallest share keeps a flat run past the bar's rounded end and a few whole stripes of its hatch.
+ * so the smallest share keeps a flat run past the bar's rounded end.
  */
 .cb-segment {
   flex: 0 1 0;
   min-width: var(--projections-space-3);
-}
-
-/* Proved code is hatched as well as colored, so it reads in any color vision and in print. */
-.cb-segment[data-hatched] {
-  background-image: repeating-linear-gradient(
-    135deg,
-    transparent 0 var(--projections-border-width-thick),
-    var(--projections-color-bg) var(--projections-border-width-thick) calc(var(--projections-border-width-thick) * 2)
-  );
 }
 
 /* A line of counts: their words muted, so the figures (`.cb-figure`) and the card's name lead. */
