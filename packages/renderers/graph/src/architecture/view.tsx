@@ -7,7 +7,8 @@ import {
   type GraphAnchor,
   type RendererProps,
 } from '@githubnext/projections-renderer-kit/react'
-import type {Entity} from '@githubnext/projections-schemas'
+import {presentationFields, type Entity} from '@githubnext/projections-schemas'
+import type {EntityChange} from '@githubnext/projections-renderer-sdk/presentation'
 import {defineControls, type SubjectIconName} from '@githubnext/projections-renderer-sdk/protocol'
 import {FactGraph} from '../fact-graph.js'
 import {drawnKinds, withRelationships} from '../facts.js'
@@ -153,10 +154,11 @@ export function ArchitectureRenderer(props: RendererProps) {
   const diffing = props.diff && props.comparing
   const aspire = useMemo(() => isAspireAppModel(model), [model])
   const leading = aspire ? conditionFields : undefined
-  const describeStatus = useMemo(
-    () => architectureStatus(phrase, comparison, {diff: diffing, bodyless: boundaryRows(view.model), leading}),
-    [phrase, comparison, diffing, leading, view.model],
-  )
+  const describeStatus = useMemo(() => {
+    const fields = presentationFields(model)
+    const presentation = (row: EntityChange<Entity>) => fields.of('entities', row.before, row.after)
+    return architectureStatus(phrase, comparison, {diff: diffing, bodyless: boundaryRows(view.model), leading, presentation})
+  }, [phrase, comparison, diffing, leading, view.model, model])
   const extraControls = useMemo(() => {
     const controls = [...(reach ? viewControls : []), ...(view.collapsible ? componentsControls : []), ...dossier.controls]
     return controls.length ? controls : undefined

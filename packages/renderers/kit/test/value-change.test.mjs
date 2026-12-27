@@ -10,11 +10,13 @@ import {
   declaredFieldPhrase,
   diffCardMetrics,
   diffCardText,
+  fieldLines,
   relationshipFieldLines,
   relationshipLines,
 } from '../dist/index.js'
 import {Chip, EntityCard, SvgValueChange, ValueChange, ValueMark, valueChangeLimit} from '../dist/react.js'
 import {plain} from './markup.mjs'
+import {entityFieldLines} from '../dist/graph-canvas/presented-lines.js'
 
 const html = node => renderToStaticMarkup(node)
 const marked = /data-projections-changed-value=""/u
@@ -155,6 +157,113 @@ test("a modified relationship's changes show on the card it points to, a label r
       .get('ledger')
       ?.map(line => line.of),
     [['renamed']],
+  )
+  // A field both extractions declare presentation is never a line, whatever lines the renderer picks; a label that
+  // repeated it is a change of its own.
+  const declaring = {
+    protocolVersion: 0,
+    schema: 'graph/v0',
+    entities: [],
+    relationships: [],
+    presentation: [{field: 'version', collection: 'relationships'}],
+  }
+  const presented = {...model, before: declaring, after: declaring}
+  assert.deepEqual(relationshipFieldLines(presented).get('ledger'), [
+    {key: '← checkout label', before: '2.3.1', after: '2.4.0', of: ['checkout->ledger']},
+  ])
+  assert.equal(relationshipFieldLines(presented, () => [{key: 'version', before: '2.3.1', after: '2.4.0'}]).size, 0)
+  // A picker that doesn't pass them on to `relationshipLines` still shows the label change its presentation line repeated.
+  assert.deepEqual(
+    relationshipFieldLines(presented, picked => relationshipLines(picked))
+      .get('ledger')
+      ?.map(line => line.key),
+    ['← checkout label'],
+  )
+  // A data key literally named `data.kind`, beside a presentation field named `kind`, is a change of its own.
+  const kinded = {...declaring, presentation: [{field: 'kind', collection: 'relationships'}]}
+  const literal = {
+    ...row,
+    before: {...row.before, label: undefined, data: {'data.kind': 1}},
+    after: {...row.after, label: undefined, data: {'data.kind': 2}},
+  }
+  assert.deepEqual(
+    relationshipFieldLines({...model, relationships: [literal], before: kinded, after: kinded})
+      .get('ledger')
+      ?.map(line => line.key),
+    ['← checkout data.kind'],
+  )
+  // A picker is given the presentation fields, so the label that repeated one is still a change; a summary line is
+  // filtered by the field it names; and a field `fields` names literally `data.kind` isn't the presentation `kind`.
+  assert.deepEqual(
+    relationshipFieldLines(presented, (picked, context) => relationshipLines(picked, context))
+      .get('ledger')
+      ?.map(line => line.key),
+    ['← checkout label'],
+  )
+  assert.equal(relationshipFieldLines(presented, () => [{key: 'changed', field: 'version', summary: true}]).size, 0)
+  assert.deepEqual(
+    relationshipFieldLines({...model, relationships: [literal], before: kinded, after: kinded}, (picked, context) =>
+      relationshipLines(picked, {...context, fields: ['data.kind']}),
+    )
+      .get('ledger')
+      ?.map(line => line.key),
+    ['← checkout data.kind'],
+  )
+  // Without `fields`, a literal `data.kind` key is still that field, not the presentation `kind`.
+  assert.deepEqual(
+    relationshipFieldLines({...model, relationships: [literal], before: kinded, after: kinded}, (picked, context) =>
+      relationshipLines(picked, context),
+    )
+      .get('ledger')
+      ?.map(line => line.key),
+    ['← checkout data.kind'],
+  )
+})
+
+test("a modified entity's picker is given its presentation fields, and a line showing one is never drawn", () => {
+  const declaring = {
+    protocolVersion: 0,
+    schema: 'graph/v0',
+    entities: [],
+    relationships: [],
+    presentation: [{field: 'display', collection: 'entities'}],
+  }
+  const side = (display, license) => ({id: 'a', kind: 'service', label: 'a', data: {display, license}})
+  const row = {id: 'a', status: 'modified', before: side('x', 'MIT'), after: side('y', 'ISC')}
+  const model = {entities: [row], before: declaring, after: declaring}
+  const given = []
+  const lines = entityFieldLines(model, (picked, context) => {
+    given.push([...(context.presentation ?? [])])
+    return fieldLines(picked)
+  })
+  assert.deepEqual(given, [['display']])
+  assert.deepEqual(
+    lines.get('a')?.map(line => line.key),
+    ['license'],
+  )
+  // Each line by the data field it shows, not by a relationship's key: a presentation `data.label` is left out, a
+  // `data['data.kind']` beside a presentation `kind` and the entity's own confidence beside a presentation
+  // `data.confidence` are changes of their own.
+  const presenting = fields => ({...declaring, presentation: fields.map(field => ({field, collection: 'entities'}))})
+  const entity = (label, confidence, data) => ({
+    id: 'a',
+    kind: 'service',
+    label: 'a',
+    confidence,
+    data: {label, 'data.kind': data, kind: data, confidence: data},
+  })
+  const changed = {id: 'a', status: 'modified', before: entity('x', 'inferred', 1), after: entity('y', 'authoritative', 2)}
+  const keys = (presented, pick) =>
+    entityFieldLines({entities: [changed], before: presenting(presented), after: presenting(presented)}, pick)
+      .get('a')
+      ?.map(line => line.key)
+  assert.deepEqual(
+    keys(['label', 'kind', 'confidence'], picked => fieldLines(picked)),
+    ['data.kind'],
+  )
+  assert.deepEqual(
+    keys(['confidence'], picked => fieldLines(picked, {fields: ['confidence']})),
+    ['confidence'],
   )
 })
 
@@ -347,7 +456,7 @@ test('lists that read alike show as literals, and a relationship data field name
   assert.doesNotMatch(typed, /list of/u)
   const relationship = data => ({id: 'r', kind: 'calls', from: 'a', to: 'b', data})
   const row = {id: 'r', status: 'modified', before: relationship({kind: 'sync'}), after: relationship({kind: 'async'})}
-  assert.deepEqual(relationshipLines(row), [{key: 'data.kind', before: 'sync', after: 'async'}])
+  assert.deepEqual(relationshipLines(row), [{key: 'data.kind', before: 'sync', after: 'async', dataField: 'kind'}])
 })
 
 test('a cut keeps where two values differ in sight, and list members cut alike are cut apart', () => {

@@ -25,6 +25,9 @@ type Extraction struct {
 	Vocabularies []string
 	// Volatile declares data that may vary between runs at the same revision, and how much.
 	Volatile []Volatile
+	// Presentation declares top-level data fields the extractor supplies in its ecosystem's own idiom for presentation,
+	// beside the structured fields a comparison judges, so a difference in one is never a change.
+	Presentation []Presentation
 	// MissingInputs are declared inputs (files, folders or globs) the examined revision doesn't have.
 	MissingInputs []string
 	// Presence is whether the projection's subject exists at the revision; empty is unknown. [Request.Finish]
@@ -90,6 +93,7 @@ type document struct {
 	Relationships   []Relationship `json:"relationships"`
 	Vocabularies    []string       `json:"vocabularies,omitempty"`
 	Volatile        []Volatile     `json:"volatile,omitempty"`
+	Presentation    []Presentation `json:"presentation,omitempty"`
 	MissingInputs   []string       `json:"missingInputs,omitempty"`
 	Presence        Presence       `json:"presence,omitempty"`
 	Metadata        map[string]any `json:"metadata,omitempty"`
@@ -108,8 +112,8 @@ func (e Extraction) document() document {
 	if relationships == nil {
 		relationships = []Relationship{}
 	}
-	return document{ProtocolVersion, schema, entities, relationships, e.Vocabularies, e.Volatile, e.MissingInputs, e.Presence, e.Metadata,
-		e.Warnings}
+	return document{ProtocolVersion, schema, entities, relationships, e.Vocabularies, e.Volatile, e.Presentation, e.MissingInputs,
+		e.Presence, e.Metadata, e.Warnings}
 }
 
 // MarshalJSON writes the extraction as the protocol has it: protocolVersion and schema filled in, and entities and
@@ -125,8 +129,8 @@ func (e *Extraction) UnmarshalJSON(text []byte) error {
 	if err := decodeNumbers(text, &d); err != nil {
 		return err
 	}
-	*e = Extraction{d.Schema, d.Entities, d.Relationships, d.Vocabularies, d.Volatile, d.MissingInputs, d.Presence, d.Metadata,
-		d.Warnings}
+	*e = Extraction{d.Schema, d.Entities, d.Relationships, d.Vocabularies, d.Volatile, d.Presentation, d.MissingInputs, d.Presence,
+		d.Metadata, d.Warnings}
 	return nil
 }
 

@@ -3411,7 +3411,7 @@
   },
   "packages/renderers/kit/src/diff/lines.ts": {
     "@typescript-eslint/no-non-null-assertion": {
-      "count": 2
+      "count": 1
     }
   },
   "packages/renderers/kit/src/diff/model.ts": {
@@ -3517,11 +3517,6 @@
     }
   },
   "packages/renderers/kit/src/graph-canvas/edges.ts": {
-    "ternaries/no-returned-after-if": {
-      "count": 1
-    }
-  },
-  "packages/renderers/kit/src/graph-canvas/relationship-fields.ts": {
     "ternaries/no-returned-after-if": {
       "count": 1
     }

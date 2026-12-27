@@ -90,11 +90,14 @@ class ExtractionTest(unittest.TestCase):
         self.assertEqual([item["id"] for item in document["entities"]], ["a", "\U0001F600", "\uFF5E"])
 
     def test_takes_a_schema_and_optional_fields(self):
-        document = extraction(schema="architecture/v0", metadata={"authority": "declared"}, missing_inputs=["a.yaml"], volatile=None)
+        document = extraction(schema="architecture/v0", metadata={"authority": "declared"}, missing_inputs=["a.yaml"], volatile=None, presentation=None)
         self.assertEqual(document["schema"], "architecture/v0")
         self.assertEqual(document["metadata"], {"authority": "declared"})
         self.assertEqual(document["missingInputs"], ["a.yaml"])
         self.assertNotIn("volatile", document)
+        self.assertNotIn("presentation", document)
+        presentation = [{"field": "display"}, {"collection": "relationships", "kinds": ["calls"], "field": "caption"}]
+        self.assertEqual(extraction(presentation=presentation)["presentation"], presentation)
         self.assertEqual((document["entities"], document["relationships"]), ([], []))
 
     def test_explains_what_is_wrong(self):

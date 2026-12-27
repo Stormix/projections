@@ -2023,7 +2023,7 @@ One entity of a diff view: its row, its change and, when it is on both sides, wh
 | `before` | `before?: Entity` | The Before version; absent for an added entity. |
 | `change` | `change: ChangeClassification` | The row's change, from `classifyChange`. |
 | `entity` | `entity: Entity` | The version to draw: After when it exists, otherwise Before (a removed entity stays as it was). |
-| `fields` | `fields: Array<FieldChange>` | What differs between the two versions, label first, then `data` fields by name; empty unless both exist. |
+| `fields` | `fields: Array<FieldChange>` | What differs between the two versions, label first, then `data` fields by name; empty unless both exist. Presentation fields (`presentationFields`) are left out: a difference in one is never a change. |
 | `id` | `id: string` | The comparison's entity row ID, which the host selects by (`data-entity-id`). |
 | `row` | `row: EntityChange<Entity>` | The comparison's row, both versions included. |
 
@@ -2531,7 +2531,7 @@ that starts where the two differ), which `wrap-before-cut` passes by.
 ### `Extraction`
 
 ```ts
-interface Extraction extends Omit<{ entities: { confidence?: "authoritative" | "derived" | "inferred"; data?: Record<string, Json>; evidence?: { kind: string; location?: { column?: number; line: number; }; source: string; }[]; id: string; kind: string; label: string; labelFormat?: "code" | "text"; labelParts?: { format: "code" | "text"; text: string; }[]; previousIds?: string[]; }[]; metadata?: Record<string, Json>; missingInputs?: string[]; presence?: "absent" | "present"; protocolVersion: 0; relationships: { confidence?: "authoritative" | "derived" | "inferred"; data?: Record<string, Json>; evidence?: { kind: string; location?: { column?: number; line: number; }; source: string; }[]; from: string; id: string; kind: string; label?: string; labelFormat?: "code" | "text"; labelParts?: { format: "code" | "text"; text: string; }[]; previousIds?: string[]; to: string; }[]; schema: "api/v0" | "architecture/v0" | "dag/v0" | "database/v0" | "graph/v0" | "metrics/v0" | "treemap/v0"; vocabularies?: ("agentic-workflows/v0" | "aspire/v0" | "dependency-injection/v0" | "infrastructure/v0" | "runtime-policy/v0" | "scenarios/v0")[]; volatile?: { basis?: string; collection?: "entities" | "relationships"; generated?: true; kinds?: string[]; path: string; tolerance?: { absolute?: number; factor?: number; relative?: number; spread?: string; }; }[]; }, "entities" | "relationships">
+interface Extraction extends Omit<{ entities: { confidence?: "authoritative" | "derived" | "inferred"; data?: Record<string, Json>; evidence?: { kind: string; location?: { column?: number; line: number; }; source: string; }[]; id: string; kind: string; label: string; labelFormat?: "code" | "text"; labelParts?: { format: "code" | "text"; text: string; }[]; previousIds?: string[]; }[]; metadata?: Record<string, Json>; missingInputs?: string[]; presence?: "absent" | "present"; presentation?: { collection?: "entities" | "relationships"; field: string; kinds?: string[]; }[]; protocolVersion: 0; relationships: { confidence?: "authoritative" | "derived" | "inferred"; data?: Record<string, Json>; evidence?: { kind: string; location?: { column?: number; line: number; }; source: string; }[]; from: string; id: string; kind: string; label?: string; labelFormat?: "code" | "text"; labelParts?: { format: "code" | "text"; text: string; }[]; previousIds?: string[]; to: string; }[]; schema: "api/v0" | "architecture/v0" | "dag/v0" | "database/v0" | "graph/v0" | "metrics/v0" | "treemap/v0"; vocabularies?: ("agentic-workflows/v0" | "aspire/v0" | "dependency-injection/v0" | "infrastructure/v0" | "runtime-policy/v0" | "scenarios/v0")[]; volatile?: { basis?: string; collection?: "entities" | "relationships"; generated?: true; kinds?: string[]; path: string; tolerance?: { absolute?: number; factor?: number; relative?: number; spread?: string; }; }[]; }, "entities" | "relationships">
 ```
 
 One aspect of the code at one revision, as an extractor writes it to stdout.
@@ -2542,6 +2542,7 @@ One aspect of the code at one revision, as an extractor writes it to stdout.
 | `metadata` | `metadata?: Record<string, Json>` |  |
 | `missingInputs` | `missingInputs?: Array<string>` |  |
 | `presence` | `presence?: "absent" \| "present"` |  |
+| `presentation` | `presentation?: Array<{ collection?: "entities" \| "relationships"; field: string; kinds?: string[]; }>` |  |
 | `protocolVersion` | `protocolVersion: 0` |  |
 | `relationships` | `relationships: Array<Relationship>` |  |
 | `schema` | `schema: "api/v0" \| "architecture/v0" \| "dag/v0" \| "database/v0" \| "graph/v0" \| "metrics/v0" \| "treemap/v0"` |  |
@@ -2617,7 +2618,7 @@ One field that differs between two versions of an entity (see `fieldChanges`); v
 ### `fieldChanges`
 
 ```ts
-fieldChanges(before: Entity | undefined, after: Entity | undefined, options?: { data?: ReadonlyArray<string>; fields?: ReadonlyArray<string> }): Array<FieldChange>
+fieldChanges(before: Entity | undefined, after: Entity | undefined, options?: { data?: ReadonlyArray<string>; fields?: ReadonlyArray<string>; presentation?: ReadonlySet<string> }): Array<FieldChange>
 ```
 
 What differs between two versions of an entity: its label, kind and
@@ -2625,7 +2626,9 @@ confidence, then each `data` field (by name, so the order is stable), each
 with its `source`. Pass `fields` to compare only those, in that order: the
 entity's own fields by name, the rest `data` fields. Pass `data` instead to
 compare only those `data` fields, whatever their names, so a `data.label`
-is never read as the entity's label.
+is never read as the entity's label. Pass `presentation` (the pair's
+fields from `presentationFields`) to leave out `data` fields whose
+differences are never a change.
 
 ### `fieldLine`
 
@@ -2653,6 +2656,7 @@ One field change as text, for drawing inline (see `ValueChange` and GraphCanvas 
 |---|---|---|
 | `after` | `after?: string \| undefined` | The After value as written (`formatValue`); `undefined` when only Before has the field, which it then shows as removed (see `fieldStatus`). |
 | `before` | `before?: string \| undefined` | The Before value as written (`formatValue`); `undefined` when only After has the field, which it then shows as added (see `fieldStatus`). |
+| `dataField` | `dataField?: string` | The `data` field a line shows, where its key doesn't say: one named like the item's own field (`fieldLines`' `label`, `kind` or `confidence`, `relationshipLines`' `data.label` or `data.kind`, which can also be one literally named `data.kind`), or the object field a leaf's path is within (`fieldLines`' `object`). |
 | `details` | `details?: ChangedDetails` | The paths within the field's value that changed (`changedDetails`), for two values too deep or long to draw: the line is then a summary that names them after `key` (`summaryText`: `payload details changed: [5].type`). |
 | `field` | `field?: string` | The field a summary line names, as written (`payload`, `methods.add.basis`): drawn in the code font before the line's words in `key` (`changed`), so the line reads `payload changed`. |
 | `key` | `key: string` | The field's name, or a leaf's path within an object field (`hardwareProfile.vmSize`, `ingress[0].from_port`). |
@@ -2665,7 +2669,7 @@ One field change as text, for drawing inline (see `ValueChange` and GraphCanvas 
 ### `fieldLines`
 
 ```ts
-fieldLines(row: EntityChange<Entity>, options?: { exclude?: ReadonlyArray<string>; fields?: ReadonlyArray<string>; object?: string }): Array<FieldLine>
+fieldLines(row: EntityChange<Entity>, options?: { exclude?: ReadonlyArray<string>; fields?: ReadonlyArray<string>; object?: string; presentation?: ReadonlySet<string> }): Array<FieldLine>
 ```
 
 Field changes between two versions as text lines (see `fieldChanges`),
@@ -2676,6 +2680,10 @@ strings, numbers or booleans with the members it gained and lost
 `data` field instead, such as a resource's `values`, down to the leaves
 that changed (see `leafChanges`), so a nested setting reads as its own path
 (`properties.hardwareProfile.vmSize`) rather than the whole object twice.
+Pass `presentation` (the row's fields from `presentationFields`) to leave
+out `data` fields whose differences are never a change. A line says which
+`data` field it shows (`FieldLine.dataField`) where its key doesn't: a leaf's,
+and one named like the entity's own label, kind or confidence.
 
 ### `fieldLineValues`
 
@@ -4574,6 +4582,15 @@ smootherstep) for every kind of step, so a move starts and ends softly and
 a reversed comparison mirrors it exactly. Relationships morph on this same
 clock as their cards.
 
+### `namedDataField`
+
+```ts
+namedDataField(change: FieldChange): { dataField?: string }
+```
+
+The `data` field a change shows (`FieldLine.dataField`), where its key, named like one of the entity's own fields,
+doesn't say: `{dataField: 'label'}` for a `data.label`, nothing for any other.
+
 ### `NeighbourGroup`
 
 ```ts
@@ -5459,7 +5476,7 @@ entity.
 ### `relationshipFieldLines`
 
 ```ts
-relationshipFieldLines(model: Pick<ComparisonModel, "entities" | "entityRow" | "relationships"> & Partial<Pick<ComparisonModel, "after" | "before">>, pick?: (row: EntityChange<Relationship>) => ReadonlyArray<FieldLine> | undefined, phrase?: (kind: string, field: string) => string | undefined): Map<string, Array<FieldLine>>
+relationshipFieldLines(model: Pick<ComparisonModel, "entities" | "entityRow" | "relationships"> & Partial<Pick<ComparisonModel, "after" | "before">>, pick?: (row: EntityChange<Relationship>, context: { presentation?: ReadonlySet<string> }) => ReadonlyArray<FieldLine> | undefined, phrase?: (kind: string, field: string) => string | undefined): Map<string, Array<FieldLine>>
 ```
 
 Each card's lines for the modified relationships into it, by the card's row: what changed in each relationship
@@ -5477,14 +5494,16 @@ has none.
 ### `relationshipLines`
 
 ```ts
-relationshipLines(row: { after?: Relationship | undefined; before?: Relationship | undefined }, options?: { exclude?: ReadonlyArray<string>; fields?: ReadonlyArray<string> }): Array<FieldLine>
+relationshipLines(row: { after?: Relationship | undefined; before?: Relationship | undefined }, options?: { exclude?: ReadonlyArray<string>; fields?: ReadonlyArray<string>; presentation?: ReadonlySet<string> }): Array<FieldLine>
 ```
 
 A relationship's changes between two versions as text lines, as `fieldLines` gives an entity's: its label, its kind,
 then each `data` field by name (`data.kind` for one named like either of those; or only `fields`, in that order), each one added, removed or modified (`fieldLine`): values verbatim (`formatChange`: as JSON where two would read alike), and a list of
 strings, numbers or booleans with the members it gained and lost (`listMembers`). A relationship that only moved
 between items (its ends changed) has none: the diff draws its old and new routes instead. A label that only repeats
-a data field's change (a dependency labelled with its version range) is left to that field.
+a data field's change (a dependency labelled with its version range) is left to that field. Pass `presentation` (the
+row's fields from `presentationFields`) to leave out `data` fields whose differences are never a change. A line keyed
+`data.label` or `data.kind` names the data field it shows (`FieldLine.dataField`).
 
 ### `RendererLegend`
 
@@ -5522,6 +5541,15 @@ A renderer's summary: its figures in display order; no items returns the bar to 
 | Member | Signature | Description |
 |---|---|---|
 | `items` | `items: Array<SummaryItem>` | The figures, at most `rendererLimits.summaryItems`, in the order the bar shows them. |
+
+### `repeatedLabel`
+
+```ts
+repeatedLabel(line: FieldLine): FieldLine | undefined
+```
+
+The relationship's label line `relationshipLines` left out because `line`, one of the lines it gave, repeats that
+change: for a caller that drops `line` (a presentation field it wasn't given) to keep the label's change.
 
 ### `RolledGlyph`
 
@@ -8434,8 +8462,8 @@ and lays out again only when that changes.
 | `anchor` | `anchor?: GraphAnchor \| undefined` | What the next view of the same document (`source`) keeps in place, when the person changed the view by activating a card, such as a summary card that expands its group: see `GraphAnchor`. Pass a new object for each activation. |
 | `badges` | `badges?: ((entity: Entity) => ReadonlyArray<CardBadge> \| undefined) \| undefined` | Short facts drawn as badges in rows under a card's text, such as a data field's values: the card grows a row for each row of badges either revision needs. They crossfade with the card's own step when they change; in the diff, badges a modified card gained or lost are marked added or removed. A badge is code, in monospace (`network`), or `{text, prose: true}` for human words, in sans (`property tests`). |
 | `band` | `band?: CardBand \| undefined` | A recessed section after badges and before the footer. Return full rows for each revision, not just visible items. |
-| `changedFields` | `changedFields?: ((row: EntityChange<Entity>) => ReadonlyArray<FieldLine> \| undefined) \| undefined` | Diff mode's field changes of a modified entity, drawn inline on its card (the name, then the old value struck through and the new one), which grows to hold them: at most three, then a count of the rest. Values are shown verbatim and whole (see `diffCardText`). |
-| `changedRelationshipFields` | `changedRelationshipFields?: ((row: EntityChange<Relationship>) => ReadonlyArray<FieldLine> \| undefined) \| false \| undefined` | Diff mode's field changes of a modified relationship (a dependency's version range, a call's weight), drawn on the card it points to after that card's own, each led by the card it comes from: in the phrase the definition declares for the field (`presentation.kinds.<kind>.fields.<field>.phrase`, `@acme/web requires ^5.1.0 → ^5.2.0`), else by the field's name (`← checkout version`), and by its kind when relationships of more than one kind join the two cards (`← web (waits for) conditional`). By default every data field that changed (`relationshipLines`). A relationship whose ends changed is drawn as its old and new routes instead. `false` draws none, for a renderer that shows them another way. |
+| `changedFields` | `changedFields?: ((row: EntityChange<Entity>, context: { presentation?: ReadonlySet<string> }) => ReadonlyArray<FieldLine> \| undefined) \| undefined` | Diff mode's field changes of a modified entity, drawn inline on its card (the name, then the old value struck through and the new one), which grows to hold them: at most three, then a count of the rest. Values are shown verbatim and whole (see `diffCardText`). `context.presentation` names the row's presentation fields (`presentationFields`), to pass to `fieldLines`: a line showing one is never drawn, as its differences are never a change. |
+| `changedRelationshipFields` | `changedRelationshipFields?: ((row: EntityChange<Relationship>, context: { presentation?: ReadonlySet<string> }) => ReadonlyArray<FieldLine> \| undefined) \| false \| undefined` | Diff mode's field changes of a modified relationship (a dependency's version range, a call's weight), drawn on the card it points to after that card's own, each led by the card it comes from: in the phrase the definition declares for the field (`presentation.kinds.<kind>.fields.<field>.phrase`, `@acme/web requires ^5.1.0 → ^5.2.0`), else by the field's name (`← checkout version`), and by its kind when relationships of more than one kind join the two cards (`← web (waits for) conditional`). By default every data field that changed (`relationshipLines`). A relationship whose ends changed is drawn as its old and new routes instead. `false` draws none, for a renderer that shows them another way. It is given the row's presentation fields (`presentationFields`), to pass to `relationshipLines` so a label repeating one gives way to nothing. |
 | `colorMode` | `colorMode: ColorMode` | The host theme's color mode, for colors a renderer computes itself (see `categoryPalette`). |
 | `compact` | `compact?: ((row: EntityChange<Entity>) => boolean) \| undefined` | Cards drawn compact (see `compactCard`): one quiet line, the card's icon, its label in the text font and its expander, without a kind line or a status footer. For a card that stands for items with no change of their own, such as a group of unchanged neighbours (`ScopeView.groups`), which can have no status to show. Asked of the row a card is drawn from, so a card fading out of a view that no longer has it is drawn as it was in the view it leaves. |
 | `comparing` | `comparing: boolean` | Whether this is a comparison (`init.mode === 'comparison'`). |

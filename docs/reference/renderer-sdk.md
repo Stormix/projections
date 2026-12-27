@@ -1453,6 +1453,29 @@ type Presentation = "domain" | "graph" | "table"
 
 Which view a renderer that offers several shows: its own domain view, a generic graph or a table.
 
+### `presentationFields`
+
+```ts
+presentationFields(sides: { after: Extraction; before: Extraction }): PresentationFields
+```
+
+The presentation fields of a comparison's two extractions (`before` and `after`; the same one twice for a single
+extraction), by the Engine's rule: a field is presentation for a pair when it is for both versions.
+
+### `PresentationFields`
+
+```ts
+interface PresentationFields
+```
+
+Which `data` fields a comparison never counts as changed (decision 0074): those an extractor supplies in its
+ecosystem's own idiom for presentation, beside the structured fields a comparison judges. Show them like any data;
+just don't report a difference in one as a change.
+
+| Member | Signature | Description |
+|---|---|---|
+| `of` | `of: (collection: "entities" \| "relationships", before: Kinded \| undefined, after: Kinded \| undefined) => ReadonlySet<string>` | The presentation fields of one matched pair of `collection`: those presentation for both versions, each marked by the schema's data rules or declared in its own extraction's `presentation` list. An item on one side only has none: its addition or removal is the change. |
+
 ### `PresentationFrame`
 
 ```ts

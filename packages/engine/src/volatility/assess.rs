@@ -1,6 +1,7 @@
 use super::declaration::Declaration;
 use super::generated::judge_generated;
 use super::paths::{Concrete, expand, render};
+use super::presentation;
 use super::tolerance::{Effective, Rule, judge, merge};
 use crate::model::{Confidence, Datum, Extraction, Fields, ItemRef, lookup};
 use crate::{pointer, utf16_cmp};
@@ -41,20 +42,56 @@ impl Assessment {
     }
 }
 
-/// Both extractions' declarations, applied together to matched pairs.
+/// Both extractions' declarations, applied together to matched pairs: their
+/// volatile values and, in comparisons, their presentation fields.
 #[derive(Debug, Clone, Default)]
 pub struct Declarations {
     before: Vec<Declaration>,
     after: Vec<Declaration>,
+    /// The presentation fields a comparison skips; none in a rerun check,
+    /// whose runs must agree on them too.
+    presentation: Option<presentation::Fields>,
 }
 
 impl Declarations {
-    /// The declarations of two extractions.
+    /// The declarations of two extractions, for comparing them.
     pub fn of(before: &Extraction, after: &Extraction) -> Declarations {
+        Declarations {
+            presentation: Some(presentation::Fields::of(before, after)),
+            ..Declarations::rerun(before, after)
+        }
+    }
+
+    /// The declarations of two runs at one revision, for a rerun check:
+    /// presentation fields compare like any data.
+    pub(crate) fn rerun(before: &Extraction, after: &Extraction) -> Declarations {
         Declarations {
             before: before.volatile().to_vec(),
             after: after.volatile().to_vec(),
+            presentation: None,
         }
+    }
+
+    /// The paths content comparison skips whatever they hold: `ONE_SIDED`
+    /// paths only one side has, and presentation fields.
+    fn skipped(&self, before: &ItemRef, after: &ItemRef) -> Skip {
+        let mut skip = one_sided(before, after);
+        if let Some(presentation) = &self.presentation {
+            presentation.skip(&mut skip, before, after);
+        }
+        skip
+    }
+
+    /// Whether two items' semantic content, without their IDs, is canonically
+    /// equal outside the paths it skips; a before-side relationship's
+    /// endpoints are first rewritten through `endpoints`, so a renamed
+    /// endpoint alone is not a content change.
+    pub fn same_content(&self, before: &ItemRef, after: &ItemRef, endpoints: Option<&HashMap<String, String>>) -> bool {
+        let skip = self.skipped(before, after);
+        if skip.below.is_empty() {
+            return Content::of(before, endpoints) == Content::of(after, None);
+        }
+        residual_paths(&Content::of(before, endpoints), &Content::of(after, None), &skip).is_empty()
     }
 
     /// Every concrete volatile path whose value differs between a matched
@@ -70,7 +107,7 @@ impl Declarations {
     /// only through its value, never as data of its own).
     fn judged(&self, before: ItemRef, after: ItemRef) -> (Vec<Varied>, Skip) {
         let paths = self.rules(&before, &after);
-        let mut skip = one_sided(&before, &after);
+        let mut skip = self.skipped(&before, &after);
         let mut owned: Vec<String> = Vec::new();
         for (_, rule) in paths.values() {
             if let Rule::Generated(bases) = rule {
@@ -121,7 +158,7 @@ impl Declarations {
 
     /// A matched pair's volatile differences and what differs outside them.
     /// A before-side relationship's endpoints are compared through
-    /// `endpoints`, as [`same_content`] does.
+    /// `endpoints`, as [`Declarations::same_content`] does.
     pub fn assess(&self, before: ItemRef, after: ItemRef, endpoints: Option<&HashMap<String, String>>) -> Assessment {
         let (varied, skip) = self.judged(before, after);
         let residual = residual_paths(&Content::of(&before, endpoints), &Content::of(&after, None), &skip);
@@ -198,17 +235,6 @@ impl<'a> Content<'a> {
             data: item.data,
         }
     }
-}
-
-/// Whether two items' semantic content, without their IDs, is canonically
-/// equal; a before-side relationship's endpoints are first rewritten through
-/// `endpoints`, so a renamed endpoint alone is not a content change.
-pub fn same_content(before: &ItemRef, after: &ItemRef, endpoints: Option<&HashMap<String, String>>) -> bool {
-    let skip = one_sided(before, after);
-    if skip.below.is_empty() {
-        return Content::of(before, endpoints) == Content::of(after, None);
-    }
-    residual_paths(&Content::of(before, endpoints), &Content::of(after, None), &skip).is_empty()
 }
 
 /// Data paths that never make a change when only one side has them, because an

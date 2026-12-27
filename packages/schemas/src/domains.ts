@@ -51,10 +51,14 @@ export type Shape =
   | {type: 'array'; items: Shape}
   | {type: 'record'; name: string; about: string; fields: Readonly<Record<string, FieldRule>>}
 
-/** A field's type, whether every item must carry it, and what it means. Nullable fields are optional. */
+/**
+ * A field's type, whether every item must carry it, and what it means. Nullable fields are optional. A top-level field
+ * marked `presentation` holds a value in its ecosystem's own idiom for presentation, beside the structured fields a
+ * comparison judges, so a difference in it is never a change (decision 0074); a record's own fields can't be marked.
+ */
 export type FieldRule =
-  | (Exclude<Shape, {type: 'nullable-string'}> & {required?: true; description: string})
-  | {type: 'nullable-string'; required?: never; description: string}
+  | (Exclude<Shape, {type: 'nullable-string'}> & {required?: true; presentation?: true; description: string})
+  | {type: 'nullable-string'; required?: never; presentation?: true; description: string}
 
 /**
  * One rule typing `data` fields: in extractions of `schema` (and, with `vocabulary`, only those that declare it), the

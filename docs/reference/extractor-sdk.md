@@ -1825,6 +1825,7 @@ so a document read and written back is unchanged.
 | `LabelPart` | `pub struct LabelPart { .. }` | One run of a label, in one format. |
 | `Location` | `pub struct Location { .. }` | The place in the source, when known. |
 | `Presence` | `pub enum Presence` | Whether what the projection describes (its subject: a workflow, a manifest, a schema file) exists at the examined revision. `present`: it does, though it may be empty. `absent`: it doesn't (for example a workflow the revision predates), so the extraction has no entities or relationships and `missingInputs` names what is missing. Omitted: not reported, which is unknown, never present; v1 will require it. Part of the digest when written. |
+| `Presentation` | `pub struct Presentation { .. }` | A `data` field the extractor supplies in its ecosystem's own idiom specifically for presentation, such as a declaration as its language writes it, which would be exhausting to model as structured data. The item's structured fields stay what a comparison judges, so a difference in it on a matched item is never a change when it is presentation for both versions, each marked by the schema or declared by its own extraction. Its value is still shown, validated, part of the digest and checked by reruns. Put facts in structured fields and keep presentation for display concerns; when unsure, model it as structured data. |
 | `Projection` | `pub struct Projection { .. }` | The projection's ID and definition. |
 | `Relationship` | `pub struct Relationship { .. }` | A directed link between two entities, by their IDs. |
 | `Repository` | `pub struct Repository { .. }` | Where the examined revision is and what it is. |
@@ -2784,6 +2785,7 @@ One aspect of the code at one revision, as produced by an extractor on stdout.
 | `metadata` | `pub metadata: Option<Map<String, Value>>` | Data about the extraction as a whole. |
 | `missing_inputs` | `pub missing_inputs: Option<Vec<String>>` | Declared inputs (repository-relative files, folders or globs) that don't exist at the examined revision. The extraction describes the revision without them, so a comparison shows their contents as added or removed, with a notice. Part of the digest. |
 | `presence` | `pub presence: Option<Presence>` | Whether what the projection describes (its subject: a workflow, a manifest, a schema file) exists at the examined revision. `present`: it does, though it may be empty. `absent`: it doesn't (for example a workflow the revision predates), so the extraction has no entities or relationships and `missingInputs` names what is missing. Omitted: not reported, which is unknown, never present; v1 will require it. Part of the digest when written. |
+| `presentation` | `pub presentation: Option<Vec<Presentation>>` | Data fields the extractor owns and supplies in its ecosystem's own idiom for presentation, beside the structured fields a comparison judges: a difference in one is never a change when it is presentation for both versions of an item. A schema declares its own fields' presentation in its data rules. Part of the digest. |
 | `protocol_version` | `pub protocol_version: i64` | The extractor protocol's version. |
 | `relationships` | `pub relationships: Vec<Relationship>` | The extraction's relationships: directed links between its entities, by their IDs. |
 | `schema` | `pub schema: String` | The domain schema the extraction follows, such as `graph/v0`. |
@@ -2900,6 +2902,25 @@ not reported, which is unknown, never present; v1 will require it. Part of the d
 |---|---|---|
 | `Absent` | `Absent` |  |
 | `Present` | `Present` |  |
+
+### `schema::Presentation`
+
+```rust
+pub struct Presentation { .. }
+```
+
+A `data` field the extractor supplies in its ecosystem's own idiom specifically for presentation, such as a
+declaration as its language writes it, which would be exhausting to model as structured data. The item's structured
+fields stay what a comparison judges, so a difference in it on a matched item is never a change when it is
+presentation for both versions, each marked by the schema or declared by its own extraction. Its value is still
+shown, validated, part of the digest and checked by reruns. Put facts in structured fields and keep presentation for
+display concerns; when unsure, model it as structured data.
+
+| Member | Signature | Description |
+|---|---|---|
+| `collection` | `pub collection: Option<String>` | Defaults to `entities`. |
+| `field` | `pub field: String` | A top-level `data` key, whole: not a pointer. A field the extraction's schema defines for these kinds is the schema's to declare, and a field can't also be volatile, a generated value's basis or a tolerance's spread. |
+| `kinds` | `pub kinds: Option<Vec<String>>` | The kinds it applies to; absent for every kind. |
 
 ### `schema::Projection`
 

@@ -40,7 +40,8 @@ pub fn normalize(extraction: &Value, path: &str) -> Result<Value, Failure> {
 
 /// Canonical bytes and lowercase SHA-256 digest of a normalized extraction.
 /// Everything but `metadata`, evidence, identity claims and label formats is
-/// covered, including volatile declarations and volatile values.
+/// covered, including volatile and presentation declarations and the values
+/// they name.
 pub fn canonicalize(extraction: &Value) -> Result<(String, String), Failure> {
     let mut value = extraction.clone();
     value.as_object_mut().unwrap().remove("metadata");

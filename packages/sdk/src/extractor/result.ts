@@ -24,7 +24,7 @@ export interface ExtractionFields extends Partial<Omit<Extraction, 'protocolVers
   readonly relationships?: Items<Relationship> | undefined
 }
 
-const optionalFields = new Set(['metadata', 'missingInputs', 'presence', 'vocabularies', 'volatile'])
+const optionalFields = new Set(['metadata', 'missingInputs', 'presence', 'presentation', 'vocabularies', 'volatile'])
 const requiredFields = {entities: ['kind', 'label'], relationships: ['kind', 'from', 'to']} as const
 const singular = {entities: 'entity', relationships: 'relationship'} as const
 

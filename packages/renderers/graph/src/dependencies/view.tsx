@@ -130,7 +130,11 @@ export function DependencyGraph(props: RendererProps) {
   // The definition's word for a kind first, then the graph renderers' (`useKindLabel`).
   // The hosts the base revision's packages came from: a source change to any other is to a new host.
   const baseHosts = useMemo(() => sourceHosts(whole, 'before'), [whole])
-  const changedFields = useMemo(() => (row: Parameters<typeof packageFields>[0]) => packageFields(row, baseHosts), [baseHosts])
+  const changedFields = useMemo(
+    () => (row: Parameters<typeof packageFields>[0], context: {presentation?: ReadonlySet<string>}) =>
+      packageFields(row, baseHosts, context.presentation),
+    [baseHosts],
+  )
   const kindLabel = useKindLabel(graphKindLabel)
   const kindLine = useMemo(
     () => (entity: Entity) => {

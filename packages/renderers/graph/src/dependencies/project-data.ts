@@ -17,9 +17,9 @@ const said = ['path', 'workspaceMember', 'version', importNamesKey]
  * `engines`, Elixir's `elixir`), its platforms, tools and the like, each the old value struck through before the new
  * one. Its own version, like a package's, is the card's detail and status, not a line.
  */
-export function rootChanges(row: EntityChange<Entity>): FieldLine[] | undefined {
+export function rootChanges(row: EntityChange<Entity>, presentation?: ReadonlySet<string>): FieldLine[] | undefined {
   const entity = row.after ?? row.before
   if (!entity || !isRootEntity(entity)) return undefined
-  const lines = fieldLines(row, {exclude: said})
+  const lines = fieldLines(row, {exclude: said, ...(presentation ? {presentation} : {})})
   return lines.length ? lines : undefined
 }

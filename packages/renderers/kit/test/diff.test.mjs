@@ -25,6 +25,7 @@ import {
   listMembers,
   nlcstSplitter,
   proseDiff,
+  relationshipLines,
   textBreaks,
   textSegments,
   transitionOnOneLine,
@@ -180,9 +181,9 @@ test('field changes compare values structurally and show them verbatim', () => {
     {key: 'action', source: 'data', before: 'update', after: 'replace', status: 'modified'},
   ])
   assert.deepEqual(fieldLines({id: 'r', status: 'modified', before, after}, {object: 'values'}), [
-    {key: 'extra', after: 'true'},
-    {key: 'name', before: 'x', after: 'y'},
-    {key: 'tags', before: '{ a: 1 }'},
+    {key: 'extra', after: 'true', dataField: 'values'},
+    {key: 'name', before: 'x', after: 'y', dataField: 'values'},
+    {key: 'tags', before: '{ a: 1 }', dataField: 'values'},
   ])
   assert.deepEqual(fieldLines({id: 'r', status: 'modified', before, after}, {exclude: ['values']}), [
     {key: 'action', before: 'update', after: 'replace'},
@@ -324,7 +325,8 @@ test("a data field named like the entity's own is kept apart from it", () => {
   assert.deepEqual(fieldChanges(field.before, field.after), [
     {key: 'label', source: 'data', before: 'Save file', after: 'Save as', status: 'modified'},
   ])
-  assert.deepEqual(fieldLines(field), [{key: 'label', before: 'Save file', after: 'Save as'}])
+  // The line says it shows the `data` field, which its key alone doesn't.
+  assert.deepEqual(fieldLines(field), [{key: 'label', before: 'Save file', after: 'Save as', dataField: 'label'}])
   const renamed = {id: 'e', status: 'modified', before: card('Save', {label: 'Save'}), after: card('Store', {label: 'Save'})}
   assert.deepEqual(fieldChanges(renamed.before, renamed.after), [
     {key: 'label', source: 'entity', before: 'Save', after: 'Store', status: 'modified'},
@@ -345,6 +347,56 @@ test("a data field named like the entity's own is kept apart from it", () => {
       .entity('e')
       .fields.map(change => `${change.source}.${change.key}`),
     ['data.label'],
+  )
+})
+
+test('presentation fields are left out of field changes: a difference in one is never a change', () => {
+  const card = data => ({id: 'e', kind: 'service', label: 'S', data})
+  const row = {id: 'e', status: 'modified', before: card({port: 80, display: 'S :80'}), after: card({port: 81, display: 'S on 81'})}
+  const presentation = new Set(['display'])
+  assert.deepEqual(
+    fieldLines(row, {presentation}).map(line => line.key),
+    ['port'],
+  )
+  assert.deepEqual(
+    fieldChanges(row.before, row.after, {presentation}).map(change => change.key),
+    ['port'],
+  )
+  const nested = {...row, before: card({display: {text: 'a'}}), after: card({display: {text: 'b'}})}
+  assert.deepEqual(fieldLines(nested, {object: 'display', presentation}), [])
+  const link = data => ({id: 'l', kind: 'calls', from: 'a', to: 'b', label: '', data})
+  assert.deepEqual(
+    relationshipLines({before: link({rate: 1, display: '1/s'}), after: link({rate: 2, display: '2/s'})}, {presentation}).map(
+      line => line.key,
+    ),
+    ['rate'],
+  )
+  assert.deepEqual(
+    relationshipLines(
+      {before: link({rate: 1, display: '1/s'}), after: link({rate: 2, display: '2/s'})},
+      {fields: ['display', 'rate'], presentation},
+    ).map(line => line.key),
+    ['rate'],
+    'named fields too',
+  )
+  // The diff model reads both extractions' declarations.
+  const declaring = item => ({
+    protocolVersion: 0,
+    schema: 'graph/v0',
+    entities: [item],
+    relationships: [],
+    presentation: [{field: 'display'}],
+  })
+  const model = comparisonModel(declaring(row.before), declaring(row.after), {
+    protocolVersion: 0,
+    changes: [{id: 'e', collection: 'entities', before: ['e'], after: ['e'], status: 'modified', correspondence: 'exact'}],
+    steps: [{changes: ['e']}],
+  })
+  assert.deepEqual(
+    diffModel(model)
+      .entity('e')
+      .fields.map(change => change.key),
+    ['port'],
   )
 })
 

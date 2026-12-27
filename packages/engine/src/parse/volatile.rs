@@ -127,7 +127,7 @@ fn generated_basis(item: &Value, item_path: &str, path: &[Segment]) -> Result<Op
 }
 
 /// A declaration's kinds, unique and sorted.
-fn kinds(value: &Value, kinds_path: &str) -> Result<Vec<String>, Failure> {
+pub(super) fn kinds(value: &Value, kinds_path: &str) -> Result<Vec<String>, Failure> {
     let values = array(value, kinds_path)?;
     if values.is_empty() {
         return Err(fail(

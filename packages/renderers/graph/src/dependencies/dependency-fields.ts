@@ -33,18 +33,21 @@ export function kindsText(value: unknown): string | undefined {
 /**
  * Diff mode: what changed in a dependency, on the card it points to (`relationshipLines`), its kinds in words
  * (`kindsText`) so a crate moved from `[dev-dependencies]` to `[dependencies]` reads `kinds dev → normal` rather than
- * naming the list's paths that changed (`[0].kind`). Kinds only one side can write stay as extracted.
+ * naming the list's paths that changed (`[0].kind`). Kinds only one side can write stay as extracted. Presentation fields
+ * (`context.presentation`) are left out.
  */
-export function dependencyFields(row: EntityChange<Relationship>): FieldLine[] {
+export function dependencyFields(row: EntityChange<Relationship>, context: {presentation?: ReadonlySet<string>} = {}): FieldLine[] {
   const {before, after} = row
   const was = before?.data?.[dependencyKindsKey]
   const now = after?.data?.[dependencyKindsKey]
   const writable = (value: unknown) => value === undefined || kindsText(value) !== undefined
-  if (!writable(was) || !writable(now)) return relationshipLines(row)
+  // Presentation fields (the canvas's `context`) are left out before a label repeating one gives way to it.
+  const options = context.presentation ? {presentation: context.presentation} : {}
+  if (!writable(was) || !writable(now)) return relationshipLines(row, options)
   const worded = (relationship: Relationship | undefined) => {
     const text = kindsText(relationship?.data?.[dependencyKindsKey])
     if (!relationship || text === undefined) return relationship
     return {...relationship, data: {...relationship.data, [dependencyKindsKey]: text}}
   }
-  return relationshipLines({before: worded(before), after: worded(after)})
+  return relationshipLines({before: worded(before), after: worded(after)}, options)
 }

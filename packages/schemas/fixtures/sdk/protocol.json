@@ -264,7 +264,8 @@
         "metadata": null,
         "missingInputs": ["tsconfig.json"],
         "vocabularies": ["infrastructure/v0"],
-        "volatile": [{"path":"/data/ms"}]
+        "volatile": [{"path":"/data/ms"}],
+        "presentation": [{"field":"display"}]
       },
       "expected": {
         "protocolVersion": 0,
@@ -273,7 +274,8 @@
         "relationships": [],
         "missingInputs": ["tsconfig.json"],
         "vocabularies": ["infrastructure/v0"],
-        "volatile": [{"path":"/data/ms"}]
+        "volatile": [{"path":"/data/ms"}],
+        "presentation": [{"field":"display"}]
       }
     },
     {
@@ -502,7 +504,7 @@
         "capabilities": {"trusted":true,"network":false}
       },
       "result": {"colour":"red"},
-      "error": "An extraction has no field \"colour\"; besides its entities and relationships it may have metadata, missingInputs, presence, vocabularies, volatile"
+      "error": "An extraction has no field \"colour\"; besides its entities and relationships it may have metadata, missingInputs, presence, presentation, vocabularies, volatile"
     },
     {"id": "subject-checks-answer-whether-anchors-exist", "stdin": {"protocolVersion": 0, "projection": {"id": "ci", "definition": {"id": "ci"}}, "repository": {"mode": "materialized", "root": "/revision", "project": "", "revision": {"kind": "commit", "ref": "HEAD", "commit": "0123456789abcdef0123456789abcdef01234567", "dirty": false}}, "capabilities": {"trusted": true, "network": false}}, "files": [".github/workflows/ci.yml", "docs/a.md", "src/app/main.py"], "checks": [["subjectExists", ".github/workflows/ci.yml"], ["subjectExists", "./src/app/"], ["subjectExists", "gone.yml"], ["subjectMatches", "docs/*.md"], ["subjectMatches", "**/*.py"], ["subjectMatches", "*.md"], ["subjectMatches", "src/**"]], "expected": [true, true, false, true, true, false, true]},
     {"id": "a-subject-none-of-whose-anchors-exists-is-absent", "stdin": {"protocolVersion": 0, "projection": {"id": "ci", "definition": {"id": "ci"}}, "repository": {"mode": "materialized", "root": "/revision", "project": "", "revision": {"kind": "commit", "ref": "HEAD", "commit": "0123456789abcdef0123456789abcdef01234567", "dirty": false}}, "capabilities": {"trusted": true, "network": false}}, "files": ["README.md"], "checks": [["subjectExists", ".github/workflows/ci.yml"], ["subjectMatches", "deploy/*.yaml"]], "result": {"schema": "dag/v0"}, "expected": {"protocolVersion": 0, "schema": "dag/v0", "entities": [], "relationships": [], "missingInputs": [".github/workflows/ci.yml", "deploy/*.yaml"], "presence": "absent"}},

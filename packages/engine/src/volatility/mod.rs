@@ -18,20 +18,24 @@ mod basis;
 mod declaration;
 mod generated;
 pub(crate) mod paths;
+pub(crate) mod presentation;
 mod rerun;
 mod tolerance;
 
 pub use crate::model::variation;
 pub use crate::parse::{Generated, basis_digest, generated_values, vary};
-pub use assess::{Assessment, Declarations, Varied, same_content};
+pub use assess::{Assessment, Declarations, Varied};
 pub(crate) use basis::check_bases;
 pub use declaration::{Declaration, Pointer, Tolerance};
 pub(crate) use declaration::{unvaried_bases, within_path};
 pub use generated::{GeneratedValue, generated, regenerated_because, sha256};
+pub use presentation::Presentation;
 pub use rerun::{Beyond, Variation, Within, rerun};
 
 /// Most declarations one extraction may make.
 pub const MAX_DECLARATIONS: usize = 256;
+/// Most presentation declarations one extraction may make.
+pub const MAX_PRESENTATION_DECLARATIONS: usize = 256;
 /// Longest declared pointer, in bytes.
 pub const MAX_POINTER_BYTES: usize = 1024;
 /// Most named parts one basis may have.

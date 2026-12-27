@@ -180,7 +180,7 @@ rules shared across all of them.
 - [Packages](contracts/packages.md) covers the published packages and what each
   entry exports.
 - [Extractions](contracts/extractions.md) specifies the extraction document,
-  volatile data, and canonical bytes.
+  volatile and presentation data, and canonical bytes.
 - [Extractor request and execution](contracts/extractors.md) defines what an
   extractor receives, how the runner executes it, and how built-in extractors
   work.
@@ -364,9 +364,10 @@ Both the native and browser Engines implement the same request/response contract
   reason such as "Regenerated because the model changed"), non-volatile fields
   (`/label`, `/data/<key>`), items present in only one run (using an empty
   `path`), and top-level changes without a collection or ID (`/schema`,
-  `/vocabularies`, or `/volatile`). Two runs are reproducible when `beyond` is
-  empty. JavaScript hosts call `engine.vary(before, after)`, and Rust callers
-  use `projections_engine::volatility::vary`.
+  `/vocabularies`, `/volatile`, or `/presentation`). Presentation fields are
+  compared like any data. Two runs are reproducible when `beyond` is empty.
+  JavaScript hosts call `engine.vary(before, after)`, and Rust callers use
+  `projections_engine::volatility::vary`.
 - `parse-json` performs strict JSON parsing for artifact envelopes, catching
   duplicate keys, invalid Unicode, and numeric errors before host parsing can
   lose them. It allows up to 64 nesting levels and 32 MiB.

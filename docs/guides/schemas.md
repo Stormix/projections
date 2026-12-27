@@ -18,6 +18,7 @@ change incompatibly until version 1.
 | `relationships` | Directed connections between entities, each with its own stable `id` and `from` and `to` entity IDs. |
 | `vocabularies` | Optional typed conventions the extraction follows over its schema, such as `dependency-injection/v0` over `architecture/v0` (below). |
 | `volatile` | Optional `data` that may vary between runs at the same revision, and how much: see [Volatile data](how-it-works.md#volatile-data). |
+| `presentation` | Optional `data` fields the extractor supplies in its ecosystem's own idiom, for presentation, beside the structured fields a comparison judges, so a difference in one is never a change: see [Presentation data](../contracts/extractions.md#presentation-data). |
 | `metadata` | Optional information about how the extraction was produced. |
 
 Entities and relationships can also include `data` (domain-specific properties),

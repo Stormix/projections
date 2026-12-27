@@ -27,6 +27,10 @@ public class SchemaTests
             "tolerance": {"absolute": 1, "relative": 0.5, "spread": "p50", "factor": 2},
             "generated": true, "basis": "sha256:00"
           }],
+          "presentation": [
+            {"field": "display"},
+            {"collection": "relationships", "kinds": ["references"], "field": "caption"}
+          ],
           "missingInputs": ["schema.prisma"],
           "presence": "present",
           "metadata": {"tool": {"version": "1.2"}}
@@ -41,6 +45,16 @@ public class SchemaTests
         Assert.Equal(Confidence.Authoritative, extraction.Entities[0].Confidence);
         Assert.Equal(5, extraction.Entities[0].Evidence![0].Location!.Column);
         Assert.True(JsonNode.DeepEquals(JsonNode.Parse(EveryField), JsonSerializer.SerializeToNode(extraction)));
+    }
+
+    [Fact]
+    public void AnExtractionLeavesOutTheOptionalFieldsItDoesNotHave()
+    {
+        const string text = """{"protocolVersion": 0, "schema": "graph/v0", "entities": [], "relationships": []}""";
+        var extraction = JsonSerializer.Deserialize<Extraction>(text)!;
+
+        Assert.Null(extraction.Presentation);
+        Assert.True(JsonNode.DeepEquals(JsonNode.Parse(text), JsonSerializer.SerializeToNode(extraction)));
     }
 
     [Fact]

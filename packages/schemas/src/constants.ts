@@ -246,6 +246,8 @@ export const maxRelationships = 500_000
 export const maxExtractionBytes = 128 * 1024 * 1024
 /** The most `volatile` declarations an extraction makes: the engine's `MAX_DECLARATIONS`. */
 export const maxVolatileDeclarations = 256
+/** The most `presentation` declarations an extraction makes: the engine's `MAX_PRESENTATION_DECLARATIONS`. */
+export const maxPresentationDeclarations = 256
 /** The longest JSON Pointer a `volatile` declaration names, in characters, as the engine's `MAX_POINTER_BYTES` bounds its bytes. */
 export const maxPointerLength = 1024
 /** The most `missingInputs` an extraction lists: the engine's `MAX_MISSING_INPUTS`. */

@@ -4,7 +4,7 @@ import {GraphCanvas, graphCanvasControls, useLegend, type GraphCanvasProps} from
 import type {CardIconName, ComparisonModel} from '@githubnext/projections-renderer-kit'
 import type {RendererControl} from '@githubnext/projections-renderer-sdk/protocol'
 import type {Entity} from '@githubnext/projections-schemas'
-import type {EntityChange} from '@githubnext/projections-renderer-sdk/presentation'
+import {presentationFields, type EntityChange} from '@githubnext/projections-renderer-sdk/presentation'
 import {
   basisFields,
   cardChanges,
@@ -100,8 +100,16 @@ export function FactGraph(
   const changedFields = useMemo(() => {
     const pointers = [sizeBy, badges, labels, highlights, tags].map(pointerField).filter((field): field is string => field !== undefined)
     if (model.schema === 'architecture/v0') pointers.push('implementationDigest')
+    const presentation = presentationFields(model)
     return (row: EntityChange<Entity>) =>
-      cardChanges(row, [...pointers, ...shownMetrics(row, metrics)], locale, leadingFields, basisFields(model, row))
+      cardChanges(
+        row,
+        [...pointers, ...shownMetrics(row, metrics)],
+        locale,
+        leadingFields,
+        basisFields(model, row),
+        presentation.of('entities', row.before, row.after),
+      )
   }, [sizeBy, badges, labels, highlights, tags, metrics, locale, leadingFields, model])
   // Only the chosen kind of relationship is drawn; a presentation that derives its model (architecture) limits it first.
   const graph = useMemo(() => withRelationships(canvas.model, shown), [canvas.model, shown])

@@ -419,11 +419,10 @@ Each shared concept has a name in every SDK. A `—` cell is a deliberate gap an
 says why. This table is also the checklist for a new SDK, and
 `packages/cli/test/extractor-sdks.test.mjs` fails when an SDK doesn't declare a
 name the table gives it, a cell is empty, or an SDK column has no sources to
-check. It is generated, with each SDK's shared constants and messages, from the
-SDK contract
+check. `tools/sdkgen` generates it, with each SDK's shared constants and
+messages, from the SDK contract
 ([`contract.json`](../../packages/schemas/fixtures/sdk/contract.json), written
-from `packages/schemas/src/sdk.ts`) by `tools/sdkgen`, so edit the contract
-rather than the table:
+from `packages/schemas/src/sdk.ts`), so edit the contract rather than the table:
 
 <!-- generated: sdk-concepts -->
 <!-- prettier-ignore -->
@@ -448,6 +447,7 @@ rather than the table:
 | Run the extractor process | — a script reads `request` and calls `result()` | — a script reads `request` and calls `result()` | `run`, `serve` | `Run` | `Extractor.Run()`, `Extractor.RunAsync()` | `Extractor.run()` |
 | The protocol's version | `PROTOCOL_VERSION` | `PROTOCOL_VERSION` | `PROTOCOL_VERSION` | `ProtocolVersion` | `ProtocolVersion` | `PROTOCOL_VERSION` |
 | The default schema | `DEFAULT_SCHEMA` | `DEFAULT_SCHEMA` | `DEFAULT_SCHEMA` | `DefaultSchema` | `DefaultSchema` | `DEFAULT_SCHEMA` |
+| A presentation declaration | `Presentation` | `Presentation` | `Presentation` | `Presentation` | `Presentation` | `Presentation` |
 | A generated value's basis | `basis()` | `basis()` | `Basis` | `NewBasis` | `Basis.Of()` | `Basis.of()` |
 | Its digest | `basisDigest()` | `basis_digest()` | `basis_digest` | `BasisDigest` | `Basis.Digest()` | `Basis.digest()` |
 | The generation store | `generations()` | `generations()` | `Context::generations` | `LoadGenerations` | `Generations.Read()` | `Generations.read()` |

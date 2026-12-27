@@ -74,10 +74,20 @@
           {"path": "/data/latency", "tolerance": {"spread": "/data/deviation", "factor": 3}},
           {"collection": "relationships", "path": "/data/summary", "generated": true, "basis": "/data/basis"}
         ],
+        "presentation": [
+          {"field": "display"},
+          {"collection": "entities", "kinds": ["column"], "field": "formatted"},
+          {"collection": "relationships", "field": "caption"}
+        ],
         "missingInputs": ["schema.sql"],
         "presence": "present",
         "metadata": {"generator": "prisma", "count": 1}
       }
+    },
+    {
+      "id": "an-extraction-with-only-its-required-fields",
+      "message": "extraction",
+      "value": {"protocolVersion": 0, "schema": "graph/v0", "entities": [], "relationships": []}
     }
   ]
 }

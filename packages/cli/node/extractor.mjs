@@ -1339,7 +1339,7 @@ function reportFailures() {
   process.on('unhandledRejection', end)
 }
 // src/extractor/result.ts
-const optionalFields = /* @__PURE__ */ new Set(['metadata', 'missingInputs', 'presence', 'vocabularies', 'volatile'])
+const optionalFields = /* @__PURE__ */ new Set(['metadata', 'missingInputs', 'presence', 'presentation', 'vocabularies', 'volatile'])
 const requiredFields = {
   entities: ['kind', 'label'],
   relationships: ['kind', 'from', 'to'],

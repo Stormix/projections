@@ -35,18 +35,19 @@ function shortCommit(value: string | undefined): string | undefined {
  * base revision, whose hosts are `baseHosts`, came from its new host), then a Git dependency's revision (abbreviated as
  * Git abbreviates it) when its card shows no new version, and whatever else changed alongside a version bump, such as a
  * Go `replace` directive dropped or a package now from another source. A workspace member or project says what changed
- * about it itself (`rootChanges`). A summary card has no fields: it says what it counts in its label, in words
+ * about it itself (`rootChanges`). Neither lists a `presentation` field (the row's, from `presentationFields`), whose
+ * differences are never a change. A summary card has no fields: it says what it counts in its label, in words
  * (`8 → 10 more packages`), and its `count` is the fold's own bookkeeping, not a field of a package.
  */
-export function packageFields(row: EntityChange<Entity>, baseHosts?: ReadonlySet<string>) {
+export function packageFields(row: EntityChange<Entity>, baseHosts?: ReadonlySet<string>, presentation?: ReadonlySet<string>) {
   if (isTransitiveSummary(row.id)) return undefined
   const entity = row.after ?? row.before
-  if (entity && isRootEntity(entity)) return rootChanges(row)
+  if (entity && isRootEntity(entity)) return rootChanges(row, presentation)
   const versions = shownVersionOf(row.before) === shownVersionOf(row.after) ? ['version', declaredRangeKey] : versionEchoes
   // The names dependents import it under are its subtitle (`importNote`), not a field of its own.
   const exclude = recordsSources(row) ? [...versions, importNamesKey, ...sourceFields] : [...versions, importNamesKey]
   const change = sourceChange(row, baseHosts)
-  const fields = fieldLines(row, {exclude}).map(line => ({
+  const fields = fieldLines(row, {exclude, ...(presentation ? {presentation} : {})}).map(line => ({
     ...line,
     before: shortCommit(line.before),
     after: shortCommit(line.after),

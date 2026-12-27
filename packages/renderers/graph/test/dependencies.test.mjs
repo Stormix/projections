@@ -1910,3 +1910,29 @@ test("a dependency's changed kinds read in words on the card it points to, never
   assert.deepEqual(dependencyFields(optional.relationships[0]), relationshipLines(optional.relationships[0]))
   assert.equal(dependencyFields(optional.relationships[0]).length, 1)
 })
+
+test("a package's or workspace member's presentation field is never one of its changes", () => {
+  const side = (version, workspaceMember) => ({
+    id: 'package:left-pad',
+    kind: 'package',
+    label: 'left-pad',
+    data: {
+      version: '1.0.0',
+      license: version === 1 ? 'MIT' : 'ISC',
+      display: `left-pad ${version}`,
+      ...(workspaceMember ? {workspaceMember} : {}),
+    },
+  })
+  const presentation = new Set(['display'])
+  for (const member of [false, true]) {
+    const row = {id: 'package:left-pad', status: 'modified', before: side(1, member), after: side(2, member)}
+    assert.deepEqual(
+      packageFields(row, undefined, presentation)?.map(line => line.key),
+      ['license'],
+    )
+    assert.deepEqual(
+      packageFields(row)?.map(line => line.key),
+      ['display', 'license'],
+    )
+  }
+})

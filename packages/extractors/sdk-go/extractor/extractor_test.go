@@ -165,6 +165,23 @@ func TestAnExtractionFillsInTheProtocolAndSortsItsItems(t *testing.T) {
 	}
 }
 
+func TestAnExtractionKeepsItsPresentationDeclarations(t *testing.T) {
+	text := `{"protocolVersion":0,"schema":"graph/v0","entities":[],"relationships":[],"volatile":[{"path":"/data/ms"}],` +
+		`"presentation":[{"field":"display"},{"collection":"relationships","kinds":["calls"],"field":"caption"}]}`
+	var read Extraction
+	if err := json.Unmarshal([]byte(text), &read); err != nil {
+		t.Fatal(err)
+	}
+	want := []Presentation{{Field: "display"}, {Collection: "relationships", Kinds: []string{"calls"}, Field: "caption"}}
+	if !reflect.DeepEqual(read.Presentation, want) {
+		t.Fatalf("read %+v, want %+v", read.Presentation, want)
+	}
+	var out bytes.Buffer
+	if _, err := Write(&out, read); err != nil || out.String() != text {
+		t.Fatalf("got %s (%v), want %s", out.String(), err, text)
+	}
+}
+
 func TestAnExtractionNamesTheItemWhoseValueJSONCantHold(t *testing.T) {
 	var out bytes.Buffer
 	_, err := Write(&out, Extraction{Entities: []Entity{{ID: "a", Kind: "k", Data: map[string]any{"ms": math.Inf(1)}}}})

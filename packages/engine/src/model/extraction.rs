@@ -1,6 +1,6 @@
 use super::{Collection, Fields, Number};
 use crate::presence::{Presence, Side};
-use crate::volatility::Declaration;
+use crate::volatility::{Declaration, Presentation};
 
 /// How sure an extractor is of an item.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -165,6 +165,8 @@ pub struct Extraction {
     /// Whether its subject exists, as written; `None` when it isn't reported.
     pub(crate) presence: Option<Presence>,
     pub(crate) volatile: Vec<Declaration>,
+    /// Its own presentation fields (decision 0074), normalized and sorted.
+    pub(crate) presentation: Vec<Presentation>,
     pub(crate) entities: Vec<Entity>,
     pub(crate) relationships: Vec<Relationship>,
     pub(crate) metadata: Option<Fields>,
@@ -199,6 +201,11 @@ impl Extraction {
     /// The volatile declarations, normalized and sorted.
     pub fn volatile(&self) -> &[Declaration] {
         &self.volatile
+    }
+
+    /// The presentation declarations, normalized and sorted.
+    pub fn presentation(&self) -> &[Presentation] {
+        &self.presentation
     }
 
     pub fn entities(&self) -> &[Entity] {

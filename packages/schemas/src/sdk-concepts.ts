@@ -197,6 +197,17 @@ export const sdkConcepts: readonly SdkConcept[] = [
   {concept: "The protocol's version", constants: ['protocolVersion']},
   {concept: 'The default schema', constants: ['defaultSchema']},
   {
+    concept: 'A presentation declaration',
+    cells: {
+      typescript: ['Presentation'],
+      python: ['Presentation'],
+      rust: ['Presentation'],
+      go: ['Presentation'],
+      dotnet: ['Presentation'],
+      java: ['Presentation'],
+    },
+  },
+  {
     concept: "A generated value's basis",
     cells: {typescript: ['basis()'], python: ['basis()'], rust: ['Basis'], go: ['NewBasis'], dotnet: ['Basis.Of()'], java: ['Basis.of()']},
   },

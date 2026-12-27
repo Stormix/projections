@@ -65,15 +65,21 @@ function shape(field) {
         ? {record: field.name, fields: fieldsOf(field.fields)}
         : field.type
 }
-function fieldsOf(fields) {
-  return Object.entries(fields).map(([name, field]) => ({name, type: shape(field), required: field.required === true}))
+// A top-level field marked `presentation` says so; a record's fields can't be marked.
+function fieldsOf(fields, top = false) {
+  return Object.entries(fields).map(([name, field]) => {
+    if (field.presentation && !top) throw new Error(`Only a top-level data field can be presentation, not ${name}`)
+    const rule = {name, type: shape(field), required: field.required === true}
+    if (!field.presentation) return rule
+    return {...rule, presentation: true}
+  })
 }
 const rules = dataRules.map(({schema, vocabulary, collection, kinds, fields}) => ({
   schema,
   vocabulary: vocabulary ?? null,
   collection,
   kinds: kinds ?? null,
-  fields: fieldsOf(fields),
+  fields: fieldsOf(fields, true),
 }))
 // Files outside the published set, each written whole: the engine's data rules, the CI artifact contract, the internal
 // runner API's schema and the internal schemas of the repository's own files (src/repository).

@@ -32,7 +32,7 @@ _ITEM_FIELDS = {
     "entities": (("id", "kind"), {"label", "labelFormat", "labelParts", "data", "previousIds", "evidence", "confidence"}),
     "relationships": (("id", "kind", "from", "to"), {"label", "labelFormat", "labelParts", "data", "previousIds", "evidence", "confidence"}),
 }
-_DOCUMENT_FIELDS = {"protocolVersion", "schema", "vocabularies", "entities", "relationships", "volatile", "missingInputs", "presence", "metadata"}
+_DOCUMENT_FIELDS = {"protocolVersion", "schema", "vocabularies", "entities", "relationships", "volatile", "presentation", "missingInputs", "presence", "metadata"}
 _LABEL_FORMATS = ("code", "text")
 _CONFIDENCE = ("authoritative", "derived", "inferred")
 
@@ -207,6 +207,8 @@ def _check_extraction(document: Mapping[str, Any]) -> None:
         raise _malformed("/vocabularies must be distinct vocabulary names")
     if "volatile" in document and not (isinstance(document["volatile"], list) and all(isinstance(each, Mapping) for each in document["volatile"])):
         raise _malformed("/volatile must be an array of objects")
+    if "presentation" in document and not (isinstance(document["presentation"], list) and all(isinstance(each, Mapping) for each in document["presentation"])):
+        raise _malformed("/presentation must be an array of objects")
     if "missingInputs" in document and not _unique_texts(document["missingInputs"]):
         raise _malformed("/missingInputs must be distinct nonblank paths")
     if "metadata" in document and not isinstance(document["metadata"], Mapping):

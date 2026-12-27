@@ -79,6 +79,9 @@ function fieldsSchema(fields: Readonly<Record<string, FieldRule>>, schema: Domai
   }
 }
 
+/** How a published schema marks a presentation field (decision 0074). */
+const presentationNote = 'Presentation: a difference in it is never a change.'
+
 /** What one rule requires of an item's `data`. */
 function dataSchema(rule: DataRule) {
   const required = Object.entries(rule.fields).flatMap(([name, field]) => (field.required ? [name] : []))
@@ -88,7 +91,9 @@ function dataSchema(rule: DataRule) {
     properties: Object.fromEntries(
       Object.entries(rule.fields).map(([name, field]) => [
         name,
-        annotated(shapeSchema(field as Shape, rule.schema), {description: field.description}),
+        annotated(shapeSchema(field as Shape, rule.schema), {
+          description: field.presentation ? `${field.description} ${presentationNote}` : field.description,
+        }),
       ]),
     ),
   }

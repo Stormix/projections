@@ -17,7 +17,13 @@ fn type_json(field_type: FieldType) -> Value {
 fn fields_json(fields: &[Field]) -> Vec<Value> {
     fields
         .iter()
-        .map(|field| json!({"name": field.name, "type": type_json(field.field_type), "required": field.required}))
+        .map(|field| {
+            let mut rule = json!({"name": field.name, "type": type_json(field.field_type), "required": field.required});
+            if field.presentation {
+                rule["presentation"] = json!(true);
+            }
+            rule
+        })
         .collect()
 }
 

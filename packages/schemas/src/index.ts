@@ -38,6 +38,7 @@ import type {
   EvidenceSchema,
   ExtractionSchema,
   LabelPartSchema,
+  PresentationSchema,
   RelationshipSchema,
   ToleranceSchema,
   VolatileSchema,
@@ -133,6 +134,12 @@ export interface Entity extends Static<typeof EntitySchema> {}
 /** Data an extraction declares may vary between runs at one revision, and how much. */
 export interface Volatile extends Static<typeof VolatileSchema> {}
 /**
+ * A `data` field an extraction supplies in its ecosystem's own idiom for presentation, beside the structured fields a
+ * comparison judges: a difference in it is never a change when both extractions of a comparison declare it (decision
+ * 0074).
+ */
+export interface Presentation extends Static<typeof PresentationSchema> {}
+/**
  * How much a volatile numeric value may vary between runs and still be the same: within when any declared bound
  * holds (`absolute`, `relative`, or `spread` scaled by `factor`). Values that are not numbers on both sides are
  * beyond.
@@ -153,6 +160,7 @@ export interface Extraction extends Omit<Static<typeof ExtractionSchema>, 'entit
 // Domain schemas ------------------------------------------------------------------------------------------------
 
 export {dataRules, domainDescriptions, fieldTypes, kindLabelFormat, relationshipKindLabel, vocabularies} from './domains.js'
+export {presentationFields, type PresentationFields} from './presentation-fields.js'
 export {apiDeclarationKinds, apiDeclarations} from './api-contract.js'
 export type {
   DataOf,
@@ -461,8 +469,8 @@ export interface ComparisonDocument extends Omit<Static<typeof ComparisonDocumen
 /** An extraction's canonical form, which `ProjectionEngine.canonicalize` returns. */
 export interface CanonicalExtraction {
   /**
-   * The RFC 8785 serialization of its semantic content: IDs, kinds, labels, data, confidence, endpoints and `volatile`
-   * declarations, without evidence, previous IDs or metadata, items in UTF-16 ID order.
+   * The RFC 8785 serialization of its semantic content: IDs, kinds, labels, data, confidence, endpoints, `volatile`
+   * and `presentation` declarations, without evidence, previous IDs or metadata, items in UTF-16 ID order.
    */
   canonical: string
   /** Lowercase hex SHA-256 of `canonical`'s UTF-8 bytes, with no prefix: an extraction's identity, not a file hash. */
@@ -490,7 +498,7 @@ export interface Variation {
   /**
    * Everything else that differs: volatile values beyond tolerance, other fields (`/label`, `/data/<key>`),
    * items in one run only (an empty path) and, without a collection or ID, `/schema`, `/vocabularies`,
-   * `/volatile`, `/missingInputs` or `/presence`.
+   * `/volatile`, `/presentation`, `/missingInputs` or `/presence`. Presentation fields are compared like any data.
    */
   beyond: {collection?: 'entities' | 'relationships'; id?: string; path: string; reason: string}[]
 }

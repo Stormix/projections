@@ -516,6 +516,7 @@ write it with `Result` or `Write`, which check it and sort its items in the Engi
 | `Metadata` | `Metadata map[string]any` | Metadata is data about the extraction as a whole. |
 | `MissingInputs` | `MissingInputs []string` | MissingInputs are declared inputs (files, folders or globs) the examined revision doesn't have. |
 | `Presence` | `Presence Presence` | Presence is whether the projection's subject exists at the revision; empty is unknown. `Request.Finish` fills it in from the subject checks. |
+| `Presentation` | `Presentation []Presentation` | Presentation declares top-level data fields the extractor supplies in its ecosystem's own idiom for presentation, beside the structured fields a comparison judges, so a difference in one is never a change. |
 | `Relationships` | `Relationships []Relationship` | Relationships are the extraction's relationships, in any order. |
 | `Schema` | `Schema string` | Schema is the domain schema, such as graph/v0 or architecture/v0; empty means DefaultSchema. |
 | `UnmarshalJSON` | `func (*Extraction) UnmarshalJSON(text []byte) error` | UnmarshalJSON reads an extraction, ignoring its protocolVersion. Numbers in its data and metadata are json.Number, so an integer beyond float64's precision is kept as written. |
@@ -649,6 +650,25 @@ type Presence string
 
 Presence is whether what the projection describes, its subject (a workflow, a manifest, a schema file), exists
 at the examined revision. Empty is unknown: not reported.
+
+### `Presentation`
+
+```go
+type Presentation struct
+```
+
+Presentation is a `data` field the extractor supplies in its ecosystem's own idiom specifically for presentation,
+such as a declaration as its language writes it, which would be exhausting to model as structured data. The item's
+structured fields stay what a comparison judges, so a difference in it on a matched item is never a change when it is
+presentation for both versions, each marked by the schema or declared by its own extraction. Its value is still
+shown, validated, part of the digest and checked by reruns. Put facts in structured fields and keep presentation for
+display concerns; when unsure, model it as structured data.
+
+| Member | Signature | Description |
+|---|---|---|
+| `Collection` | `Collection string` | Collection is defaults to `entities`. |
+| `Field` | `Field string` | Field is a top-level `data` key, whole: not a pointer. A field the extraction's schema defines for these kinds is the schema's to declare, and a field can't also be volatile, a generated value's basis or a tolerance's spread. |
+| `Kinds` | `Kinds []string` | Kinds is the kinds it applies to; absent for every kind. |
 
 ### `Projection`
 

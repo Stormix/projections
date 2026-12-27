@@ -193,7 +193,9 @@ test('what terraform modules declare is no plan: no plan facts, and changes to c
   assert.deepEqual(words(infrastructureFacts(plan)), words(planFacts(plan)))
   // An edited resource's changed arguments are its expressions, before and after.
   const eip = model.entities.find(row => row.id === 'aws_eip.nat')
-  assert.deepEqual(attributeChanges(eip), [{key: 'count', before: 'var.enable_nat_gateway ? 1 : 0', after: 'local.nat_gateway_count'}])
+  assert.deepEqual(attributeChanges(eip), [
+    {key: 'count', before: 'var.enable_nat_gateway ? 1 : 0', after: 'local.nat_gateway_count', dataField: 'values'},
+  ])
 })
 
 test("a resource's own top-level data fields show when they change, never the plan's own", async () => {
@@ -212,7 +214,7 @@ test("a resource's own top-level data fields show when they change, never the pl
     after: resource({values: {size: 2}, version: '1.1', replaceReason: 'b', address: 'b.r'}, 'replace'),
   }
   assert.deepEqual(attributeChanges(row), [
-    {key: 'size', before: '1', after: '2'},
+    {key: 'size', before: '1', after: '2', dataField: 'values'},
     {key: 'version', before: '1.0', after: '1.1'},
   ])
   // A module version bump: terraform-modules copies values.version to data.version, unquoted; its change shows once.
@@ -223,7 +225,7 @@ test("a resource's own top-level data fields show when they change, never the pl
     data: {source: 'org/vpc/aws', version, values: {source: '"org/vpc/aws"', version: `"${version}"`}},
   })
   assert.deepEqual(attributeChanges({id: 'm', status: 'modified', before: module('5.0'), after: module('5.1')}), [
-    {key: 'version', before: '"5.0"', after: '"5.1"'},
+    {key: 'version', before: '"5.0"', after: '"5.1"', dataField: 'values'},
   ])
 })
 
@@ -242,10 +244,12 @@ test('a changed resource shows its attribute changes, what forces a replacement 
   const main = model.entities.find(row => row.id === 'module.database.aws_db_instance.main')
   const lines = attributeChanges(main)
   assert.equal(lines[0].key, 'storage_encrypted')
-  assert.deepEqual(lines[0], {key: 'storage_encrypted', before: 'false', after: 'true'})
+  assert.deepEqual(lines[0], {key: 'storage_encrypted', before: 'false', after: 'true', dataField: 'values'})
   assert.ok(lines.findIndex(line => line.after === '(known after apply)') > lines.findIndex(line => line.after !== '(known after apply)'))
   const replica = model.entities.find(row => row.id === 'module.database.aws_db_instance.replica')
-  assert.deepEqual(attributeChanges(replica), [{key: 'replicate_source_db', before: 'shop-prod', after: '(known after apply)'}])
+  assert.deepEqual(attributeChanges(replica), [
+    {key: 'replicate_source_db', before: 'shop-prod', after: '(known after apply)', dataField: 'values'},
+  ])
 })
 
 test('the bicep plan facts', async () => {

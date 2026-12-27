@@ -20,6 +20,7 @@ export const protocolTypes = [
   {name: 'Location', at: 'extraction/v0.json#/$defs/evidence/properties/location'},
   {name: 'Volatile', at: 'extraction/v0.json#/$defs/volatile'},
   {name: 'Tolerance', at: 'extraction/v0.json#/$defs/tolerance'},
+  {name: 'Presentation', at: 'extraction/v0.json#/$defs/presentation'},
   {name: 'Confidence', at: 'extraction/v0.json#/$defs/confidence'},
   {name: 'LabelFormat', at: 'extraction/v0.json#/$defs/labelFormat'},
   {name: 'LabelPart', at: 'extraction/v0.json#/$defs/labelPart'},

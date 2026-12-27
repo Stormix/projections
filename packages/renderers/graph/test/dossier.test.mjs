@@ -71,6 +71,9 @@ test("in the diff, a card's status leaves out a mechanical reason its body alrea
   assert.equal(boundary(language)[0].label, 'Field language changed')
   // Played or side by side, the body lists no fields, so the reason stays.
   assert.equal(architectureStatus(() => undefined)(language)[0].label, 'Field language changed')
+  // A presentation field never explains a change: the reason names the field that changed.
+  const shown = architectureStatus(() => undefined, undefined, {presentation: () => new Set(['display'])})
+  assert.equal(shown(row({display: 'A', port: 1}, {display: 'B', port: 2}))[0].label, 'Field port changed')
   // The definition's and the comparator's own words stay in the diff too.
   assert.equal(architectureStatus(() => 'ported', undefined, {diff: true})(language)[0].label, 'Modified · ported')
   const changes = [{id: 'api', status: 'modified', collection: 'entities', summary: 'ported to Go'}]

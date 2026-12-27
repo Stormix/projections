@@ -53,7 +53,7 @@ impl Variation {
 pub fn rerun(before: &Extraction, after: &Extraction, equal: bool) -> Variation {
     let mut within = Vec::new();
     let mut beyond = top_level(before, after);
-    let declarations = Declarations::of(before, after);
+    let declarations = Declarations::rerun(before, after);
     for collection in Collection::ALL {
         let (old, new) = (index(before, collection), index(after, collection));
         let mut ids: Vec<&str> = old.keys().chain(new.keys()).copied().collect();
@@ -78,12 +78,13 @@ pub fn rerun(before: &Extraction, after: &Extraction, equal: bool) -> Variation 
 }
 
 /// The top-level differences between two runs: schema, vocabularies,
-/// declarations, missing inputs and presence.
+/// volatile and presentation declarations, missing inputs and presence.
 fn top_level(before: &Extraction, after: &Extraction) -> Vec<Beyond> {
     [
         ("schema", before.schema != after.schema),
         ("vocabularies", before.vocabularies != after.vocabularies),
         ("volatile", before.volatile != after.volatile),
+        ("presentation", before.presentation != after.presentation),
         ("missingInputs", before.missing_inputs != after.missing_inputs),
         ("presence", before.presence != after.presence),
     ]

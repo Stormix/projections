@@ -61,6 +61,11 @@ pub struct Field {
     pub name: &'static str,
     pub field_type: FieldType,
     pub required: bool,
+    /// Whether the field holds a value in its ecosystem's own idiom for
+    /// presentation, beside the structured fields a comparison judges, so a
+    /// difference in it is never a change (decision 0074). Only a rule's
+    /// top-level fields are marked.
+    pub presentation: bool,
 }
 
 /// Fields of the `data` of the items of one collection, in one schema, of the
@@ -81,6 +86,7 @@ const fn field(name: &'static str, field_type: FieldType, required: bool) -> Fie
         name,
         field_type,
         required,
+        presentation: false,
     }
 }
 

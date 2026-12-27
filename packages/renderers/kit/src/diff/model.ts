@@ -1,6 +1,6 @@
 // Diff mode's data (`diffModel`), field changes between two versions, and the standard change marking.
 
-import type {Entity, Relationship} from '@githubnext/projections-schemas'
+import {presentationFields, type Entity, type Relationship} from '@githubnext/projections-schemas'
 import type {EntityChange} from '@githubnext/projections-renderer-sdk/presentation'
 import {classifyChange, type ChangeClassification} from '../emphasis.js'
 import type {ComparisonModel} from '../model.js'
@@ -39,7 +39,10 @@ export interface DiffEntity {
   before?: Entity
   /** The After version; absent for a removed entity. */
   after?: Entity
-  /** What differs between the two versions, label first, then `data` fields by name; empty unless both exist. */
+  /**
+   * What differs between the two versions, label first, then `data` fields by name; empty unless both exist. Presentation
+   * fields (`presentationFields`) are left out: a difference in one is never a change.
+   */
   fields: FieldChange[]
 }
 
@@ -78,6 +81,7 @@ const emptyCounts = (): DiffCounts => ({added: 0, removed: 0, modified: 0, renam
  * parts follow their relationship's order, the old part first.
  */
 export function diffModel(model: ComparisonModel): DiffModel {
+  const presentation = presentationFields(model)
   const entities: DiffEntity[] = model.entities.map(row => ({
     id: row.id,
     row,
@@ -85,7 +89,7 @@ export function diffModel(model: ComparisonModel): DiffModel {
     entity: (row.after ?? row.before)!,
     ...(row.before ? {before: row.before} : {}),
     ...(row.after ? {after: row.after} : {}),
-    fields: fieldChanges(row.before, row.after),
+    fields: fieldChanges(row.before, row.after, {presentation: presentation.of('entities', row.before, row.after)}),
   }))
   const byId = new Map(entities.map(entity => [entity.id, entity]))
   const relationships: DiffRelationship[] = []

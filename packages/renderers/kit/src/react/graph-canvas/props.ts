@@ -156,18 +156,26 @@ export interface GraphCanvasProps extends RendererProps {
    * Diff mode's field changes of a modified entity, drawn inline on its card
    * (the name, then the old value struck through and the new one), which
    * grows to hold them: at most three, then a count of the rest. Values are
-   * shown verbatim and whole (see `diffCardText`).
+   * shown verbatim and whole (see `diffCardText`). `context.presentation` names the row's presentation fields
+   * (`presentationFields`), to pass to `fieldLines`: a line showing one is never drawn, as its differences are never a
+   * change.
    */
-  changedFields?: ((row: EntityChange<Entity>) => readonly FieldLine[] | undefined) | undefined
+  changedFields?:
+    | ((row: EntityChange<Entity>, context: {presentation?: ReadonlySet<string>}) => readonly FieldLine[] | undefined)
+    | undefined
   /**
    * Diff mode's field changes of a modified relationship (a dependency's version range, a call's weight), drawn on the
    * card it points to after that card's own, each led by the card it comes from: in the phrase the definition declares
    * for the field (`presentation.kinds.<kind>.fields.<field>.phrase`, `@acme/web requires ^5.1.0 → ^5.2.0`), else by
    * the field's name (`← checkout version`), and by its kind when relationships of more than one kind join the two
    * cards (`← web (waits for) conditional`). By default every data field that changed (`relationshipLines`). A relationship whose ends changed is drawn as its old and new
-   * routes instead. `false` draws none, for a renderer that shows them another way.
+   * routes instead. `false` draws none, for a renderer that shows them another way. It is given the row's presentation
+   * fields (`presentationFields`), to pass to `relationshipLines` so a label repeating one gives way to nothing.
    */
-  changedRelationshipFields?: ((row: EntityChange<Relationship>) => readonly FieldLine[] | undefined) | false | undefined
+  changedRelationshipFields?:
+    | ((row: EntityChange<Relationship>, context: {presentation?: ReadonlySet<string>}) => readonly FieldLine[] | undefined)
+    | false
+    | undefined
   /**
    * Short facts drawn as badges in rows under a card's text, such as a data field's values: the card grows a row for
    * each row of badges either revision needs. They crossfade with the card's own step when they change; in the diff,

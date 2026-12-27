@@ -36,12 +36,21 @@ fn an_extraction_with_every_field_reads_and_writes_back_unchanged() {
         }],
         "relationships": [{"id": "r", "kind": "foreign-key", "from": "a", "to": "b", "label": "owner"}],
         "volatile": [{"collection": "entities", "kinds": ["column"], "path": "/data/x", "tolerance": {"spread": "/data/s", "factor": 2.0}}],
+        "presentation": [{"field": "display"}, {"collection": "relationships", "kinds": ["foreign-key"], "field": "caption"}],
         "missingInputs": ["schema.sql"],
         "presence": "present",
         "metadata": {"at": 1},
     });
     let read: Extraction = serde_json::from_value(extraction.clone()).unwrap();
     assert_eq!(read.entities[0].confidence, Some(schema::Confidence::Authoritative));
+    assert_eq!(serde_json::to_value(&read).unwrap(), extraction);
+}
+
+#[test]
+fn an_extraction_leaves_out_the_optional_fields_it_does_not_have() {
+    let extraction = json!({"protocolVersion": 0, "schema": "graph/v0", "entities": [], "relationships": []});
+    let read: Extraction = serde_json::from_value(extraction.clone()).unwrap();
+    assert_eq!((read.volatile.as_ref(), read.presentation.as_ref()), (None, None));
     assert_eq!(serde_json::to_value(&read).unwrap(), extraction);
 }
 

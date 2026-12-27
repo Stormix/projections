@@ -13,6 +13,7 @@ import {diffCardText} from '../../diff-card/text.js'
 import type {DiffCardText} from '../../diff-card/metrics.js'
 import type {FieldLine} from '../../diff/lines.js'
 import {relationshipFieldLines} from '../../graph-canvas/relationship-fields.js'
+import {entityFieldLines} from '../../graph-canvas/presented-lines.js'
 import {graphEntityLimit, type GraphCanvasProps} from './props.js'
 import {useStillActions} from './still-actions.js'
 import {bandMetrics, cssPrecision, defaultTextSize, focusedEntityLimit, expanderGap} from '../../constants.js'
@@ -129,11 +130,7 @@ function Canvas({props, latest}: {props: GraphCanvasProps; latest: GraphCanvasPr
   const phrase = use(DefinedFieldPhrases)
   const fields = useMemo(() => {
     if (!diff) return undefined
-    const lines = new Map<string, readonly FieldLine[]>()
-    for (const row of model.entities) {
-      const found = row.status === 'modified' ? changedFields?.(row) : undefined
-      if (found !== undefined && found.length > 0) lines.set(row.id, found)
-    }
+    const lines = entityFieldLines(model, changedFields)
     // The modified relationships into each card follow its own changes.
     if (changedRelationshipFields !== false) {
       for (const [id, found] of relationshipFieldLines(model, changedRelationshipFields, phrase)) {

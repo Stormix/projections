@@ -110,7 +110,8 @@ The extraction `result()` writes, without writing it.
 them keyed by ID. Every entity needs `kind` and `label`; every relationship
 `kind`, `from` and `to`. `schema` is the domain schema (default `graph/v0`).
 `fields` adds the extraction's optional `metadata`, `volatile`,
-`vocabularies`, `presence` and `missingInputs` (or `missing_inputs`).
+`presentation`, `vocabularies`, `presence` and `missingInputs` (or
+`missing_inputs`).
 When the extractor checked its subject (`request.subject_exists()`,
 `request.subject_matches()`), `presence` is filled in unless given:
 `absent` when none of the anchors exists, which fails if there are items,

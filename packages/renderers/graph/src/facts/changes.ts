@@ -87,7 +87,9 @@ const basisOf = (key: string, bases: readonly string[]) =>
  * changed`), any more counted in one line after them (`2 more fields changed`), and the host's details show them. A
  * generated value's basis in `bases` (see `basisFields`) is only named however few of its places changed: a field that
  * is one (`summaryBasis changed`), or one place for a basis inside a field (`methods.add.basis changed`). The fields in
- * `leading` come first, so the card's line limit never hides them.
+ * `leading` come first, so the card's line limit never hides them. Presentation fields (`presentation`, the row's
+ * from `presentationFields`) are never changes. A place's line says the field it lies in (`FieldLine.dataField`), as its
+ * path or a basis's name doesn't.
  */
 export function cardChanges(
   row: EntityChange<Entity>,
@@ -95,8 +97,9 @@ export function cardChanges(
   locale?: string,
   leading: readonly string[] = [],
   bases: readonly string[] = [],
+  presentation: ReadonlySet<string> = new Set(),
 ): FieldLine[] {
-  const all = fieldLines(row, {exclude: shown})
+  const all = fieldLines(row, {exclude: shown, presentation})
   const lines = [...all.filter(line => leading.includes(line.key)), ...all.filter(line => !leading.includes(line.key))]
   // A field that is or holds a basis is only named when its places are too many to show, as an object is, never drawn
   // whole with its hashes.
@@ -129,7 +132,9 @@ export function cardChanges(
     const legible = own.every(change => change.key !== line.key && formatValue(change.before) !== formatValue(change.after))
     const count = own.length + named.length
     if (count === 0 || count > namedBulky || !legible) return undefined
-    return [...own.map(change => fieldLine(change.key, change.before, change.after)), ...named]
+    // Each place says the field it lies in, which its path doesn't (`config.port` may be a field of its own).
+    const dataField = line.dataField ?? line.key
+    return [...own.map(change => fieldLine(change.key, change.before, change.after)), ...named].map(place => ({...place, dataField}))
   }
   // An object changed in one or two places shows them, as a list does; one changed in more is only named.
   const placed = new Map(lines.map(line => [line, places(line)]))

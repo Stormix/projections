@@ -2,9 +2,9 @@
 
 An extraction is the snapshot an extractor produces for a single revision. Every
 extraction includes `protocolVersion: 0`, a domain `schema`, `entities`, and
-`relationships`, along with optional `volatile`, `missingInputs`, `presence`,
-and `metadata` fields; `failure` and `warnings` are reserved for what the
-extractor protocol carries beside an extraction (see
+`relationships`, along with optional `volatile`, `presentation`,
+`missingInputs`, `presence`, and `metadata` fields; `failure` and `warnings` are
+reserved for what the extractor protocol carries beside an extraction (see
 [failures and warnings](extractors.md#failures-and-warnings)) and are never its
 fields. The seven domain schemas are `graph/v0`, `dag/v0`, `treemap/v0`,
 `metrics/v0`, `api/v0`, `database/v0`, and `architecture/v0`. Extractor IDs are
@@ -370,16 +370,78 @@ followed by the lowercase hex SHA-256 of the basis's RFC 8785 canonical JSON;
 paired with the declaration's `path`, it keys the runner's
 [generation store](../runner/caches.md#generation-store).
 
+## Presentation data
+
+Some of what people need to see of an item is best said in its ecosystem's own
+idiom, such as a declaration as its language writes it, which would be
+exhausting to model as structured data. An extractor may supply such a value
+specifically for presentation: renderers show it as it is, and the item's
+structured fields stay what a comparison judges. A difference in such a field on
+a matched pair is never a change on its own, whether both versions have it or
+only one does ([decision 0074](../../.decisions/0074-presentation-data.md)).
+Factual content belongs in the structured fields; presentation is for how the
+ecosystem says it. The line isn't sharp, since an idiom can carry nuance the
+structured fields don't, so put facts in structured fields and keep presentation
+for display concerns; when unsure, model it as structured data. It names a whole
+top-level `data` field, never a path inside one, and it is declared by whoever
+owns the field:
+
+- **A schema** marks the fields it defines with `presentation: true` in its data
+  rules. The mark applies to every extraction of that schema (and, for a
+  vocabulary's rule, every extraction declaring the vocabulary), so no extractor
+  restates it.
+- **An extraction** declares the fields it owns in a top-level `presentation`
+  list of up to 256 entries:
+
+```json
+"presentation": [
+  {"field": "display", "kinds": ["service"], "collection": "entities"}
+]
+```
+
+- `field` is one top-level `data` key. `kinds` (nonempty, unique, every kind
+  when omitted) and `collection` (`entities` by default) scope it as they do a
+  volatile declaration.
+- A field counts as presentation for a matched pair only when it is for both
+  versions, each marked by the schema or declared by its own extraction, so one
+  side can't turn the other's facts into presentation. A field one side declares
+  and the other doesn't, or a marked field on an item whose kind changed to one
+  the mark doesn't cover, compares like any data.
+- An extraction can't declare a field that any data rule of its schema defines
+  for those kinds, in any vocabulary (`presentation-schema-field`): the schema
+  decides what its fields mean.
+- A presentation field is never volatile. The engine rejects a declaration whose
+  field a volatile path, generated value's basis, or tolerance's spread
+  addresses (its first segment is the field or `*`) for an overlapping
+  collection and kinds (`presentation-volatile` at `/presentation/N/field`), and
+  a volatile declaration addressing a field the schema marks, by its own rules
+  or those of a vocabulary the extraction declares (`presentation-volatile` at
+  `/volatile`).
+- Duplicate declarations (`duplicate-presentation`), unknown keys, and more than
+  256 declarations (`presentation-limit`) are rejected. Normalized declarations
+  always include `collection`, sort their kinds, and are ordered by collection,
+  field, then kinds.
+
+Presentation values are still data. They are validated against the schema's
+rules and included in the extraction's canonical bytes and digest, and a rerun
+check compares them like any other field: a printer that formats differently
+across two runs at one revision is not reproducible. A comparison leaves a pair
+whose only differences are presentation out of `changes`, and a pair listed for
+other reasons is `modified` only when something else differs. Renderers read
+presentation values freely and leave them out of their lists of changed fields
+(`presentationFields` in `@githubnext/projections-schemas` and the renderer
+SDK).
+
 ## Canonical bytes
 
 Canonical bytes are produced by sorting `entities` and `relationships` by UTF-16
 code-unit ID order and serializing with RFC 8785 JSON canonicalization. Omitted
 item `data` becomes `{}`. Evidence, previous IDs, label formats (`labelFormat`
 and `labelParts`), and extraction metadata are excluded, while kind, label,
-data, confidence, relationship endpoints, IDs, normalized `volatile`
-declarations, `missingInputs`, and `presence` (when written) are included.
-Because volatile values are still ordinary data, two runs that differ within
-tolerance produce different digests. Negative zero canonicalizes to zero, and
-object keys and numeric formatting follow RFC 8785 rather than locale sorting or
-host insertion order. The extraction digest is the lowercase SHA-256 of these
-UTF-8 bytes.
+data, confidence, relationship endpoints, IDs, normalized `volatile` and
+`presentation` declarations, `missingInputs`, and `presence` (when written) are
+included. Because volatile values are still ordinary data, two runs that differ
+within tolerance produce different digests. Negative zero canonicalizes to zero,
+and object keys and numeric formatting follow RFC 8785 rather than locale
+sorting or host insertion order. The extraction digest is the lowercase SHA-256
+of these UTF-8 bytes.

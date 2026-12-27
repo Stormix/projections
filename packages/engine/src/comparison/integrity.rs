@@ -1,6 +1,6 @@
 use super::Integrity;
 use crate::model::{Collection, Counts, Side, variation};
-use crate::volatility::{Varied, same_content};
+use crate::volatility::Varied;
 use crate::{Failure, fail, pointer};
 use projections_engine_verified::unchanged;
 use std::collections::HashMap;
@@ -105,7 +105,7 @@ impl Integrity<'_> {
                         } else {
                             (counterpart, item)
                         };
-                        same_content(old, new, endpoints)
+                        self.declarations.same_content(old, new, endpoints)
                     }));
                     if hidden {
                         return Err(fail(

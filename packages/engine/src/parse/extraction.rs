@@ -3,9 +3,10 @@
 use super::datum::{fields as data_fields, number};
 use super::fields::{array, fields, length, object, optional, text};
 use super::items::{entity, relationship};
+use super::presentation::{self, unmarked_volatile_with};
 use super::volatile::declarations;
 use crate::canonical::{canonical_order, word};
-use crate::data_rules::VOCABULARIES;
+use crate::data_rules::{DATA_RULES, VOCABULARIES};
 use crate::mib;
 use crate::model::{Entity, Evidence, Extraction, Number, Relationship};
 use crate::presence;
@@ -31,6 +32,7 @@ pub(crate) fn read(value: &Value, path: &str) -> Result<Extraction, Failure> {
             "entities",
             "relationships",
             "volatile",
+            "presentation",
             "missingInputs",
             "presence",
             "metadata",
@@ -52,13 +54,20 @@ pub(crate) fn read(value: &Value, path: &str) -> Result<Extraction, Failure> {
             &format!("Extraction exceeds {}", mib(MAX_EXTRACTION_BYTES)),
         ));
     }
+    let volatile = optional(value, "volatile", path, declarations)?.unwrap_or_default();
+    unmarked_volatile_with(DATA_RULES, schema, &vocabularies, &volatile, &pointer(path, "volatile"))?;
+    let presentation = optional(value, "presentation", path, |value, path| {
+        presentation::declarations(value, path, schema, &volatile)
+    })?
+    .unwrap_or_default();
     let mut extraction = Extraction {
         protocol_version,
         schema,
         vocabularies,
         missing_inputs: optional(value, "missingInputs", path, missing_inputs)?.unwrap_or_default(),
         presence: optional(value, "presence", path, presence::read)?,
-        volatile: optional(value, "volatile", path, declarations)?.unwrap_or_default(),
+        volatile,
+        presentation,
         entities: Vec::new(),
         relationships: Vec::new(),
         metadata: None,
