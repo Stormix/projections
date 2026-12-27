@@ -263,3 +263,19 @@
   text-box: none;
   line-height: round(up, 1lh, 1px);
 }
+
+/*
+ * SVG text on a halo (`HaloText`), in two passes: the halo, the text's stroke alone under every letter, then the
+ * letters, its fill alone. Each pass drops the other's paint, its spans' change hues included, whatever the caller's
+ * styles give them; the halo is never selected, so a selection holds the words once.
+ */
+.pk-text-halo,
+.pk-text-halo * {
+  fill: none !important;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.pk-text-ink,
+.pk-text-ink * {
+  stroke: none !important;
+}

@@ -69,14 +69,16 @@
   stroke: var(--border-emphasis);
 }
 /* Hover, focus and selection: the SDK's ring, inside each circle's own edge. */
-/* Labels sit on a halo of the ground's color, so they read over fills and break folder outlines. */
+/*
+ * Labels sit on a halo of the ground's color, so they read over fills and break folder outlines: the kit's `HaloText`
+ * draws the halo under every letter, then the letters.
+ */
 .fp-label {
   font-size: var(--projections-font-size-xs);
   fill: var(--text);
   stroke: var(--fp-ground);
   stroke-width: calc(var(--stroke) * 3);
   stroke-linejoin: round;
-  paint-order: stroke;
   pointer-events: none;
 }
 .fp-folder-label {
@@ -85,7 +87,7 @@
 }
 /* A folder's name across its inside, and its status in the band at its foot, sit on its own fill. */
 .fp-folder-label[data-arc='inside'],
-[data-folder] > :is(.fp-status, .fp-glyph) {
+[data-folder] :is(.fp-status, .fp-glyph) {
   stroke: var(--fp-folder);
 }
 .fp-status,
@@ -94,7 +96,6 @@
   stroke: var(--fp-ground);
   stroke-width: calc(var(--stroke) * 3);
   stroke-linejoin: round;
-  paint-order: stroke;
   pointer-events: none;
 }
 .fp-glyph {

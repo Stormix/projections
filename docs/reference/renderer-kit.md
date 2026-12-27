@@ -8624,6 +8624,37 @@ Props of `Group`: only `title` and `children` are required.
 | `title` | `title: ReactNode` | What the group holds, in a few words or as a code name. |
 | `titleFont` | `titleFont?: TextFont` | The title's font: `code` for a title that is code (a command, a kind, a path or another identifier), drawn in the monospace font and marked as an identifier; `text` (the default) for a title in human words, in the UI font. Given, it is declared (`declaredFont`): the `code-font` check takes the title at its word. |
 
+### `HaloText`
+
+```ts
+HaloText({ children, className, id, opacity, style, ...props }: SVGProps<SVGTextElement>): Element
+```
+
+SVG text on a halo: its stroke (the ground's color, in the caller's styles) under every letter, so the words read
+over fills and break the lines they cross. `paint-order: stroke` can't do it: browsers paint stroke then fill per
+run of glyphs, and along a `textPath`, or across `tspan`s, each glyph or span is a run of its own, so each one's halo
+covers the edge of the letter before it. This draws the text twice instead, with the same children: a copy with its
+stroke alone, hidden from assistive technology, never focused and never selected, then the text with its fill alone,
+which keeps its `id`, `ref`, focus, role, accessible name and handlers, and its children's, and is the one read. A
+`textPath` inside may refer to one path from both. An `opacity`, as a prop or in `style`, fades the two as one, in a
+group round them, so the halo never shows through the letters.
+
+### `haloTextHalo`
+
+```ts
+haloTextHalo: "pk-text-halo"
+```
+
+The class of `HaloText`'s first pass, its halo: the text's stroke alone (kit `text.css`).
+
+### `haloTextInk`
+
+```ts
+haloTextInk: "pk-text-ink"
+```
+
+The class of `HaloText`'s second pass, its letters: the text's fill alone (kit `text.css`).
+
 ### `HeldPane`
 
 ```ts

@@ -539,3 +539,52 @@ test("a leaving folder's name, which the new scope's document has no arc for, is
   }
   assert.notEqual(arcs[0], arcs[1], 'each packing names its own arc')
 })
+
+test("a folder's curved name and its status are drawn as a halo under every letter, then the letters", async () => {
+  const {createElement} = await import('react')
+  const {renderToStaticMarkup} = await import('react-dom/server')
+  const {Circles} = await import('../node_modules/.cache/test/circles.js')
+  const circle = {id: 'directory:docs', x: 100, y: 100, r: 40, opacity: 1, depth: 1, filled: false, value: 40, local: 1}
+  const drawn = {
+    circle,
+    id: circle.id,
+    row: {id: circle.id, status: 'added'},
+    r: 40,
+    emphasis: 1,
+    changed: true,
+    paint: undefined,
+    folder: true,
+    select: () => undefined,
+    label: 'docs, added',
+    text: 'docs',
+    status: 'line',
+    labelY: 0,
+    statusY: 20,
+    arc: 'top',
+    flags: [],
+    removedGhost: false,
+    ground: 'stage',
+    holdsChanges: false,
+  }
+  const markup = renderToStaticMarkup(
+    createElement('svg', null, createElement(Circles, {drawn: [drawn], selectedId: null, arcIds: new Map([[circle.id, 'arc-docs']])})),
+  )
+  // Along a textPath, `paint-order: stroke` paints each glyph's halo over the letter before it: two passes instead.
+  const texts = [...markup.matchAll(/<text\b[^>]*>/gu)].map(match => match[0])
+  const name = texts.filter(tag => tag.includes('fp-folder-label'))
+  assert.equal(name.length, 2, markup)
+  assert.match(name[0], /class="[^"]*\bpk-text-halo\b[^"]*"/u)
+  assert.match(name[0], /aria-hidden="true"/u)
+  assert.match(name[1], /class="[^"]*\bpk-text-ink\b[^"]*"/u)
+  assert.doesNotMatch(name[1], /aria-hidden/u)
+  assert.equal(markup.match(/<path id="arc-docs"/gu)?.length, 1, 'one arc')
+  assert.equal(markup.match(/href="#arc-docs"/gu)?.length, 2, 'both passes follow it')
+  const status = texts.filter(tag => tag.includes('fp-status'))
+  assert.deepEqual(
+    status.map(tag => /\bpk-text-(halo|ink)\b/u.exec(tag)?.[1]),
+    ['halo', 'ink'],
+    markup,
+  )
+  const styles = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8')
+  assert.doesNotMatch(styles, /paint-order/u, 'no label relies on paint-order')
+})

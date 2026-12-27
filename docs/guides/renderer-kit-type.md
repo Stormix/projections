@@ -351,6 +351,19 @@ in monospace, inheriting the surrounding text color with no fill or border.
 monospace without brackets. `Tag` renders a quiet category label (such as a
 lifetime or mode) with a recessed fill and no border.
 
+## Text on a halo
+
+SVG text that sits over fills or crosses lines (a name along a circle's outline,
+a status over a file's color) stands on a halo of the ground around it: a stroke
+in that ground's color, set by your styles. Draw it with `HaloText`, which takes
+the props and children of a `<text>`, `tspan`s and a `textPath` included. Don't
+use `paint-order: stroke`: browsers paint stroke then fill one run at a time,
+and along a `textPath`, or across `tspan`s, each glyph or span is its own run,
+so its halo covers the edge of the letter before it. `HaloText` draws the text
+twice instead: the halo alone (`pk-text-halo`, hidden from assistive technology
+and never selected), then the letters alone (`pk-text-ink`), with any `opacity`
+on a group round both so they fade as one.
+
 ## Grids over two axes
 
 `MatrixGrid` renders a two-axis table (such as matrix runs by OS and compiler,
