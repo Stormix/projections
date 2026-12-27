@@ -12,9 +12,18 @@ export interface SummaryNoun {
 
 /**
  * A kind's declared noun: its words, and `summary: false` for a kind a renderer draws and names (a fold of them reads
- * `14 triggers removed`) but never counts in the summary bar.
+ * `14 triggers removed`) but never counts in the summary bar. `parent` places the kind's count in the summary bar
+ * directly after another kind's (`SummaryParent`).
  */
-export type DeclaredNoun = SummaryNoun & {summary?: false}
+export type DeclaredNoun = SummaryNoun & {summary?: false; parent?: SummaryParent}
+
+/**
+ * The kind whose count a kind's count follows in the summary bar, as a count of a subset of it: a kind, or a collection
+ * and a kind (`relationships:precedes`), as `DeclaredNouns` keys name them (a bare kind names the entity kind when
+ * there is one). `false` keeps the count in its own place even where the summary would derive a parent for it
+ * (`summaryItems`). A kind the bar has no count of is no parent: the count keeps its own place.
+ */
+export type SummaryParent = string | false
 
 /**
  * A renderer's static words for every kind it draws, by `kind` or `collection:kind` (`entities:index`): a

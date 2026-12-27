@@ -58,6 +58,12 @@ const manifestProperties = {
           singular: NounText,
           plural: NounText,
           summary: Type.Optional(Type.Literal(false, {description: 'The summary bar leaves the kind out, though the renderer names it.'})),
+          parent: Type.Optional(
+            Type.Union([Type.Literal(false), Type.String({pattern: '^(?:(?:entities|relationships):)?[\\s\\S]{1,256}$'})], {
+              description:
+                "The kind whose count the kind's count follows in the summary bar, as a count of a subset of it, by kind or by collection and kind (`relationships:precedes`); `false` keeps the count in its own place where the summary would place it after another kind's.",
+            }),
+          ),
         }),
       ]),
       {

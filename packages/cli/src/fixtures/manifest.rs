@@ -151,7 +151,8 @@ fn noun_key(key: &str) -> bool {
             .any(|prefix| key.strip_prefix(prefix).is_some_and(kind))
 }
 
-/// A `nouns` entry: `false`, or a singular and a plural noun with an optional `summary: false`.
+/// A `nouns` entry: `false`, or a singular and a plural noun with an optional `summary: false` and `parent` (a kind, as
+/// a `nouns` key names one, or `false`).
 fn declared_noun(entry: &Value) -> bool {
     let word = |value: &Value| {
         value
@@ -160,10 +161,15 @@ fn declared_noun(entry: &Value) -> bool {
     };
     entry == &Value::Bool(false)
         || entry.as_object().is_some_and(|object| {
-            object.keys().all(|key| ["singular", "plural", "summary"].contains(&key.as_str()))
+            object
+                .keys()
+                .all(|key| ["singular", "plural", "summary", "parent"].contains(&key.as_str()))
                 && word(&entry["singular"])
                 && word(&entry["plural"])
                 && object.get("summary").is_none_or(|summary| summary == &Value::Bool(false))
+                && object
+                    .get("parent")
+                    .is_none_or(|parent| parent == &Value::Bool(false) || parent.as_str().is_some_and(noun_key))
         })
 }
 

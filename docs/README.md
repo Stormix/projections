@@ -83,9 +83,10 @@ the same tasks: [explore](agents/explore.md), [install](agents/install.md),
   [edge labels](guides/renderer-kit-edge-labels.md),
   [scope switches](guides/renderer-kit-scope-switches.md),
   [change emphasis](guides/change-emphasis.md), and
-  [still images](guides/still-images.md)), and the
-  [renderer SDK guide](guides/renderer-sdk.md). When you need API details, check
-  the [renderer kit API](reference/renderer-kit.md), the
+  [still images](guides/still-images.md)), the
+  [renderer SDK guide](guides/renderer-sdk.md) and the
+  [order of the summary bar](guides/summary-bar-order.md). When you need API
+  details, check the [renderer kit API](reference/renderer-kit.md), the
   [renderer SDK API](reference/renderer-sdk.md),
   [renderer messages](reference/renderer-messages.md), and
   [theme tokens](reference/theme-tokens.md). All of these ship in

@@ -406,7 +406,8 @@ fn renderer_manifests_keep_valid_accepts_and_reject_invalid_ones() {
 fn renderer_manifests_keep_declared_nouns_and_reject_invalid_ones() {
     let manifest = json!({"format": "projections.renderer", "version": 0, "name": "jobs", "title": "Jobs", "handles": [],
         "nouns": {"job": {"singular": "job", "plural": "jobs"}, "entities:step": {"singular": "step", "plural": "steps", "summary": false},
-            "relationships:contains": false}});
+            "relationships:contains": false, "triggers": {"singular": "triggered job", "plural": "triggered jobs", "parent": "job"},
+            "needs": {"singular": "need", "plural": "needs", "parent": false}}});
     assert_eq!(renderer_manifest(&manifest).unwrap(), manifest);
     // Words are at most 64 characters counted as code points, as renderer/v0 counts them.
     let mut stars = manifest.clone();
@@ -419,6 +420,8 @@ fn renderer_manifests_keep_declared_nouns_and_reject_invalid_ones() {
         json!({"job": {"singular": "job", "plural": " "}}),
         json!({"job": {"singular": "job", "plural": "jobs", "summary": true}}),
         json!({"job": {"singular": "job", "plural": "jobs", "article": "a"}}),
+        json!({"job": {"singular": "job", "plural": "jobs", "parent": true}}),
+        json!({"job": {"singular": "job", "plural": "jobs", "parent": ""}}),
         json!({"": false}),
         json!({"star": {"singular": "🧭".repeat(65), "plural": "stars"}}),
     ] {

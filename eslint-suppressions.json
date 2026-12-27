@@ -1,9 +1,4 @@
 {
-  ".github/projections/built-ins/rows.mjs": {
-    "ternaries/no-returned-after-if": {
-      "count": 1
-    }
-  },
   ".github/projections/built-ins/sources.mjs": {
     "ternaries/no-returned-after-if": {
       "count": 1
@@ -4077,7 +4072,7 @@
       "count": 5
     },
     "ternaries/no-returned-after-if": {
-      "count": 5
+      "count": 4
     }
   },
   "packages/renderers/kit/src/svg-status.ts": {
@@ -4264,11 +4259,6 @@
     }
   },
   "packages/renderers/sdk/src/protocol/controls/message.ts": {
-    "ternaries/no-returned-after-if": {
-      "count": 1
-    }
-  },
-  "packages/renderers/sdk/src/protocol/declared-nouns.ts": {
     "ternaries/no-returned-after-if": {
       "count": 1
     }

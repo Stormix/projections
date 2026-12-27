@@ -32,7 +32,7 @@ function rendererRow(renderer) {
   }
 }
 
-/** A kind's words as its renderer declares them: a noun (with `summary: false`), hidden (`false`), or nothing. */
+/** A kind's words as its renderer declares them: a noun (with `summary: false` or a `parent`), hidden (`false`), or nothing. */
 function declaredWords(renderer, collection, kind) {
   const found = declaredEntry(renderer?.nouns, collection, kind)
   if (!found) return {}
@@ -42,15 +42,25 @@ function declaredWords(renderer, collection, kind) {
   const words = Object.fromEntries(
     ['singular', 'plural'].filter(name => typeof found.entry?.[name] === 'string').map(name => [name, found.entry[name]]),
   )
-  return {declared: 'noun', noun: words, ...(found.entry?.summary === false ? {summary: false} : {}), ...where}
+  const parent = found.entry?.parent
+  return {
+    declared: 'noun',
+    noun: words,
+    ...(found.entry?.summary === false ? {summary: false} : {}),
+    ...(parent === false || typeof parent === 'string' ? {parent} : {}),
+    ...where,
+  }
 }
 
-/** A kind's entry in words, as its row's signature reads: `package / packages`, `false (not drawn)` or `no entry`. */
-function entryText({declared, noun, summary}) {
+/**
+ * A kind's entry in words, as its row's signature reads: `package / packages`, `false (not drawn)` or `no entry`, with
+ * `summary: false` and its `parent` (`parent: job`) when it declares them.
+ */
+function entryText({declared, noun, summary, parent}) {
   if (declared === 'hidden') return 'false (not drawn)'
   if (declared !== 'noun') return 'no entry'
   const words = `${noun.singular ?? '(no singular)'} / ${noun.plural ?? '(no plural)'}`
-  return summary === false ? `${words} · summary: false` : words
+  return [words, ...(summary === false ? ['summary: false'] : []), ...(parent === undefined ? [] : [`parent: ${parent}`])].join(' · ')
 }
 
 /** An extractor's kind: the golden outputs that hold it and its renderer's declared words for it. */

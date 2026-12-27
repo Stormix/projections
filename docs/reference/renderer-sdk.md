@@ -2200,6 +2200,16 @@ summaryDeltaWords(delta: "added" | "modified" | "removed", count: number, locale
 
 A change count in words, for accessible names: `2 added`, `1 removed`, `3 modified`.
 
+### `summaryFigureKey`
+
+```ts
+summaryFigureKey(item: SummaryItem): string
+```
+
+The key of the figure a host draws a summary item in: `fact:<id>` for a fact; for a count, `noun:<plural>` (its
+plural noun, lowercased), so counts named alike are one figure, else `kind:<collection>:<kind>` (`*` for a count of a
+kind in both collections). Hosts merge items by it, and `summaryItems` keeps the items of one figure together.
+
 ### `summaryItems`
 
 ```ts
@@ -2209,7 +2219,9 @@ summaryItems(subject: SummarySubject, nouns?: SummaryNouns): Array<SummaryItem>
 A subject's summary, as a renderer posts it: a count figure (`type: 'count'`) per kind and collection (`summaryCounts`), worded with `nouns` where it gives
 a noun and without one otherwise (the host writes the kind as written, `kindCountText`), leaving out the kinds it maps to `false` and counting by key
 the kinds it maps to a `SummaryKindCount` as a fact in the kind's place (`keyedFact`). It leaves out the kinds
-whose noun says `summary: false` too. In count order, at most `rendererLimits.summaryItems` figures.
+whose noun says `summary: false` too. In count order, except that a count of a subset of another kind's items comes
+directly after that kind's count (`subsetOrder`): the parent a noun declares (`parent`), else the one the data shows.
+Counts named alike, which hosts draw as one figure, stay together. At most `rendererLimits.summaryItems` figures.
 
 ### `SummaryKindCount`
 
@@ -2225,6 +2237,7 @@ kind counted by key is sent as a fact (`keyedFact`) in the kind's place, filteri
 |---|---|---|
 | `distinct` | `distinct: (item: Entity \| Relationship) => string \| undefined` | The key an item of the kind counts by; `undefined` leaves the item out of the count. |
 | `noun` | `noun: SummaryNoun` | The kind's words. |
+| `parent` | `parent?: SummaryParent` | The kind whose count this one follows in the summary bar, or `false` for its own place (`SummaryParent`). |
 
 ### `SummaryNouns`
 
@@ -2236,7 +2249,9 @@ A renderer's words for kinds: a noun per kind (`DeclaredNoun`, whose `summary: f
 out), `false` to hide a kind's count (leave it out of the summary), or a `SummaryKindCount` to count a kind's items
 by a key, so items that share one count once. A key may name one collection's kind (`relationships:index`), which
 wins over the bare kind. As a function (given the kind and its collection), `undefined` keeps the host's words.
-Either way, the summary shows kinds in count order (`summaryCounts`), whatever order the nouns name them in.
+Either way, the summary shows kinds in count order (`summaryCounts`), whatever order the nouns name them in, except
+that a count of a subset of another kind comes directly after it: the kind a noun's `parent` names (`SummaryParent`;
+`false` keeps the count in its own place), else the one the data shows (`summaryItems`).
 
 ### `summarySentence`
 
@@ -2711,11 +2726,12 @@ Each control's value from `options`, or its default when absent or invalid.
 ### `DeclaredNoun`
 
 ```ts
-type DeclaredNoun = SummaryNoun & { summary?: false }
+type DeclaredNoun = SummaryNoun & { parent?: SummaryParent; summary?: false }
 ```
 
 A kind's declared noun: its words, and `summary: false` for a kind a renderer draws and names (a fold of them reads
-`14 triggers removed`) but never counts in the summary bar.
+`14 triggers removed`) but never counts in the summary bar. `parent` places the kind's count in the summary bar
+directly after another kind's (`SummaryParent`).
 
 ### `DeclaredNouns`
 
@@ -3311,7 +3327,8 @@ parseDeclaredNouns(value: unknown): Readonly<Record<string, DeclaredNoun | false
 ```
 
 Validated declared nouns (see `DeclaredNouns`), or undefined: at most `protocolLimits.nouns` keys, each a kind or a
-collection and a kind, and each value `false` or a summary noun with an optional `summary: false`.
+collection and a kind, and each value `false` or a summary noun with an optional `summary: false` and `parent` (a
+kind, or `false`).
 
 ### `parseDetails`
 
@@ -3915,6 +3932,17 @@ A noun of the renderer's domain, for one item and for any other count: `{singula
 |---|---|---|
 | `plural` | `plural: string` | The word for zero or several items, 1 to `rendererLimits.summaryNoun` characters. |
 | `singular` | `singular: string` | The word for exactly one item, 1 to `rendererLimits.summaryNoun` characters. |
+
+### `SummaryParent`
+
+```ts
+type SummaryParent = false | string
+```
+
+The kind whose count a kind's count follows in the summary bar, as a count of a subset of it: a kind, or a collection
+and a kind (`relationships:precedes`), as `DeclaredNouns` keys name them (a bare kind names the entity kind when
+there is one). `false` keeps the count in its own place even where the summary would derive a parent for it
+(`summaryItems`). A kind the bar has no count of is no parent: the count keeps its own place.
 
 ### `supportedComparisonModes`
 

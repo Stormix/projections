@@ -214,3 +214,26 @@ test("a document's nouns refine the renderer's static ones kind by kind, and kee
   assert.equal(refinedNouns(declared, undefined), declared)
   assert.equal(refinedNouns(undefined, declared), declared)
 })
+
+test('kinds a definition names alike stay together, so a subset follows the figure the host draws', () => {
+  const entity = (id, kind) => ({id, kind})
+  const pipeline = extraction([
+    ...['p1', 'p2', 'p3', 'p4', 'p5', 'p6'].map(id => entity(id, 'public-job')),
+    ...['s1', 's2', 's3', 's4'].map(id => entity(id, 'stage')),
+    ...['j1', 'j2', 'j3'].map(id => entity(id, 'job')),
+    entity('l', 'lane'),
+  ])
+  const jobs = {noun: {singular: 'job', plural: 'jobs'}}
+  const nouns = {lane: {singular: 'lane', plural: 'lanes', parent: 'job'}}
+  const init = {...base, projection: {...base.projection, kinds: {'public-job': jobs, job: jobs}}, mode: 'extraction', extraction: pipeline}
+  // The renderer names neither job kind; the definition names both "jobs", which the host draws as one figure.
+  assert.deepEqual(
+    rendererSummary(init, nouns).items.map(item => [item.kind, item.noun?.plural]),
+    [
+      ['public-job', 'jobs'],
+      ['job', 'jobs'],
+      ['lane', 'lanes'],
+      ['stage', undefined],
+    ],
+  )
+})

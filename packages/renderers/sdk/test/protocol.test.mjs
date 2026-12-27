@@ -376,6 +376,8 @@ test('a manifest declares nouns by kind or by collection and kind, each a noun o
     service: {singular: 'service', plural: 'services'},
     'entities:index': {singular: 'index', plural: 'indexes', summary: false},
     'relationships:contains': false,
+    triggers: {singular: 'triggered job', plural: 'triggered jobs', parent: 'job'},
+    'relationships:precedes': {singular: 'need', plural: 'needs', parent: false},
   }
   const manifest = {format: 'projections.renderer', version: 0, name: 'basic', title: 'Basic', handles: [], nouns}
   assert.deepEqual(parseRendererManifest(manifest).nouns, nouns)
@@ -384,6 +386,10 @@ test('a manifest declares nouns by kind or by collection and kind, each a noun o
   // Words are at most 64 characters counted as code points, as the manifest schema counts them.
   assert.ok(parseDeclaredNouns({star: {singular: '🧭'.repeat(64), plural: '🧭'.repeat(64)}}))
   assert.equal(parseDeclaredNouns({star: {singular: '🧭'.repeat(65), plural: 'stars'}}), undefined)
+  // A parent is a kind as a key names one, or false.
+  for (const parent of [true, '', 'x'.repeat(257), 3]) {
+    assert.equal(parseDeclaredNouns({job: {singular: 'job', plural: 'jobs', parent}}), undefined)
+  }
   // A kind named `__proto__` is an entry like any other, never the result's prototype.
   const proto = parseRendererManifest(
     JSON.parse('{"format": "projections.renderer", "version": 0, "name": "p", "title": "P", "handles": [], "nouns": {"__proto__": false}}'),

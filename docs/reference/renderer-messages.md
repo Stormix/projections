@@ -195,11 +195,12 @@ Each control's value from `options`, or its default when absent or invalid.
 ### `DeclaredNoun`
 
 ```ts
-type DeclaredNoun = SummaryNoun & { summary?: false }
+type DeclaredNoun = SummaryNoun & { parent?: SummaryParent; summary?: false }
 ```
 
 A kind's declared noun: its words, and `summary: false` for a kind a renderer draws and names (a fold of them reads
-`14 triggers removed`) but never counts in the summary bar.
+`14 triggers removed`) but never counts in the summary bar. `parent` places the kind's count in the summary bar
+directly after another kind's (`SummaryParent`).
 
 ### `DeclaredNouns`
 
@@ -795,7 +796,8 @@ parseDeclaredNouns(value: unknown): Readonly<Record<string, DeclaredNoun | false
 ```
 
 Validated declared nouns (see `DeclaredNouns`), or undefined: at most `protocolLimits.nouns` keys, each a kind or a
-collection and a kind, and each value `false` or a summary noun with an optional `summary: false`.
+collection and a kind, and each value `false` or a summary noun with an optional `summary: false` and `parent` (a
+kind, or `false`).
 
 ### `parseDetails`
 
@@ -1399,6 +1401,17 @@ A noun of the renderer's domain, for one item and for any other count: `{singula
 |---|---|---|
 | `plural` | `plural: string` | The word for zero or several items, 1 to `rendererLimits.summaryNoun` characters. |
 | `singular` | `singular: string` | The word for exactly one item, 1 to `rendererLimits.summaryNoun` characters. |
+
+### `SummaryParent`
+
+```ts
+type SummaryParent = false | string
+```
+
+The kind whose count a kind's count follows in the summary bar, as a count of a subset of it: a kind, or a collection
+and a kind (`relationships:precedes`), as `DeclaredNouns` keys name them (a bare kind names the entity kind when
+there is one). `false` keeps the count in its own place even where the summary would derive a parent for it
+(`summaryItems`). A kind the bar has no count of is no parent: the count keeps its own place.
 
 ### `supportedComparisonModes`
 

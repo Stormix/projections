@@ -57,8 +57,8 @@ not have to reinvent change emphasis, legends, summary bars, or styling rules:
   summary or statistics row—just name your kinds and provide any domain facts:
   - **Kinds:** pass `nouns` in view `options` or `mountRenderer`
     (`MountOptions.nouns`: `{kind: {singular, plural}}`, `false` to hide a
-    kind's count (structural kinds like `contains`), or `relationships:kind` for
-    a single collection; listed kinds come first in order, and kinds with
+    kind's count (structural kinds like `contains`), `relationships:kind` for
+    one collection, `parent` to [place](summary-bar-order.md) it, and kinds with
     identical names merge into one figure). To count a kind's items by a key, so
     items that share one count once, give it a `SummaryKindCount`:
     `{'tool-schema': {noun: {singular: 'tool', plural: 'tools'}, distinct: item => item.data?.name}}`

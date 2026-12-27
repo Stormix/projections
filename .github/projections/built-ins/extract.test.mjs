@@ -32,7 +32,10 @@ const catalog = {
       {id: 'b', kind: 'step'},
       {id: 'c', kind: 'trigger'},
     ],
-    relationships: [{id: 'r', kind: 'contains', from: 'a', to: 'b'}],
+    relationships: [
+      {id: 'r', kind: 'contains', from: 'a', to: 'b'},
+      {id: 't', kind: 'triggers', from: 'c', to: 'a'},
+    ],
   }),
   // An expected file that isn't an extraction (a list of routes) holds no kinds.
   'packages/extractors/jobs/tests/fixtures/expected/routes.json': '[{"verb": "GET"}]',
@@ -51,6 +54,7 @@ const catalog = {
     '  ...shared,',
     '  step: stepNoun,',
     "  'entities:trigger': {singular: 'trigger', plural: 'triggers', summary: false},",
+    "  'relationships:triggers': {singular: 'triggered job', plural: 'triggered jobs', parent: 'job'},",
     '} as const satisfies DeclaredNouns',
   ].join('\n'),
   'packages/renderers/actions/src/words.ts': "export const stepNoun = {singular: 'step', plural: 'steps'}\n",
@@ -71,6 +75,7 @@ test('a renderer declares nouns as plain data, followed through consts, spreads 
     'relationships:contains': false,
     step: {singular: 'step', plural: 'steps'},
     'entities:trigger': {singular: 'trigger', plural: 'triggers', summary: false},
+    'relationships:triggers': {singular: 'triggered job', plural: 'triggered jobs', parent: 'job'},
   })
   assert.deepEqual(keyLocation(nouns, 'job'), {file: 'packages/renderers/actions/src/declared-nouns.ts', line: 5})
   assert.deepEqual(keyLocation(nouns, 'relationships:contains'), {file: 'packages/renderers/actions/src/declared-nouns.ts', line: 3})
@@ -122,19 +127,20 @@ test("each kind a built-in's golden outputs hold is a row with its renderer's de
       'actions/jobs/entities:step',
       'actions/jobs/entities:trigger',
       'actions/jobs/relationships:contains',
+      'actions/jobs/relationships:triggers',
       'api',
       'api/routes',
     ],
   )
   assert.deepEqual(byId.get('actions/jobs').data, {
-    signature: '→ actions · entities job, step, trigger · relationships contains · parts declared',
+    signature: '→ actions · entities job, step, trigger · relationships contains, triggers · parts declared',
     name: 'jobs',
     path: 'packages/extractors/jobs',
     renderer: 'actions',
     rendererPackage: 'actions',
     goldens: ['packages/extractors/jobs/tests/fixtures/ci.expected.json'],
     entityKinds: ['job', 'step', 'trigger'],
-    relationshipKinds: ['contains'],
+    relationshipKinds: ['contains', 'triggers'],
     parts: 'declared',
   })
   // A built-in without golden outputs lists no kinds, so the rules can see it has none.
@@ -159,6 +165,8 @@ test("each kind a built-in's golden outputs hold is a row with its renderer's de
     source: 'packages/renderers/actions/src/declared-nouns.ts',
     observedIn: ['packages/extractors/jobs/tests/fixtures/ci.expected.json'],
   })
+  assert.equal(byId.get('actions/jobs/relationships:triggers').data.signature, 'triggered job / triggered jobs · parent: job')
+  assert.equal(byId.get('actions/jobs/relationships:triggers').data.parent, 'job')
   assert.equal(byId.get('actions/jobs/relationships:contains').data.declared, 'hidden')
   assert.equal(byId.get('actions/jobs/relationships:contains').data.signature, 'false (not drawn)')
   assert.equal(byId.get('actions/jobs/entities:job').label, 'entities:job')
@@ -169,7 +177,7 @@ test("each kind a built-in's golden outputs hold is a row with its renderer's de
     handles: ['api'],
     nouns: 0,
   })
-  assert.equal(byId.get('actions').data.nouns, 4)
+  assert.equal(byId.get('actions').data.nouns, 5)
   // Each renderer holds the extractors it draws by default, and each extractor its kinds.
   assert.deepEqual(
     relationships.map(relationship => `${relationship.from} > ${relationship.to}`),
@@ -179,6 +187,7 @@ test("each kind a built-in's golden outputs hold is a row with its renderer's de
       'actions/jobs > actions/jobs/entities:step',
       'actions/jobs > actions/jobs/entities:trigger',
       'actions/jobs > actions/jobs/relationships:contains',
+      'actions/jobs > actions/jobs/relationships:triggers',
       'api > api/routes',
     ],
   )
@@ -194,11 +203,12 @@ test('a kind its renderer declares nothing for has no entry, and its extractor l
   assert.equal(job.data.declared, undefined)
   assert.equal(job.data.signature, 'no entry')
   assert.deepEqual(job.evidence, [{kind: 'source', source: 'packages/extractors/jobs/tests/fixtures/ci.expected.json'}])
-  assert.match(entities.find(entity => entity.id === 'actions/jobs').data.signature, / · 4 without an entry · /u)
+  assert.match(entities.find(entity => entity.id === 'actions/jobs').data.signature, / · 5 without an entry · /u)
   assert.deepEqual(entities.find(entity => entity.id === 'actions/jobs').data.unnamed, [
     'entities:job',
     'entities:step',
     'entities:trigger',
     'relationships:contains',
+    'relationships:triggers',
   ])
 })

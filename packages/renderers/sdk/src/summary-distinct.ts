@@ -1,5 +1,5 @@
 import type {Entity, Extraction, Relationship} from '@githubnext/projections-schemas'
-import {rendererLimits, type SummaryFactItem, type SummaryNoun} from './protocol.js'
+import {rendererLimits, type SummaryFactItem, type SummaryNoun, type SummaryParent} from './protocol.js'
 import type {SummaryCount, SummarySubject} from './summary.js'
 
 /**
@@ -12,6 +12,8 @@ export interface SummaryKindCount {
   noun: SummaryNoun
   /** The key an item of the kind counts by; `undefined` leaves the item out of the count. */
   distinct: (item: Entity | Relationship) => string | undefined
+  /** The kind whose count this one follows in the summary bar, or `false` for its own place (`SummaryParent`). */
+  parent?: SummaryParent
 }
 
 /** Whether a `SummaryNouns` entry counts its kind by key. */

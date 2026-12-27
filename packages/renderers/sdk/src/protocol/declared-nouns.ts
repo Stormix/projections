@@ -1,11 +1,12 @@
 // A renderer's declared nouns (`DeclaredNouns`), as its manifest carries them.
 import {declaredNounKeyPattern, record, keys} from './validation.js'
-import type {DeclaredNoun, DeclaredNouns} from './summary/figure.js'
+import type {DeclaredNoun, DeclaredNouns, SummaryParent} from './summary/figure.js'
 import {protocolLimits, rendererLimits} from '../constants.js'
 
 /**
  * Validated declared nouns (see `DeclaredNouns`), or undefined: at most `protocolLimits.nouns` keys, each a kind or a
- * collection and a kind, and each value `false` or a summary noun with an optional `summary: false`.
+ * collection and a kind, and each value `false` or a summary noun with an optional `summary: false` and `parent` (a
+ * kind, or `false`).
  */
 export function parseDeclaredNouns(value: unknown): DeclaredNouns | undefined {
   if (!record(value)) return undefined
@@ -21,14 +22,24 @@ export function parseDeclaredNouns(value: unknown): DeclaredNouns | undefined {
   return Object.fromEntries(result)
 }
 
-/** One validated entry: `false`, or a summary noun with an optional `summary: false`. */
+/** One validated entry: `false`, or a summary noun with an optional `summary: false` and `parent`. */
 function declaredNoun(entry: unknown): DeclaredNoun | false | undefined {
   if (entry === false) return false
-  if (!record(entry) || !keys(entry, ['singular', 'plural', 'summary'])) return undefined
+  if (!record(entry) || !keys(entry, ['singular', 'plural', 'summary', 'parent'])) return undefined
   if (entry.summary !== undefined && entry.summary !== false) return undefined
   if (!nounWord(entry.singular) || !nounWord(entry.plural)) return undefined
-  const noun = {singular: entry.singular, plural: entry.plural}
-  return entry.summary === false ? {...noun, summary: false} : noun
+  if (entry.parent !== undefined && !summaryParent(entry.parent)) return undefined
+  return {
+    singular: entry.singular,
+    plural: entry.plural,
+    ...(entry.summary === false ? {summary: false} : {}),
+    ...(entry.parent === undefined ? {} : {parent: entry.parent}),
+  }
+}
+
+/** A declared noun's `parent`: `false`, or a kind as a `DeclaredNouns` key names one. */
+function summaryParent(value: unknown): value is SummaryParent {
+  return value === false || (typeof value === 'string' && declaredNounKeyPattern.test(value))
 }
 
 /**

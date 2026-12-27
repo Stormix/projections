@@ -160,6 +160,57 @@ test('the Default UI bar draws each figure with its changes as filter toggles', 
   assert.match(html, /aria-label="workspace \(1\) removed"/u)
 })
 
+test('the bar draws a count of a subset of a kind directly after that kind, in the order the renderer sends', () => {
+  // A workflow: the trigger (no figure of its own) starts three jobs; five needs join the rest.
+  const job = name => entity(name, 'job')
+  const jobs = ['lint', 'build', 'docs', 'test', 'ship', 'tag'].map(job)
+  const triggers = ['lint', 'build', 'docs'].map(name => relationship(`on>${name}`, 'triggers', 'on', name))
+  const needs = [
+    ['build', 'test'],
+    ['lint', 'test'],
+    ['test', 'ship'],
+    ['docs', 'ship'],
+    ['ship', 'tag'],
+  ].map(([from, to]) => relationship(`${from}>${to}`, 'precedes', from, to))
+  const workflow = {mode: 'extraction', extraction: extraction([entity('on', 'trigger'), ...jobs], [...triggers, ...needs])}
+  const noun = (singular, plural) => ({singular, plural})
+  const items = summaryItems(workflow, {
+    job: noun('job', 'jobs'),
+    trigger: {...noun('trigger', 'triggers'), summary: false},
+    'relationships:precedes': noun('need', 'needs'),
+    'relationships:triggers': noun('triggered job', 'triggered jobs'),
+  })
+  let controller
+  function Probe() {
+    controller = useProjection({subject: workflow, projection: {id: 'p', title: 'P'}})
+    return null
+  }
+  renderToStaticMarkup(createElement(Probe))
+  const html = renderToStaticMarkup(createElement(SummaryBar, {projection: {...controller, summary: summaryFigures(workflow, items)}}))
+  assert.match(html, /data-sentence="6 jobs · 3 triggered jobs · 5 needs"/u)
+  // Kinds named alike are one figure: a subset of either follows it, whatever comes between them by count.
+  const merged = {
+    mode: 'extraction',
+    extraction: extraction(
+      [
+        entity('on', 'trigger'),
+        ...['p1', 'p2', 'p3', 'p4', 'p5', 'p6'].map(id => entity(id, 'public-job')),
+        ...['s1', 's2', 's3', 's4'].map(id => entity(id, 'stage')),
+        ...['j1', 'j2', 'j3'].map(job),
+      ],
+      [relationship('on>j1', 'triggers', 'on', 'j1')],
+    ),
+  }
+  const placed = summaryItems(merged, {
+    'public-job': noun('job', 'jobs'),
+    job: noun('job', 'jobs'),
+    stage: noun('stage', 'stages'),
+    trigger: {...noun('trigger', 'triggers'), summary: false},
+    triggers: {...noun('triggered job', 'triggered jobs'), parent: 'job'},
+  })
+  assert.equal(figuresSentence(summaryFigures(merged, placed), false, 'en-US'), '9 jobs · 1 triggered job · 4 stages')
+})
+
 test('a renderer fact is a figure of its own: its count as sent, its icon and tone, and a filter by the items it names', () => {
   const noun = {singular: 'new workspace', plural: 'new workspaces'}
   const figures = summaryFigures(subject, [

@@ -338,6 +338,16 @@
                             "description": "The summary bar leaves the kind out, though the renderer names it.",
                             "type": "boolean",
                             "const": false
+                          },
+                          "parent": {
+                            "description": "The kind whose count the kind's count follows in the summary bar, as a count of a subset of it, by kind or by collection and kind (`relationships:precedes`); `false` keeps the count in its own place where the summary would place it after another kind's.",
+                            "anyOf": [
+                              {"type": "boolean", "const": false},
+                              {
+                                "type": "string",
+                                "pattern": "^(?:(?:entities|relationships):)?[\\s\\S]{1,256}$"
+                              }
+                            ]
                           }
                         }
                       }
@@ -486,6 +496,16 @@
                             "description": "The summary bar leaves the kind out, though the renderer names it.",
                             "type": "boolean",
                             "const": false
+                          },
+                          "parent": {
+                            "description": "The kind whose count the kind's count follows in the summary bar, as a count of a subset of it, by kind or by collection and kind (`relationships:precedes`); `false` keeps the count in its own place where the summary would place it after another kind's.",
+                            "anyOf": [
+                              {"type": "boolean", "const": false},
+                              {
+                                "type": "string",
+                                "pattern": "^(?:(?:entities|relationships):)?[\\s\\S]{1,256}$"
+                              }
+                            ]
                           }
                         }
                       }

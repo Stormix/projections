@@ -2,6 +2,7 @@ import {useLayoutEffect, useState, type RefObject} from 'react'
 import {
   summaryCounts,
   summaryDeltas,
+  summaryFigureKey,
   summaryItems,
   summarySentence,
   type SubjectPresence,
@@ -75,10 +76,11 @@ export function summaryFigures(subject: ViewSubject, items?: readonly SummaryIte
   const named = items?.length !== undefined && items.length > 0 ? items : summaryItems(subject)
   const figures = new Map<string, SummaryFigure>()
   for (const item of named) {
+    const key = summaryFigureKey(item)
     if (item.type === 'fact') {
-      figures.set(`fact:${item.id}`, {
+      figures.set(key, {
         type: 'fact',
-        key: `fact:${item.id}`,
+        key,
         noun: item.noun,
         kinds: [],
         count: item.count,
@@ -95,9 +97,8 @@ export function summaryFigures(subject: ViewSubject, items?: readonly SummaryIte
     const kind: SummaryKind = {...(item.collection ? {collection: item.collection} : {}), kind: item.kind}
     const matched = counts.filter(counted => matchesKind(counted, kind))
     if (!matched.length) continue
-    // Kinds named alike share a figure; a kind without words has one of its own. Each has its own namespace, so no
-    // declared plural can be taken for an unnamed kind.
-    const key = item.noun ? `noun:${item.noun.plural.toLocaleLowerCase()}` : `kind:${item.collection ?? '*'}:${item.kind}`
+    // Kinds named alike share a figure; a kind without words has one of its own (`summaryFigureKey`). Each has its own
+    // namespace, so no declared plural can be taken for an unnamed kind.
     let figure = figures.get(key)
     if (!figure) {
       figure = {type: 'count', key, ...(item.noun ? {noun: item.noun} : {}), kinds: [], count: 0, added: 0, removed: 0, modified: 0}
