@@ -276,3 +276,215 @@ fn static_companion_members_on_interfaces_do_not_trigger_implementer_rules() {
     // A static optional companion property becoming required is compatible (not an implementer obligation).
     assert_eq!(verdict(&comparison, "Companion.mode").0, "compatible");
 }
+
+#[test]
+fn numeric_private_member_names() {
+    let numeric = |name: &str| function_value(&format!("typescriptNumericName({})", serde_json::to_string(name).unwrap()));
+    // The extractor writes a number's name unquoted, as TypeScript tells one; any other non-identifier is quoted.
+    for name in ["0", "15", "1.5", "-1", "1e+21", "Infinity", "NaN"] {
+        assert_eq!(numeric(name), json!(true), "{name}");
+    }
+    for name in ["\"a-b\"", "\"1-2\"", "\"01\"", "\"\"", "secret", "[ key ]", "#private"] {
+        assert_eq!(numeric(name), json!(false), "{name}");
+    }
+}
+
+#[test]
+fn private_member_names_of_nominal_classes() {
+    // Declaration emit lists private members by name: a consumer's subclass that declares a
+    // member of a name the class gains no longer compiles (TS2415; TS2417 on the static side),
+    // and code reading one it loses with bracket access fails (TS7053). `#private` stands for
+    // any number of `#private` members, whose names never reach a consumer.
+    let class = |id: &str, signature: &str, native: Value| {
+        entity(
+            id,
+            "export",
+            signature,
+            json!({"declaration": "class", "term": "class", "native": native}),
+        )
+    };
+    let named = |names: &[&str]| json!({"nominalBrand": true, "privateMembers": names});
+    let index = |key: &str| {
+        json!({"declaration": "index", "term": "index", "type": ty("unknown"),
+            "signatures": [{"parameters": [parameter("key", key, false)], "returns": ty("unknown")}]})
+    };
+    let property = |is_static: bool| json!({"declaration": "property", "term": "property", "type": ty("string"), "static": is_static});
+    let comparison = pair(
+        vec![
+            class("Added", "class Added", named(&["other"])),
+            class("Removed", "class Removed", named(&["other", "secret"])),
+            class("Renamed", "class Renamed", named(&["secret"])),
+            class("Hashed", "class Hashed", named(&["other"])),
+            class("Unhashed", "class Unhashed", named(&["#private", "other"])),
+            class(
+                "Static",
+                "class Static",
+                json!({"staticNominalBrand": true, "staticPrivateMembers": ["shared"]}),
+            ),
+            class("Branded", "class Branded", json!({})),
+            class("HashBranded", "class HashBranded", json!({})),
+            class("Unbranded", "class Unbranded", named(&["secret"])),
+            class("Older", "class Older", json!({"nominalBrand": true})),
+            class("Promoted", "class Promoted", named(&["other", "secret"])),
+            class("Shadowed", "class Shadowed", named(&["other", "secret"])),
+            class("Escaped", "class Escaped", named(&["\"a\\\"b\"", "other"])),
+            class("Indexed", "class Indexed", named(&["other", "secret"])),
+            member("Indexed.unrelated", "Indexed", "member", "unrelated: string", property(false)),
+            class("NumberIndexed", "class NumberIndexed", named(&["other", "secret"])),
+            class("Inherited", "class Inherited", named(&[])),
+            class("Numeric", "class Numeric", named(&["0", "other"])),
+            class("Newline", "class Newline", named(&["\"a\\nb\"", "other"])),
+            class("Doubled", "class Doubled", named(&["[ key ]"])),
+            class("Dashed", "class Dashed", named(&["\"a-b\"", "other"])),
+            class("Downgraded", "class Downgraded", named(&["secret"])),
+            class("HashUnbranded", "class HashUnbranded", named(&["#private"])),
+            class("AnyIndexed", "class AnyIndexed", named(&["other", "secret"])),
+            class("PatternIndexed", "class PatternIndexed", named(&["other", "secret"])),
+            class("SymbolIndexed", "class SymbolIndexed", named(&["[ key ]", "other"])),
+            class("Unrelated", "class Unrelated", named(&["other", "secret"])),
+            member("Unrelated.unrelated", "Unrelated", "member", "unrelated: string", property(false)),
+        ],
+        vec![
+            class("Added", "class Added", named(&["other", "secret"])),
+            class("Removed", "class Removed", named(&["other"])),
+            class("Renamed", "class Renamed", named(&["hidden"])),
+            class("Hashed", "class Hashed", named(&["#private", "other"])),
+            class("Unhashed", "class Unhashed", named(&["other"])),
+            class(
+                "Static",
+                "class Static",
+                json!({"staticNominalBrand": true, "staticPrivateMembers": ["count", "shared"]}),
+            ),
+            class("Branded", "class Branded", named(&["secret"])),
+            class("HashBranded", "class HashBranded", named(&["#private"])),
+            class("Unbranded", "class Unbranded", json!({})),
+            // An extraction from before the names were recorded says nothing about them.
+            class("Older", "class  Older", named(&["secret"])),
+            // `private secret` became public: bracket access still reaches it.
+            class("Promoted", "class Promoted", named(&["other"])),
+            member("Promoted.secret", "Promoted", "member", "secret: string", property(false)),
+            // A static member of the name doesn't replace an instance one.
+            class("Shadowed", "class Shadowed", named(&["other"])),
+            member("Shadowed.secret", "Shadowed", "member", "static secret: string", property(true)),
+            // A key that isn't an identifier is quoted in the list, escaped as JSON.
+            class("Escaped", "class Escaped", named(&["other"])),
+            member("Escaped.a\"b", "Escaped", "member", "\"a\\\"b\": string", property(false)),
+            // An index signature still answers bracket access by the name.
+            class("Indexed", "class Indexed", named(&["other"])),
+            member("Indexed.[string]", "Indexed", "member", "[key: string]: unknown", index("string")),
+            member("Indexed.unrelated", "Indexed", "member", "unrelated: string", property(false)),
+            // A `number` key doesn't accept the name.
+            class("NumberIndexed", "class NumberIndexed", named(&["other"])),
+            member(
+                "NumberIndexed.[number]",
+                "NumberIndexed",
+                "member",
+                "[key: number]: unknown",
+                index("number"),
+            ),
+            // Nominal only by an inherited `#private` member, it declares one of its own.
+            class("Inherited", "class Inherited", named(&["#private"])),
+            // A `number` key still answers a numeric name.
+            class("Numeric", "class Numeric", named(&["other"])),
+            member("Numeric.[number]", "Numeric", "member", "[key: number]: unknown", index("number")),
+            // A key escaped as JSON escapes it, a control character too.
+            class("Newline", "class Newline", named(&["other"])),
+            member("Newline.a\nb", "Newline", "member", "\"a\\nb\": string", property(false)),
+            // Two symbol keys that print alike are two entries.
+            class("Doubled", "class Doubled", named(&["[ key ]", "[ key ]"])),
+            // A `number` key doesn't answer a name that isn't a number's.
+            class("Dashed", "class Dashed", named(&["other"])),
+            member("Dashed.[number]", "Dashed", "member", "[key: number]: unknown", index("number")),
+            // Compared with an older extraction, which records the brand without the names: nothing about them.
+            class("Downgraded", "class  Downgraded", json!({"nominalBrand": true})),
+            // Losing its only `#private` members is the `nominal` toggle's.
+            class("HashUnbranded", "class HashUnbranded", json!({})),
+            // An `any` or template-pattern key may answer the name; a `symbol` key answers a symbol key.
+            class("AnyIndexed", "class AnyIndexed", named(&["other"])),
+            member("AnyIndexed.[any]", "AnyIndexed", "member", "[key: any]: unknown", index("any")),
+            class("PatternIndexed", "class PatternIndexed", named(&["other"])),
+            member(
+                "PatternIndexed.[pattern]",
+                "PatternIndexed",
+                "member",
+                "[key: `s${string}`]: unknown",
+                index("`s${string}`"),
+            ),
+            class("SymbolIndexed", "class SymbolIndexed", named(&["other"])),
+            member(
+                "SymbolIndexed.[symbol]",
+                "SymbolIndexed",
+                "member",
+                "[key: symbol]: unknown",
+                index("symbol"),
+            ),
+            // A member of another name doesn't answer it.
+            class("Unrelated", "class Unrelated", named(&["other"])),
+            member("Unrelated.unrelated", "Unrelated", "member", "unrelated: string", property(false)),
+        ],
+    );
+    assert_eq!(
+        verdict(&comparison, "Added"),
+        (
+            "breaking".into(),
+            vec!["private-member-added".into()],
+            "Gained the private member `secret`; a subclass declaring a member named `secret` fails".into()
+        )
+    );
+    assert_eq!(
+        verdict(&comparison, "Removed"),
+        (
+            "breaking".into(),
+            vec!["private-member-removed".into()],
+            "Lost the private member `secret`; code reading it with bracket access, which `private` allows, fails".into()
+        )
+    );
+    assert_eq!(
+        verdict(&comparison, "Renamed").1,
+        ["private-member-added", "private-member-removed"]
+    );
+    // Unless every other private member is inherited, gaining `#private` ones changes nothing.
+    assert_eq!(verdict(&comparison, "Hashed").0, "unknown");
+    assert_eq!(verdict(&comparison, "Unhashed").0, "compatible");
+    assert_eq!(
+        verdict(&comparison, "Static").2,
+        "Gained the private static member `count`; a subclass declaring a static member named `count` fails"
+    );
+    // A brand gained or lost is the `nominal` toggle's, beside the names it gained or lost.
+    assert_eq!(verdict(&comparison, "Branded").1, ["nominal", "private-member-added"]);
+    assert_eq!(verdict(&comparison, "HashBranded").1, ["nominal"]);
+    assert_eq!(verdict(&comparison, "Unbranded").1, ["private-member-removed"]);
+    assert_eq!(
+        verdict(&comparison, "Promoted"),
+        (
+            "unknown".into(),
+            vec!["private-member-removed".into()],
+            "Its member `secret` is no longer private; code using it with bracket access had `any`, and the rules can't tell whether it accepts the member's type".into()
+        )
+    );
+    assert_eq!(verdict(&comparison, "Escaped").0, "unknown");
+    assert_eq!(verdict(&comparison, "Indexed").0, "unknown");
+    assert_eq!(verdict(&comparison, "NumberIndexed").0, "breaking");
+    assert_eq!(verdict(&comparison, "Inherited").0, "unknown");
+    assert_eq!(verdict(&comparison, "Numeric").0, "unknown");
+    assert_eq!(verdict(&comparison, "Dashed").0, "breaking");
+    assert_eq!(verdict(&comparison, "Downgraded").1, ["presentation"]);
+    assert_eq!(verdict(&comparison, "HashUnbranded").1, ["nominal"]);
+    assert_eq!(verdict(&comparison, "Unrelated").0, "breaking");
+    for id in ["AnyIndexed", "PatternIndexed", "SymbolIndexed"] {
+        assert_eq!(verdict(&comparison, id).0, "unknown", "{id}");
+    }
+    assert_eq!(verdict(&comparison, "Newline").0, "unknown");
+    assert_eq!(verdict(&comparison, "Doubled").1, ["private-member-added"]);
+    assert_eq!(verdict(&comparison, "Promoted.secret").0, "additive");
+    assert_eq!(verdict(&comparison, "Shadowed").0, "breaking");
+    assert_eq!(verdict(&comparison, "Shadowed").1, ["private-member-removed"]);
+    assert_eq!(
+        verdict(&comparison, "Older"),
+        (
+            "compatible".into(),
+            vec!["presentation".into()],
+            "Only the presentation of the signature changed".into()
+        )
+    );
+}

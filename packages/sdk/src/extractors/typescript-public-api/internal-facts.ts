@@ -1,13 +1,20 @@
 // A kept export's facts as a program with `stripInternal` emits it: what its declaration file leaves out of a class or
 // a namespace of types doesn't describe it either (see `internal.ts`).
 import type * as TypeScript from 'typescript'
-import {describeNamespace, native as nativeName, typesOnlyNamespace, type Json} from '@githubnext/projections-typescript-support/api'
+import {
+  describeNamespace,
+  native as nativeName,
+  privateNames,
+  typesOnlyNamespace,
+  type Json,
+} from '@githubnext/projections-typescript-support/api'
 import type {Api, Declaration} from './api.ts'
 import {allInternal, strippedInternal, stripsInternal} from './internal.ts'
 
 /**
  * A drawn export's facts as a program with `stripInternal` emits it: a class is nominal (`native.nominalBrand`,
- * `native.staticNominalBrand`) only by the private members its declaration file keeps, and a namespace of types is the
+ * `native.staticNominalBrand`) only by the private members its declaration file keeps, which are the ones it lists
+ * (`native.privateMembers`, `native.staticPrivateMembers`), and a namespace of types is the
  * exports it keeps. A program without the option leaves it as it is.
  */
 export function withoutInternal(api: Api, declaration: Declaration): void {
@@ -18,15 +25,31 @@ export function withoutInternal(api: Api, declaration: Declaration): void {
   const contract = objectOf(entity.data?.contract)
   const native = objectOf(contract.native)
   const kept = (property: TypeScript.Symbol) => keptPrivate(api, checker, property)
-  // A brand is left out when false, as the extractor writes one that doesn't hold.
+  // The private members its declaration file keeps; a brand and its list are left out when none are, as the extractor
+  // leaves out a brand that doesn't hold.
+  const privates: Record<string, Json> = {}
   const lost = new Set<string>()
-  if (native.nominalBrand === true && !declaration.description.declared.getProperties().some(kept)) lost.add('nominalBrand')
-  if (native.staticNominalBrand === true && !checker.getTypeOfSymbolAtLocation(symbol, node).getProperties().some(kept)) {
-    lost.add('staticNominalBrand')
+  const sides = [
+    {brand: 'nominalBrand', list: 'privateMembers', properties: () => declaration.description.declared.getProperties()},
+    {
+      brand: 'staticNominalBrand',
+      list: 'staticPrivateMembers',
+      properties: () => checker.getTypeOfSymbolAtLocation(symbol, node).getProperties(),
+    },
+  ]
+  const owners = symbol.declarations ?? []
+  for (const {brand, list, properties} of sides) {
+    if (native[brand] !== true) continue
+    const members = properties()
+    if (members.some(kept)) privates[list] = privateNames(members, owners, kept)
+    else {
+      lost.add(brand)
+      lost.add(list)
+    }
   }
-  if (lost.size) {
+  if (lost.size || Object.keys(privates).length) {
     const {native: _, ...rest} = contract
-    const left = Object.fromEntries(Object.entries(native).filter(([name]) => !lost.has(name)))
+    const left = Object.fromEntries(Object.entries({...native, ...privates}).filter(([name]) => !lost.has(name)))
     entity.data = {...entity.data, contract: Object.keys(left).length ? {...rest, native: left} : rest}
   }
   if (!typesOnlyNamespace(symbol)) return

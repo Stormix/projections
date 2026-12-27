@@ -522,6 +522,33 @@ fn placed_generic_parameters_on_one_side_only_are_no_change() {
 }
 
 #[test]
+fn private_member_names_on_one_side_only_are_no_change() {
+    let declarations = declarations_of(&normalized(json!([]), json!([])), &normalized(json!([]), json!([])));
+    let declared = |native: Value| item(json!({"contract": {"declaration": "class", "native": native}}));
+    let assess = |a: Value, b: Value| assessed(&declarations, &a, &b);
+    // An older extraction records the brand without the names.
+    let older = json!({"nominalBrand": true, "staticNominalBrand": true});
+    let named =
+        json!({"nominalBrand": true, "privateMembers": ["secret"], "staticNominalBrand": true, "staticPrivateMembers": ["#private"]});
+    assert!(assess(declared(older.clone()), declared(named.clone())).unchanged());
+    assert!(assess(declared(named.clone()), declared(older)).unchanged());
+    // Both sides list them: a name added, removed or renamed is a change.
+    let renamed =
+        json!({"nominalBrand": true, "privateMembers": ["hidden"], "staticNominalBrand": true, "staticPrivateMembers": ["#private"]});
+    assert!(!assess(declared(named.clone()), declared(renamed)).unchanged());
+    let grown = json!({"nominalBrand": true, "privateMembers": ["secret"], "staticNominalBrand": true, "staticPrivateMembers": ["#private", "shared"]});
+    assert!(!assess(declared(named), declared(grown)).unchanged());
+    // A brand gained beside its names is still a change.
+    assert!(
+        !assess(
+            declared(json!({})),
+            declared(json!({"nominalBrand": true, "privateMembers": ["secret"]}))
+        )
+        .unchanged()
+    );
+}
+
+#[test]
 fn placed_generic_parameters_of_generated_members_on_one_side_only_are_no_change() {
     let declarations = declarations_of(&normalized(json!([]), json!([])), &normalized(json!([]), json!([])));
     let generated = |id: &str, native: Value| {

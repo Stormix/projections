@@ -25,7 +25,7 @@ export {child, code, evidence, id, inputs, native, slash, sort} from '../typescr
 export type {Package, Project} from '../typescript/model.js'
 export {entryModule, entrySource} from '../typescript/modules.js'
 export {patternMatches} from '../typescript/patterns.js'
-export {textOrder} from '../typescript/printing.js'
+export {privateNames, textOrder} from '../typescript/printing.js'
 export {
   analysisFailure,
   ignoredTypes,

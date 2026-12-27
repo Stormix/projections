@@ -20,7 +20,10 @@
                 "term": "class",
                 "visibility": "public",
                 "native": {
-                  "nominalBrand": true
+                  "nominalBrand": true,
+                  "privateMembers": [
+                    "secret"
+                  ]
                 }
               }
             },
@@ -228,7 +231,10 @@
                 "term": "type-only class",
                 "visibility": "public",
                 "native": {
-                  "nominalBrand": true
+                  "nominalBrand": true,
+                  "privateMembers": [
+                    "secret"
+                  ]
                 }
               }
             },
@@ -451,7 +457,10 @@
                 "term": "type-only class",
                 "visibility": "public",
                 "native": {
-                  "nominalBrand": true
+                  "nominalBrand": true,
+                  "privateMembers": [
+                    "secret"
+                  ]
                 }
               }
             },
@@ -552,7 +561,10 @@
                 "term": "class",
                 "visibility": "public",
                 "native": {
-                  "nominalBrand": true
+                  "nominalBrand": true,
+                  "privateMembers": [
+                    "secret"
+                  ]
                 }
               }
             },
@@ -882,7 +894,10 @@
                 "term": "class",
                 "visibility": "public",
                 "native": {
-                  "nominalBrand": true
+                  "nominalBrand": true,
+                  "privateMembers": [
+                    "secret"
+                  ]
                 }
               }
             },

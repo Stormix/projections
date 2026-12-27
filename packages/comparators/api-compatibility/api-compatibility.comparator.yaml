@@ -769,7 +769,8 @@ functions:
         expression: >-
           changedFacts(facts(before), facts(after)).filter(name, !(name in ['printed', 'native.placed'])
           && !(name == 'typeParameters' && unrecordedTypeParameters(before, after))
-          && !(name == 'native.generated' && dotnetGeneratedPlacedOnly(before, after)))
+          && !(name == 'native.generated' && dotnetGeneratedPlacedOnly(before, after))
+          && !(name in ['native.privateMembers', 'native.staticPrivateMembers'] && oneSidedNative(before, after, name.substring(size('native.')))))
       - name: printed
         expression: printedChanged(before, after)
     body: |-
@@ -785,6 +786,12 @@ functions:
         size(variables.facts) == 0: [presentation(ecosystem, before, after)],
       }, [unknown('unclassified', template("Its contract changed ({facts}) in a way the rules don't classify",
         {'facts': codes(variables.facts)}))])
+  oneSidedNative:
+    description: >-
+      Whether only one side has a native fact that an older extraction doesn't write, which says
+      nothing about the declaration.
+    params: ['before', 'after', 'key']
+    body: '(nativeFact(before, key) == null) != (nativeFact(after, key) == null)'
   unrecordedTypeParameters:
     description: >-
       Whether one side has no `typeParameters` while its signature's header writes generic
@@ -2155,6 +2162,115 @@ functions:
           variables.owner == 'interface' && !is(before, 'static') ? 'optional-interface' : 'optional'])
         + typescriptByDeclaration(before, after, kind(after), variables.owner)
         + toggles('typescript', before, after, kind(after) == 'class' ? ['nominal'] : [])
+        + (kind(after) == 'class' ? typescriptPrivateMembers(before, after) : [])
+  typescriptPrivateMembers:
+    description: >-
+      The private members a class's declaration file lists by name (`native.privateMembers`, and
+      `native.staticPrivateMembers` for its static side). One gained breaks a consumer's subclass
+      that declares a member of that name; one lost breaks code that reads it with bracket access,
+      which `private` allows, unless a public or protected member of that name, or an index
+      signature, still answers it, with a type the rules can't compare with the `any` a declaration
+      file gives a private member. `#private` stands for any number of `#private` members, whose
+      names never reach a consumer and which bracket access can't reach: losing it while the class
+      stays nominal changes nothing a consumer compiles, and gaining it does only when every other
+      private member is inherited, which the names can't tell (a value of the base class was
+      assignable to it). The `nominal` toggle reports a brand gained or lost.
+    params: ['before', 'after']
+    body: |-
+      [['privateMembers', 'nominalBrand', ''], ['staticPrivateMembers', 'staticNominalBrand', 'static ']].map(side,
+        typescriptPrivateNames(typescriptPrivates(before, side), typescriptPrivates(after, side),
+          holds(before, side[1]) && holds(after, side[1]), side[2], after)).flatten()
+  typescriptPrivates:
+    description: >-
+      One side's private member names (`side`: the list's fact, the brand's fact, the scope's word):
+      none for a class without the brand, whichever extractor wrote it; null when it has the brand
+      but no list, an extraction from before the names were recorded, which says nothing.
+    params: ['d', 'side']
+    body: |-
+      cond({
+        type(nativeFact(d, side[0])) == list: nativeFact(d, side[0]),
+        holds(d, side[1]): null,
+      }, [])
+  typescriptPrivateNames:
+    description: >-
+      One side's private member names, gained and lost, counted: two symbol keys that print alike
+      are two entries. Nothing unless both revisions list them.
+    params: ['olds', 'news', 'nominal', 'scope', 'after']
+    body: |-
+      olds == null || news == null ? []
+        : typescriptMore(news, olds).filter(name, nominal || name != '#private').map(name, typescriptPrivateGained(name, scope))
+          + typescriptMore(olds, news).filter(name, nominal || name != '#private')
+            .map(name, typescriptPrivateLost(name, scope, typescriptAnswers(after, name, scope)))
+  typescriptMore:
+    description: The entries one list holds more of than another, each once, in order.
+    params: ['items', 'others']
+    body: |-
+      items.distinct().filter(item, size(items.filter(x, x == item)) > size(others.filter(x, x == item)))
+  typescriptAnswers:
+    description: >-
+      What still answers bracket access by a lost private member's name, as its list writes it,
+      static or not as `scope` says: a `member` of that name (public or protected, an entity the
+      class contains), an `index` signature whose key may accept it, or null.
+    params: ['d', 'name', 'scope']
+    variables:
+      - name: members
+        expression: |-
+          graph.children(d.side, d.item.id, 'contains').map(id, decl(lookup[d.side].entities[id], d.side))
+            .filter(m, is(m, 'static') == (scope == 'static '))
+    body: |-
+      cond({
+        variables.members.exists(m, kind(m) != 'index' && name in [m.item.label, json(m.item.label)]): 'member',
+        variables.members.exists(m, kind(m) == 'index' && typescriptIndexAccepts(m, name)): 'index',
+      }, null)
+  typescriptIndexAccepts:
+    description: >-
+      Whether an index signature may answer bracket access by a private member's name, as its list
+      writes it: a symbol key (`[ key ]`) by a `symbol` key, a number's name by a `string` or
+      `number` key, any other by a `string` key; a template-pattern key may, which the rules
+      can't tell.
+    params: ['m', 'name']
+    variables:
+      - name: keys
+        expression: |-
+          facts(m).?signatures.orValue([]).map(s, s.?parameters.orValue([]).map(p,
+            p.?type.?union.orValue([]).map(c, c.?text.orValue('')))).flatten().flatten()
+    body: |-
+      variables.keys.exists(k, k == 'any' || k.startsWith('`'))
+      || variables.keys.exists(k, k in cond({
+        name.startsWith('['): ['symbol'],
+        typescriptNumericName(name): ['string', 'number'],
+      }, ['string']))
+  typescriptNumericName:
+    description: >-
+      Whether a private member's name, as its list writes it, is a number's, which a `number` index
+      signature answers: the extractor writes those unquoted (`0`, `1.5`, `-1`, `1e+21`), as no
+      identifier starts, and `Infinity` and `NaN` read as numbers too.
+    params: ['name']
+    body: |-
+      name in ['Infinity', 'NaN'] || ['-', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9'].exists(d, name.startsWith(d))
+  typescriptPrivateGained:
+    params: ['name', 'scope']
+    body: |-
+      name == '#private'
+        ? unknown('private-member-added', template('Gained {scope}`#private` members; if its other private members are all inherited, values of its base class are no longer assignable to it',
+          {'scope': scope}))
+        : breaking('private-member-added', template('Gained the private {scope}member {name}; a subclass declaring a {scope}member named {name} fails',
+          {'scope': scope, 'name': prose.code(name)}))
+  typescriptPrivateLost:
+    description: >-
+      A private member name lost; `answers` is what still answers bracket access by it (a `member`
+      or an `index` signature), or null.
+    params: ['name', 'scope', 'answers']
+    body: |-
+      cond({
+        name == '#private': compatible('private-member-removed', template('Lost its {scope}`#private` members; its other private members keep it nominal',
+          {'scope': scope})),
+        answers == 'member': unknown('private-member-removed', template("Its {scope}member {name} is no longer private; code using it with bracket access had `any`, and the rules can't tell whether it accepts the member's type",
+          {'scope': scope, 'name': prose.code(name)})),
+        answers == 'index': unknown('private-member-removed', template("Lost the private {scope}member {name}; an index signature still answers bracket access by it, with a type the rules can't compare with the `any` it had",
+          {'scope': scope, 'name': prose.code(name)})),
+      }, breaking('private-member-removed', template('Lost the private {scope}member {name}; code reading it with bracket access, which `private` allows, fails',
+          {'scope': scope, 'name': prose.code(name)})))
   typescriptByDeclaration:
     params: ['before', 'after', 'declaration', 'owner']
     body: |-

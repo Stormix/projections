@@ -294,7 +294,10 @@
                   }
                 ],
                 "native": {
-                  "nominalBrand": true
+                  "nominalBrand": true,
+                  "privateMembers": [
+                    "jobs"
+                  ]
                 }
               }
             },

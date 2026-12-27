@@ -155,7 +155,10 @@
                   }
                 ],
                 "native": {
-                  "nominalBrand": true
+                  "nominalBrand": true,
+                  "privateMembers": [
+                    "secret"
+                  ]
                 }
               }
             },
@@ -739,7 +742,10 @@
                   }
                 ],
                 "native": {
-                  "nominalBrand": true
+                  "nominalBrand": true,
+                  "privateMembers": [
+                    "secret"
+                  ]
                 }
               }
             },

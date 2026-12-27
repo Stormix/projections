@@ -24,6 +24,14 @@ export function privateMember(symbol: ts.Symbol): boolean {
   })
 }
 
+/** Whether a member is named by a `#private` identifier. */
+export function hashPrivate(symbol: ts.Symbol): boolean {
+  return (symbol.declarations ?? []).some(declaration => {
+    const name = (declaration as ts.NamedDeclaration).name
+    return name !== undefined && ts.isPrivateIdentifier(name)
+  })
+}
+
 export function hasModifier(symbol: ts.Symbol, kind: ts.SyntaxKind): boolean {
   return (symbol.declarations ?? []).some(declaration => declares(declaration, kind))
 }

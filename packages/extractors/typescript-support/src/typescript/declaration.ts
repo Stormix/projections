@@ -3,7 +3,7 @@ import type {Json} from '../types.js'
 import {apiKind, facts, literalValue, type Renderer} from './contracts.js'
 import {authoredValueMember, declares, privateMember} from './symbols.js'
 import {enumDeclaration} from './enums.js'
-import {textOrder} from './printing.js'
+import {privateNames, textOrder} from './printing.js'
 import {native} from './model.js'
 import {unresolvedType} from './errors.js'
 import {signatureDeclaration} from './text.js'
@@ -204,13 +204,18 @@ export function describeExport(
     value: () => `${valuePrefix}${enumOnly(symbol) ? enumDeclaration(checker, symbol, name) : `${name}: ${typeText()}`}`,
   }
   const signature = signatures[form]()
-  // Private members make a class nominal: only its instances are assignable to it.
+  // Private members make a class nominal: only its instances are assignable to it, and a subclass can't declare a member
+  // with one's name, so their names are listed as its declaration file lists them (never their types or values),
+  // whenever it is nominal, even when that is only by inherited `#private` members.
+  const instanceMembers = isClass ? declared.getProperties() : []
+  const staticMembers = isClass && !typeOnlyValue ? checker.getTypeOfSymbolAtLocation(symbol, declaration).getProperties() : []
+  const owners = symbol.declarations ?? []
+  const nominal = instanceMembers.some(privateMember)
+  const staticNominal = staticMembers.some(privateMember)
   const branding: Record<string, Json> = isClass
     ? {
-        nominalBrand: declared.getProperties().some(privateMember),
-        ...(typeOnlyValue
-          ? {}
-          : {staticNominalBrand: checker.getTypeOfSymbolAtLocation(symbol, declaration).getProperties().some(privateMember)}),
+        ...(nominal ? {nominalBrand: true, privateMembers: privateNames(instanceMembers, owners)} : {}),
+        ...(staticNominal ? {staticNominalBrand: true, staticPrivateMembers: privateNames(staticMembers, owners)} : {}),
       }
     : {}
   const supers = supertypes(checker, render, genericDeclaration)
@@ -230,7 +235,7 @@ export function describeExport(
         abstract: Boolean(abstract),
         supertypes: supers,
         typeParameters,
-        native: facts(branding),
+        native: Object.keys(branding).length ? branding : undefined,
       }),
     interface: () => facts({...apiKind('interface'), supertypes: supers, typeParameters}),
     alias: () => facts({...apiKind('alias'), type: render.fact(declared, symbol, writes), typeParameters}),

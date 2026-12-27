@@ -1,6 +1,6 @@
 import path from 'node:path'
 import ts from 'typescript'
-import {memberName} from './symbols.js'
+import {hashPrivate, memberName, privateMember} from './symbols.js'
 import {printedBindings, printedParameter} from './synthetic.js'
 import type {typeParameterScopes} from './type-parameters.js'
 import {MAX_SINGLE_UNIT_CODE_POINT} from '../constants.js'
@@ -138,6 +138,46 @@ export function propertyKey(symbol: ts.Symbol): string {
   if (String(symbol.escapedName).startsWith('__@')) return name
   const construct = name === 'new' && Boolean(symbol.flags & ts.SymbolFlags.Method)
   return isIdentifier(name) && !construct ? name : JSON.stringify(name)
+}
+
+/**
+ * The private members a class's declaration file lists, by name, sorted: each `private` member's key as it writes it
+ * (`privateKey`), its own or inherited, and `#private` for any number of `#private` members the class declares itself
+ * (`owners` are its declarations), which declaration emit writes as that one line; an inherited one is its base's. Only
+ * names: a consumer's subclass that declares a member of one of them doesn't compile. Distinct symbol keys that print
+ * alike are each listed. `kept` picks the private members to list.
+ */
+export function privateNames(
+  properties: readonly ts.Symbol[],
+  owners: readonly ts.Node[],
+  kept: (symbol: ts.Symbol) => boolean = privateMember,
+): string[] {
+  const entries = properties.filter(kept).flatMap(symbol => privateEntry(symbol, owners))
+  // One `#private` for all of them; two symbol keys that print the same stay two entries.
+  const hashes = entries.includes('#private') ? ['#private'] : []
+  return [...hashes, ...entries.filter(entry => entry !== '#private')].toSorted()
+}
+
+/** A private member's entry in its class's list: its key, `#private` for one the class declares, or none. */
+function privateEntry(symbol: ts.Symbol, owners: readonly ts.Node[]): string[] {
+  if (!hashPrivate(symbol)) return [privateKey(symbol)]
+  else if ((symbol.declarations ?? []).some(declaration => owners.includes(declaration.parent))) return ['#private']
+  else return []
+}
+
+/**
+ * A private member's key as its declaration file writes it: an identifier, a symbol key or a number's name (`0`, `1.5`,
+ * `-1`: what a `number` index signature answers too) as it is, any other name quoted. Unlike `propertyKey`, a member
+ * named `new` isn't quoted: a private method is written `private new;`, as a field is.
+ */
+function privateKey(symbol: ts.Symbol): string {
+  const name = memberName(symbol)
+  return String(symbol.escapedName).startsWith('__@') || isIdentifier(name) || numericName(name) ? name : JSON.stringify(name)
+}
+
+/** Whether a name is a number's, as TypeScript tells a numeric literal name: the number it reads as writes it back. */
+function numericName(name: string): boolean {
+  return String(Number(name)) === name
 }
 
 /** Whether a name is an identifier, which a key needn't quote. */

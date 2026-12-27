@@ -272,7 +272,8 @@ test('moves, formatting, member/export reordering and implementation-only edits 
     {
       'index.ts': `// barrel\nexport {result, choose, Wrapped, Box, Service} from "./moved.js";`,
       'moved.ts': api
-        .replace('private secret = 1;', 'private completelyDifferent = "hidden";')
+        // A private member's type and value aren't the API; its name is.
+        .replace('private secret = 1;', 'private secret = "hidden";')
         .replace('interface Result { count: number; name: string }', 'interface Result {\n name: string;\n count: number\n}')
         .replace("return { count: 1, name: 'one' };", "return { name: 'changed body', count: 999 };")
         .replace('static version: number = 1;', 'static version: number = 20;')
@@ -758,59 +759,98 @@ test('overload order survives method, constructor and structural callable render
     assert.notEqual(left.data?.signature, right.data?.signature, `${label} must retain checker overload order`)
   }
 })
-test('private and hash-private nominal brands change class APIs without exposing private details', async t => {
+test('private and hash-private nominal brands change class APIs, listing private names as declaration emit does', async t => {
   const source = (privateMember: string): string => `export class Token { readonly value: number = 1; ${privateMember} }`
-  // The markers are TypeScript's own contract facts; false ones are left out.
-  const brand = (node: {data?: Record<string, unknown>} | undefined, name: 'nominalBrand' | 'staticNominalBrand') =>
-    ((node?.data?.contract as {native?: Record<string, Json>} | undefined)?.native?.[name] ?? false) as boolean
-  const structural = await collectTypeScript(await fixture(t, {'index.ts': source('')}, 'typescript-public-api'))
-  const unbranded = structural.entities.find(node => node.label === 'Token')!
-  assert.equal(brand(unbranded, 'nominalBrand'), false)
-  assert.equal(brand(unbranded, 'staticNominalBrand'), false)
-  for (const declaration of ['private hiddenBrand = "secret payload";', '#runtimeBrand = "secret payload";']) {
-    const branded = await collectTypeScript(await fixture(t, {'index.ts': source(declaration)}, 'typescript-public-api'))
-    const token = branded.entities.find(node => node.label === 'Token')!
-    assert.equal(token.id, unbranded.id)
-    assert.equal(brand(token, 'nominalBrand'), true)
-    assert.equal((await compareExtractions(structural, branded)).changes.find(change => change.id === token.id)?.status, 'modified')
-    assert.doesNotMatch(await canonicalize(branded), /hiddenBrand|runtimeBrand|secret payload/u)
-    const renamed = await collectTypeScript(
-      await fixture(
-        t,
-        {
-          'index.ts': source(
-            declaration.replace('hiddenBrand', 'renamedBrand').replace('runtimeBrand', 'anotherBrand').replace('"secret payload"', '123'),
-          ),
-        },
-        'typescript-public-api',
-      ),
+  // The markers are TypeScript's own contract facts; false and empty ones are left out.
+  const native = (node: {data?: Record<string, unknown>} | undefined) =>
+    (node?.data?.contract as {native?: Record<string, Json>} | undefined)?.native ?? {}
+  const extract = async (declarations: string) =>
+    collectTypeScript(await fixture(t, {'index.ts': source(declarations)}, 'typescript-public-api'))
+  const token = (extraction: Extraction) => extraction.entities.find(node => node.label === 'Token')!
+  const structural = await extract('')
+  const unbranded = token(structural)
+  assert.deepEqual(native(unbranded), {})
+  // Declaration emit writes `private hiddenBrand;`, and one `#private;` however many `#private` members there are.
+  const cases = [
+    {declaration: 'private hiddenBrand = "secret payload";', names: ['hiddenBrand'], renamed: 'private renamedBrand = 123;'},
+    {declaration: '#runtimeBrand = "secret payload";', names: ['#private'], renamed: '#anotherBrand = 123; #more = 1;'},
+  ]
+  for (const {declaration, names, renamed} of cases) {
+    const branded = await extract(declaration)
+    assert.equal(token(branded).id, unbranded.id)
+    assert.deepEqual(native(token(branded)), {nominalBrand: true, privateMembers: names})
+    assert.equal((await compareExtractions(structural, branded)).changes.find(change => change.id === unbranded.id)?.status, 'modified')
+    // Names only: never a type, a value or a `#private` name.
+    assert.doesNotMatch(await canonicalize(branded), /runtimeBrand|secret payload/u)
+    // A `private` member's new name is a change (a subclass may declare the old one, and not the new); `#private` ones aren't.
+    const other = await extract(renamed)
+    assert.deepEqual(
+      branded.entities.map(node => node.id),
+      other.entities.map(node => node.id),
     )
-    assert.equal((await compareExtractions(branded, renamed)).changed, false)
+    assert.equal((await compareExtractions(branded, other)).changed, declaration.startsWith('private'))
   }
-  const staticBrand = await collectTypeScript(
+  // A class that is already nominal changes with each private member it gains.
+  const nominal = await extract('private hiddenBrand = 1;')
+  const grown = await extract('private hiddenBrand = 1; private secret = 2; private method(): void {}; #hash = 3;')
+  assert.deepEqual(native(token(grown)), {nominalBrand: true, privateMembers: ['#private', 'hiddenBrand', 'method', 'secret']})
+  assert.deepEqual([...modifiedLabels(await compareExtractions(nominal, grown), grown)], ['Token'])
+  // Names are written as the declaration file writes the key: a symbol key by its symbol, never the compiler's own id,
+  // a number's name as the number (what a `number` index answers), any other name that isn't an identifier quoted, so
+  // it can't read as `#private`, and a method named `new` as a field is.
+  const keyed = await collectTypeScript(
     await fixture(
       t,
       {
-        'index.ts': source('private static hiddenStatic = 1;'),
+        'index.ts': `const key: unique symbol = Symbol(); ${source('private [key] = 1; private "#private" = 2; #hash = 3; private new(): void {}; private 0 = 4; private "01" = 5;')}`,
       },
       'typescript-public-api',
     ),
   )
-  assert.equal(
-    brand(
-      staticBrand.entities.find(node => node.label === 'Token'),
-      'nominalBrand',
-    ),
-    false,
+  assert.deepEqual(native(token(keyed)), {nominalBrand: true, privateMembers: ['"#private"', '"01"', '#private', '0', '[ key ]', 'new']})
+  // Two symbol keys that print alike (an inherited `[key]` and its own, of another module's `key`) are two entries, so the
+  // second is a change.
+  const symbols = async (members: string) =>
+    collectTypeScript(
+      await fixture(
+        t,
+        {
+          'one.ts': 'export const key: unique symbol = Symbol();',
+          'two.ts': 'export const key: unique symbol = Symbol();',
+          'base.ts': `import {key} from './one.js'; export class Base { private [key] = 1 }`,
+          'index.ts': `import {key} from './two.js'; import {Base} from './base.js'; export class Token extends Base { ${members} }`,
+        },
+        'typescript-public-api',
+      ),
+    )
+  const single = await symbols('')
+  const double = await symbols('private [key] = 2;')
+  assert.deepEqual(native(token(double)), {nominalBrand: true, privateMembers: ['[ key ]', '[ key ]']})
+  assert.deepEqual([...modifiedLabels(await compareExtractions(single, double), double)], ['Token'])
+  // Declaration emit writes `#private;` only in the class that declares them: a class nominal by an inherited one lists
+  // none of its own, and gains `#private` when it declares one.
+  const inheriting = async (own: string) =>
+    collectTypeScript(
+      await fixture(
+        t,
+        {'index.ts': `export class Base { #state = 0; private shared = 1 } export class Token extends Base { ${own} }`},
+        'typescript-public-api',
+      ),
+    )
+  const inherited = await inheriting('')
+  assert.deepEqual(native(token(inherited)), {nominalBrand: true, privateMembers: ['shared']})
+  const declaring = await inheriting('#cache = 0;')
+  assert.deepEqual(native(token(declaring)), {nominalBrand: true, privateMembers: ['#private', 'shared']})
+  assert.deepEqual([...modifiedLabels(await compareExtractions(inherited, declaring), declaring)], ['Token'])
+  const onlyHash = await collectTypeScript(
+    await fixture(t, {'index.ts': 'export class Base { #state = 0 } export class Token extends Base {}'}, 'typescript-public-api'),
   )
-  assert.equal(
-    brand(
-      staticBrand.entities.find(node => node.label === 'Token'),
-      'staticNominalBrand',
-    ),
-    true,
-  )
+  assert.deepEqual(native(token(onlyHash)), {nominalBrand: true, privateMembers: []})
+  const staticBrand = await extract('private static hiddenStatic = 1;')
+  assert.deepEqual(native(token(staticBrand)), {staticNominalBrand: true, staticPrivateMembers: ['hiddenStatic']})
   assert.equal((await compareExtractions(structural, staticBrand)).changed, true)
+  const staticGrown = await extract('private static hiddenStatic = 1; private static shared = 2;')
+  assert.equal((await compareExtractions(staticBrand, staticGrown)).changed, true)
 })
 test('mapped types retain their public transformation', async t => {
   const before = await fixture(t, {'index.ts': 'export type Flags<T> = { [K in keyof T]?: T[K] };'}, 'typescript-public-api')
@@ -3331,7 +3371,7 @@ test('type-only class re-exports omit runtime construction and static members wh
       declaration: 'class',
       term: 'class',
       visibility: 'public',
-      native: {nominalBrand: true},
+      native: {nominalBrand: true, privateMembers: ['secret']},
     })
     assert.ok(state.entities.some(node => node.id.endsWith(':Widget:constructor')))
     assert.ok(state.entities.some(node => node.id.endsWith(':Widget:static:create')))
@@ -3363,7 +3403,7 @@ test('type-only class re-exports omit runtime construction and static members wh
     assert.equal(stringData(cls, 'signature'), 'type class Widget', `${label}: signature`)
     assert.deepEqual(
       cls.data?.contract,
-      {declaration: 'class', term: 'type-only class', visibility: 'public', native: {nominalBrand: true}},
+      {declaration: 'class', term: 'type-only class', visibility: 'public', native: {nominalBrand: true, privateMembers: ['secret']}},
       `${label}: contract`,
     )
     assert.ok(!state.entities.some(node => node.id.endsWith(':Widget:constructor')), `${label}: constructor omitted`)
@@ -3415,7 +3455,7 @@ test('diamond, mixed and circular re-exports preserve type-only and runtime clas
     assert.equal(stringData(cls, 'signature'), 'type class Widget', `${label}: signature`)
     assert.deepEqual(
       cls.data?.contract,
-      {declaration: 'class', term: 'type-only class', visibility: 'public', native: {nominalBrand: true}},
+      {declaration: 'class', term: 'type-only class', visibility: 'public', native: {nominalBrand: true, privateMembers: ['secret']}},
       `${label}: contract`,
     )
     assert.ok(!state.entities.some(node => node.id.endsWith(':Widget:constructor')), `${label}: constructor omitted`)
@@ -3436,7 +3476,7 @@ test('diamond, mixed and circular re-exports preserve type-only and runtime clas
     assert.equal(stringData(cls, 'signature'), 'class Widget', `${label}: signature`)
     assert.deepEqual(
       cls.data?.contract,
-      {declaration: 'class', term: 'class', visibility: 'public', native: {nominalBrand: true}},
+      {declaration: 'class', term: 'class', visibility: 'public', native: {nominalBrand: true, privateMembers: ['secret']}},
       `${label}: contract`,
     )
     assert.ok(

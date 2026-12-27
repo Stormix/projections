@@ -181,6 +181,15 @@ const facts = `export class Branded {
   shown = 1
 }
 
+export class Partly {
+  /** @internal */
+  private hidden = 1
+  private kept = 1
+  /** @internal */
+  private static hiddenStatic = 1
+  private static keptStatic = 1
+}
+
 export enum Level {
   Low = 0,
   /** @internal */
@@ -228,7 +237,14 @@ test('under stripInternal, a kept declaration is described as its declaration fi
   const stripped = await dataOf(t, true)
   // An @internal private member isn't emitted, so it doesn't make the class nominal; a #private field always is.
   assert.equal(native(stripped.get('Branded')), undefined)
-  assert.deepEqual(native(stripped.get('Hashed')), {nominalBrand: true})
+  assert.deepEqual(native(stripped.get('Hashed')), {nominalBrand: true, privateMembers: ['#private']})
+  // Its declaration file lists only the private members it keeps.
+  assert.deepEqual(native(stripped.get('Partly')), {
+    nominalBrand: true,
+    privateMembers: ['kept'],
+    staticNominalBrand: true,
+    staticPrivateMembers: ['keptStatic'],
+  })
   assert.equal(stripped.get('Types')?.signature, 'namespace Types { interface Shown { a: string } }')
   assert.equal(stripped.get('Level')?.signature, 'enum Level { Low = 0, High = 2 }')
   assert.doesNotMatch(JSON.stringify(stripped.get('Level')?.contract), /Secret/u)
@@ -236,7 +252,18 @@ test('under stripInternal, a kept declaration is described as its declaration fi
   assert.doesNotMatch(JSON.stringify(stripped.get('Quoted')), /a: b/u)
   assert.match(JSON.stringify(stripped.get('Hidden')?.contract), /"text":"\{\}"/u)
   const kept = await dataOf(t, false)
-  assert.deepEqual(native(kept.get('Branded')), {nominalBrand: true, staticNominalBrand: true})
+  assert.deepEqual(native(kept.get('Branded')), {
+    nominalBrand: true,
+    privateMembers: ['brand'],
+    staticNominalBrand: true,
+    staticPrivateMembers: ['registry'],
+  })
+  assert.deepEqual(native(kept.get('Partly')), {
+    nominalBrand: true,
+    privateMembers: ['hidden', 'kept'],
+    staticNominalBrand: true,
+    staticPrivateMembers: ['hiddenStatic', 'keptStatic'],
+  })
   assert.match(String(kept.get('Types')?.signature), /interface Hidden/u)
   assert.equal(kept.get('Level')?.signature, 'enum Level { Low = 0, Secret = 1, High = 2 }')
 })

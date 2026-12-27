@@ -12,6 +12,17 @@ export const BASE: Files = {
 export type {ClientOptions} from './client.js'
 export * from './util.js'
 export {Companion, run} from './merged.js'
+export {Session} from './session.js'
+`,
+  // A nominal class: declaration emit lists its private members by name, and its `#private` ones as one `#private;`.
+  'src/session.ts': `export class Session {
+  #state = 0
+  private token = ''
+  private retries = 0
+  private static count = 0
+  readonly id: string = 's'
+  close(): void {}
+}
 `,
   'src/client.ts': `export interface ClientOptions {
   readonly host: string
@@ -109,6 +120,7 @@ export interface Mutation {
 const edit = (file: string, from: string, to: string): Edit => ({file, from, to})
 const IMPORT = `import {Client, Companion, Outer, list, parse, run, type ClientOptions, type Handler, type Level} from '@fixture/widgets'\n`
 const options = `{host: 'h', retries: 1}`
+const SESSION = `import {Session} from '@fixture/widgets'\n`
 
 export const CATALOGUE: readonly Mutation[] = [
   {
@@ -250,6 +262,41 @@ export const CATALOGUE: readonly Mutation[] = [
       edit('src/client.ts', `  timeout: number = 0\n`, `  // Milliseconds.\n  timeout: number = 0\n  close(  ): void {\n  }\n`),
     ],
     usages: `${IMPORT}const client = new Client(${options})\nclient.close()`,
+    unchanged: true,
+  },
+  {
+    name: 'a class that is already nominal gains a private member',
+    edits: [edit('src/session.ts', `  private token = ''\n`, `  private token = ''\n  private secret = ''\n`)],
+    probe: `${SESSION}export class Mine extends Session {\n  secret = 'mine'\n}`,
+    generated: false,
+  },
+  {
+    name: 'a class that is already nominal gains a private static member',
+    edits: [edit('src/session.ts', '  private static count = 0\n', '  private static count = 0\n  private static shared = 0\n')],
+    probe: `${SESSION}export class Mine extends Session {\n  static shared = 1\n}`,
+    generated: false,
+  },
+  {
+    name: 'a private member is renamed',
+    edits: [edit('src/session.ts', '  private retries = 0\n', '  private attempts = 0\n')],
+    probe: `${SESSION}export class Mine extends Session {\n  attempts = 1\n}`,
+  },
+  {
+    name: 'a private member is removed from a class that keeps others',
+    edits: [edit('src/session.ts', '  private retries = 0\n', '')],
+    // Bracket access reaches a private member.
+    probe: `${SESSION}declare const session: Session\nconst retries: number = session['retries']`,
+  },
+  {
+    name: 'a #private member is renamed',
+    edits: [edit('src/session.ts', '  #state = 0\n', '  #phase = 0\n')],
+    usages: `${SESSION}export class Mine extends Session {\n  state = 1\n  phase = 1\n}`,
+    unchanged: true,
+  },
+  {
+    name: 'a class with a #private member gains another',
+    edits: [edit('src/session.ts', '  #state = 0\n', '  #state = 0\n  #cache = 0\n')],
+    usages: `${SESSION}export class Mine extends Session {\n  cache = 1\n}`,
     unchanged: true,
   },
 ]
