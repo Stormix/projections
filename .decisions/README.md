@@ -139,6 +139,14 @@ Write a record only when all three hold:
 2. The reason isn't evident from the code or configuration.
 3. Someone, often an agent, is likely to propose the alternative again.
 
+A record states what stays true after the work is done: a lasting rule, design
+or principle. A one-time migration, move, plan or schedule ("every built-in
+moves now", a list of what moves where) isn't a record: it goes in the pull
+request, an issue or a [design proposal](../docs/design/proposals/README.md).
+Before writing one, run `decisions <topic>` to check whether an existing record
+already states the rule, and cite or supersede it instead of adding a
+near-duplicate.
+
 Tool choices and how-tos that configuration and CI already enforce don't get
 records: they go in [CONTRIBUTING.md](../CONTRIBUTING.md) or
 [AGENTS.md](../AGENTS.md). One decision per record: two rules that could change

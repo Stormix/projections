@@ -16,6 +16,12 @@ follow what it returns. When a decision changes, add a record that supersedes it
 in the same pull request. A design proposal cites the records it touches and
 never reopens one silently ([proposals](docs/design/proposals/README.md)).
 
+A record states what stays true once the work is done (a lasting rule, design or
+principle), never a one-time migration, move, plan or schedule: those go in the
+pull request, an issue or a design proposal. Before writing one, check whether
+an existing record already states the rule, and cite or supersede it rather than
+adding a near-duplicate.
+
 ## Invariants
 
 Each is a decision record, listed in
