@@ -48,6 +48,12 @@ export interface GraphCanvasProps extends RendererProps {
    */
   detail?: ((entity: Entity) => string | undefined) | undefined
   /**
+   * The data field `detail` shows, if it shows one. Where it is a presentation field of a card's pair
+   * (`presentationFields`), whose differences are never a change, the diff shows the after revision's detail, unmarked;
+   * while scrubbing each revision still shows its own.
+   */
+  detailField?: string | undefined
+  /**
    * Muted, right-aligned values with units and optional card icons, after the kind and any detail.
    * The diff shows changed values as `was → now unit`; during playback each slot keeps its wider value's width.
    */

@@ -16,6 +16,7 @@ import type {DiffCardText} from '../../diff-card/metrics.js'
 import type {FieldLine} from '../../diff/lines.js'
 import {relationshipFieldLines} from '../../graph-canvas/relationship-fields.js'
 import {entityFieldLines} from '../../graph-canvas/presented-lines.js'
+import {cardPresentation} from '../../graph-canvas/presented-facts.js'
 import {graphEntityLimit, type GraphCanvasProps} from './props.js'
 import {useStillActions} from './still-actions.js'
 import {bandMetrics, cssPrecision, defaultTextSize, focusedEntityLimit, expanderGap} from '../../constants.js'
@@ -173,6 +174,7 @@ function Canvas({props, latest}: {props: GraphCanvasProps; latest: GraphCanvasPr
     props.kindLine,
     props.kindLabel,
     props.detail,
+    props.detailField,
     props.metrics,
     props.prose,
     props.labelRuns,
@@ -209,7 +211,10 @@ function Canvas({props, latest}: {props: GraphCanvasProps; latest: GraphCanvasPr
         kind: kindLine?.(entity) ?? entityKindLine(entity.kind, kindLabel?.(entity.kind)),
         icon: hasIcon(row, icon),
         detail,
+        detailField: text.props.detailField,
         metrics: text.props.metrics,
+        // A presentation field's metric or detail reads as unchanged.
+        presentation: cardPresentation(text.props.model, row),
         // Each revision's label run by run, in the fonts the other comparison modes draw it in.
         labelRuns: runsOf,
         method,
@@ -263,7 +268,7 @@ function Canvas({props, latest}: {props: GraphCanvasProps; latest: GraphCanvasPr
   }, [cards, compact, model, sized, comparing, textScale, badgeWidth, orientation, icon, labelLines, text, messages])
   // Cards grow for their badge rows, their label's wrapped lines and their subtitle's lines.
   const badgeRows = useMemo(
-    () => (badges ? badgeGrowth(model.entities, badges, widths, textScale) : undefined),
+    () => (badges ? badgeGrowth(model.entities, badges, widths, textScale, row => cardPresentation(model, row)) : undefined),
     [badges, model, widths, textScale],
   )
   const subtitleRows = useMemo(

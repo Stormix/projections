@@ -22,6 +22,8 @@ export interface CardFacts {
   icon?: (entity: Entity) => string | undefined
   /** The size field's number, compact (`12K`), at the right of a card's kind line. */
   detail?: (entity: Entity) => string | undefined
+  /** The data field `detail` shows (`GraphCanvasProps.detailField`), so the diff never marks a presentation field's. */
+  detailField?: string
   accent?: (entity: Entity) => CardAccent | undefined
   relationshipColor?: (relationship: Relationship) => string | undefined
   legend: RendererLegend | undefined
@@ -70,16 +72,22 @@ export function cardFacts(model: ComparisonModel, options: CardFactOptions): Car
   // What the number on each card is has no swatch: it is said in words.
   const sizeItems: LegendItem[] = sizeField === undefined ? [] : [{label: `Number on each card: ${sizeField}`}]
   const items = [...cardItems, ...edgeItems, ...sizeItems]
-  // Highlights first, then labels and badges on pills, then the quiet tags.
+  // Highlights first, then labels and badges on pills, then the quiet tags. Each names its field, so the diff never
+  // marks a presentation field's (`CardBadge.field`).
   const badgeParts: ((entity: Entity) => CardBadge[])[] = []
   if (highlightField !== undefined) {
-    badgeParts.push(entity => badgeValues(entity, highlightField).map(text => ({text, tone: 'highlight' as const})))
+    badgeParts.push(entity => badgeValues(entity, highlightField).map(text => ({text, tone: 'highlight' as const, field: highlightField})))
   }
-  if (labelField !== undefined) badgeParts.push(entity => badgeValues(entity, labelField).map(text => ({text, prose: true})))
-  if (badgeField !== undefined) badgeParts.push(entity => badgeValues(entity, badgeField))
-  if (tagField !== undefined) badgeParts.push(entity => badgeValues(entity, tagField).map(text => ({text, tone: 'quiet' as const})))
+  if (labelField !== undefined) {
+    badgeParts.push(entity => badgeValues(entity, labelField).map(text => ({text, prose: true, field: labelField})))
+  }
+  if (badgeField !== undefined) badgeParts.push(entity => badgeValues(entity, badgeField).map(text => ({text, field: badgeField})))
+  if (tagField !== undefined) {
+    badgeParts.push(entity => badgeValues(entity, tagField).map(text => ({text, tone: 'quiet' as const, field: tagField})))
+  }
   return {
     ...header,
+    ...(sizeField === undefined ? {} : {detailField: sizeField}),
     ...(badgeParts.length ? {badges: (entity: Entity) => badgeParts.flatMap(part => part(entity))} : {}),
     ...(subtitleField === undefined ? {} : {subtitle: (entity: Entity) => textValue(entity, subtitleField)}),
     ...(iconField === undefined ? {} : {icon: (entity: Entity) => iconValue(entity, iconField)}),

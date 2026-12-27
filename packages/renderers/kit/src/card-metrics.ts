@@ -3,6 +3,7 @@ import type {Entity} from '@githubnext/projections-schemas'
 import {cardIconRoom, isCardIconName, type CardIconName} from './card-icons.js'
 import {cardTextMetrics} from './constants.js'
 import {transitionText} from './diff-card/transition.js'
+import {pointedField, presented} from './graph-canvas/presented-facts.js'
 
 /** A number or formatted value with its unit at the right of a graph card's kind line. */
 export interface CardMetric {
@@ -23,6 +24,8 @@ interface Sides {
   before?: Entity | undefined
   after?: Entity | undefined
   varied?: readonly {path: string; within: boolean}[]
+  /** The pair's presentation fields (`presentationFields`), whose differences the diff never marks. */
+  presentation?: ReadonlySet<string> | undefined
 }
 
 function byUnit(entity: Entity | undefined, metrics: CardMetrics) {
@@ -37,7 +40,10 @@ export interface MetricSlot {
   /** The value in each revision, as text; undefined where that revision has none. */
   was: string | undefined
   now: string | undefined
-  /** Whether both revisions are shown and the value differs between them. */
+  /**
+   * Whether both revisions are shown and the value differs between them. In the diff, a presentation field's value
+   * (`presentationFields`) never has: its differences are never a change, so the slot shows one revision's value.
+   */
   changed: boolean
   /** A change within the comparison's tolerance, drawn without change hues. */
   neutral: boolean
@@ -59,7 +65,12 @@ export function metricLayout(row: Sides, metrics: CardMetrics | undefined, diff:
   const before = byUnit(row.before, metrics)
   const after = byUnit(row.after, metrics)
   const keys = new Set([...after.keys(), ...before.keys()])
-  const slots = [...keys].map((key): MetricSlot => {
+  // In the diff, a presentation field's number is the after revision's: a slot only the before revision has is left out.
+  const shown = [...keys].filter(key => {
+    const metric = before.get(key)
+    return !(diff && row.after && !after.has(key) && metric && presented(pointedField(metric.path), row.presentation))
+  })
+  const slots = shown.map((key): MetricSlot => {
     const left = before.get(key)
     const right = after.get(key)
     const metric = right ?? left
@@ -67,7 +78,8 @@ export function metricLayout(row: Sides, metrics: CardMetrics | undefined, diff:
     const {unit, icon} = metric
     const was = left && String(left.value)
     const now = right && String(right.value)
-    const changed = Boolean(row.before && row.after) && was !== now
+    const quiet = diff && presented(pointedField(metric.path), row.presentation)
+    const changed = Boolean(row.before && row.after) && was !== now && !quiet
     const neutral = row.varied?.some(item => item.path === metric.path && item.within) === true
     const transition = diff && changed && was !== undefined && now !== undefined ? transitionText(was, now) : undefined
     const length = transition?.length ?? Math.max(was?.length ?? 0, now?.length ?? 0)

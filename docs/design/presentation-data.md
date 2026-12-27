@@ -162,6 +162,11 @@ stay as they are. The protocol defines them as non-semantic (`parse/api.rs`
   two `presentation` lists; tests on both sides cover the same cases.
   - The kit's generic data-change rows skip presentation fields. A pair modified
     for some other reason won't list "written changed" as a data change.
+  - The graph canvas never marks a presentation field it shows as a badge
+    (`CardBadge.field`), a header metric (`CardMetric.path`) or the detail
+    (`detailField`) as changed: the diff shows the After value, and each
+    revision still shows its own while scrubbing. A folded card has its members'
+    presentation fields, by their kind.
   - Renderers still read presentation values freely. That's what they're for:
     the api renderer draws signatures from `written`.
 - **Inspector and `projections check`** list a presentation declaration next to

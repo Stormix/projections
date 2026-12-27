@@ -20,6 +20,7 @@ import {cardLabelRuns} from '../../label-runs.js'
 import {runsText} from '../../run-slices.js'
 import {cardIconRoom, hasIcon} from '../../card-icons.js'
 import {metricLayout} from '../../card-metrics.js'
+import {cardPresentation} from '../../graph-canvas/presented-facts.js'
 import {KindLine} from './cards.js'
 import type {Drawing} from './drawing.js'
 import {MethodPill, withoutMethod} from './svg-http-method.js'
@@ -85,7 +86,8 @@ export function cardLinesLayout(node: TransitionNode, entity: Entity, drawing: D
   const top = -height / 2
   const textLeft = -width / 2 + (fileNode ? cardTextMetrics.fileInset : cardTextMetrics.inset)
   // `reserve` keeps room at the right of the card's top line, for an expander.
-  const metrics = metricLayout(node, props.metrics, card, textScale)
+  // In the diff, a presentation field's number reads as unchanged (`cardPresentation`).
+  const metrics = metricLayout(card ? {...node, presentation: cardPresentation(props.model, node)} : node, props.metrics, card, textScale)
   const labelRight = width / 2 - cardTextMetrics.inset - reserve
   const textRight = labelRight - metrics.reserve
   const kindLeft = textLeft + (!fileNode && hasIcon(node, props.icon) ? cardIconRoom : 0)

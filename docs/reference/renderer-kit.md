@@ -234,6 +234,14 @@ arrowHeadStyle(color: string): { fill: string; stroke: string; strokeLinejoin: "
 
 Presentation attributes for an arrowhead path: filled and stroked in `color`, with round joins.
 
+### `BadgeChange`
+
+```ts
+type BadgeChange = "added" | "removed" | undefined
+```
+
+How a badge changed in the diff: one only the after revision has is `added`, one only the before revision has `removed`.
+
 ### `badgeMetrics`
 
 ```ts
@@ -548,7 +556,7 @@ A card's accent: its paint, and what it means in words (`scope: secret`), for as
 ### `CardBadge`
 
 ```ts
-type CardBadge = string | { prose?: true; text: string; tone?: BadgeTone }
+type CardBadge = string | { field?: string; prose?: true; text: string; tone?: BadgeTone }
 ```
 
 A badge: code, drawn in monospace on a pill, or `{text, prose: true}`, human words in sans on a pill. Its `tone`
@@ -556,7 +564,9 @@ sets it apart: a `highlight` (words, with a shield check, in the accent hue) is 
 is formally verified; a `quiet` one is a code tag without a pill, muted, on rows of its own after the pills (where
 it runs, say). A `caption` names the badges after it: muted words without a pill, as a card's kind reads, that start
 a row of their own, the row's later lines indented past it (`Reaches` before the systems a component reaches); a `note` is muted
-text without a pill beside the badges, code or, with `prose`, words (`background loop`, `+6`).
+text without a pill beside the badges, code or, with `prose`, words (`background loop`, `+6`). A `field` names the
+data field the badge shows: where that is a presentation field of the card's pair (`presentationFields`), whose
+differences are never a change, the diff marks none of its badges and draws the after revision's (`diffBadges`).
 
 ### `CardBand`
 
@@ -1885,6 +1895,19 @@ detailText(text: string): string
 
 A detail (a version) as a card shows it: at most `cardTextMetrics.detailLength` characters.
 
+### `diffBadges`
+
+```ts
+diffBadges(before: ReadonlyArray<CardBadge>, after: ReadonlyArray<CardBadge>, presentation?: ReadonlySet<string>): { badges: Array<CardBadge>; changes: Array<BadgeChange> }
+```
+
+A modified card's badges in the diff (`unionBadges`), and how each changed (`changes`, by index). A badge is its
+caption, its text and the field it shows (`CardBadge.field`), so the same words from another field are another
+badge. A note is never marked. Nor is a badge of one of the pair's `presentation` fields, whose differences are never
+a change: of those, only the after revision's are drawn (none where it has none), so the diff shows the after
+revision's values, as it does for a field that didn't change, and a caption showing one is the after revision's. A
+section left with only its notes goes too. A caption is marked only as the badges under it are.
+
 ### `DiffCardInput`
 
 ```ts
@@ -1899,6 +1922,7 @@ What `diffCardText` lays out: an entity row's two versions and the renderer's ca
 | `before` | `before?: Entity \| undefined` | The entity in the Before revision; at least one of `before` and `after` must be given. |
 | `change` | `change?: undefined \| { renamed?: boolean \| undefined; status: ChangeStatus; varied?: EntityChange<unknown>["varied"] \| undefined }` | The row's change, for the volatile marker a fitting footer makes room for (`markerRoom`). |
 | `detail` | `detail?: ((entity: Entity) => string \| undefined) \| undefined` | A short identifier at the right of the kind line, per revision (see `GraphCanvasProps.detail`). |
+| `detailField` | `detailField?: string \| undefined` | The data field `detail` shows, if it shows one (see `GraphCanvasProps.detailField`). |
 | `fields` | `fields?: ReadonlyArray<FieldLine> \| undefined` | Field changes drawn under the label (see `GraphCanvasProps.changedFields`), at most `fieldLineLimit` of each item's. |
 | `icon` | `icon?: boolean \| undefined` | Whether the card shows an icon before its kind line (see `GraphCanvasProps.icon`), which its kind line makes room for. |
 | `kind` | `kind?: undefined \| { context?: boolean; identifier?: boolean; note?: string; text: string }` | The card's kind line (see `GraphCanvasProps.kindLine`); the entity's kind otherwise. |
@@ -1906,6 +1930,7 @@ What `diffCardText` lays out: an entity row's two versions and the renderer's ca
 | `labelRuns` | `labelRuns?: ((entity: Entity) => ReadonlyArray<LabelRun>) \| undefined` | Each revision's label as runs (see `GraphCanvasProps.labelRuns`), each drawn in its own font, as a card in the other comparison modes draws it. Absent, a label is one run: text when `prose`, else code. |
 | `method` | `method?: ((entity: Entity) => string \| undefined) \| undefined` | The request method an entity's label leads with, drawn as a pill (see `GraphCanvasProps.method`). |
 | `metrics` | `metrics?: CardMetrics \| undefined` | Header metrics, measured including their value transitions (see `GraphCanvasProps.metrics`). |
+| `presentation` | `presentation?: ReadonlySet<string> \| undefined` | The pair's presentation fields (`presentationFields`), whose differences are never a change: a header metric (`CardMetric.path`) or the detail (`detailField`) showing one reads as unchanged, the after revision's value. |
 | `prose` | `prose?: boolean` | The label is human language, drawn in sans; read only without `labelRuns`. |
 | `reserve` | `reserve?: number \| undefined` | Room kept free at the right of the kind line, for an expander (see `EntityCard`). |
 | `status` | `status?: ReadonlyArray<StatusPart> \| undefined` | The parts of the card's status footer (see `SvgChangeStatus`), which the card is wide enough to hold. |
@@ -8571,6 +8596,7 @@ and lays out again only when that changes.
 | `declareNouns` | `declareNouns: (nouns: SummaryNouns \| undefined) => void` | Names the document's kinds in the host's summary bar, replacing `MountOptions.nouns` (see `useSummaryNouns`). The shell counts every kind and posts the summary itself; without nouns, the host words kinds from their names. |
 | `describeStatus` | `describeStatus?: ((node: TransitionNode) => Array<StatusPart> \| undefined) \| undefined` | The domain's wording of a row's change in its status footer and accessible name (see `StatusPart`). |
 | `detail` | `detail?: ((entity: Entity) => string \| undefined) \| undefined` | A short code identifier drawn in monospace at the right of a card's kind line, such as a package version. When it differs between revisions, a version rolls with the card's own step, only the parts that changed (`versionColumns`), and anything else crossfades; in the diff, a modified card shows `was → now`, or, when only one revision has a detail, strikes it where it went away and marks it new where it appeared. |
+| `detailField` | `detailField?: string \| undefined` | The data field `detail` shows, if it shows one. Where it is a presentation field of a card's pair (`presentationFields`), whose differences are never a change, the diff shows the after revision's detail, unmarked; while scrubbing each revision still shows its own. |
 | `diff` | `diff: boolean` | Whether the host presents this comparison in `diff` mode: one static frame showing both subjects, with no progress (`progress` stays 1 and `schedule` is empty). Draw the renderer's own static comparison; `highlighting` is the host's change emphasis for it (1 unless the host turned highlighting off). |
 | `direction` | `direction: -1 \| 1` | The host's playback direction (`ProgressPayload.direction`): 1 toward After, -1 back toward Before. Always 1 for an extraction and in diff mode. `schedule` is already ordered for the direction the transition presents. |
 | `emphasis` | `emphasis: EmphasisOf` | A change's emphasis now: 0 until its comparison step begins, then the host's highlighting; in a held pane, the host's highlighting for a change on its side and 0 for the other side's (see `stepEmphasis`). Pass the row ID as the second argument when the object passed has none. |

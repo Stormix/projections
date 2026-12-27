@@ -14,8 +14,9 @@ import {labelled, labelLines, labelRoomOn, labelWidth, runsOf, spansFrom} from '
 import {lineMethod, pillLeast, pillRoom, routeLabels, type Label} from './method-change.js'
 import type {FieldLine} from '../diff/lines.js'
 import {markOf, shownFields} from './of.js'
+import {shownDetail} from './detail.js'
 import {summarySpans} from './summary.js'
-import {transitionText} from './transition.js'
+import {presented} from '../graph-canvas/presented-facts.js'
 import {cardTextMetrics, cardWidthStep, statusFitMetrics, svgMethodMetrics} from '../constants.js'
 
 /** The kind line of a card that isn't a file's: the kind, its note and its detail per revision. */
@@ -23,16 +24,17 @@ function kindLine(input: DiffCardInput): KindLine {
   const entity = (input.after ?? input.before)!
   const note = [input.kind?.note, entity.confidence === 'inferred' ? 'Inferred' : undefined].filter(Boolean).join(' · ')
   const details = [input.before, input.after].map(side => (side ? input.detail?.(side) : undefined))
-  // A detail one revision of the item has and the other doesn't (a version dropped or pinned again) changed too.
-  const changed = Boolean(input.before && input.after) && details[0] !== details[1]
+  // A detail one revision of the item has and the other doesn't (a version dropped or pinned again) changed too; one
+  // showing a presentation field never does.
+  const quiet = presented(input.detailField, input.presentation)
+  const changed = Boolean(input.before && input.after) && details[0] !== details[1] && !quiet
   return {
     kind: input.kind?.text ?? entity.kind,
     identifier: input.kind?.identifier ?? false,
     note,
     noteText: note ? ` · ${note}` : '',
     context: contextLength(input.kind),
-    detail:
-      changed && details[0] !== undefined && details[1] !== undefined ? transitionText(details[0], details[1]) : (details[1] ?? details[0]),
+    detail: shownDetail(details, changed, quiet && Boolean(input.after)),
     details,
     changed,
     indent: input.icon ? cardIconRoom : 0,

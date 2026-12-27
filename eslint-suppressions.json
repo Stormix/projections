@@ -3496,9 +3496,6 @@
     }
   },
   "packages/renderers/kit/src/graph-canvas/badges.ts": {
-    "@typescript-eslint/no-non-null-assertion": {
-      "count": 5
-    },
     "ternaries/no-returned-after-if": {
       "count": 2
     }
@@ -3893,10 +3890,10 @@
   },
   "packages/renderers/kit/src/react/graph-canvas/facts.tsx": {
     "@typescript-eslint/no-non-null-assertion": {
-      "count": 16
+      "count": 14
     },
     "ternaries/no-returned-after-if": {
-      "count": 2
+      "count": 1
     }
   },
   "packages/renderers/kit/src/react/graph-canvas/framing.ts": {

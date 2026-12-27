@@ -697,6 +697,190 @@ test('sparse metrics sharing a unit retain their field identity and tolerant cha
   assert.match(markup, />21<\/tspan> lines/u)
 })
 
+test('the diff never marks a presentation field shown as a badge, a header number or a detail, folded cards included', async () => {
+  const {createElement} = await import('react')
+  const {renderToStaticMarkup} = await import('react-dom/server')
+  const {foldIdenticalChanges} = await import('../dist/index.js')
+  const {cardLinesLayout} = await import('../dist/react/graph-canvas/card-lines.js')
+  const {HeaderMetrics} = await import('../dist/react/graph-canvas/header-metrics.js')
+  const {CardBadges} = await import('../dist/react/graph-canvas/facts.js')
+  const {diffBadges} = await import('../dist/index.js')
+  const {metricLayout} = await import('../dist/card-metrics.js')
+  // `display` and `size` are presentation in both revisions; `tier` and `lines` are data.
+  const presentation = [{field: 'display'}, {field: 'size'}]
+  const service = (id, display, size, tier) => entity(id, 'service', {data: {display, size, tier, lines: size * 2}})
+  const before = {
+    ...extraction(
+      'graph/v0',
+      ['a', 'b'].map(id => service(id, 'v1', 10, 'gold')),
+    ),
+    presentation,
+  }
+  const after = {
+    ...extraction(
+      'graph/v0',
+      ['a', 'b'].map(id => service(id, 'v2', 12, 'silver')),
+    ),
+    presentation,
+  }
+  const model = comparisonModel(before, after, await compare(before, after))
+  const badges = item => [
+    {text: item.data.display, field: 'display'},
+    {text: item.data.tier, field: 'tier'},
+  ]
+  const badgeMarks = (shown, row) => {
+    const node = {...row, width: 240, height: 80, local: 1}
+    const drawing = {props: {model: shown, badges, badgeGrowth: new Map([[row.id, 40]]), textScale: 1, comparing: true}, diff: true}
+    const markup = renderToStaticMarkup(createElement(CardBadges, {node, drawing}))
+    return [...markup.matchAll(/class="node-badge( (added|removed))?".*?<text[^>]*>([^<]+)</gsu)].map(match => [match[3], match[2] ?? ''])
+  }
+  // A presentation field's badge shows the after revision's value, unmarked; a data field's change is marked.
+  const [row] = model.entities
+  assert.deepEqual(badgeMarks(model, row), [
+    ['v2', ''],
+    ['silver', 'added'],
+    ['gold', 'removed'],
+  ])
+  // Without the declarations, `display` is data: its change is marked as before.
+  const undeclared = {...model, before: {...before, presentation: []}, after: {...after, presentation: []}}
+  assert.deepEqual(
+    badgeMarks(undeclared, row).filter(([, mark]) => mark),
+    [
+      ['v2', 'added'],
+      ['silver', 'added'],
+      ['v1', 'removed'],
+      ['gold', 'removed'],
+    ],
+  )
+  // A card drawn for a group of identical changes holds its members' presentation fields by their kind.
+  const folded = foldIdenticalChanges(model, [{id: 'same', changes: ['a', 'b'], summary: 'Moved to silver'}]).model
+  const card = folded.entities.find(item => item.id.endsWith('same'))
+  assert.deepEqual(badgeMarks(folded, card), [
+    ['v2', ''],
+    ['silver', 'added'],
+    ['gold', 'removed'],
+  ])
+  // A header number showing a presentation field reads as the after revision's, unmarked; a data field's changes.
+  const metrics = item => [
+    {path: '/data/size', unit: 'KB', value: item.data.size},
+    {path: '/data/lines', unit: 'lines', value: item.data.lines},
+  ]
+  const numbers = (shown, local, diff) => {
+    const drawing = {props: {model: shown, metrics, textScale: 1}, kindOf: () => undefined}
+    const text = cardLinesLayout({...row, local, width: 320, height: 60}, row.after, drawing, diff)
+    return renderToStaticMarkup(createElement(HeaderMetrics, {text, diff, local}))
+  }
+  const diffed = numbers(model, 1, true)
+  assert.match(diffed, /text-anchor="end">12 KB/u)
+  assert.match(diffed, /pk-svg-was[^>]*>20<\/tspan>.*pk-svg-now[^>]*>24<\/tspan> lines/su)
+  assert.match(numbers(undeclared, 1, true), /pk-svg-was[^>]*>10<\/tspan>/u)
+  // While scrubbing, each revision still shows its own value.
+  assert.match(numbers(model, 0.5, false), />10 KB<.*>12 KB</su)
+  // A detail showing a presentation field reads as the after revision's, with no transition.
+  const detail = item => String(item.data.size)
+  const kindLine = (presented = new Set(['display', 'size'])) =>
+    diffCardText({
+      before: row.before,
+      after: row.after,
+      kind: {text: 'Service'},
+      detail,
+      detailField: 'size',
+      presentation: presented,
+    }).lines.find(line => line.className === 'node-detail')
+  assert.deepEqual(
+    kindLine().spans.map(span => span.text),
+    ['12'],
+  )
+  assert.notDeepEqual(
+    kindLine(new Set()).spans.map(span => span.text),
+    ['12'],
+  )
+  // A presentation value only the before revision has isn't shown as current in the diff: not as a badge, a number
+  // (nor one within the field, `/data/size/…`) or the detail.
+  const dropped = {...row.after, data: {tier: 'silver', lines: 24}}
+  const gone = {...row, after: dropped}
+  assert.deepEqual(
+    diffBadges(
+      badges(row.before),
+      badges(dropped).filter(badge => badge.text !== undefined),
+      new Set(['display']),
+    ).badges.map(badge => badge.text),
+    ['silver', 'gold'],
+  )
+  // The same words from a presentation field and a data field are two badges: a data field's change still shows.
+  const marks = ({badges: shown, changes}) => shown.map((badge, index) => [badge.text ?? badge, changes[index] ?? ''])
+  assert.deepEqual(
+    marks(
+      diffBadges(
+        [
+          {text: 'gold', field: 'display'},
+          {text: 'bronze', field: 'tier'},
+        ],
+        [
+          {text: 'silver', field: 'display'},
+          {text: 'gold', field: 'tier'},
+        ],
+        new Set(['display']),
+      ),
+    ),
+    [
+      ['silver', ''],
+      ['gold', 'added'],
+      ['bronze', 'removed'],
+    ],
+  )
+  // A caption over presentation badges alone is never marked, nor drawn where they are all the before revision's.
+  const reaches = {text: 'Reaches', tone: 'caption'}
+  assert.deepEqual(marks(diffBadges([reaches, {text: 'x', field: 'display'}], [], new Set(['display']))), [])
+  assert.deepEqual(marks(diffBadges([], [reaches, {text: 'y', field: 'display'}], new Set(['display']))), [
+    ['Reaches', ''],
+    ['y', ''],
+  ])
+  // Nor is one whose section keeps only a note, and a caption showing a presentation field keeps the badges under it.
+  const more = {text: '+6', tone: 'note'}
+  assert.deepEqual(marks(diffBadges([reaches, {text: 'x', field: 'display'}, more], [], new Set(['display']))), [])
+  const heading = name => ({text: name, tone: 'caption', field: 'display'})
+  assert.deepEqual(
+    marks(diffBadges([heading('v1'), {text: 'gold', field: 'tier'}], [heading('v2'), {text: 'gold', field: 'tier'}], new Set(['display']))),
+    [
+      ['v2', ''],
+      ['gold', ''],
+    ],
+  )
+  // Without presentation fields, a caption that came or went with its badges is marked as they are.
+  assert.deepEqual(marks(diffBadges([], [reaches, {text: 'y', field: 'tier'}])), [
+    ['Reaches', 'added'],
+    ['y', 'added'],
+  ])
+  // Cards are as tall whichever way the comparison runs, though the diff draws only one revision's presentation badges.
+  const {badgeGrowth} = await import('../dist/graph-canvas/badges.js')
+  const many = {...row.before, data: {...row.before.data, display: ['v1', 'v1.0.0-long-name', 'v1.0.0-longer-name']}}
+  const listed = item => [...[item.data.display].flat().map(text => ({text, field: 'display'})), {text: item.data.tier, field: 'tier'}]
+  const grown = (first, second) =>
+    badgeGrowth([{id: 'a', before: first, after: second}], listed, new Map([['a', 232]]), 1, () => new Set(['display'])).get('a')
+  assert.equal(grown(many, row.after), grown(row.after, many))
+  const nested = item => [{path: '/data/size/value', unit: 'KB', value: item.data.size}].filter(metric => metric.value !== undefined)
+  assert.deepEqual(
+    metricLayout({...gone, presentation: new Set(['size'])}, nested, true, 1).slots.map(slot => slot.unit),
+    [],
+  )
+  assert.deepEqual(
+    metricLayout({...row, presentation: new Set(['size'])}, nested, true, 1).slots.map(slot => [slot.now, slot.changed]),
+    [['12', false]],
+  )
+  assert.equal(
+    diffCardText({
+      before: row.before,
+      after: dropped,
+      kind: {text: 'Service'},
+      detail: item => item.data.size?.toString(),
+      detailField: 'size',
+      presentation: new Set(['size']),
+    }).lines.find(line => line.className === 'node-detail'),
+    undefined,
+  )
+})
+
 test('the graph renderer docs list exactly the card icons', () => {
   const docs = readFileSync(new URL('../../../../docs/builtins/renderers/graph/options.md', import.meta.url), 'utf8')
   const listed = /<!-- card-icons -->([\s\S]*?)<!-- end card-icons -->/u.exec(docs)?.[1] ?? ''

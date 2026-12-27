@@ -28,17 +28,22 @@ export function badgeKeys(badges: readonly CardBadge[]): string[] {
  * Both revisions' badges in one list: the after revision's, then those only the before revision has. Under captions,
  * each caption's badges are united alike, so a badge only the before revision has stays under its own caption, and a
  * caption only it has follows the after revision's. A note is context about its revision (`+6` more), so of a
- * revision's notes only the after revision's are drawn, unless it has no badges at all.
+ * revision's notes only the after revision's are drawn, unless it has no badges at all. A badge is the same as another
+ * by its text, or by `identity`.
  */
-export function unionBadges(before: readonly CardBadge[], after: readonly CardBadge[]): CardBadge[] {
+export function unionBadges(
+  before: readonly CardBadge[],
+  after: readonly CardBadge[],
+  identity: (badge: CardBadge) => string = text,
+): CardBadge[] {
   if (!after.length) return [...before]
   const [was, now] = [captionSections(before.filter(badge => tone(badge) !== 'note')), captionSections(after)]
   const united: CardBadge[] = []
   // Badges before any caption stay before every caption, whichever revision has them.
   for (const key of new Set(['', ...now.keys(), ...was.keys()])) {
     const [then, current] = [was.get(key) ?? [], now.get(key) ?? []]
-    const seen = new Set(current.map(text))
-    united.push(...current, ...then.filter(badge => !seen.has(text(badge))))
+    const seen = new Set(current.map(identity))
+    united.push(...current, ...then.filter(badge => !seen.has(identity(badge))))
   }
   return united
 }

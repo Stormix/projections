@@ -148,6 +148,7 @@ export function FactGraph(
       subtitle={cardSubtitle}
       icon={cardIcon}
       detail={facts.detail ?? canvas.detail}
+      detailField={facts.detail ? facts.detailField : canvas.detailField}
       metrics={facts.metrics ?? canvas.metrics}
       relationshipColor={facts.relationshipColor}
     />

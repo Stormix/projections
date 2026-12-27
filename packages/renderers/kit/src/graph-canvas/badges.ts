@@ -3,9 +3,10 @@ import type {Entity} from '@githubnext/projections-schemas'
 import type {EntityChange} from '@githubnext/projections-renderer-sdk/presentation'
 import {cardTextMetrics, cardTextWidth, cardWidthRange, cutText, type CardTextStyle} from '../card-text.js'
 import {badgeMetrics, badgeWidthGrowth, cardWidthStep, pillMetrics} from '../constants.js'
-import {unionBadges} from './badge-captions.js'
+import {diffBadges} from './badge-changes.js'
 export {pillMetrics, badgeMetrics} from '../constants.js'
 export {badgeKeys, unionBadges} from './badge-captions.js'
+export {diffBadges, type BadgeChange} from './badge-changes.js'
 
 /**
  * The box of a pill (see `pillMetrics`) around one line of text `advance` card units wide, its baseline at `baseline`,
@@ -45,9 +46,11 @@ export interface CardAccent {
  * is formally verified; a `quiet` one is a code tag without a pill, muted, on rows of its own after the pills (where
  * it runs, say). A `caption` names the badges after it: muted words without a pill, as a card's kind reads, that start
  * a row of their own, the row's later lines indented past it (`Reaches` before the systems a component reaches); a `note` is muted
- * text without a pill beside the badges, code or, with `prose`, words (`background loop`, `+6`).
+ * text without a pill beside the badges, code or, with `prose`, words (`background loop`, `+6`). A `field` names the
+ * data field the badge shows: where that is a presentation field of the card's pair (`presentationFields`), whose
+ * differences are never a change, the diff marks none of its badges and draws the after revision's (`diffBadges`).
  */
-export type CardBadge = string | {text: string; prose?: true; tone?: BadgeTone}
+export type CardBadge = string | {text: string; prose?: true; tone?: BadgeTone; field?: string}
 
 /** How a badge is set apart (see `CardBadge`). */
 export type BadgeTone = 'highlight' | 'quiet' | 'caption' | 'note'
@@ -150,20 +153,27 @@ export function badgeRoom(cardWidth: number): number {
 
 /**
  * How much taller each card grows for its badge rows: as many rows as either revision's badges need (both together in
- * the diff), so a card never resizes while scrubbing. Rows without badges grow nothing.
+ * the diff, `diffBadges`, either way round, given each row's presentation fields), so a card never resizes while
+ * scrubbing and a reversed comparison sizes it alike. Rows without
+ * badges grow nothing.
  */
 export function badgeGrowth(
   rows: readonly EntityChange<Entity>[],
   badges: (entity: Entity) => readonly CardBadge[] | undefined,
   widths: ReadonlyMap<string, number>,
   textScale: number,
+  presentation?: (row: EntityChange<Entity>) => ReadonlySet<string>,
 ): Map<string, number> {
   const growth = new Map<string, number>()
   for (const row of rows) {
-    const [before, after] = [row.before, row.after].map(side => (side ? (badges(side) ?? []) : []))
+    const before = row.before ? (badges(row.before) ?? []) : []
+    const after = row.after ? (badges(row.after) ?? []) : []
     const room = badgeRoom(widths.get(row.id) ?? 0)
-    const count = (values: readonly CardBadge[]) => (values.length ? placeBadges(values, room, textScale).at(-1)!.row + 1 : 0)
-    const lines = Math.max(count(before!), count(after!), count(unionBadges(before!, after!)))
+    const count = (values: readonly CardBadge[]) => (placeBadges(values, room, textScale).at(-1)?.row ?? -1) + 1
+    // The diff in either direction, so a reversed comparison sizes its cards alike.
+    const quiet = presentation?.(row)
+    const united = [diffBadges(before, after, quiet), diffBadges(after, before, quiet)].map(diffed => count(diffed.badges))
+    const lines = Math.max(count(before), count(after), ...united)
     if (lines) growth.set(row.id, lines * badgeMetrics.row)
   }
   return growth

@@ -4,16 +4,8 @@ import {identifier, keyed} from '@githubnext/projections-renderer-sdk/presentati
 import type {TransitionNode} from '../../graph-transition.js'
 import {statusFooterHeight} from './card-growth.js'
 import {cardTextMetrics} from '../../card-text.js'
-import {
-  badgeKeys,
-  badgeMetrics,
-  badgeRoom,
-  badgeText,
-  placeBadges,
-  unionBadges,
-  type CardAccent,
-  type CardBadge,
-} from '../../graph-canvas/badges.js'
+import {badgeMetrics, badgeRoom, badgeText, diffBadges, placeBadges, type CardAccent, type CardBadge} from '../../graph-canvas/badges.js'
+import {cardPresentation} from '../../graph-canvas/presented-facts.js'
 import {revisionMix} from './revision-mix.js'
 import type {Drawing} from './drawing.js'
 import {SvgIcon} from '../icons.js'
@@ -34,7 +26,7 @@ function textAttributes(prose: boolean, pilled: boolean) {
 
 /**
  * A card's badges in rows at the bottom of its text, above its status footer. In the diff, both revisions' badges are
- * drawn, those the change added or removed marked as such; otherwise the shown revision's, crossfading with the card's
+ * drawn, those the change added or removed marked as such (never a presentation field's, see `diffBadges`); otherwise the shown revision's, crossfading with the card's
  * own step when they differ.
  */
 export function CardBadges({node, drawing}: {node: TransitionNode; drawing: Drawing}) {
@@ -90,19 +82,10 @@ export function CardBadges({node, drawing}: {node: TransitionNode; drawing: Draw
     </g>
   )
   if (diff) {
-    // A badge is its caption and its text: the same words under another caption are another badge.
-    const was = new Set(badgeKeys(before!)),
-      now = new Set(badgeKeys(after!))
-    const united = unionBadges(before!, after!)
-    const keys = badgeKeys(united)
+    const {badges, changes} = diffBadges(before!, after!, cardPresentation(props.model, node))
     // Only a modified card marks its badges: an added or removed card's change is the whole card.
     const marked = Boolean(node.before && node.after)
-    return group(united, (value, index) => {
-      const key = keys[index] ?? ''
-      if (!marked || (typeof value !== 'string' && value.tone === 'note')) return undefined
-      if (!was.has(key)) return 'added'
-      return now.has(key) ? undefined : 'removed'
-    })
+    return group(badges, (_, index) => (marked ? changes[index] : undefined))
   }
   const same = before!.length === after!.length && before!.every((value, index) => badgeText(value) === badgeText(after![index]!))
   if (same || !node.before || !node.after) return group(node.after ? after! : before!, () => undefined)

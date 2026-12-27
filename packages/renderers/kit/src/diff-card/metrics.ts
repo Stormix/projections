@@ -114,8 +114,15 @@ export interface DiffCardInput {
   icon?: boolean | undefined
   /** A short identifier at the right of the kind line, per revision (see `GraphCanvasProps.detail`). */
   detail?: ((entity: Entity) => string | undefined) | undefined
+  /** The data field `detail` shows, if it shows one (see `GraphCanvasProps.detailField`). */
+  detailField?: string | undefined
   /** Header metrics, measured including their value transitions (see `GraphCanvasProps.metrics`). */
   metrics?: CardMetrics | undefined
+  /**
+   * The pair's presentation fields (`presentationFields`), whose differences are never a change: a header metric
+   * (`CardMetric.path`) or the detail (`detailField`) showing one reads as unchanged, the after revision's value.
+   */
+  presentation?: ReadonlySet<string> | undefined
   /** The label is human language, drawn in sans; read only without `labelRuns`. */
   prose?: boolean
   /** The request method an entity's label leads with, drawn as a pill (see `GraphCanvasProps.method`). */

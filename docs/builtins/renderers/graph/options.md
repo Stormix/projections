@@ -91,6 +91,11 @@ the canvas:
 - **Tags** renders values last as a quiet monospace line without pill borders
   (for example, where a component runs).
 
+A [presentation field](../../../design/presentation-data.md) shown as a badge,
+label, highlight, tag, Size by or header metric is never marked as changed: in
+**Diff** the card shows the After value unmarked, and while scrubbing each
+revision shows its own.
+
 In **Diff**, cards list only changes not shown inline. A list or object with one
 or two edits shows each by path with old and new values
 (`payload.Payment.API: → int OrderId`); more, or a generated value's basis, is
