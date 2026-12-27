@@ -12,9 +12,9 @@ use crate::model::{Entity, Evidence, Extraction, Number, Relationship};
 use crate::presence;
 use crate::validate::{MAX_ENTITIES, MAX_EXTRACTION_BYTES, MAX_RELATIONSHIPS, SCHEMAS, check_identities, sort_items, validate_domain};
 use crate::volatility::check_bases;
-use crate::{Failure, fail, pointer};
+use crate::{Failure, Path, fail, fail_at, pointer};
 use serde_json::Value;
-use std::collections::HashMap;
+use std::collections::BTreeMap;
 
 /// At most this many missing inputs are recorded on an extraction.
 pub const MAX_MISSING_INPUTS: usize = 256;
@@ -46,7 +46,7 @@ pub(crate) fn read(value: &Value, path: &str) -> Result<Extraction, Failure> {
         return Err(fail("unsupported-schema", &schema_path, "Unsupported domain schema"));
     };
     let vocabularies = optional(value, "vocabularies", path, |value, path| vocabularies(value, schema, path))?.unwrap_or_default();
-    nested(value, path, 0)?;
+    nested(value, &Path::Built(path), 0)?;
     if length(value) > MAX_EXTRACTION_BYTES {
         return Err(fail(
             "extraction-size-limit",
@@ -72,7 +72,7 @@ pub(crate) fn read(value: &Value, path: &str) -> Result<Extraction, Failure> {
         relationships: Vec::new(),
         metadata: None,
     };
-    let mut ids = HashMap::new();
+    let mut ids = BTreeMap::new();
     extraction.entities = collection(value, path, "entities", MAX_ENTITIES, &mut ids, entity)?;
     extraction.relationships = collection(value, path, "relationships", MAX_RELATIONSHIPS, &mut ids, relationship)?;
     let items = !extraction.entities.is_empty() || !extraction.relationships.is_empty();
@@ -100,14 +100,15 @@ fn version(value: &Value, path: &str) -> Result<Number, Failure> {
     }
 }
 
-/// One collection's items, each read and its ID, unique across both
-/// collections, recorded in `ids` with how a failure names its item.
-fn collection<T>(
-    value: &Value,
+/// An extraction's entities or relationships (`name`), each read by `read`. IDs must be unique across both
+/// collections: `ids` holds each one read, keyed by the ID as the request holds it, with where its item is, so a
+/// failure can name the item that first had it. Ordered rather than hashed, so no set of IDs makes it slow.
+fn collection<'v, T>(
+    value: &'v Value,
     path: &str,
-    name: &str,
+    name: &'static str,
     maximum: usize,
-    ids: &mut HashMap<String, String>,
+    ids: &mut BTreeMap<&'v str, (&'static str, usize)>,
     read: fn(&Value, &str) -> Result<T, Failure>,
 ) -> Result<Vec<T>, Failure>
 where
@@ -123,22 +124,36 @@ where
         ));
     }
     let mut result = Vec::with_capacity(items.len());
-    for (index, item) in items.iter().enumerate() {
+    for (index, raw) in items.iter().enumerate() {
         let item_path = pointer(&collection_path, &index.to_string());
-        let item = read(item, &item_path)?;
-        if let Some(first) = ids.get(item.id()) {
+        let item = read(raw, &item_path)?;
+        // The ID as the request holds it: `read` checked it is a string equal to the item's.
+        let id = raw["id"].as_str().unwrap_or_default();
+        if let Some(first) = ids.insert(id, (name, index)) {
             // Both items, so a reader can find the two declarations an extractor gave one ID, as the SDKs say it.
             let message = format!(
-                "Two items have the id {}: {first} and {}; entities and relationships share one set of IDs",
+                "Two items have the id {}: {} and {}; entities and relationships share one set of IDs",
                 quoted(item.id()),
+                described(value, path, first),
                 item.described()
             );
             return Err(fail("duplicate-id", &pointer(&item_path, "id"), &message));
         }
-        ids.insert(item.id().to_owned(), item.described());
         result.push(item);
     }
     Ok(result)
+}
+
+/// The item at `name` and `index` as a failure names it: read again, since only a failure needs its description.
+fn described(value: &Value, path: &str, (name, index): (&str, usize)) -> String {
+    let item = &value[name][index];
+    let item_path = pointer(&pointer(path, name), &index.to_string());
+    let description = if name == "entities" {
+        entity(item, &item_path).map(|entity| entity.described())
+    } else {
+        relationship(item, &item_path).map(|relationship| relationship.described())
+    };
+    description.unwrap_or_default()
 }
 
 trait Identified {
@@ -189,18 +204,18 @@ fn whereabouts(evidence: Option<&[Evidence]>) -> String {
     }
 }
 
-fn nested(value: &Value, path: &str, depth: usize) -> Result<(), Failure> {
+fn nested(value: &Value, path: &Path, depth: usize) -> Result<(), Failure> {
     if depth > 50 {
-        return Err(fail("depth-limit", path, "Extraction JSON nesting exceeds 50 levels"));
+        return Err(fail_at("depth-limit", path, "Extraction JSON nesting exceeds 50 levels"));
     }
     if let Some(values) = value.as_array() {
         for (index, child) in values.iter().enumerate() {
-            nested(child, &pointer(path, &index.to_string()), depth + 1)?;
+            nested(child, &path.index(index), depth + 1)?;
         }
     }
     if let Some(values) = value.as_object() {
         for (key, child) in values {
-            nested(child, &pointer(path, key), depth + 1)?;
+            nested(child, &path.key(key), depth + 1)?;
         }
     }
     Ok(())

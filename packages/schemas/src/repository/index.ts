@@ -106,6 +106,12 @@ export const repositorySchemas: RepositorySchema[] = [
     schema: fixtures.ConformanceSchema,
   },
   {
+    name: 'diagnostics-snapshot',
+    title: "The engine's diagnostics snapshot",
+    files: 'packages/engine/tests/fixtures/diagnostics.json',
+    schema: fixtures.DiagnosticsSnapshotSchema,
+  },
+  {
     name: 'sdk-protocol',
     title: 'Extractor SDK protocol cases',
     files: 'packages/schemas/fixtures/sdk/protocol.json',

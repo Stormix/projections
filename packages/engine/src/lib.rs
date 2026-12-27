@@ -89,6 +89,58 @@ pub fn pointer(path: &str, key: &str) -> String {
     format!("{path}/{}", key.replace('~', "~0").replace('/', "~1"))
 }
 
+/// A JSON Pointer that is built only when a diagnostic names it: a pointer already built, and the keys and indices
+/// below it, borrowed from the readers' stack. Readers walk every value of a large extraction, and almost none fail,
+/// so building each value's pointer up front (`pointer`) was most of their work. `render` builds what `pointer` would.
+#[derive(Clone, Copy)]
+pub(crate) enum Path<'a> {
+    Built(&'a str),
+    Key(&'a Path<'a>, &'a str),
+    Index(&'a Path<'a>, usize),
+}
+
+impl<'a> Path<'a> {
+    pub(crate) fn key<'b>(&'b self, key: &'b str) -> Path<'b> {
+        Path::Key(self, key)
+    }
+
+    pub(crate) fn index<'b>(&'b self, index: usize) -> Path<'b> {
+        Path::Index(self, index)
+    }
+}
+
+/// Where a value is, as a diagnostic reports it: a JSON Pointer built (`str`) or still to build (`Path`).
+pub(crate) trait JsonPointer {
+    fn render(&self) -> String;
+}
+
+impl JsonPointer for str {
+    fn render(&self) -> String {
+        self.to_owned()
+    }
+}
+
+impl JsonPointer for String {
+    fn render(&self) -> String {
+        self.clone()
+    }
+}
+
+impl JsonPointer for Path<'_> {
+    fn render(&self) -> String {
+        match self {
+            Path::Built(path) => (*path).to_owned(),
+            Path::Key(parent, key) => pointer(&parent.render(), key),
+            Path::Index(parent, index) => pointer(&parent.render(), &index.to_string()),
+        }
+    }
+}
+
+/// `fail` at a pointer built or still to build.
+pub(crate) fn fail_at(code: &str, path: &(impl JsonPointer + ?Sized), message: &str) -> Failure {
+    fail(code, &path.render(), message)
+}
+
 /// Orders IDs by UTF-16 code units, as JavaScript and RFC 8785 do.
 pub fn utf16_cmp(a: &str, b: &str) -> Ordering {
     a.encode_utf16().cmp(b.encode_utf16())

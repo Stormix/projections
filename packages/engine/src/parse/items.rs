@@ -4,7 +4,7 @@
 use super::datum::{fields as data_fields, number};
 use super::fields::{array, fields, name, object, optional, text};
 use crate::model::{Confidence, Entity, Evidence, Fields, Item, LabelFormat, LabelPart, Link, Location, Node, Number, Relationship};
-use crate::{Failure, fail, pointer};
+use crate::{Failure, Path, fail, fail_at, pointer};
 use serde_json::Value;
 use std::collections::HashSet;
 
@@ -68,8 +68,9 @@ fn item<S>(
     shape: impl FnOnce(&Value, &str) -> Result<S, Failure>,
 ) -> Result<Item<S>, Failure> {
     fields(value, allowed, path)?;
-    let id = name(&value["id"], &pointer(path, "id"))?;
-    let kind = name(&value["kind"], &pointer(path, "kind"))?;
+    let at = Path::Built(path);
+    let id = name(&value["id"], &at.key("id"))?;
+    let kind = name(&value["kind"], &at.key("kind"))?;
     let shape = shape(value, path)?;
     let label_format = optional(value, "labelFormat", path, label_format)?;
     let label_parts = optional(value, "labelParts", path, |parts, path| {
@@ -84,7 +85,10 @@ fn item<S>(
         label_format,
         label_parts,
         previous_ids: optional(value, "previousIds", path, previous_ids)?,
-        evidence: optional(value, "evidence", path, evidence)?,
+        evidence: value
+            .get("evidence")
+            .map(|items| evidence(items, &at.key("evidence")))
+            .transpose()?,
         confidence: optional(value, "confidence", path, confidence)?,
     })
 }
@@ -104,16 +108,16 @@ fn previous_ids(value: &Value, path: &str) -> Result<Vec<String>, Failure> {
     Ok(result)
 }
 
-fn evidence(value: &Value, path: &str) -> Result<Vec<Evidence>, Failure> {
+fn evidence(value: &Value, path: &Path) -> Result<Vec<Evidence>, Failure> {
     let mut result = Vec::new();
     for (index, item) in array(value, path)?.iter().enumerate() {
-        let path = pointer(path, &index.to_string());
+        let path = path.index(index);
         misplaced_evidence(item, &path)?;
         fields(item, &["kind", "source", "location"], &path)?;
         result.push(Evidence {
-            kind: name(&item["kind"], &pointer(&path, "kind"))?,
-            source: name(&item["source"], &pointer(&path, "source"))?,
-            location: optional(item, "location", &path, location)?,
+            kind: name(&item["kind"], &path.key("kind"))?,
+            source: name(&item["source"], &path.key("source"))?,
+            location: item.get("location").map(|at| location(at, &path.key("location"))).transpose()?,
         });
     }
     Ok(result)
@@ -121,7 +125,7 @@ fn evidence(value: &Value, path: &str) -> Result<Vec<Evidence>, Failure> {
 
 /// Evidence fields people reach for that belong elsewhere: a position goes in
 /// `location`, a file in `source`.
-fn misplaced_evidence(item: &Value, path: &str) -> Result<(), Failure> {
+fn misplaced_evidence(item: &Value, path: &Path) -> Result<(), Failure> {
     const IGNORED: &str = "The default comparator ignores evidence, so moved code doesn't show as a change";
     let Some(item) = item.as_object() else {
         return Ok(());
@@ -135,24 +139,27 @@ fn misplaced_evidence(item: &Value, path: &str) -> Result<(), Failure> {
             "file" | "path" | "uri" => format!("Unknown field; the {key} goes in source: {{\"source\": \"src/app.ts\"}}"),
             _ => continue,
         };
-        return Err(fail("unknown-field", &pointer(path, key), &message));
+        return Err(fail_at("unknown-field", &path.key(key), &message));
     }
     Ok(())
 }
 
-fn location(value: &Value, path: &str) -> Result<Location, Failure> {
+fn location(value: &Value, path: &Path) -> Result<Location, Failure> {
     fields(value, &["line", "column"], path)?;
     Ok(Location {
-        line: position(&value["line"], &pointer(path, "line"))?,
-        column: optional(value, "column", path, position)?,
+        line: position(&value["line"], &path.key("line"))?,
+        column: value
+            .get("column")
+            .map(|column| position(column, &path.key("column")))
+            .transpose()?,
     })
 }
 
 /// A positive integer, in either form.
-fn position(value: &Value, path: &str) -> Result<Number, Failure> {
+fn position(value: &Value, path: &Path) -> Result<Number, Failure> {
     match value {
         Value::Number(position) if position.as_f64().is_some_and(|n| n >= 1.0 && n.fract() == 0.0) => number(position, path),
-        _ => Err(fail("invalid-location", path, "Expected a positive safe integer")),
+        _ => Err(fail_at("invalid-location", path, "Expected a positive safe integer")),
     }
 }
 

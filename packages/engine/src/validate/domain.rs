@@ -1,19 +1,21 @@
 use crate::data_rules::check_data;
 use crate::model::{Collection, Entity, Extraction, Relationship};
-use crate::{Failure, fail, pointer};
-use std::collections::{HashMap, HashSet, VecDeque};
+use crate::{Failure, Path, fail, fail_at, pointer};
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 /// Checks what the domain schema and declared vocabularies require beyond
 /// the protocol: acyclic DAGs and forests, data fields, weighted treemap leaves.
 pub(crate) fn validate_domain(extraction: &Extraction, path: &str) -> Result<(), Failure> {
     let schema = extraction.schema;
-    let internal: HashSet<&str> = extraction.relationships.iter().map(|edge| edge.shape.from.as_str()).collect();
+    let internal: BTreeSet<&str> = extraction.relationships.iter().map(|edge| edge.shape.from.as_str()).collect();
     if matches!(schema, "dag/v0" | "treemap/v0") {
         check_acyclic(schema, &extraction.entities, &extraction.relationships, path)?;
     }
+    let base = Path::Built(path);
     for collection in Collection::ALL {
+        let collection_path = base.key(collection.name());
         for (index, item) in extraction.items(collection).iter().enumerate() {
-            let item_path = pointer(&pointer(path, collection.name()), &index.to_string());
+            let item_path = collection_path.index(index);
             check_data(schema, &extraction.vocabularies, item, &item_path)?;
             // A treemap leaf, an entity that contains nothing, must be weighted.
             if schema == "treemap/v0"
@@ -21,9 +23,9 @@ pub(crate) fn validate_domain(extraction: &Extraction, path: &str) -> Result<(),
                 && !internal.contains(item.id)
                 && !item.data.contains_key("value")
             {
-                return Err(fail(
+                return Err(fail_at(
                     "invalid-domain-value",
-                    &pointer(&pointer(&item_path, "data"), "value"),
+                    &item_path.key("data").key("value"),
                     "Expected a finite nonnegative number",
                 ));
             }
@@ -35,7 +37,7 @@ pub(crate) fn validate_domain(extraction: &Extraction, path: &str) -> Result<(),
 /// Checks that a DAG or forest is acyclic and, for a forest, that no entity
 /// has two parents (Kahn's algorithm).
 fn check_acyclic(schema: &str, nodes: &[Entity], edges: &[Relationship], path: &str) -> Result<(), Failure> {
-    let position: HashMap<&str, usize> = nodes.iter().enumerate().map(|(index, node)| (node.id.as_str(), index)).collect();
+    let position: BTreeMap<&str, usize> = nodes.iter().enumerate().map(|(index, node)| (node.id.as_str(), index)).collect();
     let mut incoming = vec![0usize; nodes.len()];
     let mut outgoing: Vec<Vec<usize>> = vec![Vec::new(); nodes.len()];
     for (index, edge) in edges.iter().enumerate() {

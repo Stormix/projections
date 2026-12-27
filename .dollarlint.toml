@@ -483,6 +483,10 @@ file = "packages/schemas/fixtures/conformance.json"
 schema = "./packages/schemas/internal/conformance.json"
 
 [[schemas.associations]]
+file = "packages/engine/tests/fixtures/diagnostics.json"
+schema = "./packages/schemas/internal/diagnostics-snapshot.json"
+
+[[schemas.associations]]
 file = "packages/schemas/fixtures/sdk/protocol.json"
 schema = "./packages/schemas/internal/sdk-protocol.json"
 

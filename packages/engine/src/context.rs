@@ -6,7 +6,7 @@
 
 use crate::model::{Change, Collection, Context, Extraction, Relationship, Side};
 use crate::utf16_cmp;
-use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
+use std::collections::{BTreeMap, BTreeSet, HashSet, VecDeque};
 
 /// At most this many context IDs per change and revision.
 pub const MAX_CONTEXT: usize = 1_000;
@@ -76,7 +76,7 @@ const ENDPOINT_CONTAINMENT: &[(&str, &[(&str, &str)])] = &[(
 pub struct Containment<'a> {
     kinds: BTreeSet<&'static str>,
     ends: Vec<(&'static str, &'static str)>,
-    entity_kinds: HashMap<&'a str, &'a str>,
+    entity_kinds: BTreeMap<&'a str, &'a str>,
 }
 
 impl<'a> Containment<'a> {
@@ -101,7 +101,7 @@ impl<'a> Containment<'a> {
             .flat_map(|(_, ends)| ends.iter().copied())
             .collect();
         let entity_kinds = if ends.is_empty() {
-            HashMap::new()
+            BTreeMap::new()
         } else {
             extraction
                 .entities()
@@ -129,15 +129,15 @@ impl<'a> Containment<'a> {
 /// endpoints, and each contained entity's containers with the relationships
 /// that place it there.
 struct Structure<'a> {
-    ends: HashMap<&'a str, [&'a str; 2]>,
-    parents: HashMap<&'a str, Vec<(&'a str, &'a str)>>,
+    ends: BTreeMap<&'a str, [&'a str; 2]>,
+    parents: BTreeMap<&'a str, Vec<(&'a str, &'a str)>>,
 }
 
 impl<'a> Structure<'a> {
     fn of(extraction: &'a Extraction) -> Self {
         let containment = Containment::of(extraction);
-        let mut ends = HashMap::new();
-        let mut parents: HashMap<&str, Vec<(&str, &str)>> = HashMap::new();
+        let mut ends = BTreeMap::new();
+        let mut parents: BTreeMap<&str, Vec<(&str, &str)>> = BTreeMap::new();
         for relationship in extraction.relationships() {
             let (from, to) = (relationship.shape.from.as_str(), relationship.shape.to.as_str());
             ends.insert(relationship.id.as_str(), [from, to]);

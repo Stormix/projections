@@ -10,8 +10,8 @@ pub(crate) use domain::validate_domain;
 
 use crate::canonical::{canonical_order, word};
 use crate::model::{Collection, Extraction};
-use crate::{Failure, fail, pointer};
-use std::collections::{HashMap, HashSet};
+use crate::{Failure, Path, fail_at};
+use std::collections::{BTreeMap, BTreeSet};
 
 pub const SCHEMAS: &[&str] = &[
     "graph/v0",
@@ -34,21 +34,23 @@ pub const MAX_RELATIONSHIPS: usize = 500_000;
 /// claim the same previous ID, which declares a split. A claim may not name
 /// a current ID or cross collections. IDs are already unique.
 pub(crate) fn check_identities(extraction: &Extraction, path: &str) -> Result<(), Failure> {
-    let entity_ids: HashSet<&str> = extraction.entities.iter().map(|entity| entity.id.as_str()).collect();
-    let ids: HashSet<&str> = entity_ids
+    let entity_ids: BTreeSet<&str> = extraction.entities.iter().map(|entity| entity.id.as_str()).collect();
+    let ids: BTreeSet<&str> = entity_ids
         .iter()
         .copied()
         .chain(extraction.relationships.iter().map(|relationship| relationship.id.as_str()))
         .collect();
-    let mut claims: HashMap<&str, Collection> = HashMap::new();
+    let mut claims: BTreeMap<&str, Collection> = BTreeMap::new();
+    let base = Path::Built(path);
     for collection in Collection::ALL {
+        let collection_path = base.key(collection.name());
         for (index, item) in extraction.items(collection).iter().enumerate() {
-            let item_path = pointer(&pointer(path, collection.name()), &index.to_string());
+            let item_path = collection_path.index(index);
             for (index, id) in item.previous_ids.unwrap_or_default().iter().enumerate() {
                 if ids.contains(id.as_str()) || *claims.entry(id).or_insert(collection) != collection {
-                    return Err(fail(
+                    return Err(fail_at(
                         "ambiguous-identity",
-                        &pointer(&pointer(&item_path, "previousIds"), &index.to_string()),
+                        &item_path.key("previousIds").index(index),
                         "Previous ID collides with a current ID or a claim in another collection",
                     ));
                 }
@@ -59,9 +61,9 @@ pub(crate) fn check_identities(extraction: &Extraction, path: &str) -> Result<()
                 .flat_map(|endpoints| ["from", "to"].into_iter().zip(endpoints))
             {
                 if !entity_ids.contains(endpoint) {
-                    return Err(fail(
+                    return Err(fail_at(
                         "missing-endpoint",
-                        &pointer(&item_path, key),
+                        &item_path.key(key),
                         "Relationship endpoint must identify an existing entity",
                     ));
                 }

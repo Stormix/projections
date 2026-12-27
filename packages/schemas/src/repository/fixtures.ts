@@ -124,6 +124,21 @@ const NoticeDocument = Type.Object(
 )
 
 /**
+ * `packages/engine/tests/fixtures/diagnostics.json`: what the engine answered to each request of its diagnostics corpus
+ * (`packages/engine/tests/diagnostics.rs`), by case ID: a valid extraction's digest, or each diagnostic's code, JSON
+ * Pointer path and message.
+ */
+export const DiagnosticsSnapshotSchema = Dictionary(
+  Type.Union([
+    Type.String({pattern: '^[0-9a-f]{64}$', description: 'A valid extraction: its digest.'}),
+    Type.Array(Type.Array(Type.String(), {minItems: 3, maxItems: 3}), {
+      minItems: 1,
+      description: 'Each diagnostic: code, path and message.',
+    }),
+  ]),
+)
+
+/**
  * `packages/schemas/fixtures/missing-input-notices.json`: the notices for declared inputs a revision lacks, and where
  * what the projection describes exists, which the CLI (`artifact::missing_input_notices`) and the Inspector
  * (`notices.ts`, with `presenceChange` from this package) must word and infer alike. A comparison expects its
