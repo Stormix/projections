@@ -1,5 +1,6 @@
 // The api/v0 contract's structured values (packages/schemas/schemas/api/v0.json), and guards that tell a value is one,
 // so a change to it can be read fact by fact rather than drawn as JSON.
+import {isExactNumber} from '@githubnext/projections-renderer-sdk/presentation'
 
 /** One member of a union type (api/v0 `constituent`). */
 export interface Constituent {
@@ -87,7 +88,10 @@ export function supertypesOf(value: unknown): string[] | undefined {
   return texts?.flatMap(item => supertypeText(item) ?? [])
 }
 
-/** Whether a changed value reads as itself (a scalar, or a list of strings), so it can be shown rather than summarized. */
+/**
+ * Whether a changed value reads as itself (a scalar, an exact number among them, or a list of strings), so it can be
+ * shown rather than summarized.
+ */
 export function readableValue(value: unknown): boolean {
-  return value === undefined || value === null || typeof value !== 'object' || isStrings(value)
+  return value === undefined || value === null || typeof value !== 'object' || isExactNumber(value) || isStrings(value)
 }

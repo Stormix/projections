@@ -144,7 +144,7 @@ impl<'a> Names<'a> {
         declared.iter().find_map(|name| match &item["data"][name] {
             Value::String(version) if !version.is_empty() => Some(version.clone()),
             Value::Number(version) => Some(version.to_string()),
-            _ => None,
+            other => exact_number(other).map(str::to_owned),
         })
     }
 
@@ -154,6 +154,14 @@ impl<'a> Names<'a> {
             .as_str()
             .map_or_else(|| kind.replace(['-', '_'], " "), str::to_owned)
     }
+}
+
+/// An exact number's text (`{"exactNumber": "9223372036854775807"}`, "Exact numbers" in the extractions contract): a
+/// number past JavaScript's safe-integer range, written as its bare number. A saved extraction is normalized, so a
+/// one-key `exactNumber` object in it is always one.
+fn exact_number(value: &Value) -> Option<&str> {
+    let object = value.as_object().filter(|object| object.len() == 1)?;
+    object.get("exactNumber")?.as_str()
 }
 
 #[cfg(test)]
@@ -213,6 +221,32 @@ mod tests {
                 "  + new-3 0.1.0 (package)",
                 "    …and 3 more added.",
                 "  ~ x 4.21.2 → 5.1.0 (package)",
+            ]
+        );
+    }
+
+    #[test]
+    fn a_version_past_javascripts_safe_integer_range_reads_as_its_number() {
+        let item = |id: &str, version: Value| json!({"id": id, "kind": "build", "label": "x", "data": {"version": version}});
+        let exact = json!({"exactNumber": "9007199254740993"});
+        let document = json!({
+            "format": "projections.comparison",
+            "before": {"extraction": {"entities": [item("b:x", json!(9_007_199_254_740_991_u64))], "relationships": []}},
+            "after": {"extraction": {"entities": [item("b:x", exact.clone()), item("b:y", json!({"~exactNumber": "1"}))], "relationships": []}},
+            "comparison": {
+                "changes": [
+                    {"id": "c-x", "collection": "entities", "status": "modified", "before": ["b:x"], "after": ["b:x"]},
+                    {"id": "c-y", "collection": "entities", "status": "added", "after": ["b:y"]},
+                ],
+                "steps": [{"changes": ["c-x", "c-y"]}],
+            },
+        });
+        assert_eq!(
+            brief(&document),
+            [
+                "2 changes: 1 added, 1 modified.",
+                "  + x (build)",
+                "  ~ x 9007199254740991 → 9007199254740993 (build)",
             ]
         );
     }

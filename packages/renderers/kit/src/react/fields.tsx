@@ -4,6 +4,7 @@ import {Identifier} from './components.js'
 import type {TextFont} from './type.js'
 import {codeValue, DeclaredValueFontContext, ValueFontContext} from './value-font.js'
 import {declaredFont, identifierAttribute} from '@githubnext/projections-renderer-sdk/presentation'
+import {shownValue, type ValueNode} from './shown-value.js'
 
 const hasContent = (value: ReactNode) => value !== undefined && value !== null && value !== false && value !== ''
 
@@ -150,7 +151,8 @@ export function Fields({children, valueFont}: {children: ReactNode; valueFont?: 
  * list's `valueFont` (code in `Fields`). A font given here or as the list's `valueFont` is declared (`declaredFont`): the
  * `code-font` check takes it at its word, so a message set in words that quotes a version isn't flagged.
  */
-export function Field({name, font, children}: {name: string; font?: TextFont; children: ReactNode}) {
+export function Field({name, font, children: given}: {name: string; font?: TextFont; children: ValueNode}) {
+  const children = shownValue(given)
   const listFont = use(ValueFontContext)
   const listDeclared = use(DeclaredValueFontContext)
   const declared = font ?? listDeclared

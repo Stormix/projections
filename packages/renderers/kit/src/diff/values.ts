@@ -1,5 +1,7 @@
 // How a field's extracted values are written for drawing: as text, and a list's change as the members it gained and lost.
 
+import type {ExactNumber} from '@githubnext/projections-schemas'
+import {isExactNumber, unescapeReserved} from '@githubnext/projections-renderer-sdk/presentation'
 import {changeValueLength} from '../constants.js'
 
 /** The members a list gained and lost (see `listMembers`), each as written (`formatValue`), in list order. */
@@ -10,9 +12,10 @@ export interface ListMembers {
   removed: readonly string[]
 }
 
-type Scalar = string | number | boolean | null
+// An exact number (`{"exactNumber": "9223372036854775807"}`) is a number, written as its text.
+type Scalar = string | number | boolean | null | ExactNumber
 const isScalar = (value: unknown): value is Scalar =>
-  value === null || typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean'
+  value === null || typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean' || isExactNumber(value)
 
 /**
  * What a list of strings, numbers or booleans gained and lost between two revisions, counting repeats: `['a', 'b']`
@@ -55,7 +58,7 @@ export const listSigns = {added: '+', removed: '−'} as const
 
 /** One item of a list as `listChange` reads it: unmarked when both lists have it, else the side that alone does. */
 export interface ListItem {
-  /** The item as written (`formatValue`), or as JSON, with every other item, when two items of the lists would read the same. */
+  /** The item as written (`formatValue`), or, with every other item, as a literal's item (a string quoted) when two items of the lists would read the same. */
   text: string
   /** `added` in the After list when the Before one has fewer of it, `removed` in the Before list the other way round. */
   change?: 'added' | 'removed'
@@ -79,16 +82,17 @@ export interface ListChange {
 export function listChange(before: unknown, after: unknown): ListChange | undefined {
   if (!Array.isArray(before) || !Array.isArray(after) || !before.every(isScalar) || !after.every(isScalar)) return undefined
   const key = (value: Scalar) => JSON.stringify(value)
-  // Items that would read alike though they differ (`1` and `"1"`): then every item of both lists is written as JSON,
-  // as `formatChange` writes a change between such values, so no two differing items read alike, a quoted string's
-  // JSON included, and a reorder or a swap between them still shows.
+  // Items that would read alike though they differ (`1` and `"1"`): then every item of both lists is written as a
+  // literal's item (`literalItem`: a string quoted, an exact number its bare text), as `formatChange` writes a change
+  // between such values, so no two differing items read alike, a quoted string's JSON included, and a reorder or a swap
+  // between them still shows.
   const readings = new Map<string, Set<string>>()
   for (const value of [...before, ...after]) {
     const text = formatValue(value)
     readings.set(text, (readings.get(text) ?? new Set()).add(key(value)))
   }
   const collides = [...readings.values()].some(values => values.size > 1)
-  const written = (value: Scalar) => (collides ? key(value) : formatValue(value))
+  const written = (value: Scalar) => (collides ? literalItem(value) : formatValue(value))
   const mark = (from: readonly Scalar[], other: readonly Scalar[], change: 'added' | 'removed'): ListItem[] => {
     const left = new Map<string, number>()
     for (const value of other) left.set(key(value), (left.get(key(value)) ?? 0) + 1)
@@ -104,7 +108,8 @@ export function listChange(before: unknown, after: unknown): ListChange | undefi
 
 /**
  * A change's two values as `formatValue` writes them, a string quoted (`"false"`, `"1"`, `"[]"`) where the two
- * would otherwise read alike, so the line still shows the change. Two lists or objects too long or deep to write
+ * would otherwise read alike, so the line still shows the change: an exact number and its digits as a string read
+ * `9223372036854775807 → "9223372036854775807"`. Two lists or objects too long or deep to write
  * (`valueLiteral`) may still read alike (`list of 3 items`): `changedDetails` names what changed in them instead.
  */
 export function formatChange(before: unknown, after: unknown): {before: string; after: string} {
@@ -115,8 +120,8 @@ export function formatChange(before: unknown, after: unknown): {before: string; 
 }
 
 /**
- * An extracted value as it is written: a string as it is, an absent value as `null`, a number or boolean as itself, a
- * short list or flat object as a literal (`valueLiteral`: `["web", "api"]`), and anything deeper or longer by its shape (`valueShape`):
+ * An extracted value as it is written: a string as it is, an absent value as `null`, a number or boolean as itself (an
+ * exact number as its text, `9223372036854775807`), a short list or flat object as a literal (`valueLiteral`: `["web", "api"]`), and anything deeper or longer by its shape (`valueShape`):
  * never as JSON, and never longer than `changeValueLength` but for a string, which is the author's own text.
  */
 export function formatValue(value: unknown): string {
@@ -128,12 +133,20 @@ const isRecord = (value: unknown): value is Record<string, unknown> => typeof va
 /** An object's key inside a literal: bare when it is a name (`memory`, `max-age`), quoted otherwise. */
 const literalKey = (key: string) => (/^[A-Za-z_$][\w$-]*$/u.test(key) ? key : JSON.stringify(key))
 
-/** A scalar inside a literal as code writes it: a string quoted (so `"1"` never reads as `1`), anything else as itself. */
-const literalItem = (value: Scalar) => (typeof value === 'string' ? JSON.stringify(value) : String(value))
+/**
+ * A scalar inside a literal as code writes it: a string quoted (so `"1"` never reads as `1`), an exact number as its
+ * text, anything else as itself.
+ */
+function literalItem(value: Scalar): string {
+  if (typeof value === 'string') return JSON.stringify(value)
+  if (isExactNumber(value)) return value.exactNumber
+  return String(value)
+}
 
 /**
  * A value as a short literal, as code writes it: a string as it is, an absent value as `null`, a number or boolean as
- * itself, a list of strings, numbers or booleans in brackets (`["web", "api"]`) and an object of them in braces, by key
+ * itself (an exact number as its text, the SDK's `valueText`, and a real object escaped as one, `{"~exactNumber": …}`,
+ * unescaped), a list of strings, numbers or booleans in brackets (`["web", "api"]`) and an object of them in braces, by key
  * (`{ cpu: 2, memory: "4Gi" }`), a string inside them quoted, so no two differing lists or objects read alike.
  * Undefined for a list or object holding another, or one longer than `changeValueLength`: too deep or too long to read
  * on a line.
@@ -142,11 +155,14 @@ export function valueLiteral(value: unknown): string | undefined {
   if (value === undefined || value === null) return 'null'
   if (typeof value === 'string') return value
   if (typeof value === 'number' || typeof value === 'boolean') return String(value)
+  if (isExactNumber(value)) return value.exactNumber
   const bounded = (text: string) => (text.length <= changeValueLength ? text : undefined)
   if (Array.isArray(value)) return value.every(isScalar) ? bounded(`[${value.map(literalItem).join(', ')}]`) : undefined
-  if (!isRecord(value)) return undefined
+  // A real object escaped because it looks like a reserved form (`{"~exactNumber": "12"}`) as its document wrote it.
+  const plain = unescapeReserved(value)
+  if (!isRecord(plain)) return undefined
   // By key, so two objects that differ only in key order read the same, as `sameValue` compares them.
-  const entries = Object.entries(value).toSorted(([a], [b]) => (a < b ? -1 : Number(a > b)))
+  const entries = Object.entries(plain).toSorted(([a], [b]) => (a < b ? -1 : Number(a > b)))
   if (!entries.length) return '{}'
   const fields = entries.flatMap(([key, item]) => (isScalar(item) ? [`${literalKey(key)}: ${literalItem(item)}`] : []))
   return fields.length === entries.length ? bounded(`{ ${fields.join(', ')} }`) : undefined

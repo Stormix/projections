@@ -191,6 +191,50 @@ Added card) takes `paint: false`, as a `Chip` can. It keeps its sign, strike and
 words but takes no hue and marks no change of its own, so the card keeps its
 fill and change colors never nest.
 
+## Exact numbers
+
+An extraction writes a number past JavaScript's safe-integer range, such as an
+`int64` bound or a `1e308` sentinel, as an
+[exact number](../contracts/extractions.md#exact-numbers):
+`{"exactNumber": "9223372036854775807"}`. Pass it to the kit as it comes from
+the data. Every kit component that takes a value draws it as its exact text,
+never rounded to a double and never as an object, just as the built-in renderers
+do:
+
+- `ValueChange`, `ValueText` and `SvgValueChange` (`before`, `after`), `Fact`
+  and `Field` (`children`), `ValueList` items (`label`, `was`), `Chip` and
+  `ChangePills` items (`label`). `ValueChange` also takes exact numbers inside a
+  list of scalars.
+- A change between an exact number and the same digits as a string still reads
+  as a change: `9223372036854775807 → "9223372036854775807"`.
+- A `DataTable` column's `value` can return one. It shows as its exact text,
+  sorts as a number, and changes only when its text does.
+
+```tsx
+import {Field, Fields, ValueChange} from '@githubnext/projections-sdk/kit/react'
+
+// data.max is 50 in Before and {"exactNumber": "9223372036854775807"} in After.
+<Fields>
+  <Field name="max">{after.data.max}</Field>
+</Fields>
+<ValueChange before={before.data.max} after={after.data.max} />
+```
+
+For your own drawing, `shownValue(value)` and `shownChange(before, after)`
+(`/kit/react`) give what those components draw. The kit's `formatValue`,
+`formatChange` and `fieldLines` (`/kit`) write an exact number as its bare
+number, and treat it as a leaf rather than an object to walk into. The renderer
+SDK (`/renderer`) reads the form:
+
+- `isExactNumber(value)`: whether a value is an exact number. A real object that
+  looks like one, which its writer escaped as `{"~exactNumber": …}`, is not.
+- `valueText(value)`: a number's exact text, from a JSON number or an exact
+  number.
+- `numberValue(value)`: its nearest double, for sorting and scales only. Two
+  different exact numbers can round to the same double, so never use it to show
+  or compare values.
+- `unescapeReserved(value)`: an escaped object as its document wrote it.
+
 ## Prose that changed
 
 A passage that changed (a description, an instruction, a note) is one piece of

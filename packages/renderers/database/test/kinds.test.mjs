@@ -191,6 +191,8 @@ function partialIndexes() {
         {_connector: 'XOR'},
       ),
     ),
+    // A bound past JavaScript's range is an exact number, written as Python writes it.
+    index('m_condition_exact', q('call', [['position__lt', {exactNumber: '9223372036854775807'}]])),
     // A Django check's condition is what it checks, not a predicate.
     {
       ...index('i_check', {}),
@@ -219,6 +221,7 @@ test('a partial index draws its predicate after the columns it covers, apart fro
     j_condition_source: 'rubygem_id, position WHERE models.Q(a=1) | models.Q(b=2)',
     k_condition_and_nested: 'rubygem_id, position WHERE Q(Q(position=0) | Q(position=1), latest=True)',
     l_condition_xor: 'rubygem_id, position WHERE (Q(latest=True) | Q(position=0)) ^ Q(yanked_at__isnull=True)',
+    m_condition_exact: 'rubygem_id, position WHERE Q(position__lt=9223372036854775807)',
   })
   assert.match(markupOf(partialIndexes()), /WHERE \(latest = true\)/u)
 })

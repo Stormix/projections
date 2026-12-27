@@ -1039,6 +1039,16 @@ Whether a relationship of an extraction means containment (`from` contains `to`)
 containment its domain schema and vocabularies define (a database table's `constraint` and `index`; a
 dependency-injection service's registrations and a registration's implementation, by their entity kinds).
 
+### `isExactNumber`
+
+```ts
+isExactNumber(value: unknown): value is ExactNumber
+```
+
+Whether a value is an exact number, `{"exactNumber": "9223372036854775807"}`: a number past ±(2^53 − 1), or an
+integer-valued double of that magnitude, written exactly (see "Exact numbers" in the extractions contract). An escaped
+object (`{"~exactNumber": …}`) is a real object, never one.
+
 ### `isScopeChange`
 
 ```ts
@@ -1307,6 +1317,16 @@ normalizedRuns(runs: ReadonlyArray<LabelRun>): Array<LabelRun>
 ```
 
 Runs with no empty text, and neighbours in one format joined into one run.
+
+### `numberValue`
+
+```ts
+numberValue(value: unknown): number | undefined
+```
+
+A number as JavaScript holds it, for sorting and scales: a finite JSON number as it is, and an exact number rounded to
+the nearest double, which may tie two that differ (`9223372036854775807` and `9223372036854775806`), so never for
+showing or comparing. Undefined for anything else, and for an exact number past the largest double.
 
 ### `openingFloorPx`
 
@@ -2360,6 +2380,17 @@ when absent), plus its reading parts. Report it with the step ends
 (`client.steps(ends, slots)`) so the host's default pace gives every slot the
 same time, and reading never speeds up the motion around it.
 
+### `unescapeReserved`
+
+```ts
+unescapeReserved(value: unknown): unknown
+```
+
+A value as its document wrote it, when it is a real object escaped because it looks like a reserved form: a one-key
+object whose key is a reserved name after one or more `~` loses one (`{"~exactNumber": "12"}` reads
+`{"exactNumber": "12"}`), as the extractions contract's "Reserved forms" says. Anything else as it is. Only the value
+itself: a renderer that walks into lists and objects unescapes each one it reads.
+
 ### `unit`
 
 ```ts
@@ -2367,6 +2398,15 @@ unit(value: number): number
 ```
 
 `value` clamped to the unit interval, 0 to 1: the normal form of every progress the presentation helpers take.
+
+### `valueText`
+
+```ts
+valueText(value: unknown): string | undefined
+```
+
+A number's exact text: an exact number's (`9223372036854775807`, `1e+308`), or a JSON number as JavaScript writes it.
+Undefined for anything else, a numeric string included.
 
 ### `variedBeyond`
 

@@ -7,6 +7,9 @@ import {createNativeEngine} from '@githubnext/projections-engine/native'
 import {comparisonModel, extractionModel, stepEmphasis} from '@githubnext/projections-renderer-kit'
 import {isMcpSurface, paneParameterChanges, parameterChanges} from '../node_modules/.cache/test/mcp.js'
 import {detailChanges, fieldChanges} from '../node_modules/.cache/test/mcp-fields.js'
+import {itemText} from '../node_modules/.cache/test/item-text.js'
+import {dataChanges} from '../node_modules/.cache/test/data-changes.js'
+import {DataChanges} from '../node_modules/.cache/test/data-changes-view.js'
 import {apiFacts, apiNouns} from '../node_modules/.cache/test/summary.js'
 import {ApiView} from '../node_modules/.cache/test/view.js'
 
@@ -161,6 +164,49 @@ test("a held pane lists only its own revision's parameters, and a change states 
     {key: 'description:q.anyOf[0]', label: '`q.anyOf[0]`: Plain text', was: '`q.anyOf[0]`: Text', change: 'modified'},
     {key: 'description:output.result', label: '`output.result`: Matching rows', was: '`output.result`: Rows', change: 'modified'},
   ])
+})
+
+test("an int64 bound past JavaScript's range reads exactly, as its number, in annotations, list items and the table", async () => {
+  const max = {exactNumber: '9223372036854775807'}
+  const resource = annotations => ({id: 'r', kind: 'resource', label: 'r', data: {annotations}})
+  assert.deepEqual(
+    fieldChanges(resource({limit: 50, nested: {'~exactNumber': '1'}}), resource({limit: max, nested: {'~exactNumber': '1'}})),
+    [
+      {
+        key: 'Annotations',
+        label: 'Annotations: `limit: 9223372036854775807`, `nested: {"exactNumber":"1"}`',
+        was: 'Annotations: `limit: 50`, `nested: {"exactNumber":"1"}`',
+        change: 'modified',
+      },
+    ],
+  )
+  assert.equal(itemText(max), '9223372036854775807')
+  assert.equal(itemText({bound: max, kind: 'maximum'}), '{ bound: 9223372036854775807, kind: "maximum" }')
+  assert.equal(itemText({'~exactNumber': '9'}), '{ exactNumber: "9" }')
+  // A constant's value is a value, never an object whose `exactNumber` field changed.
+  const constant = (value, extra) => ({id: 'c', kind: 'constant', label: 'c', data: {signature: 'const c', contract: {value}, ...extra}})
+  assert.deepEqual(dataChanges(constant(5000), constant(max)), [{path: 'contract.value', before: 5000, after: max}])
+  // An exact number and its digits as a string read alike, so the string is quoted and the change still shows.
+  const drawn = renderToStaticMarkup(
+    createElement(DataChanges, {row: {status: 'modified', before: constant(max), after: constant(max.exactNumber)}, emphasis: 1}),
+  )
+  assert.match(drawn, /<del[^>]*>.*>9223372036854775807<.*<\/del>.*<ins[^>]*>.*>&quot;9223372036854775807&quot;<.*<\/ins>/su)
+  // An empty string and a string of two quotes read alike too: both are quoted, the empty one still shown.
+  const quotes = renderToStaticMarkup(
+    createElement(DataChanges, {row: {status: 'modified', before: constant(''), after: constant('""')}, emphasis: 1}),
+  )
+  assert.match(quotes, /<del[^>]*>.*>&quot;&quot;<.*<\/del>.*<ins[^>]*>.*>&quot;\\&quot;\\&quot;&quot;<.*<\/ins>/su)
+  assert.deepEqual(dataChanges(constant(1, {meta: {'~exactNumber': {a: 1}}}), constant(1, {meta: {'~exactNumber': {a: 2}}})), [
+    {path: 'meta.exactNumber.a', before: 1, after: 2},
+  ])
+  const bounded = fixture('mcp-int64-after')
+  const model = comparisonModel(after, bounded, await engine.compare(after, bounded))
+  const markup = renderToStaticMarkup(
+    createElement(ApiView, props(model, {mode: 'comparison', before: after, after: bounded, comparison: {}})),
+  )
+  assert.match(markup, /data-entity-id="tool:search_notes"[^>]*data-change="modified"/u)
+  assert.match(markup, /maximum: 9223372036854775807/u)
+  assert.doesNotMatch(markup, /exactNumber|9223372036854776000/u)
 })
 
 test('an MCP surface is a table per kind, each row its status in its heading and its estimated tokens', async () => {

@@ -1,6 +1,12 @@
 // The parts of `ValueChange`: a value cut to its limit, and a list's change as the members it gained and lost.
 import type {ReactNode} from 'react'
-import {changedValue, declaredFont, identifier as identifierAttributes} from '@githubnext/projections-renderer-sdk/presentation'
+import type {ExactNumber} from '@githubnext/projections-schemas'
+import {
+  changedValue,
+  declaredFont,
+  identifier as identifierAttributes,
+  isExactNumber,
+} from '@githubnext/projections-renderer-sdk/presentation'
 import type {ListMembers} from '../diff/lines.js'
 import {ChangeSign} from './change-sign.js'
 import {excerptAttribute} from '../cut.js'
@@ -16,10 +22,13 @@ export function excerptMark(side: Cut): {[excerptAttribute]?: ''} {
   return side.excerpt ? {[excerptAttribute]: ''} : {}
 }
 
-export type Scalar = string | number | boolean | null
+/** A list member `ValueChange` reads by name: a string, a number (an exact one too), a boolean or null. */
+export type Scalar = string | number | boolean | null | ExactNumber
 export const scalarList = (value: unknown): value is readonly Scalar[] =>
   Array.isArray(value) &&
-  value.every(item => item === null || typeof item === 'string' || typeof item === 'number' || typeof item === 'boolean')
+  value.every(
+    item => item === null || typeof item === 'string' || typeof item === 'number' || typeof item === 'boolean' || isExactNumber(item),
+  )
 
 /** A list's change as the members it gained and lost: each removed one struck through, then each added one. */
 export function MemberChange({

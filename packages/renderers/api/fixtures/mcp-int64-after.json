@@ -1,0 +1,583 @@
+{
+  "entities": [
+    {
+      "confidence": "authoritative",
+      "data": {
+        "arguments": [
+          {
+            "description": "The note to summarize.",
+            "name": "id",
+            "required": true
+          },
+          {
+            "description": "About how many sentences.",
+            "name": "length"
+          }
+        ],
+        "contract": {
+          "declaration": "function",
+          "signatures": [
+            {
+              "parameters": [
+                {
+                  "name": "id",
+                  "optional": false,
+                  "passing": "value",
+                  "type": {
+                    "text": "string",
+                    "union": [
+                      {
+                        "primitive": "string",
+                        "text": "string"
+                      }
+                    ]
+                  },
+                  "variadic": false
+                },
+                {
+                  "name": "length",
+                  "optional": true,
+                  "passing": "value",
+                  "type": {
+                    "text": "string",
+                    "union": [
+                      {
+                        "primitive": "string",
+                        "text": "string"
+                      }
+                    ]
+                  },
+                  "variadic": false
+                }
+              ],
+              "returns": {
+                "text": "messages"
+              }
+            }
+          ],
+          "term": "prompt",
+          "visibility": "public"
+        },
+        "description": "Summarize a note in a few sentences, for someone who has not read it.",
+        "signature": "summarize_note(id: string, length?: string)",
+        "tokens": {
+          "estimate": 73,
+          "estimator": "1",
+          "family": "typical",
+          "high": 116,
+          "low": 52
+        }
+      },
+      "id": "prompt:summarize_note",
+      "kind": "prompt",
+      "label": "summarize_note"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "function",
+          "signatures": [
+            {
+              "parameters": [
+                {
+                  "name": "id",
+                  "optional": false,
+                  "passing": "value",
+                  "type": {
+                    "text": "string",
+                    "union": [
+                      {
+                        "primitive": "string",
+                        "text": "string"
+                      }
+                    ]
+                  },
+                  "variadic": false
+                }
+              ],
+              "returns": {
+                "text": "text/markdown"
+              }
+            }
+          ],
+          "term": "resource-template",
+          "visibility": "public"
+        },
+        "description": "One note.",
+        "mimeType": "text/markdown",
+        "name": "note",
+        "signature": "notes://note/{id}",
+        "tokens": {
+          "estimate": 33,
+          "estimator": "1",
+          "family": "typical",
+          "high": 51,
+          "low": 23
+        },
+        "uriTemplate": "notes://note/{id}"
+      },
+      "id": "resource-template:notes://note/{id}",
+      "kind": "resource-template",
+      "label": "note"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "constant",
+          "term": "resource",
+          "type": {
+            "text": "text/markdown"
+          },
+          "visibility": "public"
+        },
+        "description": "Every note, by title, newest first.",
+        "mimeType": "text/markdown",
+        "name": "index",
+        "signature": "notes://index",
+        "title": "Note index",
+        "tokens": {
+          "estimate": 43,
+          "estimator": "1",
+          "family": "typical",
+          "high": 67,
+          "low": 31
+        },
+        "uri": "notes://index"
+      },
+      "id": "resource:notes://index",
+      "kind": "resource",
+      "label": "index"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "function",
+          "native": {
+            "inputResidue": {
+              "properties": {
+                "body": "{}",
+                "tags": "{}",
+                "title": "{}"
+              },
+              "schema": "{}"
+            },
+            "inputShape": "{\"properties\":{\"body\":{\"type\":\"string\"},\"tags\":{\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"title\":{\"type\":\"string\"}},\"required\":[\"title\",\"body\"],\"type\":\"object\"}"
+          },
+          "signatures": [
+            {
+              "parameters": [
+                {
+                  "name": "body",
+                  "optional": false,
+                  "passing": "value",
+                  "type": {
+                    "text": "string",
+                    "union": [
+                      {
+                        "primitive": "string",
+                        "text": "string"
+                      }
+                    ]
+                  },
+                  "variadic": false
+                },
+                {
+                  "name": "tags",
+                  "optional": true,
+                  "passing": "value",
+                  "type": {
+                    "text": "string[]",
+                    "union": [
+                      {
+                        "text": "string[]"
+                      }
+                    ]
+                  },
+                  "variadic": false
+                },
+                {
+                  "name": "title",
+                  "optional": false,
+                  "passing": "value",
+                  "type": {
+                    "text": "string",
+                    "union": [
+                      {
+                        "primitive": "string",
+                        "text": "string"
+                      }
+                    ]
+                  },
+                  "variadic": false
+                }
+              ],
+              "returns": {
+                "text": "content"
+              }
+            }
+          ],
+          "term": "tool",
+          "visibility": "public"
+        },
+        "description": "Create a note.",
+        "inputSchema": {
+          "properties": {
+            "body": {
+              "description": "The note, in Markdown.",
+              "type": "string"
+            },
+            "tags": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "title": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "title",
+            "body"
+          ],
+          "type": "object"
+        },
+        "signature": "create_note(body: string, tags?: string[], title: string)",
+        "tokens": {
+          "estimate": 87,
+          "estimator": "1",
+          "family": "typical",
+          "high": 139,
+          "low": 61
+        }
+      },
+      "id": "tool:create_note",
+      "kind": "tool",
+      "label": "create_note"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "annotations": {
+          "destructiveHint": true
+        },
+        "contract": {
+          "attributes": [
+            "destructiveHint: true"
+          ],
+          "declaration": "function",
+          "native": {
+            "inputResidue": {
+              "properties": {
+                "id": "{}"
+              },
+              "schema": "{}"
+            },
+            "inputShape": "{\"properties\":{\"id\":{\"type\":\"string\"}},\"required\":[\"id\"],\"type\":\"object\"}"
+          },
+          "signatures": [
+            {
+              "parameters": [
+                {
+                  "name": "id",
+                  "optional": false,
+                  "passing": "value",
+                  "type": {
+                    "text": "string",
+                    "union": [
+                      {
+                        "primitive": "string",
+                        "text": "string"
+                      }
+                    ]
+                  },
+                  "variadic": false
+                }
+              ],
+              "returns": {
+                "text": "content"
+              }
+            }
+          ],
+          "term": "tool",
+          "visibility": "public"
+        },
+        "description": "Delete a note.",
+        "inputSchema": {
+          "properties": {
+            "id": {
+              "description": "The note ID.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "type": "object"
+        },
+        "signature": "delete_note(id: string)",
+        "tokens": {
+          "estimate": 64,
+          "estimator": "1",
+          "family": "typical",
+          "high": 102,
+          "low": 44
+        }
+      },
+      "id": "tool:delete_note",
+      "kind": "tool",
+      "label": "delete_note"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "annotations": {
+          "readOnlyHint": true
+        },
+        "contract": {
+          "attributes": [
+            "readOnlyHint: true"
+          ],
+          "declaration": "function",
+          "native": {
+            "inputResidue": {
+              "properties": {
+                "format": "{}",
+                "id": "{}"
+              },
+              "schema": "{}"
+            },
+            "inputShape": "{\"properties\":{\"format\":{\"enum\":[\"markdown\",\"text\"]},\"id\":{\"type\":\"string\"}},\"required\":[\"id\",\"format\"],\"type\":\"object\"}"
+          },
+          "signatures": [
+            {
+              "parameters": [
+                {
+                  "name": "format",
+                  "optional": false,
+                  "passing": "value",
+                  "type": {
+                    "text": "\"markdown\" | \"text\"",
+                    "union": [
+                      {
+                        "primitive": "string",
+                        "text": "\"markdown\""
+                      },
+                      {
+                        "primitive": "string",
+                        "text": "\"text\""
+                      }
+                    ]
+                  },
+                  "variadic": false
+                },
+                {
+                  "name": "id",
+                  "optional": false,
+                  "passing": "value",
+                  "type": {
+                    "text": "string",
+                    "union": [
+                      {
+                        "primitive": "string",
+                        "text": "string"
+                      }
+                    ]
+                  },
+                  "variadic": false
+                }
+              ],
+              "returns": {
+                "text": "content"
+              }
+            }
+          ],
+          "term": "tool",
+          "visibility": "public"
+        },
+        "description": "Read one note by its ID.",
+        "inputSchema": {
+          "properties": {
+            "format": {
+              "description": "How to return the note.",
+              "enum": [
+                "markdown",
+                "text"
+              ]
+            },
+            "id": {
+              "description": "The note ID.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "format"
+          ],
+          "type": "object"
+        },
+        "signature": "get_note(format: \"markdown\" | \"text\", id: string)",
+        "tokens": {
+          "estimate": 93,
+          "estimator": "1",
+          "family": "typical",
+          "high": 148,
+          "low": 64
+        }
+      },
+      "id": "tool:get_note",
+      "kind": "tool",
+      "label": "get_note"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "annotations": {
+          "readOnlyHint": true
+        },
+        "contract": {
+          "attributes": [
+            "readOnlyHint: true"
+          ],
+          "declaration": "function",
+          "native": {
+            "inputResidue": {
+              "properties": {
+                "limit": "{}",
+                "query": "{}",
+                "tag": "{}"
+              },
+              "schema": "{}"
+            },
+            "inputShape": "{\"properties\":{\"limit\":{\"default\":10,\"maximum\":9223372036854775807,\"minimum\":1,\"type\":\"integer\"},\"query\":{\"type\":\"string\"},\"tag\":{\"type\":\"string\"}},\"required\":[\"query\"],\"type\":\"object\"}"
+          },
+          "signatures": [
+            {
+              "parameters": [
+                {
+                  "attributes": [
+                    "minimum: 1",
+                    "maximum: 9223372036854775807"
+                  ],
+                  "default": "10",
+                  "name": "limit",
+                  "optional": true,
+                  "passing": "value",
+                  "type": {
+                    "text": "integer",
+                    "union": [
+                      {
+                        "primitive": "number",
+                        "text": "integer"
+                      }
+                    ]
+                  },
+                  "variadic": false
+                },
+                {
+                  "name": "query",
+                  "optional": false,
+                  "passing": "value",
+                  "type": {
+                    "text": "string",
+                    "union": [
+                      {
+                        "primitive": "string",
+                        "text": "string"
+                      }
+                    ]
+                  },
+                  "variadic": false
+                },
+                {
+                  "name": "tag",
+                  "optional": true,
+                  "passing": "value",
+                  "type": {
+                    "text": "string",
+                    "union": [
+                      {
+                        "primitive": "string",
+                        "text": "string"
+                      }
+                    ]
+                  },
+                  "variadic": false
+                }
+              ],
+              "returns": {
+                "text": "content"
+              }
+            }
+          ],
+          "term": "tool",
+          "visibility": "public"
+        },
+        "description": "Find notes whose text matches a query.",
+        "inputSchema": {
+          "properties": {
+            "limit": {
+              "default": 10,
+              "description": "The most notes to return.",
+              "maximum": {
+                "exactNumber": "9223372036854775807"
+              },
+              "minimum": 1,
+              "type": "integer"
+            },
+            "query": {
+              "description": "Words to look for.",
+              "type": "string"
+            },
+            "tag": {
+              "description": "Only notes with this tag.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "query"
+          ],
+          "type": "object"
+        },
+        "signature": "search_notes(limit?: integer, query: string, tag?: string)",
+        "title": "Search notes",
+        "tokens": {
+          "estimate": 130,
+          "estimator": "1",
+          "family": "typical",
+          "high": 198,
+          "low": 94
+        }
+      },
+      "id": "tool:search_notes",
+      "kind": "tool",
+      "label": "search_notes"
+    }
+  ],
+  "metadata": {
+    "ecosystem": "mcp",
+    "instructions": "Search before reading a note. Notes are kept in notes.",
+    "launch": {
+      "configuration": ".vscode/mcp.json",
+      "server": "notes"
+    },
+    "limitations": [
+      "The surface is what the server lists when started as the definition says, in the extractor's environment: a server that lists other tools for other settings, users or clients shows only these.",
+      "Only stdio servers are started; a server reached over HTTP isn't.",
+      "Token estimates are of each definition as listed, as compact JSON; a client's own framing of the definitions isn't counted."
+    ],
+    "protocolVersion": "2025-06-18",
+    "server": {
+      "name": "notes",
+      "version": "1.1.0"
+    },
+    "source": "The server's tools/list, resources/list, resources/templates/list and prompts/list answers"
+  },
+  "presence": "present",
+  "protocolVersion": 0,
+  "relationships": [],
+  "schema": "api/v0"
+}

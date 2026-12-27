@@ -1,0 +1,342 @@
+{
+  "entities": [
+    {
+      "confidence": "authoritative",
+      "data": {
+        "autoCreated": false,
+        "autoNow": false,
+        "autoNowAdd": false,
+        "collation": null,
+        "comment": null,
+        "databaseType": "double precision",
+        "dbDefault": null,
+        "default": {
+          "exactNumber": "1e+308"
+        },
+        "field": "ceiling",
+        "fieldClass": "django.db.models.FloatField",
+        "generated": null,
+        "hasDefault": true,
+        "maxLength": null,
+        "nullable": false,
+        "persisted": null,
+        "precision": null,
+        "primaryKey": false,
+        "scale": null,
+        "table": "table:ledger_account",
+        "tablespace": null,
+        "type": "FloatField",
+        "unique": false
+      },
+      "evidence": [
+        {
+          "kind": "django-migration",
+          "location": {
+            "line": 16
+          },
+          "source": "ledger/migrations/0001_initial.py"
+        }
+      ],
+      "id": "column:table%3Aledger_account/ceiling",
+      "kind": "column",
+      "label": "ceiling"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "autoCreated": false,
+        "autoNow": false,
+        "autoNowAdd": false,
+        "collation": null,
+        "comment": null,
+        "databaseType": "bigint",
+        "dbDefault": null,
+        "default": {
+          "exactNumber": "9223372036854775807"
+        },
+        "field": "credit_limit",
+        "fieldClass": "django.db.models.BigIntegerField",
+        "generated": null,
+        "hasDefault": true,
+        "maxLength": null,
+        "nullable": false,
+        "persisted": null,
+        "precision": null,
+        "primaryKey": false,
+        "scale": null,
+        "table": "table:ledger_account",
+        "tablespace": null,
+        "type": "BigIntegerField",
+        "unique": false
+      },
+      "evidence": [
+        {
+          "kind": "django-migration",
+          "location": {
+            "line": 15
+          },
+          "source": "ledger/migrations/0001_initial.py"
+        }
+      ],
+      "id": "column:table%3Aledger_account/credit_limit",
+      "kind": "column",
+      "label": "credit_limit"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "autoCreated": true,
+        "autoNow": false,
+        "autoNowAdd": false,
+        "collation": null,
+        "comment": null,
+        "databaseType": "bigint",
+        "dbDefault": null,
+        "default": null,
+        "field": "id",
+        "fieldClass": "django.db.models.BigAutoField",
+        "generated": null,
+        "hasDefault": false,
+        "maxLength": null,
+        "nullable": false,
+        "persisted": null,
+        "precision": null,
+        "primaryKey": true,
+        "scale": null,
+        "table": "table:ledger_account",
+        "tablespace": null,
+        "type": "BigAutoField",
+        "unique": true
+      },
+      "evidence": [
+        {
+          "kind": "django-migration",
+          "location": {
+            "line": 13
+          },
+          "source": "ledger/migrations/0001_initial.py"
+        }
+      ],
+      "id": "column:table%3Aledger_account/id",
+      "kind": "column",
+      "label": "id"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "autoCreated": false,
+        "autoNow": false,
+        "autoNowAdd": false,
+        "collation": null,
+        "comment": null,
+        "databaseType": "varchar(120)",
+        "dbDefault": null,
+        "default": null,
+        "field": "name",
+        "fieldClass": "django.db.models.CharField",
+        "generated": null,
+        "hasDefault": false,
+        "maxLength": 120,
+        "nullable": false,
+        "persisted": null,
+        "precision": null,
+        "primaryKey": false,
+        "scale": null,
+        "table": "table:ledger_account",
+        "tablespace": null,
+        "type": "CharField",
+        "unique": false
+      },
+      "evidence": [
+        {
+          "kind": "django-migration",
+          "location": {
+            "line": 14
+          },
+          "source": "ledger/migrations/0001_initial.py"
+        }
+      ],
+      "id": "column:table%3Aledger_account/name",
+      "kind": "column",
+      "label": "name"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "columns": [
+          "id"
+        ],
+        "databaseName": null,
+        "table": "table:ledger_account",
+        "type": "primary-key"
+      },
+      "evidence": [
+        {
+          "kind": "django-migration",
+          "location": {
+            "line": 13
+          },
+          "source": "ledger/migrations/0001_initial.py"
+        }
+      ],
+      "id": "constraint:table%3Aledger_account/primary-key/%5B%22id%22%5D",
+      "kind": "constraint",
+      "label": "primary-key (id)"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "app": "ledger",
+        "autoCreated": false,
+        "comment": null,
+        "managed": true,
+        "model": "ledger.Account",
+        "tablespace": null
+      },
+      "evidence": [
+        {
+          "kind": "django-migration",
+          "location": {
+            "line": 10
+          },
+          "source": "ledger/migrations/0001_initial.py"
+        }
+      ],
+      "id": "table:ledger_account",
+      "kind": "table",
+      "label": "ledger_account"
+    }
+  ],
+  "metadata": {
+    "apps": [
+      {
+        "label": "ledger",
+        "latest": "0001_initial",
+        "migrations": 1,
+        "path": "ledger"
+      }
+    ],
+    "authority": "Django migrations, replayed by Projections",
+    "backend": "postgresql",
+    "extensions": [],
+    "externalModels": [],
+    "framework": "django",
+    "limitations": [
+      "The schema the committed migrations build on a new database, replayed without Python or a database: not a live database, and not model changes that have no migration yet (makemigrations --check finds those).",
+      "RunSQL and RunPython operations, operations Django doesn't define, custom field classes and operations lists built by code are listed in metadata.opaque, never interpreted. A custom field's column keeps the field's name and its class as its type, unless inputs.fields names the Django field class it stands for.",
+      "type is Django's internal field type; databaseType is the column type Django's schema editor writes for inputs.backend, or null where it depends on more than the migration says.",
+      "Keys to models outside the apps read link to no table: Django's own auth, contenttypes, sites, sessions, admin, flatpages and redirects tables are named, and other models are listed in metadata.externalModels.",
+      "An app's label is the label its apps.py AppConfig declares, else its directory's name; MIGRATION_MODULES, routers and settings are not read.",
+      "An automatic many-to-many table's key has the class of its model's automatic key."
+    ],
+    "opaque": [],
+    "userModel": "auth.User"
+  },
+  "presence": "present",
+  "protocolVersion": 0,
+  "relationships": [
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "evidence": [
+        {
+          "kind": "django-migration",
+          "location": {
+            "line": 13
+          },
+          "source": "ledger/migrations/0001_initial.py"
+        }
+      ],
+      "from": "constraint:table%3Aledger_account/primary-key/%5B%22id%22%5D",
+      "id": "constrains:constraint%3Atable%253Aledger_account%2Fprimary-key%2F%255B%2522id%2522%255D/column%3Atable%253Aledger_account%2Fid/",
+      "kind": "constrains",
+      "to": "column:table%3Aledger_account/id"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "evidence": [
+        {
+          "kind": "django-migration",
+          "location": {
+            "line": 16
+          },
+          "source": "ledger/migrations/0001_initial.py"
+        }
+      ],
+      "from": "table:ledger_account",
+      "id": "contains:table%3Aledger_account/column%3Atable%253Aledger_account%2Fceiling/",
+      "kind": "contains",
+      "to": "column:table%3Aledger_account/ceiling"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "evidence": [
+        {
+          "kind": "django-migration",
+          "location": {
+            "line": 15
+          },
+          "source": "ledger/migrations/0001_initial.py"
+        }
+      ],
+      "from": "table:ledger_account",
+      "id": "contains:table%3Aledger_account/column%3Atable%253Aledger_account%2Fcredit_limit/",
+      "kind": "contains",
+      "to": "column:table%3Aledger_account/credit_limit"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "evidence": [
+        {
+          "kind": "django-migration",
+          "location": {
+            "line": 13
+          },
+          "source": "ledger/migrations/0001_initial.py"
+        }
+      ],
+      "from": "table:ledger_account",
+      "id": "contains:table%3Aledger_account/column%3Atable%253Aledger_account%2Fid/",
+      "kind": "contains",
+      "to": "column:table%3Aledger_account/id"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "evidence": [
+        {
+          "kind": "django-migration",
+          "location": {
+            "line": 14
+          },
+          "source": "ledger/migrations/0001_initial.py"
+        }
+      ],
+      "from": "table:ledger_account",
+      "id": "contains:table%3Aledger_account/column%3Atable%253Aledger_account%2Fname/",
+      "kind": "contains",
+      "to": "column:table%3Aledger_account/name"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "evidence": [
+        {
+          "kind": "django-migration",
+          "location": {
+            "line": 13
+          },
+          "source": "ledger/migrations/0001_initial.py"
+        }
+      ],
+      "from": "table:ledger_account",
+      "id": "contains:table%3Aledger_account/constraint%3Atable%253Aledger_account%2Fprimary-key%2F%255B%2522id%2522%255D/",
+      "kind": "contains",
+      "to": "constraint:table%3Aledger_account/primary-key/%5B%22id%22%5D"
+    }
+  ],
+  "schema": "database/v0"
+}

@@ -26,20 +26,31 @@ import type {TextFont} from './type.js'
 import {CodeValue} from './code-value.js'
 import {declaredFontOf} from './value-font.js'
 import {declaredFont} from '@githubnext/projections-renderer-sdk/presentation'
+import {shownChange, shownValue, type ValueNode} from './shown-value.js'
+
+/** A `ValueItem` as the list draws it: its values as `shownChange` draws them. */
+type ShownItem = Omit<ValueItem, 'label' | 'was'> & {label: ReactNode; was?: ReactNode}
+
+function shownItem(item: ValueItem): ShownItem {
+  const {was: given, label: now, ...rest} = item
+  if (given === undefined) return {...rest, label: shownValue(now)}
+  const [was, label] = shownChange(given, now)
+  return {...rest, label, was}
+}
 
 /** One item of a `ValueList`. */
 export interface ValueItem {
   /** React key: unique within the list and stable across renders. */
   key: string
-  /** What the item says: its value now (or, removed, its last value). */
-  label: ReactNode
+  /** What the item says: its value now (or, removed, its last value). An exact number is drawn as its exact text. */
+  label: ValueNode
   /** The item's own change. Unchanged (the default) draws it plain. */
   change?: ChangeClassification | undefined
   /**
    * A modified item's previous value: drawn struck through before `label`, with an arrow (`ValueChange variant="text"`);
    * in `layout="lines"`, where both are text, as a word diff of the two (`ProseDiff`).
    */
-  was?: ReactNode
+  was?: ValueNode
   /** Makes the item a selectable part (`data-entity-id`), with the list's `onSelect`. */
   entityId?: string | undefined
   /**
@@ -79,7 +90,7 @@ interface Suffix {
  * its separators stay prose punctuation unless they are the language's own literal syntax (`separatorFont="code"`).
  */
 export function ValueList({
-  items,
+  items: givenItems,
   label,
   layout = 'inline',
   separator = 'comma',
@@ -126,6 +137,7 @@ export function ValueList({
   selectedId?: string | null | undefined
   className?: string
 }) {
+  const items = givenItems.map(shownItem)
   const code = (font ?? (codeProp ? 'code' : 'text')) === 'code'
   const declaredOwn = declaredFontOf(font, codeProp)
   const declared = declaredFont(declaredOwn)
@@ -134,7 +146,7 @@ export function ValueList({
   const pane = useHeldPane()
   const messages = useKitMessages()
   // A held pane shows each item as its side has it: a modified item's old value in Before, its new one in After.
-  const own = (item: ValueItem) => (pane === 'before' && item.change === 'modified' && item.was !== undefined ? item.was : item.label)
+  const own = (item: ShownItem) => (pane === 'before' && item.change === 'modified' && item.was !== undefined ? item.was : item.label)
   // In the diff, each item marks its own change at the host's emphasis, even in an unchanged card (whose emphasis is 0).
   const diffEmphasis = useDiffEmphasis()
   const strength = emphasis ?? diffEmphasis
@@ -143,7 +155,7 @@ export function ValueList({
    * unpainted (`paint: false`), in words with the old one struck through (`ValueText`), marking no change inside its
    * container; any other item, its own value.
    */
-  const chipLabel = (item: ValueItem): ReactNode => {
+  const chipLabel = (item: ShownItem): ReactNode => {
     if (!drawsPrevious(item, item.change ?? 'unchanged', pane, stepSign(item, pane, sign))) return own(item)
     if (item.paint === false) {
       const side = (value: ReactNode) => (code ? <CodeValue>{breakable(value)}</CodeValue> : breakable(value))
@@ -194,7 +206,7 @@ export function ValueList({
    * grown yet keeps (`SignRoom`); any other, its value marked with its change (`ValueMark`).
    */
   const valueOf = (
-    item: ValueItem,
+    item: ShownItem,
     change: ChangeClassification,
     both: boolean,
     suffix: Suffix | undefined,

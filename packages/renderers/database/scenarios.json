@@ -19,6 +19,13 @@
       "after": "fixtures/enum-value-after.json"
     },
     {
+      "id": "django-big-defaults",
+      "title": "Django migrations: defaults past JavaScript's range",
+      "description": "A ledger account's BigIntegerField default rises to 9223372036854775807 and its FloatField default to 1e308, both past JavaScript's safe-integer range, so the extraction writes them as exact numbers. Each column shows its old and new default exactly.",
+      "before": "fixtures/django-big-defaults-before.json",
+      "after": "fixtures/django-big-defaults-after.json"
+    },
+    {
       "id": "prisma-lists",
       "title": "Prisma: list columns",
       "description": "Prisma list columns read by prisma-schema: webhook events stay an enum list (WebhookEvent[]), webhook headers become a list (String to String[]) and retries stop being one (Int[] to Int), and teams trade an optional domain for a list of domains stored as varchar(253)[]. Each list reads as the schema writes it, and a column that becomes or stops being a list reads as a type change.",

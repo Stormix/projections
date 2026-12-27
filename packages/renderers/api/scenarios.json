@@ -41,6 +41,15 @@
       "comparator": "../../comparators/api-compatibility/api-compatibility.comparator.yaml"
     },
     {
+      "id": "mcp-int64-bound",
+      "title": "Notes MCP server: a limit takes int64's range",
+      "group": "Compatibility",
+      "description": "The notes server's search_notes tool raises its limit input's maximum from 50 to 9223372036854775807, an int64 bound past JavaScript's safe-integer range, which the extraction keeps exact in the tool's input schema. The tool's row shows the old and new bound exactly.",
+      "before": "fixtures/mcp-after.json",
+      "after": "fixtures/mcp-int64-after.json",
+      "comparator": "../../comparators/api-compatibility/api-compatibility.comparator.yaml"
+    },
+    {
       "id": "mcp-notes-compatibility",
       "title": "Notes MCP server 1.1",
       "group": "Compatibility",

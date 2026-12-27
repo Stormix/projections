@@ -45,6 +45,18 @@ function valueText(value: unknown): string | undefined {
 }
 
 /**
+ * A changed field's two values as text (`valueText`), each string quoted where the two would otherwise read alike, as
+ * the kit's `formatChange` quotes them: an exact number and its digits as a string read `9223372036854775807 →
+ * "9223372036854775807"`, and an empty string and two quotes `"" → "\"\""`.
+ */
+function valueTexts(before: unknown, after: unknown): {before: string | undefined; after: string | undefined} {
+  const texts = {before: valueText(before), after: valueText(after)}
+  if (texts.before === undefined || texts.after === undefined || texts.before !== texts.after) return texts
+  const quoted = (value: unknown, text: string) => (typeof value === 'string' ? JSON.stringify(value) : text)
+  return {before: quoted(before, texts.before), after: quoted(after, texts.after)}
+}
+
+/**
  * One field's old value struck through, an arrow, then its new value, as the kit's `ValueChange variant="text"` draws
  * them. They are marked as parts of the row's change (`data-change-hue`), like the signature's runs. The kit marks its
  * values as changed items (`data-change`), and the kit's nesting rule would then draw the row as one holding changes, with
@@ -122,7 +134,7 @@ export function DataChanges({
                 {change.more !== undefined && change.more > 0 ? ` and ${change.more} more` : ''}
               </Text>
             ) : (
-              <FieldChange code={fieldIsCode(change.path)} before={valueText(change.before)} after={valueText(change.after)} />
+              <FieldChange code={fieldIsCode(change.path)} {...valueTexts(change.before, change.after)} />
             )}
           </Fact>
         ))}

@@ -2124,6 +2124,14 @@
     },
     {
       "renderer": "infrastructure",
+      "id": "crd-int64-maximum",
+      "title": "Kubernetes: a CRD field's bound takes int64's range",
+      "description": "A CustomResourceDefinition read by kubernetes-resources: a job's priority, an int64, raises its maximum from 1000 to 9223372036854775807, past JavaScript's safe-integer range, so the extraction writes it as an exact number, and its timeout's maximum rises from 3600 to 86400. The card lists both changes with their exact old and new values.",
+      "before": "fixtures/crd-int64-before.json",
+      "after": "fixtures/crd-int64-after.json"
+    },
+    {
+      "renderer": "infrastructure",
       "id": "terraform-plan-snapshot",
       "title": "Terraform: one revision's plan",
       "description": "A single extraction: each resource's type, with the action its plan takes.",

@@ -50,6 +50,32 @@ const row = (model, id) => model.entities.find(item => item.id === id)
 const column = (data, label = 'c') => ({id: 'c', kind: 'column', label, data})
 const change = (before, after) => ({id: 'c', status: 'modified', before, after})
 
+test("a default past JavaScript's range shows exactly, old and new, as Django writes it", async () => {
+  const model = await modelOf('django-big-defaults')
+  assert.deepEqual(columnChanges(row(model, 'column:table%3Aledger_account/credit_limit')), [
+    {key: 'field-default', word: 'Default changed', phrase: 'default changed', before: '1000000', after: '9223372036854775807'},
+  ])
+  assert.deepEqual(columnChanges(row(model, 'column:table%3Aledger_account/ceiling')), [
+    {key: 'field-default', word: 'Default changed', phrase: 'default changed', before: '1000000', after: '1e+308'},
+  ])
+  // A default that becomes its digits as a string still reads as a change.
+  const big = {exactNumber: '9223372036854775807'}
+  assert.deepEqual(
+    columnChanges(
+      change(column({type: 'BigIntegerField', default: big}), column({type: 'BigIntegerField', default: '9223372036854775807'})),
+    ),
+    [
+      {
+        key: 'field-default',
+        word: 'Default changed',
+        phrase: 'default changed',
+        before: '9223372036854775807',
+        after: '"9223372036854775807"',
+      },
+    ],
+  )
+})
+
 test("the summary bar's facts are what the kind counts can't say, in the schema's own words", async () => {
   // Tables, columns and keys added or removed are the bar's kind counts; type, nullability and names are facts.
   assert.deepEqual(await factsOf('prisma-shop'), ['2 column types changed', '5 enum values +2'])

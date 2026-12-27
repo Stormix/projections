@@ -198,6 +198,16 @@ test('what terraform modules declare is no plan: no plan facts, and changes to c
   ])
 })
 
+test("a CRD bound past JavaScript's range shows exactly, as its number, never its exactNumber key", async () => {
+  const model = await compare(fixture('crd-int64-before'), fixture('crd-int64-after'))
+  const crd = model.entities.find(row => row.id === 'apiextensions.k8s.io/CustomResourceDefinition:jobs.queue.example.com')
+  const schema = 'spec.versions[v1alpha1].schema.openAPIV3Schema.properties'
+  assert.deepEqual(attributeChanges(crd), [
+    {key: `${schema}.priority.maximum`, before: '1000', after: '9223372036854775807', dataField: 'values'},
+    {key: `${schema}.timeoutSeconds.maximum`, before: '3600', after: '86400', dataField: 'values'},
+  ])
+})
+
 test("a resource's own top-level data fields show when they change, never the plan's own", async () => {
   const model = await compare(fixture('route-gates-before'), fixture('route-gates-after'))
   const route = model.entities.find(row => row.id === 'aws_route.public_internet_gateway')

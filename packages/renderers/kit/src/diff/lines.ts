@@ -1,6 +1,7 @@
 import type {Entity} from '@githubnext/projections-schemas'
 import type {EntityChange} from '@githubnext/projections-renderer-sdk/presentation'
 import {fieldChanges, fieldStatus, namedDataField, sameValue} from './fields.js'
+import {nestedFields} from './nested.js'
 import {changedPathLimit, changeValueLength} from '../constants.js'
 import {formatChange, formatValue, listMembers, valueLiteral, type ListMembers} from './values.js'
 
@@ -171,20 +172,20 @@ export function fieldLineWords(line: FieldLine): string {
   return `${key} ${values.value} ${values.status}`
 }
 
-const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)
-
 /**
  * What differs between two values, down to the leaves: objects by key
  * (`hardwareProfile.vmSize`) and arrays of the same length by index
  * (`ingress[0].from_port`), in key order; anything else, or arrays whose
- * length changed, whole.
+ * length changed, whole. An exact number is a leaf (`limits.max`, never
+ * `limits.max.exactNumber`).
  */
 export function leafChanges(a: unknown, b: unknown, path: string): {key: string; before: unknown; after: unknown}[] {
   if (sameValue(a, b)) return []
-  if (isRecord(a) && isRecord(b)) {
-    return [...new Set([...Object.keys(a), ...Object.keys(b)])]
+  const [x, y] = [nestedFields(a), nestedFields(b)]
+  if (x && y) {
+    return [...new Set([...Object.keys(x), ...Object.keys(y)])]
       .toSorted()
-      .flatMap(key => leafChanges(a[key], b[key], path ? `${path}.${key}` : key))
+      .flatMap(key => leafChanges(x[key], y[key], path ? `${path}.${key}` : key))
   }
   if (Array.isArray(a) && Array.isArray(b) && a.length === b.length && path) {
     return a.flatMap((value, index) => leafChanges(value, b[index], `${path}[${index}]`))

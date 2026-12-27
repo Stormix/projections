@@ -2,6 +2,7 @@
 
 import type {Entity} from '@githubnext/projections-schemas'
 import {changedDetails, sameValue} from '@githubnext/projections-renderer-kit'
+import {isExactNumber, unescapeReserved} from '@githubnext/projections-renderer-sdk/presentation'
 import {contractChanges} from './contract-changes.js'
 import {isRecord, readableValue} from './contract-shapes.js'
 
@@ -21,8 +22,18 @@ export interface DataChange {
   more?: number
 }
 
-/** Whether a value is an object of fields, or absent: an object only one side has is compared with an empty one, field by field. */
-const record = (value: unknown): value is Record<string, unknown> | undefined => value === undefined || isRecord(value)
+/**
+ * Whether a value is an object of fields, or absent: an object only one side has is compared with an empty one, field by
+ * field. An exact number is a value, never an object of fields.
+ */
+const record = (value: unknown): value is Record<string, unknown> | undefined =>
+  value === undefined || (isRecord(value) && !isExactNumber(value))
+
+/** An object of fields as its document wrote it (a real one escaped because it looks like a reserved form, unescaped), or empty. */
+function plainRecord(value: Record<string, unknown> | undefined): Record<string, unknown> {
+  const plain = unescapeReserved(value)
+  return isRecord(plain) ? plain : {}
+}
 
 /** The `data` fields a row draws itself. */
 const drawnByRow: ReadonlySet<string> = new Set(['signature', 'attributes'])
@@ -47,7 +58,8 @@ export function dataChanges(before: Entity, after: Entity, presentation: Readonl
     const facts = field === undefined ? [] : contractChanges(field, a, b)
     if (facts.length) changes.push(...facts)
     else if (record(a) && record(b)) {
-      const [x, y] = [a ?? {}, b ?? {}]
+      // A real object escaped because it looks like a reserved form is compared as its document wrote it.
+      const [x, y] = [plainRecord(a), plainRecord(b)]
       for (const key of [...new Set([...Object.keys(x), ...Object.keys(y)])].toSorted()) walk(`${path}.${key}`, x[key], y[key])
     } else if (field !== undefined && !(readableValue(a) && readableValue(b))) details.push(field)
     else {

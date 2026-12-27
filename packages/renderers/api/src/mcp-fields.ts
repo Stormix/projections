@@ -2,6 +2,7 @@
 // and new value: its title, size, annotations and output, its parameters' descriptions (nested ones by path), and what
 // its schemas say beyond their types (their residue).
 import type {Entity} from '@githubnext/projections-schemas'
+import {isExactNumber, unescapeReserved} from '@githubnext/projections-renderer-sdk/presentation'
 import {maxSchemaDepth} from './constants.js'
 import {isRecord, parametersOf, text, type ChangedItem} from './mcp.js'
 
@@ -32,14 +33,19 @@ const outputOf = (entity: Entity): string | undefined => {
 
 const code = (value: string | undefined): string | undefined => (value === undefined ? undefined : `\`${value}\``)
 
-/** A value as stable JSON: object keys sorted, so a reordering isn't a change. */
+/**
+ * A value as stable JSON: object keys sorted, so a reordering isn't a change; an exact number as its number
+ * (`9223372036854775807`), and a real object escaped because it looks like one as its document wrote it.
+ */
 function stable(value: unknown): string {
-  if (Array.isArray(value)) return `[${value.map(stable).join(',')}]`
-  if (isRecord(value)) {
-    const keys = Object.keys(value).toSorted()
-    return `{${keys.map(key => `${JSON.stringify(key)}:${stable(value[key])}`).join(',')}}`
+  if (isExactNumber(value)) return value.exactNumber
+  const plain = unescapeReserved(value)
+  if (Array.isArray(plain)) return `[${plain.map(stable).join(',')}]`
+  if (isRecord(plain)) {
+    const keys = Object.keys(plain).toSorted()
+    return `{${keys.map(key => `${JSON.stringify(key)}:${stable(plain[key])}`).join(',')}}`
   }
-  return value === undefined ? 'null' : JSON.stringify(value)
+  return plain === undefined ? 'null' : JSON.stringify(plain)
 }
 
 /**

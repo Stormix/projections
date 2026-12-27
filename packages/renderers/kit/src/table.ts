@@ -1,11 +1,24 @@
 // A data table's ordering, framework-free: what each column sorts by and how a comparison's rows are ordered. The sort
 // as renderer controls is `table-controls.ts`; `DataTable` (src/react/data-table.tsx) draws the table.
-import type {ChangeStatus} from '@githubnext/projections-schemas'
+import type {ChangeStatus, ExactNumber} from '@githubnext/projections-schemas'
 import {isChanged} from './emphasis.js'
 import {compareIds} from '@githubnext/projections-renderer-sdk/order'
+import {isExactNumber, numberValue} from '@githubnext/projections-renderer-sdk/presentation'
 
-/** A cell's value, as a column reads it from one version of a row: what it sorts by and, by default, shows. */
-export type TableValue = string | number | boolean | null | undefined
+/**
+ * A cell's value, as a column reads it from one version of a row: what it sorts by and, by default, shows. An exact
+ * number shows as its exact text and sorts as a number (by its nearest double, `numberValue`).
+ */
+export type TableValue = string | number | boolean | null | undefined | ExactNumber
+
+/** A cell's value as text: an exact number's exact text, anything else as `String` writes it. */
+export const tableValueText = (value: TableValue): string => (isExactNumber(value) ? value.exactNumber : String(value))
+
+/** Whether a cell holds the same value in two versions: an exact number by its text, anything else by `Object.is`. */
+export function sameTableValue(a: TableValue, b: TableValue): boolean {
+  if (isExactNumber(a) && isExactNumber(b)) return a.exactNumber === b.exactNumber
+  else return Object.is(a, b)
+}
 
 /** Which way a column sorts. */
 export type SortDirection = 'ascending' | 'descending'
@@ -77,15 +90,18 @@ function columnComparison<T>(column: SortableColumn<T>, rows: readonly TableRow<
   const numeric =
     column.sort === 'number' ||
     (column.sort === undefined &&
-      rows.some(row => typeof value(sortedVersion(row)) === 'number') &&
+      rows.some(row => {
+        const read = value(sortedVersion(row))
+        return typeof read === 'number' || isExactNumber(read)
+      }) &&
       rows.every(row => {
         const read = value(sortedVersion(row))
-        return missing(read) || typeof read === 'number'
+        return missing(read) || typeof read === 'number' || isExactNumber(read)
       }))
   const key = (item: T): TableValue => {
     const read = value(item)
     if (!numeric || missing(read)) return read
-    const number = typeof read === 'number' ? read : Number(read)
+    const number = numberValue(read) ?? Number(read)
     return Number.isNaN(number) ? undefined : number
   }
   return {
@@ -94,7 +110,7 @@ function columnComparison<T>(column: SortableColumn<T>, rows: readonly TableRow<
       const [x, y] = [key(a), key(b)]
       if (numeric) return (x as number) - (y as number)
       if (typeof x === 'boolean' && typeof y === 'boolean') return Number(x) - Number(y)
-      return collator.compare(String(x), String(y))
+      return collator.compare(tableValueText(x), tableValueText(y))
     },
   }
 }
@@ -129,7 +145,7 @@ export function sortTableRows<T, R extends TableRow<T>>(
     options.label ??
     ((item: T) => {
       const value = first?.value?.(item)
-      return missing(value) ? '' : String(value)
+      return missing(value) ? '' : tableValueText(value)
     })
   const sign = sort?.direction === 'descending' ? -1 : 1
   const order = new Map(rows.map((row, index) => [row.id, index]))

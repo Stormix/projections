@@ -15,6 +15,7 @@ import {signGrowth} from './step-sign.js'
 import {surfaceMark} from '../surfaces.js'
 import {breakable} from './breakable.js'
 import {ChangeSign, signIcons} from './change-sign.js'
+import {shownValue, type ValueNode} from './shown-value.js'
 
 /**
  * A chip's label as drawn: a plain string is data text (an identifier, a name, a version) that wraps only between its
@@ -28,8 +29,8 @@ function chipLabel(label: ReactNode): ReactNode {
 
 /** Props of `Chip`. */
 export interface ChipProps {
-  /** What the chip names. */
-  label: ReactNode
+  /** What the chip names; an exact number is drawn as its exact text (`shownValue`). */
+  label: ValueNode
   /** `code` (the default) sets the label in the monospace font as an identifier; `text` keeps the UI font. */
   font?: 'code' | 'text' | undefined
   /** The chip's own change. Unchanged (the default) draws it plain. */
@@ -184,7 +185,7 @@ export function Chip({
           {...declaredFont(declared)}
           {...toneAttributes(tone)}
         >
-          {chipLabel(label)}
+          {chipLabel(shownValue(label))}
         </span>
         {Children.toArray(children).some(child => child !== '') && <span className="pk-chip-trailing pk-label">{children}</span>}
         {description && <span className="sr-only">, {description}</span>}

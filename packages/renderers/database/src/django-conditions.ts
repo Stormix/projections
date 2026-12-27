@@ -1,3 +1,5 @@
+import {isExactNumber} from '@githubnext/projections-renderer-sdk/presentation'
+
 /** Whether a value is an object of fields: not null, and not an array. */
 export const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -31,7 +33,8 @@ export function djangoCondition(value: unknown): string | undefined {
 }
 
 /**
- * A value of a Django expression, in Python as its source writes it: `False`, `'open'`, `Q(archived=False)`, `F('end')`.
+ * A value of a Django expression, in Python as its source writes it: `False`, `'open'`, `Q(archived=False)`, `F('end')`,
+ * and an exact number as its number (`9223372036854775807`).
  * A run-time deconstruction (`django-schema`) is its `expression` path with `args` and `kwargs`; a migration's call
  * (`django-migrations`) is its `call` with any `args` and `kwargs`; source text a migration doesn't read is its
  * `expression` alone, drawn as written. `undefined` for anything else, so the row draws no predicate rather than a
@@ -40,6 +43,7 @@ export function djangoCondition(value: unknown): string | undefined {
 function pythonValue(value: unknown): Python | undefined {
   if (value === null || typeof value === 'boolean') return simple(pythonLiterals[String(value)] ?? '')
   if (typeof value === 'number') return simple(String(value))
+  if (isExactNumber(value)) return simple(value.exactNumber)
   if (typeof value === 'string') return simple(`'${value.replaceAll('\\', '\\\\').replaceAll("'", "\\'")}'`)
   if (Array.isArray(value)) return listOf(value)
   if (!isRecord(value)) return undefined

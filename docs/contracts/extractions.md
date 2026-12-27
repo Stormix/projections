@@ -158,9 +158,17 @@ canonical text.
   Engine doesn't interpret the form. It's an object like any other, and an
   extractor that writes the bare number still gets `unsafe-integer`, whose
   message names this form.
-- **Reading.** A renderer that reads the form shows its text as the number, and
-  unescapes a [collision](#reserved-forms). One that doesn't shows the object,
-  which is visible rather than wrong.
+- **Reading.** The renderer SDK reads it: `isExactNumber`, `valueText` (a
+  number's exact text, a JSON number's or an exact number's), `numberValue` (its
+  nearest double, for sorting and scales, never for showing) and
+  `unescapeReserved` (a real object escaped because it looks like a form, as its
+  document wrote it). The kit's `formatValue`, `valueLiteral` and `formatChange`
+  write an exact number as its bare number, its value components (`ValueChange`,
+  `Fact`, `Field` and the rest) draw one passed straight from the data as its
+  exact text
+  ([renderer kit guide](../guides/renderer-kit-type.md#exact-numbers)), and the
+  built-in renderers and the CLI's brief show it exactly. A renderer that
+  doesn't read the form shows the object, which is visible rather than wrong.
 
 See [exact numbers](../design/proposals/exact-numbers.md) for the design.
 
