@@ -40,6 +40,11 @@
           "type": "object",
           "propertyNames": {"pattern": "^[a-z-]+/[a-z0-9-]+$"},
           "additionalProperties": {"type": "string", "minLength": 1, "pattern": "\\S"}
+        },
+        "php": {
+          "type": "object",
+          "propertyNames": {"pattern": "^[a-z-]+/[a-z0-9-]+$"},
+          "additionalProperties": {"type": "string", "minLength": 1, "pattern": "\\S"}
         }
       },
       "additionalProperties": false

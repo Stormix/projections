@@ -7,7 +7,8 @@
     {"language":"rust","title":"Rust"},
     {"language":"go","title":"Go"},
     {"language":"dotnet","title":"C#"},
-    {"language":"java","title":"Java"}
+    {"language":"java","title":"Java"},
+    {"language":"php","title":"PHP"}
   ],
   "constants": [
     {
@@ -361,7 +362,8 @@
         "rust": ["Context::read"],
         "go": ["ReadRequest"],
         "dotnet": ["Request.ReadStdin()","Request.Read()"],
-        "java": ["Request.readStdin()","Request.read()"]
+        "java": ["Request.readStdin()","Request.read()"],
+        "php": ["Request::readStdin()","Request::read()"]
       }
     },
     {
@@ -372,7 +374,8 @@
         "rust": ["Context::root"],
         "go": ["Request.Root"],
         "dotnet": ["Request.Root"],
-        "java": ["Request.root()"]
+        "java": ["Request.root()"],
+        "php": ["Request::root()"]
       }
     },
     {
@@ -383,7 +386,8 @@
         "rust": ["Context::repository_root"],
         "go": ["Request.RepositoryRoot"],
         "dotnet": ["Request.RepositoryRoot"],
-        "java": ["Request.repositoryRoot()"]
+        "java": ["Request.repositoryRoot()"],
+        "php": ["Request::repositoryRoot()"]
       }
     },
     {
@@ -394,7 +398,8 @@
         "rust": ["Context::project"],
         "go": ["Request.Project"],
         "dotnet": ["Request.Project"],
-        "java": ["Request.project()"]
+        "java": ["Request.project()"],
+        "php": ["Request::project()"]
       }
     },
     {
@@ -405,7 +410,8 @@
         "rust": ["Context::files"],
         "go": ["Request.Files"],
         "dotnet": ["Request.Files()"],
-        "java": ["Request.files()"]
+        "java": ["Request.files()"],
+        "php": ["Request::files()"]
       }
     },
     {
@@ -416,7 +422,8 @@
         "rust": ["Context::definition"],
         "go": ["Request.Definition"],
         "dotnet": ["Request.Definition"],
-        "java": ["Request.definition()"]
+        "java": ["Request.definition()"],
+        "php": ["Request::definition()"]
       }
     },
     {
@@ -427,7 +434,8 @@
         "rust": ["input"],
         "go": ["Request.Inputs","Request.DecodeInputs"],
         "dotnet": ["Request.Inputs"],
-        "java": ["Request.inputs()"]
+        "java": ["Request.inputs()"],
+        "php": ["Request::inputs()"]
       }
     },
     {
@@ -438,7 +446,8 @@
         "rust": ["Context::checkout"],
         "go": ["Request.Checkout"],
         "dotnet": ["Request.Checkout"],
-        "java": ["Request.checkout()"]
+        "java": ["Request.checkout()"],
+        "php": ["Request::checkout()"]
       }
     },
     {
@@ -449,7 +458,8 @@
         "rust": ["Context::cache_directory"],
         "go": ["Request.CacheDirectory"],
         "dotnet": ["Request.CacheDirectory"],
-        "java": ["Request.cacheDirectory()"]
+        "java": ["Request.cacheDirectory()"],
+        "php": ["Request::cacheDirectory()"]
       }
     },
     {
@@ -460,7 +470,8 @@
         "rust": ["Context::trusted"],
         "go": ["Request.Trusted"],
         "dotnet": ["Request.Trusted"],
-        "java": ["Request.trusted()"]
+        "java": ["Request.trusted()"],
+        "php": ["Request::trusted()"]
       }
     },
     {
@@ -471,7 +482,8 @@
         "rust": ["Context::tool","ToolCommand"],
         "go": ["Request.Run"],
         "dotnet": ["Request.Run()"],
-        "java": ["Request.run()","ToolCommand"]
+        "java": ["Request.run()","ToolCommand"],
+        "php": ["Request::run()"]
       }
     },
     {
@@ -482,7 +494,8 @@
         "rust": ["Context::subject_exists"],
         "go": ["Request.SubjectExists"],
         "dotnet": ["Request.SubjectExists()"],
-        "java": ["Request.subjectExists()"]
+        "java": ["Request.subjectExists()"],
+        "php": ["Request::subjectExists()"]
       }
     },
     {
@@ -493,7 +506,8 @@
         "rust": ["Context::subject_matches"],
         "go": ["Request.SubjectMatches"],
         "dotnet": ["Request.SubjectMatches()"],
-        "java": ["Request.subjectMatches()"]
+        "java": ["Request.subjectMatches()"],
+        "php": ["Request::subjectMatches()"]
       }
     },
     {
@@ -504,7 +518,8 @@
         "rust": ["Context::finish"],
         "go": ["Request.Finish"],
         "dotnet": ["Request.Finish()"],
-        "java": ["Request.finish()"]
+        "java": ["Request.finish()"],
+        "php": ["Request::finish()"]
       }
     },
     {
@@ -515,7 +530,8 @@
         "rust": ["extraction","normalize_extraction"],
         "go": ["Extraction","Normalize"],
         "dotnet": ["Request.Finish()"],
-        "java": ["Request.finish()"]
+        "java": ["Request.finish()"],
+        "php": ["Request::finish()"]
       }
     },
     {
@@ -526,7 +542,8 @@
         "rust": ["run"],
         "go": ["Result","Write"],
         "dotnet": ["Request.Write()"],
-        "java": ["Request.write()"]
+        "java": ["Request.write()"],
+        "php": ["Request::write()"]
       }
     },
     {
@@ -537,7 +554,8 @@
         "rust": ["run","serve"],
         "go": ["Run"],
         "dotnet": ["Extractor.Run()","Extractor.RunAsync()"],
-        "java": ["Extractor.run()"]
+        "java": ["Extractor.run()"],
+        "php": ["Extractor::run()"]
       }
     },
     {"concept":"The protocol's version","constants":["protocolVersion"]},
@@ -550,7 +568,8 @@
         "rust": ["Presentation"],
         "go": ["Presentation"],
         "dotnet": ["Presentation"],
-        "java": ["Presentation"]
+        "java": ["Presentation"],
+        "php": ["Presentation"]
       }
     },
     {
@@ -561,7 +580,8 @@
         "rust": ["Basis"],
         "go": ["NewBasis"],
         "dotnet": ["Basis.Of()"],
-        "java": ["Basis.of()"]
+        "java": ["Basis.of()"],
+        "php": {"gap":"not yet: the generated-values tier comes next"}
       }
     },
     {
@@ -572,7 +592,8 @@
         "rust": ["basis_digest"],
         "go": ["BasisDigest"],
         "dotnet": ["Basis.Digest()"],
-        "java": ["Basis.digest()"]
+        "java": ["Basis.digest()"],
+        "php": {"gap":"not yet: the generated-values tier comes next"}
       }
     },
     {
@@ -583,7 +604,8 @@
         "rust": ["Context::generations"],
         "go": ["LoadGenerations"],
         "dotnet": ["Generations.Read()"],
-        "java": ["Generations.read()"]
+        "java": ["Generations.read()"],
+        "php": {"gap":"not yet: the generated-values tier comes next"}
       }
     },
     {
@@ -594,7 +616,8 @@
         "rust": ["Generations::generate"],
         "go": ["Generate"],
         "dotnet": ["Generations.Generate()"],
-        "java": ["Generations.generate()"]
+        "java": ["Generations.generate()"],
+        "php": {"gap":"not yet: the generated-values tier comes next"}
       }
     },
     {
@@ -605,7 +628,8 @@
         "rust": ["canonical_json"],
         "go": ["CanonicalJSON"],
         "dotnet": ["CanonicalJson.Write()"],
-        "java": ["CanonicalJson.write()"]
+        "java": ["CanonicalJson.write()"],
+        "php": ["CanonicalJson::encode()"]
       }
     },
     {"concept":"The basis limits","constants":["maxBasisParts","maxBasisPartBytes"]},
@@ -617,7 +641,8 @@
         "rust": ["Written"],
         "go": ["Written"],
         "dotnet": ["Written"],
-        "java": ["Written"]
+        "java": ["Written"],
+        "php": ["Written"]
       }
     },
     {
@@ -628,7 +653,8 @@
         "rust": ["written_text"],
         "go": ["WrittenText"],
         "dotnet": ["Written.Text()"],
-        "java": ["Written.text()"]
+        "java": ["Written.text()"],
+        "php": ["Written::text()"]
       }
     },
     {
@@ -639,7 +665,8 @@
         "rust": ["pipeline::Pipeline"],
         "go": ["pipeline.Pipeline"],
         "dotnet": ["Pipeline"],
-        "java": ["Pipeline"]
+        "java": ["Pipeline"],
+        "php": ["Pipeline"]
       }
     },
     {
@@ -650,7 +677,8 @@
         "rust": ["testing::compose"],
         "go": ["pipeline.Preserve"],
         "dotnet": ["Preservation.Compose()"],
-        "java": ["Preservation.compose()"]
+        "java": ["Preservation.compose()"],
+        "php": {"gap":"not yet: the pipeline tier comes next"}
       }
     },
     {
@@ -661,7 +689,8 @@
         "rust": ["Context::warn"],
         "go": ["Request.Warn"],
         "dotnet": ["Request.Warn()"],
-        "java": ["Request.warn()"]
+        "java": ["Request.warn()"],
+        "php": ["Request::warn()"]
       }
     },
     {
@@ -672,7 +701,8 @@
         "rust": ["Diagnostic"],
         "go": ["Diagnostic"],
         "dotnet": ["Diagnostic"],
-        "java": ["Diagnostic"]
+        "java": ["Diagnostic"],
+        "php": ["Diagnostic"]
       }
     },
     {"concept":"The most warnings kept","constants":["maxWarnings"]},
@@ -684,7 +714,8 @@
         "rust": {"gap":"`eprintln!` writes to stderr, the run's log"},
         "go": ["Log"],
         "dotnet": ["Extractor.Log()"],
-        "java": ["Extractor.log()"]
+        "java": ["Extractor.log()"],
+        "php": ["Extractor::log()"]
       }
     },
     {
@@ -695,7 +726,8 @@
         "rust": ["fail"],
         "go": ["Fail"],
         "dotnet": ["Extractor.Fail()"],
-        "java": ["Extractor.fail()"]
+        "java": ["Extractor.fail()"],
+        "php": ["Extractor::fail()"]
       }
     },
     {
@@ -706,7 +738,8 @@
         "rust": ["Failed"],
         "go": ["Failed"],
         "dotnet": ["ExtractorFailedException"],
-        "java": ["ExtractorFailedException"]
+        "java": ["ExtractorFailedException"],
+        "php": ["ExtractorFailedException"]
       }
     },
     {
@@ -717,7 +750,8 @@
         "rust": ["Context::estimate_tokens"],
         "go": ["Request.EstimateTokens"],
         "dotnet": ["Request.EstimateTokens()"],
-        "java": ["Request.estimateTokens()"]
+        "java": ["Request.estimateTokens()"],
+        "php": {"gap":"not yet: the tokens tier comes next"}
       }
     },
     {
@@ -728,7 +762,8 @@
         "rust": ["estimate_tokens"],
         "go": ["EstimateTokens"],
         "dotnet": ["Tokens.Estimate()"],
-        "java": ["Tokens.estimate()"]
+        "java": ["Tokens.estimate()"],
+        "php": {"gap":"not yet: the tokens tier comes next"}
       }
     },
     {
@@ -739,7 +774,8 @@
         "rust": ["token_estimators"],
         "go": ["TokenEstimators"],
         "dotnet": ["Tokens.Estimators"],
-        "java": ["Tokens.ESTIMATORS"]
+        "java": ["Tokens.ESTIMATORS"],
+        "php": {"gap":"not yet: the tokens tier comes next"}
       }
     }
   ],

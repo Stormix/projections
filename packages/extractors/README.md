@@ -20,6 +20,7 @@ first.
 | `sdk/` | The public Rust [extractor SDK](sdk/README.md), the only Projections library extractors depend on |
 | `sdk-go/` | The public [Go extractor SDK](sdk-go/README.md), a Go module for custom extractors written in Go |
 | `sdk-java/` | The public [Java extractor SDK](sdk-java/README.md), for custom extractors written in Java, built with the JDK alone |
+| `sdk-php/` | The public [PHP extractor SDK](sdk-php/README.md), for custom extractors written in PHP, with PHP's bundled extensions alone |
 | `catalog/` | The registry of the built-in extractors, in published order ([catalog](catalog/README.md)) |
 | `dotnet-support/` | The shared .NET helper and build orchestration for `dotnet-public-api`, `dotnet-di` and `efcore-schema` ([.NET support](dotnet-support/README.md)) |
 | `typescript-support/` | Builds the self-contained Node helper for `typescript-public-api`, `effect-di` and `nestjs-di`, and the Rust code that runs it ([TypeScript support](typescript-support/README.md)) |

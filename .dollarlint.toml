@@ -150,8 +150,9 @@ path = "packages/schemas/schemas/"
 # other tool configs), shadcn (the vendored registry items in packages/host/core/src/ui/components/upstream),
 # cargo-nextest (.config/nextest.toml, whose schema SchemaStore's catalog points at nexte.st), json-schema.org (the
 # 2020-12 meta-schema our own schemas declare) and spec.openapis.org (the OpenAPI 3 schema SchemaStore's catalog points
-# at for openapi-spec's fixture documents).
-allowedDomains = ["*.schemastore.org", "ui.shadcn.com", "nexte.st", "json-schema.org", "spec.openapis.org"]
+# at for openapi-spec's fixture documents) and getcomposer.org (Composer's, which SchemaStore's catalog points the PHP
+# SDK's composer.json at).
+allowedDomains = ["*.schemastore.org", "ui.shadcn.com", "nexte.st", "json-schema.org", "spec.openapis.org", "getcomposer.org"]
 
 # Extractions: renderer fixtures and scenarios, comparator fixtures, and extractor goldens.
 [[schemas.associations]]

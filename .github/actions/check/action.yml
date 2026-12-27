@@ -102,6 +102,16 @@ runs:
         java-version: |
           17
           25
+    # The PHP SDK's checks (checks: the php gate) and its tests and conformance driver (node) need PHP. Ubuntu's and
+    # Windows' images have it, 8.3 (the SDK's floor) and newer; macOS's doesn't, so Homebrew installs its PHP there.
+    - if: runner.os == 'macOS' && (contains(inputs.part, 'checks') || contains(inputs.part, 'node'))
+      shell: bash
+      env:
+        HOMEBREW_NO_AUTO_UPDATE: '1'
+        HOMEBREW_NO_INSTALL_CLEANUP: '1'
+      run: |
+        brew install php
+        echo "$(brew --prefix php)/bin" >> "$GITHUB_PATH"
     - if: inputs.native == 'true' || contains(inputs.part, 'upgrade')
       uses: actions/setup-python@v7.0.0
       with:

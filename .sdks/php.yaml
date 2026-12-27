@@ -1,0 +1,14 @@
+# yaml-language-server: $schema=../packages/schemas/internal/sdks.json
+# The PHP extractor SDK (docs/contracts/extractors.md#conformance), the Composer package githubnext/projections-php, for
+# PHP 8.3 or later with PHP's bundled extensions alone.
+language: php
+title: PHP
+root: packages/extractors/sdk-php
+packages: [packages/extractors/sdk-php/src]
+published: githubnext/projections-php
+manifest: packages/extractors/sdk-php/composer.json
+driver:
+  # Without php.ini, so the SDK runs on PHP's built-in extensions alone and no debugger or profiler a machine enables
+  # writes to its output.
+  run: {argv: [php, -n, packages/extractors/sdk-php/conformance/driver.php]}
+tiers: [core]

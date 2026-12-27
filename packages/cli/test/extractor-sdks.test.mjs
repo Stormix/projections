@@ -69,6 +69,15 @@ const languages = {
       new RegExp(`^\\s*public\\s+[^;=(){}\\n]*\\b${escape(name)}\\s*[(=]`, 'mu'),
     ],
   },
+  php: {
+    source: name => name.endsWith('.php'),
+    declares: name => [
+      new RegExp(`\\b(?:class|interface|trait|enum)\\s+${escape(name)}\\b`, 'u'),
+      // A public method or constant.
+      new RegExp(`^\\s*(?:final\\s+)?public\\s+(?:static\\s+)?function\\s+${escape(name)}\\s*\\(`, 'mu'),
+      new RegExp(`^\\s*(?:final\\s+)?public\\s+const\\s+(?:\\w+\\s+)?${escape(name)}\\s*=`, 'mu'),
+    ],
+  },
 }
 
 /** Each SDK `.sdks/` declares, by the title its column has: its packages' sources and how they declare a name. */
