@@ -135,7 +135,11 @@ fn read_at(file: &Path) -> Option<Record> {
 /// that writing a record, and checking and removing one, are each a single step to every process: a viewer that stops
 /// never removes the record a viewer replacing it wrote meanwhile.
 fn locked<T>(root: &Path, then: impl FnOnce(&Path) -> Result<T>) -> Result<T> {
-    let file = path(root)?;
+    locked_at(&path(root)?, then)
+}
+
+/// [`locked`] for the record's file at `file`.
+fn locked_at<T>(file: &Path, then: impl FnOnce(&Path) -> Result<T>) -> Result<T> {
     let directory = file.parent().context("The viewer's record has no directory")?;
     crate::cache::private_directory(directory.parent().unwrap_or(directory))?;
     crate::cache::private_directory(directory)?;
@@ -150,8 +154,8 @@ fn locked<T>(root: &Path, then: impl FnOnce(&Path) -> Result<T>) -> Result<T> {
     let lock = options
         .open(file.with_extension("lock"))
         .context("Cannot lock the viewer's record")?;
-    lock.lock().context("Cannot lock the viewer's record")?;
-    then(&file)
+    let _lock = crate::file_lock::Held::exclusive(lock).context("Cannot lock the viewer's record")?;
+    then(file)
 }
 
 /// Records the viewer for `root`, replacing any earlier record.
@@ -301,6 +305,17 @@ pub fn process_alive(pid: u32) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(unix)]
+    #[test]
+    fn a_record_s_lock_ends_with_its_change_while_a_forked_child_holds_it() {
+        let base = tempfile::tempdir().unwrap();
+        let file = base.path().join("views").join("project.json");
+        let child = locked_at(&file, |_| Ok(crate::file_lock::ForkedChild::spawn())).unwrap();
+        let free = std::fs::File::open(file.with_extension("lock")).unwrap().try_lock().is_ok();
+        child.exec();
+        assert!(free, "the child's copy kept the record's lock");
+    }
 
     #[test]
     fn records_round_trip_and_reject_other_documents() {

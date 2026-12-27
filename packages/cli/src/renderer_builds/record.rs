@@ -13,7 +13,9 @@
 //! build's process names its group before it runs anything (on Unix), and a claim made while another of the package's
 //! writers is live is overlapped, which never publishes; the next view builds alone. A writer is live while its file
 //! is locked or, on Unix, while anything in its process group still runs, which can outlive npm and the service (on
-//! Windows a Job Object ends the build's processes with either). Otherwise its file is stale and is removed.
+//! Windows a Job Object ends the build's processes with either). Otherwise its file is stale and is removed. A
+//! writer's lock ends when the service lets go of it, even while a child another thread forked still has the file
+//! open ([`crate::file_lock`]).
 //!
 //! A record names the renderer package's absolute path and is written atomically; anything unreadable or in another
 //! format is no record.
@@ -32,6 +34,7 @@ use sha2::{Digest, Sha256};
 #[cfg(unix)]
 use super::constants::PROCESS_ID_DIGITS;
 use super::constants::{RECORD_NAME_LENGTH, RECORD_VERSION, WRITER_EXTENSION};
+use crate::file_lock::Held;
 
 /// A package's saved record.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -61,7 +64,7 @@ fn writer_file(directory: &Path, package: &Path, writer: &str) -> PathBuf {
 
 /// A build writing a package's bundle: its writer file, locked while this service runs it.
 pub(super) struct Writer {
-    lock: Option<File>,
+    lock: Option<Held>,
     path: PathBuf,
 }
 
@@ -69,7 +72,7 @@ impl Writer {
     /// The locked file's descriptor, for the build's process to name its group in ([`name_group`]).
     #[cfg(unix)]
     pub(super) fn descriptor(&self) -> Option<std::os::fd::RawFd> {
-        self.lock.as_ref().map(std::os::fd::AsRawFd::as_raw_fd)
+        self.lock.as_ref().map(|lock| std::os::fd::AsRawFd::as_raw_fd(lock.file()))
     }
 }
 
@@ -112,7 +115,7 @@ impl Drop for Writer {
 /// Whether a writer file's build may still be writing: its file is locked, or, on Unix, its process group has a
 /// member. A file that can't be checked counts as live, so nothing is published from what its build may have written.
 fn live(path: &Path) -> bool {
-    match File::open(path).map(|file| file.try_lock()) {
+    match File::open(path).map(|file| Held::try_exclusive(file).map(drop)) {
         // Unlocked: its build lives on only in its process group, if the file names one (a build that never started
         // names none).
         Ok(Ok(())) => match std::fs::read_to_string(path) {
@@ -145,11 +148,11 @@ pub(super) fn group_running(_group: u32) -> bool {
 pub(super) fn writer(directory: &Path, package: &Path, writer: &str) -> std::io::Result<Writer> {
     locked(directory, package, |_| {
         let path = writer_file(directory, package, writer);
-        let lock = File::options().write(true).create(true).truncate(false).open(&path)?;
+        let file = File::options().write(true).create(true).truncate(false).open(&path)?;
         // Its name is its own: if anything holds it, that's an error, never a wait under the package's lock. A file
         // left by a process that had this one's id is emptied once locked.
-        lock.try_lock().map_err(std::io::Error::from)?;
-        lock.set_len(0)?;
+        let lock = Held::try_exclusive(file).map_err(std::io::Error::from)?;
+        lock.file().set_len(0)?;
         Ok(Writer { lock: Some(lock), path })
     })
 }
@@ -197,11 +200,10 @@ fn store(path: &Path, record: &Value) -> std::io::Result<()> {
 }
 
 /// Runs `change` on the package's record file while holding its lock.
-fn locked<T>(directory: &Path, package: &Path, change: impl FnOnce(&Path) -> std::io::Result<T>) -> std::io::Result<T> {
+pub(super) fn locked<T>(directory: &Path, package: &Path, change: impl FnOnce(&Path) -> std::io::Result<T>) -> std::io::Result<T> {
     std::fs::create_dir_all(directory)?;
     let path = file(directory, package);
-    let lock = File::create(path.with_extension("lock"))?;
-    lock.lock()?;
+    let _lock = Held::exclusive(File::create(path.with_extension("lock"))?)?;
     change(&path)
 }
 

@@ -272,7 +272,7 @@ static CHANGED: Condvar = Condvar::new();
 
 /// An extraction's hold on the toolchain caches, released when dropped.
 pub struct Lease {
-    locks: Vec<fs::File>,
+    locks: Vec<crate::file_lock::Held>,
     /// The keyed directories it was given, marked used when it ends.
     used: Vec<PathBuf>,
     /// The custom extractor's cache, when it was given one.
@@ -327,8 +327,7 @@ impl Lease {
                 if kind.sharing == Sharing::Projection {
                     crate::cache::private_directory(&path).ok()?;
                 }
-                lock.lock_shared().ok()?;
-                Some((path, lock, key.is_some()))
+                Some((path, crate::file_lock::Held::shared(lock).ok()?, key.is_some()))
             });
             let path = match owned {
                 Some((path, lock, keyed)) => {
@@ -572,13 +571,12 @@ fn trim(kind: &Kind, base: &Path, budget: u64, wait: bool) -> Result<Trimmed> {
         }
         turn
     };
-    let lock = prepare(kind, base)?;
-    if lock.try_lock().is_err() {
+    let Ok(_lock) = crate::file_lock::Held::try_exclusive(prepare(kind, base)?) else {
         trimmed.before = size(kind, &path);
         trimmed.after = trimmed.before;
         trimmed.busy = true;
         return Ok(trimmed);
-    }
+    };
     let mut entries = entries(kind, &path);
     trimmed.before = entries.iter().map(|entry| entry.bytes).sum();
     trimmed.after = trimmed.before;

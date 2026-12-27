@@ -20,6 +20,7 @@ pub mod explore;
 pub mod extract;
 pub mod extraction_cache;
 pub mod extractors;
+pub(crate) mod file_lock;
 pub mod fixtures;
 pub(crate) mod footprint;
 pub mod generation_store;

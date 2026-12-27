@@ -264,17 +264,31 @@ fn trimming_waits_for_this_process_extractions_and_holds_new_ones_back() {
         assert!(file.exists());
         order.lock().unwrap().push("extracted");
         drop(running);
-        // Trimmed only once the extraction is done; if a forked child still held its lock then, once it is
-        // released.
-        let mut trimmed = trimmer.join().unwrap();
-        if trimmed.busy {
-            trimmed = settled(&GO, base.path(), 10);
-        }
-        assert_eq!(trimmed.removed, 1);
+        // Trimmed only once the extraction is done.
+        let trimmed = trimmer.join().unwrap();
+        assert_eq!((trimmed.removed, trimmed.busy), (1, false));
     });
     assert_eq!(*order.lock().unwrap(), ["extracted", "trimmed"]);
     // Leases are granted again once it's done.
     let _again = Lease::acquire(Some(base.path()), &Scope::default(), &mut environment);
+}
+
+#[cfg(unix)]
+#[test]
+fn a_finished_extraction_s_lease_ends_while_a_forked_child_holds_its_lock() {
+    let base = tempfile::tempdir().unwrap();
+    let file = entry(&GO.path(base.path()), "00/entry-d", 1000, 4000);
+    let running = Lease::acquire(Some(base.path()), &Scope::default(), &mut BTreeMap::new());
+    let child = crate::file_lock::ForkedChild::spawn();
+    drop(running);
+    // Probed without waiting: a trim waits for every lease in this process, and another test's extraction may be
+    // waiting on a pipe the paused child holds.
+    let free = crate::file_lock::Held::try_exclusive(prepare(&GO, base.path()).unwrap()).is_ok();
+    child.exec();
+    assert!(free, "the child's copy kept the finished lease's lock");
+    let trimmed = trim(&GO, base.path(), 10, true).unwrap();
+    assert_eq!((trimmed.removed, trimmed.busy), (1, false));
+    assert!(!file.exists());
 }
 
 #[cfg(unix)]

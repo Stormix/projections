@@ -4,7 +4,7 @@
 //! and cleaning a repository's workspaces.
 
 use super::{SLOTS, Strategy, clone_file, directory};
-use crate::runtime::Runner;
+use crate::{file_lock::Held, runtime::Runner};
 use anyhow::{Context, Result};
 use serde_json::{Value, json};
 use std::{
@@ -29,7 +29,7 @@ pub struct Lease {
     /// Where the extractor's process group is recorded while it runs, so the next lease stops it if this run is killed
     /// ([`crate::supervision::reclaim`]).
     pub running: PathBuf,
-    _lock: fs::File,
+    _lock: Held,
 }
 
 /// The record of the links a run lent a workspace's checkout, in its slot.
@@ -118,16 +118,16 @@ fn slots(runner: &Runner) -> Result<PathBuf> {
 
 /// The first free slot of `family`, locked, else the first once it frees; its directory is (re)created while locked,
 /// since [`clean`] may have removed it.
-fn slot(base: &Path, family: &str) -> Result<(PathBuf, fs::File)> {
+fn slot(base: &Path, family: &str) -> Result<(PathBuf, Held)> {
     let mut chosen = None;
     for slot in 0..SLOTS {
         let name = format!("{family}-{slot}");
-        let lock = fs::OpenOptions::new()
+        let file = fs::OpenOptions::new()
             .create(true)
             .truncate(false)
             .write(true)
             .open(lock_path(base, &name))?;
-        if lock.try_lock().is_ok() {
+        if let Ok(lock) = Held::try_exclusive(file) {
             chosen = Some((name, lock));
             break;
         }
@@ -136,8 +136,7 @@ fn slot(base: &Path, family: &str) -> Result<(PathBuf, fs::File)> {
         Some(chosen) => chosen,
         None => {
             let name = format!("{family}-0");
-            let lock = fs::OpenOptions::new().write(true).open(lock_path(base, &name))?;
-            lock.lock()?;
+            let lock = Held::exclusive(fs::OpenOptions::new().write(true).open(lock_path(base, &name))?)?;
             (name, lock)
         }
     };
@@ -158,7 +157,7 @@ fn held(path: &Path) -> bool {
     fs::OpenOptions::new()
         .write(true)
         .open(path)
-        .is_ok_and(|lock| lock.try_lock().is_err())
+        .is_ok_and(|file| Held::try_exclusive(file).is_err())
 }
 
 /// A slot's lock in versions that kept it inside the slot, in [`directory`].
@@ -344,7 +343,7 @@ fn clean_with(runner: &Runner, mut removing: impl FnMut(&Path)) -> Result<Cleane
             continue;
         }
         let name = entry.file_name().to_string_lossy().into_owned();
-        let Ok(lock) = fs::OpenOptions::new()
+        let Ok(file) = fs::OpenOptions::new()
             .create(true)
             .truncate(false)
             .write(true)
@@ -352,13 +351,13 @@ fn clean_with(runner: &Runner, mut removing: impl FnMut(&Path)) -> Result<Cleane
         else {
             continue;
         };
-        if lock.try_lock().is_err() {
+        let Ok(lock) = Held::try_exclusive(file) else {
             kept.push(Kept {
                 name,
                 reason: IN_USE.into(),
             });
             continue;
-        }
+        };
         // Another clean may have removed it while this one waited.
         if !real_directory(&home) {
             continue;
@@ -385,16 +384,16 @@ fn clean_with(runner: &Runner, mut removing: impl FnMut(&Path)) -> Result<Cleane
         if !real_directory(&home) {
             continue;
         }
-        let Ok(lock) = fs::OpenOptions::new().write(true).open(home.join(LEGACY_LOCK)) else {
+        let Ok(file) = fs::OpenOptions::new().write(true).open(home.join(LEGACY_LOCK)) else {
             continue;
         };
-        if lock.try_lock().is_err() {
+        let Ok(lock) = Held::try_exclusive(file) else {
             kept.push(Kept {
                 name: entry.file_name().to_string_lossy().into_owned(),
                 reason: IN_USE.into(),
             });
             continue;
-        }
+        };
         release(runner, &root, &home);
         drop(lock);
         remove_dir(&home)?;
@@ -517,6 +516,24 @@ mod tests {
         let again = lease(&runner, &head, Strategy::Worktree, None).unwrap();
         assert!(again.root.ends_with("worktree-0/checkout"), "{}", again.root.display());
         assert_eq!(fs::read_to_string(again.root.join("src.txt")).unwrap(), "first");
+    }
+
+    /// A child another thread forked still has a released slot's lock open: the next run takes that slot, its checkout
+    /// ready, rather than making another.
+    #[cfg(unix)]
+    #[test]
+    fn a_released_slot_is_leased_again_while_a_forked_child_holds_its_lock() {
+        let cache = tempfile::tempdir().unwrap();
+        let base = cache.path().join("slots");
+        crate::cache::private_directory(&base).unwrap();
+        let (first, lock) = slot(&base, "worktree").unwrap();
+        let child = crate::file_lock::ForkedChild::spawn();
+        drop(lock);
+        let busy = held(&lock_path(&base, "worktree-0"));
+        let (again, _lock) = slot(&base, "worktree").unwrap();
+        child.exec();
+        assert!(!busy, "the child's copy kept the slot locked");
+        assert_eq!(again, first);
     }
 
     #[test]

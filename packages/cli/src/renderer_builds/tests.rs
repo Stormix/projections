@@ -601,6 +601,57 @@ fn a_claim_made_while_another_build_writes_the_bundle_never_publishes() {
     drop(second);
 }
 
+#[cfg(unix)]
+#[test]
+fn a_finished_writer_isn_t_kept_live_by_a_child_another_thread_forked() {
+    let root = tempfile::tempdir().unwrap();
+    let (records, package) = (root.path().join("records"), root.path().join("r"));
+    let first = record::writer(&records, &package, "first").unwrap();
+    // A child between fork and exec, with nothing to do with the build, has the first writer's file open too.
+    let child = crate::file_lock::ForkedChild::spawn();
+    drop(first);
+    let second = record::writer(&records, &package, "second").unwrap();
+    let claim = record::claim(&records, &package, "second").unwrap();
+    let published = record::publish(&records, &package, &claim, "sources", "bundle").unwrap();
+    child.exec();
+    drop(second);
+    assert!(published, "the first writer had finished before the second claimed");
+}
+
+#[cfg(unix)]
+#[test]
+fn a_live_writer_overlaps_a_claim_while_a_forked_child_holds_every_writer_s_file() {
+    let root = tempfile::tempdir().unwrap();
+    let (records, package) = (root.path().join("records"), root.path().join("r"));
+    let first = record::writer(&records, &package, "first").unwrap();
+    let second = record::writer(&records, &package, "second").unwrap();
+    let child = crate::file_lock::ForkedChild::spawn();
+    // The second finishing lets go of its own lock, never the first's.
+    drop(second);
+    let third = record::writer(&records, &package, "third").unwrap();
+    let overlapped = record::claim(&records, &package, "third").unwrap();
+    let published_overlapped = record::publish(&records, &package, &overlapped, "sources", "bundle").unwrap();
+    drop(first);
+    let alone = record::claim(&records, &package, "third").unwrap();
+    let published_alone = record::publish(&records, &package, &alone, "sources", "bundle").unwrap();
+    child.exec();
+    drop(third);
+    assert_eq!((published_overlapped, published_alone), (false, true));
+}
+
+#[cfg(unix)]
+#[test]
+fn a_package_s_lock_ends_with_its_change_while_a_forked_child_holds_it() {
+    let root = tempfile::tempdir().unwrap();
+    let (records, package) = (root.path().join("records"), root.path().join("r"));
+    let child = record::locked(&records, &package, |_| Ok(crate::file_lock::ForkedChild::spawn())).unwrap();
+    let lock = std::fs::File::open(records.join(format!("{}.lock", record::name(&package)))).unwrap();
+    let free = lock.try_lock().is_ok();
+    drop(lock);
+    child.exec();
+    assert!(free, "the child's copy kept the package's lock");
+}
+
 #[test]
 fn a_build_that_leaves_no_bundle_publishes_nothing() {
     let root = tempfile::tempdir().unwrap();
