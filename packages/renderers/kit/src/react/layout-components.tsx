@@ -20,7 +20,7 @@ import {Icon} from './icons.js'
 import {cardMemberMark} from './changed-value.js'
 import {statusRoomFor, useComparing, useHeldPane, useSelectable} from './shell/frame.js'
 import {useSelectControl} from './select-control.js'
-import {mixedChange, type ChangeClassification} from '../emphasis.js'
+import {mixedChange, type ChangeClassification, type StatusPart} from '../emphasis.js'
 import {cardMarks} from './card-marks.js'
 import {GridBand, GridFoldCard, GridFoldsProvider, useGridFolds, useGridSlot} from './grid-folds.js'
 import {DrawnContext, useDrawnCard, useDrawnGroup} from './drawn-report.js'
@@ -291,6 +291,11 @@ export interface EntityCardProps {
    * `emphasis` (in a held pane, only for a change on its side).
    */
   change?: StatusChange
+  /**
+   * Its change in its domain's own words, in the footer (see `StatusPart`), such as a decision record's `Superseded`:
+   * one icon and one string, in the hue of the change it stands for. The generic words (`Modified`) otherwise.
+   */
+  status?: StatusPart | undefined
   /** The host's emphasis for this change (`props.emphasis(row)`): 0 at both endpoints and before its step. */
   emphasis?: number
   /** In diff mode: the change this card marks, filled and edged in its hue (`changeMark`). */
@@ -334,6 +339,7 @@ export function EntityCard({
   selected,
   onSelect,
   change: given,
+  status,
   emphasis = 0,
   mark,
   presence = 1,
@@ -371,7 +377,7 @@ export function EntityCard({
         'pk-entity-card',
         // A card that shows status is a frame, so its edge is drawn over the band's corners.
         change && 'pk-frame',
-        // Renamed and changed: no one hue is right, so the card is neutral and each status word takes its own.
+        // Renamed and changed: no one hue is right, so the card is neutral; its one status line takes its content's hue.
         change && mixedChange(change) && 'pk-mixed-change',
         region !== undefined && 'pk-region',
         selected && 'selected',
@@ -410,7 +416,7 @@ export function EntityCard({
       <DrawnContext value={reportWithin}>{children}</DrawnContext>
       {change && (
         <div className="pk-entity-card-foot">
-          <ChangeFooter change={change} emphasis={footerEmphasis} />
+          <ChangeFooter change={change} emphasis={footerEmphasis} status={status} />
         </div>
       )}
     </li>

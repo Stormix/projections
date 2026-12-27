@@ -1,0 +1,29 @@
+{
+  "id": "decisions",
+  "title": "Decisions",
+  "description": "This repository's decision records (.decisions/), each a card with its Decision text and all of its front matter: kind, status, date, the records it supersedes, is superseded by and links to, the paths it governs, its keywords and its rejected alternatives. Structural rules hold the records to their format, and the comparator says what each change to a record means.",
+  "extractor": {
+    "command": ["node", ".github/projections/decisions/extract.mjs"],
+    "sources": [
+      ".github/projections/decisions/constants.mjs",
+      ".github/projections/decisions/extract.mjs",
+      ".github/projections/decisions/pipeline.mjs",
+      ".github/projections/decisions/record.mjs"
+    ]
+  },
+  "comparator": ".github/projections/decisions/comparator.yaml",
+  "renderer": {
+    "bundle": ".github/projections/decisions/renderer/dist",
+    "sources": [
+      ".github/projections/decisions/renderer/src",
+      ".github/projections/decisions/renderer/package.json",
+      ".github/projections/decisions/renderer/vite.config.ts",
+      ".github/projections/decisions/renderer/tsconfig.json"
+    ]
+  },
+  "execution": {
+    "timeoutMs": 60000,
+    "network": false,
+    "determinism": "pure"
+  }
+}

@@ -1,9 +1,9 @@
 import {memo, useEffect, useId, useMemo, type KeyboardEvent} from 'react'
-import {classifyChange, isDrawn, otherToken, statusParts} from '@githubnext/projections-renderer-kit'
+import {classifyChange, isDrawn, otherToken, statusLine, statusParts} from '@githubnext/projections-renderer-kit'
 import {identifier} from '@githubnext/projections-renderer-sdk/presentation'
 import type {Circle} from './transition.js'
 import {plainBorderProps, useSelectControl} from '@githubnext/projections-renderer-kit/react'
-import {flagLimit, leavingArcPrefix, ringClearance, flagDotMetrics, removedGhostFade, statusPartGap} from './constants.js'
+import {flagLimit, leavingArcPrefix, ringClearance, flagDotMetrics, removedGhostFade} from './constants.js'
 
 /**
  * The arc a folder's name is set along when the document has none for it: a folder only the old scope drew, leaving
@@ -12,10 +12,10 @@ import {flagLimit, leavingArcPrefix, ringClearance, flagDotMetrics, removedGhost
  */
 const leavingArc = (drawing: string, index: number) => `${leavingArcPrefix}${drawing.replaceAll(/[^\w-]/gu, '')}-${index}`
 
-/** A change's status as one centred line (`+ Added`), for a circle's reserved status band. */
+/** A change's status as one centred line (`+ Added`, `~ Renamed and modified`: one glyph, one string), for a circle's reserved status band. */
 function StatusLine({row, emphasis, y}: {row: Circle['row']; emphasis: number; y: number}) {
-  const parts = isDrawn(emphasis) ? statusParts(row) : []
-  if (!parts.length) return null
+  const line = isDrawn(emphasis) ? statusLine(statusParts(row)) : undefined
+  if (!line) return null
   return (
     <text
       y={y}
@@ -25,24 +25,17 @@ function StatusLine({row, emphasis, y}: {row: Circle['row']; emphasis: number; y
       opacity={Math.min(1, emphasis)}
       aria-hidden="true"
     >
-      {parts.map((part, index) => (
-        <tspan
-          key={part.status}
-          className={`pk-status-part ${part.status}`}
-          data-change-status={part.status}
-          dx={index ? statusPartGap : 0}
-        >
-          {`${part.glyph} ${part.label}`}
-        </tspan>
-      ))}
+      <tspan className={`pk-status-part ${line.status}`} data-change-status={line.status}>
+        {`${line.glyph} ${line.label}`}
+      </tspan>
     </text>
   )
 }
 
-/** A change's glyph alone (`+`, `−`, `~`, `→`), for a circle too small for its status line. */
+/** A change's glyph alone (`+`, `−`, `~`, `→`), one for its one status line, for a circle too small for that line. */
 function StatusGlyph({row, emphasis, y}: {row: Circle['row']; emphasis: number; y: number}) {
-  const parts = isDrawn(emphasis) ? statusParts(row) : []
-  if (!parts.length) return null
+  const line = isDrawn(emphasis) ? statusLine(statusParts(row)) : undefined
+  if (!line) return null
   return (
     <text
       y={y}
@@ -52,11 +45,9 @@ function StatusGlyph({row, emphasis, y}: {row: Circle['row']; emphasis: number; 
       opacity={Math.min(1, emphasis)}
       aria-hidden="true"
     >
-      {parts.map(part => (
-        <tspan key={part.status} className={`pk-status-part ${part.status}`} data-change-status={part.status}>
-          {part.glyph}
-        </tspan>
-      ))}
+      <tspan className={`pk-status-part ${line.status}`} data-change-status={line.status}>
+        {line.glyph}
+      </tspan>
     </text>
   )
 }

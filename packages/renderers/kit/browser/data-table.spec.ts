@@ -175,7 +175,7 @@ test('a DataTable in a Group, and Tags, centre their labels on their capitals, s
     expect(await probe('insets'), JSON.stringify(mode)).toEqual([])
     expect(await probe('frames'), JSON.stringify(mode)).toEqual([])
     expect(await probe('pixels'), JSON.stringify(mode)).toEqual([])
-    // No status word is cut off: a row's status of several parts (Renamed, Modified) wraps in its Change column.
+    // No status word is cut off: a row's status of several words (Renamed and modified) widens its Change column.
     const words = await probe('statusText')
     const cut = Array.isArray(words) ? words.filter(entry => typeof entry === 'object' && entry !== null && 'outOfView' in entry) : words
     expect(cut, JSON.stringify(mode)).toEqual([])
@@ -305,13 +305,14 @@ test('headings wrap onto three lines by default, then end in an ellipsis, whole 
     // The default: three lines, the rest hidden behind an ellipsis, the whole heading its tooltip (and only it titled).
     [{}, {lines: 3, hidden: true, title: long, titled: 1, trimmed: 'none'}],
     // No limit: every line shown, as long as it takes, and no tooltip.
-    [{headingLines: null}, {lines: 4, hidden: false, title: null, titled: 0, trimmed: 'n/a'}],
+    // (Five lines in this fixture's table, whose Change column widens for `Renamed and modified`.)
+    [{headingLines: null}, {lines: 5, hidden: false, title: null, titled: 0, trimmed: 'n/a'}],
     // The column's own limit over the table's: one line for it, the others still three.
     [
       {headingLines: null, columnLines: 1},
       {lines: 1, hidden: true, title: long, titled: 1, trimmed: 'none'},
     ],
-    [{columnLines: null}, {lines: 4, hidden: false, title: null, titled: 0, trimmed: 'n/a'}],
+    [{columnLines: null}, {lines: 5, hidden: false, title: null, titled: 0, trimmed: 'n/a'}],
   ] satisfies [Partial<TableMode>, {lines: number; hidden: boolean; title: string | null; titled: number; trimmed: string}][]) {
     const mode: TableMode = {diff: true, progress: 1, emphasis: 1, wide: true, bare: true, sortable: true, ...limits}
     await target.evaluate(shown => globalThis.showTable(shown), mode)
@@ -325,23 +326,28 @@ test('headings wrap onto three lines by default, then end in an ellipsis, whole 
   }
 })
 
-test('a status of two parts wraps in the Change column and keeps its row as tall with highlighting on and off', async ({page: target}) => {
+test('a status of two words stays on one line in a Change column that widens for it, as tall and wide with highlighting on and off', async ({
+  page: target,
+}) => {
   await target.setContent(await tablePage())
-  // The Exporter → Emitter row is renamed and modified: two parts, wider together than the Change column.
+  // The Exporter → Emitter row is renamed and modified: one icon and one string, wider than the reserved width.
   const row = target.locator('[data-entity-id="export"]')
   const measured = async (emphasis: number) => {
     await target.evaluate(shown => globalThis.showTable(shown), {diff: false, progress: 1, emphasis} satisfies TableMode)
     await target.evaluate(() => document.fonts.ready)
     return row.evaluate(element => {
-      const parts = [...element.querySelectorAll('.pk-table-status .pk-status-part')].map(part =>
-        Math.round(part.getBoundingClientRect().top),
-      )
-      return {height: element.getBoundingClientRect().height, lines: new Set(parts).size}
+      const label = element.querySelector('.pk-table-status .pk-status-part .pk-label')
+      const range = document.createRange()
+      if (label) range.selectNodeContents(label)
+      const tops = label ? [...range.getClientRects()].map(box => Math.round(box.top)) : []
+      const column = element.querySelector('.pk-table-status')?.getBoundingClientRect().width ?? 0
+      return {height: element.getBoundingClientRect().height, lines: new Set(tops).size, column}
     })
   }
   const [marked, unmarked] = [await measured(1), await measured(0)]
-  expect(marked.lines).toBe(2)
+  expect(marked.lines).toBe(1)
   expect(unmarked.height).toBeCloseTo(marked.height, 2)
+  expect(unmarked.column).toBeCloseTo(marked.column, 2)
 })
 
 test('text cut to its lines is cut again when the block it lays out in narrows, and whole again when it widens', async ({page: target}) => {

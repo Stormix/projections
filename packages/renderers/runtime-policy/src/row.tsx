@@ -7,6 +7,7 @@ import {
   isChanged,
   isDrawn,
   statusIcons,
+  statusLine,
   statusParts,
 } from '@githubnext/projections-renderer-kit'
 import {Icon, ValueChange, useDrawnItem, useSelectControl} from '@githubnext/projections-renderer-kit/react'
@@ -53,8 +54,9 @@ const continuing = (words: string) => words.charAt(0).toLowerCase() + words.slic
  * assistive technology.
  */
 export function Status({item, strength, inherited}: {item: Item; strength: number; inherited: boolean}) {
-  const parts = statusParts(item.row)
-  if (!parts.length) return <span className="rp-cell rp-status" />
+  // The change's line is one icon and one string (`statusLine`), as every status is.
+  const line = statusLine(statusParts(item.row))
+  if (!line) return <span className="rp-cell rp-status" />
   if (inherited) {
     return <span className="rp-cell rp-status">{isDrawn(strength) && <span className="sr-only">{describeChange(item.row)}</span>}</span>
   }
@@ -68,12 +70,10 @@ export function Status({item, strength, inherited}: {item: Item; strength: numbe
         style={shown ? {opacity: Math.min(1, strength)} : {opacity: 0, visibility: 'hidden'}}
         aria-hidden="true"
       >
-        {parts.map(part => (
-          <span key={part.status} className={`pk-status-part ${part.status}`} data-change-status={part.status}>
-            <Icon name={part.icon} className="rp-icon" />
-            {part.label}
-          </span>
-        ))}
+        <span className={`pk-status-part ${line.status}`} data-change-status={line.status}>
+          <Icon name={line.icon} className="rp-icon" />
+          {line.label}
+        </span>
         {words.map(name => (
           <span key={name} className="rp-interpretation">
             {interpretationIcons[name] && <Icon name={interpretationIcons[name]} className="rp-icon" />}

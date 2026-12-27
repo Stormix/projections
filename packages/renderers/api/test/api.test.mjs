@@ -463,7 +463,7 @@ test('a renamed declaration shows its previous label and its renamed signature',
   const model = await comparison(fixture('http-client-v1'), fixture('http-client-v2'))
   const rows = rowsOf(render(props(model, {diff: true})))
   assert.ok(!('fetchJson' in rows))
-  assert.equal(statusOf(rows.getJson), 'RenamedModified')
+  assert.equal(statusOf(rows.getJson), 'Renamed and modified')
   assert.match(
     rows.getJson,
     /Previously <\/span><span data-projections-identifier="" class="pk-identifier pk-truncate" title="fetchJson"><del>fetchJson<\/del><\/span>/u,
@@ -485,7 +485,7 @@ test('names, IDs and signatures are marked as code identifiers; status sits in t
   )
   assert.match(
     rows.getJson,
-    /<div class="pk-change-footer api-declaration-footer" data-change-footer="" data-projections-surface="band"><span class="pk-status-text"[^>]*><span class="pk-status-part renamed"/u,
+    /<div class="pk-change-footer api-declaration-footer" data-change-footer="" data-projections-surface="band"><span class="pk-status-text"[^>]*><span class="pk-status-part modified"/u,
   )
   assert.doesNotMatch(rows.getJson, /class="pk-status[^"]*" data-projections-identifier/u)
   assert.match(

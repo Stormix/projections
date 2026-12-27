@@ -162,6 +162,14 @@ above, which `node tools/scripts/decisions.mjs` generates from the records, is
 current. `npm run check:boundaries` checks the records like any other public
 file.
 
+The `decisions` projection
+([`.github/projections/decisions/`](../.github/projections/decisions/rules.yaml))
+draws each record as a card holding its Decision text and all of its front
+matter, in a grid; in a pull request it shows the records that changed. Its
+structural rules judge most of the same format on every revision, and in a pull
+request its comparison says what each change to a record means, an accepted
+record whose Decision changed included.
+
 A repository that embeds this one can add its own records: set
 `PROJECTIONS_EXTRA_DECISIONS` to the path of its `.decisions` directory, and
 `decisions` and the check read both sets.

@@ -3738,6 +3738,15 @@ joinSplines(first: Spline, second: Spline): Spline
 
 Joins two chains end to start, bridging any gap with a straight cubic.
 
+### `joinStatusLabels`
+
+```ts
+joinStatusLabels(labels: ReadonlyArray<string>): string
+```
+
+Status words as one string in sentence case: one as it is, two joined with "and" (`Superseded and modified`), more
+with commas before the last "and" (`Moved, replace and import`). A word repeated is said once.
+
 ### `keptBeyondScope`
 
 ```ts
@@ -4488,8 +4497,9 @@ label's runs are themselves.
 mixedChange(change: { renamed?: boolean | undefined; status: ChangeStatus; varied?: EntityChange<unknown>["varied"] | undefined }): boolean
 ```
 
-Whether a row changed in two ways, renamed and changed: no one hue is right for it, so a card draws it neutral and
-each status word in its own hue (`pk-mixed-change`), never one change color inside another.
+Whether a row changed in two ways, renamed and changed: no one hue is right for it, so a card draws it neutral
+(`pk-mixed-change`), never one change color inside another, and its one status line (`statusLine`) says both in the
+hue of its content's change ("Renamed and modified").
 
 ### `ModelStep`
 
@@ -6142,13 +6152,14 @@ leave) has no direction to read, so it is absorbed into its neighbour.
 ### `shownStatusParts`
 
 ```ts
-shownStatusParts(change: { renamed?: boolean | undefined; status: ChangeStatus; varied?: EntityChange<unknown>["varied"] | undefined }, emphasis: number, reserve: boolean): { drawn: boolean; parts: Array<StatusPart> }
+shownStatusParts(change: { renamed?: boolean | undefined; status: ChangeStatus; varied?: EntityChange<unknown>["varied"] | undefined }, emphasis: number, reserve: boolean, worded?: ReadonlyArray<StatusPart>): { drawn: boolean; parts: Array<StatusPart> }
 ```
 
-The status parts a status draws at `emphasis`, and whether it draws them: all of them while it does; while it doesn't,
-with `reserve`, those of a status that may wrap (more than one part, or one beside the volatile marker), laid out
-unseen with the marker, so it keeps its height as it fades (a lone part fits the line its holder keeps anyway); else
-none.
+The status a status draws at `emphasis`, as its one line (`statusLine`), and whether it draws it: the line while it
+does; while it doesn't, with `reserve`, the line of a status that may wrap (joined from more than one part, or beside
+the volatile marker), laid out unseen with the marker, so it keeps its height as it fades (a lone word fits the line
+its holder keeps anyway); else none. `worded` is a domain's own wording of the change (see `StatusPart`), its generic
+parts otherwise.
 
 ### `showsNoChanges`
 
@@ -6447,6 +6458,17 @@ statusLabels: Record<ChangeClassification, string>
 
 The word for each change, in sentence case, as status text and accessible names say it (`Added`, `Renamed`).
 
+### `statusLine`
+
+```ts
+statusLine(parts: ReadonlyArray<StatusPart>): StatusPart | undefined
+```
+
+A status as it is drawn: one icon and one string. A lone part is itself; several (a renamed and modified item, a
+domain's own two words) become one, with the last part's change (its hue), icon and glyph, which says what happened
+to the item's content, as `ChangeGlyph` shows it, and every part's words joined (`joinStatusLabels`). It explains
+the change when any part does. Undefined for none.
+
 ### `StatusPart`
 
 ```ts
@@ -6455,7 +6477,10 @@ interface StatusPart
 
 One icon-and-word part of a change's status. `status` chooses the change
 color; a renderer may word a domain's changes its own way (`−/+ Replace`)
-as long as glyph and word say what the color says.
+as long as glyph and word say what the color says. A status is drawn as one
+icon and one string: where a change has several parts (renamed and modified,
+or a domain's two words), the kit joins them into one (`statusLine`) before
+drawing, so no status ever draws two icons.
 
 | Member | Signature | Description |
 |---|---|---|
@@ -6865,10 +6890,10 @@ The width of a request method's pill in an SVG card (`SvgHttpMethod`): its metho
 svgStatusWidth(parts: ReadonlyArray<StatusPart>, change?: { renamed?: boolean | undefined; status: ChangeStatus; varied?: EntityChange<unknown>["varied"] | undefined }, textScale?: number): number
 ```
 
-The width an SVG status line (`SvgChangeStatus`) takes with its words estimated rather than measured: per part an
-icon, a gap and the word, parts a gap apart, then the volatile marker. A card reserves it so its status always
-fits; `textScale` is the theme's extra-small type size over the default 12. Explanations fit the available footer
-instead of widening every card and rewrapping unrelated subtitles at neutral endpoints.
+The width an SVG status line (`SvgChangeStatus`) takes with its words estimated rather than measured: its one icon,
+a gap and its words (`statusLine`, however many parts it has), then the volatile marker. A card reserves it so its
+status always fits; `textScale` is the theme's extra-small type size over the default 12. Explanations fit the
+available footer instead of widening every card and rewrapping unrelated subtitles at neutral endpoints.
 
 ### `systemCategories`
 
@@ -7826,15 +7851,17 @@ How a `ChangeArrow` points: `across` (→) to a value beside it, `down` (↳) to
 ### `ChangeFooter`
 
 ```ts
-ChangeFooter({ change, emphasis, className, children }: { change: { renamed?: boolean | undefined; status: ChangeStatus; varied?: EntityChange<unknown>["varied"] | undefined }; children?: ReactNode; className?: string; emphasis: number }): Element
+ChangeFooter({ change, emphasis, status, className, children }: { change: { renamed?: boolean | undefined; status: ChangeStatus; varied?: EntityChange<unknown>["varied"] | undefined }; children?: ReactNode; className?: string; emphasis: number; status?: StatusPart | undefined }): Element
 ```
 
 A change-status strip at the bottom of an item (a card, chip, tile or row).
 Its height is always reserved, for unchanged items too and at every
 progress, so status appearing or fading never moves anything. It shows the
 status (see `StatusText`) while the change is emphasized: empty at both
-endpoints and with highlighting off. `children` follow the status in the strip, such as a domain's own verdict on
-the change; give them the same fade.
+endpoints and with highlighting off. `status` words the change in its domain's own words (see `StatusPart`), such as
+a decision record's `Superseded`, in the hue of the change it stands for; the generic words otherwise. Either way it
+is one icon and one string.
+`children` follow the status in the strip, such as a domain's own verdict on the change; give them the same fade.
 
 ### `ChangeGlyph`
 
@@ -8230,7 +8257,7 @@ and `children` explaining why, for example that a search matched nothing.
 ### `EntityCard`
 
 ```ts
-EntityCard({ id, aliases, label, titleFont, kind, icon, subtitle, subtitleFont, aside, identifier, selected, onSelect, change: given, emphasis, mark, presence, holdsChanges, joinsChanges, children }: EntityCardProps): Element
+EntityCard({ id, aliases, label, titleFont, kind, icon, subtitle, subtitleFont, aside, identifier, selected, onSelect, change: given, status, emphasis, mark, presence, holdsChanges, joinsChanges, children }: EntityCardProps): Element
 ```
 
 One entity as a card: a unit the host rings on hover, focus and selection, a button that selects it, its name and
@@ -8267,6 +8294,7 @@ Props of `EntityCard`: one entity's card, its selection and its change.
 | `onSelect` | `onSelect: (id: string) => void` | Selects the entity (the renderer's `onSelect`) with `id`, when the card's button is activated. |
 | `presence` | `presence?: number` | Presence 0..1 while an entity is added or removed by the playing step (`timeline.presence`); 1 by default. |
 | `selected` | `selected: boolean` | Whether the entity is the host's selection (`props.selectedId === id`): the card's button is pressed. |
+| `status` | `status?: StatusPart \| undefined` | Its change in its domain's own words, in the footer (see `StatusPart`), such as a decision record's `Superseded`: one icon and one string, in the hue of the change it stands for. The generic words (`Modified`) otherwise. |
 | `subtitle` | `subtitle?: ReactNode` | One muted line under the name (the `meta` role): its most telling secondary facts ("6 runs · fail-fast off"). |
 | `subtitleFont` | `subtitleFont?: TextFont` | The subtitle's font: `code` for a subtitle that is code (a route such as `GET /orders/{id}`, a handler, a path), in monospace, its text breaking only between its words (`inFont`); `text` (the default) for secondary facts in words. Given, it is declared (`declaredFont`): the `code-font` check takes the subtitle at its word. |
 | `titleFont` | `titleFont?: TextFont` | The name's font: `code` for a name that is an identifier (a job, a function), in monospace; `text` by default. Given, it is declared (`declaredFont`): the `code-font` check takes the name at its word. |
@@ -9317,8 +9345,8 @@ its top inset, so the kit reserves it only in a comparison, whatever change a re
 StatusTab({ change, emphasis, measure }: { change: { renamed?: boolean | undefined; status: ChangeStatus; varied?: EntityChange<unknown>["varied"] | undefined }; emphasis: number; measure?: boolean }): Element
 ```
 
-A pill's or chip's status as a tab hanging off its bottom edge: the icon and
-word per part, filled and edged in the status hue, joined to the pill and
+A pill's or chip's status as a tab hanging off its bottom edge: one icon and
+one string (`statusLine`), filled and edged in the status hue, joined to the pill and
 rounded on its free corners. Render it inside the pill (positioned:
 `position: relative` or otherwise), which keeps its single-line box; the
 pill's container reserves `--pk-tab-height` below every pill, so nothing

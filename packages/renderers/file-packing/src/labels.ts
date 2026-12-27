@@ -1,5 +1,5 @@
 import type {Entity} from '@githubnext/projections-schemas'
-import {isChanged, statusParts} from '@githubnext/projections-renderer-kit'
+import {isChanged, statusLine, statusParts} from '@githubnext/projections-renderer-kit'
 import type {Circle} from './transition.js'
 import {
   arcEndReach,
@@ -21,7 +21,6 @@ import {
   statusAdvance,
   statusHalfLine,
   statusLinePadding,
-  statusPartGap,
   statusPlacement,
 } from './constants.js'
 import {crossfaded} from '@githubnext/projections-renderer-sdk/crossover'
@@ -38,10 +37,10 @@ export const nameOf = (entity: Entity, path: string | undefined) => {
   return base ?? entity.label
 }
 
-/** Width of a status line in CSS px, estimated from the label size (sans, about 0.56 em per character). */
+/** Width of a status line in CSS px (its glyph, a space and its one string), estimated from the label size (sans, about 0.56 em per character). */
 export function statusWidth(row: Circle['row'], font: number): number {
-  const parts = statusParts(row)
-  return parts.reduce((sum, part) => sum + (part.label.length + 2) * font * statusAdvance, 0) + (parts.length - 1) * statusPartGap
+  const line = statusLine(statusParts(row))
+  return line ? (line.label.length + 2) * font * statusAdvance : 0
 }
 
 /** Chord length of a circle of radius `r` at distance `y` from its centre. */
@@ -116,7 +115,7 @@ function statusCandidates(circle: Circle, named: boolean, font: number): {status
   const {r} = circle
   const {filledLine, namedGlyph, unnamedGlyph, folderLine, folderGlyph} = statusPlacement
   const line = statusWidth(circle.row, font) + statusLinePadding,
-    glyph = statusParts(circle.row).length * font * glyphEms + glyphPadding
+    glyph = (statusLine(statusParts(circle.row)) ? 1 : 0) * font * glyphEms + glyphPadding
   return circle.filled
     ? [
         ...(r >= filledLine.radius && chord(r, font * filledLine.chordDepth) >= line

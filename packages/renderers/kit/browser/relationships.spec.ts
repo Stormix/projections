@@ -238,12 +238,17 @@ test('a relationship holding its status keeps its height whether the status show
     const shown = await heights(1, renamed)
     expect(shown).toHaveLength(2)
     await expect(target.locator('[data-entity-id="option-added"] .pk-status-text')).toBeVisible()
-    // Renamed too, the status's two parts wrap onto two lines, which make the row taller.
+    // Renamed too, the status is one icon and one string (`Renamed and added`), which wraps between its words and makes
+    // the row taller.
     if (renamed) {
-      const lines = await target
-        .locator('[data-entity-id="option-added"] .pk-status-part')
-        .evaluateAll(parts => new Set(parts.map(part => Math.round(part.getBoundingClientRect().top))).size)
-      expect(lines).toBe(2)
+      const status = target.locator('[data-entity-id="option-added"]')
+      await expect(status.locator('[data-icon]')).toHaveCount(1)
+      const lines = await status.locator('.pk-status-part .pk-label').evaluate(label => {
+        const range = document.createRange()
+        range.selectNodeContents(label)
+        return new Set([...range.getClientRects()].map(box => Math.round(box.top))).size
+      })
+      expect(lines).toBeGreaterThan(1)
     }
     // Faded out, as with highlighting off or at an endpoint, the status is laid out unseen, so the row keeps its height.
     expect(await heights(0, renamed), `renamed: ${renamed}`).toEqual(shown)

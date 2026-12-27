@@ -1,5 +1,5 @@
 import type {ComparisonModel, StatusPart, SummaryFactItem} from '@githubnext/projections-renderer-kit'
-import {actionPart, infrastructureStatus, plannedAction, presentsPlan} from './resources.js'
+import {actionPart, infrastructureActions, plannedAction, presentsPlan} from './resources.js'
 
 /** The words of a plan summary for each planned action, in Terraform's plan order. */
 const planWords: {label: string; words: string}[] = [
@@ -18,7 +18,7 @@ const planWords: {label: string; words: string}[] = [
 /**
  * The summary bar's plan facts: how many resources each planned action touches, in Terraform's plan order and words
  * (`2 to add`, `3 to change`, `1 to replace`, `1 to destroy`), each with its action's icon and filtering to its
- * resources. In a comparison a row's action is its change worded as the cards word it (`infrastructureStatus`); in
+ * resources. In a comparison a row's actions are its change as the cards word it (`infrastructureActions`); in
  * one revision, the action each resource is planned with (`data.action`), as a plan's own summary line counts them.
  * Modules and resource groups are boundaries, not resources, so they are not counted.
  */
@@ -29,7 +29,7 @@ export function planFacts(model: ComparisonModel): SummaryFactItem[] {
     if (entity.kind === 'module' || entity.kind === 'resource-group') continue
     const parts =
       model.mode === 'comparison'
-        ? infrastructureStatus(row)
+        ? infrastructureActions(row)
         : [actionPart(plannedAction(row.after) ?? '', row.after)].filter(part => part !== undefined)
     for (const part of parts) {
       const words = planWords.find(item => item.label === part.label)?.words ?? part.label.toLowerCase()

@@ -206,10 +206,10 @@
   text-overflow: ellipsis;
 }
 /*
- * A status of several parts (Renamed, Modified) in a holder that grows with it (a table's Change column, a row) wraps
- * between its parts, each whole on its line, rather than running past its width, where its last parts would be cut off
- * unseen. A part never breaks inside: its icon stays with its word. A fixed-height strip (`.pk-change-footer`) keeps
- * one line instead, below.
+ * A status is one icon and one string (`statusLine`). In a holder that grows with it (a table's Change column, a row)
+ * a string wider than its width (`Renamed and modified`) wraps between its words beside its icon,
+ * rather than running past its width, where its last words would be cut off unseen. A fixed-height strip
+ * (`.pk-change-footer`) keeps one line instead, below.
  */
 .pk-change-status {
   white-space: normal;
@@ -221,6 +221,14 @@
 }
 .pk-status-part {
   white-space: nowrap;
+}
+/* Its words wrap beside its icon; a table's Change column widens instead (table.css). */
+.pk-change-status:not(.pk-table-status > *) .pk-status-part {
+  min-width: 0;
+  white-space: normal;
+}
+.pk-change-status .pk-status-part > .pk-icon {
+  flex: none;
 }
 /*
  * A footer strip is one line high, reserved whether or not it shows anything, so a status there never wraps. Where its

@@ -1,0 +1,3 @@
+# dist/ is the bundle the definition names: commit it, though the repository ignores dist/. Temporary until a
+# repository's own renderer can build from its sources (githubnext/projections#996).
+!dist/

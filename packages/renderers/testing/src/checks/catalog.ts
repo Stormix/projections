@@ -109,7 +109,7 @@ export const checkDescriptions: Record<CheckId, string> = {
   'stable-layout':
     "Change status appears in reserved space: at every sampled progress, and in the diff, each entity has the same box with highlighting on and off, or the same place in what scrolls around it (highlighting that scrolls a change into view moves nothing). While an animated comparison plays, a growing mark, such as a chip's sign growing in (`data-projections-grows`, its growth 0 to 1 in `--projections-grow`), may change its width and slide what shares its line along it, but the rows, lines and cards holding it keep the box they have with every mark at its widest, and nothing moves up or down.",
   'status-text':
-    'While a change is emphasized, its entity states its status as text (Added, Removed, Modified, Renamed or Moved), visibly or for assistive technology, never by color alone.',
+    'While a change is emphasized, its entity states its status as text (Added, Removed, Modified, Renamed or Moved, in any case, as in `Superseded and modified`), visibly or for assistive technology, never by color alone.',
   'card-insets':
     'In a single extraction and, for a comparison whose renderer draws one, in the diff, at full and phone width, every kit card (EntityCard) holds its content as far from its bottom edge as from its top, within 2px (lines of different styles sit a pixel or so off their boxes): ' +
     'from its inner top edge to the first thing it draws (a line box of text, or a box it paints), and from the last to its inner bottom edge (or, where a status footer ends the card, to the top of its band), less any room a row of cards stretched it by. ' +

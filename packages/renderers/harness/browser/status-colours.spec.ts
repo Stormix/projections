@@ -68,7 +68,8 @@ for (const {key} of scenarios) {
 
 for (const [key, holding] of [
   ['database/prisma-shop', ['added', 'modified']],
-  ['graph/declared-rename', ['renamed', 'modified']],
+  // A renamed and modified card's one status line takes its content's hue.
+  ['graph/declared-rename', ['modified']],
 ] as const) {
   test(`${key}: a card holding changes keeps its own status hue while its edge stays neutral`, async ({page}, info) => {
     test.skip(info.project.name !== 'chromium-desktop', 'Computed colors are the same in every engine.')

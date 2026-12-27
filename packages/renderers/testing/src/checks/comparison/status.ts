@@ -93,6 +93,12 @@ export const statusChecks: Pick<Checks, 'stable-layout' | 'status-text'> = {
 
 export const statusWords = /\b(Added|Removed|Modified|Renamed|Moved)\b/u
 
+/**
+ * A status stated as text, in any case: a status is one string, whose later words continue it in lower case
+ * (`Superseded and modified`, the kit's `joinStatusLabels`).
+ */
+const statedStatus = /\b(?:Added|Removed|Modified|Renamed|Moved)\b/iu
+
 /** Progress values a renderer is presented at in its progress modes: through the transition when animated, else the endpoints. */
 function progressSamples(modes: readonly ComparisonMode[]): number[] {
   if (modes.includes('animated')) return [...quarterProgresses]
@@ -196,7 +202,7 @@ function missingStatus(
     const ids = new Set([id, ...change.before, ...change.after])
     const drawn = texts.filter(text => ids.has(text.id))
     if (!drawn.length) continue
-    if (!drawn.some(text => statusWords.test(text.text))) {
+    if (!drawn.some(text => statedStatus.test(text.text))) {
       failures.push(`${where}, the ${word.toLowerCase()} "${id}" states no status as text (expected "${word}" or another status word).`)
     }
     // Words drawn for the eye but out of its view say nothing to it: the item shows, its status doesn't.

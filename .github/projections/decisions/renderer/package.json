@@ -1,0 +1,28 @@
+{
+  "name": "decisions-renderer",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Renderer for the decisions projection: each decision record as a card holding its Decision text and all of its front matter, in a grid that reflows from four columns to one. It installs nothing of its own: it builds with the repository root's install (npm ci at the root), whose @githubnext/projections-sdk is this repository's packages/sdk.",
+  "projections": {
+    "renderer": "dist"
+  },
+  "scripts": {
+    "build": "tsc --noEmit && vite build",
+    "watch": "vite build --watch",
+    "typecheck": "tsc --noEmit",
+    "test": "npm run build && playwright test"
+  },
+  "dependencies": {
+    "@githubnext/projections-sdk": "0.6.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.0",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "typescript": "^5.9.3",
+    "vite": "^7.1.0"
+  }
+}

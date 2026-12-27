@@ -1,7 +1,7 @@
 // A pill's status as a tab hanging off its bottom edge at its left, or flush with a pill no wider than it.
 import {useLayoutEffect, useRef} from 'react'
 import {variedBeyond} from '@githubnext/projections-renderer-sdk/presentation'
-import {classifyChange, statusParts} from '../emphasis.js'
+import {classifyChange, statusLine, statusParts} from '../emphasis.js'
 import type {StatusChange} from '../svg-status.js'
 import {Icon} from './icons.js'
 import {VariedMarker} from './components.js'
@@ -10,8 +10,8 @@ import {isDrawn} from '../policy/emphasis.js'
 import {pixelTolerance} from '../constants.js'
 
 /**
- * A pill's or chip's status as a tab hanging off its bottom edge: the icon and
- * word per part, filled and edged in the status hue, joined to the pill and
+ * A pill's or chip's status as a tab hanging off its bottom edge: one icon and
+ * one string (`statusLine`), filled and edged in the status hue, joined to the pill and
  * rounded on its free corners. Render it inside the pill (positioned:
  * `position: relative` or otherwise), which keeps its single-line box; the
  * pill's container reserves `--pk-tab-height` below every pill, so nothing
@@ -32,10 +32,10 @@ import {pixelTolerance} from '../constants.js'
  */
 export function StatusTab({change, emphasis, measure = false}: {change: StatusChange; emphasis: number; measure?: boolean}) {
   const shown = measure ? 1 : emphasis
-  const parts = isDrawn(shown) ? statusParts(change) : []
+  const line = isDrawn(shown) ? statusLine(statusParts(change)) : undefined
   const varied = variedBeyond(change)
   const room = useRef<HTMLSpanElement>(null)
-  const drawn = `${parts.map(part => part.status).join(' ')}${varied ? ' varied' : ''}`
+  const drawn = `${line?.label ?? ''}${varied ? ' varied' : ''}`
   useLayoutEffect(() => {
     const element = room.current
     if (!element || measure) return undefined
@@ -63,14 +63,12 @@ export function StatusTab({change, emphasis, measure = false}: {change: StatusCh
   }, [drawn, measure])
   return (
     <span className="pk-status-tab-room" aria-hidden="true" ref={room} {...surfaceMark('status')}>
-      {parts.length > 0 && (
+      {line && (
         <span className="pk-status-tab pk-region" data-change={classifyChange(change)} style={{opacity: Math.min(1, shown)}}>
-          {parts.map(part => (
-            <span key={part.status} className={`pk-status-part ${part.status}`} data-change-status={part.status}>
-              <Icon name={part.icon} />
-              <span className="pk-label">{part.label}</span>
-            </span>
-          ))}
+          <span className={`pk-status-part ${line.status}`} data-change-status={line.status}>
+            <Icon name={line.icon} />
+            <span className="pk-label">{line.label}</span>
+          </span>
           {varied && <VariedMarker />}
         </span>
       )}

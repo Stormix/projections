@@ -1,8 +1,8 @@
 // An SVG status line's metrics (`SvgChangeStatus`), so a card can reserve its width before it is drawn.
 import type {ChangeStatus} from '@githubnext/projections-schemas'
 import {variedBeyond, type EntityChange} from '@githubnext/projections-renderer-sdk/presentation'
-import {statusLabels, type StatusPart} from './emphasis.js'
-import {cardTextMetrics, statusFitMetrics, svgIcon, svgIconDrop, svgIconGap, svgPartGap, svgWordAdvance} from './constants.js'
+import {statusLabels, statusLine, type StatusPart} from './emphasis.js'
+import {cardTextMetrics, statusFitMetrics, svgIcon, svgIconDrop, svgIconGap, svgWordAdvance} from './constants.js'
 
 /** A row's change, as a status line shows it. */
 export interface StatusChange {
@@ -14,18 +14,16 @@ export interface StatusChange {
 export {svgIcon, svgIconDrop, svgIconGap, svgPartGap, svgWordAdvance} from './constants.js'
 
 /**
- * The width an SVG status line (`SvgChangeStatus`) takes with its words estimated rather than measured: per part an
- * icon, a gap and the word, parts a gap apart, then the volatile marker. A card reserves it so its status always
- * fits; `textScale` is the theme's extra-small type size over the default 12. Explanations fit the available footer
- * instead of widening every card and rewrapping unrelated subtitles at neutral endpoints.
+ * The width an SVG status line (`SvgChangeStatus`) takes with its words estimated rather than measured: its one icon,
+ * a gap and its words (`statusLine`, however many parts it has), then the volatile marker. A card reserves it so its
+ * status always fits; `textScale` is the theme's extra-small type size over the default 12. Explanations fit the
+ * available footer instead of widening every card and rewrapping unrelated subtitles at neutral endpoints.
  */
 export function svgStatusWidth(parts: readonly StatusPart[], change?: StatusChange, textScale = 1): number {
-  if (!parts.length) return 0
-  const words = parts.reduce((sum, part) => {
-    const label = part.explainsChange ? statusLabels[part.status] : part.label
-    return sum + svgIcon + svgIconGap + label.length * svgWordAdvance * textScale
-  }, 0)
-  return words + svgPartGap * (parts.length - 1) + (change && variedBeyond(change) ? svgIconGap * 2 + svgIcon : 0)
+  const line = statusLine(parts)
+  if (!line) return 0
+  const label = line.explainsChange ? statusLabels[line.status] : line.label
+  return svgIcon + svgIconGap + label.length * svgWordAdvance * textScale + (change && variedBeyond(change) ? svgIconGap * 2 + svgIcon : 0)
 }
 
 /** The top of a status icon on a line whose baseline is `baseline`: its foot `svgIconDrop` below it. */
@@ -110,8 +108,8 @@ function balanced(lines: readonly string[], room: number, width: (text: string) 
  * status fits.
  */
 export function statusExplanation(parts: readonly StatusPart[] | undefined): string | undefined {
-  const [part, ...more] = parts ?? []
-  return part?.explainsChange && more.length === 0 ? part.label : undefined
+  const line = statusLine(parts ?? [])
+  return line?.explainsChange ? line.label : undefined
 }
 
 /**

@@ -1,0 +1,167 @@
+{
+  "protocolVersion": 0,
+  "schema": "graph/v0",
+  "entities": [
+    {
+      "id": "0001",
+      "kind": "invariant",
+      "label": "One engine serves every host",
+      "data": {
+        "file": ".decisions/0001-one-engine.md",
+        "fileId": "0001",
+        "frontMatter": true,
+        "id": "0001",
+        "title": "One engine serves every host",
+        "status": "proposed",
+        "kind": "invariant",
+        "date": "2026-12-01",
+        "supersedes": [],
+        "supersededBy": [],
+        "keywords": [
+          "engine",
+          "semantics"
+        ],
+        "paths": [
+          "packages/engine/**"
+        ],
+        "links": [],
+        "sections": [
+          "Decision",
+          "Why",
+          "Implications",
+          "Rejected alternatives"
+        ],
+        "decision": "One implementation of the semantics serves every host, except the browser, which gets its own.",
+        "decisionLinks": [],
+        "alternatives": [
+          {
+            "alternative": "A second implementation per host",
+            "reason": "it drifts from the first."
+          }
+        ],
+        "references": [],
+        "localLinks": [],
+        "rejectedAlternatives": 1
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "source": ".decisions/0001-one-engine.md"
+        }
+      ],
+      "confidence": "authoritative"
+    },
+    {
+      "id": "0003",
+      "kind": "principle",
+      "label": "Documentation is Markdown in the repository",
+      "data": {
+        "file": ".decisions/0003-docs-in-markdown.md",
+        "fileId": "0003",
+        "frontMatter": true,
+        "id": "0003",
+        "title": "Documentation is Markdown in the repository",
+        "status": "proposed",
+        "kind": "principle",
+        "date": "2026-12-03",
+        "supersedes": [],
+        "supersededBy": [],
+        "keywords": [
+          "docs",
+          "markdown"
+        ],
+        "paths": [
+          "docs/**"
+        ],
+        "links": [
+          "docs/index.md"
+        ],
+        "sections": [
+          "Decision",
+          "Why",
+          "Implications"
+        ],
+        "decision": "Documentation lives beside the code, as Markdown.",
+        "decisionLinks": [],
+        "alternatives": [],
+        "references": [],
+        "localLinks": [
+          {
+            "link": "docs/index.md",
+            "exists": true
+          }
+        ],
+        "rejectedAlternatives": 0
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "source": ".decisions/0003-docs-in-markdown.md"
+        }
+      ],
+      "confidence": "authoritative"
+    },
+    {
+      "id": "path:docs/**",
+      "kind": "path",
+      "label": "docs/**",
+      "data": {
+        "glob": "docs/**",
+        "literal": false,
+        "matches": true
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "source": ".decisions/0003-docs-in-markdown.md"
+        }
+      ],
+      "confidence": "authoritative"
+    },
+    {
+      "id": "path:packages/engine/**",
+      "kind": "path",
+      "label": "packages/engine/**",
+      "data": {
+        "glob": "packages/engine/**",
+        "literal": false,
+        "matches": true
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "source": ".decisions/0001-one-engine.md"
+        }
+      ],
+      "confidence": "authoritative"
+    }
+  ],
+  "relationships": [
+    {
+      "id": "governs:0001->path:packages/engine/**",
+      "kind": "governs",
+      "from": "0001",
+      "to": "path:packages/engine/**",
+      "evidence": [
+        {
+          "kind": "source",
+          "source": ".decisions/0001-one-engine.md"
+        }
+      ],
+      "confidence": "authoritative"
+    },
+    {
+      "id": "governs:0003->path:docs/**",
+      "kind": "governs",
+      "from": "0003",
+      "to": "path:docs/**",
+      "evidence": [
+        {
+          "kind": "source",
+          "source": ".decisions/0003-docs-in-markdown.md"
+        }
+      ],
+      "confidence": "authoritative"
+    }
+  ]
+}

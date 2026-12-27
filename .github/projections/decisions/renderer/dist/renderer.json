@@ -1,0 +1,48 @@
+{
+  "format": "projections.renderer",
+  "version": 0,
+  "name": "decisions",
+  "title": "Decisions",
+  "handles": [],
+  "comparisonModes": [
+    "diff",
+    "side-by-side"
+  ],
+  "nouns": {
+    "decision": {
+      "singular": "decision",
+      "plural": "decisions"
+    },
+    "invariant": {
+      "singular": "invariant",
+      "plural": "invariants"
+    },
+    "principle": {
+      "singular": "principle",
+      "plural": "principles"
+    },
+    "record": {
+      "singular": "record",
+      "plural": "records"
+    },
+    "path": {
+      "singular": "governed path",
+      "plural": "governed paths"
+    },
+    "supersedes": {
+      "singular": "supersession",
+      "plural": "supersessions",
+      "summary": false
+    },
+    "links-to": {
+      "singular": "link",
+      "plural": "links",
+      "summary": false
+    },
+    "governs": {
+      "singular": "governed path",
+      "plural": "governed paths",
+      "summary": false
+    }
+  }
+}

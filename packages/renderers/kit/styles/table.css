@@ -501,9 +501,22 @@
 .pk .pk-table > .pk-table-row > .pk-table-status {
   grid-column-end: -1;
 }
+/*
+ * Its status is one icon and one string (`statusLine`): the column, a `max-content` track, widens for the longest
+ * (`Renamed and modified`) rather than wrapping it (status.css), at least the reserved width, rounded up to a whole
+ * pixel so the columns before it keep whole-pixel edges. A status of several parts is laid out unseen while it fades
+ * (`shownStatusParts`), so the column keeps its width with highlighting on and off.
+ */
 .pk .pk-table-status > .pk-change-status {
   display: flex;
   align-items: center;
+  width: auto;
+  min-width: var(--pk-status-width);
+}
+@supports (width: calc-size(max-content, size)) {
+  .pk .pk-table-status > .pk-change-status {
+    width: calc-size(max-content, max(round(up, size, 1px), var(--pk-status-width)));
+  }
 }
 
 /*

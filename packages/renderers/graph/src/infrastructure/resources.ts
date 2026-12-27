@@ -7,6 +7,7 @@ import {
   type TransitionNode,
   fieldLine,
   fieldLines,
+  joinStatusLabels,
 } from '@githubnext/projections-renderer-kit'
 import type {EntityChange} from '@githubnext/projections-renderer-sdk/presentation'
 
@@ -75,12 +76,13 @@ export function actionPart(action: string, entity?: Entity): StatusPart | undefi
 }
 
 /**
- * A row's change in the words of a deployment: a created resource says
+ * A row's change as the actions of a deployment: a created resource says
  * Create (or Import), a removed one Destroy, and a modified one the action its
  * after state is planned with — Replace and Update in place are different
- * things, so they never share a word or a glyph.
+ * things, so they never share a word or a glyph. A moved resource says Moved
+ * first. The plan summary counts these (`planFacts`).
  */
-export function infrastructureStatus(node: Pick<TransitionNode, 'status' | 'renamed' | 'before' | 'after'>): StatusPart[] {
+export function infrastructureActions(node: Pick<TransitionNode, 'status' | 'renamed' | 'before' | 'after'>): StatusPart[] {
   const parts: StatusPart[] = []
   if (node.renamed) parts.push({status: 'renamed', glyph: '→', icon: 'moved', label: 'Moved'})
   const action = plannedAction(node.after)
@@ -92,6 +94,16 @@ export function infrastructureStatus(node: Pick<TransitionNode, 'status' | 'rena
     )
   }
   return parts
+}
+
+/**
+ * A row's change on its card, in the words of a deployment (`infrastructureActions`), as one icon and one string: a
+ * resource moved and acted on says both as actions, after the action's icon (`Move and replace`).
+ */
+export function infrastructureStatus(node: Pick<TransitionNode, 'status' | 'renamed' | 'before' | 'after'>): StatusPart[] {
+  const [first, planned] = infrastructureActions(node)
+  if (first && planned) return [{...planned, label: joinStatusLabels(['Move', planned.label])}]
+  else return first ? [first] : []
 }
 
 /**

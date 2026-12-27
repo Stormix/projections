@@ -1,0 +1,491 @@
+# yaml-language-server: $schema=../../../packages/schemas/schemas/rule-tests/v0.json
+# What rules.yaml finds, as cases: `projections check -p decisions` runs them. Each item's data is shaped as pipeline.mjs
+# writes it.
+format: projections.rule-tests
+version: 0
+cases:
+  - name: records that supersede, link to and govern as the format says pass every rule
+    extraction:
+      protocolVersion: 0
+      schema: graph/v0
+      entities:
+        - {
+            'id': '0001',
+            'kind': 'decision',
+            'label': 'Record 0001',
+            'data':
+              {
+                'id': '0001',
+                'fileId': '0001',
+                'file': '.decisions/0001-r.md',
+                'frontMatter': true,
+                'title': 'Record 0001',
+                'status': 'superseded',
+                'kind': 'decision',
+                'date': '2026-12-18',
+                'supersedes': [],
+                'supersededBy': ['0002'],
+                'keywords': ['k'],
+                'paths': ['src/**'],
+                'links': [],
+                'sections': ['Decision', 'Why', 'Implications', 'Rejected alternatives'],
+                'decision': 'Keep it.',
+                'alternatives': [{'alternative': 'Later', 'reason': 'not now.'}],
+                'rejectedAlternatives': 1,
+                'references': [],
+                'localLinks': [],
+              },
+          }
+        - {
+            'id': '0002',
+            'kind': 'principle',
+            'label': 'Record 0002',
+            'data':
+              {
+                'id': '0002',
+                'fileId': '0002',
+                'file': '.decisions/0002-r.md',
+                'frontMatter': true,
+                'title': 'Record 0002',
+                'status': 'accepted',
+                'kind': 'principle',
+                'date': '2026-12-18',
+                'supersedes': ['0001'],
+                'supersededBy': [],
+                'keywords': ['k'],
+                'paths': ['src/**'],
+                'links': ['.decisions/0001-r.md'],
+                'sections': ['Decision', 'Why', 'Implications'],
+                'decision': 'Keep it.',
+                'alternatives': [],
+                'rejectedAlternatives': 0,
+                'references': [{'id': '0001', 'file': '.decisions/0001-r.md'}],
+                'localLinks': [{'link': '.decisions/0001-r.md', 'exists': true}],
+              },
+          }
+        - {'id': 'path:src/**', 'kind': 'path', 'label': 'src/**', 'data': {'glob': 'src/**', 'literal': false, 'matches': true}}
+        - {'id': 'path:indent.txt', 'kind': 'path', 'label': 'indent.txt', 'data': {'glob': 'indent.txt', 'literal': true, 'exists': true}}
+      relationships:
+        - {'id': 'supersedes:0002->0001', 'kind': 'supersedes', 'from': '0002', 'to': '0001'}
+        - {'id': 'links-to:0002->0001', 'kind': 'links-to', 'from': '0002', 'to': '0001'}
+        - {'id': 'governs:0001->path:src/**', 'kind': 'governs', 'from': '0001', 'to': 'path:src/**'}
+        - {'id': 'governs:0002->path:src/**', 'kind': 'governs', 'from': '0002', 'to': 'path:src/**'}
+        - {'id': 'governs:0002->path:indent.txt', 'kind': 'governs', 'from': '0002', 'to': 'path:indent.txt'}
+    expect:
+      ids-are-unique: {'outcome': 'pass'}
+      ids-match-file-names: {'outcome': 'pass'}
+      has-front-matter: {'outcome': 'pass'}
+      front-matter-is-complete: {'outcome': 'pass'}
+      dated: {'outcome': 'pass'}
+      has-required-sections: {'outcome': 'pass'}
+      rejected-alternatives-give-reasons: {'outcome': 'pass'}
+      supersession-names-records: {'outcome': 'pass'}
+      supersession-is-named-on-both-sides: {'outcome': 'pass'}
+      status-agrees-with-superseded-by: {'outcome': 'pass'}
+      no-supersession-cycles: {'outcome': 'pass'}
+      links-between-records-resolve: {'outcome': 'pass'}
+      governed-files-exist: {'outcome': 'pass'}
+      governed-globs-match: {'outcome': 'pass'}
+      local-links-exist: {'outcome': 'pass'}
+  - name: a reused ID, a misnamed or incomplete record, a reason left out, one-sided or missing supersession, a cycle, a broken link and a governed path that matches nothing are each reported
+    extraction:
+      protocolVersion: 0
+      schema: graph/v0
+      entities:
+        - {
+            'id': '0003',
+            'kind': 'decision',
+            'label': 'Record 0003',
+            'data':
+              {
+                'id': '0003',
+                'fileId': '0003',
+                'file': '.decisions/0003-first.md',
+                'frontMatter': true,
+                'title': 'Record 0003',
+                'status': 'accepted',
+                'kind': 'decision',
+                'date': '2026-12-18',
+                'supersedes': [],
+                'supersededBy': [],
+                'keywords': ['k'],
+                'paths': [],
+                'links': [],
+                'sections': ['Decision', 'Why', 'Implications'],
+                'decision': 'Keep it.',
+                'alternatives': [],
+                'rejectedAlternatives': 0,
+                'references': [],
+                'localLinks': [],
+              },
+          }
+        - {
+            'id': '0003-twin',
+            'kind': 'decision',
+            'label': 'Record 0003',
+            'data':
+              {
+                'id': '0003',
+                'fileId': '0003',
+                'file': '.decisions/0003-twin.md',
+                'frontMatter': true,
+                'title': 'Record 0003',
+                'status': 'accepted',
+                'kind': 'decision',
+                'date': '2026-12-18',
+                'supersedes': [],
+                'supersededBy': [],
+                'keywords': ['k'],
+                'paths': [],
+                'links': [],
+                'sections': ['Decision', 'Why', 'Implications'],
+                'decision': 'Keep it.',
+                'alternatives': [],
+                'rejectedAlternatives': 0,
+                'references': [],
+                'localLinks': [],
+              },
+          }
+        - {
+            'id': '0016-reserved',
+            'kind': 'decision',
+            'label': 'Record 0016',
+            'data':
+              {
+                'id': 'path:0016',
+                'fileId': '0016',
+                'file': '.decisions/0016-reserved.md',
+                'frontMatter': true,
+                'title': 'Record 0016',
+                'status': 'accepted',
+                'kind': 'decision',
+                'date': '2026-12-18',
+                'supersedes': [],
+                'supersededBy': [],
+                'keywords': ['k'],
+                'paths': [],
+                'links': [],
+                'sections': ['Decision', 'Why', 'Implications'],
+                'decision': 'Keep it.',
+                'alternatives': [],
+                'rejectedAlternatives': 0,
+                'references': [],
+                'localLinks': [],
+              },
+          }
+        - {
+            'id': '0005',
+            'kind': 'decision',
+            'label': 'Record 0005',
+            'data':
+              {
+                'id': '0005',
+                'fileId': '0004',
+                'file': '.decisions/0004-misnamed.md',
+                'frontMatter': true,
+                'title': 'Record 0005',
+                'status': 'accepted',
+                'kind': 'decision',
+                'date': '2026-12-18',
+                'supersedes': [],
+                'supersededBy': [],
+                'keywords': ['k'],
+                'paths': [],
+                'links': [],
+                'sections': ['Decision', 'Why', 'Implications'],
+                'decision': 'Keep it.',
+                'alternatives': [],
+                'rejectedAlternatives': 0,
+                'references': [],
+                'localLinks': [],
+              },
+          }
+        - {
+            'id': '0006-bare',
+            'kind': 'record',
+            'label': '0006-bare.md',
+            'data':
+              {
+                'fileId': '0006',
+                'file': '.decisions/0006-bare.md',
+                'frontMatter': false,
+                'kind': null,
+                'supersedes': [],
+                'supersededBy': [],
+                'keywords': [],
+                'paths': [],
+                'links': [],
+                'sections': ['Decision', 'Why', 'Implications'],
+                'decision': 'Keep it.',
+                'alternatives': [],
+                'rejectedAlternatives': 0,
+                'references': [],
+                'localLinks': [],
+              },
+          }
+        - {
+            'id': '0007',
+            'kind': 'record',
+            'label': '0007-r.md',
+            'data':
+              {
+                'id': '0007',
+                'fileId': '0007',
+                'file': '.decisions/0007-r.md',
+                'frontMatter': true,
+                'status': 'done',
+                'kind': 'note',
+                'date': '18 December',
+                'supersedes': [],
+                'supersededBy': [],
+                'keywords': [],
+                'paths': [],
+                'links': [],
+                'sections': ['Decision', 'Why', 'Implications'],
+                'decision': 'Keep it.',
+                'alternatives': [],
+                'rejectedAlternatives': 0,
+                'references': [],
+                'localLinks': [],
+              },
+          }
+        - {
+            'id': '0008',
+            'kind': 'decision',
+            'label': 'Record 0008',
+            'data':
+              {
+                'id': '0008',
+                'fileId': '0008',
+                'file': '.decisions/0008-r.md',
+                'frontMatter': true,
+                'title': 'Record 0008',
+                'status': 'accepted',
+                'kind': 'decision',
+                'date': '2026-12-18',
+                'supersedes': [],
+                'supersededBy': [],
+                'keywords': ['k'],
+                'paths': [],
+                'links': [],
+                'sections': ['Decision', 'Why'],
+                'decision': '',
+                'alternatives': [],
+                'rejectedAlternatives': 0,
+                'references': [],
+                'localLinks': [],
+              },
+          }
+        - {
+            'id': '0009',
+            'kind': 'decision',
+            'label': 'Record 0009',
+            'data':
+              {
+                'id': '0009',
+                'fileId': '0009',
+                'file': '.decisions/0009-r.md',
+                'frontMatter': true,
+                'title': 'Record 0009',
+                'status': 'accepted',
+                'kind': 'decision',
+                'date': '2026-12-18',
+                'supersedes': [],
+                'supersededBy': [],
+                'keywords': ['k'],
+                'paths': [],
+                'links': [],
+                'sections': ['Decision', 'Why', 'Implications', 'Rejected alternatives'],
+                'decision': 'Keep it.',
+                'alternatives': [{'alternative': 'Faster', 'reason': 'it is slower.'}, {'alternative': 'No reason'}],
+                'rejectedAlternatives': 2,
+                'references': [],
+                'localLinks': [],
+              },
+          }
+        - {
+            'id': '0010',
+            'kind': 'decision',
+            'label': 'Record 0010',
+            'data':
+              {
+                'id': '0010',
+                'fileId': '0010',
+                'file': '.decisions/0010-r.md',
+                'frontMatter': true,
+                'title': 'Record 0010',
+                'status': 'accepted',
+                'kind': 'decision',
+                'date': '2026-12-18',
+                'supersedes': ['0099'],
+                'supersededBy': [],
+                'keywords': ['k'],
+                'paths': [],
+                'links': [],
+                'sections': ['Decision', 'Why', 'Implications'],
+                'decision': 'Keep it.',
+                'alternatives': [],
+                'rejectedAlternatives': 0,
+                'references': [],
+                'localLinks': [],
+              },
+          }
+        - {
+            'id': '0011',
+            'kind': 'decision',
+            'label': 'Record 0011',
+            'data':
+              {
+                'id': '0011',
+                'fileId': '0011',
+                'file': '.decisions/0011-r.md',
+                'frontMatter': true,
+                'title': 'Record 0011',
+                'status': 'accepted',
+                'kind': 'decision',
+                'date': '2026-12-18',
+                'supersedes': ['0003'],
+                'supersededBy': [],
+                'keywords': ['k'],
+                'paths': [],
+                'links': [],
+                'sections': ['Decision', 'Why', 'Implications'],
+                'decision': 'Keep it.',
+                'alternatives': [],
+                'rejectedAlternatives': 0,
+                'references': [],
+                'localLinks': [],
+              },
+          }
+        - {
+            'id': '0012',
+            'kind': 'decision',
+            'label': 'Record 0012',
+            'data':
+              {
+                'id': '0012',
+                'fileId': '0012',
+                'file': '.decisions/0012-r.md',
+                'frontMatter': true,
+                'title': 'Record 0012',
+                'status': 'superseded',
+                'kind': 'decision',
+                'date': '2026-12-18',
+                'supersedes': [],
+                'supersededBy': [],
+                'keywords': ['k'],
+                'paths': [],
+                'links': [],
+                'sections': ['Decision', 'Why', 'Implications'],
+                'decision': 'Keep it.',
+                'alternatives': [],
+                'rejectedAlternatives': 0,
+                'references': [],
+                'localLinks': [],
+              },
+          }
+        - {
+            'id': '0013',
+            'kind': 'decision',
+            'label': 'Record 0013',
+            'data':
+              {
+                'id': '0013',
+                'fileId': '0013',
+                'file': '.decisions/0013-r.md',
+                'frontMatter': true,
+                'title': 'Record 0013',
+                'status': 'superseded',
+                'kind': 'decision',
+                'date': '2026-12-18',
+                'supersedes': ['0014'],
+                'supersededBy': ['0014'],
+                'keywords': ['k'],
+                'paths': [],
+                'links': [],
+                'sections': ['Decision', 'Why', 'Implications'],
+                'decision': 'Keep it.',
+                'alternatives': [],
+                'rejectedAlternatives': 0,
+                'references': [],
+                'localLinks': [],
+              },
+          }
+        - {
+            'id': '0014',
+            'kind': 'decision',
+            'label': 'Record 0014',
+            'data':
+              {
+                'id': '0014',
+                'fileId': '0014',
+                'file': '.decisions/0014-r.md',
+                'frontMatter': true,
+                'title': 'Record 0014',
+                'status': 'superseded',
+                'kind': 'decision',
+                'date': '2026-12-18',
+                'supersedes': ['0013'],
+                'supersededBy': ['0013'],
+                'keywords': ['k'],
+                'paths': [],
+                'links': [],
+                'sections': ['Decision', 'Why', 'Implications'],
+                'decision': 'Keep it.',
+                'alternatives': [],
+                'rejectedAlternatives': 0,
+                'references': [],
+                'localLinks': [],
+              },
+          }
+        - {
+            'id': '0015',
+            'kind': 'decision',
+            'label': 'Record 0015',
+            'data':
+              {
+                'id': '0015',
+                'fileId': '0015',
+                'file': '.decisions/0015-r.md',
+                'frontMatter': true,
+                'title': 'Record 0015',
+                'status': 'accepted',
+                'kind': 'decision',
+                'date': '2026-12-18',
+                'supersedes': [],
+                'supersededBy': [],
+                'keywords': ['k'],
+                'paths': ['gone/**', 'moved.md'],
+                'links': ['docs/moved.md', 'https://example.com'],
+                'sections': ['Decision', 'Why', 'Implications'],
+                'decision': 'Keep it.',
+                'alternatives': [],
+                'rejectedAlternatives': 0,
+                'references': [{'id': '0016', 'file': '.decisions/0016-gone.md'}, {'file': '.decisions/016-gone.md'}],
+                'localLinks': [{'link': 'docs/moved.md', 'exists': false}],
+              },
+          }
+        - {'id': 'path:gone/**', 'kind': 'path', 'label': 'gone/**', 'data': {'glob': 'gone/**', 'literal': false, 'matches': false}}
+        - {'id': 'path:moved.md', 'kind': 'path', 'label': 'moved.md', 'data': {'glob': 'moved.md', 'literal': true, 'exists': false}}
+      relationships:
+        - {'id': 'supersedes:0011->0003', 'kind': 'supersedes', 'from': '0011', 'to': '0003'}
+        - {'id': 'supersedes:0013->0014', 'kind': 'supersedes', 'from': '0013', 'to': '0014'}
+        - {'id': 'supersedes:0014->0013', 'kind': 'supersedes', 'from': '0014', 'to': '0013'}
+        - {'id': 'governs:0015->path:gone/**', 'kind': 'governs', 'from': '0015', 'to': 'path:gone/**'}
+        - {'id': 'governs:0015->path:moved.md', 'kind': 'governs', 'from': '0015', 'to': 'path:moved.md'}
+    expect:
+      ids-are-unique: {'outcome': 'violation', 'violations': [{'entity': '0003-twin'}, {'entity': '0016-reserved'}]}
+      ids-match-file-names: {'outcome': 'violation', 'violations': [{'entity': '0005'}, {'entity': '0016-reserved'}]}
+      has-front-matter: {'outcome': 'violation', 'violations': [{'entity': '0006-bare'}]}
+      front-matter-is-complete: {'outcome': 'violation', 'violations': [{'entity': '0007'}]}
+      dated: {'outcome': 'violation', 'violations': [{'entity': '0007'}]}
+      has-required-sections: {'outcome': 'violation', 'violations': [{'entity': '0008'}]}
+      rejected-alternatives-give-reasons: {'outcome': 'violation', 'violations': [{'entity': '0009'}]}
+      supersession-names-records: {'outcome': 'violation', 'violations': [{'entity': '0010'}]}
+      supersession-is-named-on-both-sides: {'outcome': 'violation', 'violations': [{'entity': '0011'}]}
+      status-agrees-with-superseded-by: {'outcome': 'violation', 'violations': [{'entity': '0012'}]}
+      no-supersession-cycles: {'outcome': 'violation', 'violations': [{'members': ['0013', '0014']}]}
+      links-between-records-resolve: {'outcome': 'violation', 'violations': [{'entity': '0015'}]}
+      governed-files-exist: {'outcome': 'violation', 'violations': [{'entity': 'path:moved.md'}]}
+      governed-globs-match: {'outcome': 'violation', 'violations': [{'entity': 'path:gone/**'}]}
+      local-links-exist: {'outcome': 'violation', 'violations': [{'entity': '0015'}]}

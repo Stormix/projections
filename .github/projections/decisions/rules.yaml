@@ -1,0 +1,242 @@
+# yaml-language-server: $schema=../../../packages/schemas/schemas/rules/v0.json
+# What every decision record must be, judged on each revision's decisions extraction
+# (docs/guides/structural-verification.md and .decisions/README.md). Each rule holds or doesn't for one revision's
+# records. "Never rewrite the substance of an accepted record" is about a change, not a revision, so no rule can say
+# it: comparator.yaml marks an accepted record whose Decision changed in the pull request's comparison instead.
+format: projections.rules
+version: 0
+
+selectors:
+  entities:
+    records:
+      description: Every decision record, of whatever kind it declares (`record` when it declares none it may).
+      kind: [decision, invariant, principle, record]
+    with-front-matter:
+      description: Records whose front matter could be read.
+      in: records
+      data: {frontMatter: true}
+    identified:
+      description: Records that declare an ID.
+      in: records
+      where: has(item.data.id)
+    paths:
+      description: The paths the records govern.
+      kind: path
+    files:
+      description: Governed paths without wildcards, each naming one file or folder.
+      in: paths
+      data: {literal: true}
+    globs:
+      description: Governed paths with wildcards.
+      in: paths
+      data: {literal: false}
+  relationships:
+    supersession:
+      description: A record replacing an older one.
+      kind: supersedes
+
+rules:
+  - id: ids-are-unique
+    description: No two records declare the same ID; an ID is never reused.
+    enforcement: required
+    must:
+      select: identified
+      expression: entity(item.data.id) != null && entity(item.data.id).data.file == item.data.file
+      # An ID in a reserved form (`file:`, `path:`) names no record, so there's no other file to name.
+      message: >-
+        prose.code(item.data.file) + ' declares ID ' + prose.code(item.data.id) + (entity(item.data.id) == null
+          ? ', a form reserved for records and paths that have none of their own; use its file name\'s ID.'
+          : ', which ' + prose.code(entity(item.data.id).data.file) + ' already declares; IDs are never reused.')
+
+  - id: ids-match-file-names
+    description: >-
+      A record's file is named NNNN-short-slug.md, a four-digit ID then lowercase words, and the record declares that
+      ID (`0027-no-merge-queue.md` declares `0027`).
+    enforcement: required
+    must:
+      select: with-front-matter
+      expression: has(item.data.id) && has(item.data.fileId) && item.data.id == item.data.fileId
+      message: >-
+        prose.code(item.data.file) + (has(item.data.fileId) ? '' : ' is not named NNNN-short-slug.md, and')
+        + (has(item.data.id) ? ' declares ID ' + prose.code(item.data.id) : ' declares no ID')
+        + (has(item.data.fileId) ? ', not the ' + prose.code(item.data.fileId) + ' its file name starts with.' : '.')
+
+  - id: has-front-matter
+    description: A record starts with its front matter, a leading `---` block holding a YAML mapping.
+    enforcement: required
+    must:
+      select: records
+      expression: item.data.frontMatter
+      message: prose.code(item.data.file) + ' has no front matter (a leading `---` block holding a YAML mapping).'
+
+  - id: front-matter-is-complete
+    description: >-
+      A record's front matter gives a title, a status (proposed, accepted or superseded), a kind (decision, invariant
+      or principle) and the keywords someone would search for.
+    enforcement: required
+    must:
+      select: with-front-matter
+      expression: >-
+        has(item.data.title)
+        && item.data.?status.orValue('') in ['proposed', 'accepted', 'superseded']
+        && item.data.?kind.orValue('') in ['decision', 'invariant', 'principle']
+        && size(item.data.?keywords.orValue([])) > 0
+      message: >-
+        prose.code(item.data.file) + ' has no ' + [
+          has(item.data.title) ? '' : 'title',
+          item.data.?status.orValue('') in ['proposed', 'accepted', 'superseded'] ? '' : 'known status',
+          item.data.?kind.orValue('') in ['decision', 'invariant', 'principle'] ? '' : 'known kind',
+          size(item.data.?keywords.orValue([])) > 0 ? '' : 'keywords'
+        ].filter(missing, missing != '').join(', ') + '.'
+
+  - id: dated
+    description: >-
+      A record's `date` is written YYYY-MM-DD, with a month from 01 to 12 and a day from 01 to 31.
+    enforcement: required
+    must:
+      select: with-front-matter
+      expression: >-
+        size(item.data.?date.orValue('')) == 10 && item.data.date.charAt(4) == '-' && item.data.date.charAt(7) == '-'
+        && [0, 1, 2, 3].all(index, item.data.date.charAt(index) in ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'])
+        && item.data.date.substring(5, 7) in ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12']
+        && item.data.date.substring(8, 10) in ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12', '13', '14', '15', '16',
+          '17', '18', '19', '20', '21', '22', '23', '24', '25', '26', '27', '28', '29', '30', '31']
+      message: >-
+        prose.code(item.data.file) + (has(item.data.date) ? ' is dated ' + prose.code(item.data.date) + ', not' : ' has
+        no `date`, written') + ' YYYY-MM-DD.'
+
+  - id: has-required-sections
+    description: >-
+      A record's body has the sections `## Decision`, `## Why` and `## Implications`, and its Decision section isn't
+      empty: its first paragraph is the statement `tools decisions` prints.
+    enforcement: required
+    must:
+      select: records
+      expression: >-
+        ['Decision', 'Why', 'Implications'].all(heading, heading in item.data.?sections.orValue([]))
+        && item.data.?decision.orValue('') != ''
+      message: >-
+        prose.code(item.data.file) + ' has no ' + ['Decision', 'Why', 'Implications']
+          .filter(heading, !(heading in item.data.?sections.orValue([])))
+          .map(heading, prose.code('## ' + heading)).join(', ')
+        + (['Decision', 'Why', 'Implications'].all(heading, heading in item.data.?sections.orValue([]))
+          ? 'statement: its Decision section is empty.' : ' section.')
+
+  - id: rejected-alternatives-give-reasons
+    description: >-
+      Every rejected alternative a record lists gives its reason, `<alternative>: <reason>`, and a Rejected
+      alternatives section lists at least one.
+    enforcement: required
+    must:
+      select: records
+      expression: >-
+        item.data.?alternatives.orValue([]).all(entry, has(entry.reason))
+        && (!('Rejected alternatives' in item.data.?sections.orValue([])) || size(item.data.?alternatives.orValue([])) > 0)
+      message: >-
+        prose.code(item.data.file) + (size(item.data.?alternatives.orValue([])) == 0
+          ? ' has a Rejected alternatives section that lists none.'
+          : ' gives no reason for ' + item.data.alternatives.filter(entry, !has(entry.reason))
+            .map(entry, prose.code(entry.alternative)).join(', ') + ': write `<alternative>: <reason>`.')
+
+  - id: supersession-names-records
+    description: Every ID a record's `supersedes` or `superseded_by` names is a record that exists.
+    enforcement: required
+    must:
+      select: records
+      expression: >-
+        item.data.?supersedes.orValue([]).all(id, entity(id) != null)
+        && item.data.?supersededBy.orValue([]).all(id, entity(id) != null)
+      message: >-
+        prose.code(item.data.file) + ' names '
+        + (item.data.?supersedes.orValue([]) + item.data.?supersededBy.orValue([]))
+          .filter(id, entity(id) == null).map(id, prose.code(id)).join(', ')
+        + ' in its supersession, and no record has that ID.'
+
+  - id: supersession-is-named-on-both-sides
+    description: >-
+      When a record supersedes another, the other names it in `superseded_by`, and the other way round, in the same
+      pull request.
+    enforcement: required
+    must:
+      select: records
+      expression: >-
+        item.data.?supersedes.orValue([]).all(id, entity(id) == null
+          || item.data.?id.orValue('') in entity(id).data.?supersededBy.orValue([]))
+        && item.data.?supersededBy.orValue([]).all(id, entity(id) == null
+          || item.data.?id.orValue('') in entity(id).data.?supersedes.orValue([]))
+      message: >-
+        prose.code(item.data.file) + ' names '
+        + item.data.?supersedes.orValue([]).filter(id, entity(id) != null
+            && !(item.data.?id.orValue('') in entity(id).data.?supersededBy.orValue([])))
+          .map(id, prose.code(id) + ' in `supersedes`, whose `superseded_by` doesn\'t name it')
+          .join(', ')
+        + item.data.?supersededBy.orValue([]).filter(id, entity(id) != null
+            && !(item.data.?id.orValue('') in entity(id).data.?supersedes.orValue([])))
+          .map(id, prose.code(id) + ' in `superseded_by`, whose `supersedes` doesn\'t name it')
+          .join(', ')
+        + '.'
+
+  - id: status-agrees-with-superseded-by
+    description: A record is `superseded` exactly when its `superseded_by` names the records that replace it.
+    enforcement: required
+    must:
+      select: records
+      expression: (item.data.?status.orValue('') == 'superseded') == (size(item.data.?supersededBy.orValue([])) > 0)
+      message: >-
+        prose.code(item.data.file) + (item.data.?status.orValue('') == 'superseded'
+          ? ' is superseded but names no `superseded_by`.'
+          : ' names `superseded_by` but its status is ' + prose.code(item.data.?status.orValue('missing')) + '.')
+
+  - id: no-supersession-cycles
+    description: No record supersedes itself, directly or through others; one of them would have to stay in force.
+    enforcement: required
+    no-cycles:
+      select:
+        via: supersession
+
+  - id: links-between-records-resolve
+    description: >-
+      Every link from a record to another record, in its `links` or its body, names a record's file that exists.
+    enforcement: required
+    must:
+      select: records
+      expression: >-
+        item.data.?references.orValue([]).all(reference, has(reference.id) && entity(reference.id) != null
+          && entity(reference.id).data.?file.orValue('') == reference.file)
+      message: >-
+        prose.code(item.data.file) + ' links to '
+        + item.data.references.filter(reference, !has(reference.id) || entity(reference.id) == null
+            || entity(reference.id).data.?file.orValue('') != reference.file)
+          .map(reference, prose.code(reference.file)).join(', ')
+        + ', which is no record.'
+
+  - id: local-links-exist
+    description: >-
+      Every `links` entry that names a path in the repository, rather than a URL, names one the revision has, so a
+      rename can't strand it.
+    enforcement: required
+    must:
+      select: records
+      expression: item.data.?localLinks.orValue([]).all(link, link.exists)
+      message: >-
+        prose.code(item.data.file) + ' links to '
+        + item.data.localLinks.filter(link, !link.exists).map(link, prose.code(link.link)).join(', ')
+        + ', which the repository doesn\'t have.'
+
+  # As .decisions/README.md says: a path without wildcards that names nothing usually means the file moved, so it fails;
+  # a glob that matches nothing may be waiting for what it governs, so it only warns.
+  - id: governed-files-exist
+    description: Every path without wildcards that a record governs names a file or folder the revision has.
+    enforcement: required
+    must:
+      select: files
+      expression: item.data.?exists.orValue(false)
+      message: prose.code(item.data.glob) + " doesn't exist; it usually moved, so name it where it is now."
+
+  - id: governed-globs-match
+    description: Every glob a record governs matches at least one of the revision's files.
+    enforcement: advisory
+    must:
+      select: globs
+      expression: item.data.?matches.orValue(false)
+      message: prose.code(item.data.glob) + ' matches no file, so the records that govern it govern nothing there.'

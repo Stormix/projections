@@ -91,9 +91,8 @@ export const circleLimit = 6000
 
 /** The fewest characters a cut name keeps, its ellipsis included; fewer, and it is left out. */
 export const leastFitted = 3
-/** A status line's characters in ems of the label font (sans), and the space between its parts, CSS px. */
+/** A status line's characters in ems of the label font (sans). */
 export const statusAdvance = 0.56
-export const statusPartGap = 8
 /** A filled circle is named from this radius, the chord measured this many ems below its centre, less this padding. */
 export const nameRadius = 20
 export const nameChordDepth = 0.6

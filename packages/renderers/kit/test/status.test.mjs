@@ -2,8 +2,8 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {createElement} from 'react'
 import {renderToStaticMarkup} from 'react-dom/server'
-import {svgStatusWidth} from '../dist/index.js'
-import {SvgChangeStatus} from '../dist/react.js'
+import {joinStatusLabels, statusLine, svgStatusWidth} from '../dist/index.js'
+import {ChangeFooter, ChangeGlyph, StatusTab, SvgChangeStatus} from '../dist/react.js'
 
 const status = props => renderToStaticMarkup(createElement('svg', null, createElement(SvgChangeStatus, {emphasis: 1, y: 30, ...props})))
 const words = markup => [...markup.matchAll(/<text[^>]*>([^<]*)<\/text>/gu)].map(match => match[1])
@@ -41,17 +41,11 @@ test('a status wider than its band ends in an ellipsis, whole in its tooltip', (
   assert.ok(word.endsWith('…') && 'Minor upgrade'.startsWith(word.slice(0, -1).trimEnd()), word)
   assert.ok(12 + 2.5 + word.length * 6.5 <= room, `${word} fits ${room}`)
   assert.match(cut, /<title>Minor upgrade<\/title>/u)
-  // A later part goes before an earlier one is cut.
+  // Two parts are one line, one icon and one string, cut after a whole word like any other.
   const two = [{status: 'renamed', glyph: '→', icon: 'moved', label: 'Moved'}, ...upgrade]
-  const first = status({
-    change: {status: 'modified', renamed: true},
-    parts: two,
-    x: 0,
-    anchor: 'middle',
-    room: 12 + 2.5 + 5 * 6.5 + 10 + 12 + 2.5 + 2 * 6.5,
-  })
-  assert.deepEqual(words(first)[0], 'Moved')
-  assert.ok(words(first)[1].endsWith('…'))
+  const joined = status({change: {status: 'modified', renamed: true}, parts: two, x: 0, anchor: 'middle', room: 12 + 2.5 + 11 * 6.5})
+  assert.deepEqual(words(joined), ['Moved and…'])
+  assert.match(joined, /<title>Moved and minor upgrade<\/title>/u)
   // Whole words carry no tooltip of their own.
   assert.doesNotMatch(status({change: {status: 'added'}, x: 0, anchor: 'middle', room: 200}), /<title>/u)
 })
@@ -155,4 +149,48 @@ test('a single extraction reserves no room for change status: no card footer ban
   assert.doesNotMatch(card(false), /pk-entity-card-foot|data-change-footer/u)
   assert.doesNotMatch(card(false), /pk-frame/u)
   assert.doesNotMatch(group(false), /pk-group-status/u)
+})
+
+test("a footer words a change in its domain's words, one icon and one string, the generic word in its tooltip", () => {
+  const footer = props => renderToStaticMarkup(createElement(ChangeFooter, {emphasis: 1, ...props}))
+  const labels = markup => [...markup.matchAll(/pk-status-word pk-label">([^<]*)</gu)].map(match => match[1])
+  const superseded = {status: 'modified', glyph: '~', icon: 'modified', label: 'Superseded'}
+  const one = footer({change: {status: 'modified'}, status: superseded})
+  assert.deepEqual(labels(one), ['Superseded'])
+  assert.match(one, /title="Modified, Superseded"/u)
+  assert.match(one, /class="pk-status-part modified" data-change-status="modified"/u)
+  // A domain's words that hold the generic one already aren't prefixed with it again.
+  const both = footer({change: {status: 'modified'}, status: {...superseded, label: joinStatusLabels(['Superseded', 'Modified'])}})
+  assert.deepEqual(labels(both), ['Superseded and modified'])
+  assert.match(both, /title="Superseded and modified"/u)
+  // Without a domain's words, the generic words and tooltip.
+  const generic = footer({change: {status: 'modified'}})
+  assert.deepEqual(labels(generic), ['Modified'])
+  assert.match(generic, /title="Modified"/u)
+})
+
+test("no status draws more than one icon: parts are joined into one string with the last part's icon and hue", () => {
+  const icons = markup => [...markup.matchAll(/data-icon="([^"]+)"|<svg[^>]*class="pk-svg-icon[^"]*"[^>]*data-icon="([^"]+)"/gu)].length
+  const svgIcons = markup => (markup.match(/class="pk-status-part /gu) ?? []).length
+  const renamed = {status: 'modified', renamed: true}
+  // A renamed and modified item, in a footer, a pill's tab and a glyph cell.
+  for (const component of [ChangeFooter, StatusTab]) {
+    const markup = renderToStaticMarkup(createElement(component, {change: renamed, emphasis: 1}))
+    assert.equal(icons(markup), 1, component.name)
+    assert.match(markup, />Renamed and modified</u, component.name)
+    assert.match(markup, /data-change-status="modified"/u, component.name)
+  }
+  assert.equal(icons(renderToStaticMarkup(createElement(ChangeGlyph, {change: renamed, emphasis: 1}))), 1)
+  // An SVG status given several parts draws one of them.
+  const parts = [
+    {status: 'renamed', glyph: '→', icon: 'moved', label: 'Moved'},
+    {status: 'modified', glyph: '↑', icon: 'upgraded', label: 'Minor upgrade'},
+    {status: 'modified', glyph: '~', icon: 'modified', label: 'Superseded'},
+  ]
+  const drawn = status({change: renamed, parts, x: 0, room: 1000})
+  assert.equal(svgIcons(drawn), 1)
+  assert.deepEqual(words(drawn), ['Moved, minor upgrade and superseded'])
+  assert.deepEqual(statusLine(parts), {status: 'modified', glyph: '~', icon: 'modified', label: 'Moved, minor upgrade and superseded'})
+  // A later word keeps an acronym's capitals, and a repeated word is said once.
+  assert.equal(joinStatusLabels(['Added', 'MCP tool', 'Added']), 'Added and MCP tool')
 })

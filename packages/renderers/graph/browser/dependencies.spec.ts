@@ -300,8 +300,16 @@ test('a package from another source says so first, on its card and in its status
   // Its values wrap onto their own lines, as a changed field's do; in words, they are one change.
   await expect(kit.locator('.node-field-value')).toHaveText(['registry.npmjs.org', /^→ npm\.example\.net$/u])
   await expect(kit).toHaveAttribute('aria-label', /New source host.*Source changed registry\.npmjs\.org to npm\.example\.net/u)
-  // A bump and a host swap: the source first, then the version's own status.
-  await expect(card('clsx').locator('.pk-status-part')).toHaveText(['New source host', 'Patch upgrade'])
+  // A bump and a host swap: the source first, then the version's own status, as one string after the version's icon.
+  // It fits whole rather than being cut, on as many lines as it takes.
+  const clsx = card('clsx').locator('.pk-status-part')
+  await expect(clsx).toHaveCount(1)
+  expect(
+    await clsx
+      .locator('text')
+      .allTextContents()
+      .then(lines => lines.join(' ')),
+  ).toBe('New source host and patch upgrade')
   await expect(card('debug')).toHaveAttribute('aria-label', /Source changed registry\.npmjs\.org to Git · ssh:\/\/github\.com/u)
   // Other contents at the same version, under a changed direct dependency, still drawn on its own.
   const ms = card('ms')

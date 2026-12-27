@@ -11,8 +11,10 @@ import {unitProgress} from './motion.js'
 import type {IconName} from '@githubnext/projections-renderer-sdk/protocol'
 import {isDrawn} from './policy/emphasis.js'
 import {presenceOpacity} from './policy/presence.js'
+import {joinStatusLabels, statusLine} from './status-line.js'
 import {cssPrecision, percentWhole} from './constants.js'
 export {graphEdgeWeight} from './constants.js'
+export {joinStatusLabels, statusLine} from './status-line.js'
 
 /** Identity change and content change are orthogonal; presentation folds them into one label. */
 export type ChangeClassification = ChangeStatus | 'renamed'
@@ -42,8 +44,9 @@ export function classifyChange(change: Classifiable): ChangeClassification {
 }
 
 /**
- * Whether a row changed in two ways, renamed and changed: no one hue is right for it, so a card draws it neutral and
- * each status word in its own hue (`pk-mixed-change`), never one change color inside another.
+ * Whether a row changed in two ways, renamed and changed: no one hue is right for it, so a card draws it neutral
+ * (`pk-mixed-change`), never one change color inside another, and its one status line (`statusLine`) says both in the
+ * hue of its content's change ("Renamed and modified").
  */
 export function mixedChange(change: Classifiable): boolean {
   return Boolean(change.renamed) && change.status !== 'unchanged'
@@ -52,7 +55,7 @@ export function mixedChange(change: Classifiable): boolean {
 /** A change in words for titles and accessible names: its label, or both for a renamed and changed row. */
 export function describeChange(change: Classifiable): string {
   return change.renamed && change.status !== 'unchanged'
-    ? `${statusLabels.renamed} and ${statusLabels[change.status].toLowerCase()}`
+    ? joinStatusLabels([statusLabels.renamed, statusLabels[change.status]])
     : statusLabels[classifyChange(change)]
 }
 
@@ -80,7 +83,10 @@ export const statusIcons: Record<Exclude<ChangeClassification, 'unchanged'>, Ico
 /**
  * One icon-and-word part of a change's status. `status` chooses the change
  * color; a renderer may word a domain's changes its own way (`−/+ Replace`)
- * as long as glyph and word say what the color says.
+ * as long as glyph and word say what the color says. A status is drawn as one
+ * icon and one string: where a change has several parts (renamed and modified,
+ * or a domain's two words), the kit joins them into one (`statusLine`) before
+ * drawing, so no status ever draws two icons.
  */
 export interface StatusPart {
   /** The change this part stands for, which chooses its color. */
@@ -118,15 +124,23 @@ export function statusParts(change: Classifiable): StatusPart[] {
 }
 
 /**
- * The status parts a status draws at `emphasis`, and whether it draws them: all of them while it does; while it doesn't,
- * with `reserve`, those of a status that may wrap (more than one part, or one beside the volatile marker), laid out
- * unseen with the marker, so it keeps its height as it fades (a lone part fits the line its holder keeps anyway); else
- * none.
+ * The status a status draws at `emphasis`, as its one line (`statusLine`), and whether it draws it: the line while it
+ * does; while it doesn't, with `reserve`, the line of a status that may wrap (joined from more than one part, or beside
+ * the volatile marker), laid out unseen with the marker, so it keeps its height as it fades (a lone word fits the line
+ * its holder keeps anyway); else none. `worded` is a domain's own wording of the change (see `StatusPart`), its generic
+ * parts otherwise.
  */
-export function shownStatusParts(change: Classifiable, emphasis: number, reserve: boolean): {parts: StatusPart[]; drawn: boolean} {
+export function shownStatusParts(
+  change: Classifiable,
+  emphasis: number,
+  reserve: boolean,
+  worded?: readonly StatusPart[],
+): {parts: StatusPart[]; drawn: boolean} {
   const drawn = isDrawn(emphasis)
-  const all = statusParts(change)
-  const wraps = all.length > 1 || variedBeyond(change)
+  const source = worded ?? statusParts(change)
+  const line = statusLine(source)
+  const all = line ? [line] : []
+  const wraps = source.length > 1 || variedBeyond(change)
   return {parts: drawn || (reserve && wraps) ? all : [], drawn}
 }
 

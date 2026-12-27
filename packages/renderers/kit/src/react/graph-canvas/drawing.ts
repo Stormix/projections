@@ -1,7 +1,7 @@
 // What every drawn part of a laid-out graph reads: its props, accessible names, change marks and focus.
 import type {CSSProperties} from 'react'
 import type {Entity} from '@githubnext/projections-schemas'
-import {type StatusPart, type ChangeClassification, describeChange} from '../../emphasis.js'
+import {type StatusPart, type ChangeClassification, describeChange, statusLine} from '../../emphasis.js'
 import type {GraphTransition, TransitionEdge, TransitionNode} from '../../graph-transition.js'
 import {changeMark} from '../../diff/model.js'
 import type {DiffCardText} from '../../diff-card/metrics.js'
@@ -74,9 +74,8 @@ export function drawing(props: LaidOutGraphProps, diff: boolean, inset: number, 
   const describe = (node: TransitionNode) => {
     // A card holding changes (`holdsChanges`) isn't changed itself: its own word is unchanged, then what it holds.
     const generic = describeChange(props.holdsChanges?.(node.id) ? {...node, status: 'unchanged', renamed: false} : node)
-    const worded = statusOf(node)
-      ?.map(part => part.label)
-      .join(', ')
+    const parts = statusOf(node)
+    const worded = parts && statusLine(parts)?.label
     if (worded?.startsWith(`${generic} · `)) return worded
     return worded && worded !== generic ? `${generic}, ${worded}` : generic
   }

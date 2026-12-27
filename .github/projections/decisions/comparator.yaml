@@ -1,0 +1,90 @@
+# yaml-language-server: $schema=../../../packages/schemas/schemas/comparator/v0.json
+#
+# What a change to the decision records means, in each changed record's and path's summary. A rule judges one
+# revision, so "never rewrite the substance of an accepted record" can't be one (rules.yaml): it is said here instead,
+# where a pull request's comparison shows an accepted record whose Decision section changed. Clarifying wording is
+# fine, so it is a prompt to the reviewer, never a failure.
+format: projections.comparator
+version: 0
+description: >-
+  Says what each change to the decision records means: a new record and what it supersedes, a record superseded or
+  accepted, an accepted record whose Decision changed (supersede it instead, unless only the wording changed), and a
+  path newly governed or no longer governed.
+
+functions:
+  record:
+    description: A record as people name it, its ID.
+    params: [{name: item, type: dyn}]
+    returns: string
+    body: prose.code(item.data.?id.orValue(item.id))
+  ids:
+    description: Record IDs as code, joined with commas.
+    params: [{name: values, type: list<string>}]
+    returns: string
+    body: "values.map(id, prose.code(id)).join(', ')"
+  status:
+    params: [{name: item, type: dyn}]
+    returns: string
+    body: item.data.?status.orValue('')
+  governing:
+    description: The records that govern a path, after the change.
+    params: [{name: id, type: string}]
+    returns: list<string>
+    body: graph.parents('after', id, 'governs')
+
+  decisionChanged:
+    description: >-
+      Whether a record's Decision changed: its text, or where its links point (the text keeps only their words).
+    params: [{name: old, type: dyn}, {name: new, type: dyn}]
+    returns: bool
+    body: >-
+      old.data.?decision != new.data.?decision
+      || old.data.?decisionLinks.orValue([]) != new.data.?decisionLinks.orValue([])
+
+  recordSummary:
+    params: [{name: old, type: dyn}, {name: new, type: dyn}]
+    returns: dyn
+    body: |-
+      cond({
+        old == null: template('{record} is a new {kind}{supersedes}.', {
+          'record': record(new),
+          'kind': new.kind,
+          'supersedes': size(new.data.?supersedes.orValue([])) > 0
+            ? ', superseding ' + ids(new.data.supersedes) : ''}),
+        new == null: template('{record} was deleted; a record is superseded, never deleted, and its ID never reused.',
+          {'record': record(old)}),
+      }, changed(old, new))
+
+  changed:
+    description: >-
+      What changed about a record both revisions have: its status, and whether an accepted record's Decision was
+      rewritten, whatever its status is now.
+    params: [{name: old, type: dyn}, {name: new, type: dyn}]
+    returns: dyn
+    variables:
+      - name: found
+        expression: |-
+          collect({
+            status(old) != 'superseded' && status(new) == 'superseded': template('{record} is now superseded by {by}.',
+              {'record': record(new), 'by': ids(new.data.?supersededBy.orValue([]))}),
+            status(old) == 'proposed' && status(new) == 'accepted': template('{record} is now accepted.', {'record': record(new)}),
+            status(old) == 'accepted' && status(new) == 'proposed': template('{record} is proposed again.', {'record': record(new)}),
+            status(old) == 'accepted' && decisionChanged(old, new): template(
+              '{record} was accepted and its Decision changed: unless only its wording changed, supersede it with a new record instead.',
+              {'record': record(new)}),
+          })
+    body: "size(variables.found) > 0 ? variables.found.join(' ') : null"
+
+  pathSummary:
+    params: [{name: old, type: dyn}, {name: new, type: dyn}]
+    returns: dyn
+    body: |-
+      cond({
+        old == null: template('{glob} is newly governed, by {records}.',
+          {'glob': prose.code(new.label), 'records': ids(governing(new.id))}),
+        new == null: template('No record governs {glob} any more.', {'glob': prose.code(old.label)}),
+      }, null)
+
+classify:
+  where: change.collection == 'entities'
+  summary: "item.kind == 'path' ? pathSummary(beforeItem, afterItem) : recordSummary(beforeItem, afterItem)"

@@ -49,12 +49,12 @@ test('changes are worded as planned actions: Replace and Destroy differ in icon 
     await renderer.seek(index / 50, {highlighting: 1})
     Object.assign(seen, await statuses(renderer))
   }
-  // Each part is an icon (its kit name) and a word.
+  // Each status is one icon (its kit name) and one string: a move and an update are joined, after the update's icon.
   expect(seen[database]).toBe('replace Replace')
   expect(seen['aws_instance.bastion']).toBe('removed Destroy')
   expect(seen['aws_secretsmanager_secret.database']).toBe('added Create')
   expect(seen['module.database.aws_db_instance.replica']).toBe('modified Update in place')
-  expect(seen['aws_route53_record.database']).toMatch(/moved Moved.*modified Update in place/u)
+  expect(seen['aws_route53_record.database']).toBe('modified Move and update in place')
   // Highlighting never moves a card, and neither endpoint shows any status.
   for (const progress of [0, 1]) {
     await renderer.seek(progress, {highlighting: 'auto'})

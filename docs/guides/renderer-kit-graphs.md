@@ -61,9 +61,9 @@ Several props tailor how cards look and behave:
   revision's icon keeps the kind line's room. See
   [subject icons](renderer-kit-type.md#subject-icons).
 - `describeStatus` expresses a row's change in domain terms using `StatusPart`s
-  (glyph, word, and matching change color) for the status footer, while keeping
-  the comparison's standard wording in its accessible name
-  (`Modified, Replace`).
+  (glyph, word, matching change color), drawn as one icon and one string
+  (`statusLine`), keeping the comparison's standard wording in its accessible
+  name (`Modified, Replace`).
 - `focus` brings selected rows forward (`ids`), recedes everything else, and
   announces its `label` in the caption. Passing `focus` (even as `undefined`)
   reserves the caption strip up front so focusing never refits the graph. When

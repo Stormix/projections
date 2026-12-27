@@ -656,7 +656,7 @@ for (const [mode, width] of [
         expect(part, `${line.id} ${part.text}`).toEqual({text: part.text, belowName: true, inside: true, whole: true})
       }
     }
-    expect(lines.find(line => line.id === 'getJson')!.status.map(part => part.text)).toEqual(['Renamed', 'Modified'])
+    expect(lines.find(line => line.id === 'getJson')!.status.map(part => part.text)).toEqual(['Renamed and modified'])
     const long = lines.find(line => line.id === 'RequestConfiguration.maximumRedirectsBeforeFailing')!
     // With status in the footer the name has its line to itself; at 390px it still has no room and truncates.
     expect(long.title).toBe('RequestConfiguration.maximumRedirectsBeforeFailing')

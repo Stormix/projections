@@ -900,7 +900,8 @@ animated from the same view if time allows. The starter does this:
   marks follow `emphasis(row)`, so highlighting off draws the union plain.
 - Mark a change with the kit's change icons (`statusIcons`), never a text
   `+`, `−`, `~` or `→`: the icon's filled badge beside a status word
-  (`StatusPart.icon`), its bare variant (not encircled, the kit's
+  (`StatusPart.icon`; a status is one icon and one string, the kit joining a
+  change's parts as `Renamed and modified`), its bare variant (not encircled, the kit's
   `ChangeSign`) as a mark before what changed, and no icon where the words
   state the change as a quantity or a before and after (`+9 lines`,
   `77 → 158 lines`).

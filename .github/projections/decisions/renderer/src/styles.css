@@ -1,0 +1,103 @@
+/* The decisions renderer's own layout: a wider grid of text-heavy cards, and the parts of a card's body. Everything
+ * else is the kit's. */
+
+/* Cards wide enough for prose: at least `--dc-card-min` wide and at most `--dc-columns` across, one on a phone. */
+.dc-grid {
+  --dc-card-min: 20rem;
+  --dc-columns: 4;
+}
+.dc-grid .pk-card-grid {
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(min(100%, max(var(--dc-card-min), calc((100% - (var(--dc-columns) - 1) * var(--projections-space-3)) / var(--dc-columns)))), 1fr)
+  );
+  gap: var(--projections-space-3);
+}
+
+/* A card's body, under its title: inset from the card's edges as the kit insets the facts it holds. */
+.dc-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--projections-space-3);
+  margin-top: var(--projections-space-2);
+  padding-inline: var(--projections-space-3);
+}
+
+/* The Decision: the card's prose, in the body text size and color, ahead of its quieter facts. */
+.dc-decision {
+  margin: 0;
+  font-size: var(--projections-font-size);
+  color: var(--projections-color-fg);
+}
+
+.dc-quiet {
+  color: var(--projections-color-fg-muted);
+}
+
+.dc-alternatives {
+  display: flex;
+  flex-direction: column;
+  gap: var(--projections-space-1);
+}
+
+.dc-heading {
+  margin: 0;
+  font-size: var(--projections-font-size-sm);
+  font-weight: var(--projections-font-weight-normal);
+  color: var(--projections-color-fg-muted);
+}
+
+/* A governed path: its glob, then its change, centred on the line so an emptied status (highlighting off) moves nothing. */
+.dc-path {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--projections-space-2);
+}
+
+.dc-path-change {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--projections-space-2);
+  margin-top: var(--projections-space-1);
+}
+
+.dc-path-fact {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--projections-space-1);
+  font-size: var(--projections-font-size-sm);
+  color: var(--projections-color-fg-muted);
+}
+
+/* Governed paths start where the other facts' values do, flush with their label: no list or row inset. */
+.dc-body .pk-relationship-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pk .dc-body .pk-relationship > button {
+  padding-inline: 0;
+}
+
+.dc-path-label {
+  white-space: nowrap;
+}
+
+/* A fold of records the Changes scope leaves out spans the grid's row. */
+.dc-grid .pk-card-grid > .dc-fold {
+  grid-column: 1 / -1;
+}
+
+/* Facts stacked: each label small and muted above its value, the value at the card's full width. */
+.dc-body .pk-facts {
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: 0;
+}
+.dc-body .pk-fact > dt {
+  font-size: var(--projections-font-size-xs);
+}
+.dc-body .pk-fact:not(:last-child) > dd {
+  margin-bottom: var(--projections-space-2);
+}

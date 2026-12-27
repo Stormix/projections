@@ -1,0 +1,46 @@
+{
+  "format": "projections.scenarios",
+  "version": 0,
+  "title": "Decisions",
+  "renderer": "decisions",
+  "scenarios": [
+    {
+      "id": "supersede",
+      "title": "A new record supersedes another, and a governed path's files change",
+      "description": "Synthetic, the projection's fixture revisions before and after: 0004 is added, superseding 0002, which is now superseded; files under src/** change, which changes no record.",
+      "before": "../fixtures/before.json",
+      "after": "../fixtures/after.json"
+    },
+    {
+      "id": "superseded-and-edited",
+      "title": "A record superseded and edited as well",
+      "description": "Synthetic, the projection's fixture revisions before and edited: as supersede, and 0002's Decision, keywords and paths are edited too, so its footer says Superseded and Modified; the document 0003 links to is deleted, so that link stops resolving.",
+      "before": "../fixtures/before.json",
+      "after": "../fixtures/edited.json"
+    },
+    {
+      "id": "accepted",
+      "title": "Proposed records accepted",
+      "description": "Synthetic, the projection's fixture revisions rewritten and before: 0003 goes from proposed to accepted and nothing else, so its footer says Accepted; 0001 is accepted with its Decision rewritten; 0002 is added.",
+      "before": "../fixtures/rewritten.json",
+      "after": "../fixtures/before.json"
+    },
+    {
+      "id": "rewritten",
+      "title": "Accepted records rewritten",
+      "description": "Synthetic, the projection's fixture revisions before and rewritten: 0001's Decision is rewritten and both it and 0003 go back to proposed; 0002 is deleted.",
+      "before": "../fixtures/before.json",
+      "after": "../fixtures/rewritten.json"
+    },
+    {
+      "id": "one-revision",
+      "title": "One revision",
+      "extraction": "../fixtures/after.json"
+    },
+    {
+      "id": "empty",
+      "title": "No records",
+      "extraction": "fixtures/empty.json"
+    }
+  ]
+}
