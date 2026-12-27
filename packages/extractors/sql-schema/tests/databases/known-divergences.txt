@@ -1,0 +1,22 @@
+# Where sql-schema's model and a real database are known to disagree (tests/databases/main.rs). One line each:
+#
+#   case | engine | path: model <value>, database <value> | why
+#
+# The engine is postgresql or sqlite, or one with a major version (postgresql 16) for a divergence only it has. The
+# divergence can hold " | " (a bitwise OR), the reason can't. The test fails on a divergence it doesn't list,
+# and on one it lists that no longer diverges as listed.
+#
+# It's recorded debt (decision 0011): a line records a gap main's model already has, added with the case or
+# generator that first finds it. A change never adds a line for a divergence it introduces; it fixes it. A fix removes
+# its lines.
+
+# The fixture misspells two types on purpose (orders-types): PostgreSQL rejects each ADD COLUMN, and the model keeps
+# the column, listing its type in metadata.unknownTypes.
+orders | postgresql | customers / column tier: model "varchr(20)", database (none) | the fixture's misspelt type (varchr): PostgreSQL rejects the ADD COLUMN, the model keeps the column
+orders | postgresql | customers / columns: model "id, email, created_at, tier", database "id, email, created_at" | the fixture's misspelt type (varchr): PostgreSQL rejects the ADD COLUMN, the model keeps the column
+orders | postgresql | orders / column colum: model "oops", database (none) | the fixture's misspelt type (oops): PostgreSQL rejects the ADD COLUMN, the model keeps the column
+orders | postgresql | orders / column shipping_tier: model "varchr(20)", database (none) | the fixture's misspelt type (varchr): PostgreSQL rejects the ADD COLUMN, the model keeps the column
+orders | postgresql | orders / columns: model "id, customer_id, total_cents, status, created_at, notes, colum, refund, shipping_tier", database "id, customer_id, total_cents, status, created_at, notes, refund" | the fixture's misspelt types: PostgreSQL rejects the ADD COLUMNs, the model keeps the columns
+
+# Found in review, not yet fixed.
+cases/sqlite-nullable-primary-keys | sqlite | descending / column id / nullable: model "no", database "yes" | INTEGER PRIMARY KEY DESC isn't the rowid, so its column can hold NULL; the model calls a primary key's column not nullable

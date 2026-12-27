@@ -353,3 +353,41 @@ circulation extractions; regenerate them with
 `PROJECTIONS_UPDATE_GOLDEN=1 cargo test -p projections-extractor-sql-schema`.
 `tests/output.rs` pins the extraction (or failure) and diagnostics for each
 fixture and input in `tests/fixtures/goldens`, byte for byte.
+
+### Against real databases
+
+sql-schema re-implements what PostgreSQL and SQLite do when they apply DDL, so
+`tests/databases` checks it against them: every PostgreSQL and SQLite fixture,
+and each script in `tests/databases/cases` (its first line names its dialect,
+`-- dialect: sqlite`), runs through sql-schema's pipeline, which records the SQL
+it applied, and through a new database, statement by statement. The test reads
+each database's catalog back (tables, columns with their types, nullability,
+defaults and generated expressions, keys and indexes with their columns, order
+and predicates, checks, foreign keys and enums), brings both sides to the same
+form and fails where they disagree:
+
+```sh
+npm run tools -- test projections-extractor-sql-schema --filter agrees_with_the_model
+```
+
+It needs the `sqlite3` shell and PostgreSQL's `initdb`, `pg_ctl` and `psql` on
+`PATH` (or `PROJECTIONS_SQL_POSTGRES_BIN` naming their directory, such as
+`/usr/lib/postgresql/18/bin`). It starts a PostgreSQL server of its own in a
+temporary directory, listening only on a Unix socket there, never on a TCP port,
+and stops and removes it when it ends (or, if the test process is killed first,
+on its next run); it never touches another server or database.
+`PROJECTIONS_SQL_POSTGRES_URL` names throwaway servers, separated by spaces, to
+run the cases in as well, such as other versions in containers; the test only
+creates and drops databases of its own in them. A missing program skips the test
+with a message; `PROJECTIONS_SQL_DATABASES=1` makes it fail instead.
+
+In CI, the Linux Rust suites run it on the runner's SQLite and PostgreSQL (a
+server the test starts), and on PostgreSQL 16 and 19, the oldest it pins and the
+newest, in containers. The other jobs skip it.
+
+`tests/databases/known-divergences.txt` lists where the model and a database are
+known to disagree, each with why. A difference it doesn't list fails, and a
+listed one that no longer differs fails until its line is removed. It's recorded
+debt: a line records a gap the model on `main` already has, added with the case
+that first finds it, never one a change introduces. Add a script to `cases/` for
+a divergence you find, so it stays fixed.

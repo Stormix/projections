@@ -482,8 +482,8 @@ state ([invariants](../../CONTRIBUTING.md#invariants)). Name things generically
   `packages/cli/tests/extractors.rs`, and the extractor list in
   `packages/cli/test/cli.test.mjs`.
 - **Native tests** in Rust only for what a case can't express
-  ([0065](../../.decisions/0065-end-to-end-tests-are-data-cases.md)), failing
-  rather than skipping without their tool.
+  ([0065](../../.decisions/0065-end-to-end-tests-are-data-cases.md)), such as
+  `sql-schema`'s real-database suite: a missing tool skips locally, fails in CI.
 
 No line or branch coverage threshold applies to extractor crates today. The
 built-in rules comparators (comparators written as rule files) do have one: if

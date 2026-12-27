@@ -165,6 +165,12 @@ runs:
           echo "$(download "https://archive.apache.org/dist/maven/maven-3/3.9.16/binaries/$maven-bin.tar.gz.sha512" | cut -d' ' -f1)  $RUNNER_TEMP/$maven.tar.gz" | sha512sum -c -
           tar -xzf "$RUNNER_TEMP/$maven.tar.gz" -C "$RUNNER_TEMP"
           export PATH="$RUNNER_TEMP/$maven/bin:$PATH"
+          # sql-schema's real-database suite (packages/extractors/sql-schema/tests/databases) also runs the oldest
+          # PostgreSQL it pins and the newest, throwaway containers started now so they're up by the time the suites run.
+          for version in 16 19; do
+            docker run --detach --rm --name "projections-postgres-$version" --publish "127.0.0.1:554$version:5432" \
+              --env POSTGRES_HOST_AUTH_METHOD=trust "postgres:$version"
+          done
         fi
         part() { [[ " $PART " == *" $1 "* ]]; }
         npm ci
@@ -205,6 +211,20 @@ runs:
           # rust-public-api never installs a toolchain, so the suites install the nightly they test it with.
           export PROJECTIONS_RUST_NIGHTLY="$(node tools/scripts/reference-docs.mjs --nightly)"
           rustup toolchain install "$PROJECTIONS_RUST_NIGHTLY" --profile minimal
+          # sql-schema's real-database suite runs, rather than skips: the runner's SQLite and PostgreSQL (a server the
+          # test starts from its programs, whatever version the image has), and PostgreSQL 16 and 19 in the containers
+          # started above.
+          PROJECTIONS_SQL_POSTGRES_BIN="$(ls -d /usr/lib/postgresql/*/bin | sort -V | tail -n 1)"
+          "$PROJECTIONS_SQL_POSTGRES_BIN/initdb" --version
+          export PROJECTIONS_SQL_DATABASES=1 PROJECTIONS_SQL_POSTGRES_BIN
+          export PROJECTIONS_SQL_POSTGRES_URL="postgresql://postgres@127.0.0.1:55416/postgres postgresql://postgres@127.0.0.1:55419/postgres"
+          for port in 55416 55419; do
+            for _ in $(seq 60); do
+              "$PROJECTIONS_SQL_POSTGRES_BIN/pg_isready" --quiet --host 127.0.0.1 --port "$port" && break
+              sleep 1
+            done
+            "$PROJECTIONS_SQL_POSTGRES_BIN/pg_isready" --host 127.0.0.1 --port "$port"
+          done
         fi
         if part upgrade; then
           # The runner's own tests first, then the runner. --strict: a case this runner can't run (a missing toolchain)

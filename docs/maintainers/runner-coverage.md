@@ -137,6 +137,7 @@ run on Linux and macOS.
 | .NET extractor SDK (build, `dotnet format`, tests)             | `dotnet (ubuntu-24.04)`                | —                          | `dotnet (windows-2025)`                             |
 | Native tool suites (.NET, Django, Spring, SCIP) and Docker     | `public-product`                       | —                          | —                                                   |
 | Built-in extractors' end-to-end cases (`test:extractor-cases`) | `public-product`                       | `public-product`           | —                                                   |
+| sql-schema against SQLite and PostgreSQL                       | `public-product`                       | —                          | —                                                   |
 | Browser suites, Chromium                                       | `browser`, every suite                 | —                          | `windows-integration`: the CLI's and one renderer's |
 | Browser suites, WebKit                                         | `browser`, every suite                 | `browser-macos`: renderers | —                                                   |
 | VS Code extension                                              | unit suites; release proof installs it | the same                   | unit suites; smoke test in VS Code (`test:vscode`)  |
