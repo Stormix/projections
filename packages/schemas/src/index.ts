@@ -95,6 +95,7 @@ export {
   vocabularyNames,
   type BuiltinComparatorId,
   type DomainSchema,
+  type ExactNumber,
   type Json,
   type KindColor,
   type LabelFormat,

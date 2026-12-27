@@ -23,7 +23,11 @@ function jsonValue(value: unknown, path: string, ancestors: Set<object>, depth: 
   if (typeof value === 'number') {
     if (!Number.isFinite(value)) invalid('nonfinite-number', path, 'Numbers must be finite')
     if (Number.isInteger(value) && !Number.isSafeInteger(value)) {
-      invalid('unsafe-integer', path, 'Integer exceeds the JavaScript safe-integer range')
+      invalid(
+        'unsafe-integer',
+        path,
+        'Integer exceeds the JavaScript safe-integer range; write it exactly as {"exactNumber": "<its text>"} (see "Reserved forms" in the extractions contract)',
+      )
     }
     return
   }

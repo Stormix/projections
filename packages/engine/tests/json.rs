@@ -149,3 +149,12 @@ fn an_unreadable_value_is_located_at_the_innermost_value_that_failed() {
     rejects(r#"{"a":{"b":[1],"\udc00":2}}"#, "invalid-json", "/a");
     rejects(r#"[1,[2,tru]]"#, "invalid-json", "/1/1");
 }
+
+#[test]
+fn an_unsafe_integer_names_the_exact_number_form_which_parses_as_any_object() {
+    let failure = parse_json("9223372036854775807").unwrap_err();
+    assert!(failure[0].message.contains(r#"{"exactNumber": "#), "{failure:?}");
+    // The Engine interprets no reserved form: the tag is an ordinary object.
+    let raw = r#"{"exactNumber":"9223372036854775807"}"#;
+    assert_eq!(parse_json(raw).unwrap(), json!({"exactNumber": "9223372036854775807"}));
+}

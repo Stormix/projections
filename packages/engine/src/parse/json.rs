@@ -9,6 +9,10 @@ type Deferred<'de> = Vec<(String, &'de RawValue)>;
 
 pub(super) const SAFE_INTEGER: f64 = 9_007_199_254_740_991.0;
 
+/// Why a number past [`SAFE_INTEGER`] is rejected, naming the reserved form
+/// that writes it exactly. The Engine never interprets that form itself.
+pub(super) const UNSAFE_INTEGER: &str = "Integer exceeds the JavaScript safe-integer range; write it exactly as {\"exactNumber\": \"<its text>\"} (see \"Reserved forms\" in the extractions contract)";
+
 #[derive(Default)]
 struct Context<'de> {
     diagnostic: Option<Diagnostic>,
@@ -120,14 +124,14 @@ impl<'de> Visitor<'de> for Seed<'_, 'de> {
 
     fn visit_i64<E: Error>(self, value: i64) -> Result<Value, E> {
         if value.unsigned_abs() > SAFE_INTEGER as u64 {
-            return Err(self.error("unsafe-integer", "Integer exceeds the JavaScript safe-integer range"));
+            return Err(self.error("unsafe-integer", UNSAFE_INTEGER));
         }
         Ok(Value::Number(Number::from(value)))
     }
 
     fn visit_u64<E: Error>(self, value: u64) -> Result<Value, E> {
         if value > SAFE_INTEGER as u64 {
-            return Err(self.error("unsafe-integer", "Integer exceeds the JavaScript safe-integer range"));
+            return Err(self.error("unsafe-integer", UNSAFE_INTEGER));
         }
         Ok(Value::Number(Number::from(value)))
     }
@@ -137,7 +141,7 @@ impl<'de> Visitor<'de> for Seed<'_, 'de> {
             return Err(self.error("nonfinite-number", "Numbers must be finite"));
         }
         if value.fract() == 0.0 && value.abs() > SAFE_INTEGER {
-            return Err(self.error("unsafe-integer", "Integer exceeds the JavaScript safe-integer range"));
+            return Err(self.error("unsafe-integer", UNSAFE_INTEGER));
         }
         Ok(Value::Number(Number::from_f64(if value == 0.0 { 0.0 } else { value }).unwrap()))
     }

@@ -43,8 +43,16 @@ export type LabelFormat = (typeof labelFormats)[number]
 /** The format of a label nothing declares one for: the item's own fields, nor its kind in a declared vocabulary. */
 export const undeclaredLabelFormat: LabelFormat = 'code'
 /**
+ * A number past ±(2^53 − 1), or an integer-valued double of that magnitude, written exactly: its canonical text, an
+ * integer's exact digits or a double in exponent form as ECMAScript's `toExponential()` writes it (`1e+308`). The protocol's first reserved form, and a
+ * `Json` object like any other: SDK output writers produce it, and a real one-key object whose key is `~*exactNumber` is
+ * escaped with one more `~`.
+ */
+// eslint-disable-next-line @typescript-eslint/consistent-type-definitions -- A type alias is a `Json` object; an interface, without an index signature, isn't.
+export type ExactNumber = {exactNumber: string}
+/**
  * A JSON value as the protocol carries it, such as `data` values and `parseJson` results. The engine rejects
- * nonfinite numbers and integers outside the safe range rather than rounding them.
+ * nonfinite numbers and integers outside the safe range rather than rounding them; such a number is an `ExactNumber`.
  */
 export type Json = null | boolean | number | string | Json[] | {[key: string]: Json}
 

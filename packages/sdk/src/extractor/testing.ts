@@ -3,7 +3,7 @@
 // built-in's (`compose`). Node, test time.
 import {mkdirSync, readFileSync, writeFileSync} from 'node:fs'
 import {dirname, resolve} from 'node:path'
-import {ExtractionSchema, JsonValue, SafeNumber} from '@githubnext/projections-schemas/typebox'
+import {ExactNumberSchema, ExtractionSchema, JsonValue, SafeNumber} from '@githubnext/projections-schemas/typebox'
 import type {Definition, Entity, Extraction, ExtractorRequest, Relationship} from '@githubnext/projections-schemas'
 import {Value} from 'typebox/value'
 import {MAX_EXTRACTION_DEPTH} from './constants.ts'
@@ -93,7 +93,7 @@ export interface ComposeOptions {
 }
 
 // The TypeBox source refers to these shared definitions through local JSON Schema references.
-const schema = {...ExtractionSchema, $defs: {number: SafeNumber, json: JsonValue}}
+const schema = {...ExtractionSchema, $defs: {number: SafeNumber, exactNumber: ExactNumberSchema, json: JsonValue}}
 
 function checkDepth(value: unknown, depth = 0): void {
   if (depth > MAX_EXTRACTION_DEPTH) throw new RangeError(`Extraction JSON nesting exceeds ${MAX_EXTRACTION_DEPTH} levels`)

@@ -9,6 +9,7 @@ import {
   maxRelationships,
   maxPresentationDeclarations,
   maxVolatileDeclarations,
+  type ExactNumber,
   type Json,
   vocabularyNames,
 } from '../constants.js'
@@ -16,6 +17,9 @@ import {annotated, Closed, define, Dictionary, NonBlank} from './support.js'
 
 const document = 'extraction'
 const safe = Number.MAX_SAFE_INTEGER
+// An `ExactNumber`'s canonical text: an integer's exact digits, or a double in exponent form as ECMAScript's
+// `toExponential()` writes it, so an integer and a double never share one.
+const exactNumberPattern = '^-?(0|[1-9][0-9]*)$|^-?[1-9](\\.[0-9]*[1-9])?e[+-](0|[1-9][0-9]*)$'
 
 /** A string that isn't empty or only whitespace, as IDs and kinds must be; the extraction schema's `$defs/text`. */
 export const Text = define(document, 'text', NonBlank())
@@ -24,7 +28,26 @@ export const Text = define(document, 'text', NonBlank())
  * safe-integer; the engine rejects the rest.
  */
 export const SafeNumber = define(document, 'number', Type.Number({minimum: -safe, maximum: safe}))
-/** Any JSON value whose numbers are `SafeNumber`s, typed as `Json`; the extraction schema's `$defs/json`. */
+/**
+ * A number past `SafeNumber`'s range, written exactly as its canonical text (see `ExactNumber`); the extraction schema's
+ * `$defs/exactNumber`. The object is also valid as any other `JsonValue` object, so naming it accepts nothing new.
+ */
+export const ExactNumberSchema = define(
+  document,
+  'exactNumber',
+  Type.Unsafe<ExactNumber>({
+    description:
+      'A number past ±(2^53 − 1), or an integer-valued double of that magnitude, written exactly: an integer as its ' +
+      "exact decimal digits, a double in exponent form as ECMAScript's `toExponential()` writes it (`1e+308`, " +
+      '`9.223372036854776e+18`). SDK output writers produce it; a real one-key object whose key is `~*exactNumber` is ' +
+      'escaped with one more `~`. See "Reserved forms" in the extractions contract.',
+    type: 'object',
+    required: ['exactNumber'],
+    additionalProperties: false,
+    properties: {exactNumber: {type: 'string', pattern: exactNumberPattern}},
+  }),
+)
+/** Any JSON value whose numbers are `SafeNumber`s or `ExactNumber`s, typed as `Json`; the extraction schema's `$defs/json`. */
 export const JsonValue = define(
   document,
   'json',
@@ -34,6 +57,7 @@ export const JsonValue = define(
       {type: 'boolean'},
       {type: 'string'},
       {$ref: '#/$defs/number'},
+      {$ref: '#/$defs/exactNumber'},
       {type: 'array', items: {$ref: '#/$defs/json'}},
       {type: 'object', additionalProperties: {$ref: '#/$defs/json'}},
     ],

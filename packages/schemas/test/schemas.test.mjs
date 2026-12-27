@@ -390,6 +390,44 @@ test('version 1 shapes, unknown fields, numeric bounds, dirty commits and secret
   assert.equal(validate('definition', {...definition, comparator: '../x.comparator.yaml'}), true)
 })
 
+test("an exact number is a one-key object holding a number's canonical text, and json accepts it anywhere", () => {
+  const exactNumber = ajv.getSchema(`${id('extraction')}#/$defs/exactNumber`)
+  for (const text of [
+    '9223372036854775807',
+    '-9223372036854775808',
+    '9007199254740992',
+    '1e+308',
+    '-1e+308',
+    '9.223372036854776e+18',
+    '1e+21',
+  ]) {
+    assert.equal(exactNumber({exactNumber: text}), true, text)
+  }
+  for (const invalid of [
+    {exactNumber: 12},
+    {exactNumber: ''},
+    {exactNumber: '+1'},
+    {exactNumber: '0012'},
+    {exactNumber: '1e'},
+    {exactNumber: '1e308'},
+    {exactNumber: '1.5'},
+    {exactNumber: '9223372036854776000.0'},
+    {exactNumber: '10e+20'},
+    {exactNumber: '1.50e+20'},
+    {exactNumber: '1E+20'},
+    {exactNumber: '1e+0308'},
+    {exactNumber: 'NaN'},
+    {exactNumber: ' 12'},
+    {exactNumber: '12', unit: 'B'},
+    {'~exactNumber': '12'},
+    '9223372036854775807',
+  ]) {
+    assert.equal(exactNumber(invalid), false, JSON.stringify(invalid))
+  }
+  const value = {exactNumber: '9223372036854775807'}
+  assert.equal(validate('extraction', {...extraction, metadata: {max: value, bounds: [value, {nested: value}]}}), true)
+})
+
 test('comparison schema bounds shapes structurally without replacing engine validation', () => {
   for (const [field, value] of [
     ['status', 'renamed'],

@@ -147,12 +147,25 @@
   "$defs": {
     "text": {"type": "string", "minLength": 1, "pattern": "\\S"},
     "number": {"type": "number", "minimum": -9007199254740991, "maximum": 9007199254740991},
+    "exactNumber": {
+      "description": "A number past ±(2^53 − 1), or an integer-valued double of that magnitude, written exactly: an integer as its exact decimal digits, a double in exponent form as ECMAScript's `toExponential()` writes it (`1e+308`, `9.223372036854776e+18`). SDK output writers produce it; a real one-key object whose key is `~*exactNumber` is escaped with one more `~`. See \"Reserved forms\" in the extractions contract.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["exactNumber"],
+      "properties": {
+        "exactNumber": {
+          "type": "string",
+          "pattern": "^-?(0|[1-9][0-9]*)$|^-?[1-9](\\.[0-9]*[1-9])?e[+-](0|[1-9][0-9]*)$"
+        }
+      }
+    },
     "json": {
       "anyOf": [
         {"type": "null"},
         {"type": "boolean"},
         {"type": "string"},
         {"$ref": "#/$defs/number"},
+        {"$ref": "#/$defs/exactNumber"},
         {"type": "array", "items": {"$ref": "#/$defs/json"}},
         {"type": "object", "additionalProperties": {"$ref": "#/$defs/json"}}
       ]

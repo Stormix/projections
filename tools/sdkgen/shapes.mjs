@@ -1,7 +1,10 @@
 // Shapes of the schemas the model reads: what a conditional only constrains, what a union is, and how records merge.
 import {pascal as pascalWords} from './contract.mjs'
 
-/** The JSON value union (`extraction/v0#/$defs/json`): null, a boolean, a string, a number, an array or an object. */
+/**
+ * The JSON value union (`extraction/v0#/$defs/json`): null, a boolean, a string, a number, an array or an object, an
+ * exact number (`$defs/exactNumber`) among the objects.
+ */
 const jsonTypes = ['null', 'boolean', 'string', 'number', 'array', 'object']
 
 /** An enum of strings. */
@@ -51,7 +54,7 @@ export function union(branches, location, name, description) {
       description,
     )
   }
-  const types = branches.map(branch => branch.type)
-  if (types.length === jsonTypes.length && jsonTypes.every(type => types.includes(type))) return {kind: 'json', description}
+  const types = new Set(branches.map(branch => branch.type))
+  if (types.size === jsonTypes.length && jsonTypes.every(type => types.has(type))) return {kind: 'json', description}
   throw new Error(`${location} is an anyOf sdkgen doesn't map${name ? ` (for ${name})` : ''}`)
 }

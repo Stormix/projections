@@ -34,9 +34,19 @@ Type: string. Pattern `\S`. At least 1 character.
 
 Type: number. At least -9007199254740991. At most 9007199254740991.
 
+### `exactNumber`
+
+A number past ±(2^53 − 1), or an integer-valued double of that magnitude, written exactly: an integer as its exact decimal digits, a double in exponent form as ECMAScript's `toExponential()` writes it (`1e+308`, `9.223372036854776e+18`). SDK output writers produce it; a real one-key object whose key is `~*exactNumber` is escaped with one more `~`. See "Reserved forms" in the extractions contract.
+
+| Property | Type | Required | Description |
+|---|---|---|---|
+| `exactNumber` | string | Yes | Pattern `^-?(0\|[1-9][0-9]*)$\|^-?[1-9](\.[0-9]*[1-9])?e[+-](0\|[1-9][0-9]*)$`. |
+
+No other properties are allowed.
+
 ### `json`
 
-Type: null or boolean or string or [`number`](#number) or array of [`json`](#json) or map of [`json`](#json).
+Type: null or boolean or string or [`number`](#number) or [`exactNumber`](#exactnumber) or array of [`json`](#json) or map of [`json`](#json).
 
 ### `data`
 

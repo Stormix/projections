@@ -1,11 +1,11 @@
 ---
 id: '0059'
 title: Reserved forms in free-form data are single-key objects, escaped with ~
-status: accepted
+status: superseded
 date: 2026-12-23
 kind: decision
 supersedes: []
-superseded_by: []
+superseded_by: ['0064']
 keywords:
   - reserved form
   - reserved forms

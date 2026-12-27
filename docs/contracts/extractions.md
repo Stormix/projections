@@ -118,6 +118,91 @@ each to its definition's limits, 50,000 entities and 64 MiB by default (see
 and unknown fields are rejected outright rather than silently dropped—any custom
 extension belongs in explicit `data` or `metadata` objects.
 
+## Exact numbers
+
+Documents hold numbers past that range (`int64` bounds, `BIGINT` defaults,
+`1e308` sentinels), and JavaScript, where every host and renderer reads
+extractions, would round them. So an extraction writes such a number as an exact
+number: an object with the one key `exactNumber`, whose value is the number's
+canonical text.
+
+```json
+{"maximum": {"exactNumber": "9223372036854775807"}, "default": {"exactNumber": "1e+308"}}
+```
+
+- **When.** Only for a number the Engine rejects: an integer outside ±(2^53 −
+  1), or an integer-valued double of that magnitude. A number in range is always
+  a plain JSON number, so an extraction that holds none is written exactly as
+  before.
+- **Canonical text.** A function of the value and its numeric type, never of how
+  the source spelled it, so the same number is always the same string, and an
+  integer and a double never share one. An integer is its exact decimal digits,
+  with `-` when negative and no `+`, leading zeros or exponent
+  (`"-9223372036854775808"`). A double is its shortest round-trip digits
+  ([RFC 8785](https://www.rfc-editor.org/rfc/rfc8785#section-3.2.2.3)), always
+  in exponent form, as ECMAScript's `Number#toExponential()` writes it
+  (`"1e+308"`, `"9.223372036854776e+18"`), which JavaScript's `Number()` reads
+  back exactly. So the double 2^63 (`"9.223372036854776e+18"`) and the integer
+  9223372036854776000 (`"9223372036854776000"`) differ. The text matches the
+  extraction schema's `$defs/exactNumber`.
+- **Who writes it.** Each extractor SDK's output writer converts the numbers an
+  extractor holds as it writes the extraction, so extractors never build the
+  form themselves. A writer keeps what it's given: an integer already read into
+  a double has lost its digits, so exactness needs exact readers too. The SDKs'
+  writers take this on in turn; until an SDK's does, an extractor written with
+  it writes the form itself.
+- **Comparison.** Because the text is canonical, the Engine's structural
+  comparison is exact: two exact numbers are equal exactly when their numbers
+  and numeric types are, and a value that crosses the range between revisions is
+  a number on one side and an exact number on the other, so it's modified. The
+  Engine doesn't interpret the form. It's an object like any other, and an
+  extractor that writes the bare number still gets `unsafe-integer`, whose
+  message names this form.
+- **Reading.** A renderer that reads the form shows its text as the number, and
+  unescapes a [collision](#reserved-forms). One that doesn't shows the object,
+  which is visible rather than wrong.
+
+See [exact numbers](../design/proposals/exact-numbers.md) for the design.
+
+## Reserved forms
+
+A reserved form is a value the protocol reserves inside an extraction's
+free-form data: an item's `data` and the extraction's `metadata`. It's a
+single-key object whose key is one of the reserved names below, and it may
+appear anywhere in that data. An object with a reserved name and any other key
+is ordinary data. This list is the only place a name is reserved
+([0064](../../.decisions/0064-reserved-forms-only-in-written-data.md)).
+
+<!-- prettier-ignore -->
+| Name | Value | Form |
+|---|---|---|
+| `exactNumber` | A string: a number's canonical text | [Exact numbers](#exact-numbers) |
+
+Free-form data holds whatever a document says, so it can hold a real object that
+looks like a reserved form. Such an object is escaped: a single-key object whose
+key is a reserved name preceded by zero or more `~` gets one more `~`, whatever
+its value. A real `{"exactNumber": "12"}` is written `{"~exactNumber": "12"}`,
+and a real `{"~exactNumber": 5}` is written `{"~~exactNumber": 5}`. Readers that
+interpret reserved forms strip exactly one `~`. Escaping is reversible, touches
+only objects of exactly that shape, and never fails.
+
+- Each extractor SDK's output writer escapes as it writes, before it writes its
+  own reserved forms, so no extractor or builder escapes for itself.
+- `data` and `metadata` themselves are never forms or escaped; the values inside
+  them are, however deep.
+- The Engine reads paths literally: a volatile `path`, a tolerance's `spread` or
+  a generated value's `basis` aimed at a real `exactNumber` key names the key as
+  written, `/data/value/~0exactNumber` (RFC 6901 spells `~` as `~0`), and a
+  basis whose only part is named `exactNumber` is escaped like any such object,
+  which isn't a part name, so give it another name or a second part.
+- From this release, a single-key `exactNumber` object is a tag; a literal one
+  written by an older release is read as a tag. The Engine escapes and
+  interprets nothing, so extractions and their digests are as their writers
+  wrote them.
+
+A definition's `inputs` and a comparator's options have no writer (people write
+them), so they hold no reserved forms and are read literally.
+
 ## Label formats
 
 A label is either code (an identifier, a path, a route, or a package ID) or text

@@ -1020,8 +1020,8 @@
   "item/data-not-object": [["invalid-type","/extraction/entities/0/data","Expected an object"]],
   "item/previous-duplicate": [["ambiguous-identity","/extraction/entities/0/previousIds/1","Duplicate previous ID"]],
   "item/unknown-field": [["unknown-field","/extraction/entities/0/a~0~1b","Unknown field; extensions belong in data or metadata"]],
-  "unsafe/data-array": [["unsafe-integer","/extraction/entities/0/data/x~0y/1/z~1","Integer exceeds the JavaScript safe-integer range"]],
-  "unsafe/data-negative": [["unsafe-integer","/extraction/entities/0/data/n/0/0","Integer exceeds the JavaScript safe-integer range"]],
-  "unsafe/metadata": [["unsafe-integer","/extraction/metadata/m/0/k~1","Integer exceeds the JavaScript safe-integer range"]],
+  "unsafe/data-array": [["unsafe-integer","/extraction/entities/0/data/x~0y/1/z~1","Integer exceeds the JavaScript safe-integer range; write it exactly as {\"exactNumber\": \"<its text>\"} (see \"Reserved forms\" in the extractions contract)"]],
+  "unsafe/data-negative": [["unsafe-integer","/extraction/entities/0/data/n/0/0","Integer exceeds the JavaScript safe-integer range; write it exactly as {\"exactNumber\": \"<its text>\"} (see \"Reserved forms\" in the extractions contract)"]],
+  "unsafe/metadata": [["unsafe-integer","/extraction/metadata/m/0/k~1","Integer exceeds the JavaScript safe-integer range; write it exactly as {\"exactNumber\": \"<its text>\"} (see \"Reserved forms\" in the extractions contract)"]],
   "valid/escaped-keys": "a52ec0f88facafdbc7bb8fdfca8a9144d54ced16e46961e99e689a14729f723d"
 }

@@ -4,7 +4,9 @@ Status: **approved**, 2026-12-23. Every question it raised is
 [decided](#decisions): a tagged `{"exactNumber": "…"}`, canonical text in RFC
 8785's form, and collisions escaped with `~`, which is the general rule for
 every reserved form
-([0059](../../../.decisions/0059-reserved-forms-escape-with-tilde.md)).
+([0064](../../../.decisions/0064-reserved-forms-only-in-written-data.md), which
+supersedes
+[0059](../../../.decisions/0059-reserved-forms-escape-with-tilde.md)).
 Implementation follows the [work breakdown](#work-breakdown).
 
 An extraction fails whenever a document holds a number past JavaScript's
@@ -64,10 +66,13 @@ remembered.
   gaps can only shrink.
 - [0017](../../../.decisions/0017-correctness-over-zero-setup.md): exactness
   over convenience.
-- [0059](../../../.decisions/0059-reserved-forms-escape-with-tilde.md): reserved
-  forms in free-form data are single-key objects, and a real object that
-  collides with one is escaped with `~`. Decided for this proposal, and binding
-  on every later reserved form.
+- [0064](../../../.decisions/0064-reserved-forms-only-in-written-data.md):
+  reserved forms appear only in written free-form data (`data` and `metadata`)
+  as single-key objects, a real object that collides with one is escaped with
+  `~`, and `inputs` and options are read literally. It supersedes
+  [0059](../../../.decisions/0059-reserved-forms-escape-with-tilde.md), decided
+  for this proposal, which also put forms in `inputs` and options. Binding on
+  every later reserved form.
 
 ## Prior art
 
@@ -140,11 +145,13 @@ still gets `unsafe-integer`, with a message that names the tagged form.
   writers produce it so extractors never do.
 - **Reserved forms.** A new "Reserved forms" section of the extractions contract
   is the one list of reserved names, each with its value, starting with
-  `exactNumber`. It states 0059's rule: a reserved form is a single-key object
-  whose key is a listed name, it may appear anywhere in free-form data (`data`,
-  `metadata`, `inputs`, options), and a real single-key object whose key is `~*`
-  plus a listed name is escaped by one more `~`, whatever its value. A future
-  form is added to that list and nowhere else.
+  `exactNumber`. It states 0064's rule: a reserved form is a single-key object
+  whose key is a listed name, it may appear anywhere in written free-form data
+  (an item's `data` and an extraction's `metadata`), and a real single-key
+  object whose key is `~*` plus a listed name is escaped by one more `~`,
+  whatever its value. A definition's `inputs` and a comparator's options have no
+  writer, so they hold no forms and are read literally: nothing escapes or
+  unescapes them. A future form is added to that list and nowhere else.
 - **Older releases.** We're pre-1.0, so from this release a single-key
   `exactNumber` object is a tag, including a literal one an older release wrote;
   none is known.
@@ -227,8 +234,9 @@ path in an old one, fails CI.
 
 ## Collisions
 
-Decided ([0059](../../../.decisions/0059-reserved-forms-escape-with-tilde.md)).
-A document can hold a real `{"exactNumber": "12"}`: Django's `value()` writes a
+Decided
+([0064](../../../.decisions/0064-reserved-forms-only-in-written-data.md)). A
+document can hold a real `{"exactNumber": "12"}`: Django's `value()` writes a
 dict default as an object with the same keys, and YAML values pass through
 untouched. Before it writes its own tags, the writer escapes any object whose
 only key matches `^~*exactNumber$`, whatever its value, by adding one `~` to the
@@ -330,13 +338,13 @@ Each question this proposal left open is settled:
    and CRD data), `number` (short, but a likely real field name), and `bigint`
    (wrong for `1e308`).
 3. **Collisions.** Escaped with `~`, as the general rule for every reserved form
-   in free-form data
-   ([0059](../../../.decisions/0059-reserved-forms-escape-with-tilde.md)).
+   in written free-form data
+   ([0064](../../../.decisions/0064-reserved-forms-only-in-written-data.md)).
 4. **Canonical text for doubles.** RFC 8785's form, `"1e+308"` rather than
    `"1e308"`. It is what JavaScript's `String(1e308)` writes, so JavaScript
    readers round-trip it with `Number()`, and #1727 already writes it. Always in
    exponent form (`toExponential()`, the same text for `1e308`), so a double
    never shares a text with an integer ([canonical text](#canonical-text)).
 5. **An Engine check of a tag's text.** No. The Engine interprets no reserved
-   form (0059), and the shared fixture holds every SDK writer to the canonical
+   form (0064), and the shared fixture holds every SDK writer to the canonical
    text.
