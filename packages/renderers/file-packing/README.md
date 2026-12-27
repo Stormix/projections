@@ -45,8 +45,11 @@ can't navigate, so the link to the post is in the line's tooltip and here.
   from every color in use, so no two kinds look alike. Colors come from the
   kit's `categoryPalette`, so a language is the same color here and in code
   statistics, and they are ranked over both revisions, so a type keeps its color
-  from Before to After. The host draws the legend: the largest types, then "N
-  other types".
+  from Before to After. A file is filled with its color muted into what it
+  stands on (40% of it, mixed in OKLab into the stage or its folder's fill:
+  `mutedPaint`), so its name can be drawn in the full color and a change ring
+  never touches a type's color. The host draws the legend: the largest types,
+  then "N other types".
 - **Flags.** A weighted hierarchy's leaf may list further attributes in
   `data.flags` (strings; its own kind is left out). Each is a dot in a row along
   the bottom of its circle, inside the change ring, in the palette color of the
@@ -59,7 +62,14 @@ can't navigate, so the link to the post is in the line's tooltip and here.
   doesn't fit (never under four characters; the hover card has the whole path).
   A folder whose top is taken, typically by its crowded parent's name, is named
   along the bottom of its outline instead, after every change status is placed.
-  Names are identifiers, so they are drawn in the theme's monospace font.
+  Names are identifiers, so they are drawn in the theme's monospace font. A
+  file's name and status are drawn in its type's color, moved in OKLab lightness
+  away from its muted fill only as far as it takes to keep 4.5:1 (WCAG AA for
+  small text) against it (`accentInk`); a file whose colors aren't plain
+  `#rrggbb` keeps its full fill and the text or stage color, whichever contrasts
+  more (`labelInk`). Text has no outline, except where it crosses a folder's
+  outline (a folder's name along it, its status at its foot), which is knocked
+  out of it.
 - **Layout.** The packing fills the frame: the area is the stage's size (the
   kit's `useFrameFill`), the top level is spread to the stage's aspect like the
   original's horizontal reflow, and the scale is the largest that fits. A stage
@@ -115,13 +125,19 @@ The diff packs the union of both revisions at the after revision's scale, so
 unchanged files keep their after size, removed files stay where they were
 (faded, with a dashed outline) and added files appear where they are.
 
-Change status never rests on color: a changed circle gets a change-colored ring
-(dashed when removed) and its status as text, `+ Added`, `− Removed`,
-`~ Modified`, in a band reserved inside the circle when it fits, otherwise its
-glyph alone; the smallest circles state it in their accessible name. Where
-status goes depends only on a circle's size, never its emphasis, so nothing
-moves when status appears. Hovering or focusing a circle shows its path, size
-and, in a comparison, how its size changed.
+Change status never rests on color: a changed file gets a change-colored ring at
+its edge, set off its fill by a gap of what it stands on so the change color
+touches only neutral (a removed file's ring is dashed and has no gap, so its
+fill shows between the dashes), and its status as text in its name's color, its
+change's icon (its bare mark, not encircled) and word (`Added`, `Removed`), or
+for a modified file what changed in it (`77 → 158 lines`, `+340 B`) without an
+icon, in a band reserved inside the circle when it fits, otherwise its icon
+alone on the fill its ring and gap leave; never a text glyph (`~`, `+`, `−`) for
+the change, and never across the ring. Circles too small for that, and a
+folder's status where it would cover a circle inside the folder, state it in
+their accessible name. Where status goes depends only on a circle's size, never
+its emphasis, so nothing moves when status appears. Hovering or focusing a
+circle shows its path, size and, in a comparison, how its size changed.
 
 ## Fixtures
 

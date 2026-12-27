@@ -62,7 +62,7 @@ lists them by ID.
   rather than draw a `Modified` item with nothing changed on it. The kit's value
   components mark what they draw (`data-projections-changed-value`), as `<del>`
   and `<ins>` do; a part drawn apart from the item it is about names it with the
-  SDK's `changedValueOf(ids)`.
+  SDK's `changedValueOf(ids)`, and status words with `statusOf(ids)`.
 - **Dashes mean removed** — A dashed line or border marks something removed, and
   nothing else. For any other meaning (a grouping boundary, a view, a fold, an
   optional link) draw it dotted: dashes no longer than 2 px, or CSS `dotted`.

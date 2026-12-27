@@ -5,6 +5,7 @@ import {effectiveOpacity, type OpacityCache} from './opacity.js'
 import {normalizeColors} from './colors.js'
 import {stripeReading} from './stripe.js'
 import {paintedAlpha} from '../constants.js'
+import {drawnApart} from './apart.js'
 
 export {effectiveOpacity, type OpacityCache} from './opacity.js'
 export {canvasContext, colorAlpha, normalizeColors} from './colors.js'
@@ -197,7 +198,8 @@ function read(
         mark.lengths.push(...taken.lengths.map(round))
         return taken.paint
       }
-      if (category !== null) categories[category] = categoricalColors(style)
+      // Categorical text (a name in its category's color) keeps a color of its own, apart from its category's fill.
+      if (category !== null) categories[node instanceof SVGTextContentElement ? `${category}::text` : category] = categoricalColors(style)
       const valueOf = (property: string, painted: CSSStyleDeclaration, own: boolean) => {
         if (categorical(property)) return `category(${category})`
         if (property === 'text-decoration') return decoration(painted)
@@ -236,25 +238,17 @@ function read(
     appendCanonically(sink, items)
   }
   visit(element, true)
-  for (const apart of drawnApart(element)) visit(apart, false)
+  const {labels, categorical} = drawnApart(element)
+  for (const label of labels) visit(label, false)
+  // A part painted in its category elsewhere gives that category's colour; its paint and text are the layout's.
+  sink = {paint: [], text: [], scaled: []}
+  for (const part of categorical) visit(part, false)
   return {
     paint: sample.paint.join(';'),
     text: sample.text.join(' '),
     categories,
     scaled: sample.scaled,
   }
-}
-
-/**
- * What a renderer draws of an entity in a layer apart from its element, read as the entity's own: the heading the kit
- * draws over a boundary's relationships (`data-label-of`), whose copy in the boundary is unseen. Its halo
- * (`haloGround`), the ground drawn round its letters, is left out.
- */
-function drawnApart(element: Element): Element[] {
-  const id = element.getAttribute('data-entity-id')
-  if (id === null) return []
-  const scope = element.closest('svg') ?? element.ownerDocument
-  return [...scope.querySelectorAll(`[data-label-of="${CSS.escape(id)}"]`)]
 }
 
 export const px = (value: string) => Number.parseFloat(value) || 0

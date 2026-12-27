@@ -11,6 +11,7 @@ export function Tooltip({
   circle,
   path,
   sizes,
+  change = sizes.change,
   category,
   flags = none,
   view,
@@ -19,6 +20,8 @@ export function Tooltip({
   circle: Circle
   path: string
   sizes: {now: string; change: string | undefined}
+  /** What changed, in words (`changeWords`); the size change by default. */
+  change?: string | undefined
   category: string | undefined
   /** The leaf's flags, as the legend names them. */
   flags?: readonly string[]
@@ -44,7 +47,7 @@ export function Tooltip({
         {category ? `\u00a0· ${category}` : ''}
       </span>
       {flags.length > 0 && <span className="fp-tooltip-flags">Flagged {listWords(flags)}</span>}
-      {sizes.change && <span className="fp-tooltip-change">{sizes.change}</span>}
+      {change && <span className="fp-tooltip-change">{change}</span>}
     </div>
   )
 }

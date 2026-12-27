@@ -12,6 +12,8 @@ import {
   plainCategory,
 } from '@githubnext/projections-renderer-kit'
 import type {RendererProjection} from '@githubnext/projections-renderer-sdk/protocol'
+import {labelInk, type Ink} from './ink.js'
+import {mutedPaint} from './accent.js'
 import {
   categoryOf,
   excluded,
@@ -29,7 +31,9 @@ import {rowPaths, unionSnapshot} from './snapshots.js'
 import type {Circle} from './transition.js'
 import type {Packing} from './pack/packing.js'
 import type {Drawn, DrawnFlag} from './circles.js'
-import {type Decoration, nameOf} from './labels.js'
+import {visibleFill} from './ring.js'
+import {changeText, type ChangeWordings} from './changes.js'
+import {type ChangesOf, type Decoration, liesWithin, nameOf} from './labels.js'
 import {crossfaded} from '@githubnext/projections-renderer-sdk/crossover'
 import {flagCategoryWeight, leastCategoryWeight, margin} from './constants.js'
 
@@ -167,6 +171,25 @@ export function sizeWords(
   }
 }
 
+/**
+ * A circle's change in words, for its tooltip and accessible name: a file's size change (`+340 B (was 2.1 KB)`); a
+ * weighted hierarchy's item's every change (`hidden → pre-release, Secret added`), as its weight is rarely what changed.
+ * A file says the change its status line names, as that line is hidden from assistive technology, where its sizes
+ * read the same rounded (`31.6 KB`) and the line names the exact bytes (`32,387 → 32,397 B`), or where what its
+ * circles are sized by didn't change. Whatever else its line names (a flag gained or lost) follows its size change.
+ */
+export function changeWords(sizes: SizeWords, changes: ChangeWordings, mode: CategoryMode): string | undefined {
+  const named = changes.full.length ? changes.full.map(changeText).join(', ') : undefined
+  if (mode === 'kind' && named) return named
+  // `circleChanges` puts a size change first, and only a size change has a compact wording: the rest follow it.
+  const others = (changes.compact.length ? changes.full.slice(1) : changes.full).map(changeText)
+  // Rounded sizes that read the same say nothing: the exact bytes the status line names are the change.
+  const exactBytes = changes.full.find(part => part.type === 'value' && part.unit === 'B')
+  const size = exactBytes ? changeText(exactBytes) : sizes.change
+  if (size === undefined) return named
+  return [size, ...others].join(', ')
+}
+
 /** Everything one circle is drawn with that doesn't depend on hover or focus. */
 export interface DrawContext {
   doc: PackingDocument
@@ -175,11 +198,18 @@ export interface DrawContext {
   palette: Palette
   onSelect: (id: string | null) => void
   describeSize: (circle: Circle) => SizeWords
+  /** What changed in a modified item, as its status line names it. */
+  changesOf: ChangesOf
   diff: boolean
+  /** The host theme's tokens over the defaults, which `labelInk` reads a fill's color from. */
+  tokens: Readonly<Record<string, string>>
 }
 
 /** One circle's drawing: its paint, emphasis, accessible name and placed name and status. */
-export function drawCircle(circle: Circle, {doc, decorations, emphasisOf, palette, onSelect, describeSize, diff}: DrawContext): Drawn {
+export function drawCircle(
+  circle: Circle,
+  {doc, decorations, emphasisOf, palette, onSelect, describeSize, changesOf, diff, tokens}: DrawContext,
+): Drawn {
   const {id, row, r} = circle
   const entity: Entity = crossfaded(row, circle.local)!
   const path = doc.paths.get(id)
@@ -193,16 +223,22 @@ export function drawCircle(circle: Circle, {doc, decorations, emphasisOf, palett
   const sizes = describeSize(circle)
   const emphasized = isDrawn(emphasis) && changed
   const statusText = emphasized ? `, ${describeChange(row)}` : ''
-  const changeText = emphasized && sizes.change ? `, ${sizes.change}` : ''
-  const {text, labelY, status, statusY, arc = 'top'} = decorations.get(id) ?? {labelY: 0, statusY: 0}
+  const words = changeWords(sizes, changesOf(row), doc.mode)
+  const changeSuffix = emphasized && words ? `, ${words}` : ''
+  const {text, labelY, status, wording = 'full', statusY, statusHalf, arc = 'top'} = decorations.get(id) ?? {labelY: 0, statusY: 0}
   const removedGhost = diff && !row.after && isDrawn(emphasis)
   const flags: DrawnFlag[] = folder
     ? []
     : flagsOf(entity).map(key => ({key, label: palette.entry(key)?.category.label ?? key, paint: palette.paintOf(key)}))
   const flagText = flags.length ? `, flagged ${listWords(flags.map(flag => flag.label))}` : ''
-  const label = `${folder || collapsedFolder ? 'Folder' : 'File'} ${(path ?? '') || name}, ${sizes.now}${flagText}${statusText}${changeText}`
+  const label = `${folder || collapsedFolder ? 'Folder' : 'File'} ${(path ?? '') || name}, ${sizes.now}${flagText}${statusText}${changeSuffix}`
   const ground = circle.parent === undefined ? 'stage' : 'folder'
+  const muted = folder ? undefined : mutedPaint(paint, tokens)
   return {
+    ink: inkOf({folder, removedGhost, paint}, tokens),
+    muted,
+    // Its status lies on the fill its ring and gap leave uncovered (`visibleFill`), rather than crossing them.
+    statusOnFill: statusHalf !== undefined && liesWithin(visibleFill(r, {folder, changed}), statusY, statusHalf),
     circle,
     id,
     row,
@@ -222,7 +258,20 @@ export function drawCircle(circle: Circle, {doc, decorations, emphasisOf, palett
     removedGhost,
     ground,
     holdsChanges: false,
+    changes: changesOf(row)[wording],
   }
+}
+
+/**
+ * The ink of a circle's name and status (`labelInk`): a file's contrasts with its fill. A folder's and a removed file's
+ * ghost stand on the neutral folder or stage color, so they take the text color.
+ */
+function inkOf(
+  {folder, removedGhost, paint}: {folder: boolean; removedGhost: boolean; paint: string | undefined},
+  tokens: Readonly<Record<string, string>>,
+): Ink {
+  if (folder || removedGhost) return 'text'
+  return labelInk(paint, tokens)
 }
 
 /**

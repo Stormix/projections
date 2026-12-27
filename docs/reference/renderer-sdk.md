@@ -557,6 +557,25 @@ type BasisValue = Readonly<Record<string, string>>
 
 A basis value as the extraction records it: named parts.
 
+### `categoryOf`
+
+```ts
+categoryOf(id: string, key: string): { "data-projections-category": string; "data-projections-category-of": string }
+```
+
+Marks text painted in category `key`'s color for entity `id`, drawn apart from it (see `categoryOfAttribute`).
+
+### `categoryOfAttribute`
+
+```ts
+categoryOfAttribute: "data-projections-category-of"
+```
+
+Names the entity a part painted in a category's color belongs to when it is drawn apart from that entity's element,
+such as a circle's name in a label layer above every circle; the part also carries `data-projections-category`. A
+status line marked with it that lies on its entity's own element of that category (the circle's categorical fill)
+may take its label's ink rather than its change's hue; elsewhere, status words keep their change's hue.
+
 ### `changeContext`
 
 ```ts
@@ -2049,6 +2068,25 @@ statisticsRows(frame: PresentationFrame, options: CodeStatisticsOptions): Array<
 ```
 
 Aggregates collected counts for presentation, each language at its own step (`local`) and in `options.scope`; never invents entity correspondence or change status.
+
+### `statusOf`
+
+```ts
+statusOf(ids: ReadonlyArray<string>): { "data-projections-status-of": string }
+```
+
+Marks status words drawn apart from the items `ids` names (see `statusOfAttribute`).
+
+### `statusOfAttribute`
+
+```ts
+statusOfAttribute: "data-projections-status-of"
+```
+
+Marks a change's status words (`~ Modified`) drawn apart from the elements of the items they state it for, such as a
+circle's status line in a label layer above every circle: a JSON array of their IDs. The built-in `changes-shown`
+check counts an item whose own element has no text (a bare mark) as drawn once a status naming it is visible, and so
+holds it to showing what changed: a renderer with room to say an item changed has room to say what.
 
 ### `stepEnds`
 

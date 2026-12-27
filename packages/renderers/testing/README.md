@@ -343,7 +343,7 @@ Build the bundle before the tests. The checks:
   `ChangePills`, `MatrixGrid` and graph cards add), nor a `<del>` or `<ins>`. A
   part drawn outside the item, such as a line on a card about a relationship
   into it, names the items it shows with `changedValueOf(ids)`. Items not drawn,
-  bare marks with no text and aggregates such as a fold are passed by.
+  aggregates and bare marks are passed by, unless drawn apart (`statusOf(ids)`).
 - `change-values`: In diff mode, no changed value is serialized JSON or a list
   or object over 80 characters: write values with the kit's `formatValue`.
 

@@ -31,6 +31,11 @@ export const byteRounding = 0.5
 
 /** Fewest characters an abbreviated folder name keeps, ellipsis included; its tooltip has the whole path. */
 export const shortestFolderName = 4
+/**
+ * Smallest radius of a named file with room for a status line below its name, CSS px: its name is lifted to make that
+ * room, and a status that doesn't fit the line takes its glyph there instead.
+ */
+export const statusLineRadius = 30
 /** How far a name's line reaches above and below its middle, in ems of the label font. */
 export const labelHalfLine = 0.7
 /** How far a name along a circle's arc reaches past the arc's ends, in ems: half a character. */
@@ -87,12 +92,105 @@ export const invisibleRadius = 0.05
 /** Most circles drawn; the smallest beyond it are left out with a notice. */
 export const circleLimit = 6000
 
+// ink.ts
+
+/** sRGB channel value at or below which the WCAG relative-luminance curve is linear. */
+export const srgbLinearLimit = 0.04045
+/** The divisor of that linear segment. */
+export const srgbLinearScale = 12.92
+/** The offset, scale and exponent of the sRGB transfer curve above the linear segment. */
+export const srgbCurve = {offset: 0.055, scale: 1.055, exponent: 2.4}
+/** The flare WCAG adds to both luminances of a contrast ratio. */
+export const contrastFlare = 0.05
+/** Largest value of an 8-bit colour channel. */
+export const channelMax = 255
+/** Red, green and blue in `#rrggbb`: where each starts, and its WCAG relative-luminance weight once linear. */
+export const luminanceChannels = [
+  {start: 1, weight: 0.2126},
+  {start: 3, weight: 0.7152},
+  {start: 5, weight: 0.0722},
+] as const
+/** Radix of a hexadecimal channel. */
+export const hexRadix = 16
+
+/**
+ * A changed file's change ring, drawn at its edge outside its language fill, and the neutral gap between them (the
+ * ground shows through it), CSS px: so the change hue touches only neutral. The width is the ring's stroke in CSS.
+ */
+export const offsetRing = {width: 3, gap: 2.5}
+/** Most of a small circle's radius the offset ring and its gap take, so its fill stays visible. */
+export const offsetRingShare = 0.4
+/**
+ * The least ground color between a changed file's ring and its fill, CSS px: on a circle too small for the full gap the
+ * ring keeps its width and this much ground still parts it from the fill.
+ */
+export const ringUnderlay = 1
+
+// accent.ts
+
+/**
+ * How much of its language's color a file's fill keeps, mixed into the folder surface (OKLab, as CSS
+ * `color-mix(in oklab)`): a muted background, so its name can be drawn in the language's full color. Approved at 40%.
+ */
+export const mutedShare = 0.4
+/** Least WCAG contrast a label keeps against its fill: AA for small text. */
+export const contrastFloor = 4.5
+/** Halvings that find the lightness an accent ink reaches the floor at, and the most chroma that stays in sRGB. */
+export const lightnessSteps = 24
+export const chromaSteps = 16
+/** How far outside 0–1 a linear sRGB channel may round and still count as in gamut. */
+export const gamutTolerance = 1e-4
+/** sRGB transfer below this linear value is linear (the inverse of `srgbLinearLimit`). */
+export const linearSrgbLimit = 0.0031308
+/** Linear sRGB to LMS, LMS (cube-rooted) to OKLab, and back (Björn Ottosson's OKLab). */
+export const linearToLms = [
+  [0.4122214708, 0.5363325363, 0.0514459929],
+  [0.2119034982, 0.6806995451, 0.1073969566],
+  [0.0883024619, 0.2817188376, 0.6299787005],
+] as const
+export const lmsToOklab = [
+  [0.2104542553, 0.793617785, -0.0040720468],
+  [1.9779984951, -2.428592205, 0.4505937099],
+  [0.0259040371, 0.7827717662, -0.808675766],
+] as const
+export const oklabToLms = [
+  [1, 0.3963377774, 0.2158037573],
+  [1, -0.1055613458, -0.0638541728],
+  [1, -0.0894841775, -1.291485548],
+] as const
+export const lmsToLinear = [
+  [4.0767416621, -3.3077115913, 0.2309699292],
+  [-1.2684380046, 2.6097574011, -0.3413193965],
+  [-0.0041960863, -0.7034186147, 1.707614701],
+] as const
+/** Characters of a channel in `#rrggbb`. */
+export const hexDigits = 2
+/** The cube of OKLab's LMS response, and its root. */
+export const lmsPower = 3
+
+// changes.ts
+
+/**
+ * Most significant digits a weight is written with to tell its old and new values, and a non-zero difference, apart
+ * (`0.0001 → 0.0002`): `toLocaleString`'s own limit.
+ */
+export const maxSignificantDigits = 21
+
 // labels.ts, circles.tsx
 
 /** The fewest characters a cut name keeps, its ellipsis included; fewer, and it is left out. */
 export const leastFitted = 3
-/** A status line's characters in ems of the label font (sans). */
+/**
+ * A status line's characters in ems of the label font (sans), and the space between its pieces (its status and the
+ * changes a modified item names), CSS px.
+ */
 export const statusAdvance = 0.56
+export const statusPartGap = 8
+/**
+ * A status's change icon (the kit's `statusIcons`), in ems of the label size: its size, and the gap before its word.
+ * Drawn bare: the change's own mark (`+`, `−`, `~` as icons), not encircled, beside a word or alone.
+ */
+export const statusIcon = {size: 1, gap: 0.3, variant: 'bare'} as const
 /** A filled circle is named from this radius, the chord measured this many ems below its centre, less this padding. */
 export const nameRadius = 20
 export const nameChordDepth = 0.6
@@ -100,24 +198,25 @@ export const namePadding = 6
 /** A folder is named along its outline from this radius, on an arc of 110 degrees: 1.92 of its radius long. */
 export const folderNameRadius = 24
 export const folderArc = 1.92
-/** Room around a status line, and a status glyph's width per part (ems) and padding, CSS px. */
+/** Room around a status line, and around a status's icons alone, CSS px. */
 export const statusLinePadding = 6
-export const glyphEms = 0.7
 export const glyphPadding = 4
+/** The least room between a folder's status and a circle inside the folder, CSS px: a folder's status is never drawn over its contents. */
+export const folderStatusClearance = 1
 /**
  * Where a changed circle's status may go and from what radius: a filled circle's status line (its chord measured
  * `chordDepth` ems down, drawn `y` ems below the centre), a named one's glyph above the name, an unnamed one's glyph at
  * the centre; a folder's status line, then its glyph, inside its bottom edge.
  */
 export const statusPlacement = {
-  filledLine: {radius: 30, chordDepth: 1.3, y: 0.85},
+  filledLine: {radius: statusLineRadius, chordDepth: 1.3, y: 0.85},
   namedGlyph: {radius: 26, lift: 1.25},
   unnamedGlyph: {radius: 7},
   folderLine: {radius: 40},
   folderGlyph: {radius: 12, inset: 0.85},
 }
 /** A filled circle wide enough for its status line lifts its name this many ems above the centre. */
-export const nameLift = {radius: 30, ems: 0.55}
+export const nameLift = {radius: statusLineRadius, ems: 0.55}
 /** Padding a name's box takes beside its text, CSS px. */
 export const nameBoxPadding = 4
 /** Half a status's box height, in ems. */

@@ -32,6 +32,12 @@ test('the changes-shown probe finds the old and new values an item shows, and on
       <div data-entity-id="fixture-root" data-projections-changed-value="">30 → 60</div>
       <div data-entity-id="fixture-said">said <ins style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)">60</ins></div>
       <div data-entity-id="fixture-bare" style="width:20px;height:20px;border:1px solid"></div>
+      <div data-entity-id="fixture-stated" style="width:20px;height:20px;border:1px solid"></div>
+      <p data-projections-status-of='["fixture-stated"]'>~ Modified</p>
+      <div data-entity-id="fixture-mark" data-entity-aliases='["fixture-aliased"]' style="width:20px;height:20px;border:1px solid"></div>
+      <p data-projections-status-of='["fixture-aliased"]'>~ Modified</p>
+      <div data-entity-id="fixture-named" style="width:20px;height:20px;border:1px solid"></div>
+      <p data-projections-status-of='["fixture-named"]'>~ <span data-projections-changed-value='["fixture-named"]'>61 → 70 lines</span></p>
       <div data-entity-id="fixture-host" data-entity-aliases='["fixture-guest"]'>host <ins>2.0</ins></div>
       <div style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"><div data-entity-id="fixture-unseen">unseen</div></div>
       <div data-entity-id="fixture-holder">holder <span data-projections-changed-value='["fixture-link"]'><del>1</del> <ins>2</ins></span></div>`
@@ -46,6 +52,9 @@ test('the changes-shown probe finds the old and new values an item shows, and on
     'member',
     'remote',
     'bare',
+    'stated',
+    'aliased',
+    'named',
     'card',
     'edge',
     'root',
@@ -71,6 +80,11 @@ test('the changes-shown probe finds the old and new values an item shows, and on
   expect(found.get('said')).toMatchObject({drawn: true, shown: false})
   // A bare mark has no room for values: it isn't drawn as far as the check is concerned.
   expect(found.get('bare')).toMatchObject({drawn: false, shown: false})
+  // Unless its status is drawn apart from it: room to say it changed is room to say what changed.
+  expect(found.get('stated')).toMatchObject({drawn: true, shown: false})
+  // So is a bare mark presenting one item alone whose status names that item.
+  expect(found.get('aliased')).toMatchObject({drawn: true, shown: false, through: ['fixture-mark']})
+  expect(found.get('named')).toMatchObject({drawn: true, shown: true})
   // An item drawn only in a card presenting it alone names the card, which the check asks whether is another item.
   expect(found.get('guest')).toMatchObject({drawn: true, through: ['fixture-host']})
   // Old and new text inside a part marked for another item is that item's, not its card's.

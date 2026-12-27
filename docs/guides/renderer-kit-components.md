@@ -117,7 +117,7 @@ Every other container showing changes inside it (an added or removed card
 holding changed parts, a `Group` or graph boundary wrapping changed items
 (`boundariesHoldingChanges`), and an item changed two ways, whose status words
 differ in hue, `pk-mixed-change`) stays neutral: no fill, a neutral edge and a
-neutral band. Status text (`.pk-status-part`) is always in its own change's hue.
+neutral band. Status text (`.pk-status-part`) is in its own change's hue.
 
 The kit's stylesheets handle most cases automatically. Any element with
 `data-change` (or a progress-mode card with `data-status`) that contains

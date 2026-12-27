@@ -20,8 +20,8 @@
   overflow: visible;
 }
 /*
- * What a circle stands on (`data-ground`): the stage at the top level, else its folder's fill. Its name, status and
- * flags are haloed in that colour, so they read as cut through to the surface around the circle.
+ * What a circle stands on (`data-ground`): the stage at the top level, else its folder's fill. Its flags are ringed in
+ * that colour, and a folder's name along its outline is knocked out of the outline in it.
  */
 .fp-packing [data-ground='stage'] {
   --fp-ground: var(--stage);
@@ -50,6 +50,12 @@
   stroke-width: var(--stroke);
   pointer-events: none;
 }
+/* The gap of ground color between a changed file's ring and its fill (`gapRing`), so the change hue touches only neutral. */
+.fp-gap {
+  fill: none;
+  stroke: var(--fp-ground);
+  pointer-events: none;
+}
 .fp-emphasis {
   fill: none;
   pointer-events: none;
@@ -70,37 +76,49 @@
 }
 /* Hover, focus and selection: the SDK's ring, inside each circle's own edge. */
 /*
- * Labels sit on a halo of the ground's color, so they read over fills and break folder outlines: the kit's `HaloText`
- * draws the halo under every letter, then the letters.
+ * Names and status are drawn without a halo, in the ink that contrasts with what they stand on (`data-ink`, the rule
+ * `labelInk`): the text color, or on a fill too dark or light for it the stage color, with a muted shade of either.
  */
+.fp-labels [data-ink='text'] {
+  --fp-ink: var(--text);
+  --fp-ink-muted: var(--muted);
+}
+/* On a muted language fill (`mutedPaint`), the language's accent, set inline: its keys and signs too, at full contrast. */
+.fp-labels [data-ink='accent'] {
+  --fp-ink-muted: var(--fp-ink);
+}
+.fp-labels [data-ink='stage'] {
+  --fp-ink: var(--stage);
+  --fp-ink-muted: color-mix(in oklab, var(--stage) 72%, transparent);
+}
 .fp-label {
   font-size: var(--projections-font-size-xs);
-  fill: var(--text);
-  stroke: var(--fp-ground);
-  stroke-width: calc(var(--stroke) * 3);
-  stroke-linejoin: round;
+  fill: var(--fp-ink);
   pointer-events: none;
 }
 .fp-folder-label {
   font-weight: var(--projections-font-weight-semibold);
   fill: var(--muted);
 }
-/* A folder's name across its inside, and its status in the band at its foot, sit on its own fill. */
-.fp-folder-label[data-arc='inside'],
-[data-folder] :is(.fp-status, .fp-glyph) {
+/*
+ * Text that crosses a folder's outline is knocked out of it: a name along the outline in the ground's color, and the
+ * status in the band at the folder's foot, which runs over its change ring, in the folder's own fill. The kit's
+ * `HaloText` draws that halo under every letter, then the letters.
+ */
+.fp-folder-label:is([data-arc='top'], [data-arc='bottom']),
+[data-folder] > :is(.fp-status, .fp-glyph) {
+  stroke: var(--fp-ground);
+  stroke-width: calc(var(--stroke) * 3);
+  stroke-linejoin: round;
+}
+[data-folder] > :is(.fp-status, .fp-glyph) {
   stroke: var(--fp-folder);
 }
 .fp-status,
 .fp-glyph {
   font-size: var(--projections-font-size-xs);
-  stroke: var(--fp-ground);
-  stroke-width: calc(var(--stroke) * 3);
-  stroke-linejoin: round;
+  fill: var(--fp-ink);
   pointer-events: none;
-}
-.fp-glyph {
-  font-family: var(--font-mono);
-  font-weight: var(--projections-font-weight-bold);
 }
 .fp-tooltip {
   position: absolute;
@@ -129,4 +147,34 @@
 .fp-tooltip-flags,
 .fp-tooltip-change {
   color: var(--muted);
+}
+/*
+ * What changed in a modified item, on its status line: unpainted, as the kit's `ValueText paint={false}` is, since the
+ * circle's change ring is drawn around it and change colors never nest. The old value is struck through; what a value
+ * is (`weight`), its unit (`lines`), the arrow and a flag's sign are muted.
+ */
+/*
+ * A file's status lying on its muted language fill (`statusOnFill`, its words marked as its category's) is drawn in its label's
+ * accent ink, which keeps 4.5:1 there as a change hue doesn't; the change ring outside the fill carries the hue.
+ * Anywhere else (a removed file's fading ghost, a glyph spilling past a small circle) it keeps its change's hue, and
+ * what changed in it is drawn in the text color, as the kit's `ValueText paint={false}` is.
+ */
+.fp-labels > [data-ink='accent'] :is(.fp-status, .fp-glyph):not(.fp-on-fill) {
+  --fp-ink: var(--text);
+  --fp-ink-muted: var(--muted);
+}
+.fp-labels > [data-ink='accent'] .fp-on-fill .pk-status-part {
+  color: var(--fp-ink);
+  fill: var(--fp-ink);
+}
+.fp-change-was,
+.fp-change-now {
+  fill: var(--fp-ink);
+}
+.fp-change-was {
+  text-decoration: line-through;
+}
+.fp-change-key,
+.fp-change-sign {
+  fill: var(--fp-ink-muted);
 }

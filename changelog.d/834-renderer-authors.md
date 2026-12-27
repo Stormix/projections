@@ -1,0 +1,7 @@
+---
+section: renderer-authors
+---
+
+- **`changes-shown` holds a bare mark to the rule once its status is drawn** (#834). A modified item whose own element has no text (a circle whose name and status are drawn in a label layer above it) used to be skipped. Mark status words drawn apart from their item with the SDK's new `statusOf(ids)` (`data-projections-status-of`): the item then counts as drawn, and the check fails it unless it shows what changed (`changedValueOf(ids)` marks a part drawn apart that does). A status naming the one item a bare card presents through `data-entity-aliases` counts for that card too.
+- **`categoryOf(id, key)` names the item a categorical label belongs to** (#834). Mark text painted in a category's color and drawn in another layer than its item's element, such as a circle's name above every circle, with the SDK's new `categoryOf(id, key)` (`data-projections-category-of`) to name its item. Categorical SVG text also keeps a color of its own in the endpoint checks' palette, apart from its category's fill.
+- **A status line on its own item's categorical fill takes its label's ink, not its change's hue** (#834). Status words keep their change's hue everywhere else. Text marked with `categoryOf(id, key)` that lies on its item's element of that category may draw them in the label's ink instead, which must keep WCAG AA there, while the item's change ring carries the hue. Change hues on file packing's muted language fills reach only 2.6–4.0:1. The harness's `status-colours` spec checks both cases.

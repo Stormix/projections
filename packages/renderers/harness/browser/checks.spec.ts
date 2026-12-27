@@ -20,10 +20,6 @@ const diFixedCards =
 const filePackingCells =
   "The file-packing renderer sizes each cell by its data, so a label can't grow its cell, and cuts a file or folder's name to one line even in a cell tall enough to hold it on two or three."
 
-/** Why the file-packing renderer fails `status-glyphs`, until its status lines draw the kit's change icons (#834). */
-const filePackingGlyphs =
-  "The file-packing renderer draws a file's status as text glyphs: + Added, ~ Modified and − Removed beside the words, and the glyph alone in a circle too small for them, rather than the kit's change icons (#834 draws the icons)."
-
 /**
  * A known failure of a scoped part of a check: only the failure details `waives` accepts are waived, so any other
  * failure of that check (a tint, a status word, another endpoint) still fails.
@@ -165,10 +161,7 @@ const knownIssues: Record<string, Partial<Record<CheckId, string | ScopedIssue>>
   ...Object.fromEntries(
     ['opensource-tree', 'sample-app', 'sample-app-lines', 'settings-map', 'snapshot'].map(id => [
       `file-packing/${id}`,
-      {
-        'wrap-before-cut': filePackingCells,
-        ...(['opensource-tree', 'sample-app', 'sample-app-lines'].includes(id) ? {'status-glyphs': filePackingGlyphs} : {}),
-      },
+      {'wrap-before-cut': filePackingCells},
     ]),
   ),
   'dependency-injection/wide': {

@@ -5,6 +5,7 @@
     "allowJs": true,
     "checkJs": false,
     "allowImportingTsExtensions": true,
+    "jsx": "react-jsx",
     "lib": ["ES2023", "DOM", "DOM.Iterable"],
     "types": ["node"]
   },

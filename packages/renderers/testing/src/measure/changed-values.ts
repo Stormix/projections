@@ -2,8 +2,10 @@
 // changed value or member.
 import {paintOf, visible, visuallyHidden} from './paint.js'
 
-// The SDK's `changedValueAttribute`, spelled out: the probe imports nothing from the SDK's presentation module.
+// The SDK's `changedValueAttribute` and `statusOfAttribute`, spelled out: the probe imports nothing from the SDK's
+// presentation module.
 const changedValueAttribute = 'data-projections-changed-value'
+const statusOfAttribute = 'data-projections-status-of'
 
 /** A part that shows a changed value or member: the SDK's mark, or HTML's old and new text. */
 const changedParts = `[${changedValueAttribute}], del, ins`
@@ -58,8 +60,9 @@ function aliasesOf(element: Element): string[] {
 
 /**
  * For each of `ids`, whether it is drawn (a visible element with its `data-entity-id`, or a card presenting it alone in
- * `data-entity-aliases`, with some text of its own, its name or a title: a bare mark has no room for values, and an
- * aggregate presenting several, such as a fold, shows none of their changes) and whether one of those elements shows
+ * `data-entity-aliases`, with some text of its own, its name or a title: a bare mark has no room for values, unless a
+ * visible status drawn apart from it names it (`statusOfAttribute`), and an aggregate presenting several, such as a
+ * fold, shows none of their changes) and whether one of those elements shows
  * what changed: a visible part of its own (not of an item drawn inside it, unless that item is itself marked, as a
  * member its list gained or lost), or the element itself, marked `data-projections-changed-value` with no IDs, or a
  * `<del>` or `<ins>`, with visible text; or a visible part anywhere whose mark names it (`changedValueOf`), which shows
@@ -72,11 +75,22 @@ export function changedValues(ids: readonly string[]): {id: string; drawn: boole
     shown = new Set<string>(),
     itself = new Set<string>(),
     through = new Map<string, string[]>()
+  // Items whose status a visible part drawn apart from them states (`statusOfAttribute`).
+  const stated = new Set<string>()
+  for (const part of document.querySelectorAll(`[${statusOfAttribute}]`)) {
+    if (!visible(part) || hiddenWithin(part, document.body) || !shows(part)) continue
+    for (const id of idsOf(part.getAttribute(statusOfAttribute))) stated.add(id)
+  }
   for (const unit of document.querySelectorAll('[data-entity-id]')) {
-    // A bare mark, with no text of its own (a dot, a circle whose name is drawn apart), has no room for values.
-    if (!visible(unit) || hiddenWithin(unit, document.body) || unit.textContent.trim() === '') continue
+    if (!visible(unit) || hiddenWithin(unit, document.body)) continue
+    // A bare mark, with no text of its own (a dot, a circle whose name is drawn apart), has no room for values, unless
+    // its status is drawn: room to say it changed is room to say what changed.
+    // its status is drawn: room to say it changed is room to say what changed. A card presenting one item alone is that
+    // item's mark, so a status naming the item counts for it.
     const aliases = aliasesOf(unit)
-    const presents = [unit.getAttribute('data-entity-id') ?? '', ...(aliases.length === 1 ? aliases : [])].filter(id => wanted.has(id))
+    const marks = [unit.getAttribute('data-entity-id') ?? '', ...(aliases.length === 1 ? aliases : [])]
+    if (unit.textContent.trim() === '' && !marks.some(id => stated.has(id))) continue
+    const presents = marks.filter(id => wanted.has(id))
     if (!presents.length) continue
     const own = unit.getAttribute('data-entity-id') ?? ''
     for (const id of presents) {

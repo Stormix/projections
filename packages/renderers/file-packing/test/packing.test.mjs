@@ -22,13 +22,14 @@ import {
   legendTitle,
   weightOf,
 } from '../node_modules/.cache/test/files.js'
-import {listWords, packingDocument, packingPalette, withHolders} from '../node_modules/.cache/test/document.js'
-import {flagDots} from '../node_modules/.cache/test/circles.js'
+import {changeWords, listWords, packingDocument, packingPalette, withHolders} from '../node_modules/.cache/test/document.js'
+import {fillInset, flagDots, gapRing, ringRoom, visibleFill} from '../node_modules/.cache/test/ring.js'
 import {packSnapshot} from '../node_modules/.cache/test/pack/packing.js'
 import {createPackingTransition, diffPacking} from '../node_modules/.cache/test/transition.js'
 import {sideSnapshot} from '../node_modules/.cache/test/snapshots.js'
 import {depthControl, folderControls} from '../node_modules/.cache/test/controls.js'
-import {placeLabels} from '../node_modules/.cache/test/labels.js'
+import {liesWithin, placeLabels, statusWidth, statusWords} from '../node_modules/.cache/test/labels.js'
+import {changeText, circleChanges, distinctNumbers, widestText} from '../node_modules/.cache/test/changes.js'
 
 const engine = createNativeEngine()
 const fixture = name => JSON.parse(readFileSync(new URL(`../fixtures/${name}.json`, import.meta.url), 'utf8'))
@@ -286,6 +287,228 @@ const settingsMap = async () => {
   return comparisonModel(before, after, await engine.compare(before, after))
 }
 
+/**
+ * A modified circle's status line names what changed in it (`circleChanges`), in place of `Modified`: its size in what
+ * circles are sized by, else in the other metric; bytes exactly when they'd read the same; a kind and flags by name.
+ * Where that doesn't fit, its size's difference alone (`compact`).
+ */
+test("a modified file's status line names how its size changed, and a settings key its kind and flags", async () => {
+  const {model} = await sample()
+  const row = id => model.entities.find(candidate => candidate.id === id)
+  const wordings = (id, measure, mode = 'files', rows = row) => {
+    const {full, compact} = circleChanges(rows(id), {measure, mode, locale: 'en-US', name: key => key})
+    return {full: full.map(changeText), compact: compact.map(changeText)}
+  }
+  assert.deepEqual(wordings('file:README.md', 'lines'), {full: ['61 → 70 lines'], compact: ['+9 lines']})
+  assert.deepEqual(wordings('file:README.md', 'bytes'), {full: ['2.1 KB → 2.4 KB'], compact: ['+340 B']})
+  const readme = circleChanges(row('file:README.md'), {measure: 'lines', mode: 'files', locale: 'en-US', name: key => key})
+  assert.deepEqual(statusWords(row('file:README.md'), readme.full), ['61 → 70 lines'])
+  assert.deepEqual(statusWords(row('file:README.md'), []), ['Modified'], 'a status alone where no wording fits')
+  assert.deepEqual(wordings('file:src/vendor/moment.js', 'bytes'), {full: [], compact: []}, 'a removed file has its status alone')
+  const before = fixture('opensource-before'),
+    after = fixture('opensource-after')
+  const tree = comparisonModel(before, after, await engine.compare(before, after))
+  const inTree = id => tree.entities.find(candidate => candidate.id === id)
+  // 32,387 and 32,397 bytes both read 31.6 KB; its line count didn't change, so sized by lines it still says its bytes.
+  const exact = {full: ['32,387 → 32,397 B'], compact: ['+10 B']}
+  assert.deepEqual(wordings('file:host/browser/host.spec.ts', 'bytes', 'files', inTree), exact)
+  assert.deepEqual(wordings('file:host/browser/host.spec.ts', 'lines', 'files', inTree), exact)
+  const map = await settingsMap()
+  const inSettings = id => map.entities.find(candidate => candidate.id === id)
+  // hidden and pre-release before, pre-release after: the kind change says it, and pre-release isn't a flag it lost.
+  assert.deepEqual(wordings('setting:client.timeout', 'bytes', 'kind', inSettings), {full: ['hidden → pre-release'], compact: []})
+  // Too small for a status line, its tooltip and accessible name say it; a file's say its size change, as before.
+  const timeout = circleChanges(inSettings('setting:client.timeout'), {measure: 'bytes', mode: 'kind', locale: 'en-US', name: key => key})
+  assert.equal(changeWords({now: '1', change: undefined}, timeout, 'kind'), 'hidden → pre-release')
+  assert.equal(changeWords({now: '2.4 KB', change: '+340 B (was 2.1 KB)'}, readme, 'files'), '+340 B (was 2.1 KB)')
+  const flagged = {
+    status: 'modified',
+    before: {id: 'k', kind: 'setting', label: 'k', data: {value: 1, flags: ['hidden']}},
+    after: {id: 'k', kind: 'setting', label: 'k', data: {value: 2, flags: ['secret']}},
+  }
+  assert.deepEqual(
+    wordings('k', 'bytes', 'kind', () => flagged),
+    {
+      full: ['weight 1 → 2', 'hidden removed', 'secret added'],
+      compact: ['weight +1'],
+    },
+  )
+  // A tiny weight keeps the digits that tell its values and its difference apart.
+  const tiny = {status: 'modified', before: {...flagged.before, data: {value: 0.0001}}, after: {...flagged.after, data: {value: 0.0002}}}
+  assert.deepEqual(
+    wordings('k', 'bytes', 'kind', () => tiny),
+    {full: ['weight 0.0001 → 0.0002'], compact: ['weight +0.0001']},
+  )
+  // A renamed item says its old and new name, rather than `Modified` alone.
+  const renamed = {status: 'modified', before: {id: 'k', kind: 'setting', label: 'old'}, after: {id: 'k', kind: 'setting', label: 'new'}}
+  assert.deepEqual(
+    wordings('k', 'bytes', 'kind', () => renamed),
+    {full: ['name old → new'], compact: []},
+  )
+  // Sized by lines that didn't change, a file's accessible name says the byte change its status line names.
+  const spec = circleChanges(inTree('file:host/browser/host.spec.ts'), {measure: 'lines', mode: 'files', locale: 'en-US', name: key => key})
+  assert.equal(changeWords({now: '583', change: undefined}, spec, 'files'), '32,387 → 32,397 B')
+  // Sized by bytes whose rounded sizes read the same (`31.6 KB`), it says the exact bytes its status line names too.
+  const specBytes = circleChanges(inTree('file:host/browser/host.spec.ts'), {
+    measure: 'bytes',
+    mode: 'files',
+    locale: 'en-US',
+    name: key => key,
+  })
+  assert.equal(changeWords({now: '31.6 KB', change: '+10 B (was 31.6 KB)'}, specBytes, 'files'), '32,387 → 32,397 B')
+  // A file whose size and flags both changed keeps its flag change after its size's, as its status line names both.
+  const sizeAndFlag = {
+    status: 'modified',
+    before: {id: 'f', kind: 'file', label: 'f', data: {size: 2100, flags: ['generated']}},
+    after: {id: 'f', kind: 'file', label: 'f', data: {size: 2440}},
+  }
+  const both = circleChanges(sizeAndFlag, {measure: 'bytes', mode: 'files', locale: 'en-US', name: key => key})
+  assert.equal(changeWords({now: '2.4 KB', change: '+340 B (was 2.1 KB)'}, both, 'files'), '+340 B (was 2.1 KB), generated removed')
+})
+
+test('a held pane draws the flag its side has as its value, with no sign', async () => {
+  const {changePiece} = await import('../node_modules/.cache/test/status.js')
+  const modified = {status: 'modified', glyph: '', icon: 'diff-modified', label: 'Modified'}
+  const gained = {type: 'flag', flag: 'Secret', gained: true}
+  assert.deepEqual(
+    changePiece('s', modified, gained, undefined).map(piece => [piece.part.status, piece.icon]),
+    [['added', true]],
+    'the diff draws its change icon before it',
+  )
+  assert.deepEqual(
+    changePiece('s', modified, gained, 'after').map(piece => [piece.part.status, piece.icon]),
+    [['modified', false]],
+  )
+  assert.deepEqual(changePiece('s', modified, gained, 'before'), [], 'Before never had it')
+})
+
+test('distinctNumbers keeps the digits that tell values apart, and a non-zero one non-zero', () => {
+  assert.deepEqual(distinctNumbers([1, 2], 'en-US'), ['1', '2'])
+  assert.deepEqual(distinctNumbers([0.0001, 0.0002], 'en-US'), ['0.0001', '0.0002'])
+  assert.deepEqual(distinctNumbers([0.0001], 'en-US'), ['0.0001'])
+  assert.deepEqual(distinctNumbers([0, 0.00004], 'en-US'), ['0', '0.00004'])
+  // In a locale with its own digits too: neither reads as its zero, and they differ.
+  const [low, high] = distinctNumbers([0.0001, 0.0002], 'ar-EG')
+  assert.notEqual(low, high)
+  assert.ok(![low, high].includes((0).toLocaleString('ar-EG')), `${low} and ${high} aren't zero`)
+})
+
+test('a status line is measured at its widest: a difference a held pane draws as its side value', () => {
+  const values = {type: 'value', before: '1,000,000,000', after: '1,000,000,001', unit: 'B'}
+  const delta = {type: 'delta', delta: '+1 B', values}
+  assert.equal(widestText(delta), '1,000,000,000 B')
+  const row = {id: 'f', status: 'modified', before: {id: 'f', kind: 'file', label: 'f'}, after: {id: 'f', kind: 'file', label: 'f'}}
+  assert.deepEqual(statusWords(row, [delta]), ['1,000,000,000 B'])
+})
+
+test('a status line is measured with the gap drawn between its changes, a flag after its change icon', async () => {
+  const {statusAdvance, statusIcon, statusPartGap} = await import('../node_modules/.cache/test/constants.js')
+  const row = {id: 's', status: 'modified', before: {id: 's', kind: 'setting', label: 's'}, after: {id: 's', kind: 'setting', label: 's'}}
+  const changes = [
+    {type: 'flag', flag: 'Secret', gained: true},
+    {type: 'flag', flag: 'Beta', gained: false},
+  ]
+  // Each flag's name after its icon (no sign), and the gap `StatusLine` draws between the two.
+  const icon = 12 * (statusIcon.size + statusIcon.gap)
+  assert.equal(statusWidth(row, 12, changes), 'SecretBeta'.length * 12 * statusAdvance + 2 * icon + statusPartGap)
+  // A value's change states itself: no icon.
+  const value = [{type: 'value', before: '61', after: '70', unit: 'lines'}]
+  assert.equal(statusWidth(row, 12, value), changeText(value[0]).length * 12 * statusAdvance)
+  // One icon and one string (decision 0076): a renamed and modified file's parts joined, or its rename before what changed.
+  const moved = {...row, status: 'modified', renamed: true, before: {...row.before, label: 'old'}, after: {...row.after, label: 'new'}}
+  assert.deepEqual(statusWords(moved, []), ['Renamed and modified'])
+  assert.deepEqual(statusWords(moved, value), ['Renamed', '61 → 70 lines'])
+  assert.equal(statusWidth(moved, 12, []), 'Renamed and modified'.length * 12 * statusAdvance + 12 * (statusIcon.size + statusIcon.gap))
+})
+
+/**
+ * A modified file names its change as fully as its circle fits: old → new on a large one, its size's difference on a
+ * smaller one, and its icon, below its name, where neither fits; never `Modified` alone.
+ */
+test('a modified file takes the most complete wording that fits, else its icon below its name', () => {
+  const row = {id: 'f', status: 'modified', before: {id: 'f', kind: 'file', label: 'f'}, after: {id: 'f', kind: 'file', label: 'f'}}
+  const circle = r => ({id: 'f', row, x: 0, y: 0, r, value: 1, depth: 1, filled: true, local: 1, opacity: 1})
+  const changes = () => ({
+    full: [{type: 'value', before: '12.1 KB', after: '12.4 KB'}],
+    compact: [{type: 'delta', delta: '+12,340 B', values: {type: 'value', before: '12.1 KB', after: '12.4 KB'}}],
+  })
+  const placed = r => placeLabels([circle(r)], new Map([['f', 'README.md']]), 7.44, 12, changes).get('f')
+  assert.deepEqual([placed(90).status, placed(90).wording], ['line', 'full'])
+  assert.deepEqual([placed(42).status, placed(42).wording], ['line', 'compact'])
+  // Where neither wording fits, its icon alone.
+  const tight = placed(31)
+  assert.equal(tight.status, 'glyph')
+  assert.ok(tight.statusY > tight.labelY, `the icon sits below the lifted name (${tight.statusY}, ${tight.labelY})`)
+})
+
+test("an icon alone never covers its file's flag dots", () => {
+  const leaf = (flags, r) => {
+    const entity = label => ({id: 'f', kind: 'setting', label, data: {value: 1, flags}})
+    return {
+      id: 'f',
+      row: {id: 'f', status: 'modified', renamed: true, before: entity('old'), after: entity('new')},
+      x: 0,
+      y: 0,
+      r,
+      value: 1,
+      depth: 2,
+      filled: true,
+      local: 1,
+      opacity: 1,
+    }
+  }
+  const font = 12
+  let moved = 0
+  for (let r = 20; r <= 60; r++) {
+    const plain = placeLabels([leaf([], r)], new Map(), 7.44, font).get('f')
+    const flagged = placeLabels([leaf(['secret'], r)], new Map(), 7.44, font).get('f')
+    if (flagged.status === 'glyph') {
+      for (const dot of flagDots(r, 1, ringRoom(r))) {
+        const dx = Math.max(0, Math.abs(dot.x) - font / 2),
+          dy = Math.max(0, Math.abs(dot.y - flagged.statusY) - font / 2)
+        assert.ok(Math.hypot(dx, dy) >= dot.r, `r=${r}: its icon clears the dot`)
+      }
+    }
+    if (plain.status === 'glyph' && flagged.status !== 'glyph') moved++
+  }
+  assert.ok(moved > 0, 'some icon would have covered a dot')
+})
+
+test("an icon alone lies on a file's uncovered fill or isn't drawn, and a folder's status keeps off what it holds", () => {
+  const entity = (id, kind) => ({id, kind, label: id})
+  const added = (id, kind) => ({id, status: 'added', after: entity(id, kind)})
+  const file = (r, x = 0, y = 0, id = 'f') => ({
+    id,
+    row: added(id, 'file'),
+    x,
+    y,
+    r,
+    value: 1,
+    depth: 2,
+    filled: true,
+    local: 1,
+    opacity: 1,
+  })
+  // An unnamed file's icon: none until the fill its ring and gap leave holds the whole 12 px icon, centred.
+  // Below the radius a file is named from (`nameRadius`, 20), where its icon is all it shows.
+  for (let r = 5; r < 20; r++) {
+    const decoration = placeLabels([file(r)], new Map(), 7.44, 12).get('f')
+    const fits = liesWithin(visibleFill(r, {folder: false, changed: true}), 0, {width: 6, height: 6})
+    assert.equal(decoration.status, fits ? 'glyph' : undefined, `r=${r}`)
+    if (fits) assert.equal(decoration.statusY, 0, `r=${r}: centred`)
+  }
+  // A new folder whose bottom holds a file: its status goes nowhere over it.
+  const folder = {id: 'd', row: added('d', 'group'), x: 0, y: 0, r: 30, value: 2, depth: 1, filled: false, local: 1, opacity: 1}
+  const inside = file(9, 0, 18, 'low')
+  const decoration = placeLabels([folder, inside], new Map(), 7.44, 12).get('d')
+  assert.equal(decoration.status, undefined, 'its glyph would cross the file at its bottom')
+  assert.equal(
+    placeLabels([folder, file(9, 0, -18, 'high')], new Map(), 7.44, 12).get('d').status,
+    'glyph',
+    'with its bottom clear, it shows',
+  )
+})
+
 test("kinds take the definition's colors as theme tokens, and the rest the most distinct free slots", async () => {
   const model = await settingsMap()
   const doc = packingDocument(model)
@@ -348,6 +571,9 @@ test('flags are the attributes besides a kind, drawn as dots inside the circle a
     for (let index = 1; index < dots.length; index++) assert.ok(dots[index].x - dots[index - 1].x >= 2 * dots[index].r, 'dots never touch')
   }
   assert.equal(flagDots(20, 9).length, 4, 'at most four dots')
+  // A changed file's dots keep to its fill inside the ring and gap, and a circle large enough for dots keeps them.
+  for (const dot of flagDots(9, 2, 3.6)) assert.ok(Math.hypot(Math.abs(dot.x) + dot.r, dot.y + dot.r) <= 9 - 3.6, 'inside the fill')
+  assert.ok(flagDots(9, 2, 3.6).length > 0, 'a changed circle keeps its dots')
   assert.equal(listWords(['hidden']), 'hidden')
   assert.equal(listWords(['hidden', 'secret', 'pre-release']), 'hidden, secret and pre-release')
 })
@@ -395,6 +621,69 @@ test('folders with an emphasized change inside them, at any depth, hold changes:
   )
   // A change not emphasized yet leaves its folders plain.
   assert.deepEqual(holding([drawn('src', undefined, true), drawn('src/a.ts', 'src', true, 0)]), [])
+})
+
+test('a muted language fill keeps its accent label at AA contrast, for every language and palette color in both themes and at every mute', async () => {
+  const {languages} = await import('../../sdk/vendor/linguist/languages.js')
+  const {mutedPaint} = await import('../node_modules/.cache/test/accent.js')
+  const {contrast} = await import('../node_modules/.cache/test/ink.js')
+  const {mutedShare} = await import('../node_modules/.cache/test/constants.js')
+  for (const [mode, column] of [
+    ['light', 4],
+    ['dark', 5],
+  ]) {
+    const tokens = defaultThemeTokens(mode)
+    const paints = [
+      ...languages.map(row => row[column]).filter(Boolean),
+      ...Array.from({length: 16}, (_, index) => `var(--projections-chart-${index + 1})`),
+      undefined,
+    ]
+    for (const share of [mutedShare, 0.25, 0.55]) {
+      for (const paint of paints) {
+        const muted = mutedPaint(paint, tokens, share)
+        assert.ok(muted, `${mode} ${paint} resolves`)
+        assert.ok(contrast(muted.ink.color, muted.fill) >= 4.5, `${mode} ${share} ${paint}: ${muted.ink.color} on ${muted.fill}`)
+      }
+    }
+  }
+})
+
+test("a status lies on its circle's fill only when its whole box does, so a glyph spilling past a small circle keeps its hue", () => {
+  const glyph = {width: 6, height: 7.8}
+  assert.equal(liesWithin(20, 0, glyph), true)
+  assert.equal(liesWithin(7, 0, glyph), false)
+  assert.equal(liesWithin(20, 14, glyph), false, 'near the edge, its corners leave the circle')
+  // A changed file's ring and gap cover its edge: the glyph must lie on the fill they leave, not the whole circle.
+  const file = {folder: false, changed: true}
+  assert.equal(visibleFill(10, {folder: false, changed: false}), 10)
+  assert.equal(visibleFill(10, file), 6)
+  assert.equal(visibleFill(7, file), 3, 'a small circle loses at least the ring and its underlay')
+  assert.equal(liesWithin(10, 0, glyph), true)
+  assert.equal(liesWithin(visibleFill(10, file), 0, glyph), false, 'at radius 10 the glyph crosses the gap and ring')
+  assert.equal(liesWithin(visibleFill(20, file), 0, glyph), true)
+  assert.equal(
+    liesWithin(visibleFill(7, file), 0, {width: 3.2, height: 3.2}),
+    false,
+    'at radius 7 a glyph is measured on the 3 px of fill left',
+  )
+})
+
+test("a small changed file's ring keeps its width and at least a pixel of ground parts it from the fill", () => {
+  const file = {folder: false, changed: true}
+  for (const r of [5, 7, 10, 20]) {
+    const gap = gapRing(r, fillInset(r, file))
+    assert.ok(gap, `r=${r} draws a gap`)
+    // The gap runs from the ring's inner edge (3 px in) to where the fill shows, at least 1 px wide.
+    assert.equal(gap.r + gap.width / 2, r - 3, `r=${r}: the gap starts where the ring ends`)
+    assert.ok(gap.width >= 1, `r=${r}: gap ${gap.width}`)
+    assert.equal(gap.r - gap.width / 2, visibleFill(r, file), `r=${r}: the gap ends where the fill shows`)
+  }
+  assert.deepEqual(gapRing(5, fillInset(5, file)), {r: 1.5, width: 1})
+  assert.equal(visibleFill(5, file), 1)
+  // Smaller than ring and underlay, the gap covers what fill the ring leaves; none where the ring covers it all.
+  assert.deepEqual(gapRing(3.5, fillInset(3.5, file)), {r: 0.25, width: 0.5})
+  assert.equal(gapRing(3, fillInset(3, file)), undefined)
+  assert.equal(gapRing(10, 0), undefined, 'an unchanged file has no gap')
 })
 
 test('a scope switch moves and resizes each circle both packings draw, and fades in what only the new one draws', async () => {
@@ -565,9 +854,17 @@ test("a folder's curved name and its status are drawn as a halo under every lett
     removedGhost: false,
     ground: 'stage',
     holdsChanges: false,
+    changes: [],
+    ink: 'text',
+    muted: undefined,
+    statusOnFill: false,
   }
   const markup = renderToStaticMarkup(
-    createElement('svg', null, createElement(Circles, {drawn: [drawn], selectedId: null, arcIds: new Map([[circle.id, 'arc-docs']])})),
+    createElement(
+      'svg',
+      null,
+      createElement(Circles, {drawn: [drawn], selectedId: null, arcIds: new Map([[circle.id, 'arc-docs']]), font: 12}),
+    ),
   )
   // Along a textPath, `paint-order: stroke` paints each glyph's halo over the letter before it: two passes instead.
   const texts = [...markup.matchAll(/<text\b[^>]*>/gu)].map(match => match[0])
@@ -579,7 +876,9 @@ test("a folder's curved name and its status are drawn as a halo under every lett
   assert.doesNotMatch(name[1], /aria-hidden/u)
   assert.equal(markup.match(/<path id="arc-docs"/gu)?.length, 1, 'one arc')
   assert.equal(markup.match(/href="#arc-docs"/gu)?.length, 2, 'both passes follow it')
-  const status = texts.filter(tag => tag.includes('fp-status'))
+  // Its status's words, in the row (`fp-status`) at its foot.
+  const row = markup.slice(markup.indexOf('fp-status'))
+  const status = [...row.matchAll(/<text\b[^>]*>/gu)].map(match => match[0])
   assert.deepEqual(
     status.map(tag => /\bpk-text-(halo|ink)\b/u.exec(tag)?.[1]),
     ['halo', 'ink'],

@@ -1042,7 +1042,10 @@ them in the kit's shell, along with that module's `options` (`nouns`, `facts`,
   declaration that shows changes inside it (an old and a new value, added and
   removed pills) keeps its amber edge, an amber rule above its status band and
   a light amber band behind its `Modified`, and draws the red and green inside
-  it on its neutral body; never on an amber fill. Added and removed items, a
+  it on its neutral body; never on an amber fill. A status line drawn on its
+  own item's categorical fill (the SDK's `categoryOf`) takes its label's ink
+  instead, as a change hue there misses 4.5:1; its change ring carries the
+  hue. Added and removed items, a
   group or boundary around changed items, and an item changed two ways (its
   status words in different hues) stay neutral when they hold changes. The
   kit's components do this when changed parts carry `data-change`; mark
