@@ -1,7 +1,7 @@
 import {Fragment, type ReactNode} from 'react'
 import {changedValue, keyed} from '@githubnext/projections-renderer-sdk/presentation'
-import {textSegments} from '@githubnext/projections-renderer-kit'
-import {BreakableText} from '@githubnext/projections-renderer-kit/react'
+import {textSegments, touchingReplacement} from '@githubnext/projections-renderer-kit'
+import {BreakableText, ReplacedBy} from '@githubnext/projections-renderer-kit/react'
 import {parameterBreaks, partsAt} from './parts.js'
 import {drawnInline, type Segment, type Token} from './signature.js'
 
@@ -61,7 +61,9 @@ function Changed({text, next, mark}: {text: string; next: string; mark: (childre
 
 /**
  * One run of a merged signature: plain when in both revisions or a quiet separator (`Segment.quiet`), struck where
- * removed, marked where added, and marked in the moved hue where a parameter moved.
+ * removed, marked where added, and marked in the moved hue where a parameter moved. An added run straight after the
+ * removed run it replaces, touching it (`touchingReplacement`), follows the kit's arrow (`ReplacedBy`), so `u32`
+ * replaced by `u8` reads as two values, not `u32u8`.
  */
 export const segmentElement = (segment: Segment, index: number, segments: readonly Segment[]) => {
   const next = nextText(segments, index)
@@ -87,7 +89,20 @@ export const segmentElement = (segment: Segment, index: number, segments: readon
     )
   }
   const Tag = segmentTags[segment.kind]
-  return <Changed key={index} text={segment.text} next={next} mark={children => <Tag data-change-hue={segment.kind}>{children}</Tag>} />
+  const changed = <Changed text={segment.text} next={next} mark={children => <Tag data-change-hue={segment.kind}>{children}</Tag>} />
+  if (!replacesTouching(segment, segments[index - 1])) return <Fragment key={index}>{changed}</Fragment>
+  return (
+    <Fragment key={index}>
+      <ReplacedBy />
+      {changed}
+    </Fragment>
+  )
+}
+
+/** Whether `segment` is added text straight after the removed text it replaces, both struck or marked, touching it. */
+function replacesTouching(segment: Segment, previous: Segment | undefined): boolean {
+  if (segment.kind !== 'added' || segment.quiet || previous?.kind !== 'removed' || previous.quiet) return false
+  return touchingReplacement(previous.text, segment.text)
 }
 
 /**

@@ -227,6 +227,24 @@ test('a changed parameter marks only what changed in it', () => {
   )
 })
 
+test("a value replaced by one it would touch reads as two values, the kit's arrow between them", () => {
+  const runs = (was, now) => {
+    const markup = renderToStaticMarkup(createElement(Segments, {segments: signatureSegments(was, now)}))
+    // Each struck run, arrow and inserted run, as a sighted reader sees them, in order.
+    return [...markup.matchAll(/<(del|ins)[^>]*>(.*?)<\/\1>|<span class="pk-replaced-by"[^>]*>(.*?)<\/span>/gu)].map(
+      ([, tag, run, arrow]) => (tag ? `${tag}:${plain(run)}` : `arrow:${arrow}`),
+    )
+  }
+  // Not `2025` or `u32u8`: struck and inserted runs that touch.
+  assert.deepEqual(runs('users(first: Int = 20): [User!]!', 'users(first: Int = 25): [User!]!'), ['del:20', 'arrow:→', 'ins:25'])
+  assert.deepEqual(
+    runs('pub fn retry(&self, attempts: u32) -> Result<(), Error>', 'pub fn retry(&self, attempts: u8) -> Result<(), Error>'),
+    ['del:u32', 'arrow:→', 'ins:u8'],
+  )
+  // A run that only adds needs none.
+  assert.deepEqual(runs('f(a: A): void', 'f(a: A, b: B): void'), ['ins:b: B'])
+})
+
 test('a reordered parameter reads as moved, not removed and added', () => {
   const after = 'transfer(amountCents: number, from: Account, to: Account): Promise<Receipt>'
   const segments = merged(

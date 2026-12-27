@@ -472,10 +472,6 @@ del.api-attribute-change .api-attribute-value,
 .api-signature mark {
   background: transparent;
 }
-/* A replacement reads as two runs, not one word. */
-.api-signature del + ins {
-  margin-left: 0.2ch;
-}
 
 /* Change emphasis: line tints, run highlights and colored markers. Without highlighting the same content stays, neutral. */
 /* A tinted line always has its edge in the same hue (the kit's change-region pairing), never a fill alone. */

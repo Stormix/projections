@@ -1,4 +1,4 @@
-import {useId, useState, type ReactNode} from 'react'
+import {Fragment, useId, useState, type ReactNode} from 'react'
 import type {Varied} from '@githubnext/projections-schemas'
 import {
   generatedText,
@@ -11,11 +11,16 @@ import {
 } from '@githubnext/projections-renderer-sdk/presentation'
 import {Prose} from './components.js'
 import {Icon} from './icons.js'
+import {ReplacedBy} from './replaced-by.js'
+import {touchingReplacement} from '../diff/replaced-by.js'
 import {Interactive} from './shell/frame.js'
 import {useKitMessages} from './messages.js'
 
-/** A word diff's run as the passage draws it: shared text plain, removed text struck through, added text inserted. */
-function wordRun(key: string, run: WordRun): ReactNode {
+/**
+ * A word diff's run as the passage draws it: shared text plain, removed text struck through, added text inserted,
+ * after the kit's arrow (`ReplacedBy`) where it replaces removed text it would touch (`touchingReplacement`).
+ */
+function wordRun(key: string, run: WordRun, previous: WordRun | undefined): ReactNode {
   if (run.op === 'same') return <span key={key}>{run.text}</span>
   if (run.op === 'removed') {
     return (
@@ -24,10 +29,12 @@ function wordRun(key: string, run: WordRun): ReactNode {
       </del>
     )
   }
+  const replaces = previous?.op === 'removed' && touchingReplacement(previous.text, run.text)
   return (
-    <ins key={key} className="pk-generated-added">
-      {run.text}
-    </ins>
+    <Fragment key={key}>
+      {replaces && <ReplacedBy />}
+      <ins className="pk-generated-added">{run.text}</ins>
+    </Fragment>
   )
 }
 
@@ -189,7 +196,7 @@ export function GeneratedText({
           first={pair}
           second={
             <div className="pk-generated-passage pk-generated-diff" data-word-diff="">
-              {keyed(runs, run => `${run.op}:${run.text}`).map(([key, run]) => wordRun(key, run))}
+              {keyed(runs, run => `${run.op}:${run.text}`).map(([key, run], index) => wordRun(key, run, runs[index - 1]))}
             </div>
           }
         />

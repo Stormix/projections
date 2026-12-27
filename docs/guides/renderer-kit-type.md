@@ -261,6 +261,17 @@ draws it as a word diff: `<ProseDiff before={was} after={now} />`.
 with a stable `key`, its `op`, its balanced `text` and whether it is `spaced`)
 or a rewrite, for drawing in SVG or elsewhere.
 
+A diff of runs that a renderer draws itself (a signature's tokens, struck where
+removed and marked where added) never lets a removed run touch the added run
+that replaces it: `20` replaced by `25` would read as `2025`, and `u32` by `u8`
+as `u32u8`, whatever their hues. Where `touchingReplacement(removed, added)`
+says the two meet with no white space between them, draw the kit's `ReplacedBy`
+between the two marks, outside both: a muted arrow, `20 → 25`, that reads at a
+glance without color. Its sign is the kit's message `inline-diff.replaced-by`,
+so a renderer can replace it, and it is hidden from assistive technology, which
+hears the two marks. A generated passage's word diff (`GeneratedText`) and the
+API renderer's signatures draw it.
+
 A long passage (a page of instructions, a policy) that changed in a place or two
 is a `PassageDiff`: `<PassageDiff before={was} after={now} />`. It compares the
 passages sentence by sentence and draws only where they changed, as one

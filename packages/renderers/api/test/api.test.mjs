@@ -468,9 +468,10 @@ test('a renamed declaration shows its previous label and its renamed signature',
     rows.getJson,
     /Previously <\/span><span data-projections-identifier="" class="pk-identifier pk-truncate" title="fetchJson"><del>fetchJson<\/del><\/span>/u,
   )
+  // The old name and the new touch, so the kit's arrow stands between them: not `fetchJsongetJson`.
   assert.match(
     rows.getJson,
-    /<del data-change-hue="removed"><span class="api-token"><span class="pk-breakable">fetch<span class="pk-wbr"><\/span>Json<\/span><\/span><\/del><ins data-change-hue="added"><span class="api-token"><span class="pk-breakable">get<span class="pk-wbr"><\/span>Json<span class="pk-wbr"><\/span><\/span><\/span><\/ins>/u,
+    /<del data-change-hue="removed"><span class="api-token"><span class="pk-breakable">fetch<span class="pk-wbr"><\/span>Json<\/span><\/span><\/del><span class="pk-replaced-by" aria-hidden="true">→<\/span><ins data-change-hue="added"><span class="api-token"><span class="pk-breakable">get<span class="pk-wbr"><\/span>Json<span class="pk-wbr"><\/span><\/span><\/span><\/ins>/u,
   )
   // Side-by-side, the before pane names it as the before revision did, under its row ID.
   assert.match(rowsOf(render(props(model, {progress: 0, highlighting: 0}))).getJson, />fetchJson<\/button>/u)

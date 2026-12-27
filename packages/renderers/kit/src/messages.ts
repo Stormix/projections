@@ -90,6 +90,11 @@ export const kitMessages = {
   'generated.after-wording': "After's wording",
   /** The toggle that shows a changed generated passage as a word diff. */
   'generated.word-diff': 'Word diff',
+  /**
+   * The mark between removed text and the added text that replaces it in an inline diff, where the two would otherwise
+   * touch and read as one (`ReplacedBy`): `20 → 25`, not `2025`. A sign drawn for sighted readers only.
+   */
+  'inline-diff.replaced-by': '→',
   /** What assistive technology hears for an empty cell of a matrix grid, by default (`MatrixGrid`). */
   'matrix.vacant': 'None',
   /** What assistive technology hears for a filled cell of a matrix grid without an item of its own, by default. */

@@ -2,11 +2,14 @@
 
 The kit's components show a few fixed words of their own: the status words
 (Added, Removed, Modified, Renamed), a table's Change heading, an absent
-revision's titles, the graph canvas's empty states and the like. Each is one
-whole message in one catalog, `kitMessages`, with a stable ID (`status.added`,
-`table.change-heading`, `absent.not-in-revision`) and its English default;
-`KitMessageId` names every ID. A kit renderer words any of them its own way with
-`MountOptions.messages`, and every ID it leaves out stays English:
+revision's titles, the graph canvas's empty states and the like, and one sign:
+the arrow an inline diff draws between a removed value and the added value that
+replaces it (`inline-diff.replaced-by`, `→`), which a right-to-left renderer may
+turn around. Each is one whole message in one catalog, `kitMessages`, with a
+stable ID (`status.added`, `table.change-heading`, `absent.not-in-revision`) and
+its English default; `KitMessageId` names every ID. A kit renderer words any of
+them its own way with `MountOptions.messages`, and every ID it leaves out stays
+English:
 
 ```tsx
 import type {ViewOptions} from '@githubnext/projections-sdk/kit/react'

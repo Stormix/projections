@@ -64,3 +64,29 @@ test('a changed basis shows why and both passages, with a word diff a toggle awa
   )
   assert.match(same, /the wording is the same/u)
 })
+
+test("a word replaced by one it would touch reads as two, the kit's arrow between them", () => {
+  const markup = html(
+    createElement(GeneratedText, {
+      name: 'summary',
+      before: 'Retries up to 20 times.',
+      after: 'Retries up to 25 times.',
+      entry: {within: false, generated: true, because: ['input']},
+    }),
+  )
+  // Not `2025`: the removed and added runs touch, so the arrow stands between them, outside both marks.
+  assert.match(
+    markup,
+    /<del class="pk-generated-removed">20<\/del><span class="pk-replaced-by" aria-hidden="true">→<\/span><ins class="pk-generated-added">25<\/ins>/u,
+  )
+  // Words added after a space already read apart: no arrow.
+  const spaced = html(
+    createElement(GeneratedText, {
+      name: 'summary',
+      before: 'Holds a cart.',
+      after: 'Holds a cart and its total.',
+      entry: {within: false, generated: true, because: ['input']},
+    }),
+  )
+  assert.doesNotMatch(spaced, /pk-replaced-by/u)
+})

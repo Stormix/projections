@@ -162,6 +162,16 @@
   white-space: nowrap;
 }
 /*
+ * The arrow between removed text and the added text that replaces it where they would touch (`ReplacedBy`): muted,
+ * in the line's own font, half a character of room either side so it reads apart from both values, and never copied with them.
+ */
+.pk .pk-replaced-by {
+  margin-inline: 0.5ch;
+  color: var(--muted);
+  font-weight: normal;
+  user-select: none;
+}
+/*
  * A sign that grows on the progress clock (`ValueItem.sign`, `stepSigns`, as a `Chip`'s): the item is the growing mark
  * (`data-projections-grows`, its growth in `--projections-grow`, which the stable-layout check sets to 1). Its sign takes
  * a box its icon wide at its widest, its icon growing with the box, and the item keeps the room its sign
