@@ -2025,51 +2025,6 @@
       "id": "area:tools/storybook",
       "kind": "area",
       "label": "storybook"
-    },
-    {
-      "data": {
-        "languages": [
-          "C#",
-          "CSS",
-          "Go",
-          "HTML",
-          "JSON",
-          "Java",
-          "JavaScript",
-          "Other",
-          "Python",
-          "Rust",
-          "Swift",
-          "TSX",
-          "TypeScript",
-          "YAML"
-        ],
-        "mutationChecked": 15542,
-        "other": 553260,
-        "otherKinds": {
-          "assets": 10,
-          "config": 4598,
-          "docs": 76203,
-          "examples": 5680,
-          "fixtures": 376399,
-          "generated": 33396,
-          "stories": 6326,
-          "tooling": 46111,
-          "vendored": 4537
-        },
-        "product": 302433,
-        "propertySuites": [
-          "packages/comparators/default/tests/properties.rs",
-          "packages/comparators/rules/tests/recording.rs",
-          "packages/engine/tests/properties.rs"
-        ],
-        "propertyTested": 0,
-        "proved": 2276,
-        "test": 179281
-      },
-      "id": "project",
-      "kind": "project",
-      "label": "Whole project"
     }
   ],
   "metadata": {

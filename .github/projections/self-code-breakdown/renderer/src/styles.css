@@ -2,6 +2,10 @@
 
 /* A card's body, under its name: inset from the card's edges as the kit insets the facts it holds. */
 .cb-body {
+  /* One line of the body's text, so every line in it (counts, levels, the other lines' facts) keeps one pitch. */
+  --cb-line-height: calc(var(--projections-font-size-sm) * var(--projections-line-height));
+  /* Its rows lay out by its own width (`@container`, below), however wide the card or section holding it. */
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   gap: var(--projections-space-2);
@@ -23,14 +27,41 @@
   background: var(--projections-color-bg-inset);
 }
 
-/* Diff mode's Before bar, over a changed card's After one: thinner and lighter, so the After bar leads. */
+/*
+ * Diff mode's Before bar, over a changed card's After one: thinner, so the After bar leads, and in full color, so each
+ * of its segments stands against the card as the After bar's do.
+ */
 .cb-bar[data-quiet] {
   height: var(--projections-space-2);
-  opacity: 0.6;
 }
 
+/* The project's totals sit in their section's padding (`Group` `padded`), so the body adds no inset of its own. */
+.cb-totals .cb-body {
+  margin-top: 0;
+  padding-inline: 0;
+}
+
+/* The project's totals name their two bars, in a column before them: the area cards' pairs read the same way. */
+.cb-bars[data-captioned] {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: var(--projections-space-2);
+}
+
+.cb-caption {
+  font-size: var(--projections-font-size-xs);
+  line-height: 1;
+  color: var(--projections-color-fg-muted);
+}
+
+/*
+ * A segment grows by its lines (`flex-grow`, set per segment) from nothing, but never narrower than the bar is tall,
+ * so the smallest share keeps a flat run past the bar's rounded end and a few whole stripes of its hatch.
+ */
 .cb-segment {
-  flex: none;
+  flex: 0 1 0;
+  min-width: var(--projections-space-3);
 }
 
 /* Proved code is hatched as well as colored, so it reads in any color vision and in print. */
@@ -42,13 +73,36 @@
   );
 }
 
+/* A line of counts: their words muted, so the figures (`.cb-figure`) and the card's name lead. */
 .cb-line {
   display: flex;
   flex-wrap: wrap;
   column-gap: var(--projections-space-2);
   margin: 0;
   font-size: var(--projections-font-size-sm);
-  color: var(--projections-color-fg);
+  line-height: var(--projections-line-height);
+  color: var(--projections-color-fg-muted);
+}
+
+/* The other lines' facts are body lines too: the counts' size, one line apart as a count line's lines are. */
+.pk .cb-body > .cb-facts {
+  row-gap: 0;
+  font-size: var(--projections-font-size-sm);
+  line-height: var(--projections-line-height);
+}
+
+/*
+ * In a narrow body (an area's card), a fact's name and its value never share a line: the value goes under its name, the
+ * rows a step apart, so `Other, docs` and `1,870 → 1,881` never squeeze into two thin columns. A wide body (the
+ * project's totals) keeps the kit's two columns.
+ */
+@container (inline-size < 24rem) {
+  .pk .cb-body > .cb-facts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pk .cb-body > .cb-facts > .pk-fact + .pk-fact > dt {
+    margin-top: var(--projections-space-1);
+  }
 }
 
 /*
@@ -57,28 +111,29 @@
  * below it moves when it fills and nothing is drawn in its place.
  */
 .cb-reserved {
-  min-height: var(--projections-space-5);
+  min-height: var(--cb-line-height);
 }
 
 .cb-body[data-reserve-line] {
-  padding-bottom: var(--projections-space-6);
+  padding-bottom: calc(var(--projections-space-2) + var(--cb-line-height));
 }
 
 .cb-count {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 0.3em;
+  /* Text in flow, so a count too long for its line wraps between its words, never into columns of them. */
+  display: block;
+  /* A flex item, it may be narrower than its longest word, which then breaks rather than overflowing the card. */
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
-.cb-count strong {
-  font-weight: var(--projections-font-weight-semibold);
+.cb-count > .pk-swatch {
+  margin-inline-end: 0.3em;
+}
+
+.cb-figure {
+  color: var(--projections-color-fg);
 }
 
 .cb-quiet {
   color: var(--projections-color-fg-muted);
-}
-
-/* The project's totals take the whole width. */
-.cb-project .pk-card-grid {
-  grid-template-columns: minmax(0, 1fr);
 }

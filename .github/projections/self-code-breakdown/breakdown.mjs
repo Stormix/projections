@@ -1,5 +1,6 @@
 // Code breakdown, part of extract.mjs: every counted file's lines by category, language and verification, summed per
-// area and for the whole project, as one graph/v0 extraction's entities and metadata.
+// area, as one graph/v0 extraction's entities and metadata. The whole project's totals are no entity of their own:
+// they are the areas' sum, which the renderer adds up, so they never change apart from the areas that make them.
 import {BINARY_EXTENSIONS, BUILD_DIRECTORIES, CATEGORIES, MAX_FILE_BYTES, OTHER_KINDS, RULES, VERIFICATION_LEVELS} from './constants.mjs'
 import {classifyPath, extensionOf, isGenerated, languageOf} from './classify.mjs'
 import {codeShape, counts} from './shape.mjs'
@@ -60,15 +61,8 @@ function add(totals, counted) {
   if (counted.kind) totals.otherKinds[counted.kind] = (totals.otherKinds[counted.kind] ?? 0) + counted.lines
 }
 
-function merge(into, from) {
-  for (const category of CATEGORIES) into[category] += from[category]
-  for (const level of VERIFICATION_LEVELS) into[level] += from[level]
-  for (const [language, lines] of Object.entries(from.languages)) into.languages[language] = (into.languages[language] ?? 0) + lines
-  for (const [kind, lines] of Object.entries(from.otherKinds)) into.otherKinds[kind] = (into.otherKinds[kind] ?? 0) + lines
-}
-
 /**
- * An area's or the project's totals as entity data: its lines by category, its product lines by verification beyond
+ * An area's totals as entity data: its lines by category, its product lines by verification beyond
  * unverified (the rest), the languages of its product code by name, and its other lines by kind.
  */
 function data(totals) {
@@ -128,31 +122,18 @@ export function breakdown({files, read, size}) {
   }
   for (const suite of property.suites) areas.get(areaOf(suite))?.propertySuites.push(suite)
 
-  const project = emptyTotals()
   const entities = [...areas]
     .filter(([, totals]) => CATEGORIES.some(category => totals[category] > 0))
     .toSorted(([a], [b]) => byText(a, b))
-    .map(([area, totals]) => {
-      merge(project, totals)
-      project.propertySuites.push(...totals.propertySuites)
-      return {
-        id: `area:${area}`,
-        kind: 'area',
-        label: labelOf(area),
-        data: {path: area, group: groupOf(area), ...data(totals)},
-      }
-    })
+    .map(([area, totals]) => ({
+      id: `area:${area}`,
+      kind: 'area',
+      label: labelOf(area),
+      data: {path: area, group: groupOf(area), ...data(totals)},
+    }))
 
   return {
-    entities: [
-      {
-        id: 'project',
-        kind: 'project',
-        label: 'Whole project',
-        data: data({...project, propertySuites: project.propertySuites.toSorted(byText)}),
-      },
-      ...entities,
-    ],
+    entities,
     metadata: {
       rules: RULES,
       verusCrates: verus.crates,

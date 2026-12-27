@@ -3,21 +3,6 @@
   "schema": "graph/v0",
   "entities": [
     {
-      "id": "project",
-      "kind": "project",
-      "label": "Whole project",
-      "data": {
-        "product": 34840,
-        "test": 22400,
-        "other": 59850,
-        "proved": 3050,
-        "mutationChecked": 4200,
-        "propertyTested": 0,
-        "languages": ["CSS", "Rust", "TSX", "TypeScript"],
-        "otherKinds": {"docs": 57970, "config": 100, "tooling": 780, "generated": 1000}
-      }
-    },
-    {
       "id": "area:packages/engine",
       "kind": "area",
       "label": "engine",

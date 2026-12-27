@@ -1,6 +1,6 @@
 // The code breakdown extraction's entity data, read with defaults so a partial or older extraction still draws.
 import type {Entity} from '@githubnext/projections-sdk/kit'
-import {DECIMAL_BELOW_PERCENT, HALFWAY, PER_HUNDRED, PERCENT, type Segment} from './constants.js'
+import {DECIMAL_BELOW_PERCENT, HALFWAY, PER_HUNDRED, PERCENT, SEGMENTS, type Segment} from './constants.js'
 
 export interface Breakdown {
   path: string
@@ -38,6 +38,36 @@ export function breakdownOf(entity: Entity | undefined): Breakdown {
   }
 }
 
+/** The kind of entity the extraction draws a card for: one per area. */
+const AREA = 'area'
+
+/**
+ * Whether an entity is an area. The project's totals are no entity: the renderer adds them up from the areas
+ * (`total`). An older extraction's `project` entity, which recorded them twice, is left out.
+ */
+export const isArea = (entity: Entity | undefined) => entity?.kind === AREA
+
+/** Areas' breakdowns added up: the project's totals, every language and every kind of other lines any of them has. */
+export function total(parts: readonly Breakdown[]): Breakdown {
+  const sum = (key: 'product' | 'test' | 'other' | 'proved' | 'mutationChecked' | 'propertyTested') =>
+    parts.reduce((lines, part) => lines + part[key], 0)
+  const otherKinds: Record<string, number> = {}
+  for (const part of parts) for (const [kind, lines] of Object.entries(part.otherKinds)) otherKinds[kind] = (otherKinds[kind] ?? 0) + lines
+  return {
+    path: '',
+    group: '',
+    product: sum('product'),
+    test: sum('test'),
+    other: sum('other'),
+    proved: sum('proved'),
+    mutationChecked: sum('mutationChecked'),
+    propertyTested: sum('propertyTested'),
+    languages: [...new Set(parts.flatMap(part => part.languages))].toSorted(),
+    otherKinds,
+    propertySuites: [...new Set(parts.flatMap(part => part.propertySuites))].toSorted(),
+  }
+}
+
 /** Product lines no level verifies. */
 export const unverified = (b: Breakdown) => Math.max(0, b.product - b.proved - b.mutationChecked - b.propertyTested)
 
@@ -46,9 +76,17 @@ export function segmentLines(b: Breakdown, segment: Segment): number {
   return segment.key === 'unverified' ? unverified(b) : b[segment.key]
 }
 
-/** Mixes two breakdowns' counts by `t` (0 Before, 1 After), for a bar that grows through its step. */
+/** Whether any count a bar draws (a segment's lines) differs between two breakdowns. */
+export const drawnChanged = (before: Breakdown, after: Breakdown) =>
+  SEGMENTS.some(segment => segment.key !== 'other' && segmentLines(before, segment) !== segmentLines(after, segment))
+
+/**
+ * Mixes two breakdowns' counts by `t` (0 Before, 1 After), for a bar that grows through its step: each kind of other
+ * lines too, so what the other lines mostly are always matches their count.
+ */
 export function mix(before: Breakdown, after: Breakdown, t: number): Breakdown {
   const at = (a: number, b: number) => Math.round(a + (b - a) * t)
+  const kinds = [...new Set([...Object.keys(before.otherKinds), ...Object.keys(after.otherKinds)])]
   return {
     ...(t < HALFWAY ? before : after),
     product: at(before.product, after.product),
@@ -57,6 +95,7 @@ export function mix(before: Breakdown, after: Breakdown, t: number): Breakdown {
     proved: at(before.proved, after.proved),
     mutationChecked: at(before.mutationChecked, after.mutationChecked),
     propertyTested: at(before.propertyTested, after.propertyTested),
+    otherKinds: Object.fromEntries(kinds.map(kind => [kind, at(before.otherKinds[kind] ?? 0, after.otherKinds[kind] ?? 0)])),
   }
 }
 

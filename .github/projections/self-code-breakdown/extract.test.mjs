@@ -188,8 +188,8 @@ test('a breakdown counts each area by category, with proved only inside verus! b
     {product: 6, proved: 5, languages: ['Rust']},
   )
   assert.equal(data['area:docs'].otherKinds.docs, 2)
-  assert.equal(data.project.product, 10)
-  assert.equal(data.project.proved, 5)
+  // The project's totals are the areas' sum, for the renderer to add up: no entity of their own to change apart from them.
+  assert.ok(entities.every(entity => entity.kind === 'area'))
   assert.deepEqual(metadata.verusCrates, ['proofs'])
   assert.equal(metadata.skipped.binary, 1)
   assert.equal(metadata.skipped.build, 1)

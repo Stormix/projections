@@ -5,7 +5,7 @@ import {
   diffModel,
   type ChangeClassification,
   type ComparisonModel,
-  type Entity,
+  type Extraction,
   type SummaryFacts,
 } from '@githubnext/projections-sdk/kit'
 import {
@@ -16,22 +16,23 @@ import {
   useHeldPane,
   useLegend,
   type RendererProps,
+  type StepSlotsOf,
   type ViewOptions,
 } from '@githubnext/projections-sdk/kit/react'
 import {GROUP_ORDER, SEGMENTS} from './constants.js'
-import {breakdownOf, mix, testsPerHundred, type Breakdown} from './data.js'
-import {BreakdownCard} from './card.js'
+import {breakdownOf, isArea, mix, testsPerHundred, total, type Breakdown} from './data.js'
+import {BreakdownCard, ProjectTotals} from './card.js'
 import {declaredNouns} from './nouns.js'
 
-const PROJECT = 'project'
+/** An extraction's totals: its areas added up. */
+const totalOf = (extraction: Extraction) => total(extraction.entities.filter(isArea).map(breakdownOf))
 
 /** The project's counts in the host's summary bar: lines by category, proved lines and the test ratio, each with its net change. */
 const facts: SummaryFacts = ({model}) => {
-  const row = model.entities.find(entry => entry.id === PROJECT)
-  if (!row) return []
-  const before = breakdownOf(row.before ?? row.after)
-  const after = breakdownOf(row.after ?? row.before)
-  const comparing = row.before !== undefined && row.after !== undefined && row.before !== row.after
+  if (!model.after.entities.some(isArea) && !model.before.entities.some(isArea)) return []
+  const before = totalOf(model.before)
+  const after = totalOf(model.after)
+  const comparing = model.mode === 'comparison'
   const figure = (id: string, now: number, was: number, singular: string, plural: string, description: string) => ({
     type: 'fact' as const,
     id,
@@ -77,14 +78,21 @@ const facts: SummaryFacts = ({model}) => {
   ]
 }
 
-export const options: ViewOptions = {nouns: declaredNouns, facts}
+/**
+ * A step that changes no area (an older extraction's `project` entity leaving, which the view leaves out) takes no
+ * playback time: no window, hold or Previous/Next stop for nothing drawn.
+ */
+const stepSlots: StepSlotsOf = (steps, {model}) => {
+  const rows = new Map(model.entities.map(row => [row.id, row]))
+  return steps.map(step => (step.entities.some(id => isArea(rows.get(id)?.after ?? rows.get(id)?.before)) ? undefined : 0))
+}
+
+export const options: ViewOptions = {nouns: declaredNouns, facts, stepSlots}
 
 const legend = {
   title: 'Lines of code',
   items: SEGMENTS.map(segment => ({label: segment.label, token: segment.token})),
 }
-
-const groupOf = (entity: Entity) => (entity.kind === PROJECT ? '' : breakdownOf(entity).group)
 
 /** One drawn card: its row, what it shows and how it is marked. */
 interface Item {
@@ -112,6 +120,34 @@ function sections(items: readonly Item[]): [string, Item[]][] {
 }
 
 /**
+ * The project's totals as they stand: the diff's After totals; a held pane's own revision's; else each area's counts
+ * as its card shows them, added up, so the totals move as the cards they sum do: a changed area's mixed through its
+ * step, and an added or removed one's in as far as its card has faded in or out (`presence`).
+ */
+function shownTotals(
+  model: ComparisonModel,
+  ends: {before: Breakdown; after: Breakdown},
+  diff: boolean,
+  pane: 'before' | 'after' | undefined,
+  timeline: ReturnType<typeof createStagedTimeline>,
+  progress: number,
+): Breakdown {
+  if (diff || pane === 'after') return ends.after
+  else if (pane === 'before') return ends.before
+  else {
+    const areas = model.entities.filter(row => isArea(row.after ?? row.before))
+    return total(areas.map(row => mix(breakdownOf(row.before), breakdownOf(row.after), towardAfter(row, timeline, progress))))
+  }
+}
+
+/** How far a row's counts have gone from Before to After: through its step where it has both, else as it fades. */
+function towardAfter(row: ComparisonModel['entities'][number], timeline: ReturnType<typeof createStagedTimeline>, progress: number) {
+  if (row.before && row.after) return timeline.local(row.id, progress)
+  else if (row.after) return timeline.presence(row.id, progress)
+  else return 1 - timeline.presence(row.id, progress)
+}
+
+/**
  * The code breakdown: the project's totals, then a card per area in its section, each a bar of its product lines (by
  * how far they are verified) and test lines, then its counts. Diff mode draws the union, a changed card with its
  * Before bar over its After one and every changed count as old → new; side by side shows each revision's own bars;
@@ -123,9 +159,13 @@ export function View(props: RendererProps) {
   useLegend(props.reportLegend, legend)
   const timeline = useMemo(() => createStagedTimeline(model, props.schedule), [model, props.schedule])
   const items = useMemo(() => itemsOf(model, diff, timeline, props.progress), [model, diff, timeline, props.progress])
+  const ends = useMemo(() => ({before: totalOf(model.before), after: totalOf(model.after)}), [model])
+  const totals = useMemo(
+    () => shownTotals(model, ends, diff, pane, timeline, props.progress),
+    [model, ends, diff, pane, timeline, props.progress],
+  )
 
   if (!items.length) return <EmptyDomain>This extraction counts no lines.</EmptyDomain>
-  const project = items.find(item => item.id === PROJECT)
   const changes = diff || pane !== undefined
   const card = (item: Item) => (
     <BreakdownCard
@@ -144,12 +184,8 @@ export function View(props: RendererProps) {
   )
   return (
     <ContentView>
-      {project && (
-        <div className="cb-project">
-          <CardGrid label="Whole project">{card(project)}</CardGrid>
-        </div>
-      )}
-      {sections(items.filter(item => item.id !== PROJECT)).map(([group, entries]) => (
+      <ProjectTotals before={ends.before} after={ends.after} shows={totals} diff={diff} />
+      {sections(items).map(([group, entries]) => (
         <Group key={group} title={group}>
           <CardGrid label={group}>{entries.map(card)}</CardGrid>
         </Group>
@@ -158,29 +194,36 @@ export function View(props: RendererProps) {
   )
 }
 
-/** Every card to draw: the union in diff mode, else each row as it stands at `progress`, its counts mixed through its step. */
+/**
+ * Every area's card to draw: the union in diff mode, else each row as it stands at `progress`, its counts mixed through
+ * its step.
+ */
 function itemsOf(model: ComparisonModel, diff: boolean, timeline: ReturnType<typeof createStagedTimeline>, progress: number): Item[] {
   if (diff) {
-    return diffModel(model).entities.map(entry => ({
-      id: entry.id,
-      row: entry.row,
-      shows: breakdownOf(entry.entity),
-      label: entry.entity.label,
-      group: groupOf(entry.entity),
-      mark: entry.change,
-    }))
+    return diffModel(model)
+      .entities.filter(entry => isArea(entry.entity))
+      .map(entry => ({
+        id: entry.id,
+        row: entry.row,
+        shows: breakdownOf(entry.entity),
+        label: entry.entity.label,
+        group: breakdownOf(entry.entity).group,
+        mark: entry.change,
+      }))
   }
-  return model.entities.map(row => {
-    const local = timeline.local(row.id, progress)
-    const entity = row.after ?? row.before
-    const shows = row.before && row.after ? mix(breakdownOf(row.before), breakdownOf(row.after), local) : breakdownOf(entity)
-    return {
-      id: row.id,
-      row,
-      shows,
-      label: entity?.label ?? row.id,
-      group: entity ? groupOf(entity) : '',
-      presence: timeline.presence(row.id, progress),
-    }
-  })
+  return model.entities
+    .filter(row => isArea(row.after ?? row.before))
+    .map(row => {
+      const local = timeline.local(row.id, progress)
+      const entity = row.after ?? row.before
+      const shows = row.before && row.after ? mix(breakdownOf(row.before), breakdownOf(row.after), local) : breakdownOf(entity)
+      return {
+        id: row.id,
+        row,
+        shows,
+        label: entity?.label ?? row.id,
+        group: breakdownOf(entity).group,
+        presence: timeline.presence(row.id, progress),
+      }
+    })
 }
