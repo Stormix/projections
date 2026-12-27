@@ -249,6 +249,28 @@ fn a_publish_workflow_trades_its_tag_push_for_a_release() {
     assert_eq!(entity(&after, "job:publish"), entity(&before, "job:publish"));
 }
 
+#[test]
+fn integers_past_javascripts_safe_range_are_exact_numbers() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../../target/github-actions-jobs-int64")
+        .join(std::process::id().to_string());
+    let workflow = root.join(".github/workflows/soak.yml");
+    fs::create_dir_all(workflow.parent().unwrap()).unwrap();
+    fs::write(
+        &workflow,
+        "on: push\njobs:\n  soak:\n    runs-on: ubuntu-latest\n    timeout-minutes: 9223372036854775807\n    strategy:\n      matrix:\n        seed: [9223372036854775807, 1]\n    steps:\n      - run: ./soak\n",
+    )
+    .unwrap();
+    let definition = json!({"id": "jobs", "extractor": "github-actions-jobs", "inputs": {"workflowPath": ".github/workflows/soak.yml"}});
+    let extraction = testing::extract(&testing::context(&root.canonicalize().unwrap(), definition), collect).unwrap();
+    fs::remove_dir_all(&root).unwrap();
+    projections_engine::normalize(&extraction, "").unwrap();
+    let job = &entity(&extraction, "job:soak")["data"];
+    let exact = json!({"exactNumber": "9223372036854775807"});
+    assert_eq!(job["timeoutMinutes"], exact);
+    assert_eq!(job["matrix"]["dimensions"][0]["values"], json!([exact, 1]));
+}
+
 /// Extracts `workflow`, written to `.github/workflows/ci.yml` of a scratch checkout named `name`.
 fn scratch_workflow(name: &str, workflow: &str) -> Value {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"))

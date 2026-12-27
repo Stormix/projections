@@ -421,6 +421,64 @@ fn a_chart_that_renders_invalid_yaml_fails_without_quoting_it() {
     assert!(!error.contains("fixture-password"), "{error}");
 }
 
+/// A CRD whose schema bounds an `int64` field, as generated CRDs do: past JavaScript's safe-integer range.
+const BOUNDED_CRD: &str = "apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  name: routes.example.com
+spec:
+  group: example.com
+  names: {kind: Route, plural: routes}
+  scope: Namespaced
+  versions:
+    - name: v1alpha1
+      served: true
+      storage: true
+      schema:
+        openAPIV3Schema:
+          type: object
+          properties:
+            priority:
+              type: integer
+              minimum: -9223372036854775808
+              maximum: 9223372036854775000
+            weight: {type: integer, minimum: 0, maximum: 18446744073709551615}
+            ratio: {type: number, maximum: 1e300}
+            port: {type: integer, maximum: 9007199254740991}
+";
+
+const BOUNDED_SCHEMA: &str = "spec.versions[v1alpha1].schema.openAPIV3Schema.properties";
+
+#[test]
+fn integers_past_javascripts_safe_range_are_exact_numbers() {
+    let root = tempfile::tempdir().unwrap();
+    fs::write(root.path().join("crd.yaml"), BOUNDED_CRD).unwrap();
+    let extraction = extract(root.path(), json!({})).unwrap();
+    projections_engine::normalize(&extraction, "").unwrap();
+    let values = &entity(&extraction, "apiextensions.k8s.io/CustomResourceDefinition:routes.example.com")["data"]["values"];
+    let value = |path: &str| values[format!("{BOUNDED_SCHEMA}.{path}")].clone();
+    assert_eq!(value("priority.maximum"), json!({"exactNumber": "9223372036854775000"}));
+    assert_eq!(value("priority.minimum"), json!({"exactNumber": "-9223372036854775808"}));
+    assert_eq!(value("weight.maximum"), json!({"exactNumber": "18446744073709551615"}));
+    assert_eq!(value("ratio.maximum"), json!({"exactNumber": "1e+300"}));
+    // Numbers JavaScript holds exactly stay numbers.
+    assert_eq!(value("weight.minimum"), json!(0));
+    assert_eq!(value("port.maximum"), json!(9_007_199_254_740_991_u64));
+}
+
+#[test]
+fn a_charts_values_past_javascripts_safe_range_are_exact_numbers() {
+    let (root, chart) = shop_chart();
+    let rendered = "---\n# Source: shop/templates/api.yaml\napiVersion: v1\nkind: ConfigMap\nmetadata:\n  name: api\ndata:\n  limit: \"9223372036854775807\"\nimmutable: true\nlimits: {max: 9223372036854775807}\n";
+    let (extraction, _) = helm(root.path(), json!({"helm": chart}), true, &[rendered]);
+    let extraction = extraction.unwrap();
+    projections_engine::normalize(&extraction, "").unwrap();
+    let values = &entity(&extraction, "ConfigMap:shop/api")["data"]["values"];
+    assert_eq!(values["limits.max"], json!({"exactNumber": "9223372036854775807"}));
+    // A string of digits stays a string, so it never reads as the number.
+    assert_eq!(values["data.limit"], json!("9223372036854775807"));
+}
+
 #[test]
 fn a_values_glob_gives_helm_each_file_it_matches_in_order() {
     let (root, _) = shop_chart();

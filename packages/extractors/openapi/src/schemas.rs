@@ -84,9 +84,9 @@ pub fn schemas<'a>(document: &Document<'a>, source: &str) -> (Vec<Declaration<'a
 
 /// A value's label: a string as itself, anything else as JSON.
 fn label(value: &Value) -> String {
-    match (crate::json::big_integer(value), value.as_str()) {
-        (None, Some(text)) => text.to_owned(),
-        _ => literal(value),
+    match projections_extractor_sdk::numbers::string(value) {
+        Some(text) => text.to_owned(),
+        None => literal(value),
     }
 }
 

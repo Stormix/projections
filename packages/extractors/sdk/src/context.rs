@@ -434,8 +434,14 @@ impl Context {
     /// and doesn't report `presence` itself, its `presence`: `absent` when none
     /// exists, else `present`. A `missingInputs` that isn't an array of strings is left as
     /// given, for the runner to report. Fails when none exists but the extractor
-    /// returned items: an absent subject has none. [`crate::serve`] applies it
-    /// to what an extractor returns.
+    /// returned items: an absent subject has none. It is the extraction's
+    /// writer: each number past JavaScript's safe-integer range in its free-form
+    /// data, and each integer [`crate::numbers::parse`] kept, becomes an exact
+    /// number, `{"exactNumber": "9223372036854775807"}`, and a real object that
+    /// looks like one is escaped with `~` ("Exact numbers" and "Reserved forms"
+    /// in the extractions contract). [`crate::serve`] applies it to what
+    /// an extractor returns, and [`crate::testing::extract`] to what a test
+    /// extracts.
     pub fn finish(&self, mut extraction: Value) -> Result<Value> {
         let missing = self.missing_with_anchors(extraction["presence"] == "absent");
         let Some(object) = extraction.as_object_mut() else {
@@ -445,6 +451,7 @@ impl Context {
             missing::add(object, missing);
         }
         self.report_presence(object)?;
+        crate::numbers::write(object);
         Ok(extraction)
     }
 

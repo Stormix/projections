@@ -56,7 +56,9 @@ the `infrastructure` presentation of the
   plain values is one value. The order of named items is a value of its own
   where it matters: init containers, variables that refer to one another, and
   every list of a custom resource. `status` and the metadata a cluster writes
-  are left out.
+  are left out. A number past JavaScript's safe-integer range, such as a CRD
+  schema's `int64` bound `9223372036854775807`, is an exact number,
+  `{"exactNumber": "9223372036854775807"}`.
 - **References** name the fields that make them in `data.attributes`. Those to
   objects no manifest declares are counted in `metadata.unresolvedReferences`.
   The [library README](../kubernetes/README.md#stages) lists them.

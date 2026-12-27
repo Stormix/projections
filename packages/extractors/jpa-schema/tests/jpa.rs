@@ -187,6 +187,32 @@ fn a_pre_exported_snapshot_is_read_without_parsing() {
 }
 
 #[test]
+fn a_snapshots_exact_numbers_are_written_as_it_wrote_them() {
+    let scratch = tempfile::tempdir().unwrap();
+    let root = scratch.path().canonicalize().unwrap();
+    let mut schema = extract(&[("Room.kt".to_owned(), ROOM.to_owned())], "jpa").unwrap();
+    let column = schema["entities"]
+        .as_array_mut()
+        .unwrap()
+        .iter_mut()
+        .find(|entity| entity["kind"] == "column")
+        .unwrap();
+    column["data"]["default"] = json!({"exactNumber": "9223372036854775807"});
+    column["data"]["note"] = json!({"~exactNumber": "12"});
+    let id = column["id"].clone();
+    std::fs::write(root.join("schema.json"), serde_json::to_vec(&schema).unwrap()).unwrap();
+    let extraction = testing::extract(&context(&root, json!({"snapshot": "schema.json"})), collect).unwrap();
+    let read = extraction["entities"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|entity| entity["id"] == id)
+        .unwrap();
+    assert_eq!(read["data"]["default"], json!({"exactNumber": "9223372036854775807"}));
+    assert_eq!(read["data"]["note"], json!({"~exactNumber": "12"}));
+}
+
+#[test]
 fn invalid_mapping_sources_fail_with_their_location() {
     let error = extract(
         &[(

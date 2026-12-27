@@ -128,7 +128,8 @@ impl Generations {
                 continue;
             };
             if let (Some(path), Some(basis), Some(value)) = (entry["path"].as_str(), entry["basis"].as_str(), entry.get("value")) {
-                values.insert((path.to_owned(), basis.to_owned()), value.clone());
+                // As the extractor wrote it: the store holds what its writer wrote ("Reserved forms").
+                values.insert((path.to_owned(), basis.to_owned()), crate::numbers::decode(value.clone()));
             }
         }
         Self { values }

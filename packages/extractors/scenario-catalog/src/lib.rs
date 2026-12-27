@@ -39,7 +39,7 @@ pub use options::{Options, options};
 pub use pipeline::{Catalogs, Pipeline, STAGE_DOCUMENTS, STAGE_ENTITIES, STAGE_FILES, Stage, defaults, documents, entities, files};
 
 use anyhow::Result;
-use projections_extractor_sdk::{Context, LabelFormat, extraction, key, label_format, relationship};
+use projections_extractor_sdk::{Context, LabelFormat, extraction, key, label_format, numbers, relationship};
 use serde_json::{Map, Value, json};
 use std::process::ExitCode;
 
@@ -185,17 +185,20 @@ impl Scenario {
         if let Some(presentation) = &self.presentation {
             data.insert("presentation".into(), presentation.clone());
         }
+        // Documents a writer wrote, read back so the extraction's own writer writes them again as they were: an exact
+        // number stays one, never escaped as a real object.
+        let embedded = |document: &Value| numbers::read_written_value(document.clone());
         match &self.content {
             Content::Extraction(extraction) => {
                 data.insert("mode".into(), json!("extraction"));
-                data.insert("extraction".into(), extraction.clone());
+                data.insert("extraction".into(), embedded(extraction));
             }
             Content::Comparison(comparison) => {
                 data.insert("mode".into(), json!("comparison"));
-                data.insert("before".into(), comparison.before.clone());
-                data.insert("after".into(), comparison.after.clone());
-                data.insert("review".into(), comparison.review.clone());
-                data.insert("comparison".into(), comparison.comparison.clone());
+                data.insert("before".into(), embedded(&comparison.before));
+                data.insert("after".into(), embedded(&comparison.after));
+                data.insert("review".into(), embedded(&comparison.review));
+                data.insert("comparison".into(), embedded(&comparison.comparison));
                 data.insert("comparator".into(), json!(comparison.comparator));
             }
         }

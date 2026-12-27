@@ -217,6 +217,24 @@ fn a_kept_extension_reads_differently_when_its_type_changes() {
 }
 
 #[test]
+fn a_kept_extension_that_starts_with_the_integer_mark_is_written_as_its_document_wrote_it() {
+    let json = "{\"openapi\": \"3.0.3\", \"info\": {\"title\": \"Marked\", \"version\": \"1\"}, \"paths\": {}, \
+                \"components\": {\"schemas\": {\"Id\": {\"type\": \"string\", \"x-one\": \"\u{E000}123\", \"x-two\": \"\\ue000\\ue000x\"}}}}";
+    let root = crate::parse("openapi.json", json).unwrap();
+    let (extraction, _) = crate::extract(&root, "openapi.json", &["x-*".to_owned()]).unwrap();
+    let directory = std::env::temp_dir();
+    let request = projections_extractor_sdk::testing::request(&directory, json!({"id": "api"}), true);
+    let written = projections_extractor_sdk::Context::new("openapi", request)
+        .unwrap()
+        .finish(extraction)
+        .unwrap();
+    assert_eq!(
+        written["entities"][0]["data"]["attributes"],
+        json!([{"name": "x-one", "value": "\u{E000}123"}, {"name": "x-two", "value": "\u{E000}\u{E000}x"}])
+    );
+}
+
+#[test]
 fn a_swagger_operation_carries_a_shared_response_or_body_in_its_own_media_types() {
     let root = json!({
         "swagger": "2.0",

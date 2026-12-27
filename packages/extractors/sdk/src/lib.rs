@@ -15,6 +15,7 @@ mod entry;
 mod generation;
 mod lines;
 mod network;
+pub mod numbers;
 mod paths;
 pub mod pipeline;
 mod process;

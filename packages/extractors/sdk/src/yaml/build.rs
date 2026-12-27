@@ -2,6 +2,7 @@
 //! anchored node's events for each alias as serde_yaml did.
 
 use super::scalar::{self, Scalar};
+use crate::numbers::INTEGER;
 use anyhow::{Result, anyhow, bail};
 use granit_parser::{Marker, Parser, ScalarStyle, StrInput, Tag};
 use serde_json::{Map, Number, Value};
@@ -200,6 +201,9 @@ impl Node {
             Node::Scalar(Scalar::Bool(boolean)) => Value::Bool(boolean),
             Node::Scalar(Scalar::Int(int)) => int_json(int),
             Node::Scalar(Scalar::Float(float)) => Number::from_f64(float).map_or(Value::Null, Value::Number),
+            // As `numbers::parse` gives it: a string that starts with the mark gains a second one, which
+            // `numbers::string` and the extraction's writer remove, so it never reads as a marked number.
+            Node::Scalar(Scalar::String(text)) if text.starts_with(INTEGER) => Value::String(format!("{INTEGER}{text}")),
             Node::Scalar(Scalar::String(text)) => Value::String(text),
             Node::Sequence(items) => Value::Array(items.into_iter().map(Node::into_json).collect::<Result<_>>()?),
             Node::Mapping(entries) => {

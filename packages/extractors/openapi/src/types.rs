@@ -16,7 +16,7 @@ const DEPTH: usize = 3;
 
 /// A JSON value as a literal: `"sold"`, `3`, `null`.
 pub fn literal(value: &Value) -> String {
-    crate::json::text(value)
+    projections_extractor_sdk::numbers::text(value)
 }
 
 /// The type expression of `schema`, with inline objects written out up to `depth`.

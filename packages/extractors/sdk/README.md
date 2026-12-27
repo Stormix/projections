@@ -127,7 +127,10 @@ example with tests.
   deprecated and run through it.
 - `path`, `read_source`, `read_json` and `read_file`: repository-contained paths
   that never traverse symlinks, and bounded reads. JSON is parsed by the
-  Engine's strict parser, which rejects duplicate keys and unsafe numbers.
+  Engine's strict parser, which rejects duplicate keys and unsafe numbers;
+  `numbers::parse` reads a document's JSON with every integer exact instead, and
+  `numbers::string` and `numbers::text` read what it parsed as the document
+  wrote it.
 - `open_beneath`, `read_beneath`, `read_link_beneath` and `link_beneath`: open a
   file (or read a link's target) below a root, each directory opened relative to
   the one before it, so a link at any component is refused at the open itself,
@@ -138,7 +141,21 @@ example with tests.
   extractions with stable, escaped identities; `normalize_extraction` checks and
   normalizes an extraction your data holds, such as a fixture, and `review` is
   the Engine's review of a comparison it holds (whether it changed and how many
-  changes are reviewable), to record rather than count its `changes`.
+  changes are reviewable), to record rather than count its `changes`. The
+  extraction's writer, `Context::finish` (which `serve` and `testing::extract`
+  call), writes each number past JavaScript's safe-integer range in its
+  free-form data, such as an `int64` bound of `9223372036854775807` copied from
+  a manifest, as an exact number, `{"exactNumber": "9223372036854775807"}`, and
+  escapes a real object that looks like one (see
+  [exact numbers](../../../docs/contracts/extractions.md#exact-numbers)), so an
+  extractor copies what a document says as it is. Reading the request does the
+  reverse: a generated value `Generations` replays comes back as the numbers it
+  held (`i64`, `u64`, an integer past 64 bits as `numbers::parse` keeps one,
+  `f64`, or a double's text no `f64` holds, such as `1e+400`, kept the same
+  way), so writing one again gives what was stored. Such a number is a string
+  that starts with U+E000, which `numbers::parse` gives a document's own such
+  string a second one of; a string an extractor makes itself that starts with
+  U+E000 and a number's text reads as that number.
 - `database::Emitter` builds a `database/v0` extraction's table → constraint →
   column graph the way the built-in schema extractors do: it adds tables'
   columns, constraints (`database::Constraint`) and foreign keys

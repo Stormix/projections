@@ -18,6 +18,10 @@ use std::io::{Read, Write};
 use std::process::{Command, ExitCode, Stdio};
 use std::rc::Rc;
 
+#[path = "conformance/native.rs"]
+mod native;
+use native::native;
+
 const CASE: &str = "PROJECTIONS_CONFORMANCE_CASE";
 
 #[path = "conformance/result.rs"]
@@ -132,7 +136,7 @@ fn extract(cx: &Context, case: &Value) -> Result<Value> {
         return Err(fail(summary, failure.get(1).map(diagnostic).transpose()?));
     }
     match case.get("result") {
-        Some(result) => extraction(result),
+        Some(result) => extraction(cx, result),
         None => Ok(Value::Array(checked)),
     }
 }
@@ -169,8 +173,8 @@ fn no_root() -> &'static str {
 
 /// The extraction a case's result describes, built as a Rust extractor builds one and normalized as the SDK
 /// normalizes an extraction it holds.
-fn extraction(result: &Value) -> Result<Value> {
-    let mut fields = result.as_object().cloned().unwrap_or_default();
+fn extraction(cx: &Context, result: &Value) -> Result<Value> {
+    let mut fields = native(cx, result.clone())?.as_object().cloned().unwrap_or_default();
     let schema = fields.remove("schema").and_then(|schema| schema.as_str().map(str::to_owned));
     let items = |fields: &mut Map<String, Value>, name: &str| -> Vec<Value> {
         match fields.remove(name) {

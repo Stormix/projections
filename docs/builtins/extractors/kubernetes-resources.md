@@ -48,7 +48,9 @@ compare a rendered chart's text line by line, use
   and nothing else.
 - **Fields.** Each object's fields by path, such as
   `spec.template.spec.containers[api].image`. Custom resources are read too, but
-  no references are inferred from them.
+  no references are inferred from them. A number too large for JavaScript to
+  hold exactly, such as a CRD schema's `int64` bound `9223372036854775807`,
+  shows exactly.
 - **Configuration in a ConfigMap.** A ConfigMap value that holds a YAML or JSON
   mapping, such as a controller's whole configuration under `data.config`, is
   read as its fields, such as `data.config.metricsConfig.temporality`, so a

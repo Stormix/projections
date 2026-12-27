@@ -69,6 +69,25 @@
           },
           {"type": "object", "properties": {"warnings": {"type": "array", "items": {}, "minItems": 1}}},
           {
+            "type": "object",
+            "properties": {
+              "generations": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": ["path", "basis", "value"],
+                  "properties": {
+                    "path": {"type": "string", "minLength": 1},
+                    "basis": {"type": "string", "minLength": 1, "pattern": "\\S"},
+                    "value": {}
+                  },
+                  "additionalProperties": false
+                },
+                "minItems": 1
+              }
+            }
+          },
+          {
             "anyOf": [
               {"type": "object", "required": ["expected"], "properties": {"expected": {}}},
               {"type": "object", "required": ["report"], "properties": {"report": {}}},

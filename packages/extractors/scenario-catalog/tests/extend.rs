@@ -105,6 +105,47 @@ fn collect_with(compose: impl FnOnce(&Options) -> Pipeline, comparisons: bool) -
     testing::extract(&cx, |cx| extract(cx, compose))
 }
 
+#[test]
+fn an_embedded_documents_exact_numbers_stay_exact_numbers() {
+    let root = tempfile::tempdir().unwrap();
+    let document = |bound: Value| {
+        json!({"protocolVersion": 0, "schema": "graph/v0", "relationships": [], "entities": [
+            {"id": "crd", "kind": "crd", "label": "crd", "data": {"maximum": bound, "note": {"~exactNumber": "12"}}}
+        ]})
+        .to_string()
+    };
+    let scenarios = json!({"format": "projections.scenarios", "version": 0, "title": "Bounds", "renderer": "graph", "scenarios": [
+        {"id": "bound", "title": "Bound", "extraction": "after.json"},
+        {"id": "raised", "title": "Raised", "before": "before.json", "after": "after.json"}
+    ]});
+    for (path, text) in [
+        ("scenarios.json", scenarios.to_string()),
+        ("before.json", document(json!(1000))),
+        ("after.json", document(json!({"exactNumber": "9223372036854775807"}))),
+    ] {
+        fs::write(root.path().join(path), text).unwrap();
+    }
+    let definition = json!({"id": "gallery", "extractor": "renderer-scenarios", "renderer": "gallery", "inputs": {}});
+    let cx = testing::context(root.path(), definition)
+        .with_files(repository_files(root.path()).unwrap())
+        .with_comparisons(|_| Ok(json!({"protocolVersion": 0, "changes": [], "steps": []})));
+    let extraction = testing::extract(&cx, |cx| extract(cx, defaults)).unwrap();
+    let data: Vec<Value> = extraction["entities"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|entity| entity["data"].get("mode").is_some())
+        .map(|entity| entity["data"].clone())
+        .collect();
+    assert_eq!(data.len(), 2);
+    for data in data {
+        let document = data.get("extraction").unwrap_or(&data["after"]);
+        let written = &document["entities"][0]["data"];
+        assert_eq!(written["maximum"], json!({"exactNumber": "9223372036854775807"}));
+        assert_eq!(written["note"], json!({"~exactNumber": "12"}));
+    }
+}
+
 fn by_id(extraction: &Value) -> Map<String, Value> {
     extraction["entities"]
         .as_array()

@@ -145,6 +145,27 @@ fn snapshots_inputs_and_trust() {
     pinned("profiles-invalid", json!({"project": "app", "profiles": "demo"}));
 }
 
+#[test]
+fn a_snapshots_exact_numbers_are_written_as_it_wrote_them() {
+    let root = scratch("snapshot-exact-numbers");
+    let mut snapshot: Value = serde_json::from_str(&std::fs::read_to_string(fixtures().join("spring.json")).unwrap()).unwrap();
+    let entity = snapshot["entities"].as_array_mut().unwrap().first_mut().unwrap();
+    let id = entity["id"].clone();
+    entity["data"]["limit"] = json!({"exactNumber": "9223372036854775807"});
+    entity["data"]["note"] = json!({"~exactNumber": "12"});
+    std::fs::write(root.join("snapshot.json"), serde_json::to_vec(&snapshot).unwrap()).unwrap();
+    let extraction = testing::extract(&testing::trusted(&root, definition(json!({"snapshot": "snapshot.json"}))), collect).unwrap();
+    let read = extraction["entities"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|entity| entity["id"] == id)
+        .unwrap();
+    assert_eq!(read["data"]["limit"], json!({"exactNumber": "9223372036854775807"}));
+    assert_eq!(read["data"]["note"], json!({"~exactNumber": "12"}));
+    let _ = fs::remove_dir_all(&root);
+}
+
 /// A distribution built without the program reports it, rather than run anything.
 #[test]
 fn a_distribution_without_the_program_says_so() {

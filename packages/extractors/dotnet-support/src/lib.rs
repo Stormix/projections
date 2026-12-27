@@ -13,7 +13,7 @@
 use anyhow::{Context as _, Result, anyhow};
 use failure::{failing, invalid_input};
 use projections_extractor_sdk::{
-    Context, Diagnostic, Failure, exported, extraction, fail, input, parse_json, path, read_json, relative_path, take_warnings,
+    Context, Diagnostic, Failure, exported, extraction, fail, input, numbers, parse_json, path, read_json, relative_path, take_warnings,
 };
 use serde_json::Value;
 use std::path::{Path, PathBuf};
@@ -58,8 +58,10 @@ pub fn requires_trust(inputs: &Value) -> bool {
     inputs.get("snapshot").is_none()
 }
 
-/// `value` as `contract`'s extraction, checked.
-fn checked(contract: &Contract, value: Value) -> Result<Value> {
+/// `value`, which the .NET SDK's writer wrote (a program's output or a snapshot it exported), as `contract`'s
+/// extraction, checked: its exact numbers read back, which this extractor's own writer writes again.
+fn checked(contract: &Contract, mut value: Value) -> Result<Value> {
+    numbers::read_written(&mut value);
     let value = exported(value, contract.schema)?;
     (contract.validate)(&value)?;
     Ok(value)

@@ -141,8 +141,12 @@ fn extract(cx: &Context) -> Result<Value> {
         if !cx.subject_exists(snapshot).map_err(unreadable)? {
             return Ok(projections_extractor_sdk::extraction(SCHEMA, vec![], vec![], None));
         }
+        // A writer wrote it, exact numbers and all, which this extractor's own writer writes again.
         return read_json(root, snapshot)
-            .and_then(|state| exported(state, SCHEMA))
+            .and_then(|mut state| {
+                projections_extractor_sdk::numbers::read_written(&mut state);
+                exported(state, SCHEMA)
+            })
             .map_err(|error| {
                 failing(
                     "The snapshot inputs.snapshot names isn't an exported dependency-injection state: export it again",
@@ -232,6 +236,35 @@ mod tests {
             "Reading the NestJS application runs its code: review it and pass --trust, or read a pre-exported inputs.snapshot"
         );
         assert!(requires_trust(&definition["inputs"]));
+    }
+
+    #[test]
+    fn a_snapshots_exact_numbers_are_written_as_it_wrote_them() {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../../target/nestjs-di-snapshot")
+            .join(std::process::id().to_string());
+        std::fs::create_dir_all(&root).unwrap();
+        let root = root.canonicalize().unwrap();
+        let mut snapshot: Value = serde_json::from_str(&std::fs::read_to_string(fixtures().join("nestjs.json")).unwrap()).unwrap();
+        let entity = snapshot["entities"].as_array_mut().unwrap().first_mut().unwrap();
+        let id = entity["id"].clone();
+        entity["data"]["limit"] = json!({"exactNumber": "9223372036854775807"});
+        entity["data"]["note"] = json!({"~exactNumber": "12"});
+        std::fs::write(root.join("snapshot.json"), serde_json::to_vec(&snapshot).unwrap()).unwrap();
+        let extraction = testing::extract(
+            &testing::context(&root, json!({"id":"services","extractor":ID,"inputs":{"snapshot":"snapshot.json"}})),
+            collect,
+        )
+        .unwrap();
+        let read = extraction["entities"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|entity| entity["id"] == id)
+            .unwrap();
+        assert_eq!(read["data"]["limit"], json!({"exactNumber": "9223372036854775807"}));
+        assert_eq!(read["data"]["note"], json!({"~exactNumber": "12"}));
+        std::fs::remove_dir_all(&root).unwrap();
     }
 
     #[test]

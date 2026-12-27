@@ -27,8 +27,9 @@ pub fn constraints(object: &Map<String, Value>) -> String {
     for key in CONSTRAINTS {
         let Some(value) = object.get(key) else { continue };
         // A number as it is written (an integer past 64 bits too), a string as itself.
-        let text =
-            crate::json::big_integer(value).map_or_else(|| value.as_str().map_or_else(|| value.to_string(), str::to_owned), str::to_owned);
+        let text = projections_extractor_sdk::numbers::big_integer(value)
+            .or_else(|| projections_extractor_sdk::numbers::string(value))
+            .map_or_else(|| value.to_string(), str::to_owned);
         match (key, value) {
             // OpenAPI 3.0 and Swagger 2.0: a flag that makes `minimum` or `maximum` exclusive.
             ("exclusiveMinimum" | "exclusiveMaximum", Value::Bool(_)) => {}

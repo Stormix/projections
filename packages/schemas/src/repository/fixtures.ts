@@ -326,7 +326,8 @@ export const TokenEstimatesSchema = Closed({
  * `repository.root`, then reads `accessors`, calls the request's methods in `checks` (each `[name, argument]`), reports
  * the `warnings` listed, and calls result() with `result` or fail() with `fail` (`[summary, first?]`), and expects
  * `expected` (the checks' values without a `result`), the failure report on stdout (`report`), an `error` or a message
- * starting with `errorStartsWith`.
+ * starting with `errorStartsWith`. A case's `generations` are the generation store's entries (`path`, `basis`, `value`)
+ * its request replays.
  */
 export const ExtractorHelpersSchema = Closed({
   version: Type.Literal(0),
@@ -361,6 +362,11 @@ export const ExtractorHelpersSchema = Closed({
         ]),
         Type.Object({files: Type.Optional(Type.Array(Type.String({minLength: 1}), {minItems: 1}))}),
         Type.Object({warnings: Type.Optional(Type.Array(Type.Unknown(), {minItems: 1}))}),
+        Type.Object({
+          generations: Type.Optional(
+            Type.Array(Closed({path: Type.String({minLength: 1}), basis: Text, value: Type.Unknown()}), {minItems: 1}),
+          ),
+        }),
         Type.Union([
           Type.Object({expected: Type.Unknown()}, {required: ['expected']}),
           Type.Object({report: Type.Unknown()}, {required: ['report']}),

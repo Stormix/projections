@@ -30,6 +30,13 @@ function written(directory, names = []) {
   }
 }
 
+/** The generation store's snapshot a case's `generations` entries make, as JSON Lines, written in its directory. */
+function snapshot(directory, entries) {
+  const file = join(directory, '.generations.jsonl')
+  writeFileSync(file, entries.map(entry => `${JSON.stringify(entry)}\n`).join(''))
+  return file
+}
+
 /** What `git` writes for `args` in `directory`, run without the user's configuration; throws when it fails. */
 function git(directory, args) {
   const environment = {...process.env, GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: process.platform === 'win32' ? 'NUL' : '/dev/null'}
@@ -62,10 +69,11 @@ function preparedProtocol(testCase) {
   const {directory, cleanup} = temporary()
   written(directory, testCase.files)
   const named = testCase.stdin.repository.root
-  const stdin =
+  const request =
     named === undefined
       ? testCase.stdin
       : {...testCase.stdin, repository: {...moved(testCase.stdin.repository, named, directory), root: directory}}
+  const stdin = testCase.generations ? {...request, generations: {file: snapshot(directory, testCase.generations)}} : request
   const outcomes = Object.fromEntries(['expected', 'report'].filter(key => testCase[key] !== undefined).map(key => [key, testCase[key]]))
   const expected = named === undefined ? outcomes : moved(outcomes, named, directory)
   return {testCase: {...testCase, stdin, ...expected}, cleanup}
