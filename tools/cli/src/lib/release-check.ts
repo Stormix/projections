@@ -41,7 +41,7 @@ function ownVersionProblems(
  */
 export function versionProblems(root: string, tag?: string): VersionProblem[] {
   const problems: VersionProblem[] = []
-  const {version, crates, workspaces, python, dotnet, maven} = readRelease(root)
+  const {version, crates, workspaces, python, dotnet, maven, mix} = readRelease(root)
   const cargo = readText(root, 'Cargo.toml') ?? ''
   if (!version) {
     problems.push({file: 'Cargo.toml', message: 'Cargo.toml has no [workspace.package] version, the release version'})
@@ -109,6 +109,12 @@ export function versionProblems(root: string, tag?: string): VersionProblem[] {
   for (const props of dotnet) {
     problems.push(
       ...ownVersionProblems(props, version, found => `The .NET packages are ${found}, not the release version ${version}: set <Version>`),
+    )
+  }
+
+  for (const hex of mix) {
+    problems.push(
+      ...ownVersionProblems(hex, version, found => `The Hex package is ${found}, not the release version ${version}: set @version`),
     )
   }
 

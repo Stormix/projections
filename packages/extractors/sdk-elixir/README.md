@@ -10,7 +10,8 @@ description: The Elixir extractor SDK (Elixir 1.16+, Elixir and OTP alone), its 
 every tier of the
 [conformance suite](../../../docs/contracts/extractors.md#conformance)
 (`.sdks/elixir.yaml`; the cases Elixir rules out are declared in
-[`gaps.json`](../../schemas/fixtures/sdk/gaps.json)). It isn't published yet.
+[`gaps.json`](../../schemas/fixtures/sdk/gaps.json)). It isn't on Hex yet: each
+release attaches its Hex package ([installing](#installing)).
 
 It needs Elixir 1.16 or later, the oldest Elixir that still receives security
 patches, on Erlang/OTP 25 or later (Elixir 1.16 runs on OTP 24 to 26, and the
@@ -57,14 +58,29 @@ follows an exception's `cause` field, where it holds another exception, as
 
 ## Installing
 
-Until it is on Hex, add it from the repository, at the tag of the Projections
-release that runs your extractor:
+Until it is on Hex
+([Hex publishing](../../../docs/maintainers/hex-publishing.md)), add it from the
+repository, at the tag of the Projections release that runs your extractor:
 
 ```elixir
 {:githubnext_projections,
  git: "https://github.com/githubnext/projections.git",
  tag: "vVERSION",
  sparse: "packages/extractors/sdk-elixir"}
+```
+
+Every release also attaches the package Hex will publish,
+`githubnext_projections-VERSION.tar`, with its `.sha256` and the release's
+attestation. To build without reaching GitHub, unpack its `contents.tar.gz` into
+a directory and depend on that with `path:`:
+
+```sh
+mkdir -p deps-local/githubnext_projections
+tar -xOf githubnext_projections-VERSION.tar contents.tar.gz | tar -xz -C deps-local/githubnext_projections
+```
+
+```elixir
+{:githubnext_projections, path: "deps-local/githubnext_projections"}
 ```
 
 ## Modules

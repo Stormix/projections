@@ -423,6 +423,20 @@ jobs:
       "contents": "read"
       "id-token": "write"
 
+  custom-publish-hex:
+    needs:
+      - plan
+      - announce
+    uses: $/.github/workflows/publish-hex.yml
+    with:
+      plan: ${{ needs.plan.outputs.val }}
+    secrets: inherit
+    permissions:
+      "actions": "write"
+      "attestations": "read"
+      "contents": "read"
+      "id-token": "write"
+
   custom-tag-go-module:
     needs:
       - plan

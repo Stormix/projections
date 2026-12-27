@@ -15,7 +15,10 @@ name: Release proof
 # teams add them as a local folder source until NuGet.org publishing is approved
 # (docs/maintainers/nuget-publishing.md). The maven-package job packs the Java extractor SDK's artifacts as a Maven
 # repository, a team's file repository until Maven Central is approved, proves it on Java 25 and 17 and attaches it as
-# githubnext-projections-maven-<version>.zip with its .sha256. dist hosts and announces the release only
+# githubnext-projections-maven-<version>.zip with its .sha256. The hex-package job packs the Elixir extractor SDK as a
+# Hex package tarball, which a team installs until Hex publishing is configured (docs/maintainers/hex-publishing.md),
+# proves it on Elixir 1.16, the SDK's floor, and attaches it as githubnext_projections-<version>.tar with its .sha256.
+# dist hosts and announces the release only
 # after every proof passes and a person approves it (release-approval.yml, which
 # attests every asset); a dry run runs the proofs without publishing.
 on:
@@ -227,6 +230,51 @@ jobs:
       - uses: actions/upload-artifact@v7.0.2
         with:
           name: artifacts-maven-package
+          if-no-files-found: error
+          path: |
+            release/${{ env.ASSET }}
+            release/${{ env.ASSET }}.sha256
+  hex-package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v6.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6.5.0
+        with:
+          node-version-file: .node-version
+      # The SDK's floor, Elixir 1.16 on OTP 25, with Hex, which unpacks the tarball as it would from hex.pm.
+      - uses: erlef/setup-beam@v1.24.1
+        with: {otp-version: '25', elixir-version: '1.16'}
+      - name: Check the version
+        shell: bash
+        env:
+          TAG: ${{ inputs.plan && fromJson(inputs.plan).announcement_tag || '' }}
+        run: |
+          set -euo pipefail
+          npm ci --ignore-scripts --no-audit --no-fund
+          # Every shipped manifest, mix.exs among them, carries the tag's version. A dry run has no tag.
+          tag="$TAG"
+          npm run --silent tools -- version ${tag:+--tag "$tag"}
+      - name: Pack and prove the Hex package
+        shell: bash
+        env:
+          CI: 'true'
+        run: |
+          set -euo pipefail
+          node packages/extractors/sdk-elixir/scripts/release-asset.mjs release
+          asset="$(cat release/asset-name)"
+          echo "ASSET=$asset" >> "$GITHUB_ENV"
+          rm release/asset-name
+          # The tarball's format and inner checksum, its metadata at the release's version, Hex unpacking it, and an
+          # extractor built on it alone running.
+          node packages/extractors/sdk-elixir/scripts/check-hex.mjs --tar "release/$asset"
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: artifacts-hex-package
           if-no-files-found: error
           path: |
             release/${{ env.ASSET }}

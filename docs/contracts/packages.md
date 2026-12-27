@@ -110,3 +110,16 @@ artifacts depend on the JDK alone, from Java 17
 ([decision 0058](../../.decisions/0058-java-sdk-jdk-alone.md)). The `java` gate
 packs and proves the repository on every change, and the release proof does it
 again on the attached zip.
+
+## The Elixir extractor SDK
+
+The Elixir extractor SDK is the Hex package `githubnext_projections`, at the
+CLI's version, which depends on Elixir and OTP alone, from Elixir 1.16
+([decision 0087](../../.decisions/0087-elixir-sdk-elixir-and-otp-alone.md)).
+Until publishing to hex.pm is configured
+([Hex publishing](../maintainers/hex-publishing.md)), every release attaches
+`githubnext_projections-<version>.tar`, the package tarball Hex would publish,
+and a team adds the package from the repository at the release's tag
+([installing](../../packages/extractors/sdk-elixir/README.md#installing)). The
+`elixir` gate packs and proves the tarball on every change, and the release
+proof does it again on the attached one.

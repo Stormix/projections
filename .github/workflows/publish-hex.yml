@@ -1,0 +1,251 @@
+name: Publish the Hex package
+# A dist post-announce job (post-announce-jobs in dist-workspace.toml): once a release is announced, publishes the
+# Elixir extractor SDK's package (githubnext_projections) to hex.pm. It publishes the tarball the release attached,
+# which release-proof.yml packed and proved and release-approval.yml attested once a person approved the release: it
+# verifies the tarball's .sha256 and attestation, and never packs again. Run it by hand to publish a release again; a
+# version already on hex.pm is left as it is.
+#
+# Every publish runs as this workflow, started by workflow_dispatch: hex.pm's workload identity names one workflow
+# file, and when release.yml calls this one the run's workflow is release.yml. The release therefore dispatches this
+# workflow at its tag rather than publishing itself, as it does publish-nuget.yml.
+#
+# Inert until configured: until the HEX_PUBLISHING repository variable is `trusted` (hex.pm's workload identity) or
+# `key` (an API key the hex environment holds, which a package's first release needs), it only says so. Meanwhile
+# every release attaches the tarball. docs/maintainers/hex-publishing.md describes the one-time setup.
+on:
+  workflow_call:
+    inputs:
+      plan:
+        required: true
+        type: string
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: The release tag to publish, such as v0.2.0
+        required: true
+        type: string
+permissions: {}
+jobs:
+  # Configured, and the hex environment the publish job names is protected: GitHub creates an environment a job names
+  # that doesn't exist, without protection. Like release-approval.yml's check, it fails closed: the environment must
+  # exist, require a reviewer and let only v*.*.* tags deploy.
+  configured:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    # Reading an environment and its deployment policies needs actions: read.
+    permissions:
+      actions: read
+    outputs:
+      ready: ${{ steps.check.outputs.ready }}
+    steps:
+      - id: check
+        shell: bash
+        # A repository variable: this job can't see the hex environment's.
+        env:
+          METHOD: ${{ vars.HEX_PUBLISHING }}
+        run: |
+          case "$METHOD" in
+            trusted | key) echo ready=true >> "$GITHUB_OUTPUT" ;;
+            '') echo "::notice title=Hex package not published::hex.pm publishing isn't configured. Set it up as docs/maintainers/hex-publishing.md describes (the HEX_PUBLISHING repository variable), then run Publish the Hex package for this release." ;;
+            *)
+              echo "::error title=Unknown Hex publishing method::HEX_PUBLISHING is '$METHOD'; set it to trusted, or key for the first release (docs/maintainers/hex-publishing.md)."
+              exit 1
+              ;;
+          esac
+      - name: Require a reviewer and only v*.*.* tags on the hex environment
+        if: steps.check.outputs.ready == 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ENVIRONMENT: hex
+          TAGS: v*.*.*
+        run: |
+          set -euo pipefail
+          settings="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/settings/environments"
+          fail() {
+            echo "::error title=The $ENVIRONMENT environment isn't protected::$1 A repository administrator must set it up in $settings as docs/maintainers/hex-publishing.md describes. Nothing was published."
+            exit 1
+          }
+          scratch=$(mktemp -d)
+          get() {
+            curl -sS --retry 3 -o "$scratch/$2" -w '%{http_code}' \
+              -H "Authorization: Bearer $GH_TOKEN" \
+              -H 'Accept: application/vnd.github+json' \
+              "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/environments/$ENVIRONMENT$1"
+          }
+
+          status=$(get '' environment.json) || status=unreachable
+          case "$status" in
+            200) ;;
+            404) fail "The $ENVIRONMENT environment doesn't exist, and GitHub would create it without required reviewers or a $TAGS tag policy." ;;
+            *) fail "Couldn't read the $ENVIRONMENT environment (HTTP $status)." ;;
+          esac
+          jq -e '[.protection_rules[]? | select(.type == "required_reviewers") | .reviewers[]?] | length > 0' \
+            "$scratch/environment.json" > /dev/null \
+            || fail "The $ENVIRONMENT environment has no required reviewers, so nobody would approve a publish."
+          jq -e '.deployment_branch_policy.custom_branch_policies == true' "$scratch/environment.json" > /dev/null \
+            || fail "The $ENVIRONMENT environment doesn't limit deployments to selected tags; only $TAGS tags may deploy."
+
+          status=$(get '/deployment-branch-policies?per_page=100' policies.json) || status=unreachable
+          [ "$status" = 200 ] || fail "Couldn't read the $ENVIRONMENT environment's deployment policies (HTTP $status); only $TAGS tags may deploy."
+          jq -e --arg tags "$TAGS" \
+            '(.branch_policies | length) == .total_count and (.branch_policies | length > 0 and all(.type == "tag" and .name == $tags))' \
+            "$scratch/policies.json" > /dev/null \
+            || fail "Only $TAGS tags may deploy to the $ENVIRONMENT environment, but its deployment policies are $(jq -c '[.branch_policies[]? | {name, type}]' "$scratch/policies.json")."
+          echo "$ENVIRONMENT requires a reviewer, and only $TAGS tags may deploy to it."
+  # Called by the release: start this workflow at the release's tag, so the publish runs as publish-hex.yml. Workflow
+  # runs that GITHUB_TOKEN starts by workflow_dispatch are allowed, unlike its other events.
+  dispatch:
+    needs: configured
+    if: needs.configured.outputs.ready == 'true' && inputs.plan != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          # Only the tag: the whole plan can exceed the 128 KiB limit on one environment variable.
+          TAG: ${{ fromJson(inputs.plan).announcement_tag }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          gh workflow run publish-hex.yml --repo "$REPOSITORY" --ref "$TAG" -f tag="$TAG"
+          echo "::notice title=Hex publish started::Publish the Hex package is publishing $TAG in its own run."
+  publish:
+    needs: configured
+    if: needs.configured.outputs.ready == 'true' && inputs.tag != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    # hex.pm's workload identity names this repository, this workflow and this environment; the environment also holds
+    # the API key a first release needs.
+    environment: hex
+    concurrency:
+      group: publish-hex
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      # The release's attestation, verified before anything is published.
+      attestations: read
+      # Workload identity exchanges the job's OIDC token for a Hex token that lasts 15 minutes and publishes one package.
+      id-token: write
+    steps:
+      - id: release
+        shell: bash
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          if ! [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error title=Not a release tag::$TAG is not a release tag such as v0.2.0."
+            exit 1
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
+      - name: Download and verify the release's package
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.release.outputs.tag }}
+          VERSION: ${{ steps.release.outputs.version }}
+          REPOSITORY: ${{ github.repository }}
+          REPOSITORY_ID: ${{ github.repository_id }}
+        run: |
+          set -euo pipefail
+          if [ "$REPOSITORY" = githubnext/projections ] && [ "$REPOSITORY_ID" != 1457238537 ]; then
+            echo "::error::githubnext/projections's repository ID is 1457238537, but it is $REPOSITORY_ID. Nothing was published."
+            exit 1
+          fi
+          signer="https://github.com/$REPOSITORY/.github/workflows/release-approval.yml@refs/tags/$TAG"
+          name="githubnext_projections-$VERSION.tar"
+          gh release download "$TAG" --repo "$REPOSITORY" --dir package --pattern "$name" --pattern "$name.sha256"
+          (cd package && sha256sum --check --strict "$name.sha256")
+          # Attested by the release's approval, at this tag, in this repository: gh's policy, then every verified
+          # certificate's exact identity, as publish-nuget.yml checks its packages.
+          gh attestation verify "package/$name" --repo "$REPOSITORY" \
+            --signer-workflow "$REPOSITORY/.github/workflows/release-approval.yml" --source-ref "refs/tags/$TAG" \
+            --format json > verified.json
+          jq -e --arg signer "$signer" --arg ref "refs/tags/$TAG" --arg id "$REPOSITORY_ID" \
+            'length > 0 and all(.[]; .verificationResult.signature.certificate
+              | .issuer == "https://token.actions.githubusercontent.com" and .subjectAlternativeName == $signer
+                and .sourceRepositoryRef == $ref and (.sourceRepositoryIdentifier | tostring) == $id)' \
+            verified.json > /dev/null || {
+            echo "::error::$name's attestation isn't $signer in repository ID $REPOSITORY_ID: $(jq -c '[.[].verificationResult.signature.certificate | {subjectAlternativeName, sourceRepositoryRef, sourceRepositoryIdentifier}]' verified.json). Nothing was published."
+            exit 1
+          }
+          echo "$name: its checksum and the release approval's attestation match"
+          echo "PACKAGE=package/$name" >> "$GITHUB_ENV"
+      - name: Publish
+        shell: bash
+        # hex.pm's publish endpoint takes the tarball as it is, never replacing a release. A version already on hex.pm is
+        # left as it is, so rerunning is safe; one with other bytes than the release's is an error.
+        env:
+          METHOD: ${{ vars.HEX_PUBLISHING }}
+          HEX_API_KEY: ${{ secrets.HEX_API_KEY }}
+          VERSION: ${{ steps.release.outputs.version }}
+        run: |
+          set -euo pipefail
+          api=https://hex.pm/api
+          agent='projections-release (+https://github.com/githubnext/projections)'
+          fail() {
+            echo "::error title=$1::$2 Nothing was published."
+            exit 1
+          }
+          checksum=$(sha256sum "$PACKAGE" | cut -d' ' -f1)
+          status=$(curl -sS --retry 3 -o existing.json -w '%{http_code}' -A "$agent" -H 'Accept: application/json' \
+            "$api/packages/githubnext_projections/releases/$VERSION") || status=unreachable
+          case "$status" in
+            200)
+              found=$(jq -r '.checksum // "unknown"' existing.json)
+              [ "$found" = "$checksum" ] \
+                || fail 'Another package on hex.pm' "githubnext_projections $VERSION is already on hex.pm with the checksum $found, not the release's $checksum."
+              echo "githubnext_projections $VERSION is already on hex.pm, with the release's bytes."
+              exit 0
+              ;;
+            404) ;;
+            *) fail 'hex.pm unreachable' "Couldn't ask hex.pm whether githubnext_projections $VERSION is published (HTTP $status)." ;;
+          esac
+
+          case "$METHOD" in
+            trusted)
+              # The audience is this job's, never the server's: hex.pm only confirms it expects the same, so another
+              # server can't have the job mint a token another service accepts.
+              audience=hexpm
+              served=$(curl -sS --retry 3 -A "$agent" "$api/oidc/audience" | jq -r '.audience // empty') || served=
+              [ "$served" = "$audience" ] || fail 'Unexpected audience' "hex.pm expects the audience '$served', not $audience."
+              oidc=$(curl -sS --retry 3 -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+                "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=$audience" | jq -r '.value // empty') || oidc=
+              [ -n "$oidc" ] || fail 'No OIDC token' "GitHub issued no OIDC token for $audience."
+              curl -sS -o exchanged.json -A "$agent" -X POST "$api/oauth/token" \
+                --data-urlencode 'grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer' \
+                --data-urlencode "assertion=$oidc" --data-urlencode 'scope=package:hexpm/githubnext_projections' || true
+              token=$(jq -r '.access_token // empty' exchanged.json 2> /dev/null || true)
+              [ -n "$token" ] \
+                || fail 'No workload identity' "hex.pm exchanged no token: $(jq -c '{error, error_description}' exchanged.json 2> /dev/null || true). Its workload identity must name this repository, publish-hex.yml and the hex environment (docs/maintainers/hex-publishing.md)."
+              echo "::add-mask::$token"
+              authorization="Bearer $token"
+              ;;
+            key)
+              [ -n "$HEX_API_KEY" ] || fail 'No Hex API key' 'The hex environment has no HEX_API_KEY secret (docs/maintainers/hex-publishing.md).'
+              authorization=$HEX_API_KEY
+              ;;
+            *) fail 'Unknown Hex publishing method' "HEX_PUBLISHING is '$METHOD'." ;;
+          esac
+
+          status=$(curl -sS -o published.json -w '%{http_code}' -A "$agent" -X POST -H 'Accept: application/json' \
+            -H "Authorization: $authorization" -H 'Content-Type: application/octet-stream' \
+            --data-binary "@$PACKAGE" "$api/publish?replace=false") || status=unreachable
+          if [ "$METHOD" = trusted ]; then
+            curl -sS -o /dev/null -A "$agent" -X POST "$api/oauth/revoke" --data-urlencode "token=$token" || true
+          fi
+          case "$status" in
+            200 | 201)
+              # With staged publishing on, hex.pm holds the release until an owner approves it there with 2FA.
+              if [ "$(jq -r '.status // empty' published.json)" = staged ]; then
+                echo "::notice title=Hex release staged::githubnext_projections $VERSION awaits an owner's approval on hex.pm until $(jq -r '.expires_at' published.json): $(jq -r '.html_url' published.json)"
+              else
+                echo "Published githubnext_projections $VERSION to hex.pm: $(jq -r '.html_url // empty' published.json)"
+              fi
+              ;;
+            *) fail 'hex.pm refused the package' "hex.pm answered HTTP $status: $(jq -c '.errors // .message // .' published.json 2> /dev/null || true)." ;;
+          esac
