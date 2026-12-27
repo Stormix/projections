@@ -525,9 +525,11 @@ build output out of source changes.
 When opening a pull request, describe what behavior changed, its limits, and the
 evidence backing it. Update affected docs, include regression tests for fixes,
 and add a [changelog fragment](changelog.d/README.md) or the `no changelog`
-label. Contributing source does not imply publication, deployment, repository
-administration, or credential changes. First-party contributions fall under the
-repository's [MIT license](LICENSE); keep third-party notices intact.
+label. Don't credit yourself in the fragment: the release thanks a pull
+request's authors (see [credit](changelog.d/README.md#credit)). Contributing
+source does not imply publication, deployment, repository administration, or
+credential changes. First-party contributions fall under the repository's
+[MIT license](LICENSE); keep third-party notices intact.
 
 ## Licenses and notices
 

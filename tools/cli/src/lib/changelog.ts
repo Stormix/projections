@@ -4,6 +4,7 @@
 import {existsSync, readdirSync} from 'node:fs'
 import {join} from 'node:path'
 import type {Change} from './git.ts'
+import {creditProblem, entryCreditProblem, unresolvedCreditProblems} from './changelog-entry.ts'
 import {maskedText} from './masked-text.ts'
 import type {Problem} from './problems.ts'
 import {readText} from './repo.ts'
@@ -11,6 +12,8 @@ import {decimalRadix} from '../constants.ts'
 
 export const fragmentDirectory = 'changelog.d'
 export const changelogFile = 'CHANGELOG.md'
+/** The team, whom the release doesn't thank, and the coding agents that co-author commits (changelog-credit.ts). */
+export const creditFile = `${fragmentDirectory}/credit.json`
 
 /**
  * The sections a release's notes can have, in the order CHANGELOG.md lists them. A fragment names one by its key.
@@ -56,6 +59,8 @@ export interface Fragment {
   /** Repository-relative path. */
   file: string
   section: SectionKey
+  /** Whom its entries thank, from its `credit:` front matter, instead of the pull request's authors; `none` for no one. */
+  credit?: string | undefined
   /** The lines the release's section gets: list items, or an intro's paragraphs. */
   lines: string[]
 }
@@ -79,12 +84,15 @@ function alphabetical(left: string, right: string): number {
   return left > right ? 1 : 0
 }
 
-/** The fragment files in changelog.d/, in assembly order. Its README.md describes the format and isn't one. */
+/** The files in changelog.d/ that aren't fragments: the format, and whom credit leaves out with its schema. */
+const notFragments = new Set(['README.md', 'credit.json', 'credit.schema.json'])
+
+/** The fragment files in changelog.d/, in assembly order. */
 export function fragmentFiles(root: string): string[] {
   const directory = join(root, fragmentDirectory)
   if (!existsSync(directory)) return []
   return readdirSync(directory, {withFileTypes: true})
-    .filter(entry => entry.isFile() && entry.name !== 'README.md' && !entry.name.startsWith('.'))
+    .filter(entry => entry.isFile() && !notFragments.has(entry.name) && !entry.name.startsWith('.'))
     .map(entry => entry.name)
     .toSorted(byName)
     .map(name => `${fragmentDirectory}/${name}`)
@@ -105,16 +113,21 @@ export function parseFragment(file: string, text: string): {fragment?: Fragment;
     return {problems}
   }
   let section: SectionKey | undefined
+  let credit: string | undefined
   for (const [index, line] of lines.slice(1, end).entries()) {
     const colon = line.indexOf(':')
     const key = colon < 0 ? '' : line.slice(0, colon).trim()
     const value = colon < 0 ? '' : line.slice(colon + 1).trim()
     if (!/^[a-z]+$/u.test(key)) {
-      if (line.trim()) problem(`Front matter takes only "section: <key>", not "${line}"`, index + 2)
+      if (line.trim()) problem(`Front matter takes only "section: <key>" and "credit: <whom to thank>", not "${line}"`, index + 2)
       continue
     }
-    if (key !== 'section') {
-      problem(`Front matter takes only "section", not "${key}"`, index + 2)
+    if (key === 'credit') {
+      const wrong = creditProblem(value)
+      if (wrong) problem(wrong, index + 2)
+      else credit = value
+    } else if (key !== 'section') {
+      problem(`Front matter takes only "section" and "credit", not "${key}"`, index + 2)
     } else if (isSectionKey(value)) {
       section = value
     } else {
@@ -135,10 +148,12 @@ export function parseFragment(file: string, text: string): {fragment?: Fragment;
     } else if (section === 'intro' && itemPattern.test(line)) problem('The intro is paragraphs, not a list', at)
     const masked = maskedText(line)
     if (masked) problem(masked, at)
+    const uncredited = entryCreditProblem(file, line, {intro: section === 'intro', credited: credit !== undefined})
+    if (uncredited) problem(uncredited, at)
     body.push(line.trimEnd())
   }
   if (!body.length) problem('The fragment has no entries', end + 1)
-  return problems.length ? {problems} : {fragment: {file, section, lines: body}, problems}
+  return problems.length ? {problems} : {fragment: {file, section, ...(credit === undefined ? {} : {credit}), lines: body}, problems}
 }
 
 /** Every fragment in changelog.d/, with the problems that keep any of them from assembling. */
@@ -167,8 +182,8 @@ export function hasPullRequestFragment(changes: readonly Change[]): boolean {
 }
 
 /**
- * The `changelog` gate: every fragment parses, CHANGELOG.md has no hand-written Unreleased section, and neither holds
- * text GitHub Actions would mask (masked-text.ts).
+ * The `changelog` gate: every fragment parses, CHANGELOG.md has no hand-written Unreleased section and no credit an
+ * offline fold left unresolved, and neither holds text GitHub Actions would mask (masked-text.ts).
  */
 export function changelogProblems(root: string): Problem[] {
   const problems = readFragments(root).problems
@@ -185,5 +200,6 @@ export function changelogProblems(root: string): Problem[] {
     const masked = maskedText(line)
     if (masked) problems.push({file: changelogFile, line: index + 1, message: masked})
   }
+  problems.push(...unresolvedCreditProblems(changelogFile, changelog))
   return problems
 }

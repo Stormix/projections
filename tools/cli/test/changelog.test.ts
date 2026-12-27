@@ -6,11 +6,33 @@ import {join} from 'node:path'
 import test from 'node:test'
 import {changelogProblems, hasPullRequestFragment, parseFragment, readFragments} from '../src/lib/changelog.ts'
 import {assembleChangelog, releaseFragments, renderSection} from '../src/lib/changelog-notes.ts'
+import {ghCreditLookup} from '../src/lib/changelog-credit-github.ts'
+import {CreditError, creditFragments, type CreditLookup, type CreditMode, type PullRequestPeople} from '../src/lib/changelog-credit.ts'
 import {changelogReport} from '../src/commands/changelog.ts'
 import {checkReport, preflightReport} from '../src/commands/work/check.ts'
 import {distAllowance, notesLengthProblems, releaseBodyLimit, versionNotes} from '../src/lib/release-notes.ts'
 
 const fragment = (section: string, ...lines: string[]) => `---\nsection: ${section}\n---\n\n${lines.join('\n')}\n`
+
+/** A merged pull request by `author`, with these co-authors. */
+const people = (number: number, author = 'maintainer', coAuthors: PullRequestPeople['coAuthors'] = []): PullRequestPeople => ({
+  number,
+  merged: true,
+  author: {login: author, bot: false},
+  coAuthors,
+})
+
+/** Credit looked up from `known`; a number it doesn't know fails as GitHub would. */
+const lookupOf = (known: readonly PullRequestPeople[]): {lookup: CreditLookup} => ({
+  lookup: numbers => {
+    const missing = numbers.filter(number => !known.some(pull => pull.number === number))
+    if (missing.length) throw new CreditError(missing.map(number => `#${number} isn't a pull request in owner/repo`))
+    return new Map(known.filter(pull => numbers.includes(pull.number)).map(pull => [pull.number, pull]))
+  },
+})
+
+/** Every pull request written by the team, so no entry is credited. */
+const byTeam: CreditMode = {lookup: numbers => new Map(numbers.map(number => [number, people(number)]))}
 
 const changelog = [
   '# Changelog',
@@ -37,6 +59,7 @@ function repository(fragments: Record<string, string>, text = changelog): string
   mkdirSync(join(root, 'changelog.d'))
   writeFileSync(join(root, 'CHANGELOG.md'), text)
   writeFileSync(join(root, 'changelog.d/README.md'), '# Changelog fragments\n')
+  writeFileSync(join(root, 'changelog.d/credit.json'), JSON.stringify({team: ['maintainer', 'Reviewer'], agents: ['agent@example.com']}))
   for (const [name, body] of Object.entries(fragments)) writeFileSync(join(root, 'changelog.d', name), body)
   return root
 }
@@ -92,10 +115,10 @@ test('a malformed fragment says what to fix, at its line', () => {
 
 test('notes list sections in order, fragments by pull request number then slug, versioned headings carry the version', () => {
   const root = repository({
-    'zeta.md': fragment('fixes', '- **Slug z**.'),
+    'zeta.md': fragment('fixes', '- **Slug z** (#200).'),
     '100.md': fragment('fixes', '- **Fix 100** (#100).'),
     '9.md': fragment('fixes', '- **Fix 9** (#9).'),
-    'alpha.md': fragment('fixes', '- **Slug a**.'),
+    'alpha.md': fragment('fixes', '- **Slug a** (#201).'),
     '50.md': fragment('behaviour-changes', '- **Changed** (#50).'),
     '51.md': fragment('renderer-authors', '- **Renamed** (#51).'),
     'intro.md': fragment('intro', 'Projections 0.3.2 fixes things.', '', 'Read the behaviour changes.'),
@@ -113,7 +136,7 @@ test('notes list sections in order, fragments by pull request number then slug, 
         '### For renderer authors in 0.3.2',
         'Upgrade `@githubnext/projections-sdk` to `https://github.com/githubnext/projections/releases/download/v0.3.2/githubnext-projections-sdk-0.3.2.tgz` together with the 0.3.2 CLI.\n\n- **Renamed** (#51).',
         '### Fixes',
-        '- **Fix 9** (#9).\n- **Fix 100** (#100).\n- **Slug a**.\n- **Slug z**.',
+        '- **Fix 9** (#9).\n- **Fix 100** (#100).\n- **Slug a** (#201).\n- **Slug z** (#200).',
       ].join('\n\n')}\n`,
     )
     assert.match(renderSection(fragments), /^## Unreleased\n[\s\S]*\n### Behaviour changes\n/u)
@@ -125,14 +148,15 @@ test('notes list sections in order, fragments by pull request number then slug, 
 test("the release step writes the version's notes above the latest release and deletes the fragments", () => {
   const root = repository({'7.md': fragment('fixes', '- **Fix** (#7).')})
   try {
-    assert.deepEqual(releaseFragments(root, '0.3.2'), ['CHANGELOG.md', 'changelog.d/7.md'])
+    assert.deepEqual(releaseFragments(root, '0.3.2', byTeam), ['CHANGELOG.md', 'changelog.d/7.md'])
     assert.equal(
       readFileSync(join(root, 'CHANGELOG.md'), 'utf8'),
       changelog.replace('## v0.3.1', '## v0.3.2\n\n### Fixes\n\n- **Fix** (#7).\n\n## v0.3.1'),
     )
     assert.equal(existsSync(join(root, 'changelog.d/7.md')), false)
     assert.equal(existsSync(join(root, 'changelog.d/README.md')), true)
-    assert.deepEqual(releaseFragments(root, '0.3.3'), [], 'nothing to assemble, nothing changed')
+    assert.equal(existsSync(join(root, 'changelog.d/credit.json')), true, 'whom credit leaves out is no fragment')
+    assert.deepEqual(releaseFragments(root, '0.3.3', byTeam), [], 'nothing to assemble, nothing changed')
   } finally {
     rmSync(root, {recursive: true, force: true})
   }
@@ -178,7 +202,7 @@ test('a fragment problem stops the release step before anything changes, and the
     changelog.replace('## v0.3.1', '## Unreleased\n\n## v0.3.1'),
   )
   try {
-    assert.throws(() => releaseFragments(root, '0.3.2'), /changelog\.d\/8\.md:2: "nope" is not a section/u)
+    assert.throws(() => releaseFragments(root, '0.3.2', byTeam), /changelog\.d\/8\.md:2: "nope" is not a section/u)
     assert.equal(existsSync(join(root, 'changelog.d/7.md')), true)
     assert.deepEqual(
       changelogProblems(root).map(({file, line}) => [file, line]),
@@ -244,7 +268,7 @@ test("a release's notes too long for a GitHub release fail before tagging, sayin
   assert.equal(changelogReport(root, {}).status, 'pass')
 
   // After the bump the section is in CHANGELOG.md, and the problem points at its heading.
-  releaseFragments(root, '0.3.2')
+  releaseFragments(root, '0.3.2', byTeam)
   const after = changelogReport(root, {version: '0.3.2'})
   assert.equal(after.problems[0]?.file, 'CHANGELOG.md')
   assert.match(after.problems[0].message, /moving its Fixes section \([\d,]+ characters\) to a link to CHANGELOG\.md is enough/u)
@@ -306,6 +330,266 @@ test("a code fence that never closes doesn't carry a version's notes into older 
   assert.equal(versionNotes(paired, '0.3.1')?.notes, '- Old.\n```sh\ny\n```')
 })
 
+/** Each entry of `texts`' fragments as `mode` credits them, in assembly order. */
+function credited(texts: Record<string, string>, mode: CreditMode): string[] {
+  const root = repository(texts)
+  try {
+    const {fragments, problems} = readFragments(root)
+    assert.deepEqual(problems, [])
+    return creditFragments(root, fragments, mode).flatMap(found => found.lines)
+  } finally {
+    rmSync(root, {recursive: true, force: true})
+  }
+}
+
+test("an entry thanks its pull request's outside author, and no one for the team's", () => {
+  const mode = lookupOf([people(20, 'outsider'), people(21, 'Maintainer'), people(30, 'cited')])
+  assert.deepEqual(
+    credited(
+      {
+        '20.md': fragment('fixes', '- **Outside** (#20).', '  - A detail.', '- **Second** (#20).'),
+        '21.md': fragment('fixes', '- **Team** (#21).'),
+        'slug.md': fragment('fixes', '- **Slug** (#30, reported in #4).'),
+        'code.md': fragment('fixes', '- **Colors accept `#123`, ``#124`x`` and ``#125``** (#30).'),
+        'intro.md': fragment('intro', 'An intro, which names #20 but thanks no one.'),
+      },
+      mode,
+    ),
+    [
+      '- **Outside** (#20). Thanks to @outsider.',
+      '  - A detail.',
+      '- **Second** (#20). Thanks to @outsider.',
+      '- **Team** (#21).',
+      '- **Colors accept `#123`, ``#124`x`` and ``#125``** (#30). Thanks to @cited.',
+      'An intro, which names #20 but thanks no one.',
+      '- **Slug** (#30, reported in #4). Thanks to @cited.',
+    ],
+  )
+})
+
+test('an entry thanks co-authors outside the team too, but not bots, coding agents or anyone twice', () => {
+  const coAuthors = [
+    {name: 'Second', email: '2+second@users.noreply.github.com', login: 'second'},
+    {name: 'Agent', email: 'Agent@example.com'},
+    {name: 'Bot', email: '3+helper[bot]@users.noreply.github.com', login: 'helper[bot]'},
+    {name: 'Reviewer', email: 'reviewer@example.com', login: 'reviewer'},
+    {name: 'Author again', email: 'author@example.com', login: 'Author'},
+    {name: 'Third', email: 'third@example.com', login: 'third'},
+  ]
+  const lookup = lookupOf([
+    people(40, 'author', coAuthors),
+    people(41, 'maintainer', coAuthors.slice(0, 1)),
+    {number: 42, merged: true, author: {login: 'dependabot', bot: true}, coAuthors: []},
+  ])
+  assert.deepEqual(
+    credited(
+      {
+        '40.md': fragment('fixes', '- **Three** (#40).'),
+        '41.md': fragment('fixes', '- **One** (#41).'),
+        '42.md': fragment('fixes', '- **Bot** (#42).'),
+      },
+      lookup,
+    ),
+    ['- **Three** (#40). Thanks to @author, @second and @third.', '- **One** (#41). Thanks to @second.', '- **Bot** (#42).'],
+  )
+})
+
+test('a fragment\'s "credit:" replaces the lookup, and "credit: none" thanks no one', () => {
+  // Neither pull request is looked up: one the lookup doesn't know would fail it.
+  const lookup = lookupOf([])
+  const lines = credited(
+    {
+      '1048.md': fragment('fixes', '- **Suggested** (#1048, #1039).').replace(
+        'section: fixes',
+        'section: fixes\ncredit: [Cc (@Lucas_xhub)](https://x.com/Lucas_xhub) for the suggestion',
+      ),
+      '50.md': fragment('fixes', '- **Reported** (#50).').replace('---\n\n', 'credit: @reporter for the report (#49)\n---\n\n'),
+      '51.md': fragment('fixes', '- **Quiet** (#51).').replace('---\n\n', 'credit: none\n---\n\n'),
+      'slug.md': fragment('fixes', '- **No citation needed with a credit of its own**.').replace('---\n\n', 'credit: none\n---\n\n'),
+    },
+    lookup,
+  )
+  assert.deepEqual(lines, [
+    '- **Reported** (#50). Thanks to @reporter for the report (#49).',
+    '- **Quiet** (#51).',
+    '- **Suggested** (#1048, #1039). Thanks to [Cc (@Lucas_xhub)](https://x.com/Lucas_xhub) for the suggestion.',
+    '- **No citation needed with a credit of its own**.',
+  ])
+})
+
+test('a credit written by hand fails the check, pointing to "credit:", so no entry is thanked twice', () => {
+  const messages = (file: string, text: string) => parseFragment(file, text).problems.map(({line, message}) => [line, message])
+  const [[line, message] = []] = messages('changelog.d/60.md', fragment('fixes', '- **Fix** (#60). Thanks to @outsider for the fix.'))
+  assert.equal(line, 5)
+  assert.match(String(message), /Entries carry no credit: .*"credit:" in front matter \(changelog\.d\/README\.md#credit\)/u)
+  assert.match(
+    String(messages('changelog.d/60.md', fragment('fixes', '- **Fix** (#60). Thanks to [Cc](https://x.com/c).'))[0]?.[1]),
+    /no credit/u,
+  )
+  assert.match(String(messages('changelog.d/60.md', fragment('fixes', '- **Fix** (#60). Thanks  to\t@outsider.'))[0]?.[1]), /no credit/u)
+  assert.match(
+    String(messages('changelog.d/60.md', fragment('fixes', '- **Fix** (#60). Refs #59; thanks to @reporter for raising it.'))[0]?.[1]),
+    /no credit/u,
+  )
+  // Prose that thanks something else is no credit.
+  assert.deepEqual(messages('changelog.d/60.md', fragment('fixes', '- **Faster** (#60). Thanks to the cache, it is faster.')), [])
+  // A credit moved to front matter is the entry's only one.
+  const moved = fragment('fixes', '- **Fix** (#60).').replace('---\n\n', 'credit: @outsider for the fix\n---\n\n')
+  assert.deepEqual(credited({'60.md': moved}, lookupOf([people(60, 'outsider')])), ['- **Fix** (#60). Thanks to @outsider for the fix.'])
+  const credit = (value: string) =>
+    parseFragment('changelog.d/60.md', fragment('fixes', '- **Fix** (#60).').replace('---\n\n', `credit: ${value}\n---\n\n`)).problems.map(
+      found => found.message,
+    )
+  assert.match(String(credit('Thanks to @x')[0]), /without "Thanks to"/u)
+  assert.match(String(credit('@x.')[0]), /without a period/u)
+  assert.match(String(credit('')[0]), /names whom to thank/u)
+  // A slug fragment's entry cites its pull request, so the release knows whom to thank, and a number in code isn't one.
+  assert.match(String(messages('changelog.d/slug.md', fragment('fixes', '- **Accepts ``#123`x``**.'))[0]?.[1]), /cites its pull request/u)
+  // An escaped backtick opens no span: the citation between it and a later backtick still counts.
+  assert.deepEqual(messages('changelog.d/slug.md', fragment('fixes', '- **Accepts \\` and** (#62) `x`.')), [])
+  assert.equal(
+    credited({'esc.md': fragment('fixes', '- **Escaped \\` then** (#30) `#7`.')}, lookupOf([people(30, 'cited')]))[0],
+    '- **Escaped \\` then** (#30) `#7`. Thanks to @cited.',
+  )
+  // A backtick that opens no span is text, so the number after it is still a citation.
+  assert.deepEqual(messages('changelog.d/slug.md', fragment('fixes', '- **A lone ` backtick** (#61).')), [])
+  assert.match(String(messages('changelog.d/slug.md', fragment('fixes', '- **Fix**.'))[0]?.[1]), /cites its pull request, as \(#123\)/u)
+})
+
+test("credit that can't be resolved stops the release before anything changes, naming each entry's problem", () => {
+  const root = repository({
+    '70.md': fragment('fixes', '- **Missing** (#70).'),
+    '71.md': fragment('fixes', '- **Open** (#71).'),
+    '72.md': fragment('fixes', '- **Unlinked** (#72).'),
+  })
+  try {
+    const mode = lookupOf([
+      {...people(71, 'outsider'), merged: false},
+      people(72, 'outsider', [{name: 'Someone', email: 'someone@example.com'}]),
+    ])
+    assert.throws(
+      () => releaseFragments(root, '0.3.2', mode),
+      (error: unknown) => error instanceof CreditError && error.problems.length === 1 && error.message.includes("#70 isn't a pull request"),
+    )
+    const found = lookupOf([
+      people(70, 'outsider'),
+      {...people(71, 'outsider'), merged: false},
+      people(72, 'outsider', [{name: 'Someone', email: 'someone@example.com'}]),
+    ])
+    assert.throws(
+      () => releaseFragments(root, '0.3.2', found),
+      (error: unknown) =>
+        error instanceof CreditError &&
+        error.problems.join('\n') ===
+          "#71 isn't merged, so it has no merge commit to read co-authors from\n#72's merge commit has the co-author Someone <someone@example.com>, but GitHub links that email to no account",
+    )
+    assert.equal(readFileSync(join(root, 'CHANGELOG.md'), 'utf8'), changelog)
+    assert.equal(existsSync(join(root, 'changelog.d/70.md')), true)
+  } finally {
+    rmSync(root, {recursive: true, force: true})
+  }
+})
+
+test("offline, an entry's credit is marked unresolved, and the gate won't let CHANGELOG.md keep the mark", () => {
+  const root = repository({
+    '80.md': fragment('fixes', '- **Looked up** (#80).'),
+    '81.md': fragment('fixes', '- **Own** (#81).').replace('---\n\n', 'credit: @reporter\n---\n\n'),
+  })
+  try {
+    // The preview reads files only.
+    const preview = changelogReport(root, {})
+    assert.equal(preview.status, 'pass')
+    assert.match(preview.notes, /- \*\*Looked up\*\* \(#80\)\. \(credit unresolved: #80\)\n- \*\*Own\*\* \(#81\)\. Thanks to @reporter\./u)
+    assert.match(
+      changelogReport(root, {remote: true, lookup: lookupOf([people(80, 'outsider'), people(81)]).lookup}).notes,
+      /\(#80\)\. Thanks to @outsider\./u,
+    )
+    const failed = changelogReport(root, {remote: true, lookup: lookupOf([]).lookup})
+    assert.equal(failed.status, 'fail')
+    assert.deepEqual(failed.problems, [{file: 'changelog.d', line: undefined, message: "#80 isn't a pull request in owner/repo"}])
+    releaseFragments(root, '0.3.2', {offline: true})
+    const problems = changelogProblems(root)
+    assert.equal(problems.length, 1)
+    assert.match(problems[0]?.message ?? '', /offline fold .* left this credit unresolved/u)
+  } finally {
+    rmSync(root, {recursive: true, force: true})
+  }
+})
+
+test('gh lookups read the author and merge commit trailers, and fail on a number that is no pull request', t => {
+  if (process.platform === 'win32') {
+    t.skip('the stand-in gh is a shell script')
+    return
+  }
+  const bin = mkdtempSync(join(tmpdir(), 'tools-gh-'))
+  t.after(() => rmSync(bin, {recursive: true, force: true}))
+  const message = [
+    'A fix (#90)',
+    '',
+    '* First',
+    '',
+    'Co-authored-by: Second Person <2+second@users.noreply.github.com>',
+    '',
+    '* Second',
+    '',
+    'Co-authored-by: Second Person <2+second@users.noreply.github.com>',
+    'Co-authored-by: Renamed <3+former@users.noreply.github.com>',
+    'Co-authored-by: Linked <linked@example.com>',
+    'Co-authored-by: Agent <agent@example.com>',
+  ].join('\n')
+  const answer = {
+    data: {
+      repository: {
+        pr90: {
+          number: 90,
+          merged: true,
+          author: {__typename: 'User', login: 'outsider'},
+          mergeCommit: {
+            message,
+            authors: {
+              nodes: [
+                {email: 'linked@example.com', user: {login: 'linked'}},
+                {email: 'agent@example.com', user: {login: 'someone'}},
+                // An email GitHub links to no account, which no trailer here names.
+                {email: 'unlinked@example.com', user: null},
+                // A noreply email made before its account was renamed into the team.
+                {email: '3+former@users.noreply.github.com', user: {login: 'Maintainer'}},
+              ],
+            },
+          },
+        },
+        pr91: null,
+        pr92: {number: 92, merged: true, author: {__typename: 'User', login: 'outsider'}, mergeCommit: null},
+      },
+    },
+    errors: [{type: 'NOT_FOUND', path: ['repository', 'pr91'], message: 'Could not resolve to a PullRequest with the number of 91.'}],
+  }
+  writeFileSync(join(bin, 'answer.json'), JSON.stringify(answer))
+  writeFileSync(join(bin, 'gh'), `#!/bin/sh\ncat "${join(bin, 'answer.json')}"\nexit 1\n`, {mode: 0o755})
+  const path = process.env.PATH
+  process.env.PATH = `${bin}:${path ?? ''}`
+  t.after(() => {
+    process.env.PATH = path
+  })
+  const said: string[] = []
+  const say = (line: string) => {
+    said.push(line)
+  }
+  const lookup = ghCreditLookup(bin, 'owner/repo', say)
+  assert.throws(
+    () => lookup([90, 91, 92]),
+    (error: unknown) =>
+      error instanceof CreditError &&
+      error.problems.join('\n') ===
+        "#91 isn't a pull request in owner/repo: an entry names the pull request it came from, as (#123)\n#92 is merged, but GitHub returned no merge commit to read its co-authors from",
+  )
+  assert.match(said[0] ?? '', /Looking up 3 pull request\(s\) in owner\/repo on GitHub/u)
+  const root = repository({'90.md': fragment('fixes', '- **Fix** (#90).')})
+  t.after(() => rmSync(root, {recursive: true, force: true}))
+  const lines = creditFragments(root, readFragments(root).fragments, {lookup: ghCreditLookup(root, 'owner/repo', say)})
+  assert.deepEqual(lines[0]?.lines, ['- **Fix** (#90). Thanks to @outsider, @second and @linked.'])
+})
+
 const setVersion = (root: string, version: string) =>
   writeFileSync(join(root, 'Cargo.toml'), `[workspace]\nmembers = []\n\n[workspace.package]\nversion = "${version}"\n`)
 
@@ -331,7 +615,7 @@ test('a release that folded every fragment passes the release-fragments gate', a
   const {root, base} = releaseRepository('0.3.1', {'7.md': fragment('fixes', '- **Fix** (#7).')})
   t.after(() => rmSync(root, {recursive: true, force: true}))
   setVersion(root, '0.3.2')
-  releaseFragments(root, '0.3.2')
+  releaseFragments(root, '0.3.2', byTeam)
   assert.equal((await releaseGate(root, base))?.status, 'pass')
 })
 
@@ -339,7 +623,7 @@ test('a release with a fragment merged after its bump fails, naming the fragment
   const {root, base} = releaseRepository('0.3.1', {'7.md': fragment('fixes', '- **Fix** (#7).')})
   t.after(() => rmSync(root, {recursive: true, force: true}))
   setVersion(root, '0.3.2')
-  releaseFragments(root, '0.3.2')
+  releaseFragments(root, '0.3.2', byTeam)
   writeFileSync(join(root, 'changelog.d/8.md'), fragment('fixes', '- **Late fix** (#8).'))
   writeFileSync(join(root, 'changelog.d/late-kit.md'), fragment('kit', '- **Late kit** (#9).'))
   const report = await checkReport(root, {only: ['release-fragments'], since: base})

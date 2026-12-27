@@ -69,9 +69,12 @@ npm ci && cargo check --workspace --locked   # confirm both lockfiles
 
 It prints every file it touched, including `CHANGELOG.md` and the fragments it
 deleted. If a fragment is invalid, the command lists the problem and changes
-nothing. Review the release notes, commit everything together (for example,
-"Release 0.2.0"), and merge through the normal PR flow with the `no changelog`
-label. For a prerelease, use a tag like `0.2.0-beta.1`.
+nothing. Folding the fragments looks up each entry's credit on GitHub with `gh`,
+as `gh` is signed in (see [credit](#credit)), so the bump needs the network;
+`--offline` folds without it, for a local preview. Review the release notes,
+commit everything together (for example, "Release 0.2.0"), and merge through the
+normal PR flow with the `no changelog` label. For a prerelease, use a tag like
+`0.2.0-beta.1`.
 
 ## Checking the version
 
@@ -132,6 +135,32 @@ Before bumping, preview the release notes with
 fragment (or write it directly in `CHANGELOG.md` after the bump), and edit the
 assembled release notes so they read well as a whole. dist also bundles
 `CHANGELOG.md` into every CLI archive next to the README and license.
+
+### Credit
+
+Contributors write no credit in their fragments. When the bump folds them, each
+entry ends with "Thanks to @handle." for the people outside the team who wrote
+the pull request it names: its author and its merge commit's `Co-authored-by`
+trailers, without bots or coding agents.
+[`changelog.d/credit.json`](../../changelog.d/credit.json) lists the team and
+the coding agents' emails; add a new maintainer there. The bump looks up every
+pull request with `gh api graphql` before it changes anything, and says so on
+stderr. It fails, naming each entry, when a number isn't a pull request, the
+pull request isn't merged, or a co-author's email belongs to no GitHub account.
+Fix the fragment's citation, or give the fragment `credit:`, and bump again.
+
+Use a fragment's `credit:` front matter only for what the lookup can't see: to
+thank someone who isn't an author, such as a reporter
+(`credit: @someone for the report (#123)`), to write a name as its owner
+prefers, or, with `credit: none`, to thank no one. It replaces the looked-up
+credit, so it names everyone to thank. The format is in
+[`changelog.d/README.md`](../../changelog.d/README.md#credit).
+
+`npm run tools -- version <version> --offline` folds without looking anything up
+and writes `(credit unresolved: #123)` where the credit would go. That's for a
+local preview: the `changelog` gate fails `CHANGELOG.md` while a mark is there.
+Likewise, `npm run tools -- changelog <version>` previews offline unless you add
+`--remote`.
 
 To preview the title and body before tagging, run the dist version pinned in
 `dist-workspace.toml` (its default output only lists artifacts):

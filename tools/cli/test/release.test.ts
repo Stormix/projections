@@ -7,6 +7,8 @@ import {table, tagVersion} from '../src/lib/release.ts'
 import {setReleaseVersion} from '../src/lib/release-bump.ts'
 import {versionProblems} from '../src/lib/release-check.ts'
 import {versionReport} from '../src/commands/version.ts'
+import {UsageError} from '../src/commands/work/change-set.ts'
+import {CreditError} from '../src/lib/changelog-credit.ts'
 import {distAllowance, releaseBodyLimit} from '../src/lib/release-notes.ts'
 import {isRecord, isString, optional, parseJson, recordOf, shape} from '../src/lib/guards.ts'
 
@@ -242,6 +244,33 @@ test('a shipped manifest, dependency or lockfile that disagrees is a problem', (
   }
 })
 
+test("credit that can't be resolved stops the release bump before it changes anything", () => {
+  const root = repository()
+  try {
+    writeFileSync(join(root, 'CHANGELOG.md'), '# Changelog\n')
+    mkdirSync(join(root, 'changelog.d'))
+    writeFileSync(join(root, 'changelog.d/credit.json'), JSON.stringify({team: [], agents: []}))
+    writeFileSync(join(root, 'changelog.d/2.md'), '---\nsection: fixes\n---\n\n- **Fix** (#2).\n')
+    const cargo = read(root, 'Cargo.toml')
+    assert.throws(
+      () =>
+        versionReport(root, {
+          set: '0.2.0',
+          lookup: () => {
+            throw new CreditError(["#2 isn't a pull request in owner/repo"])
+          },
+        }),
+      (error: unknown) =>
+        error instanceof UsageError && error.message.includes("#2 isn't a pull request") && (error.hint ?? '').includes('--offline'),
+    )
+    assert.equal(read(root, 'Cargo.toml'), cargo)
+    assert.equal(read(root, 'CHANGELOG.md'), '# Changelog\n')
+    assert.match(read(root, 'changelog.d/2.md'), /\*\*Fix\*\*/u)
+  } finally {
+    rmSync(root, {recursive: true, force: true})
+  }
+})
+
 test('the release bump fails when its notes would be too long for a GitHub release', () => {
   const root = repository()
   try {
@@ -251,7 +280,7 @@ test('the release bump fails when its notes would be too long for a GitHub relea
       join(root, 'changelog.d/2.md'),
       `---\nsection: fixes\n---\n\n- **Fix** (#2). ${'x'.repeat(releaseBodyLimit - distAllowance)}\n`,
     )
-    const report = versionReport(root, {set: '0.2.0'})
+    const report = versionReport(root, {set: '0.2.0', offline: true})
     assert.equal(report.status, 'fail')
     assert.equal(report.problems.length, 1)
     assert.equal(report.problems[0]?.file, 'CHANGELOG.md')

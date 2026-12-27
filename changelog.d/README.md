@@ -36,6 +36,37 @@ cite the pull request as `(#271)`, then explain what someone upgrading needs to
 know. For a change that spans sections, such as a behaviour change that is also
 a fix, use one fragment per section (`271.md` and `271-behaviour-changes.md`).
 
+A fragment named for its pull request (`271.md`, `271-fixes.md`) is about that
+pull request; in a slug fragment, each entry cites its pull request, and the
+first number it cites outside inline code (`(#271)`) is the one the release
+credits.
+
+## Credit
+
+Don't thank anyone in an entry, yourself included: the release does it. When
+`npm run tools -- version <version>` folds the fragments, it looks up the pull
+request each entry names on GitHub and ends the entry with "Thanks to @handle."
+for its author and its merge commit's `Co-authored-by` trailers, leaving out
+bots, coding agents and the team. [`credit.json`](credit.json) lists the team
+(`team`, GitHub logins) and the coding agents (`agents`, `Co-authored-by`
+emails). The check fails an entry that thanks someone itself.
+
+For what the lookup can't see, add `credit:` to the front matter. It replaces
+the looked-up credit for every entry in the fragment, so name everyone the entry
+should thank, after "Thanks to" and without a closing period, which the release
+adds:
+
+```md
+---
+section: fixes
+credit: @reporter for the report (#270)
+---
+```
+
+Use it to thank someone who isn't an author, such as the person who reported the
+problem, or to write a name as its owner prefers, such as a link to another
+profile. `credit: none` thanks no one.
+
 ## Sections
 
 The release notes list sections in this order:
@@ -67,6 +98,8 @@ included.
 
 `npm run tools -- changelog` checks every fragment and previews the assembled
 release notes; pass a version (`npm run tools -- changelog 0.3.2`) to preview
-them for that release. `tools check` runs the same check as its `changelog`
+them for that release. It reads files only, so each entry the release would look
+up shows `(credit unresolved: #271)`; add `--remote` to look the credit up with
+`gh`, as the release does. `tools check` runs the same check as its `changelog`
 gate. On pull requests, the Changelog workflow requires a fragment or the
 `no changelog` label.

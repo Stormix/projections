@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Changelog credit",
+  "description": "Whom the release's changelog credit leaves out (changelog.d/README.md#credit): when `tools version <version>` folds the fragments, each entry thanks its pull request's author and merge commit co-authors, less these.",
+  "type": "object",
+  "required": ["team", "agents"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {"type": "string"},
+    "team": {
+      "description": "GitHub logins of the people who maintain Projections, compared without regard to case.",
+      "type": "array",
+      "items": {"type": "string", "pattern": "^[A-Za-z\\d](?:[A-Za-z\\d-]*[A-Za-z\\d])?$"},
+      "uniqueItems": true
+    },
+    "agents": {
+      "description": "`Co-authored-by` emails of coding agents, which aren't people, compared without regard to case.",
+      "type": "array",
+      "items": {"type": "string", "pattern": "^[^@\\s]+@[^@\\s]+$"},
+      "uniqueItems": true
+    }
+  }
+}

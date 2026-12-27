@@ -3,7 +3,7 @@
 // install, download and attestation sections after it. `tools changelog <version>` and the release bump
 // (`tools version <version>`) estimate it here; the release pull request's CI measures dist's own body
 // (tools/scripts/release-notes.mjs check), and a release that is tagged anyway links its Fixes to CHANGELOG.md.
-import {changelogFile, fragmentDirectory, readFragments} from './changelog.ts'
+import {changelogFile, fragmentDirectory, readFragments, type Fragment} from './changelog.ts'
 import {assembleChangelog, notesVersion} from './changelog-notes.ts'
 import type {Problem} from './problems.ts'
 import {readText} from './repo.ts'
@@ -104,10 +104,16 @@ export function notesLengthProblems(notes: string, release: string, at: {line?: 
   ]
 }
 
-/** The notes `release` would have once the release bump assembles the fragments, and whether they fit. */
-export function releaseNotesReport(root: string, release: string): {length: number; problems: Problem[]} {
+/**
+ * The notes `release` would have once the release bump assembles the fragments (`fragments`, credited, when given), and
+ * whether they fit.
+ */
+export function releaseNotesReport(
+  root: string,
+  release: string,
+  fragments: readonly Fragment[] = readFragments(root).fragments,
+): {length: number; problems: Problem[]} {
   const changelog = readText(root, changelogFile) ?? ''
-  const {fragments} = readFragments(root)
   const assembled = assembleChangelog(changelog, fragments, release)
   // dist's order: a prerelease's own section, if CHANGELOG.md has one, else its base version's (where the bump writes).
   const version = versionNotes(assembled, release) ? release : notesVersion(release)

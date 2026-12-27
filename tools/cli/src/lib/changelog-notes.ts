@@ -1,8 +1,9 @@
 // A release's notes from the changelog fragments (changelog.ts, changelog.d/README.md): the section they make, and the
-// release step that writes it to CHANGELOG.md and deletes them.
+// release step that credits their entries (changelog-credit.ts), writes them to CHANGELOG.md and deletes them.
 import {rmSync, writeFileSync} from 'node:fs'
 import {join} from 'node:path'
 import {changelogFile, readFragments, sectionHeading, sections, type Fragment, type SectionKey} from './changelog.ts'
+import {creditFragments, type CreditMode} from './changelog-credit.ts'
 import {readText} from './repo.ts'
 
 const upgradePrefix = 'Upgrade `@githubnext/projections-sdk` to `https://github.com/githubnext/projections/releases/download/'
@@ -125,18 +126,27 @@ export function assembleChangelog(changelog: string, fragments: readonly Fragmen
 }
 
 /**
- * The release step: assembles every fragment into CHANGELOG.md as `version`'s notes and deletes them. Returns the files
- * it changed (CHANGELOG.md and each fragment), or throws the problems that keep a fragment from assembling.
+ * Writes `fragments`, credited, into CHANGELOG.md as `version`'s notes and deletes their files. Returns the files it
+ * changed (CHANGELOG.md and each fragment).
  */
-export function releaseFragments(root: string, version: string): string[] {
-  const {fragments, problems} = readFragments(root)
-  if (problems.length) {
-    throw new Error(problems.map(found => `${found.file}${found.line === undefined ? '' : `:${found.line}`}: ${found.message}`).join('\n'))
-  }
+export function foldFragments(root: string, version: string, fragments: readonly Fragment[]): string[] {
   const before = readText(root, changelogFile) ?? '# Changelog\n'
   const after = assembleChangelog(before, fragments, version)
   if (after === before) return []
   writeFileSync(join(root, changelogFile), after)
   for (const fragment of fragments) rmSync(join(root, fragment.file))
   return [changelogFile, ...fragments.map(fragment => fragment.file)]
+}
+
+/**
+ * The release step: credits every fragment's entries as `credit` says, assembles them into CHANGELOG.md as `version`'s
+ * notes and deletes them. Returns the files it changed (CHANGELOG.md and each fragment), or throws the problems that
+ * keep a fragment from assembling, or a `CreditError`, before changing anything.
+ */
+export function releaseFragments(root: string, version: string, credit: CreditMode): string[] {
+  const {fragments, problems} = readFragments(root)
+  if (problems.length) {
+    throw new Error(problems.map(found => `${found.file}${found.line === undefined ? '' : `:${found.line}`}: ${found.message}`).join('\n'))
+  }
+  return foldFragments(root, version, creditFragments(root, fragments, credit))
 }

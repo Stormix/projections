@@ -1,13 +1,52 @@
 // `tools version`: the release version every shipped manifest carries (docs/maintainers/releasing.md). Without a
 // version it checks them, against a release tag with --tag; with one it sets them all, assembles the changelog
-// fragments into CHANGELOG.md (changelog.d/README.md), then checks, its release notes' length among them.
-import {changelogFile, readFragments} from '../lib/changelog.ts'
-import {releaseFragments} from '../lib/changelog-notes.ts'
+// fragments into CHANGELOG.md (changelog.d/README.md), crediting each entry's outside authors as GitHub has them
+// (changelog-credit.ts; --offline leaves the credit unresolved), then checks, its release notes' length among them.
+import {changelogFile, readFragments, type Fragment} from '../lib/changelog.ts'
+import {CreditError, creditFragments, creditHint, type CreditLookup} from '../lib/changelog-credit.ts'
+import {ghCreditLookup} from '../lib/changelog-credit-github.ts'
+import {foldFragments} from '../lib/changelog-notes.ts'
 import {isVersion, readRelease, tagVersion, type VersionProblem} from '../lib/release.ts'
 import {setReleaseVersion} from '../lib/release-bump.ts'
 import {versionProblems} from '../lib/release-check.ts'
 import {releaseNotesReport} from '../lib/release-notes.ts'
+import {feedbackRepository} from './feedback.ts'
 import {UsageError} from './work/change-set.ts'
+
+/** Looks pull requests up in this repository on GitHub with `gh`, saying so on stderr before each request. */
+export function creditLookup(root: string): CreditLookup {
+  return numbers =>
+    ghCreditLookup(root, feedbackRepository(root), line => {
+      process.stderr.write(`${line}\n`)
+    })(numbers)
+}
+
+export interface VersionOptions {
+  set?: string | undefined
+  tag?: string | undefined
+  /** Fold without looking credit up, marking it unresolved: a local preview, which the `changelog` gate keeps from merging. */
+  offline?: boolean | undefined
+  /** How the fold looks pull requests up: `gh`, unless a test says otherwise. */
+  lookup?: CreditLookup | undefined
+}
+
+/** The fragments `set` folds, credited, or a usage error naming every problem before anything changes. */
+function creditedFragments(root: string, options: VersionOptions): Fragment[] {
+  const {fragments, problems} = readFragments(root)
+  if (problems.length) {
+    const [first] = problems
+    throw new UsageError(
+      `${problems.length} changelog fragment problem(s), first ${first?.file ?? ''}${first?.line === undefined ? '' : `:${first.line}`}: ${first?.message ?? ''}`,
+      'Fix them (npm run tools -- changelog lists them all), then bump again: nothing was changed',
+    )
+  }
+  try {
+    return creditFragments(root, fragments, options.offline ? {offline: true} : {lookup: options.lookup ?? creditLookup(root)})
+  } catch (error) {
+    if (!(error instanceof CreditError)) throw error
+    throw new UsageError(`Changelog credit can't be resolved:\n${error.message}`, creditHint)
+  }
+}
 
 export interface VersionReport {
   status: 'pass' | 'fail'
@@ -55,23 +94,15 @@ function versionNext(outcome: VersionOutcome): string[] {
   ]
 }
 
-export function versionReport(root: string, options: {set?: string | undefined; tag?: string | undefined}): VersionReport {
+export function versionReport(root: string, options: VersionOptions): VersionReport {
   if (options.tag !== undefined && !tagVersion(options.tag)) throw new UsageError(`${options.tag} is not a release tag such as v0.1.0`)
   if (options.set !== undefined && !isVersion(options.set)) {
     throw new UsageError(`${options.set} is not a release version`, 'MAJOR.MINOR.PATCH, optionally with a prerelease: 0.2.0, 0.2.0-beta.1')
   }
-  if (options.set !== undefined) {
-    const {problems: fragmentProblems} = readFragments(root)
-    if (fragmentProblems.length) {
-      const [first] = fragmentProblems
-      throw new UsageError(
-        `${fragmentProblems.length} changelog fragment problem(s), first ${first?.file ?? ''}${first?.line === undefined ? '' : `:${first.line}`}: ${first?.message ?? ''}`,
-        'Fix them (npm run tools -- changelog lists them all), then bump again: nothing was changed',
-      )
-    }
-  }
+  // Everything that can stop the bump, credit lookups included, runs before it changes anything.
+  const fragments = options.set === undefined ? [] : creditedFragments(root, options)
   const bumped = options.set === undefined ? undefined : setReleaseVersion(root, options.set)
-  const notes = options.set === undefined ? [] : releaseFragments(root, options.set)
+  const notes = options.set === undefined ? [] : foldFragments(root, options.set, fragments)
   const changed = bumped === undefined ? undefined : [...bumped, ...notes]
   const {version, crates, workspaces} = readRelease(root)
   const problems = versionProblems(root, options.tag)
