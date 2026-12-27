@@ -18,6 +18,7 @@
 
 mod expressions;
 mod facts;
+mod generate;
 mod known;
 mod model;
 mod postgres;
@@ -136,6 +137,14 @@ impl Runner {
             Runner::Sqlite(sqlite) => sqlite.run(files),
         }
     }
+
+    /// [`Runner::run`] for files that make tables, indexes and constraints in the default schema and nothing else.
+    fn run_in_public(&mut self, files: &[(String, String)]) -> run::Ran {
+        match self {
+            Runner::Postgres(postgres) => postgres.run_in_public(files),
+            Runner::Sqlite(sqlite) => sqlite.run(files),
+        }
+    }
 }
 
 /// What a case found: its divergences, and the statements the database rejected, which may explain them.
@@ -158,85 +167,122 @@ fn left_to_another_job(engine: Engine) -> bool {
     left
 }
 
-/// Runs every case of `engine`'s dialect in `runner` and compares each with the model: what's wrong, or nothing.
-fn compare(engine: Engine, mut runner: Runner, version: u32, shown: &str) -> String {
-    let dialect = match engine {
+/// The dialect sql-schema reads `engine`'s SQL in.
+fn dialect(engine: Engine) -> Dialect {
+    match engine {
         Engine::Postgres => Dialect::Postgres,
         Engine::Sqlite => Dialect::Sqlite,
-    };
+    }
+}
+
+/// A database to run cases in, with its engine's major version and how the report names it.
+struct Database {
+    runner: Runner,
+    version: u32,
+    shown: String,
+}
+
+/// The databases to run `engine`'s cases in: none when the test skips. PostgreSQL's are a server of the test's own and
+/// those `PROJECTIONS_SQL_POSTGRES_URL` names, each in turn.
+fn databases(engine: Engine) -> Vec<Database> {
+    if left_to_another_job(engine) {
+        return vec![];
+    }
+    match engine {
+        Engine::Sqlite => {
+            if !Sqlite::available() {
+                let missing = format!("{} not found on PATH; install SQLite", sqlite::PROGRAM);
+                assert!(!required(), "sqlite: {missing}, and {REQUIRED}=1 requires it");
+                eprintln!("sqlite: skipped: {missing}");
+                return vec![];
+            }
+            vec![Database {
+                runner: Runner::Sqlite(Sqlite::new()),
+                version: 0,
+                shown: format!("SQLite {}", Sqlite::version()),
+            }]
+        }
+        Engine::Postgres => {
+            // As `Postgres::from_urls` reads it: a variable of spaces alone names no server.
+            let url = std::env::var(postgres::URL).is_ok_and(|urls| urls.split_whitespace().next().is_some());
+            let psql = Postgres::psql_runs();
+            let own = match Postgres::missing() {
+                None => true,
+                Some(missing) if url && psql => {
+                    eprintln!("postgresql: no server of its own ({missing}); only those {} names", postgres::URL);
+                    false
+                }
+                Some(missing) if required() => panic!(
+                    "postgresql: {missing}, or set {} to a throwaway server (which needs psql); {REQUIRED}=1 requires one",
+                    postgres::URL
+                ),
+                Some(missing) => {
+                    eprintln!("postgresql: skipped: {missing}, or set {} to a throwaway server", postgres::URL);
+                    return vec![];
+                }
+            };
+            own.then(Postgres::start)
+                .into_iter()
+                .chain(Postgres::from_urls())
+                .map(|server| {
+                    let version = server.version();
+                    Database {
+                        runner: Runner::Postgres(server),
+                        version,
+                        shown: format!("PostgreSQL {version}"),
+                    }
+                })
+                .collect()
+        }
+    }
+}
+
+/// Runs every case of `engine`'s dialect in `database` and compares each with the model: what's wrong, or nothing.
+fn compare(engine: Engine, database: &mut Database) -> String {
     let mut found = Vec::new();
     let mut ran = Vec::new();
     for case in corpus() {
         let replayed = model::replay(&case.root, case.inputs.clone())
             .unwrap_or_else(|error| panic!("{}: sql-schema doesn't replay it: {error}", case.name));
-        if replayed.dialect != dialect {
+        if replayed.dialect != dialect(engine) {
             continue;
         }
-        let database = runner.run(&replayed.files);
-        let divergences = shape::compare(&model::shape(&replayed.extraction), &database.shape, engine);
+        let ran_in = database.runner.run(&replayed.files);
+        let divergences = shape::compare(&model::shape(&replayed.extraction), &ran_in.shape, engine);
         ran.push(case.name.clone());
         found.push(Found {
             case: case.name,
             divergences,
-            errors: database.errors,
+            errors: ran_in.errors,
         });
     }
-    drop(runner);
-    report(engine, version, shown, &ran, &found)
+    report(engine, database.version, &database.shown, &ran, &found)
+}
+
+/// Runs `check` in each database of `engine`, and fails with what each found.
+fn each_database(engine: Engine, check: impl Fn(Engine, &mut Database) -> String) {
+    let failures: String = databases(engine).iter_mut().map(|database| check(engine, database)).collect();
+    assert!(failures.is_empty(), "{failures}");
 }
 
 #[test]
 fn sqlite_agrees_with_the_model() {
-    if left_to_another_job(Engine::Sqlite) {
-        return;
-    }
-    if !Sqlite::available() {
-        let missing = format!("{} not found on PATH; install SQLite", sqlite::PROGRAM);
-        assert!(!required(), "sqlite: {missing}, and {REQUIRED}=1 requires it");
-        eprintln!("sqlite: skipped: {missing}");
-        return;
-    }
-    let shown = format!("SQLite {}", Sqlite::version());
-    let failures = compare(Engine::Sqlite, Runner::Sqlite(Sqlite::new()), 0, &shown);
-    assert!(failures.is_empty(), "{failures}");
+    each_database(Engine::Sqlite, compare);
 }
 
-/// PostgreSQL: a server of the test's own, and those `PROJECTIONS_SQL_POSTGRES_URL` names, each in turn.
 #[test]
 fn postgresql_agrees_with_the_model() {
-    if left_to_another_job(Engine::Postgres) {
-        return;
-    }
-    // As `Postgres::from_urls` reads it: a variable of spaces alone names no server.
-    let url = std::env::var(postgres::URL).is_ok_and(|urls| urls.split_whitespace().next().is_some());
-    let psql = Postgres::psql_runs();
-    let own = match Postgres::missing() {
-        None => true,
-        Some(missing) if url && psql => {
-            eprintln!("postgresql: no server of its own ({missing}); only those {} names", postgres::URL);
-            false
-        }
-        Some(missing) if required() => panic!(
-            "postgresql: {missing}, or set {} to a throwaway server (which needs psql); {REQUIRED}=1 requires one",
-            postgres::URL
-        ),
-        Some(missing) => {
-            eprintln!("postgresql: skipped: {missing}, or set {} to a throwaway server", postgres::URL);
-            return;
-        }
-    };
-    let mut failures = String::new();
-    let servers = own.then(Postgres::start).into_iter().chain(Postgres::from_urls());
-    for server in servers {
-        let version = server.version();
-        failures.push_str(&compare(
-            Engine::Postgres,
-            Runner::Postgres(server),
-            version,
-            &format!("PostgreSQL {version}"),
-        ));
-    }
-    assert!(failures.is_empty(), "{failures}");
+    each_database(Engine::Postgres, compare);
+}
+
+#[test]
+fn sqlite_agrees_with_the_model_on_generated_ddl() {
+    each_database(Engine::Sqlite, generate::explore);
+}
+
+#[test]
+fn postgresql_agrees_with_the_model_on_generated_ddl() {
+    each_database(Engine::Postgres, generate::explore);
 }
 
 /// What's new and what's fixed against the known divergences, or nothing, saying how many it knows of.

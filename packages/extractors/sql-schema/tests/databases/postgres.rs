@@ -12,6 +12,7 @@ use serde_json::Value;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 /// `postgresql://` URLs of throwaway servers to run the cases in as well, separated by spaces.
 pub const URL: &str = "PROJECTIONS_SQL_POSTGRES_URL";
@@ -67,6 +68,10 @@ fn gone(pid: &str) -> bool {
         .is_ok_and(|status| !status.success())
 }
 
+/// The databases this process has made, to name the next: one count for every server, since tests in one process can
+/// share a server a URL names.
+static DATABASES: AtomicUsize = AtomicUsize::new(0);
+
 /// The superuser `initdb` makes.
 const SUPERUSER: &str = "postgres";
 
@@ -87,8 +92,8 @@ enum Server {
 
 pub struct Postgres {
     server: Server,
-    /// The databases made so far, to name the next.
-    count: usize,
+    /// The database [`Postgres::run_in_public`] reuses, once it's made.
+    scratch: Option<String>,
 }
 
 impl Postgres {
@@ -108,7 +113,7 @@ impl Postgres {
             .split_whitespace()
             .map(|url| Postgres {
                 server: Server::Url(url.to_owned()),
-                count: 0,
+                scratch: None,
             })
             .collect();
         servers
@@ -152,7 +157,7 @@ impl Postgres {
         // Owned before it starts, so a failure to start still stops it and removes what initdb wrote.
         let postgres = Postgres {
             server: Server::Owned { directory },
-            count: 0,
+            scratch: None,
         };
         let started = Command::new(program("pg_ctl"))
             .arg("-D")
@@ -202,11 +207,10 @@ impl Postgres {
         number.trim().parse::<u32>().map_or(0, |number| number / SERVER_VERSION_MAJOR)
     }
 
-    /// Runs `files` in order, each as one script that goes on past a statement PostgreSQL rejects, as the model does,
-    /// into a new database, reads its schema back and drops the database.
-    pub fn run(&mut self, files: &[(String, String)]) -> Ran {
-        self.count += 1;
-        let database = format!("projections_sql_schema_{}_{}", std::process::id(), self.count);
+    /// A new database of the test's own, dropped when what this returns is ([`Created`]).
+    fn create(&self) -> Created<'_> {
+        let number = DATABASES.fetch_add(1, Ordering::Relaxed);
+        let database = format!("projections_sql_schema_{}_{number}", std::process::id());
         let sql = format!("CREATE DATABASE {database} TEMPLATE template0");
         output(self.psql(self.maintenance()).args(["-c", &sql]));
         let created = Created {
@@ -220,10 +224,16 @@ impl Postgres {
             database,
             "the connection reaches another database than the one the test created"
         );
+        created
+    }
+
+    /// Runs `files` in `database` in order, each as one script that goes on past a statement PostgreSQL rejects, as the
+    /// model does, and reads its schema back.
+    fn apply(&self, database: &str, files: &[(String, String)]) -> Ran {
         let mut errors = Vec::new();
         for (path, sql) in files {
             let mut child = self
-                .psql(&database)
+                .psql(database)
                 .args(["-f", "-"])
                 .stdin(Stdio::piped())
                 .stdout(Stdio::null())
@@ -244,27 +254,51 @@ impl Postgres {
                     .map(|line| format!("{path}: {}", line.trim_start_matches("psql:<stdin>:"))),
             );
         }
-        let shape = self.read(&database);
-        created.drop_database();
-        Ran { shape, errors }
+        Ran {
+            shape: self.read(database),
+            errors,
+        }
     }
 
-    /// The rows `sql`, a query of one JSON array, returns.
-    fn rows(&self, database: &str, sql: &str) -> Vec<Value> {
-        let out = output(self.psql(database).args(["-At", "-c", sql]));
-        serde_json::from_str::<Value>(out.trim())
-            .unwrap_or_else(|error| panic!("{error}: {out}"))
-            .as_array()
-            .cloned()
-            .unwrap_or_default()
+    /// Runs `files` in a new database ([`Postgres::apply`]) and drops it.
+    pub fn run(&mut self, files: &[(String, String)]) -> Ran {
+        let created = self.create();
+        let ran = self.apply(created.name(), files);
+        created.drop_database();
+        ran
+    }
+
+    /// Runs `files`, which make tables, indexes and constraints in `public` and nothing else, in one database the test
+    /// reuses: emptying `public` makes it as good as new for them, faster than making a new one.
+    pub fn run_in_public(&mut self, files: &[(String, String)]) -> Ran {
+        let database = match self.scratch.clone() {
+            Some(database) => {
+                output(
+                    self.psql(&database)
+                        .args(["-c", "DROP SCHEMA public CASCADE; CREATE SCHEMA public"]),
+                );
+                database
+            }
+            None => {
+                // Kept for the next sequence; the server's drop drops it.
+                let database = self.create().keep();
+                self.scratch = Some(database.clone());
+                database
+            }
+        };
+        self.apply(&database, files)
+    }
+
+    /// The catalog's tables, columns, indexes, constraints and enums, each a JSON array, in one query.
+    fn catalog(&self, database: &str) -> [Vec<Value>; 5] {
+        let sql = format!("SELECT json_build_array(({TABLES}), ({COLUMNS}), ({INDEXES}), ({CONSTRAINTS}), ({ENUMS}))");
+        let out = output(self.psql(database).args(["-At", "-c", &sql]));
+        let parsed: Value = serde_json::from_str(out.trim()).unwrap_or_else(|error| panic!("{error}: {out}"));
+        std::array::from_fn(|at| parsed[at].as_array().cloned().unwrap_or_default())
     }
 
     fn read(&self, database: &str) -> Shape {
-        let tables = self.rows(database, TABLES);
-        let columns = self.rows(database, COLUMNS);
-        let indexes = self.rows(database, INDEXES);
-        let constraints = self.rows(database, CONSTRAINTS);
-        let enums = self.rows(database, ENUMS);
+        let [tables, columns, indexes, constraints, enums] = self.catalog(database);
         let mut shape = Shape::default();
         for table in &tables {
             let oid = table["oid"].as_i64();
@@ -358,6 +392,15 @@ struct Created<'p> {
 }
 
 impl Created<'_> {
+    fn name(&self) -> &str {
+        self.database.as_deref().unwrap_or_default()
+    }
+
+    /// The database, kept rather than dropped.
+    fn keep(mut self) -> String {
+        self.database.take().unwrap_or_default()
+    }
+
     /// Drops the database, failing the test when it can't.
     fn drop_database(mut self) {
         if let Some(database) = self.database.take() {
@@ -380,18 +423,27 @@ impl Drop for Created<'_> {
 const SERVER_VERSION_MAJOR: u32 = 10_000;
 
 impl Drop for Postgres {
-    /// Stops the owned server, at once: its directory is removed after, so nothing it holds needs keeping.
+    /// Drops the database it reuses from the server a URL names, and stops the owned server at once: its directory is
+    /// removed after, so nothing it holds needs keeping.
     fn drop(&mut self) {
-        if let Server::Owned { directory } = &self.server {
-            let data = directory.path().join("data");
-            if data.join("postmaster.pid").exists() {
-                let _ = Command::new(program("pg_ctl"))
-                    .arg("-D")
-                    .arg(&data)
-                    .args(["-m", "immediate", "-w", "-t", PG_CTL_WAIT_SECONDS, "stop"])
-                    .stdout(Stdio::null())
-                    .stderr(Stdio::null())
-                    .status();
+        match &self.server {
+            Server::Url(_) => {
+                if let Some(database) = self.scratch.take() {
+                    let sql = format!("DROP DATABASE IF EXISTS {database}");
+                    let _ = self.psql(self.maintenance()).args(["-c", &sql]).output();
+                }
+            }
+            Server::Owned { directory } => {
+                let data = directory.path().join("data");
+                if data.join("postmaster.pid").exists() {
+                    let _ = Command::new(program("pg_ctl"))
+                        .arg("-D")
+                        .arg(&data)
+                        .args(["-m", "immediate", "-w", "-t", PG_CTL_WAIT_SECONDS, "stop"])
+                        .stdout(Stdio::null())
+                        .stderr(Stdio::null())
+                        .status();
+                }
             }
         }
     }

@@ -20,3 +20,22 @@ orders | postgresql | orders / columns: model "id, customer_id, total_cents, sta
 
 # Found in review, not yet fixed.
 cases/sqlite-nullable-primary-keys | sqlite | descending / column id / nullable: model "no", database "yes" | INTEGER PRIMARY KEY DESC isn't the rowid, so its column can hold NULL; the model calls a primary key's column not nullable
+
+# Found by the generated DDL; the generator steers around each (generate.rs, AVOIDED).
+cases/postgresql-identical-unnamed-constraints | postgresql | codes / check ("level" > 0)#2: model (none), database "check" | two unnamed checks alike are two (codes_level_check, codes_level_check1); they get one ID, so the model keeps one
+cases/postgresql-identical-unnamed-constraints | postgresql | codes / unique (code)#2: model (none), database "unique" | two unnamed unique keys alike are two (codes_code_key, codes_code_key1); they get one ID, so the model keeps one
+cases/postgresql-unnamed-indexes-on-the-same-columns | postgresql | notes / index (id desc): model (none), database "index" | unnamed indexes on the same columns that differ only by order, or not at all, are two (notes_id_idx1, notes_label_id_idx1); they get one ID, so the model keeps the first
+cases/postgresql-unnamed-indexes-on-the-same-columns | postgresql | notes / index (label, id)#2: model (none), database "index" | unnamed indexes on the same columns that differ only by order, or not at all, are two (notes_id_idx1, notes_label_id_idx1); they get one ID, so the model keeps the first
+cases/sqlite-identical-unnamed-checks | sqlite | codes / check ("level" > 0)#2: model (none), database "check" | two unnamed checks alike are two; they get one ID, so the model keeps one
+cases/postgresql-serial-defaults | postgresql | counters / column id / auto: model (none), database "yes" | ALTER COLUMN TYPE keeps a serial's sequence default; the model stops calling the column auto-incrementing once its type isn't serial
+cases/postgresql-serial-defaults | postgresql | counters / column other / auto: model "yes", database (none) | SET DEFAULT replaces a serial's sequence default; the model still calls the column auto-incrementing
+cases/postgresql-serial-defaults | postgresql | counters / column last / auto: model "yes", database (none) | DROP DEFAULT drops a serial's sequence default; the model still calls the column auto-incrementing
+cases/postgresql-serial-defaults | postgresql | counters / column other / nullable: model "yes", database "no" | a serial column is NOT NULL; the model calls it nullable unless it says NOT NULL or is a key
+cases/postgresql-serial-defaults | postgresql | counters / column last / nullable: model "yes", database "no" | a serial column is NOT NULL; the model calls it nullable unless it says NOT NULL or is a key
+cases/postgresql-implicit-constraint-names | postgresql | people / check ("age" > 0): model "check", database (none) | an unnamed check is named <table>_<column>_check, which DROP CONSTRAINT drops it by; the model only knows <table>_pkey
+cases/postgresql-implicit-constraint-names | postgresql | people / foreign key (team_id) references teams (id): model "foreign key", database (none) | an unnamed foreign key is named <table>_<column>_fkey, which DROP CONSTRAINT drops it by; the model only knows <table>_pkey
+cases/postgresql-implicit-constraint-names | postgresql | people / unique (email): model "unique", database (none) | an unnamed unique key is named <table>_<column>_key, which DROP CONSTRAINT drops it by; the model only knows <table>_pkey
+cases/sqlite-references-by-name | sqlite | people / foreign key (team_id) references teams (id): model (none), database "foreign key" | a foreign key names the table it references, so dropping that table leaves the key to it; the model keeps the key but loses its target
+cases/sqlite-references-by-name | sqlite | people / foreign key (team_id) references  (id): model "foreign key", database (none) | a foreign key names the table it references, so dropping that table leaves the key to it; the model keeps the key but loses its target
+cases/sqlite-references-by-name | sqlite | notes / foreign key (owner_id) references owners (id): model (none), database "foreign key" | a key to a table that doesn't exist loses its target in the model when its own table changes (RENAME COLUMN)
+cases/sqlite-references-by-name | sqlite | notes / foreign key (owner_id) references  (id): model "foreign key", database (none) | a key to a table that doesn't exist loses its target in the model when its own table changes (RENAME COLUMN)
