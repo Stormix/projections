@@ -64,6 +64,12 @@ code:
 listPets(query limit?: integer(minimum: 1, maximum: 100) = 20) → 200: Pet[], default: Error
 ```
 
+An operation's own parameters, and the properties of an object its request body
+or a response declares in place (a multipart form's fields included), are
+entities the operation contains. The [`api`](../renderers/api.md) renderer draws
+them inside the operation's row, under **Parameters** or **Parameters and
+properties**, never as routes of their own.
+
 Each named schema (`components.schemas`, or Swagger's `definitions`) is a row
 too. An object schema contains a row for each of its properties
 (`readonly id: integer`, `tag?: string`) and says which schemas it extends

@@ -33,7 +33,7 @@ import {
 import {comparisonNames, comparisonRows, compactRows, declarationLimit, declarationNoun, limitEntries, revisionRows} from './model.js'
 import {apiSection, declarationSections, rowSection, sectionOrder, type SectionId} from './sections.js'
 import {sectionCount} from './section-count.js'
-import {routeMethod, sharedRoutePrefix} from './routes.js'
+import {routeMethod} from './routes.js'
 import {plainPill, routePill, showsPreviousLabel, type RoutePill} from './route-pill.js'
 import {rowNames, type Names} from './row-names.js'
 import {breakingFirst, compatibilityOf, reasonText, type Compatibility} from './compatibility.js'
@@ -50,6 +50,7 @@ import {DeclarationName} from './name-view.js'
 import {apiControls} from './controls.js'
 import {isMcpSurface} from './mcp.js'
 import {McpView} from './mcp-view.js'
+import {breaksWithParts, RoutePartList, routesPrefix, useRouteParts} from './route-parts-view.js'
 
 export {apiControls} from './controls.js'
 
@@ -285,26 +286,31 @@ function DeclarationsView(props: RendererProps<typeof accepts>) {
   // Each declaration's section (Routes, the other declarations, Security schemes), by its outermost container's kind.
   const sections = useMemo(() => ({before: declarationSections(model.before), after: declarationSections(model.after)}), [model])
   const sectionOf = useCallback((row: EntityChange<Entity>) => rowSection(row, sections, diff ? undefined : side), [sections, diff, side])
+  // What a route contains that isn't a route (an operation's parameters, its body's properties) is drawn inside its row.
+  const {parts: routeParts, effectiveScope, capChanges} = useRouteParts(model, diff ? undefined : side, scope)
   const all = useMemo(() => {
     // Every row stays in order, section by section: under the Changes scope, which folds what it doesn't show, and past
     // the limit.
-    const ordered = diff ? breakingFirst(comparisonRows(model), compatibility) : revisionRows(model, side)
-    const listed = breakingOnly ? ordered.filter(row => compatibility?.changes.get(row.id)?.level === 'breaking') : ordered
+    const ordered = diff
+      ? breakingFirst(comparisonRows(model), compatibility, row => breaksWithParts(row, routeParts, compatibility))
+      : revisionRows(model, side)
+    const declarations = ordered.filter(row => !routeParts.routes.has(row.id))
+    const listed = breakingOnly ? declarations.filter(row => breaksWithParts(row, routeParts, compatibility)) : declarations
     return sectionOrder.flatMap(id => listed.filter(row => sectionOf(row) === id))
-  }, [model, diff, side, compatibility, breakingOnly, sectionOf])
+  }, [model, diff, side, compatibility, breakingOnly, sectionOf, routeParts])
   // What the view presents (the Changes scope's, or every row) and, past the limit, what it draws of it: every change,
   // each with the declarations containing it, however many, then the rest up to the limit (kit `listCap`), so the
   // limit only ever leaves out declarations that didn't change.
-  const presented = useMemo(() => (scope ? all.filter(row => scope.shown.has(row.id)) : all), [scope, all])
-  const cap = useMemo(() => listCap(model, presented, declarationLimit, scope?.changes), [model, presented, scope])
+  const presented = useMemo(() => (effectiveScope ? all.filter(row => effectiveScope.shown.has(row.id)) : all), [effectiveScope, all])
+  const cap = useMemo(() => listCap(model, presented, declarationLimit, capChanges), [model, presented, capChanges])
   const drawnIds = cap.include
   // The Changes scope folds each run of declarations it doesn't show (both panes alike, from the union's IDs), and the
   // limit counts only the declarations it draws.
   const shownScope = useMemo(() => {
-    if (!scope) return undefined
+    if (!effectiveScope) return undefined
     const within = (ids: ReadonlySet<string>) => new Set([...ids].filter(id => drawnIds.has(id)))
-    return {changes: within(scope.changes), context: within(scope.context), shown: drawnIds}
-  }, [scope, drawnIds])
+    return {changes: within(effectiveScope.changes), context: within(effectiveScope.context), shown: drawnIds}
+  }, [effectiveScope, drawnIds])
   const rows = presented.filter(row => drawnIds.has(row.id))
   const scopeTotal = presented.length
   const folded = useSectionFolds(shownScope ? all : rows, sectionOf, shownScope)
@@ -321,10 +327,7 @@ function DeclarationsView(props: RendererProps<typeof accepts>) {
   // The path prefix every route of the revision shown shares (After in the diff, as the summary bar counts), which a
   // compact list shows once on its Routes section. Taken from that revision alone, an unchanged route reads the same
   // whatever the other adds or removes; a removed route outside the prefix keeps its whole path (`withoutRoutePrefix`).
-  const routePrefix = useMemo(
-    () => sharedRoutePrefix(model[side].entities.filter(entity => sections[side].get(entity.id) === 'routes')),
-    [model, sections, side],
-  )
+  const routePrefix = useMemo(() => routesPrefix(model, sections[side], side), [model, sections, side])
   // The definition's words for its kinds, as the summary bar counts them (`presentation.kinds.<kind>.noun`).
   const kinds = (init.projection as RendererProjection | undefined)?.kinds
   const noun = (items: readonly EntityChange<Entity>[], count: number) =>
@@ -356,7 +359,7 @@ function DeclarationsView(props: RendererProps<typeof accepts>) {
     // Its title says what the section holds in what is shown (a pane's revision, or both in the diff), whatever
     // **Breaking only** leaves of it.
     const entities = model.entities
-      .filter(row => (diff || row[side]) && sectionOf(row) === id)
+      .filter(row => (diff || row[side]) && !routeParts.routes.has(row.id) && sectionOf(row) === id)
       .flatMap(row => (diff ? (row.after ?? row.before) : row[side]) ?? [])
     const count = sectionCount(
       inSection,
@@ -368,6 +371,7 @@ function DeclarationsView(props: RendererProps<typeof accepts>) {
     return [{section: apiSection(id, entities), entries: inSection, count, prefix}]
   })
   const notices = (compatibility?.notices.length ?? 0) > 0 || total > drawn
+  const partOptions = {side, comparing, emphasis: emphasisOf, compatibility, onSelect, selectedId}
   const row = (entry: Folded<EntityChange<Entity>>) => {
     if (entry.type === 'fold') {
       return (
@@ -412,6 +416,7 @@ function DeclarationsView(props: RendererProps<typeof accepts>) {
             <Attributes row={item} emphasized={emphasisOf(item) > 0} />
           </div>
           <DataChanges row={item} emphasis={emphasisOf(item)} methods={pill} />
+          <RoutePartList route={item} parts={routeParts} diff {...partOptions} />
         </Declaration>
       )
     }
@@ -423,6 +428,7 @@ function DeclarationsView(props: RendererProps<typeof accepts>) {
           <RevisionSignature row={item} side={side} emphasized={emphasis > 0} />
           <Attributes row={item} side={side} emphasized={emphasis > 0} />
         </div>
+        <RoutePartList route={item} parts={routeParts} diff={false} {...partOptions} />
       </Declaration>
     )
   }

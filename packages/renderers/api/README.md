@@ -46,16 +46,17 @@ each kind by its own noun and adds the estimated tokens of every definition.
 `api/v0` entities, one per declaration. Declaration kinds (`function`, `class`,
 `interface`, `method`, …) carry a string `data.signature`; any other entity
 shows its kind instead. `contains` relationships qualify nested names (`Pet.id`)
-and keep them in their container's section; others are ignored. Rows are listed
-in ID order within their section; at most 500 rows are shown, with a notice, but
-every change is always drawn, with the declarations containing it. A
-declaration's qualified name is shown under its label only when it differs from
-the label; in a list of more than 30 rows, rows are compact and a nested
-declaration is named by its qualified name alone, from its package down (a
-package or module, by `contract.declaration`, written by its own name, the last
-segment of its import path before any `/vN`, or as many last segments as tell
-apart packages of the same own name: `client/dynamic`, `server/dynamic`). It
-wraps (`BreakableText`) where its row is taller than a line anyway, its
+and keep them in their container's section, and what a route contains that isn't
+a route is drawn inside its row ([Route parts](#route-parts)); others are
+ignored. Rows are listed in ID order within their section; at most 500 rows are
+shown, with a notice, but every change is always drawn, with the declarations
+containing it. A declaration's qualified name is shown under its label only when
+it differs from the label; in a list of more than 30 rows, rows are compact and
+a nested declaration is named by its qualified name alone, from its package down
+(a package or module, by `contract.declaration`, written by its own name, the
+last segment of its import path before any `/vN`, or as many last segments as
+tell apart packages of the same own name: `client/dynamic`, `server/dynamic`).
+It wraps (`BreakableText`) where its row is taller than a line anyway, its
 signature wrapping or stacked under it; only a row that would otherwise be one
 line keeps it to one line, cut at its start by CSS (the button runs right to
 left around its left-to-right text, so its ellipsis is at its left) and marked
@@ -90,6 +91,43 @@ ellipsis (the full label is its tooltip) only when its column can't fit it.
 
 The host's summary bar counts every declaration, whatever its kind, as one
 figure (`36 declarations +10 −1 ~6`); the view draws no summary line.
+
+### Route parts
+
+A route is a declaration of a route kind: `operation`, `webhook`, `route`,
+`mount`, `scope`, `forward`, `pipeline`, `live_session`, `middleware` and
+`unresolved` ([`sections.ts`](src/sections.ts) `isRouteKind`). What a route
+contains is either a route of its own or a part of it, and the test is the
+contained entity's kind alone:
+
+- An entity of a route kind is a **sub-route**: a row of its own, whatever
+  contains it, named by its qualified name. So a Rails `scope`'s routes and
+  scopes, a Phoenix `pipeline`'s or `live_session`'s routes, a `mount` or
+  `forward`, and an operation an OpenAPI callback holds stay rows.
+- Any other entity with a route among its containers (`contains`) is a **part**
+  of the nearest one ([`route-parts.ts`](src/route-parts.ts) `routePartPlaces`):
+  an operation's own parameters, the properties its request body or responses
+  declare in place (multipart form fields included), and a response, request
+  body, header, callback or anything else it contains. A part is never a row of
+  its own; it is drawn inside its route's row, and a part's own parts are set in
+  under it, as they are contained.
+
+A route's parts are in one disclosure under its signature, named for the kinds
+it holds (**Parameters**, **Parameters and properties**) and counting its
+changed parts (`(1 changed)`). With more than one kind, each kind is titled in
+it: parameters, then request body, properties, responses, headers, callbacks,
+links and examples, then any other kind by name, titled as written. Each part
+keeps its name, signature, attributes, changed fields, compatibility and change
+status, and is selectable, a change the host counts while it is drawn. The
+disclosure opens at first when a part is modified in place, changes while its
+route doesn't, is classified, or is selected; a part added or removed with its
+route, which the route's own signature names, waits to be opened. A route counts
+as shown and as a change in the Changes scope and past the limit when one of its
+parts does, and a route one of whose parts breaks is listed with the breaking
+changes and kept by **Breaking only**. Parts aren't counted in a section's
+header or in the shared route prefix. Declarations shared between operations (an
+OpenAPI document's components) aren't contained by them, so they stay rows of
+their own section.
 
 ## Comparison modes
 

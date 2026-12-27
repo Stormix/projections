@@ -67,9 +67,12 @@ export function reasonText(classified: Classified): string {
   return `${phrase}: ${classified.reason}`
 }
 
-/** Breaking changes first, then everything else; each group keeps its order. */
-export function breakingFirst<T extends {id: string}>(rows: readonly T[], compatibility: Compatibility | undefined): T[] {
+/** Breaking changes first (by `breaking`, its own level unless the caller counts more: a route its parts), then everything else; each group keeps its order. */
+export function breakingFirst<T extends {id: string}>(
+  rows: readonly T[],
+  compatibility: Compatibility | undefined,
+  breaking: (row: T) => boolean = row => compatibility?.changes.get(row.id)?.level === 'breaking',
+): T[] {
   if (!compatibility) return [...rows]
-  const breaking = (row: T) => compatibility.changes.get(row.id)?.level === 'breaking'
   return [...rows.filter(breaking), ...rows.filter(row => !breaking(row))]
 }

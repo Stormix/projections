@@ -99,6 +99,69 @@
 .api-declaration-footer {
   grid-column: 1 / -1;
 }
+/*
+ * A route's parts (its parameters, its body's and responses' properties), in a disclosure under its signature: each
+ * part a stack of its name, signature and change, never a row of its own. A part's own parts are set in under it.
+ */
+.api-route-parts {
+  margin-top: var(--projections-space-2);
+  min-width: 0;
+}
+.api-route-parts > summary {
+  cursor: pointer;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+/* Opened, the parts are set in from the route's summary behind a neutral rule, so their statuses read as theirs. */
+.api-route-parts-body {
+  min-width: 0;
+  margin-top: var(--projections-space-1);
+  padding-left: var(--projections-space-3);
+  border-left: var(--projections-border-width) solid var(--border);
+}
+.api-route-part-group {
+  min-width: 0;
+}
+.api-route-part-group + .api-route-part-group {
+  margin-top: var(--projections-space-3);
+}
+.api-route-part-kind {
+  margin: var(--projections-space-2) 0 0;
+  color: var(--muted);
+  font-size: var(--projections-font-size-xs);
+  font-weight: var(--projections-font-weight-semibold);
+  overflow-wrap: anywhere;
+}
+.api-route-part {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--projections-space-1);
+  margin-top: var(--projections-space-2);
+  min-width: 0;
+}
+/* A part's name line: a renamed part's previous label, struck and cut short (as a declaration's), before its name. */
+.api-route-part-head > .api-previous-label {
+  max-width: 100%;
+}
+.api-route-part-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--projections-space-2);
+  min-width: 0;
+  max-width: 100%;
+}
+.api-route-part-name {
+  min-height: 0;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  text-align: start;
+}
+.api-route-part-inside {
+  min-width: 0;
+  padding-left: var(--projections-space-4);
+}
 /* The name line: a long or renamed name truncates. */
 .api-declaration-head {
   display: flex;
@@ -181,7 +244,8 @@
   text-decoration: line-through;
 }
 /* A renamed declaration's previous label gives up its room (down to a letter and the arrow) before the current name does. */
-.api-declaration-head .api-previous-label {
+.api-declaration-head .api-previous-label,
+.api-route-part-head > .api-previous-label {
   display: flex;
   align-items: baseline;
   column-gap: 0.5ch;
@@ -190,7 +254,8 @@
   color: var(--muted);
   white-space: nowrap;
 }
-.api-declaration-head .api-previous-label > [aria-hidden] {
+.api-declaration-head .api-previous-label > [aria-hidden],
+.api-route-part-head > .api-previous-label > [aria-hidden] {
   flex: none;
 }
 .api-view del,

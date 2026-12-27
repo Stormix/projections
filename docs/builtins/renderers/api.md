@@ -69,11 +69,17 @@ routes (`nestjs-routes`). The other declarations come next, with a code icon,
 titled **Components** when they are all an OpenAPI document's schemas,
 parameters and responses and **Declarations** otherwise. **Security schemes** (a
 key) come last. A nested declaration stays in its outermost container's section,
-so a schema's properties stay with the schema. The header also shows how many
-declarations the section lists: in the diff that includes removed ones, so it
-matches the rows. Past the 500 the view draws, it reads how many it draws of how
-many there are (`500 of 600`). A view with only one kind of declaration, such as
-a library's public API, has one section.
+so a schema's properties stay with the schema. What a route contains is decided
+by its kind: another route (a Rails scope's routes, a Phoenix pipeline's) is a
+row of its own, and anything else (an operation's parameters, the fields of its
+request body, its responses and their headers) is a part of the route, drawn
+inside its row in a disclosure named for what it holds (**Parameters and
+properties (1 changed)**), never as a route of its own. Each part keeps its
+signature, change and compatibility, and can be selected. The header also shows
+how many declarations the section lists: in the diff that includes removed ones,
+so it matches the rows. Past the 500 the view draws, it reads how many it draws
+of how many there are (`500 of 600`). A view with only one kind of declaration,
+such as a library's public API, has one section.
 
 Within a section, each declaration gets one row, sorted by ID. The left side
 shows the declaration's label in bold, with its qualified name underneath when

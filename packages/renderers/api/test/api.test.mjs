@@ -26,6 +26,7 @@ import {itemTexts} from '../node_modules/.cache/test/item-text.js'
 import {fieldIsCode} from '../node_modules/.cache/test/data-changes-view.js'
 import {ApiView} from '../node_modules/.cache/test/view.js'
 import {declarationSections, rowSection} from '../node_modules/.cache/test/sections.js'
+import {partGroups, partsSummary, partTitle, routePartPlaces} from '../node_modules/.cache/test/route-parts.js'
 import {nameFit} from '../node_modules/.cache/test/name-fit.js'
 import {compactRows} from '../node_modules/.cache/test/constants.js'
 import {DeclarationName} from '../node_modules/.cache/test/name-view.js'
@@ -33,6 +34,7 @@ import {packageName, packageNames} from '../node_modules/.cache/test/names.js'
 import {routeMethod, sharedRoutePrefix, withoutRoutePrefix} from '../node_modules/.cache/test/routes.js'
 import {Attributes} from '../node_modules/.cache/test/attributes-view.js'
 import {plain} from '../../kit/test/markup.mjs'
+import {Selectable} from '../../kit/dist/react/shell/frame.js'
 
 const noop = () => undefined
 
@@ -1281,6 +1283,240 @@ test('declarations are drawn in sections by the kind of their outermost containe
     [...scoped.matchAll(/class="pk-fold-label[^"]*"[^>]*>([^<]+)</gu)].map(([, label]) => label),
     ['3 unchanged declarations', '2 unchanged declarations'],
   )
+})
+
+test('operation parameters stay inside their operation in every comparison mode', async () => {
+  const operation = signature => ({...declaration('operation:list', signature, 'operation'), label: 'GET /items'})
+  const parameter = (name, type) => ({
+    ...declaration(`parameter:${name}`, `query ${name}?: ${type}`, 'parameter'),
+    label: name,
+  })
+  const document = (signature, parameters) => ({
+    ...api([operation(signature), ...parameters, parameter('shared', 'string')]),
+    relationships: parameters.map(({id}) => ({id: `contains:${id}`, kind: 'contains', from: 'operation:list', to: id})),
+  })
+  const model = await comparison(
+    document('list(removed, changed)', [parameter('removed', 'string'), parameter('changed', 'string')]),
+    document('list(added, changed)', [parameter('added', 'number'), parameter('changed', 'boolean')]),
+  )
+  for (const options of [{diff: true}, {progress: 0}, {progress: 1}]) {
+    const markup = render(props(model, options))
+    assert.deepEqual(Object.keys(rowsOf(markup)), ['operation:list', 'parameter:shared'])
+    assert.match(markup, /<summary[^>]*>Parameters/u)
+    if (options.diff) {
+      const text = plain(markup)
+      assert.match(text, /query removed/u)
+      assert.match(text, /query added/u)
+      assert.match(text, /string/u)
+      assert.match(text, /boolean/u)
+      assert.match(markup, /<details class="api-route-parts" open="">/u)
+    }
+  }
+})
+
+test('parameter-only changes keep their operation visible in Changes scope', async () => {
+  const operation = {...declaration('operation:list', 'list(filter)', 'operation'), label: 'GET /items'}
+  const doc = type => ({
+    ...api([operation, {...declaration('parameter:filter', `query filter?: ${type}`, 'parameter'), label: 'filter'}]),
+    relationships: [{id: 'contains:filter', kind: 'contains', from: 'operation:list', to: 'parameter:filter'}],
+  })
+  const model = await comparison(doc('string'), doc('number'))
+  const changes = new Set(['parameter:filter'])
+  const markup = render({...props(model, {diff: true}), scope: {changes, context: new Set(), shown: changes}})
+  assert.deepEqual(Object.keys(rowsOf(markup)), ['operation:list'])
+  assert.match(markup, /<details class="api-route-parts" open="">/u)
+  assert.match(markup, /class="api-route-part" data-entity-id="parameter:filter"/u)
+  assert.match(markup, /data-projections-select="" aria-pressed="false"/u)
+  assert.match(plain(markup), /string/u)
+  assert.match(plain(markup), /number/u)
+  const readonly = renderToStaticMarkup(createElement(Selectable, {value: false}, createElement(ApiView, props(model, {diff: true}))))
+  assert.match(
+    readonly,
+    /class="api-route-part" data-entity-id="parameter:filter"><span class="api-route-part-head"><button[^>]*tabindex="-1" aria-disabled="true"/u,
+  )
+  const metadata = {compatibility: {version: 0, changes: {'parameter:filter': {level: 'breaking', reason: 'Parameter type changed'}}}}
+  const classifiedMarkup = render({
+    ...props(model, {diff: true}),
+    controls: {breakingOnly: true},
+    init: {mode: 'comparison', comparison: {metadata}},
+  })
+  assert.deepEqual(Object.keys(rowsOf(classifiedMarkup)), ['operation:list'])
+  // A route one of whose parts breaks is listed with the breaking changes, first.
+  const firstModel = await comparison(
+    {...doc('string'), entities: [{...declaration('operation:a', 'a()', 'operation'), label: 'GET /a'}, ...doc('string').entities]},
+    {...doc('number'), entities: [{...declaration('operation:a', 'a(q)', 'operation'), label: 'GET /a'}, ...doc('number').entities]},
+  )
+  const ordered = render({...props(firstModel, {diff: true}), init: {mode: 'comparison', comparison: {metadata}}})
+  assert.deepEqual(Object.keys(rowsOf(ordered)), ['operation:list', 'operation:a'])
+  assert.match(classifiedMarkup, /data-compatibility="breaking"/u)
+  assert.match(plain(classifiedMarkup), /Breaking/u)
+  assert.match(plain(classifiedMarkup), /Parameter type changed/u)
+})
+
+test('removed operation parameters are collapsed when the operation signature shows their removal', async () => {
+  const document = (signature, include) => ({
+    ...api([
+      {...declaration('operation:list', signature, 'operation'), label: 'GET /items'},
+      ...(include ? [{...declaration('parameter:filter', 'query filter?: string', 'parameter'), label: 'filter'}] : []),
+    ]),
+    relationships: include ? [{id: 'contains:filter', kind: 'contains', from: 'operation:list', to: 'parameter:filter'}] : [],
+  })
+  const model = await comparison(document('list(filter)', true), document('list()', false))
+  const markup = render(props(model, {diff: true}))
+  assert.deepEqual(Object.keys(rowsOf(markup)), ['operation:list'])
+  assert.match(markup, /<details class="api-route-parts">/u)
+  assert.match(markup, /<summary>Parameters \(1 changed\)<\/summary>/u)
+})
+
+test('a route-kind container decides parts by the contained kind: routes stay rows, anything else is a part', () => {
+  const contains = (from, to) => ({id: `contains:${to}`, kind: 'contains', from, to})
+  const places = routePartPlaces({
+    entities: [
+      {...declaration('scope:admin', 'scope /admin', 'scope'), label: 'scope'},
+      {...declaration('scope:users', 'scope /users', 'scope'), label: 'users'},
+      {...declaration('route:index', 'GET /admin/users', 'route'), label: 'index'},
+      {...declaration('operation:get', 'get()', 'operation'), label: 'GET /items'},
+      {...declaration('response:200', '200: Item', 'response'), label: '200'},
+      {...declaration('header:etag', 'ETag: string', 'header'), label: 'ETag'},
+      {...declaration('callback:done', 'done', 'callback'), label: 'done'},
+      {...declaration('operation:notify', 'notify()', 'operation'), label: 'POST {$url}'},
+      {...declaration('parameter:event', 'query event: string', 'parameter'), label: 'event'},
+      {...declaration('schema:Item', 'Item', 'schema'), label: 'Item'},
+      {...declaration('property:id', 'id: string', 'property'), label: 'id'},
+    ],
+    relationships: [
+      contains('scope:admin', 'scope:users'),
+      contains('scope:users', 'route:index'),
+      contains('operation:get', 'response:200'),
+      contains('response:200', 'header:etag'),
+      contains('operation:get', 'callback:done'),
+      contains('callback:done', 'operation:notify'),
+      contains('operation:notify', 'parameter:event'),
+      contains('schema:Item', 'property:id'),
+    ],
+  })
+  assert.deepEqual(Object.fromEntries(places), {
+    'response:200': {route: 'operation:get', parent: 'operation:get'},
+    'header:etag': {route: 'operation:get', parent: 'response:200'},
+    'callback:done': {route: 'operation:get', parent: 'operation:get'},
+    'parameter:event': {route: 'operation:notify', parent: 'operation:notify'},
+  })
+  assert.equal(partTitle('media-type'), 'media-type')
+  const row = (id, kind) => ({id, after: {id, kind, label: id}})
+  const groups = partGroups([row('z', 'link-object'), row('b', 'property'), row('a', 'parameter'), row('r', 'response')], undefined)
+  assert.deepEqual(
+    groups.map(group => group.title),
+    ['Parameters', 'Properties', 'Responses', 'link-object'],
+  )
+  assert.equal(partsSummary(groups.slice(0, 2)), 'Parameters and properties')
+  assert.equal(partsSummary(groups), 'Parameters, properties, responses, and link-object')
+})
+
+test("an OpenAPI operation's parameters and multipart body fields are drawn inside it, never as routes", async () => {
+  const model = await comparison(fixture('openapi-before'), fixture('openapi-after'))
+  for (const options of [{diff: true}, {progress: 0}, {progress: 1}]) {
+    const rows = Object.keys(rowsOf(render(props(model, options))))
+    assert.ok(rows.includes('operation:POST /pets/{petId}/photo'), JSON.stringify(rows))
+    assert.deepEqual(
+      rows.filter(id => / (?:path|query|header|body) /u.test(id)),
+      [],
+      `${JSON.stringify(options)}: a part drawn as a row`,
+    )
+  }
+  const markup = render(props(model, {diff: true}))
+  const photo = rowsOf(markup)['operation:POST /pets/{petId}/photo']
+  assert.match(photo, /<summary>Parameters and properties<\/summary>/u)
+  assert.match(rowsOf(markup)['operation:listPets'], /<summary>Parameters \(1 changed\)<\/summary>/u)
+  // Added with a signature that already names it, the new parameter waits in its closed disclosure.
+  assert.match(rowsOf(markup)['operation:listPets'], /<details class="api-route-parts">/u)
+})
+
+test('responses, their headers and request bodies are parts of their operation, nested as they are contained', async () => {
+  const contains = (from, to) => ({id: `contains:${to}`, kind: 'contains', from, to})
+  const document = etag => ({
+    ...api([
+      {...declaration('operation:get', 'get() → 200', 'operation'), label: 'GET /items'},
+      {...declaration('request:body', 'body: {…}', 'request-body'), label: 'body'},
+      {...declaration('property:name', 'name: string', 'property'), label: 'name'},
+      {...declaration('response:200', '200: {…}', 'response'), label: '200'},
+      {...declaration('header:etag', `ETag: ${etag}`, 'header'), label: 'ETag'},
+    ]),
+    relationships: [
+      contains('operation:get', 'request:body'),
+      contains('request:body', 'property:name'),
+      contains('operation:get', 'response:200'),
+      contains('response:200', 'header:etag'),
+    ],
+  })
+  const model = await comparison(document('string'), document('number'))
+  const markup = render(props(model, {diff: true}))
+  assert.deepEqual(Object.keys(rowsOf(markup)), ['operation:get'])
+  assert.match(markup, /<summary>Request body and responses \(1 changed\)<\/summary>/u)
+  assert.match(markup, /<details class="api-route-parts" open="">/u)
+  assert.match(
+    markup,
+    /data-entity-id="response:200">.*?<div class="api-route-part-inside"><div class="api-route-part" data-entity-id="header:etag">/u,
+  )
+  assert.match(
+    markup,
+    /data-entity-id="request:body">.*?<div class="api-route-part-inside"><div class="api-route-part" data-entity-id="property:name">/u,
+  )
+  assert.match(plain(markup), /string/u)
+  assert.match(plain(markup), /number/u)
+})
+
+test('a renamed part keeps its previous label, and a removed part whose container left the route stays in the route', async () => {
+  const contains = (from, to) => ({id: `contains:${to}`, kind: 'contains', from, to})
+  const beforeDocument = {
+    ...api([
+      {...declaration('operation:get', 'get() → 200', 'operation'), label: 'GET /items'},
+      {...declaration('parameter:q', 'query q: string', 'parameter'), label: 'q'},
+      {...declaration('response:200', '200: Item', 'response'), label: '200'},
+      {...declaration('header:etag', 'ETag: string', 'header'), label: 'ETag'},
+    ]),
+    relationships: [
+      contains('operation:get', 'parameter:q'),
+      contains('operation:get', 'response:200'),
+      contains('response:200', 'header:etag'),
+    ],
+  }
+  const afterDocument = {
+    ...api([
+      {...declaration('operation:get', 'get() → 200', 'operation'), label: 'GET /items'},
+      {...declaration('parameter:q', 'query q: string', 'parameter'), label: 'query'},
+      {...declaration('response:200', '200: Item', 'response'), label: '200'},
+    ]),
+    relationships: [contains('operation:get', 'parameter:q')],
+  }
+  const model = await comparison(beforeDocument, afterDocument)
+  const markup = render(props(model, {diff: true}))
+  assert.deepEqual(Object.keys(rowsOf(markup)), ['operation:get', 'response:200'])
+  const operation = rowsOf(markup)['operation:get']
+  assert.match(operation, /<summary>Parameters and headers \(2 changed\)<\/summary>/u)
+  assert.match(operation, /data-entity-id="header:etag"/u)
+  assert.match(
+    operation,
+    /data-entity-id="parameter:q"><span class="api-route-part-head"><span class="api-previous-label">.*?<del>q<\/del>/u,
+  )
+  assert.doesNotMatch(rowsOf(markup)['response:200'], /header:etag/u)
+})
+
+test('routes a route contains stay rows: nested Rails scopes and their routes', async () => {
+  const contains = (from, to) => ({id: `contains:${to}`, kind: 'contains', from, to})
+  const document = path => ({
+    ...api([
+      {...declaration('scope:admin', 'scope /admin', 'scope'), label: 'scope /admin'},
+      {...declaration('scope:users', 'scope /users', 'scope'), label: 'scope /users'},
+      {...declaration('route:index', path, 'route'), label: path},
+    ]),
+    relationships: [contains('scope:admin', 'scope:users'), contains('scope:users', 'route:index')],
+  })
+  const model = await comparison(document('GET /admin/users'), document('GET /admin/users/all'))
+  for (const options of [{diff: true}, {progress: 0}, {progress: 1}]) {
+    const markup = render(props(model, options))
+    assert.deepEqual(Object.keys(rowsOf(markup)), ['route:index', 'scope:admin', 'scope:users'])
+    assert.doesNotMatch(markup, /api-route-parts/u)
+  }
 })
 
 test("a section's header counts the declarations it lists: both revisions' in the diff, its own in a pane", async () => {

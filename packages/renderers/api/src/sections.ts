@@ -35,6 +35,14 @@ const componentKinds: ReadonlySet<string> = new Set(['schema', 'property', 'valu
 export const sectionOrder: readonly SectionId[] = ['routes', 'declarations', 'security']
 
 /**
+ * Whether a declaration of `kind` is a route: a row of the Routes section, whatever contains it. What a route contains
+ * that isn't one is a part of it, drawn inside its row (`routePartPlaces`).
+ */
+export function isRouteKind(kind: string): boolean {
+  return routeKinds.has(kind)
+}
+
+/**
  * Each of one revision's declarations' sections, by entity ID: the kind of the outermost declaration containing it
  * (`contains`), so a schema's properties stay with their schema and a scope's routes with their scope.
  */
@@ -60,7 +68,7 @@ export function declarationSections(extraction: Pick<Extraction, 'entities' | 'r
 
 /** The section a root declaration's kind puts it in: routes, security, or else declarations. */
 function sectionOfKind(kind: string): SectionId {
-  if (routeKinds.has(kind)) return 'routes'
+  if (isRouteKind(kind)) return 'routes'
   return securityKinds.has(kind) ? 'security' : 'declarations'
 }
 
