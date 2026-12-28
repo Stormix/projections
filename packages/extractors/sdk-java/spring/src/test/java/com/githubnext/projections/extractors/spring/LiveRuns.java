@@ -80,12 +80,29 @@ public final class LiveRuns {
      * @throws InterruptedException waiting for it was interrupted
      */
     public static String run(JsonValue inputs, Path root, Path path, Path javaHome) throws IOException, InterruptedException {
+        return run(LiveExtractor.class, inputs, root, path, javaHome);
+    }
+
+    /**
+     * {@link #run(JsonValue, Path, Path, Path)} for the extractor whose main class is {@code extractor}.
+     *
+     * @param extractor the extractor's main class
+     * @param inputs the definition's inputs
+     * @param root the revision
+     * @param path the PATH
+     * @param javaHome the JAVA_HOME, or null
+     * @return its stdout
+     * @throws IOException it can't be run
+     * @throws InterruptedException waiting for it was interrupted
+     */
+    public static String run(Class<?> extractor, JsonValue inputs, Path root, Path path, Path javaHome)
+            throws IOException, InterruptedException {
         Path temporary = Files.createDirectories(root.resolveSibling(root.getFileName() + ".tmp"));
         ProcessBuilder builder = new ProcessBuilder(
                 Path.of(System.getProperty("java.home"), "bin", "java").toString(),
                 "-cp",
                 System.getProperty("java.class.path"),
-                LiveExtractor.class.getName());
+                extractor.getName());
         Map<String, String> environment = builder.environment();
         environment.clear();
         environment.put("PATH", path.toString());

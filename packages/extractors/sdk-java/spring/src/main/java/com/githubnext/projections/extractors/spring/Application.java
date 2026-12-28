@@ -15,17 +15,18 @@ import java.util.SortedMap;
 import java.util.TreeMap;
 
 /**
- * What an extraction runs: the application's project directory, its build, the main class and every property the
- * application starts with, resolved from {@link SpringDiOptions} for the revision a run examines ({@link #read}).
+ * What a launch runs ({@link SpringLaunch}): the application's project directory, its build, the main class and every
+ * property the application starts with, resolved from {@link LaunchOptions} for the revision a run examines
+ * ({@link #read}).
  *
  * @param project the application's project directory, on disk, made absolute
  * @param build the project's build: the options', or detected ({@link BuildTool#detect})
  * @param mainClass the main class, or null to find the one {@code @SpringBootApplication} class with a main method
- * @param properties every property the application starts with ({@link SpringDiOptions#effectiveProperties}), in
+ * @param properties every property the application starts with ({@link LaunchOptions#effectiveProperties}), in
  *     order of name
  */
 public record Application(Path project, BuildTool build, String mainClass, Map<String, String> properties) {
-    /** The summary of a project directory that has no build spring-di runs. */
+    /** The summary of a project directory that has no build a launch runs. */
     private static final String NO_BUILD =
             "No Gradle or Maven build was found in the project directory: set inputs.project to the Spring Boot application's project, or set inputs.build";
 
@@ -52,16 +53,16 @@ public record Application(Path project, BuildTool build, String mainClass, Map<S
      * null when the revision doesn't have its project (before it was added), which is recorded as a missing input.
      *
      * @param request the request
-     * @param options the definition's inputs
+     * @param options the definition's launch inputs ({@link SpringDiOptions#launch} for spring-di's)
      * @return the application, or null
      * @throws ExtractorFailedException an option is invalid, the project isn't a directory, or it has no build
      */
-    public static Application read(Request request, SpringDiOptions options) {
-        String project = SpringDiOptions.projectPath(options.project());
+    public static Application read(Request request, LaunchOptions options) {
+        String project = LaunchOptions.projectPath(options.project());
         if (options.mainClass() != null) {
-            SpringDiOptions.mainClassName(options.mainClass());
+            LaunchOptions.mainClassName(options.mainClass());
         }
-        SpringDiOptions.checkProperties(options.properties(), options.profiles());
+        LaunchOptions.checkProperties(options.properties(), options.profiles());
         if (!exists(request, project)) {
             return null;
         }
@@ -69,10 +70,10 @@ public record Application(Path project, BuildTool build, String mainClass, Map<S
         try {
             directory = request.resolvePath(project);
         } catch (ExtractorInputException refused) {
-            throw Extractor.fail(SpringDiOptions.PROJECT, Diagnostic.of(refused.getMessage()));
+            throw Extractor.fail(LaunchOptions.PROJECT, Diagnostic.of(refused.getMessage()));
         }
         if (!Files.isDirectory(directory)) {
-            throw Extractor.fail(SpringDiOptions.PROJECT, Diagnostic.of("Not a directory").at(project));
+            throw Extractor.fail(LaunchOptions.PROJECT, Diagnostic.of("Not a directory").at(project));
         }
         BuildTool build = options.build() != null ? options.build() : BuildTool.detect(directory);
         if (build == null) {
@@ -98,7 +99,7 @@ public record Application(Path project, BuildTool build, String mainClass, Map<S
         try {
             return Files.exists(request.resolvePath(project, true), LinkOption.NOFOLLOW_LINKS);
         } catch (ExtractorInputException refused) {
-            throw Extractor.fail(SpringDiOptions.PROJECT, Diagnostic.of(refused.getMessage()));
+            throw Extractor.fail(LaunchOptions.PROJECT, Diagnostic.of(refused.getMessage()));
         }
     }
 
@@ -135,11 +136,11 @@ public record Application(Path project, BuildTool build, String mainClass, Map<S
     public void check() {
         if (!Files.isDirectory(project)) {
             throw Extractor.fail(
-                    SpringDiOptions.PROJECT, Diagnostic.of("inputs.project must be the application's project directory"));
+                    LaunchOptions.PROJECT, Diagnostic.of("inputs.project must be the application's project directory"));
         }
         if (mainClass != null) {
-            SpringDiOptions.mainClassName(mainClass);
+            LaunchOptions.mainClassName(mainClass);
         }
-        SpringDiOptions.checkProperties(properties, null);
+        LaunchOptions.checkProperties(properties, null);
     }
 }

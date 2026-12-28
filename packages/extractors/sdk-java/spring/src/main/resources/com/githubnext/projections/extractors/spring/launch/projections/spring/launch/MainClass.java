@@ -1,4 +1,4 @@
-package projections.spring;
+package projections.spring.launch;
 
 import java.io.IOException;
 import java.lang.reflect.Method;
@@ -11,19 +11,19 @@ import java.util.stream.Stream;
 import org.springframework.core.annotation.MergedAnnotations;
 
 /** The application's main class: the configured one, or the one `@SpringBootApplication` class with a main method. */
-final class MainClass {
+public final class MainClass {
     private static final String BOOT_APPLICATION = "org.springframework.boot.autoconfigure.SpringBootApplication";
 
     private MainClass() {}
 
     /** The configured main class, or the one `@SpringBootApplication` class in the project's own output. */
-    static Class<?> find(Extractor.Options options) throws Extractor.Failure {
+    public static Class<?> find(Launch.Options options) throws Launch.Failure {
         ClassLoader loader = Thread.currentThread().getContextClassLoader();
         if (options.mainClass() != null) {
             try {
                 return Class.forName(options.mainClass(), false, loader);
             } catch (ClassNotFoundException error) {
-                throw new Extractor.Failure("inputs.mainClass " + options.mainClass() + " is not on the application's runtime classpath", error);
+                throw new Launch.Failure("inputs.mainClass " + options.mainClass() + " is not on the application's runtime classpath", error);
             }
         }
         Set<String> found = new TreeSet<>();
@@ -42,18 +42,18 @@ final class MainClass {
                     }
                 }
             } catch (IOException error) {
-                throw new Extractor.Failure("Cannot read the application's classes in " + directory, error);
+                throw new Launch.Failure("Cannot read the application's classes in " + directory, error);
             }
         }
         if (found.size() != 1) {
-            throw new Extractor.Failure(found.isEmpty()
+            throw new Launch.Failure(found.isEmpty()
                 ? "No @SpringBootApplication class with a main method was found in the project's classes. Set inputs.mainClass."
                 : "More than one @SpringBootApplication class with a main method was found (" + String.join(", ", found) + "). Set inputs.mainClass.");
         }
         try {
             return Class.forName(found.iterator().next(), false, loader);
         } catch (ClassNotFoundException error) {
-            throw new Extractor.Failure("Cannot load " + found.iterator().next(), error);
+            throw new Launch.Failure("Cannot load " + found.iterator().next(), error);
         }
     }
 

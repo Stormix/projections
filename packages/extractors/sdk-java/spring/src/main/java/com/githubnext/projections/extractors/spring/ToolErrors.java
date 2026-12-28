@@ -13,10 +13,10 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * A tool's error in the words spring-di's failures have always said it: which tool failed and how, after what the
- * extractor was doing ({@code Extractor tool gradle failed: gradle exited with exit code 1: …}), and, for one that
- * didn't start, that it should be installed and the system's reason. A failure's first error is that, after
- * spring-di's own context.
+ * A tool's error in the words spring-di's failures have always said it, and every launch's ({@link SpringLaunch}): which
+ * tool failed and how, after what the extractor was doing ({@code Extractor tool gradle failed: gradle exited with exit
+ * code 1: …}), and, for one that didn't start, that it should be installed and the system's reason. A failure's first
+ * error is that, after the extractor's own context.
  */
 final class ToolErrors {
     /** Whether this is Windows, where wrappers are {@code .bat} or {@code .cmd} files and programs {@code .exe} ones. */
@@ -51,7 +51,7 @@ final class ToolErrors {
     /** How the system says a file isn't there. */
     private static final String NO_SUCH_FILE = "No such file or directory";
 
-    /** The marker before the helper's diagnosis of its failure, the last thing it writes. */
+    /** The marker before the helper's diagnosis of its failure, the last thing it writes ({@code Launch.FAILURE_MARKER}). */
     static final String FAILURE_MARKER = "Projections.Spring failure:";
 
     private ToolErrors() {}

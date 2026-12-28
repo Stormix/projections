@@ -16,11 +16,11 @@ import com.githubnext.projections.extractor.Request;
 @FunctionalInterface
 public interface BeanModelSource {
     /**
-     * The application's own beans: the application the options select ({@link Application#read}), built with its own
+     * The application's own beans: the application the options select ({@link Application#read} with {@link SpringDiOptions#launch}), built with its own
      * build and run with the helper ({@link SpringDi#analyze}); none when the revision doesn't have its project.
      */
     BeanModelSource LIVE = (request, options) -> {
-        Application application = Application.read(request, options);
+        Application application = Application.read(request, options.launch());
         return application == null ? null : SpringDi.analyze(request, application);
     };
 

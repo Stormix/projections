@@ -98,17 +98,17 @@ public final class ToolchainTest {
                 + "\"revision\":{\"kind\":\"working-tree\",\"ref\":\"working-tree\","
                 + "\"commit\":\"0000000000000000000000000000000000000000\",\"dirty\":false}},"
                 + "\"capabilities\":{\"trusted\":true,\"network\":false}}";
-        assertEqual(repository.normalize(), Helper.repositoryRoot(Request.read(json)));
+        assertEqual(repository.normalize(), SpringLaunch.repositoryRoot(Request.read(json)));
     }
 
     @Test
     void theTemporaryDirectoryIsTheRunnersAsRustFindsIt() {
-        assertEqual(Path.of("/runner/tmp"), Helper.temporaryDirectory(Map.of("TMPDIR", "/runner/tmp"), false));
-        assertEqual(Path.of("C:/runner/tmp"), Helper.temporaryDirectory(Map.of("TEMP", "C:/runner/tmp"), true));
-        assertEqual(Path.of("C:/tmp"), Helper.temporaryDirectory(Map.of("TMP", "C:/tmp", "TEMP", "C:/other"), true));
+        assertEqual(Path.of("/runner/tmp"), SpringLaunch.temporaryDirectory(Map.of("TMPDIR", "/runner/tmp"), false));
+        assertEqual(Path.of("C:/runner/tmp"), SpringLaunch.temporaryDirectory(Map.of("TEMP", "C:/runner/tmp"), true));
+        assertEqual(Path.of("C:/tmp"), SpringLaunch.temporaryDirectory(Map.of("TMP", "C:/tmp", "TEMP", "C:/other"), true));
         Path jdk = Path.of(System.getProperty("java.io.tmpdir"));
-        assertEqual(jdk, Helper.temporaryDirectory(Map.of("TMPDIR", ""), false));
-        assertEqual(jdk, Helper.temporaryDirectory(Map.of("TMPDIR", "/ignored"), true));
+        assertEqual(jdk, SpringLaunch.temporaryDirectory(Map.of("TMPDIR", ""), false));
+        assertEqual(jdk, SpringLaunch.temporaryDirectory(Map.of("TMPDIR", "/ignored"), true));
     }
 
     @Test
@@ -160,7 +160,7 @@ public final class ToolchainTest {
         for (String flag : List.of("--release", "17", "-proc:none", "-nowarn", "-XDsuppressNotes")) {
             assertTrue(calls.get(1).contains(flag), calls.get(1).toString());
         }
-        assertEqual((long) Helper.SOURCES.size(), calls.get(1).stream().filter(argument -> argument.endsWith(".java")).count());
+        assertEqual((long) (SpringLaunch.SOURCES.size() + Helper.SOURCES.size()), calls.get(1).stream().filter(argument -> argument.endsWith(".java")).count());
         List<String> java = calls.get(2);
         assertEqual("java", java.get(0));
         int main = java.indexOf("projections.spring.Extractor");
@@ -197,7 +197,7 @@ public final class ToolchainTest {
         }
         Path root = recorded("{\"build\":\"maven\",\"profiles\":[\"demo\"]}", "pom.xml", "mvnw");
         Map<String, String> started = properties(root);
-        SpringDiOptions.WITHOUT_SERVICES.forEach((name, value) -> assertEqual(value, started.get(name)));
+        LaunchOptions.WITHOUT_SERVICES.forEach((name, value) -> assertEqual(value, started.get(name)));
         assertEqual("demo", started.get("spring.profiles.active"));
         LiveRuns.remove(root);
         root = recorded("{\"build\":\"maven\",\"properties\":{\"spring.docker.compose.enabled\":\"true\",\"app.mode\":\"x\"}}",

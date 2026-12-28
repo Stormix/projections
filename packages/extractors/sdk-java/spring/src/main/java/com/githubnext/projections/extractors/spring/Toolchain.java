@@ -14,7 +14,7 @@ import java.util.Map;
 
 /**
  * The project's own toolchain: its Gradle or Maven build, which reports the application's runtime classpath, and its
- * JDK, which compiles and runs the helper.
+ * JDK, which compiles and runs the helper ({@link SpringLaunch}).
  */
 final class Toolchain {
     /** The {@code javac} options that keep a compilation that succeeds from writing warnings or notes. */
@@ -117,8 +117,9 @@ final class Toolchain {
         return GRADLE_INIT.replace(QUIET_JAVAC_PLACEHOLDER, "[" + String.join(", ", quoted) + "]");
     }
 
-    /** Builds the selected Gradle project's main classes and reads its runtime classpath. */
-    static Classpath gradle(Path root, Path project, Request request, Path scratch, Map<String, String> environment)
+    /** Builds the selected Gradle project's main classes and reads its runtime classpath, for {@code extractor}. */
+    static Classpath gradle(
+            Path root, Path project, Request request, Path scratch, Map<String, String> environment, String extractor)
             throws IOException {
         String executable = launcher(root, project, "gradlew", "gradle");
         Path init = scratch.resolve("projections.init.gradle");
@@ -143,7 +144,7 @@ final class Toolchain {
             String said = ToolErrors.unavailable(
                     error,
                     executable,
-                    "spring-di runs the project's Gradle build: commit the Gradle wrapper (gradlew) or put gradle on PATH");
+                    extractor + " runs the project's Gradle build: commit the Gradle wrapper (gradlew) or put gradle on PATH");
             // The task exists only in a project that applies the java plugin; any other failure is the build's own.
             if (said.contains("'projectionsClasspath' not found")) {
                 throw ToolErrors.failing(
@@ -162,8 +163,9 @@ final class Toolchain {
         return new Classpath(split(lines.isEmpty() ? null : lines.get(0)), split(lines.size() > 1 ? lines.get(1) : null));
     }
 
-    /** Compiles the Maven project and reads its runtime classpath. */
-    static Classpath maven(Path root, Path project, Request request, Path scratch, Map<String, String> environment) {
+    /** Compiles the Maven project and reads its runtime classpath, for {@code extractor}. */
+    static Classpath maven(
+            Path root, Path project, Request request, Path scratch, Map<String, String> environment, String extractor) {
         String executable = launcher(root, project, "mvnw", "mvn");
         Path report = scratch.resolve("classpath.txt");
         List<String> arguments = List.of(
@@ -182,7 +184,7 @@ final class Toolchain {
             String said = ToolErrors.unavailable(
                     error,
                     executable,
-                    "spring-di runs the project's Maven build: commit the Maven wrapper (mvnw) or put mvn on PATH");
+                    extractor + " runs the project's Maven build: commit the Maven wrapper (mvnw) or put mvn on PATH");
             String summary = ToolErrors.missing(error)
                     ? "Maven can't be run: commit the Maven wrapper (mvnw), or put mvn on PATH where extraction runs"
                     : BUILD_FAILED;

@@ -109,7 +109,7 @@ public final class SpringDi {
         SortedMap<String, String> given = new TreeMap<>(Models.CODE_POINTS);
         given.putAll(properties);
         return new Stage<>(STAGE_METADATA, container -> {
-            SpringDiOptions.checkProperties(given, null);
+            LaunchOptions.checkProperties(given, null);
             container.describe(include, given);
         });
     }

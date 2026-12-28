@@ -81,7 +81,7 @@ final class Composition {
         model.put("springBoot", bootVersion());
         model.put("mainClass", application.getName());
         model.put("applicationPackages", packages);
-        model.put("uninitialized", new ArrayList<>(factory.uninitialized));
+        model.put("uninitialized", new ArrayList<>(factory.uninitialized()));
         model.put("beans", facts);
         return model;
     }

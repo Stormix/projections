@@ -35,10 +35,11 @@ implementation's output.
 The library builds the application with its own Gradle or Maven build and runs
 its main method with the
 [helper](src/main/resources/com/githubnext/projections/extractors/spring/helper/projections/spring),
-first-party Java source this library ships as resources. The helper imports only
-the JDK and Spring, so it's compiled at extraction time with the repository's
-JDK against the application's own runtime classpath: no Spring, or any other
-library, is bundled.
+first-party Java source this library ships as resources, through
+[the shared launch](#the-shared-launch) every Spring extractor uses. The helper
+imports only the JDK, Spring and the launch's own sources, so it's compiled at
+extraction time with the repository's JDK against the application's own runtime
+classpath: no Spring, or any other library, is bundled.
 
 - The build is `inputs.build`, else detected (`BuildTool.detect`): Gradle when
   the project has a Gradle build or settings file, else Maven for a `pom.xml`.
@@ -49,9 +50,15 @@ library, is bundled.
   in the extraction's scratch directory; Maven runs `process-classes` and
   `dependency:build-classpath`.
 - The repository's JDK is `JAVA_HOME`'s, else `javac` and `java` on PATH. It
-  compiles the helper (`--release 17`) in a scratch directory in the system's
-  temporary directory, then runs it as `projections.spring.Extractor` with the
-  application's classes, its main class and every property it starts with.
+  compiles the launch's sources and the helper (`--release 17`) in a scratch
+  directory in the system's temporary directory, then runs it as
+  `projections.spring.Extractor` with the application's classes, its main class
+  and every property it starts with.
+- The helper starts the application with spring-di's start (`Start.defaults()`
+  with a bean factory that records each dependency it resolves): not as a web
+  application, with Flyway's migrations, Liquibase's changelogs and Spring
+  Boot's SQL scripts switched off, and abandoned once its context has started,
+  so no runner is called.
 - A failure says why in `spring-di`'s words: no build, a build tool or JDK that
   can't be run, a build that failed or isn't a Java project, an empty classpath,
   a helper that doesn't compile (an application before Spring Boot 3), and the
@@ -59,13 +66,13 @@ library, is bundled.
 
 ## The core
 
-- `SpringDiOptions.read(request)` reads the definition's inputs once
-  (`snapshot`, `project`, `build`, `include`, `mainClass`, `properties`,
-  `profiles`), failing as the built-in does on an invalid one; it's the only
-  class that reads them. `effectiveProperties()` is every property the
-  application starts with: `SpringDiOptions.WITHOUT_SERVICES`, which start it
-  without the services it would start or connect to, then `properties` and the
-  profiles over them.
+- `SpringDiOptions.read(request)` reads the definition's inputs once, failing as
+  the built-in does on an invalid one; it's the only class that reads them:
+  spring-di's own (`snapshot`, `include`) and the launch's, `launch()`
+  (`LaunchOptions`: `project`, `build`, `mainClass`, `properties`, `profiles`).
+  `effectiveProperties()` is every property the application starts with:
+  `LaunchOptions.WITHOUT_SERVICES`, which start it without the services it would
+  start or connect to, then `properties` and the profiles over them.
 - `BeanModel` is the bean model the helper reads from the application's own bean
   factory: Spring's versions, the main class, the application's packages, the
   beans whose database initialization didn't run, and every `Bean`, with
@@ -91,12 +98,12 @@ library, is bundled.
 
 - `SpringDi.compose(model, pipeline)` draws a model with a composition, without
   running anything: a pinned model, or one a test writes.
-- `Application.read(request, options)` resolves the `Application` the options
-  select in the revision: its project directory, build, main class and every
-  property it starts with; none when the revision doesn't have the project.
-  `SpringDi.analyze(request, application)` builds and runs it, and returns its
-  bean model. `BeanModelSource.LIVE` is both, the source of the built-in's
-  model.
+- `Application.read(request, options.launch())` resolves the `Application` the
+  options select in the revision: its project directory, build, main class and
+  every property it starts with; none when the revision doesn't have the
+  project. `SpringDi.analyze(request, application)` builds and runs it, and
+  returns its bean model. `BeanModelSource.LIVE` is both, the source of the
+  built-in's model.
 - `SpringDi.extract(request, compose)` is the whole extractor: it checks the
   run's trust when the definition runs the application, reads the options, and
   draws the model the application gives with `compose(options)`.
@@ -106,6 +113,69 @@ library, is bundled.
   without the snapshot, or without the project, has no beans.
   `SpringDi.run(compose)` runs `extract` as the extractor process, so the
   built-in is `SpringDi.run(SpringDi::defaults)`.
+
+## The shared launch
+
+Every Spring extractor that runs the application reads it with the same stage,
+`SpringLaunch.run(request, application, helper)`, rather than a copy of it: it
+checks the run's trust and the application, builds it with its own Gradle or
+Maven, finds its runtime classpath and the repository's JDK, compiles the
+launch's sources (`SpringLaunch.SOURCES`) with the extractor's own helper
+against that classpath, runs the helper, and returns what it wrote on stdout. A
+failure is worded with the extractor's name. `spring-di` is that stage with its
+own helper, whose output is the bean model.
+
+A second extractor brings three parts of its own:
+
+- its inputs, `LaunchOptions.read(request, "<name>")` (the launch's inputs,
+  checked as `spring-di` checks them), beside any of its own;
+- its helper, a `LaunchHelper`: JDK-and-Spring-only Java source it ships as its
+  own resources, beside a class of its own, with its main class and, after the
+  launch's, arguments of its own (`withArguments`);
+- what it draws from the helper's output.
+
+```java
+static final LaunchHelper ROUTES = new LaunchHelper(
+        "spring-routes", Routes.class, "helper/", List.of("projections/routes/Reader.java"), "projections.routes.Reader");
+
+Application application = Application.read(request, LaunchOptions.read(request, "spring-routes"));
+String written = application == null ? null : SpringLaunch.run(request, application, ROUTES);
+```
+
+The helper imports the launch from `projections.spring.launch`. `Launch.main` is
+its process: it reads the launch's arguments (`Launch.Options`), keeps stdout
+for what the helper writes, and writes a `Launch.Failure` where the extractor
+reads it. `Launch.run(options, start, reader)` finds the main class (the one
+`@SpringBootApplication` class with a main method, unless `inputs.mainClass`
+names it), runs its main method under Spring Boot's `SpringApplicationHook` with
+every property first, and calls `reader` with the started application
+(`Launch.Launched`: its main class, context and the beans whose database
+initialization didn't run). Flyway's migrations, Liquibase's changelogs and
+Spring Boot's SQL scripts are created but never run (`Databases`). `Start` says
+the rest:
+
+| `Start`                         | What it does                                                                                                      |
+| ------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `defaults()`                    | spring-di's: not a web application, a `LaunchBeanFactory`, and the run abandoned once its context has started.    |
+| `keepingWebType()`              | The application keeps its own web type, and Spring's bean factory.                                                |
+| `holding()`                     | The run is held once started, on a thread named `main`, which reads and closes it, rather than abandoned.         |
+| `beanFactory(factory, needs)`   | A `LaunchBeanFactory` of the helper's own, for a non-web application: spring-di's records dependency resolution.  |
+| `lifecycleProcessor(processor)` | The context's lifecycle processor: one that starts nothing keeps web servers and message listeners from starting. |
+| `onContextLoaded(callback)`     | Called with the context once it's loaded, before it's refreshed: to add bean post-processors, say.                |
+
+```java
+public static void main(String[] args) throws IOException {
+    Launch.main(args, options -> Launch.run(
+            options,
+            Start.defaults().keepingWebType().holding().lifecycleProcessor(context -> new NothingStarts()),
+            launched -> Json.write(RouteReader.read(launched.context()))));
+}
+```
+
+[`LaunchTest`](src/test/java/com/githubnext/projections/extractors/spring/LaunchTest.java)
+holds a second extractor to it, with a helper of its own that isn't a bean
+model, in both spring-di's start and one that keeps the web type and holds the
+run.
 
 ## Stages
 
@@ -221,8 +291,10 @@ build, `javac` and `java` are POSIX shell scripts that answer as the real tools
 do, run as the extractor process with them on its PATH or in its `JAVA_HOME`
 ([`fixtures/goldens/live`](src/test/resources/fixtures/goldens/live)), so it
 skips on Windows. `ToolchainTest` checks the arguments and properties the build
-and the JDK are given, and `HelperTest` compiles and runs the helper's diagnoses
-with this JDK, without Spring
+and the JDK are given, `LaunchTest` runs a second extractor through the shared
+launch with this JDK and Spring stand-ins
+([`fixtures/launch`](src/test/resources/fixtures/launch)), and `HelperTest`
+compiles and runs the helper's diagnoses with this JDK, without Spring
 ([`fixtures/helper-checks`](src/test/resources/fixtures/helper-checks)). Until
 the Rust built-in is removed, `HelperTest` and `ToolchainTest` also hold the
 helper's sources, its checks and the Gradle init script to the Rust crate's,

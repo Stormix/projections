@@ -29,29 +29,49 @@ public final class HelperTest {
         }
     }
 
-    @Test
-    void theHelperIsFirstPartyJavaSourceUsingOnlyTheJdkAndTheApplicationsSpring() throws IOException {
-        List<String> found = new ArrayList<>();
-        try (Stream<Path> files = Files.walk(helper())) {
-            files.filter(Files::isRegularFile).forEach(file -> found.add(helper().relativize(file).toString().replace('\\', '/')));
+    /** The directory of the launch's helper sources among this library's resources. */
+    private static Path launch() {
+        try {
+            return Path.of(SpringLaunch.class.getResource(SpringLaunch.RESOURCES + SpringLaunch.SOURCES.get(0)).toURI())
+                    .getParent().getParent().getParent().getParent();
+        } catch (URISyntaxException unexpected) {
+            throw new IllegalStateException(unexpected);
         }
-        assertEqual(Helper.SOURCES.stream().sorted().toList(), found.stream().sorted().toList());
-        for (String source : Helper.SOURCES) {
-            for (String line : Files.readAllLines(helper().resolve(source))) {
+    }
+
+    @Test
+    void theHelperIsFirstPartyJavaSourceUsingOnlyTheJdkTheApplicationsSpringAndTheLaunch() throws IOException {
+        checkSources(helper(), Helper.SOURCES, List.of("java.", "javax.sql.", "org.springframework.", "projections.spring.launch."));
+    }
+
+    @Test
+    void theLaunchIsFirstPartyJavaSourceUsingOnlyTheJdkAndTheApplicationsSpring() throws IOException {
+        checkSources(launch(), SpringLaunch.SOURCES, List.of("java.", "javax.sql.", "org.springframework."));
+    }
+
+    /** That {@code directory} holds {@code sources} alone, each importing only what {@code allowed} prefixes. */
+    private static void checkSources(Path directory, List<String> sources, List<String> allowed) throws IOException {
+        List<String> found = new ArrayList<>();
+        try (Stream<Path> files = Files.walk(directory)) {
+            files.filter(Files::isRegularFile).forEach(file -> found.add(directory.relativize(file).toString().replace('\\', '/')));
+        }
+        assertEqual(sources.stream().sorted().toList(), found.stream().sorted().toList());
+        for (String source : sources) {
+            for (String line : Files.readAllLines(directory.resolve(source))) {
                 if (!line.startsWith("import ")) {
                     continue;
                 }
                 String name = line.substring("import ".length()).replaceFirst("^static ", "");
                 // The JDK's own packages (javax.sql is its java.sql module's) and the application's Spring.
-                assertTrue(Stream.of("java.", "javax.sql.", "org.springframework.").anyMatch(name::startsWith), source + " imports " + name);
+                assertTrue(allowed.stream().anyMatch(name::startsWith), source + " imports " + name);
             }
         }
     }
 
     @Test
     void theHelperWritesItsDiagnosisAfterTheMarkerTheExtractorReads() throws IOException {
-        String constants = Files.readString(helper().resolve("projections/spring/Constants.java"));
-        assertTrue(constants.contains("FAILURE_MARKER = \"" + ToolErrors.FAILURE_MARKER + "\";"), constants);
+        String launch = Files.readString(launch().resolve("projections/spring/launch/Launch.java"));
+        assertTrue(launch.contains("FAILURE_MARKER = \"" + ToolErrors.FAILURE_MARKER + "\";"), launch);
     }
 
     /**
@@ -78,7 +98,7 @@ public final class HelperTest {
     void aContextThatReadsATableItsInMemoryDatabaseLacksFailsNamingHibernatesSchemaGeneration() throws Exception {
         List<String> lines = checked("MissingSchemaCheck", List.of(), "Constants", "MissingSchema", "DataSourceUrls");
         String action = "spring.jpa.properties.jakarta.persistence.schema-generation.database.action";
-        assertEqual("none", SpringDiOptions.WITHOUT_SERVICES.get(action));
+        assertEqual("none", LaunchOptions.WITHOUT_SERVICES.get(action));
         String diagnosis = "com.example.App's application context reads a table its in-memory database doesn't have: spring-di starts the application without migrations, SQL scripts or Hibernate's schema generation, so the database starts empty. To let Hibernate create the tables of the application's entities, set inputs.properties "
                 + action + " to create.";
         assertEqual(27, lines.size());

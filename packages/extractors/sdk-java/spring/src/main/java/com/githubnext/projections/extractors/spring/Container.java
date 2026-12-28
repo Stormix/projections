@@ -253,7 +253,7 @@ public final class Container {
         metadata.put("mainClass", JsonString.of(model.mainClass()));
         metadata.put("include", JsonString.of(include.value()));
         metadata.put("applicationPackages", JsonArray.ofStrings(model.applicationPackages()));
-        List<String> overridden = SpringDiOptions.overridden(properties);
+        List<String> overridden = LaunchOptions.overridden(properties);
         String services = overridden.isEmpty()
                 ? WITHOUT_SERVICES + "."
                 : WITHOUT_SERVICES + ", except as inputs.properties sets: " + String.join(", ", overridden) + ".";

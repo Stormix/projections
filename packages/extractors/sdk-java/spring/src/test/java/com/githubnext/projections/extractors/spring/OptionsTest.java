@@ -47,7 +47,7 @@ public final class OptionsTest {
         assertEqual(".", options.project());
         assertEqual(Include.APPLICATION, options.include());
         assertEqual(null, options.build());
-        assertEqual(SpringDiOptions.WITHOUT_SERVICES, options.effectiveProperties());
+        assertEqual(LaunchOptions.WITHOUT_SERVICES, options.effectiveProperties());
     }
 
     @Test
@@ -70,7 +70,7 @@ public final class OptionsTest {
         assertEqual("false", effective.get("spring.kafka.listener.auto-startup"));
         assertEqual("x", effective.get("app.mode"));
         assertEqual("prod,eu", effective.get("spring.profiles.active"));
-        assertEqual(List.of("spring.docker.compose.enabled=true"), SpringDiOptions.overridden(effective));
+        assertEqual(List.of("spring.docker.compose.enabled=true"), LaunchOptions.overridden(effective));
     }
 
     @Test
@@ -94,12 +94,12 @@ public final class OptionsTest {
             assertTrue(message.contains("single-line values"), message);
         }
         // What it accepts reads back as it was written, other separators and an `=` in a value included.
-        Map<String, String> accepted = new LinkedHashMap<>(SpringDiOptions.WITHOUT_SERVICES);
+        Map<String, String> accepted = new LinkedHashMap<>(LaunchOptions.WITHOUT_SERVICES);
         accepted.put("app.mode", "a=b\tc\u2028d\u0085e\u000bf\u000cg");
-        SpringDiOptions.checkProperties(accepted, null);
+        LaunchOptions.checkProperties(accepted, null);
         Path file = Files.createTempFile("projections-spring-properties", ".txt");
         try {
-            Files.writeString(file, Helper.lines(accepted), StandardCharsets.UTF_8);
+            Files.writeString(file, SpringLaunch.lines(accepted), StandardCharsets.UTF_8);
             Map<String, String> read = new LinkedHashMap<>();
             for (String line : Files.readAllLines(file, StandardCharsets.UTF_8)) {
                 int separator = line.indexOf('=');
@@ -155,19 +155,19 @@ public final class OptionsTest {
         // The built-in finds the project on disk before it runs the program, which must find it too: else it extracts
         // nothing.
         Request request = Request.read(Fixtures.request(Json.parse("{}"), true));
-        Application app = Application.read(request, read("{\"project\":\"app\"}"));
+        Application app = Application.read(request, read("{\"project\":\"app\"}").launch());
         assertTrue(app != null, "app");
         for (String spelled : List.of("app/.", "./app/", "app//", "./app/./", "app/../app")) {
-            assertEqual(app, Application.read(request, read("{\"project\":" + Json.quote(spelled) + "}")));
+            assertEqual(app, Application.read(request, read("{\"project\":" + Json.quote(spelled) + "}").launch()));
         }
-        assertEqual(null, Application.read(request, read("{\"project\":\"missing/.\"}")));
+        assertEqual(null, Application.read(request, read("{\"project\":\"missing/.\"}").launch()));
         // From a definition in a nested project, a project beside it, within the repository.
         Request nested = Request.read(Fixtures.request(Json.parse("{}"), true)
                 .replace("\"mode\":\"materialized\",", "\"mode\":\"materialized\",\"project\":\"sub\","));
-        assertEqual(app, Application.read(nested, read("{\"project\":\"../app\"}")));
-        assertEqual(null, Application.read(nested, read("{\"project\":\"../missing\"}")));
+        assertEqual(app, Application.read(nested, read("{\"project\":\"../app\"}").launch()));
+        assertEqual(null, Application.read(nested, read("{\"project\":\"../missing\"}").launch()));
         String outside = assertThrows(
-                        ExtractorFailedException.class, () -> Application.read(nested, read("{\"project\":\"../../app\"}")))
+                        ExtractorFailedException.class, () -> Application.read(nested, read("{\"project\":\"../../app\"}").launch()))
                 .getMessage();
         assertTrue(outside.startsWith("inputs.project isn't a directory in the repository"), outside);
     }
@@ -175,12 +175,11 @@ public final class OptionsTest {
     @Test
     void readingTheApplicationRejectsWhatTheInputsRejectBeforeItLooksForTheProject() {
         Request request = Request.read(Fixtures.request(Json.parse("{}"), true));
-        Map<SpringDiOptions, String> given = Map.of(
-                new SpringDiOptions(null, "", null, Include.APPLICATION, null, Map.of(), null), "{\"project\":\"\"}",
-                new SpringDiOptions(null, ".", null, Include.APPLICATION, " ", Map.of(), null), "{\"mainClass\":\" \"}",
-                new SpringDiOptions(null, ".", null, Include.APPLICATION, null, Map.of("a=b", "x"), null),
-                "{\"properties\":{\"a=b\":\"x\"}}",
-                new SpringDiOptions(null, ".", null, Include.APPLICATION, null, Map.of(), List.of("")), "{\"profiles\":[\"\"]}");
+        Map<LaunchOptions, String> given = Map.of(
+                new LaunchOptions("", null, null, Map.of(), null), "{\"project\":\"\"}",
+                new LaunchOptions(".", null, " ", Map.of(), null), "{\"mainClass\":\" \"}",
+                new LaunchOptions(".", null, null, Map.of("a=b", "x"), null), "{\"properties\":{\"a=b\":\"x\"}}",
+                new LaunchOptions(".", null, null, Map.of(), List.of("")), "{\"profiles\":[\"\"]}");
         given.forEach((options, inputs) -> assertEqual(
                 inputError(inputs),
                 assertThrows(ExtractorFailedException.class, () -> Application.read(request, options)).getMessage()));

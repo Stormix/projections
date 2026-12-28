@@ -13,33 +13,19 @@ import javax.sql.DataSource;
 import org.springframework.beans.BeansException;
 import org.springframework.beans.TypeConverter;
 import org.springframework.beans.factory.config.DependencyDescriptor;
-import org.springframework.beans.factory.support.DefaultListableBeanFactory;
 import org.springframework.beans.factory.support.RootBeanDefinition;
+import projections.spring.launch.LaunchBeanFactory;
 
 /**
  * The application's own bean factory, recording each dependency it resolves: the
  * requesting bean, the injection point and the bean names Spring chose. Resolution
- * itself is unchanged.
- *
- * <p>Beans that change a database when they are initialized (Flyway migrations,
- * Liquibase changelogs and Spring Boot's SQL scripts) are created with their
- * dependencies as usual, but their initialization does not run, so extraction
- * neither needs the database nor changes it.
+ * itself is unchanged. The launch's factory, which it extends, leaves the beans that
+ * change a database uninitialized ({@link LaunchBeanFactory}).
  */
-final class RecordingBeanFactory extends DefaultListableBeanFactory {
+final class RecordingBeanFactory extends LaunchBeanFactory {
     record Injection(String bean, DependencyDescriptor descriptor, Set<String> names) {}
 
-    /** Initializers whose initialization changes a database, by the class they are or extend. */
-    static final Set<String> DATABASE_INITIALIZERS = Set.of(
-        "org.springframework.boot.sql.init.AbstractScriptDatabaseInitializer",
-        "org.springframework.boot.autoconfigure.flyway.FlywayMigrationInitializer",
-        "org.springframework.boot.flyway.autoconfigure.FlywayMigrationInitializer",
-        "liquibase.integration.spring.SpringLiquibase");
-
     final List<Injection> injections = Collections.synchronizedList(new ArrayList<>());
-
-    /** The beans whose database initialization did not run. */
-    final Set<String> uninitialized = Collections.synchronizedSet(new TreeSet<>());
 
     /**
      * Each {@code DataSource} bean's JDBC URL as its properties were bound ({@link DataSourceUrls}), for
@@ -56,16 +42,8 @@ final class RecordingBeanFactory extends DefaultListableBeanFactory {
             String url = DataSourceUrls.of(bean);
             if (url != null) dataSourceUrls.put(beanName, url);
         }
-        if (initializesDatabase(bean.getClass())) {
-            uninitialized.add(beanName);
-            return;
-        }
         super.invokeInitMethods(beanName, bean, mbd);
         if (is(bean.getClass(), Set.of(Constants.ENTITY_MANAGER_FACTORY_BEAN))) bootstrapped.add(beanName);
-    }
-
-    static boolean initializesDatabase(Class<?> type) {
-        return is(type, DATABASE_INITIALIZERS);
     }
 
     /** Whether {@code type} is, or extends, a class {@code names} names. */

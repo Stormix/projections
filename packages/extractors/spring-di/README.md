@@ -71,8 +71,10 @@ Spring and no third-party Java code:
    ([`helper/`](../sdk-java/spring/src/main/resources/com/githubnext/projections/extractors/spring/helper/projections/spring),
    about 1,600 lines of first-party Java the library ships as resources) is
    compiled from source with the project's own `javac` against that classpath,
-   so it uses the application's own Spring. The library ships the source, never
-   a compiled class.
+   with the library's
+   [shared launch](../sdk-java/spring/README.md#the-shared-launch), so it uses
+   the application's own Spring. The library ships the source, never a compiled
+   class.
 3. **The application's main method runs** under a `SpringApplicationHook`, the
    mechanism Spring Boot's own AOT processing uses. The hook makes the
    application non-web (`spring.main.web-application-type=none`) and eager
