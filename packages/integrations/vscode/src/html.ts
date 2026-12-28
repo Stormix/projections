@@ -25,10 +25,10 @@ export function contentSecurityPolicy(cspSource: string, nonce: string): string 
 
 /** A projection tab whose definition can't load (see `ProjectionFailure`), in the editor's own type and colors. */
 const failureStyle =
-  '.projection-failure{padding:16px 20px;font-family:var(--vscode-font-family);font-size:var(--vscode-font-size);color:var(--vscode-foreground)}' +
-  '.projection-failure h2{display:flex;align-items:center;gap:6px;margin:0 0 8px;font-size:1.15em;font-weight:600}' +
+  '.projection-failure{padding-block:16px;padding-inline:20px;font-family:var(--vscode-font-family);font-size:var(--vscode-font-size);color:var(--vscode-foreground)}' +
+  '.projection-failure h2{display:flex;align-items:center;gap:6px;margin-block:0 8px;margin-inline:0;font-size:1.15em;font-weight:600}' +
   '.projection-failure h2 .codicon{color:var(--vscode-errorForeground)}' +
-  '.projection-failure ul{margin:0;padding-left:20px}.projection-failure li{margin:4px 0;line-height:1.5}' +
+  '.projection-failure ul{margin:0;padding-inline-start:20px}.projection-failure li{margin-block:4px;margin-inline:0;line-height:1.5}' +
   '.projection-failure a{color:var(--vscode-textLink-foreground);font-family:var(--vscode-editor-font-family)}' +
   '.projection-failure p{color:var(--vscode-descriptionForeground)}'
 
@@ -37,10 +37,10 @@ const failureStyle =
  * loading state is), so the first paint is neither blank for long nor misleading. The script removes it.
  */
 const bootStyle =
-  '.pj-boot{position:fixed;top:0;left:0;right:0;height:2px;overflow:hidden;opacity:0;pointer-events:none;animation:pj-boot-show 0s linear 300ms forwards}' +
-  '.pj-boot>div{position:absolute;top:0;bottom:0;width:30%;background:var(--vscode-progressBar-background,#0e70c0);animation:pj-boot-move 1.5s ease-in-out infinite}' +
-  '@keyframes pj-boot-show{to{opacity:1}}@keyframes pj-boot-move{from{left:-30%}to{left:100%}}' +
-  '@media (prefers-reduced-motion:reduce){.pj-boot>div{animation:none;left:0;width:100%;opacity:.5}}'
+  '.pj-boot{position:fixed;inset-block-start:0;inset-inline:0;height:2px;overflow:hidden;opacity:0;pointer-events:none;animation:pj-boot-show 0s linear 300ms forwards}' +
+  '.pj-boot>div{position:absolute;inset-block:0;width:30%;background:var(--vscode-progressBar-background,#0e70c0);animation:pj-boot-move 1.5s ease-in-out infinite}' +
+  '@keyframes pj-boot-show{to{opacity:1}}@keyframes pj-boot-move{from{inset-inline-start:-30%}to{inset-inline-start:100%}}' +
+  '@media (prefers-reduced-motion:reduce){.pj-boot>div{animation:none;inset-inline-start:0;width:100%;opacity:.5}}'
 
 /**
  * A projection tab's skeleton, painted at once, before any script and while the backend starts: the real layout in VS
@@ -54,10 +54,10 @@ const bootStyle =
 const skeletonStyle =
   'body{background:var(--vscode-editor-background)}' +
   '.pj-skeleton{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;pointer-events:none;font-family:var(--vscode-font-family);font-size:var(--vscode-font-size,13px);color:var(--vscode-descriptionForeground,#9d9d9d)}' +
-  '.pj-skeleton-toolbar{box-sizing:border-box;flex:none;height:35px;border-bottom:1px solid var(--vscode-contrastBorder,var(--vscode-panel-border,#2b2b2b));background:var(--vscode-tab-activeBackground,var(--vscode-editor-background,#1f1f1f))}' +
+  '.pj-skeleton-toolbar{box-sizing:border-box;flex:none;height:35px;border-block-end:1px solid var(--vscode-contrastBorder,var(--vscode-panel-border,#2b2b2b));background:var(--vscode-tab-activeBackground,var(--vscode-editor-background,#1f1f1f))}' +
   '.pj-skeleton-status{flex:1 1 auto;display:flex;align-items:center;justify-content:center;gap:8px;min-height:0}' +
   '.pj-skeleton-status .codicon{font-size:16px}' +
-  '.pj-skeleton-bar{box-sizing:border-box;flex:none;height:22px;border-top:1px solid var(--vscode-contrastBorder,var(--vscode-panel-border,#2b2b2b));background:var(--vscode-sideBar-background,#181818)}' +
+  '.pj-skeleton-bar{box-sizing:border-box;flex:none;height:22px;border-block-start:1px solid var(--vscode-contrastBorder,var(--vscode-panel-border,#2b2b2b));background:var(--vscode-sideBar-background,#181818)}' +
   '.pj-skeleton[data-toolbar] .pj-skeleton-toolbar,.pj-skeleton[data-bar] .pj-skeleton-bar,.pj-skeleton[data-status] .pj-skeleton-status{visibility:hidden}' +
   'body:has(.pj-skeleton-status) .phv-progress{display:none!important}' +
   '@media (prefers-reduced-motion:reduce){.pj-skeleton .codicon-modifier-spin{animation:none}}'

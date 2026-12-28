@@ -211,6 +211,24 @@ Left out:
   `data-projections-select`, or spreads attributes named for selection
   (`{...selectControl(selected)}`). The `still-controls` check finds the rest as
   drawn.
+- `logical/inline-styles` (`tools/scripts/logical-rule.mjs`), on all TypeScript
+  and JavaScript outside tests: an inline style uses CSS logical properties, as
+  stylesheets do ([0094](../../.decisions/0094-css-logical-properties.md)):
+  `marginInlineStart`, not `marginLeft`; `insetBlockStart`, not `top`;
+  `paddingBlock` and `paddingInline`, not `padding: '4px 8px'`;
+  `textAlign: 'start'`; `vb` and `vi`, not `vh` and `vw`. Box sizes and
+  `overflowX`/`overflowY` may stay. A style is an object TypeScript reads as
+  `CSSProperties` (or a keyframe or `CSSStyleDeclaration`), wherever it's
+  written, as well as a JSX `style` attribute,
+  `Object.assign(element.style, …)`, `element.animate()` keyframes,
+  `element.style.<property> = …` and `style.setProperty()`; a box or a point
+  with a `top` isn't. A layout engine's coordinates keep `left` and `top` with
+  `// eslint-disable-next-line logical/inline-styles -- layout coordinates: …`,
+  or the same as a block comment at the top of a file that places everything
+  that way. Stylesheets are Stylelint's: `npm run check:styles` runs its
+  `property-layout-mappings`, `value-keyword-layout-mappings` and
+  `unit-layout-mappings` over every tracked `.css` file, and
+  `node tools/scripts/check-styles.mjs --fix` rewrites most of what they report.
 - Local hosts ask the CLI (`eslint.config.js`'s `localHosts`: the VS Code
   extension and the Copilot canvas). Every fact about the repository, its
   revisions and GitHub comes from the CLI (`GET /api/view`, `/api/files`,

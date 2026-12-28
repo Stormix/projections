@@ -13,7 +13,7 @@ const viewTitles: Record<KitView, string> = {diff: 'Diff', before: 'Before pane'
 const modes = ['light', 'dark'] as const
 
 const panels: CSSProperties = {display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(22rem, 1fr))', gap: '16px', padding: '16px'}
-const heading: CSSProperties = {margin: '0', padding: '12px 12px 0', font: '600 13px/20px system-ui, sans-serif'}
+const heading: CSSProperties = {margin: '0', paddingBlock: '12px 0', paddingInline: '12px', font: '600 13px/20px system-ui, sans-serif'}
 
 /**
  * `render` in each of `views`, in the kit's root (`pk`, a comparison, on its stage) as `mountRenderer` creates it, with

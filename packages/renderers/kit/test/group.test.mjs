@@ -177,5 +177,8 @@ test("a padded group insets its body by the band's inset; a flush one runs the r
     css,
     /\.pk \.pk-group > :is\(\.pk-card-grid, \.pk-group-body\),\n\.pk \.pk-group > \.pk-stack > \.pk-card-grid \{\n {2}padding: var\(--projections-space-3\);/u,
   )
-  assert.match(css, /\.pk \.pk-group-header \{[^}]*padding: var\(--projections-space-1\) var\(--projections-space-3\);/u)
+  assert.match(
+    css,
+    /\.pk \.pk-group-header \{[^}]*padding-block: var\(--projections-space-1\);\n {2}padding-inline: var\(--projections-space-3\);/u,
+  )
 })

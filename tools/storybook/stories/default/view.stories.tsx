@@ -33,7 +33,7 @@ interface ViewArgs extends ScenarioArgs {
 
 /** A host's caption, as a page might name what the stage shows. */
 const caption = (
-  <div style={{padding: '6px 12px', lineHeight: '20px'}}>
+  <div style={{paddingBlock: '6px', paddingInline: '12px', lineHeight: '20px'}}>
     <strong style={{display: 'block', fontSize: 14}}>The worker moves to its own queue</strong>
     <span style={{display: 'block', fontSize: 12, opacity: 0.75}}>Platform architecture · #128</span>
   </div>

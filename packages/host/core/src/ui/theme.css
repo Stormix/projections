@@ -363,15 +363,15 @@
     vertical-align: baseline;
   }
   .pj-root :where(sub) {
-    bottom: -0.25em;
+    inset-block-end: -0.25em;
   }
   .pj-root :where(sup) {
-    top: -0.5em;
+    inset-block-start: -0.5em;
   }
   .pj-root :where(hr) {
     height: 0;
     color: inherit;
-    border-top-width: 1px;
+    border-block-start-width: 1px;
   }
   .pj-root :where(table) {
     text-indent: 0;
@@ -382,7 +382,7 @@
     list-style: none;
   }
   .pj-root :where(textarea) {
-    resize: vertical;
+    resize: block;
   }
   .pj-root :where(summary) {
     display: list-item;

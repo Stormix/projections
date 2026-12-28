@@ -54,7 +54,8 @@ main,
 /* Sizes, spacing and colors are theme tokens: the renderer checks hold every value to the theme's scale. */
 h2 {
   font-size: var(--projections-font-size, 14px);
-  margin: 0 0 var(--projections-space-2, 8px);
+  margin-block: 0 var(--projections-space-2, 8px);
+  margin-inline: 0;
 }
 code,
 .kind,
@@ -69,15 +70,16 @@ ol {
   list-style: none;
 }
 .step {
-  padding: var(--projections-space-3, 12px) 0;
-  border-top: 1px solid var(--border);
+  padding-block: var(--projections-space-3, 12px);
+  padding-inline: 0;
+  border-block-start: 1px solid var(--border);
 }
 .step:first-child {
-  padding-top: 0;
-  border-top: 0;
+  padding-block-start: 0;
+  border-block-start: 0;
 }
 .step ul {
-  margin-top: var(--projections-space-2, 8px);
+  margin-block-start: var(--projections-space-2, 8px);
 }
 /* Steps the host's progress has not reached yet are dimmed. */
 .step[data-reached='false'] {
@@ -89,7 +91,8 @@ ol {
   flex-wrap: wrap;
   align-items: baseline;
   gap: 4px 12px;
-  padding: 4px 8px;
+  padding-block: 4px;
+  padding-inline: 8px;
   border-radius: 6px;
 }
 .item > * {

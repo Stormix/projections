@@ -40,10 +40,10 @@ export const stackedGapsOf = (edge: PaneEdge) =>
 const paneCard = (edge: PaneEdge): CSSProperties => ({
   boxSizing: 'border-box',
   // Each side apart, so a pane can draw the rule between panes on one side without mixing a shorthand with it.
-  borderTop: edge.border,
-  borderRight: edge.border,
-  borderBottom: edge.border,
-  borderLeft: edge.border,
+  borderBlockStart: edge.border,
+  borderInlineEnd: edge.border,
+  borderBlockEnd: edge.border,
+  borderInlineStart: edge.border,
   borderRadius: edge.radius,
   overflow: 'clip',
 })
@@ -141,7 +141,7 @@ export function stageLayout({
       minWidth: 0,
       gridTemplateColumns: stacked ? 'minmax(0, 1fr)' : wholeHalves(gap),
       gap,
-      paddingLeft: stacked ? stackedGapsOf(paneEdge).gutter : 0,
+      paddingInlineStart: stacked ? stackedGapsOf(paneEdge).gutter : 0,
       ...fillBody,
     },
   }
@@ -150,9 +150,9 @@ export function stageLayout({
   return {sectionStyle, sectionClass, bodyStyle}
 }
 
-/** Where two panes meet at a rule: on the after pane's left side by side; stacked, at its top. */
+/** Where two panes meet at a rule: on the after pane's inline start side by side; stacked, at its block start. */
 function meetingRule(between: string, stacked: boolean): CSSProperties {
-  return stacked ? {borderTop: between} : {borderLeft: between}
+  return stacked ? {borderBlockStart: between} : {borderInlineStart: between}
 }
 
 /** The stage body's class by mode: a swipe, two panes, or else the one pane. */

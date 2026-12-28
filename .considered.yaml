@@ -220,6 +220,24 @@ variances:
     metrics:
       filesystem.longest_line:
         max: 530
+  packages/renderers/database/src/styles.css:
+    kind: cohesion
+    reason: "The database renderer's canvas, cards, rows and tags in one sheet, each part's rules beside the parts it sits in. Writing its two-value paddings and margins as their block and inline halves (CSS logical properties, .decisions/0094-css-logical-properties.md) took it past 500 lines with nothing new in it."
+    metrics:
+      scc.code_lines:
+        max: 503
+  packages/renderers/kit/styles/layout.css:
+    kind: cohesion
+    reason: "The kit's layout components (groups, entity cards, their fields and relationships) in one sheet, each part's rules beside the parts it sits in. Writing its two-value paddings and margins as their block and inline halves (CSS logical properties, .decisions/0094-css-logical-properties.md) took it past 500 lines with nothing new in it."
+    metrics:
+      scc.code_lines:
+        max: 507
+  packages/renderers/kit/styles/table.css:
+    kind: cohesion
+    reason: "The kit's data table: its rows, cells and the lines between them in one sheet, as the table guide describes them (docs/guides/renderer-kit-tables.md). Writing its two-value paddings and margins as their block and inline halves (CSS logical properties, .decisions/0094-css-logical-properties.md) took it past 500 lines with nothing new in it."
+    metrics:
+      scc.code_lines:
+        max: 502
   packages/renderers/sdk/icons.css:
     kind: declarative
     reason: "Each drawn icon's bare glyph default is one percent-encoded SVG data URL (the SDK's bareIconValues, which icons.test.mjs holds it equal to), each straight stroke in it carrying its own one-pixel, non-scaling width. CSS can't split a url() token, and oxfmt can't wrap one."

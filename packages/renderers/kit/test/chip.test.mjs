@@ -71,7 +71,7 @@ test('chips are a list, with room for status tabs when asked', () => {
   // On the space scale (the spacing check), a step above a tab's 18px.
   assert.match(
     css,
-    /\.pk-chips\[data-tabs\] \{[^}]*row-gap: var\(--projections-space-5\);[^}]*padding-bottom: var\(--projections-space-5\);/u,
+    /\.pk-chips\[data-tabs\] \{[^}]*row-gap: var\(--projections-space-5\);[^}]*padding-block-end: var\(--projections-space-5\);/u,
   )
   // The tab squares the chip's own corner, not the card radius.
   const regions = readFileSync(new URL('../styles/regions.css', import.meta.url), 'utf8')

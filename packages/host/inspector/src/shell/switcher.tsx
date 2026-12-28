@@ -249,6 +249,7 @@ export function SwitcherPopup({
             'pi-switcher-popup pj:fixed pj:flex pj:flex-col pj:overflow-hidden pj:rounded-lg pj:border pj:bg-popover pj:text-popover-foreground pj:shadow-pop pj:inset-shadow-bevel',
             sheet ? 'pj:inset-x-2 pj:top-11 pj:max-h-[min(32rem,75dvh)]' : 'pj:max-h-[min(28rem,70dvh)]',
           )}
+          // eslint-disable-next-line logical/inline-styles -- layout coordinates: the menu opens at pixel positions measured from its button
           style={sheet ? undefined : {top: anchor?.top ?? 44, left: left ?? `calc(50% - ${width / 2}px)`, width}}
         >
           <div className="pj:flex pj:items-center pj:gap-2 pj:border-b pj:px-3">

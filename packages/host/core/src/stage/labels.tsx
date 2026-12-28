@@ -17,7 +17,8 @@ const labelStyle: CSSProperties = {
   maxWidth: 'calc(50% - 16px)',
   height: 22,
   margin: 0,
-  padding: `0 ${labelPadding}px`,
+  paddingBlock: 0,
+  paddingInline: labelPadding,
   fontSize: '0.8em',
   fontWeight: 400,
   lineHeight: 1,
@@ -62,8 +63,8 @@ export function PaneLabel({
         ...labelStyle,
         flexDirection: corner === 'left' ? 'row' : 'row-reverse',
         position: 'absolute',
-        top: 8,
-        ...(corner === 'left' ? {left: 8} : {right: 8}),
+        insetBlockStart: 8,
+        ...(corner === 'left' ? {insetInlineStart: 8} : {insetInlineEnd: 8}),
         zIndex: 1,
         pointerEvents: 'none',
         ...style,
@@ -134,8 +135,8 @@ export function PaneChip({
       data-stage-cover=""
       style={{
         position: 'absolute',
-        top: chipTop,
-        ...(align === 'left' ? {left: inset} : {right: inset}),
+        insetBlockStart: chipTop,
+        ...(align === 'left' ? {insetInlineStart: inset} : {insetInlineEnd: inset}),
         zIndex: 1,
         boxSizing: 'border-box',
         display: 'flex',
@@ -145,7 +146,8 @@ export function PaneChip({
         maxWidth: maxWidth ?? `calc(100% - ${2 * inset}px)`,
         height: chipHeight,
         margin: 0,
-        padding: `0 ${chipPadding}px`,
+        paddingBlock: 0,
+        paddingInline: chipPadding,
         overflow: 'hidden',
         whiteSpace: 'nowrap',
         fontSize: 'var(--projections-font-size-xs, 12px)',
@@ -243,7 +245,7 @@ export function PaneBand({
         color: 'var(--pj-pane-band-fg, var(--projections-color-fg, #1f2328))',
         background: 'var(--pj-pane-band-bg, var(--projections-color-surface-header, #f6f8fa))',
         // The pane card around band and frame draws the outer edge; the band only rules itself off from the frame.
-        borderBottom: rule,
+        borderBlockEnd: rule,
       }}
       // A long revision name is cut to fit; the whole name shows on hover.
       {...titleOf(paneRevisionLabel(side, children))}

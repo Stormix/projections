@@ -99,7 +99,8 @@
   background: transparent;
   border: var(--stroke) solid var(--border);
   border-radius: var(--projections-radius);
-  padding: 0 var(--projections-space-2);
+  padding-block: 0;
+  padding-inline: var(--projections-space-2);
   cursor: pointer;
 }
 .pk-generated-toggle:hover {

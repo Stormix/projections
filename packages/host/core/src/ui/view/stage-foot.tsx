@@ -13,7 +13,7 @@ export {summaryFootHeight} from '../../constants.js'
  * The legend's band look, cleared: in the foot, the foot draws the surface, and the summary bar's rule divides them.
  * Its lines are 18px, so the row is 30px and the foot's edges land on whole pixels.
  */
-const legendInFoot: CSSProperties = {borderTop: 'none', background: 'transparent', lineHeight: '18px'}
+const legendInFoot: CSSProperties = {borderBlockStart: 'none', background: 'transparent', lineHeight: '18px'}
 
 /** What the Changes scope leaves out, or nothing while another scope shows or Changes hides nothing. */
 export const scopeNoticeText = (p: ProjectionController) =>
@@ -86,7 +86,7 @@ function StageFootContent({
       style={{
         position: 'absolute',
         insetInline: utilitySide,
-        bottom: utilitySide,
+        insetBlockEnd: utilitySide,
         zIndex: 3,
         display: empty ? 'none' : 'flex',
         justifyContent: 'center',

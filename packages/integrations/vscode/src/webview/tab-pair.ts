@@ -59,10 +59,10 @@ export function listenForPair(listen: (listener: (data: unknown) => void) => voi
 
 const style = `
 .tp-pair{display:flex;align-items:center;gap:4px;min-width:0;margin:0;padding:0;border:0}
-.tp-observed{display:flex;align-items:center;gap:4px;margin-left:4px;height:24px;color:var(--vscode-descriptionForeground);font-size:12px;white-space:nowrap}
-.tp-provenance{flex:none;display:flex;align-items:center;gap:4px;margin-left:4px;color:var(--vscode-descriptionForeground);font-size:12px;white-space:nowrap}
-.tp-edits{flex:none;display:flex;align-items:center;gap:4px;margin-left:4px;height:24px;color:var(--vscode-descriptionForeground);font-size:12px;white-space:nowrap}
-.tp-refresh{border:0;background:none;padding:0 4px;height:20px;color:var(--vscode-textLink-foreground);font:inherit;cursor:pointer;border-radius:2px}
+.tp-observed{display:flex;align-items:center;gap:4px;margin-inline-start:4px;height:24px;color:var(--vscode-descriptionForeground);font-size:12px;white-space:nowrap}
+.tp-provenance{flex:none;display:flex;align-items:center;gap:4px;margin-inline-start:4px;color:var(--vscode-descriptionForeground);font-size:12px;white-space:nowrap}
+.tp-edits{flex:none;display:flex;align-items:center;gap:4px;margin-inline-start:4px;height:24px;color:var(--vscode-descriptionForeground);font-size:12px;white-space:nowrap}
+.tp-refresh{border:0;background:none;padding-block:0;padding-inline:4px;height:20px;color:var(--vscode-textLink-foreground);font:inherit;cursor:pointer;border-radius:2px}
 .tp-refresh:hover{text-decoration:underline}
 .tp-refresh:focus-visible{outline:1px solid var(--vscode-focusBorder)}
 `

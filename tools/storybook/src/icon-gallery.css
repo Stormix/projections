@@ -28,13 +28,14 @@
   border-collapse: collapse;
 }
 .sb-icon-table caption {
-  padding-bottom: 4px;
+  padding-block-end: 4px;
   font-weight: var(--projections-font-weight-semibold);
   text-align: start;
 }
 .sb-icon-table :is(th, td) {
-  padding: 6px 12px 6px 0;
-  border-top: var(--projections-border-width) solid var(--projections-color-border-muted);
+  padding-block: 6px;
+  padding-inline: 0 12px;
+  border-block-start: var(--projections-border-width) solid var(--projections-color-border-muted);
   font-weight: var(--projections-font-weight-normal);
   text-align: start;
   vertical-align: middle;

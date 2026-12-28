@@ -63,5 +63,5 @@
   cursor: default;
 }
 .phv-all-fields > summary + * {
-  margin-top: 4px;
+  margin-block-start: 4px;
 }

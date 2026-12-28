@@ -29,16 +29,15 @@ function drawBar(): HTMLElement {
   element.setAttribute('data-loading-indicator', '')
   Object.assign(element.style, {
     position: 'fixed',
-    top: '0',
-    left: '0',
-    right: '0',
+    insetBlockStart: '0',
+    insetInline: '0',
     height: '2px',
     overflow: 'hidden',
     zIndex: '1000',
     pointerEvents: 'none',
   })
   const bit = document.createElement('div')
-  Object.assign(bit.style, {position: 'absolute', top: '0', bottom: '0', background: 'var(--vscode-progressBar-background, #0e70c0)'})
+  Object.assign(bit.style, {position: 'absolute', insetBlock: '0', background: 'var(--vscode-progressBar-background, #0e70c0)'})
   element.append(bit)
   return element
 }
@@ -68,10 +67,12 @@ function update() {
   if (bit.dataset.still === String(still)) return
   bit.dataset.still = String(still)
   if ('getAnimations' in bit) bit.getAnimations().forEach(animation => animation.cancel())
-  if (still) Object.assign(bit.style, {left: '0', width: '100%', opacity: '0.5'})
+  if (still) Object.assign(bit.style, {insetInlineStart: '0', width: '100%', opacity: '0.5'})
   else {
     Object.assign(bit.style, {width: '30%', opacity: '1'})
-    if ('animate' in bit) bit.animate([{left: '-30%'}, {left: '100%'}], {duration: 1500, iterations: Infinity, easing: 'ease-in-out'})
+    if ('animate' in bit) {
+      bit.animate([{insetInlineStart: '-30%'}, {insetInlineStart: '100%'}], {duration: 1500, iterations: Infinity, easing: 'ease-in-out'})
+    }
   }
 }
 

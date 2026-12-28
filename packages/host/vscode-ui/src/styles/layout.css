@@ -58,7 +58,8 @@
   align-items: center;
   gap: 4px 12px;
   box-sizing: border-box;
-  padding: 4px 8px;
+  padding-block: 4px;
+  padding-inline: 8px;
   border: 1px solid var(--phv-divider);
   background: var(--phv-surface-inset);
   color: var(--phv-muted);
@@ -81,7 +82,8 @@
   gap: 6px;
 }
 .phv-legend-item[data-shape='label'] {
-  padding: 0 6px;
+  padding-block: 0;
+  padding-inline: 6px;
   border: 1px solid var(--phv-border);
   border-radius: 3px;
 }
@@ -98,22 +100,24 @@
 .phv-legend-item:is([data-shape='line'], [data-shape='dashed'], [data-shape='dotted']) > .phv-legend-swatch {
   width: 16px;
   height: 0;
-  border-top: 2px solid;
+  border-block-start: 2px solid;
   border-radius: 0;
 }
 .phv-legend-item[data-shape='dashed'] > .phv-legend-swatch {
-  border-top-style: dashed;
+  border-block-start-style: dashed;
 }
 .phv-legend-item[data-shape='dotted'] > .phv-legend-swatch {
-  border-top-style: dotted;
+  border-block-start-style: dotted;
 }
 .phv-legend-item:is([data-shape='square'], [data-shape='circle']) > .phv-legend-swatch[data-change] {
   box-shadow: inset 0 0 0 1px var(--phv-change-border);
 }
 .phv-legend-footer {
   flex: none;
-  padding: 4px 12px;
-  border-width: 1px 0 0;
+  padding-block: 4px;
+  padding-inline: 12px;
+  border-block-width: 1px 0;
+  border-inline-width: 0;
 }
 
 /* fill (the default): the view takes its container's height and the renderer box takes what the toolbar and notices
@@ -123,7 +127,7 @@
   flex-direction: column;
   gap: 0;
   height: 100%;
-  min-height: min(28rem, 75dvh);
+  min-height: min(28rem, 75dvb);
   background: var(--phv-surface-canvas);
 }
 .phv-explorer[data-fill] {
@@ -131,13 +135,13 @@
   flex-direction: column;
   gap: 0;
   height: 100%;
-  min-height: min(28rem, 75dvh);
+  min-height: min(28rem, 75dvb);
 }
 .phv-root[data-fill] .phv-box {
   border: 0;
 }
 .phv-root[data-fill] > .phv-toolbar-wrap {
-  margin-bottom: 0;
+  margin-block-end: 0;
 }
 /*
  * Side by side and swipe in an editor tab: panes fill the stage edge to edge without card borders or gaps, separated
@@ -176,12 +180,13 @@
   border-radius: 0;
 }
 .phv-root[data-fill] :is(.phv-notice-region, .phv-notices) {
-  padding: 0 8px 8px;
+  padding-block: 0 8px;
+  padding-inline: 8px;
 }
 /* A host's panel under the toolbar (a revision that didn't extract): in the view's flow, never squeezed by the stage. */
 .phv-banner {
   flex-shrink: 0;
-  padding-bottom: 8px;
+  padding-block-end: 8px;
 }
 .phv-explorer[data-fill] > .phv-failure {
   padding: 8px;
@@ -256,7 +261,7 @@
   flex-direction: column;
   align-items: center;
   gap: 8px;
-  max-width: 40ch;
+  max-inline-size: 40ch;
 }
 .phv-loading-label {
   display: inline-flex;
@@ -275,10 +280,12 @@
 .phv-root[data-fill] .phv-main > :is(.phv-table-view, .phv-text-view) {
   box-sizing: border-box;
   align-content: start;
-  padding: 0 16px 16px;
+  padding-block: 0 16px;
+  padding-inline: 16px;
 }
 @media (max-width: 543.98px) {
   .phv-root[data-fill] .phv-main > :is(.phv-table-view, .phv-text-view) {
-    padding: 0 8px 8px;
+    padding-block: 0 8px;
+    padding-inline: 8px;
   }
 }

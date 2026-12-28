@@ -28,16 +28,16 @@ export function UtilityArea({children}: {children: ReactNode}) {
     let next: HTMLElement | null = null
     const size = () => {
       const after = area.nextElementSibling instanceof HTMLElement ? area.nextElementSibling : null
-      if (next && next !== after) next.style.marginTop = ''
+      if (next && next !== after) next.style.marginBlockStart = ''
       next = after
-      if (next) next.style.marginTop = `${-area.offsetHeight}px`
+      if (next) next.style.marginBlockStart = `${-area.offsetHeight}px`
     }
     size()
     const observer = new ResizeObserver(size)
     observer.observe(area)
     if (area.parentElement) observer.observe(area.parentElement)
     return () => {
-      if (next) next.style.marginTop = ''
+      if (next) next.style.marginBlockStart = ''
       observer.disconnect()
     }
   }, [])
@@ -50,13 +50,14 @@ export function UtilityArea({children}: {children: ReactNode}) {
       data-stage-sticky=""
       style={{
         position: 'sticky',
-        top: 'var(--ph-stage-sticky-top, 0px)',
+        insetBlockStart: 'var(--ph-stage-sticky-top, 0px)',
         zIndex: 2,
         flex: 'none',
         boxSizing: 'border-box',
         display: 'flex',
         justifyContent: 'center',
-        padding: `${utilityInset}px ${utilitySide}px 0`,
+        paddingBlock: `${utilityInset}px 0`,
+        paddingInline: utilitySide,
         // The stage around the bar stays the stage's: drags and clicks there reach the frame.
         pointerEvents: 'none',
       }}

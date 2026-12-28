@@ -82,7 +82,7 @@
 /* The title bar: an editor's title area, its actions as action bar buttons. */
 [data-host-ui='vscode'] .pi-shell .pi-titlebar {
   height: 35px;
-  border-bottom: 1px solid var(--vscode-editorGroupHeader-tabsBorder, var(--vscode-editorGroupHeader-border, var(--pj-border)));
+  border-block-end: 1px solid var(--vscode-editorGroupHeader-tabsBorder, var(--vscode-editorGroupHeader-border, var(--pj-border)));
   background-color: var(--vscode-editorGroupHeader-tabsBackground, #181818);
   color: var(--vscode-tab-activeForeground, var(--pj-foreground));
 }
@@ -125,7 +125,7 @@
 [data-host-ui='vscode'] .pi-explorer .pi-explorer-section > :first-child {
   height: 22px;
   background-color: var(--vscode-sideBarSectionHeader-background, var(--vscode-sideBar-background, #181818));
-  border-top: 1px solid var(--vscode-sideBarSectionHeader-border, transparent);
+  border-block-start: 1px solid var(--vscode-sideBarSectionHeader-border, transparent);
 }
 [data-host-ui='vscode'] .pi-explorer .pi-explorer-section + .pi-explorer-section::before {
   display: none;
@@ -141,7 +141,8 @@
   color: var(--vscode-sideBarSectionHeader-foreground, var(--pj-foreground));
 }
 [data-host-ui='vscode'] .pi-explorer .pi-x-body {
-  padding: 2px 0 8px;
+  padding-block: 2px 8px;
+  padding-inline: 0;
 }
 [data-host-ui='vscode'] .pi-explorer .pi-x-row {
   min-height: 22px;
@@ -163,7 +164,7 @@
 }
 [data-host-ui='vscode'] .pi-explorer .pi-x-sublabel {
   min-height: 22px;
-  margin-top: 6px;
+  margin-block-start: 6px;
   text-transform: none;
 }
 [data-host-ui='vscode'] .pi-explorer .pi-x-sublabel h3 {
@@ -192,7 +193,7 @@
   height: 35px;
   gap: 4px;
   padding-inline: 8px;
-  border-top: 1px solid var(--vscode-panel-border, var(--pj-border));
+  border-block-start: 1px solid var(--vscode-panel-border, var(--pj-border));
   background-color: var(--vscode-panel-background, var(--vscode-editor-background, #1f1f1f));
 }
 [data-host-ui='vscode'] .pi-shell .pi-panel-tabs [role='tab'] {
@@ -220,7 +221,7 @@
 [data-host-ui='vscode'] .pi-shell .pi-statusbar {
   gap: 0;
   padding-inline: 5px;
-  border-top: 1px solid var(--vscode-statusBar-border, transparent);
+  border-block-start: 1px solid var(--vscode-statusBar-border, transparent);
   background-color: var(--vscode-statusBar-background, #181818);
   color: var(--vscode-statusBar-foreground, #cccccc);
   font-size: 12px;

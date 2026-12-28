@@ -3,7 +3,8 @@
   display: grid;
   gap: 12px;
   min-width: 0;
-  padding: 0 0 12px;
+  padding-block: 0 12px;
+  padding-inline: 0;
   color: var(--vscode-sideBar-foreground, var(--phv-fg));
   font-family: var(--phv-font);
   font-size: var(--phv-size);
@@ -13,7 +14,8 @@
   align-items: center;
   gap: 6px;
   min-height: 22px;
-  padding: 0 4px 0 12px;
+  padding-block: 0;
+  padding-inline: 12px 4px;
   background: var(--phv-surface-header);
 }
 .phv-details-title {
@@ -70,7 +72,8 @@
   box-sizing: border-box;
   width: 100%;
   min-height: 22px;
-  padding: 0 4px;
+  padding-block: 0;
+  padding-inline: 4px;
   border: 1px solid transparent;
   background: none;
   color: inherit;
@@ -129,8 +132,8 @@ button.phv-property:hover {
   overflow-wrap: anywhere;
 }
 .phv-details-consumer {
-  padding-top: 8px;
-  border-top: 1px solid var(--phv-divider);
+  padding-block-start: 8px;
+  border-block-start: 1px solid var(--phv-divider);
 }
 
 /* The detail card: VS Code's hover widget (`--vscode-editorHoverWidget-*`) over the stage beside the selected item (a
@@ -158,13 +161,14 @@ button.phv-property:hover {
 }
 .phv-detail-card-header {
   position: sticky;
-  top: 0;
+  inset-block-start: 0;
   z-index: 1;
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 4px 4px 4px 8px;
-  border-bottom: 1px solid var(--vscode-editorHoverWidget-border, #454545);
+  padding-block: 4px;
+  padding-inline: 8px 4px;
+  border-block-end: 1px solid var(--vscode-editorHoverWidget-border, #454545);
   background: var(--vscode-editorHoverWidget-statusBarBackground, var(--vscode-editorHoverWidget-background, #202020));
 }
 .phv-detail-card-title {
@@ -180,10 +184,11 @@ button.phv-property:hover {
   display: grid;
   gap: 6px;
   min-width: 0;
-  padding: 6px 8px 8px;
+  padding-block: 6px 8px;
+  padding-inline: 8px;
 }
 .phv-detail-section + .phv-detail-section {
-  border-top: 1px solid var(--vscode-editorHoverWidget-border, #454545);
+  border-block-start: 1px solid var(--vscode-editorHoverWidget-border, #454545);
 }
 .phv-detail-heading {
   margin: 0;
@@ -212,7 +217,8 @@ button.phv-property:hover {
   align-items: start;
   box-sizing: border-box;
   width: 100%;
-  padding: 3px 4px;
+  padding-block: 3px;
+  padding-inline: 4px;
   border: 1px solid transparent;
   background: none;
   color: inherit;
@@ -264,11 +270,12 @@ button.phv-property:hover {
   align-items: baseline;
   gap: 2px 6px;
   min-width: 0;
-  padding: 3px 4px;
+  padding-block: 3px;
+  padding-inline: 4px;
   font-size: 12px;
 }
 .phv-varied-field + .phv-varied-field {
-  border-top: 1px solid var(--phv-border);
+  border-block-start: 1px solid var(--phv-border);
 }
 .phv-varied-name {
   color: var(--phv-muted);
@@ -298,17 +305,18 @@ button.phv-property:hover {
  * for. Toggled forms share one grid cell, so the box keeps the taller one's height and nothing moves.
  */
 .phv-generated-fields {
-  margin-bottom: 4px;
+  margin-block-end: 4px;
 }
 .phv-generated {
   display: grid;
   gap: 3px;
   min-width: 0;
-  padding: 3px 4px;
+  padding-block: 3px;
+  padding-inline: 4px;
   font-size: 12px;
 }
 .phv-generated + .phv-generated {
-  border-top: 1px solid var(--phv-border);
+  border-block-start: 1px solid var(--phv-border);
 }
 .phv-generated-label,
 .phv-generated-note {
@@ -364,7 +372,8 @@ button.phv-property:hover {
   align-content: start;
   gap: 2px;
   min-width: 0;
-  padding: 3px 4px;
+  padding-block: 3px;
+  padding-inline: 4px;
   border: 1px solid var(--phv-border);
   border-radius: 3px;
 }
@@ -376,7 +385,8 @@ button.phv-property:hover {
   text-decoration: none;
 }
 .phv-generated-toggle {
-  padding: 0 6px;
+  padding-block: 0;
+  padding-inline: 6px;
   border: 1px solid var(--vscode-input-border, var(--vscode-widget-border, transparent));
   border-radius: 3px;
   background: transparent;
@@ -404,7 +414,8 @@ button.phv-property:hover {
   min-width: 0;
 }
 .phv-value-pill {
-  padding: 0 4px;
+  padding-block: 0;
+  padding-inline: 4px;
   border: 1px solid var(--phv-change-border);
   border-radius: 3px;
   background: var(--phv-change-muted);
@@ -431,7 +442,8 @@ button.phv-property:hover {
   gap: 2px 6px;
   box-sizing: border-box;
   width: 100%;
-  padding: 3px 4px;
+  padding-block: 3px;
+  padding-inline: 4px;
   border: 1px solid transparent;
   background: none;
   color: inherit;
@@ -457,7 +469,8 @@ button.phv-property:hover {
   align-items: center;
   gap: 2px;
   margin-inline-start: 4px;
-  padding: 0 2px;
+  padding-block: 0;
+  padding-inline: 2px;
   border: 1px solid transparent;
   border-radius: 9px;
   background: none;

@@ -178,8 +178,10 @@ export function WorkflowView(props: RendererProps<typeof accepts>) {
     const point = moving?.layout.points.get(id)
     // As drawn: the old layout's size until the cards move, then between the two with them.
     const size = moving?.sizes?.get(id) ?? sizes?.get(id) ?? ready?.sizes.get(id)
+    // eslint-disable-next-line logical/inline-styles -- layout coordinates: the workflow layout places each job card at computed pixel positions
     if (!point || !size) return {left: 0, top: 0, visibility: 'hidden'}
     const arriving = moving?.arriving.get(id)
+    // eslint-disable-next-line logical/inline-styles -- layout coordinates: the workflow layout places each job card at computed pixel positions
     return {left: point.x - size.width / 2, top: point.y - size.height / 2, ...(arriving === undefined ? {} : {opacity: arriving})}
   }
   const stage: Style = {'--gha-fit-top': `${drawnPadding.top}px`, '--gha-fit-bottom': `${drawnPadding.y}px`}

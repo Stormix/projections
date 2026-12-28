@@ -42,6 +42,7 @@ function Chip({reducedMotion}: {reducedMotion: boolean}) {
     const parent = element?.offsetParent
     if (!element || !parent) return undefined
     const place = () => {
+      // eslint-disable-next-line logical/inline-styles -- layout coordinates: placed below the covers measured over the stage
       element.style.top = `${utilityInset}px`
       const own = element.getBoundingClientRect()
       const origin = parent.getBoundingClientRect().top
@@ -57,6 +58,7 @@ function Chip({reducedMotion}: {reducedMotion: boolean}) {
           bottom = top + own.height
         }
       }
+      // eslint-disable-next-line logical/inline-styles -- layout coordinates: placed below the covers measured over the stage
       element.style.top = `${Math.round(top - origin)}px`
     }
     // Placed again as the workspace resizes, and as the overlays come, go or resize (a mode or view switch mid-update).
@@ -85,15 +87,17 @@ function Chip({reducedMotion}: {reducedMotion: boolean}) {
       className="ph-updating"
       style={{
         position: 'absolute',
+        // eslint-disable-next-line logical/inline-styles -- layout coordinates: placed below the covers measured over the stage
         top: utilityInset,
-        right: utilitySide,
+        insetInlineEnd: utilitySide,
         zIndex: 2,
         boxSizing: 'border-box',
         display: 'flex',
         alignItems: 'center',
         gap: 6,
         height: 28,
-        padding: '0 10px 0 8px',
+        paddingBlock: 0,
+        paddingInline: '8px 10px',
         whiteSpace: 'nowrap',
         fontSize: 'var(--projections-font-size-xs, 12px)',
         lineHeight: 1,

@@ -77,8 +77,8 @@
 }
 .pk .pk-change-arrow-glyph {
   position: absolute;
-  top: var(--pk-change-arrow-glyph-top);
-  left: 0;
+  inset-block-start: var(--pk-change-arrow-glyph-top);
+  inset-inline-start: 0;
   overflow: visible;
   fill: none;
   stroke: currentColor;
@@ -89,15 +89,15 @@
 .pk .pk-change-arrow-stem {
   display: none;
   position: absolute;
-  top: 0;
-  left: 0;
+  inset-block-start: 0;
+  inset-inline-start: 0;
   box-sizing: border-box;
   width: calc(var(--pk-change-arrow-corner) + var(--projections-border-width));
   /* To the shaft's row: the glyph's top, and its centre's half-pixel and the stroke's other half below it. */
   height: calc(var(--pk-change-arrow-glyph-top) + 5px);
-  border-bottom: var(--projections-border-width) solid currentColor;
-  border-left: var(--projections-border-width) solid currentColor;
-  border-bottom-left-radius: var(--pk-change-arrow-corner);
+  border-block-end: var(--projections-border-width) solid currentColor;
+  border-inline-start: var(--projections-border-width) solid currentColor;
+  border-end-start-radius: var(--pk-change-arrow-corner);
 }
 /*
  * Pointing down, the arrow's box takes the indent too (`--pk-change-arrow-indent`), its stem and glyph standing at its
@@ -110,7 +110,7 @@
 .pk
   :is(.pk-change-arrow[data-layout='down'], .pk-replacement[data-pk-wrapped] > .pk-replacement-now > .pk-change-arrow[data-layout='auto'])
   > :is(.pk-change-arrow-stem, .pk-change-arrow-glyph) {
-  left: var(--pk-change-arrow-indent);
+  inset-inline-start: var(--pk-change-arrow-indent);
 }
 .pk
   :is(.pk-change-arrow[data-layout='down'], .pk-replacement[data-pk-wrapped] > .pk-replacement-now > .pk-change-arrow[data-layout='auto'])
@@ -182,7 +182,8 @@
   max-width: 100%;
   min-width: 0;
   margin: 0;
-  padding: 0 var(--projections-label-padding-x);
+  padding-block: 0;
+  padding-inline: var(--projections-label-padding-x);
   border: var(--projections-border-width) solid var(--divider);
   border-radius: var(--projections-radius-sm);
   background: var(--raised);
@@ -190,7 +191,7 @@
   font: inherit;
   font-size: var(--projections-font-size-xs);
   line-height: var(--projections-line-height);
-  text-align: left;
+  text-align: start;
   text-decoration: none;
   overflow-wrap: anywhere;
 }

@@ -40,7 +40,7 @@ export function VscodeLegend({legend, tokens, className}: VscodeLegendProps) {
                 aria-hidden="true"
                 className="ph-legend-swatch phv-legend-swatch"
                 data-change={hue}
-                style={line ? {borderTopColor: color} : {backgroundColor: color}}
+                style={line ? {borderBlockStartColor: color} : {backgroundColor: color}}
               />
               {item.label}
             </li>

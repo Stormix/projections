@@ -53,7 +53,7 @@ let engine: Promise<ProjectionEngine> | undefined
  * `?caption=stateful` adds a text field, whose value and focus show whether the content stays mounted.
  */
 const caption = (
-  <div className="demo-caption" style={{padding: '6px 12px', lineHeight: '20px'}}>
+  <div className="demo-caption" style={{paddingBlock: '6px', paddingInline: '12px', lineHeight: '20px'}}>
     <strong style={{display: 'block', fontSize: demoCaption.titleSize}}>Checkout gains a payments queue</strong>
     <span style={{display: 'block', fontSize: demoCaption.subtitleSize, opacity: demoCaption.subtitleOpacity}}>
       A host’s caption over the stage

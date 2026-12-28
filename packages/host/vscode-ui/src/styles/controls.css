@@ -73,7 +73,7 @@
   }
 }
 .phv-slider-end {
-  max-width: 10ch;
+  max-inline-size: 10ch;
   overflow: hidden;
   color: var(--phv-muted);
   font-size: 11px;
@@ -83,7 +83,7 @@
   font-variant-numeric: tabular-nums;
 }
 .phv-percent {
-  min-width: 4ch;
+  min-inline-size: 4ch;
   color: var(--phv-muted);
   font-size: 12px;
   text-align: end;
@@ -119,7 +119,7 @@
   appearance: none;
   width: 12px;
   height: 12px;
-  margin-top: -4px;
+  margin-block-start: -4px;
   border: 1px solid var(--vscode-contrastBorder, var(--phv-surface-canvas));
   border-radius: 50%;
   background: var(--vscode-progressBar-background, #0078d4);
@@ -181,7 +181,8 @@
   align-items: center;
   gap: 4px;
   height: 20px;
-  padding: 0 6px;
+  padding-block: 0;
+  padding-inline: 6px;
   border: 1px solid var(--vscode-contrastBorder, transparent);
   border-radius: 10px;
   background: var(--vscode-badge-background, #616161);
@@ -209,7 +210,8 @@
   gap: 4px;
   height: 22px;
   margin-inline: 2px;
-  padding: 0 6px;
+  padding-block: 0;
+  padding-inline: 6px;
   border: 1px solid var(--vscode-input-border, var(--vscode-widget-border, transparent));
   border-radius: 5px;
   background: transparent;
@@ -266,9 +268,10 @@
   box-sizing: border-box;
   height: 22px;
   min-width: 0;
-  padding: 0 2px 1px;
+  padding-block: 0 1px;
+  padding-inline: 2px;
   overflow: hidden;
-  border-top: 1px solid var(--phv-divider);
+  border-block-start: 1px solid var(--phv-divider);
   background: var(--phv-surface-inset);
   color: var(--phv-muted);
   font-family: var(--phv-font);
@@ -339,7 +342,8 @@
   align-items: center;
   gap: 4px;
   height: 18px;
-  padding: 0 3px;
+  padding-block: 0;
+  padding-inline: 3px;
   border: 1px solid transparent;
   border-radius: 3px;
   background: transparent;
@@ -364,7 +368,8 @@
   color: var(--vscode-inputOption-activeForeground, #ffffff);
 }
 .phv-summary-delta {
-  padding: 0 2px;
+  padding-block: 0;
+  padding-inline: 2px;
   font-variant-numeric: tabular-nums;
 }
 .phv-summary-delta[data-summary-delta='added']:not([aria-pressed='true']) {
@@ -379,7 +384,8 @@
 /* Whether the comparison adds or removes what the projection describes, before the figures. */
 .phv-summary-presence {
   align-items: center;
-  padding: 0 3px;
+  padding-block: 0;
+  padding-inline: 3px;
   white-space: nowrap;
 }
 .phv-summary-presence[data-summary-presence='added'] {
@@ -400,7 +406,8 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 0 3px;
+  padding-block: 0;
+  padding-inline: 3px;
   white-space: nowrap;
 }
 .phv-summary-fact[data-tone='added']:not([aria-pressed='true']) {
@@ -464,8 +471,8 @@
 .phv-more-button[data-active]::after {
   content: '';
   position: absolute;
-  top: 2px;
-  right: 2px;
+  inset-block-start: 2px;
+  inset-inline-end: 2px;
   width: 6px;
   height: 6px;
   border-radius: 50%;

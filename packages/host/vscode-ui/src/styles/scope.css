@@ -12,7 +12,8 @@
   display: inline-flex;
   align-items: center;
   height: 20px;
-  padding: 0 6px;
+  padding-block: 0;
+  padding-inline: 6px;
   border: 1px solid transparent;
   border-radius: 3px;
   color: var(--vscode-foreground);
@@ -50,7 +51,8 @@
 /* What the Changes scope hides, as a neutral pill over the bottom of the stage (never moving the layout). */
 .phv-scope-notice-slot {
   position: absolute;
-  inset: auto 12px 12px;
+  inset-block: auto 12px;
+  inset-inline: 12px;
   z-index: 10;
   display: flex;
   justify-content: center;
@@ -63,7 +65,8 @@
   gap: 8px;
   min-width: 0;
   height: 26px;
-  padding: 0 4px 0 10px;
+  padding-block: 0;
+  padding-inline: 10px 4px;
   border: 1px solid var(--vscode-widget-border, var(--phv-border));
   border-radius: 13px;
   color: var(--vscode-descriptionForeground, var(--phv-muted));
@@ -82,7 +85,8 @@
 .phv-scope-notice-action {
   flex: none;
   height: 20px;
-  padding: 0 8px;
+  padding-block: 0;
+  padding-inline: 8px;
   border: 0;
   border-radius: 10px;
   color: var(--vscode-textLink-foreground);

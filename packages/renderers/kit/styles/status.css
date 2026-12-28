@@ -3,7 +3,8 @@
   display: inline-flex;
   align-items: center;
   height: var(--projections-label-height);
-  padding: 0 var(--projections-label-padding-x);
+  padding-block: 0;
+  padding-inline: var(--projections-label-padding-x);
   font-size: var(--projections-label-font-size);
   font-weight: var(--projections-label-font-weight);
   line-height: 1;
@@ -13,7 +14,7 @@
   vertical-align: middle;
 }
 .badge + .badge {
-  margin-left: var(--projections-space-1);
+  margin-inline-start: var(--projections-space-1);
 }
 .badge.added {
   color: var(--green);
@@ -143,7 +144,7 @@
 .pk .pk-pixel-centred,
 .pk .pk-table-reserve > * {
   position: relative;
-  top: calc(round(down, 50%, 1px) - 50%);
+  inset-block-start: calc(round(down, 50%, 1px) - 50%);
   translate: 0 calc(50% - round(down, 50%, 1px));
 }
 .pk .pk-value-change.pk-pixel-centred {
@@ -172,7 +173,7 @@
    */
   --pk-status-width: max(11ch, min(calc(11ch + var(--pk-status-extra, 0ch)), var(--pk-status-most)));
   /* The most a renderer's own status words widen a status: a third of the frame. */
-  --pk-status-most: 33vw;
+  --pk-status-most: 33vi;
 }
 .pk-change-footer {
   display: flex;
@@ -357,7 +358,7 @@
  */
 .pk-truncate-start {
   direction: rtl;
-  text-align: left;
+  text-align: start;
 }
 .pk-truncate-start > .pk-label-runs {
   direction: ltr;

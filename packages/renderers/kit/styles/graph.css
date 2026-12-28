@@ -1,7 +1,7 @@
 /* Graph canvas */
 /* A filling renderer (`useFrameFill`) takes the frame's height; its top element is a column whose flexible child gets the rest. */
 .pk[data-fill] {
-  height: 100vh;
+  height: 100vb;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -77,8 +77,9 @@
   box-sizing: content-box;
   /* `graphPadding` (framing.ts), or across the host's stage inset and above it its top inset, or as much as clears the
      host's cover above and below (`--pk-fit-top`, `--pk-fit-bottom`, set on the scroller from `useCoveredPadding`). */
-  padding: var(--pk-fit-top, var(--projections-stage-inset-top, 16px)) var(--projections-stage-inset, 16px)
+  padding-block: var(--pk-fit-top, var(--projections-stage-inset-top, 16px))
     var(--pk-fit-bottom, var(--projections-stage-inset-bottom, 16px));
+  padding-inline: var(--projections-stage-inset, 16px);
 }
 /* Cards are controls: clicking one (twice, too) activates it rather than selecting its text. */
 .graph-node {
@@ -360,7 +361,7 @@
 .graph-footer {
   position: absolute;
   inset-inline: 0;
-  bottom: var(--projections-stage-inset-bottom, 0px);
+  inset-block-end: var(--projections-stage-inset-bottom, 0px);
   z-index: var(--pk-layer-graph-footer);
   pointer-events: none;
   display: flex;
@@ -368,15 +369,16 @@
   justify-content: space-between;
   flex-wrap: wrap;
   gap: var(--projections-space-2);
-  padding: var(--projections-space-2) var(--projections-space-4);
+  padding-block: var(--projections-space-2);
+  padding-inline: var(--projections-space-4);
   font-size: var(--projections-font-size-xs);
   color: var(--muted);
-  border-top: var(--projections-border-width) solid var(--border);
+  border-block-start: var(--projections-border-width) solid var(--border);
   background: var(--surface);
 }
 /* A reserved strip with nothing to say paints nothing, keeping its height: the stage shows through it. */
 .graph-footer[data-blank] {
-  border-top-color: transparent;
+  border-block-start-color: transparent;
   background: none;
 }
 /* The caption takes the strip's free width on one line, a line tall while blank, so a focus coming or going never
@@ -403,8 +405,8 @@
 }
 .shared-routes-list {
   position: absolute;
-  bottom: calc(100% + var(--projections-space-1));
-  left: 0;
+  inset-block-end: calc(100% + var(--projections-space-1));
+  inset-inline-start: 0;
   z-index: var(--pk-layer-shared-routes);
   min-width: 240px;
   max-height: 260px;
@@ -419,8 +421,7 @@
 }
 /* The relationships of an edge label's arrow open from the footer's right edge, where the list is anchored. */
 .picked-routes .shared-routes-list {
-  right: 0;
-  left: auto;
+  inset-inline: auto 0;
 }
 .shared-routes-list button {
   width: 100%;
@@ -432,7 +433,8 @@
 
 @media (max-width: 760px) {
   .graph-footer {
-    padding: var(--projections-space-2) var(--projections-space-3);
+    padding-block: var(--projections-space-2);
+    padding-inline: var(--projections-space-3);
     gap: var(--projections-space-3);
   }
 }

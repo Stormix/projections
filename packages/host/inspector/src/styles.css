@@ -12,7 +12,7 @@ body {
   margin: 0;
 }
 #root > .pi {
-  min-height: 100vh;
+  min-height: 100vb;
 }
 
 /*
@@ -54,12 +54,12 @@ body {
 }
 .pi-shell .pi-splitter[aria-orientation='vertical']::after {
   inset-block: 0;
-  left: calc(50% - 1px);
+  inset-inline-start: calc(50% - 1px);
   width: 2px;
 }
 .pi-shell .pi-splitter[aria-orientation='horizontal']::after {
   inset-inline: 0;
-  top: calc(50% - 1px);
+  inset-block-start: calc(50% - 1px);
   height: 2px;
 }
 .pi-shell .pi-splitter:hover::after,
@@ -104,7 +104,8 @@ body {
   content: '';
   display: block;
   height: 1px;
-  margin: 0 calc(var(--pi-x-inset) + var(--pi-x-pad)) var(--pi-x-inset);
+  margin-block: 0 var(--pi-x-inset);
+  margin-inline: calc(var(--pi-x-inset) + var(--pi-x-pad));
   background-color: var(--pj-border);
 }
 .pi-explorer .pi-x-header > svg {
@@ -115,7 +116,8 @@ body {
   display: flex;
   flex-direction: column;
   gap: 0;
-  padding: 4px var(--pi-x-inset) 12px;
+  padding-block: 4px 12px;
+  padding-inline: var(--pi-x-inset);
 }
 .pi-explorer .pi-x-row {
   display: flex;
@@ -153,12 +155,11 @@ body {
   align-items: center;
   gap: 4px;
   min-height: 24px;
-  margin-top: 8px;
-  padding-left: calc(var(--pi-x-text) - var(--pi-x-inset));
-  padding-right: var(--pi-x-pad);
+  margin-block-start: 8px;
+  padding-inline: calc(var(--pi-x-text) - var(--pi-x-inset)) var(--pi-x-pad);
 }
 .pi-explorer .pi-x-body > .pi-x-sublabel:first-child {
-  margin-top: 0;
+  margin-block-start: 0;
 }
 /* Controls (fields, selects, buttons) line up with a row's padding, not its text. */
 .pi-explorer .pi-x-block {
@@ -183,8 +184,9 @@ body {
 }
 .pi-shell .pi-details-dock .ph-details-header {
   min-height: 36px;
-  margin: -12px -12px 0;
-  padding-left: 12px;
+  margin-block: -12px 0;
+  margin-inline: -12px;
+  padding-inline-start: 12px;
   border-radius: 0;
   background-color: transparent;
 }
@@ -223,7 +225,7 @@ body {
 }
 .pi-sweep th[scope='row'] {
   position: sticky;
-  left: 0;
+  inset-inline-start: 0;
   z-index: 1;
   background: var(--pj-background);
 }
@@ -238,7 +240,7 @@ body {
 .pi-sweep-preview img {
   display: block;
   width: 30rem;
-  max-width: calc(100vw - 2rem);
+  max-width: calc(100vi - 2rem);
   height: auto;
 }
 
@@ -304,7 +306,8 @@ body {
   height: 24px;
   margin-block: calc(0.5cap - 12px);
   margin-inline: -6px;
-  padding: 0 6px;
+  padding-block: 0;
+  padding-inline: 6px;
   border: 0;
   border-radius: 6px;
   background: transparent;
@@ -355,7 +358,8 @@ body {
   align-items: center;
   height: 20px;
   margin-block: calc(0.5cap - 10px);
-  padding: 0 8px;
+  padding-block: 0;
+  padding-inline: 8px;
   border-radius: 9999px;
   background: transparent;
 }

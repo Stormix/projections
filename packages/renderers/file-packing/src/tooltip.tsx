@@ -37,6 +37,7 @@ export function Tooltip({
       className="fp-tooltip"
       aria-hidden="true"
       data-placement={below ? 'below' : 'above'}
+      // eslint-disable-next-line logical/inline-styles -- layout coordinates: the tooltip follows the pointer over the packing
       style={{left: Math.max(tooltipHalfWidth, Math.min(area.width - tooltipHalfWidth, x)), top: y}}
     >
       <span className="fp-tooltip-path" {...identifier}>

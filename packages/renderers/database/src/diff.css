@@ -7,7 +7,8 @@
  * kit's change regions. Every tint follows --emphasis, so with highlighting off the diff draws plain.
  */
 .database-view[data-diff] .database-zoom {
-  margin: 0 auto auto;
+  margin-block: 0 auto;
+  margin-inline: auto;
 }
 .pk .database-view[data-diff] .database-table.pk-frame[data-change] {
   border-color: color-mix(in srgb, var(--pk-region-edge) calc(var(--emphasis) * 100%), var(--divider));
@@ -30,17 +31,17 @@
  */
 .pk .database-table > .database-row.pk-region.pk-region-run[data-change] {
   position: absolute;
-  border-top-color: var(--pk-region-line);
+  border-block-start-color: var(--pk-region-line);
 }
 .pk .database-table > .database-row.pk-region.pk-region-run[data-change][data-first] {
-  border-top-color: transparent;
+  border-block-start-color: transparent;
 }
 /*
  * A changed row's edges (the kit's change run, `::before`) start at its border's top, not inside it, so its sides cover
  * its own top rule's ends on the card's edge, and a first row's top edge lies over the header's line.
  */
 .pk .database-table > .database-row.pk-region.pk-region-run[data-change]::before {
-  top: calc(-1 * var(--projections-border-width));
+  inset-block-start: calc(-1 * var(--projections-border-width));
 }
 /* Selection stays visible on a changed row: the accent tint and bar, inside the change edge. */
 .pk .database-table > .database-column.pk-region.pk-region-run[data-change].selected {

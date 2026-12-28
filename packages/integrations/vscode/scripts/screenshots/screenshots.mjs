@@ -66,8 +66,8 @@ try {
     const after = await image(join(output, `${shot.file}.png`))
     await page.setContent(`<!doctype html><html><body style="margin:0;background:#1e1e1e;color:#ccc;font:600 20px -apple-system,'Segoe UI',sans-serif">
       <div style="display:grid;grid-template-columns:1440px 1440px;gap:16px;padding:16px">
-        <figure style="margin:0"><figcaption style="margin-bottom:12px">VS Code, ${shot.label}: the Inspector's default UI</figcaption><img src="${before}" width="1440" height="900"></figure>
-        <figure style="margin:0"><figcaption style="margin-bottom:12px">VS Code, ${shot.label}: the VS Code UI</figcaption><img src="${after}" width="1440" height="900"></figure>
+        <figure style="margin:0"><figcaption style="margin-block-end:12px">VS Code, ${shot.label}: the Inspector's default UI</figcaption><img src="${before}" width="1440" height="900"></figure>
+        <figure style="margin:0"><figcaption style="margin-block-end:12px">VS Code, ${shot.label}: the VS Code UI</figcaption><img src="${after}" width="1440" height="900"></figure>
       </div></body></html>`)
     await page.screenshot({path: join(output, `vscode-compare-${shot.file.replace('vscode-', '')}.png`), fullPage: true})
     console.log(`vscode-compare-${shot.file.replace('vscode-', '')}`)

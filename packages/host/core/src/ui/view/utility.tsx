@@ -119,7 +119,7 @@ export function useUtilityPlayback({
         room={Number.isFinite(width) ? width - 2 * utilitySide : undefined}
       />
     ) : undefined
-  const scrollTop: CSSProperties | undefined = floating ? {paddingTop: utilityInset + utilityBarHeight + 12} : undefined
+  const scrollTop: CSSProperties | undefined = floating ? {paddingBlockStart: utilityInset + utilityBarHeight + 12} : undefined
   return {
     panel,
     floating,

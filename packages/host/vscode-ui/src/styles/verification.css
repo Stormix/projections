@@ -4,7 +4,7 @@
    muted with the slashed circle. */
 .phv-verification-popover {
   width: 22rem;
-  max-width: calc(100vw - 16px);
+  max-width: calc(100vi - 16px);
   overflow-y: auto;
 }
 .phv-verification {
@@ -74,7 +74,8 @@
 .phv-violation-item {
   max-width: 100%;
   overflow: hidden;
-  padding: 1px 6px;
+  padding-block: 1px;
+  padding-inline: 6px;
   border: 1px solid var(--phv-border);
   border-radius: 3px;
   background: transparent;

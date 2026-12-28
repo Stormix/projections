@@ -50,14 +50,14 @@ export function flat(label: string, codicon: string, onClick: () => void, extra:
 
 /** The helpers' styles, added once. */
 export const domStyle = `
-.pv-button{flex:none;white-space:nowrap;display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 8px;border:1px solid var(--vscode-button-border,transparent);border-radius:2px;background:var(--vscode-button-secondaryBackground);color:var(--vscode-button-secondaryForeground);font:inherit;cursor:pointer}
+.pv-button{flex:none;white-space:nowrap;display:inline-flex;align-items:center;gap:4px;height:24px;padding-block:0;padding-inline:8px;border:1px solid var(--vscode-button-border,transparent);border-radius:2px;background:var(--vscode-button-secondaryBackground);color:var(--vscode-button-secondaryForeground);font:inherit;cursor:pointer}
 .pv-button:hover{background:var(--vscode-button-secondaryHoverBackground)}
-.pv-flat{flex:none;display:inline-flex;align-items:center;gap:4px;min-width:0;height:22px;padding:0 6px;border:0;border-radius:5px;background:none;color:var(--vscode-foreground);font:inherit;cursor:pointer;white-space:nowrap}
+.pv-flat{flex:none;display:inline-flex;align-items:center;gap:4px;min-width:0;height:22px;padding-block:0;padding-inline:6px;border:0;border-radius:5px;background:none;color:var(--vscode-foreground);font:inherit;cursor:pointer;white-space:nowrap}
 .pv-flat:hover{background:var(--vscode-toolbar-hoverBackground)}
 .pv-flat:active{background:var(--vscode-toolbar-activeBackground,var(--vscode-toolbar-hoverBackground))}
 .pv-button:focus-visible,.pv-flat:focus-visible{outline:1px solid var(--vscode-focusBorder);outline-offset:-1px}
 .pv-muted{color:var(--vscode-descriptionForeground)}
-.pv-icon-button{padding:0 3px}
+.pv-icon-button{padding-block:0;padding-inline:3px}
 `
 
 let styled = false

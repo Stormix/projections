@@ -3,6 +3,7 @@
 // A ghost is the block's own elements, copied, under copies of what it sat in as the old view drew it (`display:
 // contents`, so the page's styles still reach it), among hidden stand-ins for its old siblings, clipped as it was, and
 // each of its own blocks placed where the old view had it, so it looks as it did.
+/* eslint-disable logical/inline-styles -- layout coordinates: each ghost is placed at the pixel position the old view measured. */
 import {departureFrames, type GlideBox} from '../scope-glide.js'
 import {clipOf, clipTo, type MaskAt} from './ghost-clips.js'
 import {becameHidden, visibleHolder} from './glide-blocks.js'

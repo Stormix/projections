@@ -9,7 +9,8 @@
  * gives it `pk-stage`.
  */
 .pk :is(.pk-content-view, .pk-stage) {
-  padding: var(--pk-stage-padding-top) var(--pk-stage-padding) var(--pk-stage-padding-bottom);
+  padding-block: var(--pk-stage-padding-top) var(--pk-stage-padding-bottom);
+  padding-inline: var(--pk-stage-padding);
   background: var(--stage);
 }
 /*
@@ -102,10 +103,10 @@
   margin-inline: var(--projections-space-3);
 }
 .pk .pk-group > .pk-stack > :is(.pk-entity-card, .pk-group):first-child {
-  margin-top: var(--projections-space-3);
+  margin-block-start: var(--projections-space-3);
 }
 .pk .pk-group > .pk-stack > :is(.pk-entity-card, .pk-group):last-child {
-  margin-bottom: var(--projections-space-3);
+  margin-block-end: var(--projections-space-3);
 }
 /*
  * Bare content in a group, straight in its body or stacked there, keeps the same inset: anything that is neither a
@@ -129,13 +130,13 @@
   .pk-group:not(.pk-group-flush)
   > .pk-stack
   > :not(.pk-entity-card, .pk-group, .pk-table-frame, .pk-fold, .pk-card-grid, .pk-group-body):first-child {
-  margin-top: var(--projections-space-3);
+  margin-block-start: var(--projections-space-3);
 }
 .pk
   .pk-group:not(.pk-group-flush)
   > .pk-stack
   > :not(.pk-entity-card, .pk-group, .pk-table-frame, .pk-fold, .pk-card-grid, .pk-group-body):last-child {
-  margin-bottom: var(--projections-space-3);
+  margin-block-end: var(--projections-space-3);
 }
 /*
  * Inline content straight in the body (words in `Text` or `Code`, an inline `ValueList`) is a block there: an inline
@@ -156,16 +157,17 @@
   display: block;
 }
 .pk .pk-content-view > .pk-group + .pk-group {
-  margin-top: var(--projections-space-3);
+  margin-block-start: var(--projections-space-3);
 }
 .pk .pk-group-header {
   display: flex;
   align-items: center;
   gap: var(--projections-space-3);
   min-width: 0;
-  padding: var(--projections-space-1) var(--projections-space-3);
+  padding-block: var(--projections-space-1);
+  padding-inline: var(--projections-space-3);
   background: var(--band);
-  border-bottom: var(--projections-border-width) solid var(--divider);
+  border-block-end: var(--projections-border-width) solid var(--divider);
   border-start-start-radius: var(--pk-group-inner-radius);
   border-start-end-radius: var(--pk-group-inner-radius);
 }
@@ -181,7 +183,8 @@
   flex-wrap: wrap;
   align-items: center;
   min-width: 0;
-  margin: 0 0 0 calc(-1 * var(--projections-space-1));
+  margin-block: 0;
+  margin-inline: calc(-1 * var(--projections-space-1)) 0;
   color: var(--text);
   font-size: var(--projections-font-size-sm);
   font-weight: var(--projections-font-weight-semibold);
@@ -394,7 +397,8 @@
   flex-direction: column;
   align-items: flex-start;
   gap: var(--projections-space-1);
-  padding: var(--pk-card-inset-block) var(--projections-space-3) 0;
+  padding-block: var(--pk-card-inset-block) 0;
+  padding-inline: var(--projections-space-3);
   border: 0;
   border-radius: calc(var(--projections-radius-sm) - var(--projections-border-width))
     calc(var(--projections-radius-sm) - var(--projections-border-width)) 0 0;
@@ -447,7 +451,7 @@
 }
 /* Facts, chips and value lists straight in a card line up with its name, so a chip never touches the card's edge. */
 .pk .pk-entity-card > :is(.pk-facts:not(.pk-fields), .pk-chips, .pk-value-list) {
-  margin-top: var(--projections-space-2);
+  margin-block-start: var(--projections-space-2);
   padding-inline: var(--projections-space-3);
 }
 /*
@@ -456,7 +460,8 @@
  */
 .pk .pk-entity-card > :is(.pk-button, .pk-control-still) {
   align-self: flex-start;
-  margin: var(--projections-space-2) var(--projections-space-3) 0;
+  margin-block: var(--projections-space-2) 0;
+  margin-inline: var(--projections-space-3);
 }
 /*
  * Whatever ends a card's body keeps the card's inset below it, as its select button keeps it above (the `card-insets`
@@ -464,19 +469,19 @@
  * a card's last line never sits on its edge. A card with status ends at its footer, which keeps the gap itself.
  */
 .pk .pk-entity-card > :last-child:not(.pk-entity-card-select, .pk-entity-card-foot) {
-  margin-bottom: var(--pk-card-inset-block);
+  margin-block-end: var(--pk-card-inset-block);
 }
 /*
  * Relationships that end a card keep its inset below their last line. A row drawn on several lines pads its words by a
  * step inside its tint (`space-1`, below), so after one the list keeps the rest.
  */
 .pk .pk-entity-card > .pk-relationship-list:last-child {
-  margin-bottom: var(--pk-card-inset-block);
+  margin-block-end: var(--pk-card-inset-block);
 }
 .pk
   .pk-entity-card
   > .pk-relationship-list:last-child:has(> .pk-relationship:last-child > button > .pk-label > :is(div, p, ul, ol, dl, .pk-stack)) {
-  margin-bottom: calc(var(--pk-card-inset-block) - var(--projections-space-1));
+  margin-block-end: calc(var(--pk-card-inset-block) - var(--projections-space-1));
 }
 /* Above a status footer, which keeps the inset itself, the list gives back that step. */
 .pk
@@ -484,11 +489,11 @@
   > .pk-relationship-list:has(+ .pk-entity-card-foot):has(
     > .pk-relationship:last-child > button > .pk-label > :is(div, p, ul, ol, dl, .pk-stack)
   ) {
-  margin-bottom: calc(-1 * var(--projections-space-1));
+  margin-block-end: calc(-1 * var(--projections-space-1));
 }
 /* A card with no body ends at its name: the button keeps the inset below it too. */
 .pk .pk-entity-card > .pk-entity-card-select:last-child {
-  padding-bottom: var(--pk-card-inset-block);
+  padding-block-end: var(--pk-card-inset-block);
 }
 .pk .pk-entity-card-id {
   color: var(--muted);
@@ -564,14 +569,15 @@
   --pk-band-edge: var(--amber-border);
 }
 .pk .pk-entity-card > .pk-entity-card-foot {
-  margin-top: auto;
-  padding-top: var(--pk-card-inset-block);
+  margin-block-start: auto;
+  padding-block-start: var(--pk-card-inset-block);
 }
 .pk .pk-entity-card-foot > .pk-change-footer {
   --pk-band-ink: color-mix(in srgb, var(--pk-band-fill) calc(var(--emphasis, 0) * 100%), transparent);
   --pk-band-rule: color-mix(in srgb, var(--pk-band-edge) calc(var(--emphasis, 0) * 100%), transparent);
   justify-content: center;
-  padding: 0 var(--projections-space-3);
+  padding-block: 0;
+  padding-inline: var(--projections-space-3);
   border-radius: 0 0 var(--pk-group-inner-radius) var(--pk-group-inner-radius);
   background:
     repeating-linear-gradient(
@@ -587,8 +593,10 @@
   line-height: var(--projections-line-height-tight);
 }
 .pk .pk-relationship-list {
-  margin: var(--projections-space-1) 0 0;
-  padding: 0 var(--projections-space-2);
+  margin-block: var(--projections-space-1) 0;
+  margin-inline: 0;
+  padding-block: 0;
+  padding-inline: var(--projections-space-2);
   list-style: none;
 }
 .pk .pk-relationship {
@@ -607,7 +615,8 @@
 .pk .pk-relationship > button {
   display: block;
   width: 100%;
-  padding: 0 var(--projections-space-1);
+  padding-block: 0;
+  padding-inline: var(--projections-space-1);
   border: 0;
   border-radius: inherit;
   background: none;
@@ -621,7 +630,8 @@
  * is padded inside its tint, as a card is, rather than centred as one line: its label keeps its lines' own boxes.
  */
 .pk .pk-relationship > button:has(> .pk-label > :is(div, p, ul, ol, dl, .pk-stack)) {
-  padding: var(--projections-space-1) var(--projections-space-2);
+  padding-block: var(--projections-space-1);
+  padding-inline: var(--projections-space-2);
 }
 .pk .pk-relationship > button > .pk-label:has(> :is(div, p, ul, ol, dl, .pk-stack)) {
   min-height: 0;
@@ -638,8 +648,10 @@
   display: grid;
   grid-template-columns: fit-content(50%) minmax(0, 1fr);
   gap: 0 var(--projections-space-2);
-  margin: var(--projections-space-1) 0 0;
-  padding: 0 var(--projections-space-3);
+  margin-block: var(--projections-space-1) 0;
+  margin-inline: 0;
+  padding-block: 0;
+  padding-inline: var(--projections-space-3);
 }
 .pk .pk-field {
   display: contents;

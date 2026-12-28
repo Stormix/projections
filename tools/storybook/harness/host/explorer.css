@@ -10,18 +10,20 @@ body {
 .demo {
   max-width: 1440px;
   margin: auto;
-  padding: 28px 32px 48px;
+  padding-block: 28px 48px;
+  padding-inline: 32px;
 }
 .demo-header {
   display: flex;
   justify-content: space-between;
   gap: 24px;
   align-items: end;
-  margin-bottom: 24px;
+  margin-block-end: 24px;
 }
 .demo-header h1 {
   font-size: 24px;
-  margin: 0 0 6px;
+  margin-block: 0 6px;
+  margin-inline: 0;
   font-weight: 650;
 }
 .demo-header p {
@@ -47,7 +49,8 @@ body {
   border: 1px solid #8290a1;
   border-radius: 5px;
   font: inherit;
-  padding: 6px 10px;
+  padding-block: 6px;
+  padding-inline: 10px;
 }
 .demo-controls .demo-checkbox {
   flex-direction: row;
@@ -56,11 +59,12 @@ body {
 }
 .demo-evidence {
   font-size: 12px;
-  margin-top: 20px;
+  margin-block-start: 20px;
 }
 @media (max-width: 700px) {
   .demo {
-    padding: 18px 12px 32px;
+    padding-block: 18px 32px;
+    padding-inline: 12px;
   }
   .demo-header {
     flex-direction: column;
@@ -80,7 +84,7 @@ body {
 }
 /* The explorer fills its container; the harness gives it the viewport's height below the controls. */
 .demo-view {
-  height: 100dvh;
+  height: 100dvb;
 }
 .demo-header > div:first-child {
   min-width: 0;
@@ -90,13 +94,14 @@ body {
   flex-wrap: wrap;
   gap: 8px 16px;
   align-items: center;
-  margin-bottom: 16px;
+  margin-block-end: 16px;
   font-size: 13px;
 }
 .demo-targets {
   display: grid;
   gap: 6px;
-  margin: 0 0 16px;
+  margin-block: 0 16px;
+  margin-inline: 0;
 }
 .demo-targets output {
   font-family: ui-monospace, monospace;

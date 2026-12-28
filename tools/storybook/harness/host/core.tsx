@@ -56,7 +56,16 @@ function Review({subject, renderer}: {subject: ViewSubject; renderer: RendererEn
     initialChangesOnly: false,
   })
   return (
-    <main style={{fontFamily: 'system-ui', maxWidth: customHost.maxWidth, margin: '24px auto', padding: '0 16px'}}>
+    <main
+      style={{
+        fontFamily: 'system-ui',
+        maxWidth: customHost.maxWidth,
+        marginBlock: '24px',
+        marginInline: 'auto',
+        paddingBlock: 0,
+        paddingInline: '16px',
+      }}
+    >
       <h1 style={{fontSize: customHost.headingSize}}>Custom host: side by side only</h1>
       <p>
         <label>
@@ -100,7 +109,7 @@ export function CoreHarness() {
   }, [])
   if (!state || !subject) {
     return (
-      <div style={{display: 'flex', height: '100dvh', fontFamily: 'system-ui'}}>
+      <div style={{display: 'flex', height: '100dvb', fontFamily: 'system-ui'}}>
         <LoadingStatus label="Starting the engine…" />
       </div>
     )

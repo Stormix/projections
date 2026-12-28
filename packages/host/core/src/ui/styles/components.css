@@ -46,7 +46,7 @@
     box-sizing: border-box;
     width: 16px;
     height: 16px;
-    margin-top: -5px;
+    margin-block-start: -5px;
     border: 1px solid var(--pj-input);
     border-radius: 9999px;
     background: radial-gradient(circle, var(--pj-lens) 0 3px, var(--pj-card) 3.5px);
@@ -136,8 +136,8 @@
   .pj-root .pj-vent::before {
     content: '';
     position: absolute;
-    left: 50%;
-    top: 50%;
+    inset-inline-start: 50%;
+    inset-block-start: 50%;
     width: 4px;
     height: 28px;
     transform: translate(-50%, -50%);
@@ -210,7 +210,7 @@
   .pj-root.ph[data-fill],
   .pj-root.ph-explorer[data-fill] {
     height: 100%;
-    min-height: min(28rem, 75dvh);
+    min-height: min(28rem, 75dvb);
   }
   .pj-root.ph-explorer[data-fill] > .pj-root.ph {
     flex: 1 1 0;
@@ -228,7 +228,7 @@
     position: fixed;
     inset: 0;
     z-index: 2147483000;
-    height: 100dvh;
+    height: 100dvb;
   }
 
   /*
@@ -267,7 +267,7 @@
     overflow: clip;
   }
   .pj-root.ph .ph-frame {
-    margin-bottom: -1px;
+    margin-block-end: -1px;
   }
 
   @media (prefers-reduced-motion: reduce) {

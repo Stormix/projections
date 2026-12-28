@@ -211,6 +211,7 @@ function TagPill({tag, slot, props, diff}: {tag: FrameTag; slot: TagSlot | undef
   const fade = renamed ? easeWithin(tag.label.mix, ...renameFade) : 0
   // Placed by its offsets, not a transform: WebKit keeps a transformed slot's old place in the block's scrollable
   // overflow after the slots move (to a narrower width), so the block would still scroll to where it was.
+  // eslint-disable-next-line logical/inline-styles -- layout coordinates: the tag layout places each slot at computed pixel positions
   const geometry: CSSProperties = slot ? {left: slot.x, top: slot.y, width: slot.width} : {visibility: 'hidden'}
   const status = isDrawn(emphasis) && isChanged(tag.change) ? `, ${describeChange(tag.change)}` : ''
   const version = tag.change.after ?? tag.change.before

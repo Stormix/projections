@@ -220,7 +220,9 @@ export function createBadgeOverlay(options: BadgeOverlayOptions): BadgeOverlay {
         const button = shown[index]?.[0].button
         const left = `${position.left}px`,
           top = `${position.top}px`
+        // eslint-disable-next-line logical/inline-styles -- layout coordinates: each badge is placed at the pixel position measured for it
         if (button && button.style.left !== left) button.style.left = left
+        // eslint-disable-next-line logical/inline-styles -- layout coordinates: each badge is placed at the pixel position measured for it
         if (button && button.style.top !== top) button.style.top = top
       })
     },

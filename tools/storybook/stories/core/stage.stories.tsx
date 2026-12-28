@@ -40,7 +40,7 @@ function CustomHost({prepared, colorMode, mode}: {prepared: PreparedFixture; col
   return (
     <main
       style={{
-        minHeight: '100vh',
+        minHeight: '100vb',
         boxSizing: 'border-box',
         padding: 16,
         fontFamily: 'system-ui, sans-serif',
@@ -49,8 +49,8 @@ function CustomHost({prepared, colorMode, mode}: {prepared: PreparedFixture; col
         color: dark ? '#e6edf3' : '#1f2328',
       }}
     >
-      <h1 style={{fontSize: 18, margin: '0 0 12px'}}>{projection.title}</h1>
-      <p style={{display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center', margin: '0 0 12px', fontSize: 14}}>
+      <h1 style={{fontSize: 18, marginBlock: '0 12px', marginInline: 0}}>{projection.title}</h1>
+      <p style={{display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center', marginBlock: '0 12px', marginInline: 0, fontSize: 14}}>
         <label>
           Find <input aria-label="Find" value={p.search} onChange={event => p.setSearch(event.target.value)} />
         </label>

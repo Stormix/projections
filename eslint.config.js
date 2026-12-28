@@ -15,6 +15,7 @@ import {constantsPlugin} from './tools/scripts/constants-rule.mjs'
 import {wordsPlugin} from './tools/scripts/words-rule.mjs'
 import {ternariesPlugin} from './tools/scripts/ternaries-rule.mjs'
 import {controlsPlugin} from './tools/scripts/controls-rule.mjs'
+import {logicalPlugin} from './tools/scripts/logical-rule.mjs'
 import {engineContracts, engineContractsRule} from './tools/scripts/engine-contracts.mjs'
 import {schemaContracts} from './tools/scripts/schema-contracts.mjs'
 import {lifecycleFiles, machinesPlugin} from './tools/scripts/check-machines/lifecycle-rule.mjs'
@@ -540,6 +541,15 @@ export default defineConfig(
     files: ['packages/renderers/*/src/**/*.tsx', 'examples/renderers/*/src/**/*.tsx'],
     plugins: {controls: controlsPlugin},
     rules: {'controls/still-aware': 'error'},
+  },
+  {
+    // Inline styles use CSS logical properties, as stylesheets do (npm run check:styles): `marginInlineStart`, not
+    // `marginLeft` (tools/scripts/logical-rule.mjs, .decisions/0094-css-logical-properties.md). Tests and their fixtures
+    // place things where they check them, and the screenshot sources under docs/ are sample projects.
+    files: ['**/*.{ts,tsx,js,mjs}'],
+    ignores: ['**/test/**', '**/tests/**', '**/browser/**', '**/playwright/**', '**/*.{test,spec}.{ts,tsx,js,mjs}', 'docs/**'],
+    plugins: {logical: logicalPlugin},
+    rules: {'logical/inline-styles': 'error'},
   },
   {
     // No word is derived from another: a count's words are declared for one and for any other count, a word that starts a

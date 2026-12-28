@@ -40,7 +40,9 @@ export function useWholePixels(ref: RefObject<HTMLElement | null>, {width: round
         element.style.translate = x || y ? `${x} ${y}` : ''
         return
       }
+      // eslint-disable-next-line logical/inline-styles -- layout coordinates: the nudge is a measured fraction of a device pixel on each axis
       element.style.left = x
+      // eslint-disable-next-line logical/inline-styles -- layout coordinates: the nudge is a measured fraction of a device pixel on each axis
       element.style.top = y
     }
     const align = () => {

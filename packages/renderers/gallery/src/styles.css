@@ -16,14 +16,15 @@
   padding: var(--projections-space-3);
 }
 .pk .gl-run-title + .pk-card-grid {
-  padding-top: var(--projections-space-2);
+  padding-block-start: var(--projections-space-2);
 }
 .pk .gl-run + .gl-run {
-  border-top: var(--projections-border-width) solid var(--border);
+  border-block-start: var(--projections-border-width) solid var(--border);
 }
 .pk .gl-run-title {
   margin: 0;
-  padding: var(--projections-space-3) var(--projections-space-3) 0;
+  padding-block: var(--projections-space-3) 0;
+  padding-inline: var(--projections-space-3);
   color: var(--muted);
   font-size: var(--projections-font-size-sm);
   font-weight: var(--projections-font-weight-semibold);
@@ -34,7 +35,8 @@
   flex-direction: column;
   gap: var(--projections-space-2);
   /* It ends the card, which keeps its inset below it (the kit's `--pk-card-inset-block`). */
-  padding: var(--projections-space-2) var(--projections-space-3) 0;
+  padding-block: var(--projections-space-2) 0;
+  padding-inline: var(--projections-space-3);
 }
 /* The stage its renderer draws on: a fixed height, so cards line up and the grid never reflows while frames load. */
 /*
@@ -91,7 +93,8 @@
   display: inline-flex;
   align-items: center;
   height: var(--projections-control-height-sm);
-  padding: 0 var(--projections-space-2);
+  padding-block: 0;
+  padding-inline: var(--projections-space-2);
   border: var(--projections-border-width) solid var(--border);
   border-radius: var(--projections-radius-sm);
   background: transparent;

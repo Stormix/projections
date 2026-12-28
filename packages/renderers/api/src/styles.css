@@ -20,7 +20,7 @@
   border: var(--projections-border-width) solid var(--divider);
 }
 .api-panel > :last-child {
-  border-bottom: 0;
+  border-block-end: 0;
 }
 /*
  * Every row and fold keeps its bottom rule wherever it falls, so a declaration is drawn the same whatever is around it
@@ -28,7 +28,7 @@
  * frame draws over it.
  */
 .api-section > .api-declarations {
-  margin-bottom: calc(-1 * var(--projections-border-width));
+  margin-block-end: calc(-1 * var(--projections-border-width));
 }
 /*
  * A declaration is a row: its name beside its signature, stacked when the frame is narrow, and in a comparison a
@@ -48,8 +48,9 @@
   grid-template-columns: subgrid;
   row-gap: var(--projections-space-1);
   align-items: baseline;
-  padding: var(--projections-space-2) var(--projections-space-4);
-  border-bottom: var(--projections-border-width) solid var(--border);
+  padding-block: var(--projections-space-2);
+  padding-inline: var(--projections-space-4);
+  border-block-end: var(--projections-border-width) solid var(--border);
 }
 /*
  * A long list (more rows than `compactRows`) is compact: a nested declaration is named by its qualified name alone,
@@ -89,8 +90,8 @@
 }
 .api-declarations > .pk-fold > .pk-fold-button {
   padding-inline: var(--projections-space-4);
-  border-top: 0;
-  border-bottom: var(--projections-border-width) solid var(--border);
+  border-block-start: 0;
+  border-block-end: var(--projections-border-width) solid var(--border);
 }
 /* Hover, focus and selection: the SDK's ring, over the row's own edge, its separator included. */
 .api-declaration-name {
@@ -104,7 +105,7 @@
  * part a stack of its name, signature and change, never a row of its own. A part's own parts are set in under it.
  */
 .api-route-parts {
-  margin-top: var(--projections-space-2);
+  margin-block-start: var(--projections-space-2);
   min-width: 0;
 }
 .api-route-parts > summary {
@@ -121,18 +122,19 @@
 /* Opened, the parts are set in from the route's summary behind a neutral rule, so their statuses read as theirs. */
 .api-route-parts-body {
   min-width: 0;
-  margin-top: var(--projections-space-1);
-  padding-left: var(--projections-space-3);
-  border-left: var(--projections-border-width) solid var(--border);
+  margin-block-start: var(--projections-space-1);
+  padding-inline-start: var(--projections-space-3);
+  border-inline-start: var(--projections-border-width) solid var(--border);
 }
 .api-route-part-group {
   min-width: 0;
 }
 .api-route-part-group + .api-route-part-group {
-  margin-top: var(--projections-space-3);
+  margin-block-start: var(--projections-space-3);
 }
 .api-route-part-kind {
-  margin: var(--projections-space-2) 0 0;
+  margin-block: var(--projections-space-2) 0;
+  margin-inline: 0;
   color: var(--muted);
   font-size: var(--projections-font-size-xs);
   font-weight: var(--projections-font-weight-semibold);
@@ -142,7 +144,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--projections-space-1);
-  margin-top: var(--projections-space-2);
+  margin-block-start: var(--projections-space-2);
   min-width: 0;
 }
 /* A part's name line: a renamed part's previous label, struck and cut short (as a declaration's), before its name. */
@@ -166,7 +168,7 @@
 }
 .api-route-part-inside {
   min-width: 0;
-  padding-left: var(--projections-space-4);
+  padding-inline-start: var(--projections-space-4);
 }
 /* The name line: a long or renamed name truncates. */
 .api-declaration-head {
@@ -207,7 +209,7 @@
  */
 .api-declaration-head .api-compact-name[data-projections-cut='density'] {
   direction: rtl;
-  text-align: left;
+  text-align: start;
 }
 .api-declaration-head .api-compact-name[data-projections-cut='density'] > :is(.pk-breakable, .pk-label-text) {
   direction: ltr;
@@ -255,7 +257,7 @@
   display: flex;
   align-items: baseline;
   column-gap: 0.5ch;
-  min-width: 5ch;
+  min-inline-size: 5ch;
   flex: 0 100 auto;
   color: var(--muted);
   white-space: nowrap;
@@ -305,7 +307,7 @@
  */
 .api-attributes {
   box-sizing: border-box;
-  padding-left: var(--projections-space-5);
+  padding-inline-start: var(--projections-space-5);
   display: inline-flex;
   flex-wrap: wrap;
   align-items: baseline;
@@ -367,7 +369,8 @@ del.api-attribute-change .api-attribute-value,
   width: fit-content;
   max-width: 100%;
   margin: 0;
-  padding: calc(var(--projections-space-1) / 2) var(--projections-space-2) calc(var(--projections-space-1) / 2) var(--projections-space-5);
+  padding-block: calc(var(--projections-space-1) / 2);
+  padding-inline: var(--projections-space-5) var(--projections-space-2);
   /* Its text is a label (`pk-label`), centred on its capitals inside this inset. */
   --pk-label-inset: calc(var(--projections-space-1) / 2);
   font-size: var(--projections-font-size-xs);
@@ -383,7 +386,7 @@ del.api-attribute-change .api-attribute-value,
  */
 .api-signature {
   --api-signature-indent: var(--projections-space-4);
-  padding-left: calc(var(--projections-space-5) + var(--api-signature-indent));
+  padding-inline-start: calc(var(--projections-space-5) + var(--api-signature-indent));
   text-indent: calc(-1 * var(--api-signature-indent));
 }
 /*
@@ -451,17 +454,17 @@ del.api-attribute-change .api-attribute-value,
 .api-part:not(.api-part ~ .api-part) {
   width: max-content;
   max-width: calc(100% + var(--api-signature-indent));
-  padding-left: var(--api-signature-indent);
+  padding-inline-start: var(--api-signature-indent);
   text-indent: calc(-1 * var(--api-signature-indent));
 }
 .api-signature + .api-signature {
-  margin-top: calc(var(--projections-space-1) / 2);
+  margin-block-start: calc(var(--projections-space-1) / 2);
 }
 .api-line-mark {
   position: absolute;
   /* In the gutter, centered on the first line: the signature's top inset, then half of what its line has over the icon. */
-  top: calc(var(--projections-space-1) / 2 + (1lh - round(nearest, 1em, 2px)) / 2);
-  left: var(--projections-space-2);
+  inset-block-start: calc(var(--projections-space-1) / 2 + (1lh - round(nearest, 1em, 2px)) / 2);
+  inset-inline-start: var(--projections-space-2);
   color: var(--muted);
   user-select: none;
 }
@@ -524,7 +527,7 @@ del.api-attribute-change .api-attribute-value,
     padding: var(--projections-space-3);
   }
   .api-declaration-signature {
-    margin-top: var(--projections-space-1);
+    margin-block-start: var(--projections-space-1);
   }
 }
 
@@ -554,8 +557,9 @@ del.api-attribute-change .api-attribute-value,
 }
 /* The reason, under the signature in the diff: reserved on every classified row, shown while the change is emphasized. */
 .api-compatibility-reason {
-  margin: calc(var(--projections-space-1) / 2) 0 0;
-  padding-left: var(--projections-space-5);
+  margin-block: calc(var(--projections-space-1) / 2) 0;
+  margin-inline: 0;
+  padding-inline-start: var(--projections-space-5);
   color: var(--muted);
   font-size: var(--projections-font-size-xs);
   overflow-wrap: anywhere;
@@ -567,8 +571,9 @@ del.api-attribute-change .api-attribute-value,
 .api-compatibility-notices {
   display: grid;
   gap: var(--projections-space-1);
-  padding: var(--projections-space-2) var(--projections-space-4);
-  border-bottom: var(--projections-border-width) solid var(--border);
+  padding-block: var(--projections-space-2);
+  padding-inline: var(--projections-space-4);
+  border-block-end: var(--projections-border-width) solid var(--border);
 }
 .api-compatibility-notice {
   margin: 0;
@@ -607,7 +612,7 @@ del.api-attribute-change .api-attribute-value,
 .api-mcp-compatibility {
   display: grid;
   gap: calc(var(--projections-space-1) / 2);
-  margin-top: var(--projections-space-1);
+  margin-block-start: var(--projections-space-1);
 }
 .api-mcp-reason {
   color: var(--muted);

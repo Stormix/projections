@@ -6,7 +6,7 @@
 .phv-overlay {
   z-index: 1000;
   box-sizing: border-box;
-  max-width: calc(100vw - 16px);
+  max-width: calc(100vi - 16px);
   overflow: auto;
   color: var(--phv-fg);
   font-family: var(--phv-font);
@@ -40,8 +40,8 @@
 .phv-widget-section {
   display: grid;
   gap: 6px;
-  padding-top: 8px;
-  border-top: 1px solid var(--phv-border);
+  padding-block-start: 8px;
+  border-block-start: 1px solid var(--phv-border);
 }
 .phv-popover-note {
   font-size: 12px;
@@ -94,13 +94,15 @@
   outline: none;
 }
 .phv-menu-heading {
-  padding: 4px 8px 2px 26px;
+  padding-block: 4px 2px;
+  padding-inline: 26px 8px;
   color: var(--phv-muted);
   font-size: 11px;
 }
 .phv-menu-separator {
   height: 1px;
-  margin: 4px 0;
+  margin-block: 4px;
+  margin-inline: 0;
   background: var(--vscode-menu-separatorBackground, #454545);
 }
 .phv-menu-item {
@@ -108,7 +110,8 @@
   align-items: center;
   gap: 6px;
   min-height: 26px;
-  padding: 0 8px 0 4px;
+  padding-block: 0;
+  padding-inline: 4px 8px;
   border: 1px solid transparent;
   border-radius: 3px;
   cursor: pointer;
@@ -168,7 +171,7 @@ span.phv-menu-icon:empty {
 .phv-quick-pick {
   display: grid;
   gap: 6px;
-  width: min(36rem, calc(100vw - 16px));
+  width: min(36rem, calc(100vi - 16px));
   padding: 6px;
   border: 1px solid var(--vscode-contrastBorder, var(--vscode-widget-border, transparent));
   border-radius: 6px;
@@ -189,7 +192,8 @@ span.phv-menu-icon:empty {
   align-items: center;
   gap: 6px;
   min-height: 22px;
-  padding: 2px 8px;
+  padding-block: 2px;
+  padding-inline: 8px;
   border: 1px solid transparent;
   border-radius: 3px;
   cursor: pointer;
@@ -221,7 +225,8 @@ span.phv-menu-icon:empty {
   opacity: 0.85;
 }
 .phv-quick-pick-empty {
-  padding: 4px 8px;
+  padding-block: 4px;
+  padding-inline: 8px;
   color: var(--phv-muted);
 }
 /* A dropdown action (the projection picker): VS Code's dropdown look, opening a quick pick. */
@@ -230,7 +235,8 @@ span.phv-menu-icon:empty {
   align-items: center;
   gap: 6px;
   height: 26px;
-  padding: 0 6px 0 8px;
+  padding-block: 0;
+  padding-inline: 8px 6px;
   border: 1px solid var(--vscode-dropdown-border, var(--phv-border));
   border-radius: var(--phv-radius);
   background: var(--vscode-dropdown-background, #313131);

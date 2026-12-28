@@ -47,7 +47,15 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-const row: CSSProperties = {display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center', margin: '0 0 12px', fontSize: 14}
+const row: CSSProperties = {
+  display: 'flex',
+  flexWrap: 'wrap',
+  gap: 12,
+  alignItems: 'center',
+  marginBlock: '0 12px',
+  marginInline: 0,
+  fontSize: 14,
+}
 
 /** A radio group of plain buttons: arrows, Home and End move and choose (`rovingIndex`), the checked one takes Tab. */
 function Choice<T extends string>({
@@ -142,7 +150,7 @@ function CustomHost({prepared, colorMode, mode}: {prepared: PreparedFixture; col
     <main
       className="custom-host"
       style={{
-        minHeight: '100vh',
+        minHeight: '100vb',
         boxSizing: 'border-box',
         padding: 16,
         fontFamily: 'system-ui, sans-serif',
@@ -151,7 +159,7 @@ function CustomHost({prepared, colorMode, mode}: {prepared: PreparedFixture; col
         color: dark ? '#e6edf3' : '#1f2328',
       }}
     >
-      <h1 style={{fontSize: 18, margin: '0 0 12px'}}>{projection.title}</h1>
+      <h1 style={{fontSize: 18, marginBlock: '0 12px', marginInline: 0}}>{projection.title}</h1>
       {/* The toolbar takes focus when its background is clicked, so Space there plays and pauses. */}
       <div
         role="toolbar"
@@ -202,7 +210,7 @@ function CustomHost({prepared, colorMode, mode}: {prepared: PreparedFixture; col
           Find <input aria-label="Find" value={p.search} onChange={event => p.setSearch(event.target.value)} />
         </label>
       </div>
-      <p className="custom-host-active" style={{...row, margin: '0 0 8px'}}>
+      <p className="custom-host-active" style={{...row, marginBlock: '0 8px', marginInline: 0}}>
         Showing: <output aria-label="Active view">{viewLabel(p, view)}</output>
       </p>
       {view === 'renderer' ? (

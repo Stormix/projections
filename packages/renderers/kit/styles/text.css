@@ -23,7 +23,7 @@
   gap: var(--projections-space-1);
 }
 .pk-badges .badge + .badge {
-  margin-left: 0;
+  margin-inline-start: 0;
 }
 .entity-link {
   appearance: none;
@@ -33,7 +33,7 @@
   background: transparent;
   min-height: var(--projections-control-height-sm);
   cursor: pointer;
-  text-align: left;
+  text-align: start;
   overflow-wrap: anywhere;
   font: inherit;
   font-weight: var(--projections-font-weight-semibold);
@@ -143,7 +143,8 @@
 }
 .empty-state {
   min-height: 300px;
-  padding: var(--projections-space-8) var(--projections-space-5);
+  padding-block: var(--projections-space-8);
+  padding-inline: var(--projections-space-5);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -152,7 +153,7 @@
   text-align: center;
 }
 .empty-state p {
-  max-width: 55ch;
+  max-inline-size: 55ch;
   font-size: var(--projections-font-size-xs);
   color: var(--muted);
 }
@@ -165,18 +166,20 @@
   border-radius: var(--projections-radius);
 }
 .error-state p {
-  margin: var(--projections-space-3) 0 0;
+  margin-block: var(--projections-space-3) 0;
+  margin-inline: 0;
   overflow-wrap: anywhere;
-  max-width: 75ch;
+  max-inline-size: 75ch;
   white-space: pre-wrap;
 }
 .graph-notice {
   /* Its block padding is the label's (status.css), around a line centred on its capitals. */
   --pk-label-inset: var(--projections-space-3);
-  padding: var(--projections-space-3) var(--projections-space-4);
+  padding-block: var(--projections-space-3);
+  padding-inline: var(--projections-space-4);
   color: var(--text);
   background: var(--hover);
-  border-bottom: var(--projections-border-width) solid var(--border);
+  border-block-end: var(--projections-border-width) solid var(--border);
   font-size: var(--projections-font-size-xs);
 }
 /*
@@ -191,31 +194,34 @@
   flex-shrink: 0;
 }
 .graph-stage ~ :is(.graph-notice, .pk-edge-label-note):last-child {
-  margin-bottom: var(--projections-stage-inset-bottom, 0px);
+  margin-block-end: var(--projections-stage-inset-bottom, 0px);
 }
 .graph-stage + .graph-notice {
-  border-bottom: none;
-  border-top: var(--projections-border-width) solid var(--border);
+  border-block-end: none;
+  border-block-start: var(--projections-border-width) solid var(--border);
 }
 .graph-stage:has(~ :is(.graph-notice, .pk-edge-label-note)) > .graph-footer {
-  bottom: 0;
+  inset-block-end: 0;
 }
 .domain-caption {
-  padding: var(--projections-space-3) var(--projections-space-4);
+  padding-block: var(--projections-space-3);
+  padding-inline: var(--projections-space-4);
   font-size: var(--projections-font-size-xs);
   color: var(--muted);
-  border-bottom: var(--projections-border-width) solid var(--border);
+  border-block-end: var(--projections-border-width) solid var(--border);
 }
 .kind-legend {
   display: flex;
   flex-wrap: wrap;
   gap: var(--projections-space-2);
-  padding: var(--projections-space-3) var(--projections-space-4);
-  border-bottom: var(--projections-border-width) solid var(--border);
+  padding-block: var(--projections-space-3);
+  padding-inline: var(--projections-space-4);
+  border-block-end: var(--projections-border-width) solid var(--border);
 }
 .kind-legend span {
   background: var(--recessed);
-  padding: calc(var(--projections-space-1) / 2) var(--projections-space-2);
+  padding-block: calc(var(--projections-space-1) / 2);
+  padding-inline: var(--projections-space-2);
   border-radius: var(--projections-radius-sm);
   font-size: var(--projections-font-size-xs);
 }

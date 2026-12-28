@@ -9,7 +9,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--projections-space-2);
-  margin-top: var(--projections-space-2);
+  margin-block-start: var(--projections-space-2);
   padding-inline: var(--projections-space-3);
 }
 .cb-bars {
@@ -37,7 +37,7 @@
 
 /* The project's totals sit in their section's padding (`Group` `padded`), so the body adds no inset of its own. */
 .cb-totals .cb-body {
-  margin-top: 0;
+  margin-block-start: 0;
   padding-inline: 0;
 }
 
@@ -92,7 +92,7 @@
     grid-template-columns: minmax(0, 1fr);
   }
   .pk .cb-body > .cb-facts > .pk-fact + .pk-fact > dt {
-    margin-top: var(--projections-space-1);
+    margin-block-start: var(--projections-space-1);
   }
 }
 
@@ -106,7 +106,7 @@
 }
 
 .cb-body[data-reserve-line] {
-  padding-bottom: calc(var(--projections-space-2) + var(--cb-line-height));
+  padding-block-end: calc(var(--projections-space-2) + var(--cb-line-height));
 }
 
 .cb-count {

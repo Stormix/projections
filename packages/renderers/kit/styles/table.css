@@ -22,17 +22,18 @@
 .pk .pk-table-frame::before {
   content: '';
   position: absolute;
-  inset: 0 0 auto;
+  inset-block: 0 auto;
+  inset-inline: 0;
   z-index: var(--pk-table-layer-frame-top);
   height: var(--projections-radius);
   border: var(--stroke) solid var(--divider);
-  border-bottom: 0;
+  border-block-end: 0;
   border-radius: var(--projections-radius) var(--projections-radius) 0 0;
   pointer-events: none;
 }
 /* That top is the frame's line; the heading's own, under it, would only thicken its corners. */
 .pk .pk-table-frame:not(.pk-group > *) > .pk-table-scroll > .pk-table > .pk-table-head {
-  border-top-color: transparent;
+  border-block-start-color: transparent;
 }
 .pk .pk-table-scroll {
   max-width: 100%;
@@ -71,12 +72,12 @@
   grid-column: 1 / -1;
   grid-template-columns: subgrid;
   border: var(--stroke) solid var(--pk-table-line);
-  border-right-color: var(--pk-table-edge);
-  border-left: 0;
+  border-inline-end-color: var(--pk-table-edge);
+  border-inline-start: 0;
   background: linear-gradient(var(--pk-table-fill), var(--pk-table-fill)), var(--pk-table-surface);
 }
 .pk .pk-table > .pk-table-row + .pk-table-row {
-  margin-top: calc(-1 * var(--stroke));
+  margin-block-start: calc(-1 * var(--stroke));
 }
 /* The frame's left edge, drawn by each row's first cell (see the frozen column), a fold's included. */
 .pk .pk-table > .pk-table-row > :is(.pk-table-cell, .pk-table-fold-cell, .pk-table-group-cell):first-child {
@@ -103,14 +104,14 @@
   background: color-mix(in srgb, var(--band) 45%, var(--raised));
 }
 .pk .pk-table > .pk-table-head > .pk-table-cell:first-child {
-  border-top-left-radius: var(--projections-radius);
+  border-start-start-radius: var(--projections-radius);
 }
 /* The last row fills the frame's bottom corners, so its ring and left edge follow them. */
 .pk .pk-table > .pk-table-row:last-child {
   border-radius: 0 0 var(--projections-radius) var(--projections-radius);
 }
 .pk .pk-table > .pk-table-row:last-child > :is(.pk-table-cell, .pk-table-fold-cell, .pk-table-group-cell):first-child {
-  border-bottom-left-radius: var(--projections-radius);
+  border-end-start-radius: var(--projections-radius);
 }
 .pk .pk-table > .pk-table-head:last-child {
   border-radius: var(--projections-radius);
@@ -125,9 +126,9 @@
   z-index: var(--pk-table-layer-frame-foot);
   grid-column: 1 / -1;
   height: var(--projections-radius);
-  margin-top: calc(-1 * var(--projections-radius));
+  margin-block-start: calc(-1 * var(--projections-radius));
   border: var(--stroke) solid var(--divider);
-  border-top: 0;
+  border-block-start: 0;
   border-radius: 0 0 var(--projections-radius) var(--projections-radius);
   pointer-events: none;
 }
@@ -163,7 +164,7 @@
   grid-column: 1 / -1;
   min-width: 0;
   /* Room for the frame's left edge (its inset shadow), which the button's hover would cover. */
-  padding-left: var(--stroke);
+  padding-inline-start: var(--stroke);
 }
 /*
  * In a table with a frozen column the frame's left edge stays put when the table scrolls sideways, drawn by each row's
@@ -179,10 +180,10 @@
   content: '';
   position: sticky;
   z-index: var(--pk-table-layer-sticky-edge);
-  left: 0;
+  inset-inline-start: 0;
   grid-area: 1 / 1;
   width: var(--stroke);
-  margin-left: calc(-1 * var(--stroke));
+  margin-inline-start: calc(-1 * var(--stroke));
   background: var(--pk-table-edge);
   pointer-events: none;
 }
@@ -198,12 +199,12 @@
   grid-column: 1 / -1;
   min-width: 0;
   /* Room for the frame's left edge (its inset shadow), as a fold's cell keeps. */
-  padding-left: var(--stroke);
+  padding-inline-start: var(--stroke);
 }
 .pk .pk-table-group-label {
   --pk-label-inset: var(--projections-space-1);
   position: sticky;
-  left: 0;
+  inset-inline-start: 0;
   display: block;
   width: fit-content;
   padding-inline: var(--projections-space-3);
@@ -220,10 +221,10 @@
   content: '';
   position: sticky;
   z-index: var(--pk-table-layer-sticky-edge);
-  left: 0;
+  inset-inline-start: 0;
   grid-area: 1 / 1;
   width: var(--stroke);
-  margin-left: calc(-1 * var(--stroke));
+  margin-inline-start: calc(-1 * var(--stroke));
   background: var(--pk-table-edge);
   pointer-events: none;
 }
@@ -236,10 +237,10 @@
 }
 .pk .pk-table-fold :is(.pk-fold-icon, .pk-fold-label) {
   position: sticky;
-  left: var(--projections-space-3);
+  inset-inline-start: var(--projections-space-3);
 }
 .pk .pk-table-fold .pk-fold-label {
-  left: calc(var(--projections-space-3) + 16px + var(--projections-space-2));
+  inset-inline-start: calc(var(--projections-space-3) + 16px + var(--projections-space-2));
 }
 
 /*
@@ -251,7 +252,8 @@
   display: flex;
   align-items: center;
   min-height: var(--projections-control-height-sm);
-  padding: 0 var(--projections-space-3);
+  padding-block: 0;
+  padding-inline: var(--projections-space-3);
   white-space: nowrap;
 }
 /*
@@ -356,7 +358,7 @@
 .pk .pk-table[data-frozen] > .pk-table-row > .pk-table-cell:first-child {
   position: sticky;
   z-index: var(--pk-table-layer-frozen-cell);
-  left: 0;
+  inset-inline-start: 0;
   background: linear-gradient(var(--pk-table-fill), var(--pk-table-fill)), var(--pk-table-surface);
   box-shadow:
     inset var(--stroke) 0 0 var(--pk-table-edge),
@@ -365,7 +367,7 @@
 .pk .pk-table[data-frozen] > .pk-table-row > .pk-table-status:last-child {
   position: sticky;
   z-index: var(--pk-table-layer-frozen-cell);
-  right: 0;
+  inset-inline-end: 0;
   background: linear-gradient(var(--pk-table-fill), var(--pk-table-fill)), var(--pk-table-surface);
   box-shadow:
     inset calc(-1 * var(--stroke)) 0 0 var(--pk-table-edge),
@@ -373,10 +375,10 @@
 }
 /* The frozen Change column follows the frame's right corners, as the first column follows its left. */
 .pk .pk-table[data-frozen] > .pk-table-row:last-child > .pk-table-status:last-child {
-  border-bottom-right-radius: var(--projections-radius);
+  border-end-end-radius: var(--projections-radius);
 }
 .pk .pk-table[data-frozen] > .pk-table-head > .pk-table-status:last-child {
-  border-top-right-radius: var(--projections-radius);
+  border-start-end-radius: var(--projections-radius);
   background: color-mix(in srgb, var(--band) 45%, var(--raised));
   box-shadow:
     inset calc(-1 * var(--stroke)) 0 0 var(--pk-table-edge),
@@ -426,7 +428,7 @@
  * as in the diff. Text has no hard edge for a fraction of a pixel to blur.
  */
 .pk .pk-table-reserve > .pk-table-text:not(.pk-label) {
-  top: 0;
+  inset-block-start: 0;
   translate: none;
 }
 .pk .pk-table-reserve-other {
@@ -609,7 +611,7 @@
 }
 .pk .pk-group:has(> .pk-table-frame) > .pk-group-header {
   border: var(--stroke) solid var(--divider);
-  border-bottom: 0;
+  border-block-end: 0;
   border-radius: var(--projections-radius) var(--projections-radius) 0 0;
 }
 /*
@@ -619,7 +621,7 @@
  */
 .pk .pk-group:has(> .pk-table-frame) > :is(.pk-entity-card, .pk-group):last-child,
 .pk .pk-group:has(> .pk-table-frame) > .pk-stack:last-child > :is(.pk-entity-card, .pk-group):last-child {
-  margin-bottom: 0;
+  margin-block-end: 0;
 }
 /*
  * There, it reaches the group's bottom edge, so a group stacked there sits under the outer group's paint, as one
@@ -669,15 +671,15 @@
 }
 .pk .pk-slanted-heading {
   position: absolute;
-  left: 50%;
-  bottom: var(--pk-slant-gap);
+  inset-inline-start: 50%;
+  inset-block-end: var(--pk-slant-gap);
   width: 0;
   height: 0;
 }
 .pk .pk-slanted-heading-label {
   position: absolute;
-  left: 0;
-  bottom: 0;
+  inset-inline-start: 0;
+  inset-block-end: 0;
   line-height: var(--pk-slant-line);
   white-space: nowrap;
   transform-origin: 0 100%;

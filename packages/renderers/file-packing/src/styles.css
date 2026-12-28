@@ -11,7 +11,8 @@
 }
 .fp-canvas {
   position: relative;
-  margin: 0 auto;
+  margin-block: 0;
+  margin-inline: auto;
 }
 .fp-packing {
   /* A folder is a raised panel on the stage, as a card is. */
@@ -127,7 +128,8 @@
   flex-direction: column;
   gap: calc(var(--projections-space-1) / 2);
   max-width: min(360px, 90%);
-  padding: var(--projections-space-1) var(--projections-space-2);
+  padding-block: var(--projections-space-1);
+  padding-inline: var(--projections-space-2);
   border: var(--projections-border-width) solid var(--border-strong);
   border-radius: var(--projections-radius-sm);
   background: var(--overlay);

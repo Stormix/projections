@@ -26,10 +26,10 @@
   font-size: var(--projections-font-size-xs);
   line-height: 16px;
   color: var(--muted);
-  text-align: right;
+  text-align: end;
 }
 .pk .database-change-line.wrapped .database-list-change {
-  text-align: left;
+  text-align: start;
 }
 .pk .database-list-change .pk-value-sign {
   margin-inline-end: -1px;

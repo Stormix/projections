@@ -200,7 +200,7 @@ export function LaidOutGraph(props: LaidOutGraphProps) {
             {
               '--pk-fit-top': `${top}px`,
               '--pk-fit-bottom': `${bottom}px`,
-              scrollPaddingBottom: `max(${strip.reach}px, var(--projections-stage-inset-bottom, 0px))`,
+              scrollPaddingBlockEnd: `max(${strip.reach}px, var(--projections-stage-inset-bottom, 0px))`,
             } as CSSProperties
           }
         >

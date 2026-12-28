@@ -121,7 +121,10 @@ export function RendererBox({
             ? {
                 utility: (
                   // As wide as it needs, up to 560px, and at most the stage less its insets and edge.
-                  <div className="phv-utility-playback" style={{width: 'min(560px, calc(100vw - 26px))', padding: '4px 8px 4px 4px'}}>
+                  <div
+                    className="phv-utility-playback"
+                    style={{width: 'min(560px, calc(100vi - 26px))', paddingBlock: '4px', paddingInline: '4px 8px'}}
+                  >
                     <Playback projection={p} beforeLabel={beforeLabel} afterLabel={afterLabel} />
                   </div>
                 ),

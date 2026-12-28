@@ -35,12 +35,12 @@
   padding-inline: var(--projections-border-width);
 }
 .text-diff-command > .pk-group-header + .td-body {
-  margin-top: calc(-1 * var(--projections-border-width));
-  padding-top: var(--projections-border-width);
+  margin-block-start: calc(-1 * var(--projections-border-width));
+  padding-block-start: var(--projections-border-width);
 }
 .text-diff-command > .td-body:last-child {
-  margin-bottom: calc(-1 * var(--projections-border-width));
-  padding-bottom: var(--projections-border-width);
+  margin-block-end: calc(-1 * var(--projections-border-width));
+  padding-block-end: var(--projections-border-width);
   border-end-start-radius: var(--projections-radius);
   border-end-end-radius: var(--projections-radius);
 }
@@ -78,7 +78,8 @@
 .td-text {
   flex: 1 1 auto;
   min-width: 0;
-  padding: 0 var(--projections-space-3) 0 var(--projections-space-1);
+  padding-block: 0;
+  padding-inline: var(--projections-space-1) var(--projections-space-3);
   /*
    * Every line wraps, formatted or prose, in a diff or in one revision: nothing scrolls sideways. A long line reads whole
    * beside its markers and line numbers, which stay on its first line.
@@ -87,10 +88,10 @@
   overflow-wrap: anywhere;
 }
 .td-body[data-presentation='prose'] .td-text {
-  max-width: 75ch;
+  max-inline-size: 75ch;
 }
 .td-body[data-layout='plain'] .td-text {
-  padding-left: var(--projections-space-2);
+  padding-inline-start: var(--projections-space-2);
 }
 
 /*
@@ -101,9 +102,10 @@
   --td-gutter: var(--projections-space-2);
   flex: none;
   width: calc(var(--digits) * 1ch + 2 * var(--td-gutter));
-  padding: 0 var(--td-gutter);
+  padding-block: 0;
+  padding-inline: var(--td-gutter);
   align-self: stretch;
-  text-align: right;
+  text-align: end;
   color: var(--muted);
   background: var(--inset);
   box-shadow: inset calc(-1 * var(--projections-border-width)) 0 0 var(--border);
@@ -127,7 +129,7 @@
 .td-placeholder {
   color: var(--muted);
   font-style: italic;
-  padding-left: var(--projections-space-3);
+  padding-inline-start: var(--projections-space-3);
 }
 .td-ending {
   flex: none;
@@ -136,7 +138,7 @@
   font-size: var(--projections-font-size-xs);
   font-style: italic;
   white-space: nowrap;
-  padding-right: var(--projections-space-3);
+  padding-inline-end: var(--projections-space-3);
 }
 
 /*
@@ -185,7 +187,7 @@
   display: contents;
 }
 .td-split .td-side-after {
-  border-left: var(--projections-border-width) solid var(--divider);
+  border-inline-start: var(--projections-border-width) solid var(--divider);
 }
 /*
  * A changed After line owns the line between the columns, so it gives that line the change's hue rather than drawing
@@ -195,11 +197,11 @@
  * (`--pk-layer-change-crossing`): where they meet it, two of the lines there are the After line's.
  */
 .pk .td-split .td-side-after.pk-region-run[data-change] {
-  border-left-color: var(--pk-region-line);
+  border-inline-start-color: var(--pk-region-line);
   --pk-run-out-left: 0px;
 }
 .pk .td-split .td-side-after.pk-region-run[data-change]::before {
-  left: calc(-1 * var(--projections-border-width));
+  inset-inline-start: calc(-1 * var(--projections-border-width));
   z-index: var(--pk-layer-change-crossing);
 }
 .pk .td-split .td-side-before.pk-region-run[data-change]:has(+ .td-side-after.pk-region-run[data-change]) {
@@ -218,14 +220,15 @@
 }
 /* Before and After: a quieter labelled strip under the command's band. */
 .td-caption {
-  padding: 0 var(--projections-space-3);
+  padding-block: 0;
+  padding-inline: var(--projections-space-3);
   font-family: var(--projections-font-family);
   font-size: var(--projections-font-size-xs);
   font-weight: var(--projections-font-weight-semibold);
   color: var(--muted);
   line-height: var(--td-line-height);
   background: color-mix(in srgb, var(--band) 45%, var(--raised));
-  border-bottom: var(--projections-border-width) solid var(--border);
+  border-block-end: var(--projections-border-width) solid var(--border);
 }
 
 /* A folded run of unchanged lines. */
@@ -238,8 +241,9 @@
 }
 .td-expand {
   flex: 1 1 auto;
-  text-align: left;
-  padding: 0 var(--projections-space-3);
+  text-align: start;
+  padding-block: 0;
+  padding-inline: var(--projections-space-3);
   min-height: var(--td-line-height);
   border: 0;
   background: none;
@@ -259,6 +263,7 @@
   cursor: default;
 }
 .td-notice {
-  margin: var(--projections-space-2) var(--projections-space-3) 0;
+  margin-block: var(--projections-space-2) 0;
+  margin-inline: var(--projections-space-3);
   border-radius: var(--projections-radius-sm);
 }

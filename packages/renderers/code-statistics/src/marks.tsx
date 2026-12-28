@@ -62,7 +62,7 @@ export function Bar({
           <span
             className={`stat-gain${diff ? ' diff' : ''}`}
             data-change="added"
-            style={{left: `${((value - gained) / (value || 1)) * percentScale}%`, opacity: emphasis}}
+            style={{insetInlineStart: `${((value - gained) / (value || 1)) * percentScale}%`, opacity: emphasis}}
           />
         )}
       </span>
@@ -70,7 +70,7 @@ export function Bar({
         <span
           className={`stat-loss${diff ? ' diff' : ''}`}
           data-change="removed"
-          style={{left: percent(value), width: percent(lost), opacity: emphasis}}
+          style={{insetInlineStart: percent(value), width: percent(lost), opacity: emphasis}}
         />
       )}
     </>

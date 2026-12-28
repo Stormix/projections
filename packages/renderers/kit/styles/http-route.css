@@ -30,7 +30,8 @@
   place-items: center;
   height: round(1lh, 1px);
   margin: 0;
-  padding: 0 var(--projections-space-1);
+  padding-block: 0;
+  padding-inline: var(--projections-space-1);
   border: var(--projections-border-width) solid var(--pk-verb-edge);
   border-radius: var(--projections-radius-sm);
   background: var(--pk-verb-fill);

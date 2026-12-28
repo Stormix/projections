@@ -22,7 +22,7 @@
 .pk-chips[data-tabs] {
   --pk-chips-column-gap: var(--projections-space-2);
   row-gap: var(--projections-space-5);
-  padding-bottom: var(--projections-space-5);
+  padding-block-end: var(--projections-space-5);
 }
 .pk-chip-item {
   display: contents;
@@ -78,7 +78,8 @@
   max-width: 100%;
   min-width: 0;
   margin: 0;
-  padding: 0 var(--projections-label-padding-x);
+  padding-block: 0;
+  padding-inline: var(--projections-label-padding-x);
   border: var(--projections-border-width) solid var(--divider);
   border-radius: var(--pk-chip-radius);
   background: var(--raised);
@@ -86,7 +87,7 @@
   font: inherit;
   font-size: var(--projections-font-size-xs);
   line-height: var(--projections-line-height);
-  text-align: left;
+  text-align: start;
   text-decoration: none;
   overflow-wrap: anywhere;
 }

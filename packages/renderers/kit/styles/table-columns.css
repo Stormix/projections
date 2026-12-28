@@ -91,10 +91,10 @@
  */
 .pk .pk-table > .pk-table-row > .pk-table-cell[data-tint][data-frame-end] {
   --pk-table-trail: inset calc(-1 * var(--stroke)) 0 0 var(--pk-table-edge);
-  margin-right: calc(-1 * var(--stroke));
+  margin-inline-end: calc(-1 * var(--stroke));
 }
 .pk .pk-table > .pk-table-row:last-child > .pk-table-cell[data-tint][data-frame-end] {
-  border-bottom-right-radius: var(--projections-radius);
+  border-end-end-radius: var(--projections-radius);
 }
 
 /*
@@ -160,8 +160,8 @@
   content: '';
   position: absolute;
   /* A stroke over a line the column's kind outranks (1), none over one it doesn't (0). */
-  top: calc(-1 * var(--stroke) * clamp(0, var(--pk-table-column-lines) - var(--pk-table-row-lines), 1));
-  bottom: calc(-1 * var(--stroke) * clamp(0, var(--pk-table-column-lines) - var(--pk-table-row-below), 1));
+  inset-block: calc(-1 * var(--stroke) * clamp(0, var(--pk-table-column-lines) - var(--pk-table-row-lines), 1))
+    calc(-1 * var(--stroke) * clamp(0, var(--pk-table-column-lines) - var(--pk-table-row-below), 1));
   inset-inline: 0;
   border-radius: inherit;
   box-shadow: var(--pk-table-lead, 0 0 transparent), var(--pk-table-trail, 0 0 transparent);

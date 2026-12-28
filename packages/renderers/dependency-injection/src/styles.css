@@ -29,8 +29,9 @@
   box-sizing: content-box;
   /* `diPadding`, and above it the host's top inset (`useDiPadding`), or as much as clears its cover above and below
      (`--pk-fit-top`, `--pk-fit-bottom`). */
-  padding: var(--pk-fit-top, var(--projections-stage-inset-top, 16px)) 16px
+  padding-block: var(--pk-fit-top, var(--projections-stage-inset-top, 16px))
     var(--pk-fit-bottom, var(--projections-stage-inset-bottom, 16px));
+  padding-inline: 16px;
 }
 .di-card {
   cursor: pointer;

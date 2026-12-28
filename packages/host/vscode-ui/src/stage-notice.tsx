@@ -69,6 +69,7 @@ export function StageNoticeSlot({children}: {children: ReactNode}) {
       // The bands along the stage's top: both in columns and swipe, the before pane's alone when stacked.
       const first = Math.min(...bands.map(box => box.top))
       const below = Math.max(0, ...bands.filter(box => box.top <= first + 1).map(box => box.bottom - top))
+      // eslint-disable-next-line logical/inline-styles -- layout coordinates: placed below the pane bands measured on the stage
       element.style.top = `${Math.round(below) + inset}px`
     }
     const schedule = () => {

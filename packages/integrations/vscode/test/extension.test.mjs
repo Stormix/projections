@@ -285,8 +285,8 @@ test("a projection tab's page paints its skeleton before any script: toolbar, lo
   )
   assert.match(html, /<div class="pj-skeleton-bar"/u)
   // The real dimensions: a 35px toolbar with a hairline, a 22px summary strip, VS Code's colors only; no delay.
-  assert.match(html, /\.pj-skeleton-toolbar\{[^}]*height:35px;border-bottom:1px solid var\(--vscode-contrastBorder/u)
-  assert.match(html, /\.pj-skeleton-bar\{[^}]*height:22px;border-top:1px solid/u)
+  assert.match(html, /\.pj-skeleton-toolbar\{[^}]*height:35px;border-block-end:1px solid var\(--vscode-contrastBorder/u)
+  assert.match(html, /\.pj-skeleton-bar\{[^}]*height:22px;border-block-start:1px solid/u)
   assert.doesNotMatch(html.slice(html.indexOf('.pj-skeleton{'), html.indexOf('</style>')), /animation-delay|300ms/u)
   assert.match(html, /prefers-reduced-motion:reduce\)\{\.pj-skeleton \.codicon-modifier-spin\{animation:none\}/u)
   // One revision: the same empty strip. A definition that can't load: no skeleton, its failure instead.

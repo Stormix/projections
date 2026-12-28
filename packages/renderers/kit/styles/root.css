@@ -11,15 +11,15 @@ body {
  * host overlays at the foot (`--pk-stage-padding-bottom`), such as a floating summary.
  */
 html {
-  scroll-padding-top: max(var(--projections-stage-inset, var(--projections-space-3)), var(--projections-stage-inset-top, 0px));
-  scroll-padding-bottom: max(var(--projections-stage-inset, var(--projections-space-3)), var(--projections-stage-inset-bottom, 0px));
+  scroll-padding-block: max(var(--projections-stage-inset, var(--projections-space-3)), var(--projections-stage-inset-top, 0px))
+    max(var(--projections-stage-inset, var(--projections-space-3)), var(--projections-stage-inset-bottom, 0px));
 }
 /*
  * A zoomable canvas (`data-zoom`) pans in a scroller of its own, down to the frame's foot: an item revealed in it keeps
  * clear of what the host overlays there too (the SDK's `reveal` and `scrollIntoView` keep to its scroll padding).
  */
 [data-zoom] {
-  scroll-padding-bottom: var(--projections-stage-inset-bottom, 0px);
+  scroll-padding-block-end: var(--projections-stage-inset-bottom, 0px);
 }
 /* The document is the stage, the host frame's own field (`color-surface-canvas`), so a renderer's edges never show a lighter page. */
 body {

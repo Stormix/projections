@@ -56,7 +56,8 @@
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  padding: var(--projections-space-1) var(--projections-space-3);
+  padding-block: var(--projections-space-1);
+  padding-inline: var(--projections-space-3);
   color: var(--muted);
   font-size: var(--projections-font-size-xs);
 }

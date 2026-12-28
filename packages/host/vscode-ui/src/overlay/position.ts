@@ -1,3 +1,4 @@
+/* eslint-disable logical/inline-styles -- layout coordinates: an overlay is placed at pixel positions measured from what it opens from. */
 import type {CSSProperties} from 'react'
 
 export type Placement = 'below-start' | 'below-end' | 'below-center' | 'top-center' | 'beside'

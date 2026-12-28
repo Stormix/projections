@@ -86,12 +86,12 @@
 .rp-region > :not(:last-child),
 .rp-rules > :not(:last-child) {
   --pk-line: var(--border);
-  border-bottom: var(--projections-border-width) solid var(--border);
+  border-block-end: var(--projections-border-width) solid var(--border);
 }
 .rp-lanes > .rp-lane:has(+ :is(.rp-lane, .rp-fold)),
 .rp-lanes > .rp-fold:has(+ .rp-lane) {
   --pk-line: var(--divider);
-  border-bottom-color: var(--divider);
+  border-block-end-color: var(--divider);
 }
 /*
  * A fold of unchanged rows or hooks (the `unchanged` control) is a row of its table's grid, its glyph and label at the
@@ -100,7 +100,7 @@
 .rp-table > .rp-fold {
   grid-column: sign / end;
   display: block;
-  padding-left: var(--rp-sign);
+  padding-inline-start: var(--rp-sign);
   list-style: none;
   background: var(--raised);
 }
@@ -116,20 +116,21 @@
 }
 .rp-view :is(.rp-table, .rp-lane, .rp-region, .rp-rules) > .pk-region-run[data-change][data-run-end]:not(:last-child) {
   --pk-run-out-bottom: 0px;
-  border-bottom-color: var(--pk-region-line);
+  border-block-end-color: var(--pk-region-line);
 }
 /* What reaches the panel's bottom edge takes its inner corners, so a fill, edge or ring there follows the corner. */
 .rp-panel > .rp-table > :last-child,
 .rp-panel > .rp-table > .rp-lane:last-child > :last-child,
 .rp-panel > .rp-table > .rp-lane:last-child > .rp-region:last-child > .rp-rules:last-child > .rp-row:last-child {
-  border-bottom-left-radius: var(--pk-group-inner-radius);
-  border-bottom-right-radius: var(--pk-group-inner-radius);
+  border-end-start-radius: var(--pk-group-inner-radius);
+  border-end-end-radius: var(--pk-group-inner-radius);
 }
 
 /* Rows are compact, as text diff's lines: one spacing step above and below their text. */
 .rp-cell {
   min-width: 0;
-  padding: var(--projections-space-1) var(--rp-pad-x);
+  padding-block: var(--projections-space-1);
+  padding-inline: var(--rp-pad-x);
   overflow-wrap: anywhere;
 }
 .rp-sign {
@@ -157,8 +158,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--projections-space-1);
-  padding-top: 0;
-  padding-bottom: var(--projections-space-2);
+  padding-block: 0 var(--projections-space-2);
 }
 .rp-list > .rp-row > .rp-main,
 .rp-hook > .rp-main {
@@ -202,7 +202,7 @@
   background: transparent;
   color: inherit;
   font: inherit;
-  text-align: left;
+  text-align: start;
   cursor: pointer;
   border-radius: inherit;
 }
@@ -358,7 +358,8 @@
   display: flex;
   align-items: baseline;
   gap: var(--projections-space-2);
-  padding: var(--projections-space-1) var(--projections-space-2);
+  padding-block: var(--projections-space-1);
+  padding-inline: var(--projections-space-2);
   border: var(--projections-border-width) solid var(--divider);
   border-radius: var(--projections-radius-sm);
   background: var(--inset);
@@ -413,10 +414,10 @@
     display: none;
   }
   .rp-row > .rp-cell:not(.rp-select, .rp-sign) {
-    padding-top: 0;
+    padding-block-start: 0;
   }
   .rp-row > .rp-select {
-    padding-bottom: var(--projections-space-1);
+    padding-block-end: var(--projections-space-1);
   }
   .rp-status {
     grid-row: auto;

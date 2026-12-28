@@ -3,7 +3,8 @@
   display: flex;
   gap: 8px;
   align-items: flex-start;
-  padding: 6px 8px;
+  padding-block: 6px;
+  padding-inline: 8px;
   border: 1px solid var(--vscode-inputValidation-infoBorder, #0078d4);
   border-radius: var(--phv-radius);
   background: var(--vscode-inputValidation-infoBackground, #063b49);
@@ -21,7 +22,7 @@
 }
 .phv-notice-icon {
   flex: none;
-  margin-top: 1px;
+  margin-block-start: 1px;
   color: var(--vscode-notificationsInfoIcon-foreground, #3794ff);
 }
 .phv-notice[data-severity='warning'] .phv-notice-icon {
@@ -45,7 +46,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-top: 4px;
+  margin-block-start: 4px;
 }
 .phv-notices {
   display: grid;
@@ -66,7 +67,8 @@
  */
 .phv-stage-notice-slot {
   position: absolute;
-  inset: 12px 12px auto;
+  inset-block: 12px auto;
+  inset-inline: 12px;
   z-index: 10;
   display: flex;
   justify-content: center;
@@ -84,7 +86,8 @@
   min-width: 0;
   max-width: 100%;
   height: 26px;
-  padding: 0 2px 0 9px;
+  padding-block: 0;
+  padding-inline: 9px 2px;
   border: 1px solid var(--phv-stage-notice-edge);
   border-radius: 13px;
   background:
@@ -139,7 +142,7 @@
   flex: none;
   width: 1px;
   height: 14px;
-  margin-left: 2px;
+  margin-inline-start: 2px;
   background: currentColor;
   opacity: 0.35;
 }
@@ -159,7 +162,8 @@
 .phv-stage-notice-detail {
   min-width: 0;
   /* A word space from the label, as "Out of date · 3 files changed" reads. */
-  margin: -4px 0 -4px -3px;
+  margin-block: -4px;
+  margin-inline: -3px 0;
   padding-block: 4px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -171,7 +175,8 @@
   align-items: center;
   gap: 4px;
   height: 20px;
-  padding: 0 8px 0 6px;
+  padding-block: 0;
+  padding-inline: 6px 8px;
   border: 0;
   border-radius: 10px;
   background: transparent;

@@ -1,3 +1,4 @@
+/* eslint-disable logical/inline-styles -- layout coordinates: the swipe divider follows the pointer across the panes. */
 import type {PointerEvent, ReactNode, RefObject} from 'react'
 import {Interactive} from '@githubnext/projections-renderer-sdk/react'
 import {accent} from './layout.js'

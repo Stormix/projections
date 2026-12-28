@@ -42,8 +42,8 @@
  * heading's rule and the foot stay the frame's color there (githubnext/projections#71).
  */
 .pk .pk-table > .pk-table-head + .pk-table-row.pk-region[data-change] {
-  border-top-color: var(--pk-table-edge);
+  border-block-start-color: var(--pk-table-edge);
 }
 .pk .pk-table > .pk-table-row.pk-region[data-change]:last-child {
-  border-bottom-color: var(--pk-table-edge);
+  border-block-end-color: var(--pk-table-edge);
 }

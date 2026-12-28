@@ -441,3 +441,18 @@ is always the whole heading. A `code` axis breaks only where the kit's
 line-break rule does (`BreakableText`), and a `text` axis between its words.
 Pass `headingLines={null}` for no limit, or set a value's own `headingLines` to
 override the grid's. Where the frame has room, every heading stays on one line.
+
+## Sides and writing direction
+
+Write sides, insets, corners and alignment as CSS logical properties, in
+stylesheets and inline styles alike: `margin-inline-start`, `inset-block-start`,
+`padding-block` and `padding-inline`, `border-start-start-radius`,
+`text-align: start`, and `vb`/`vi` for viewport units. In English they lay out
+exactly as `margin-left` and `top` do, and they follow the writing direction in
+any other. Box sizes may stay `width` and `height` (a measure of text reads best
+as `max-inline-size`). A layout's coordinates, an element placed at computed
+pixel positions on a canvas, keep `left` and `top` with a disable comment that
+says so
+([Styles use CSS logical properties](../../.decisions/0094-css-logical-properties.md)).
+`npm run check:styles` and lint (`logical/inline-styles`) hold the kit and the
+built-in renderers to it.

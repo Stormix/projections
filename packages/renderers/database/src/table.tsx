@@ -1,3 +1,4 @@
+/* eslint-disable logical/inline-styles -- layout coordinates: the database layout places each card, and each row in it, at computed pixel positions. */
 import type {CSSProperties, MouseEvent, ReactNode} from 'react'
 import type {Entity} from '@githubnext/projections-schemas'
 import {changedValue, identifier, type EntityChange} from '@githubnext/projections-renderer-sdk/presentation'

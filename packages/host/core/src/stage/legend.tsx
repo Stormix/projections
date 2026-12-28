@@ -43,8 +43,9 @@ export function ProjectionLegend({
         alignItems: 'center',
         justifyContent: 'center',
         gap: '4px 14px',
-        padding: '6px 10px',
-        borderTop: `1px solid var(--pj-legend-border-color, ${tokens['color-divider']})`,
+        paddingBlock: '6px',
+        paddingInline: '10px',
+        borderBlockStart: `1px solid var(--pj-legend-border-color, ${tokens['color-divider']})`,
         background: `var(--pj-legend-surface, ${tokens['color-surface-header']})`,
         color: muted,
         fontFamily: tokens['font-family'],
@@ -71,7 +72,8 @@ export function ProjectionLegend({
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
-                  padding: '0 6px',
+                  paddingBlock: 0,
+                  paddingInline: '6px',
                   border: `1px solid var(--pj-legend-chip-border, color-mix(in oklab, ${tokens['color-fg']} 20%, transparent))`,
                   borderRadius: tokens['radius-sm'],
                 }}
@@ -84,7 +86,7 @@ export function ProjectionLegend({
           const edge = item.token && changeFill.exec(item.token)
           const lineStyle = lineStyles[shape]
           const swatch: CSSProperties = lineStyle
-            ? {width: 16, height: 0, borderTop: `2px ${lineStyle} ${color}`}
+            ? {width: 16, height: 0, borderBlockStart: `2px ${lineStyle} ${color}`}
             : {
                 boxSizing: 'border-box',
                 width: 10,

@@ -22,7 +22,8 @@
  */
 .database-canvas {
   position: relative;
-  margin: 0 auto;
+  margin-block: 0;
+  margin-inline: auto;
 }
 .database-links {
   position: absolute;
@@ -70,7 +71,8 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--projections-space-3);
-  padding: 0 var(--projections-space-3);
+  padding-block: 0;
+  padding-inline: var(--projections-space-3);
   line-height: 18px;
   background: var(--band);
   box-shadow: inset 0 calc(-1 * var(--projections-border-width)) 0 var(--divider);
@@ -78,17 +80,17 @@
 /* Under the card's top edge, its bottom line its own border: centred between them, in the 38px the layout counts. */
 .database-table > header {
   box-shadow: none;
-  border-bottom: var(--projections-border-width) solid var(--divider);
+  border-block-end: var(--projections-border-width) solid var(--divider);
   border-start-start-radius: var(--pk-group-inner-radius);
   border-start-end-radius: var(--pk-group-inner-radius);
 }
 .database-table > :is(.database-column, .database-fold, .database-empty) {
   /* A row's top is measured from the card's outer edge, which its edge sets the rows' box in from. */
-  margin-top: calc(-1 * var(--projections-border-width));
+  margin-block-start: calc(-1 * var(--projections-border-width));
 }
 .database-table > [data-last] {
-  border-bottom-left-radius: var(--pk-group-inner-radius);
-  border-bottom-right-radius: var(--pk-group-inner-radius);
+  border-end-start-radius: var(--pk-group-inner-radius);
+  border-end-end-radius: var(--pk-group-inner-radius);
 }
 @container pk-frame style(--projections-ringed: 1) {
   .database-table > :is(.database-column, .database-fold, .database-empty) {
@@ -96,7 +98,7 @@
   }
 }
 .database-table header + .database-column {
-  border-top-color: transparent;
+  border-block-start-color: transparent;
 }
 .database-table header .entity-link {
   flex: none;
@@ -153,24 +155,23 @@
   border-style: dotted;
 }
 .database-kind {
-  margin-right: auto;
+  margin-inline-end: auto;
   font-size: var(--projections-font-size-xs);
   color: var(--muted);
 }
 :is(.database-column, .database-measure-row) {
   --key-width: calc(var(--projections-font-size-xs) * 1.75);
   position: absolute;
-  left: 0;
-  right: 0;
+  inset-inline: 0;
   height: 32px;
   display: flex;
   align-items: flex-start;
   /* Lines centred in the room under the row's top rule: the rule takes a pixel of its 32. */
-  padding: calc(8px - var(--projections-border-width) / 2) var(--projections-space-3) calc(8px - var(--projections-border-width) / 2)
-    var(--projections-space-2);
+  padding-block: calc(8px - var(--projections-border-width) / 2);
+  padding-inline: var(--projections-space-2) var(--projections-space-3);
   line-height: 16px;
   gap: var(--projections-space-2);
-  border-top: var(--projections-border-width) solid var(--border);
+  border-block-start: var(--projections-border-width) solid var(--border);
 }
 .database-table > .database-column {
   --pk-line: var(--border);
@@ -182,10 +183,9 @@
 .database-fold {
   --key-width: calc(var(--projections-font-size-xs) * 1.75);
   position: absolute;
-  left: 0;
-  right: 0;
+  inset-inline: 0;
   display: flex;
-  border-top: var(--projections-border-width) solid var(--border);
+  border-block-start: var(--projections-border-width) solid var(--border);
   background: var(--inset);
 }
 /* Over `.database-row`'s pointer: only its button opens it, and a still image's fold (`data-still`) is text. */
@@ -198,7 +198,8 @@
   align-items: center;
   gap: var(--projections-space-2);
   margin: 0;
-  padding: 0 var(--projections-space-3) 0 var(--projections-space-2);
+  padding-block: 0;
+  padding-inline: var(--projections-space-2) var(--projections-space-3);
   border: 0;
   color: var(--muted);
   background: none;
@@ -239,7 +240,7 @@ button.database-fold-button:hover {
 }
 .database-table.database-mass-fold > header {
   padding-inline-start: 0;
-  border-bottom-color: transparent;
+  border-block-end-color: transparent;
   border-end-start-radius: var(--pk-group-inner-radius);
   border-end-end-radius: var(--pk-group-inner-radius);
 }
@@ -264,7 +265,7 @@ button.database-fold-button:hover {
  */
 .database-table > .database-keyrow.first {
   --pk-line: var(--divider);
-  border-top-color: var(--divider);
+  border-block-start-color: var(--divider);
 }
 .database-column .database-key,
 .database-column .database-glyph {
@@ -290,11 +291,11 @@ button.database-fold-button:hover {
   line-height: 16px;
   white-space: normal;
   overflow-wrap: anywhere;
-  text-align: left;
+  text-align: start;
 }
 .database-rowtext > :nth-child(2) {
-  margin-left: auto;
-  text-align: right;
+  margin-inline-start: auto;
+  text-align: end;
 }
 :is(.database-keyrow, .database-measure-row.key) .database-rowtext {
   font-size: var(--projections-font-size-xs);
@@ -325,7 +326,7 @@ button.database-fold-button:hover {
 }
 /* An enum is a card of its values. */
 :is(.database-value, .database-measure-row.value) .database-rowtext code.database-value-name {
-  text-align: left;
+  text-align: start;
   color: var(--text);
   font-size: var(--projections-font-size-xs);
 }
@@ -347,7 +348,7 @@ button.database-fold-button:hover {
 .database-status {
   /* Room for this card's own status words (layout.ts measures them); a card the comparison doesn't change reserves none. */
   --pk-status-width: var(--database-status-width, 10ch);
-  margin-left: auto;
+  margin-inline-start: auto;
   justify-content: flex-end;
 }
 .database-status.empty {
@@ -415,8 +416,7 @@ button.database-fold-button:hover {
  */
 .database-empty {
   position: absolute;
-  left: 0;
-  right: 0;
+  inset-inline: 0;
   height: 32px;
 }
 .database-empty > .database-empty-note {
@@ -424,17 +424,18 @@ button.database-fold-button:hover {
   box-sizing: border-box;
   height: 100%;
   margin: 0;
-  padding: calc(var(--projections-space-2) - var(--projections-border-width) / 2) var(--projections-space-3);
+  padding-block: calc(var(--projections-space-2) - var(--projections-border-width) / 2);
+  padding-inline: var(--projections-space-3);
   line-height: 16px;
   color: var(--muted);
   background: none;
-  border-bottom: none;
-  border-top: var(--projections-border-width) solid var(--border);
+  border-block-end: none;
+  border-block-start: var(--projections-border-width) solid var(--border);
 }
 
 .database-tags {
   position: relative;
-  margin-top: var(--projections-space-5);
+  margin-block-start: var(--projections-space-5);
   /* The gaps balancedWrap places slots with (read from here, so they stay tokens). */
   column-gap: var(--projections-space-2);
   row-gap: var(--projections-space-2);
@@ -442,7 +443,8 @@ button.database-fold-button:hover {
 /* Natural slot sizes, measured once: unconstrained, unwrapped and invisible, never widening the page. */
 .database-tags-measure {
   position: absolute;
-  inset: 0 auto auto 0;
+  inset-block: 0 auto;
+  inset-inline: 0 auto;
   display: flex;
   align-items: flex-start;
   width: 0;
@@ -462,8 +464,10 @@ button.database-fold-button:hover {
  */
 .database-tag-slot {
   position: absolute;
+  /* stylelint-disable property-layout-mappings -- layout coordinates: the slot's inline left and top place it on the canvas */
   left: 0;
   top: 0;
+  /* stylelint-enable property-layout-mappings */
   display: flex;
   flex-direction: column;
   align-items: stretch;
@@ -481,7 +485,8 @@ button.database-fold-button:hover {
   box-sizing: border-box;
   display: block;
   min-width: 0;
-  padding: var(--projections-space-1) var(--tag-pad);
+  padding-block: var(--projections-space-1);
+  padding-inline: var(--tag-pad);
   border: var(--projections-border-width) solid var(--divider);
   border-radius: var(--projections-radius);
   background: var(--raised);
@@ -531,8 +536,8 @@ button.database-fold-button:hover {
 /* The hidden copy of a header and rows the layout measures fonts and widths from (measure.tsx). */
 .database-measure {
   position: absolute;
-  left: 0;
-  top: 0;
+  inset-inline-start: 0;
+  inset-block-start: 0;
   width: 400px;
   height: 0;
   overflow: hidden;
@@ -560,7 +565,8 @@ button.database-fold-button:hover {
   align-items: flex-start;
   gap: var(--projections-space-2);
   min-width: 0;
-  padding: 8px var(--projections-space-3) 8px var(--projections-space-2);
+  padding-block: 8px;
+  padding-inline: var(--projections-space-2) var(--projections-space-3);
   line-height: 16px;
 }
 /*

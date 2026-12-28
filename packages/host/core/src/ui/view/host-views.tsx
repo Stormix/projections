@@ -38,7 +38,7 @@ export function HostViews({
       {Boolean(floating) && <UtilityArea>{floating}</UtilityArea>}
       <div
         className={cn('ph-scroll pj:min-w-0 pj:bg-surface-canvas pj:p-3', fill && 'pj:min-h-0 pj:flex-1 pj:overflow-auto')}
-        style={footed ? {...scrollTop, paddingBottom: utilityInset + summaryFootHeight + 12} : scrollTop}
+        style={footed ? {...scrollTop, paddingBlockEnd: utilityInset + summaryFootHeight + 12} : scrollTop}
       >
         {view === 'table' ? (
           <TableView

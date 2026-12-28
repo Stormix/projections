@@ -35,14 +35,14 @@
  * changed last row's hued edge turns that corner as a border painted over its cell, never thinned by the fill under it.
  */
 .pk .pk-table:has(> .pk-table-row > .pk-table-first[data-status='heading']) > .pk-table-row {
-  border-right: 0;
+  border-inline-end: 0;
 }
 /*
  * So a tinted column at the frame's end (`data-frame-end`, table-columns.css) has no row line to reach over: it stays
  * in its row, and draws the frame's edge inside the frame, not a pixel past it, where the scroll box would clip it.
  */
 .pk .pk-table:has(> .pk-table-row > .pk-table-first[data-status='heading']) > .pk-table-row > .pk-table-cell[data-tint][data-frame-end] {
-  margin-right: 0;
+  margin-inline-end: 0;
 }
 .pk
   .pk-table:has(> .pk-table-row > .pk-table-first[data-status='heading'])
@@ -54,10 +54,10 @@
   .pk-table:has(> .pk-table-row > .pk-table-first[data-status='heading'])
   > .pk-table-row:last-child
   > :is(.pk-table-cell, .pk-table-fold-cell, .pk-table-group-cell):last-child {
-  border-bottom-right-radius: var(--projections-radius);
+  border-end-end-radius: var(--projections-radius);
 }
 .pk .pk-table:has(> .pk-table-row > .pk-table-first[data-status='heading']) > .pk-table-head > .pk-table-cell:last-child {
-  border-top-right-radius: var(--projections-radius);
+  border-start-end-radius: var(--projections-radius);
 }
 /* In a group, the heading meets the group's header band, not the frame's top corners: square, as its first cell is (table.css). */
 .pk
@@ -67,7 +67,7 @@
   > .pk-table:has(> .pk-table-row > .pk-table-first[data-status='heading'])
   > .pk-table-head
   > .pk-table-cell:last-child {
-  border-top-right-radius: 0;
+  border-start-end-radius: 0;
 }
 /* A row of one cell across (a fold, a group's heading) draws both edges. */
 .pk

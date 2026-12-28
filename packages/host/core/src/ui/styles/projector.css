@@ -164,12 +164,10 @@
    * selected.
    */
   .pj-root :is([data-slot='select-item'], [data-slot='dropdown-menu-radio-item']) {
-    padding-left: 28px;
-    padding-right: 8px;
+    padding-inline: 28px 8px;
   }
   .pj-root :is([data-slot='select-item'], [data-slot='dropdown-menu-radio-item']) > span:first-child {
-    left: 8px;
-    right: auto;
+    inset-inline: 8px auto;
   }
   .pj-root :is([data-slot='select-item'], [data-slot='dropdown-menu-radio-item']) > span:first-child svg {
     display: none;
@@ -188,17 +186,15 @@
    * keeps the same text indent.
    */
   .pj-root .ph-settings-menu [data-slot='dropdown-menu-checkbox-item'] {
-    padding-left: 28px;
-    padding-right: 8px;
+    padding-inline: 28px 8px;
   }
   .pj-root .ph-settings-menu [data-slot='dropdown-menu-checkbox-item'] > span:first-child {
-    left: 8px;
-    right: auto;
+    inset-inline: 8px auto;
   }
   .pj-root
     .ph-settings-menu
     :is([data-slot='dropdown-menu-item'], [data-slot='dropdown-menu-sub-trigger'], [data-slot='dropdown-menu-label']) {
-    padding-left: 28px;
+    padding-inline-start: 28px;
   }
   /* Dense rows (26px, as VS Code's menus), so the top level fits a short view. */
   .pj-root .ph-settings-menu [data-slot^='dropdown-menu-']:is([role^='menuitem']) {

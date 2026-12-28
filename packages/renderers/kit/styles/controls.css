@@ -25,7 +25,8 @@
   justify-content: center;
   gap: var(--projections-space-2);
   min-height: var(--projections-control-height);
-  padding: 0 var(--projections-space-3);
+  padding-block: 0;
+  padding-inline: var(--projections-space-3);
   border: var(--projections-border-width) solid var(--border-strong);
   border-radius: var(--projections-radius);
   color: var(--text);

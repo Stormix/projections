@@ -90,7 +90,8 @@
   color: var(--phv-muted);
 }
 .phv-code {
-  padding: 1px 3px;
+  padding-block: 1px;
+  padding-inline: 3px;
   border-radius: 3px;
   background: var(--vscode-textPreformat-background, #ffffff1a);
   color: var(--vscode-textPreformat-foreground, #d0d0d0);
@@ -110,8 +111,9 @@
   border: 0;
 }
 .phv-list {
-  margin: 4px 0 0;
-  padding-left: 20px;
+  margin-block: 4px 0;
+  margin-inline: 0;
+  padding-inline-start: 20px;
 }
 .phv-link {
   padding: 0;
@@ -143,7 +145,7 @@
 }
 .phv-field-label {
   display: block;
-  margin-bottom: 4px;
+  margin-block-end: 4px;
   color: var(--phv-fg);
   font-weight: 600;
 }

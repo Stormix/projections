@@ -251,7 +251,7 @@ export const Surfaces: Story = {
         </ScrollArea>
       </CardContent>
       <Separator />
-      <CardFooter style={{paddingTop: 16}}>
+      <CardFooter style={{paddingBlockStart: 16}}>
         <Button size="sm" variant="outline">
           Open table view
         </Button>

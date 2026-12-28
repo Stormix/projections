@@ -33,7 +33,8 @@
 .statistics-bars {
   display: flex;
   flex-direction: column;
-  padding: var(--projections-space-3) var(--projections-space-4) var(--projections-space-4);
+  padding-block: var(--projections-space-3) var(--projections-space-4);
+  padding-inline: var(--projections-space-4);
 }
 /* A row occupies a fractional track, so a language that leaves shrinks its own
    slot to nothing and the rows below slide up instead of snapping into place.
@@ -71,10 +72,11 @@
   align-items: center;
   gap: var(--projections-space-3);
   min-width: 0;
-  text-align: left;
+  text-align: start;
   background: none;
   border: 0;
-  padding: var(--projections-space-1) var(--projections-space-2);
+  padding-block: var(--projections-space-1);
+  padding-inline: var(--projections-space-2);
   border-radius: var(--projections-radius);
   font: inherit;
   color: inherit;
@@ -114,7 +116,7 @@ button.stat-hit {
 .stat-bar {
   position: absolute;
   inset-block: 0;
-  left: 0;
+  inset-inline-start: 0;
   /* One continuous bar: only its outer ends are rounded; a gained part sits inside it. */
   border-radius: var(--projections-radius-sm);
   overflow: hidden;
@@ -128,7 +130,7 @@ button.stat-hit {
 .stat-gain {
   position: absolute;
   inset-block: 0;
-  right: 0;
+  inset-inline-end: 0;
   background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--raised) 55%, transparent) 0 2px, transparent 2px 5px);
 }
 /* Lost so far: a neutral hatched ghost of the before count with a dashed edge, flush with the bar's end. */
@@ -138,7 +140,7 @@ button.stat-hit {
   box-sizing: border-box;
   background: repeating-linear-gradient(135deg, var(--border-emphasis) 0 1.5px, transparent 1.5px 5px), var(--recessed);
   border: var(--projections-border-width) dashed var(--border-emphasis);
-  border-left: 0;
+  border-inline-start: 0;
   border-start-end-radius: var(--projections-radius-sm);
   border-end-end-radius: var(--projections-radius-sm);
 }
@@ -195,8 +197,8 @@ button.stat-hit {
 }
 .stat-centre {
   position: absolute;
-  top: 0;
-  left: 0;
+  inset-block-start: 0;
+  inset-inline-start: 0;
   width: 100%;
   aspect-ratio: 1;
   display: flex;
@@ -271,20 +273,20 @@ button.stat-hit {
   display: flex;
   align-items: center;
   gap: var(--projections-space-2);
-  padding-bottom: var(--projections-space-1);
+  padding-block-end: var(--projections-space-1);
   font-size: var(--projections-font-size-xs);
 }
 .statistics-values .stat-delta {
-  margin-left: calc(-1 * var(--projections-space-2));
+  margin-inline-start: calc(-1 * var(--projections-space-2));
 }
 .statistics-values .stat-values-value {
-  margin-left: auto;
+  margin-inline-start: auto;
   font-variant-numeric: tabular-nums;
   color: var(--muted);
 }
 .statistics-values .entity-link {
   color: var(--text);
-  text-align: left;
+  text-align: start;
 }
 :where(:root:not([data-selectable='false'])) .statistics-values .entity-link:hover {
   text-decoration: underline;
@@ -311,7 +313,7 @@ button.stat-hit {
   /* Status sits on the name's line, not centred between it and the bar. */
   .stat-row .stat-status {
     align-self: start;
-    margin-top: var(--projections-space-1);
+    margin-block-start: var(--projections-space-1);
   }
 }
 
@@ -333,7 +335,7 @@ button.stat-hit {
 }
 .stat-diff-value .stat-was {
   grid-column: 1;
-  padding-right: var(--projections-space-2);
+  padding-inline-end: var(--projections-space-2);
   color: var(--muted);
 }
 .stat-diff-value .stat-now {
@@ -344,7 +346,7 @@ button.stat-hit {
   width: auto;
 }
 .stat-was-label {
-  margin-right: 0.4em;
+  margin-inline-end: 0.4em;
   color: var(--muted);
 }
 .statistics-bars:has(.pk-region) {
@@ -398,14 +400,15 @@ button.stat-hit {
   gap: 2px;
 }
 .statistics-share.diff .stat-values-row {
-  padding: var(--projections-space-1) var(--projections-space-2);
+  padding-block: var(--projections-space-1);
+  padding-inline: var(--projections-space-2);
   border-radius: var(--projections-radius);
 }
 .statistics-share.diff .stat-diff-value {
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 .statistics-share.diff .stat-diff-value .stat-delta {
-  margin-left: 0;
+  margin-inline-start: 0;
 }
 /* Phones: the diff value column holds three counts, so its gaps tighten to leave the language's name room. */
 @container statistics (max-width: 420px) {
@@ -413,7 +416,7 @@ button.stat-hit {
     column-gap: var(--projections-space-2);
   }
   .stat-diff-value .stat-was {
-    padding-right: var(--projections-space-1);
+    padding-inline-end: var(--projections-space-1);
   }
 }
 
@@ -442,20 +445,20 @@ button.stat-hit {
 .statistics-view[data-fills] .statistics-share > .stat-donut {
   flex: 0 1 auto;
   min-width: 0;
-  width: min(48cqw, calc(100cqh - 2 * var(--projections-space-4)));
+  width: min(48cqi, calc(100cqb - 2 * var(--projections-space-4)));
   max-width: none;
 }
 .statistics-view[data-fills] .statistics-share.diff .stat-rings {
   flex: 0 1 auto;
   min-width: 0;
-  width: min(48cqw, calc(100cqh - 2 * var(--projections-space-4) - 2.5rem));
+  width: min(48cqi, calc(100cqb - 2 * var(--projections-space-4) - 2.5rem));
   max-width: none;
 }
 .statistics-view[data-fills] .statistics-share.diff .stat-rings svg {
   width: 100%;
 }
 .statistics-view[data-fills] .stat-values-row {
-  min-height: clamp(1.75rem, 7cqh, 2.75rem);
+  min-height: clamp(1.75rem, 7cqb, 2.75rem);
 }
 /* The breakpoint is the view's (`statistics`): the share area can't query itself to wrap. */
 @container statistics (max-width: 520px) {
@@ -468,6 +471,6 @@ button.stat-hit {
   }
   .statistics-view[data-fills] .statistics-share > .stat-donut,
   .statistics-view[data-fills] .statistics-share.diff .stat-rings {
-    width: min(calc(100cqw - 2 * var(--projections-space-4)), 60cqh);
+    width: min(calc(100cqi - 2 * var(--projections-space-4)), 60cqb);
   }
 }

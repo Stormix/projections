@@ -200,7 +200,7 @@ body:has(> #root > .projections-fallback) > .projections-loading {{ animation: p
 .projections-loading-content {{ position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; max-width: 40ch; }}
 .projections-loading-spinner {{ flex: none; animation: projections-spin {SPIN} linear infinite; }}
 .projections-loading-hourglass {{ display: none; flex: none; }}
-.projections-loading-slow {{ position: absolute; top: 100%; margin-top: 8px; white-space: nowrap; font-size: 0.875em; animation: projections-reveal 0s {SLOW_DELAY} both; }}
+.projections-loading-slow {{ position: absolute; inset-block-start: 100%; margin-block-start: 8px; white-space: nowrap; font-size: 0.875em; animation: projections-reveal 0s {SLOW_DELAY} both; }}
 .projections-loading-failure {{ display: none; flex-direction: column; align-items: center; gap: 8px; max-width: 48ch; }}
 .projections-loading-failure strong {{ color: {TEXT_LIGHT}; font-weight: 600; }}
 @media (prefers-color-scheme: dark) {{ .projections-loading-failure strong {{ color: {TEXT_DARK}; }} }}

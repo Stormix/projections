@@ -118,6 +118,7 @@ function ghostLayer(root: Element, captured: GlideCapture): HTMLElement | SVGEle
   layer.style.width = `${width}px`
   const drawn = layer.getBoundingClientRect()
   const scale = drawn.width / width || 1
+  // eslint-disable-next-line logical/inline-styles -- layout coordinates: the layer is placed at the pixel position measured for it
   layer.style.left = `${(left - drawn.left) / scale}px`
   layer.style.width = `${width / scale}px`
   return layer

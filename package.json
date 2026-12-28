@@ -54,7 +54,7 @@
     "test:elixir": "node tools/cli/src/bin.ts test packages/extractors/sdk-elixir",
     "test:php": "node tools/cli/src/bin.ts test packages/extractors/sdk-php",
     "typecheck": "node tools/scripts/workspaces.mjs typecheck",
-    "lint": "node --test --test-reporter=dot tools/scripts/constants-rule.test.mjs tools/scripts/words-rule.test.mjs tools/scripts/ternaries-rule.test.mjs tools/scripts/controls-rule.test.mjs && node tools/scripts/lint.mjs --quiet",
+    "lint": "node --test --test-reporter=dot tools/scripts/constants-rule.test.mjs tools/scripts/words-rule.test.mjs tools/scripts/ternaries-rule.test.mjs tools/scripts/controls-rule.test.mjs tools/scripts/logical-rule.test.mjs && node tools/scripts/lint.mjs --quiet",
     "icons": "node tools/scripts/product-icons.mjs",
     "social-preview": "node tools/scripts/social-preview.mjs",
     "format": "oxfmt",

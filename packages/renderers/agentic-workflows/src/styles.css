@@ -41,8 +41,10 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--projections-space-1) var(--projections-space-2);
-  margin: var(--projections-space-1) 0 0;
-  padding: 0 var(--projections-space-3);
+  margin-block: var(--projections-space-1) 0;
+  margin-inline: 0;
+  padding-block: 0;
+  padding-inline: var(--projections-space-3);
   color: var(--muted);
   font-size: var(--projections-font-size-xs);
   line-height: var(--projections-line-height-relaxed);
@@ -76,21 +78,24 @@
 /* Sections: a title line, then the entries; sections are ruled off by the divider. */
 .aw-sections {
   display: grid;
-  margin: var(--projections-space-2) 0 0;
-  padding: 0 var(--projections-space-3);
+  margin-block: var(--projections-space-2) 0;
+  margin-inline: 0;
+  padding-block: 0;
+  padding-inline: var(--projections-space-3);
 }
 .aw-section {
   display: grid;
   gap: var(--projections-space-1);
-  padding: var(--projections-space-2) 0;
-  border-top: var(--projections-border-width) solid var(--divider);
+  padding-block: var(--projections-space-2);
+  padding-inline: 0;
+  border-block-start: var(--projections-border-width) solid var(--divider);
 }
 /*
  * Sections that end the card's body leave the space below them to the card's inset (the kit's `--pk-card-inset-block`),
  * or to its status footer, which keeps the same gap.
  */
 .aw-sections:is(:last-child, :has(+ .pk-entity-card-foot)) > .aw-section:last-child {
-  padding-bottom: 0;
+  padding-block-end: 0;
 }
 .aw-section-title {
   position: relative;
@@ -138,8 +143,9 @@
   gap: var(--projections-space-1);
   margin: 0;
   /* They end the card, which keeps its inset below them (the kit's `--pk-card-inset-block`). */
-  padding: var(--projections-space-2) var(--projections-space-3) 0;
-  border-top: var(--projections-border-width) solid var(--divider);
+  padding-block: var(--projections-space-2) 0;
+  padding-inline: var(--projections-space-3);
+  border-block-start: var(--projections-border-width) solid var(--divider);
   list-style: none;
 }
 .aw-note {
@@ -150,7 +156,7 @@
 }
 .aw-note > .aw-icon {
   position: relative;
-  top: 0.125em;
+  inset-block-start: 0.125em;
 }
 
 /* The matrix: a table that scrolls sideways inside its group, workflows down the side, capabilities across. */
@@ -162,21 +168,22 @@
   position: relative;
   max-width: 100%;
   overflow-x: auto;
-  padding-bottom: var(--projections-space-2);
+  padding-block-end: var(--projections-space-2);
 }
 .aw-matrix {
   border-collapse: collapse;
   font-size: var(--projections-font-size-xs);
 }
 .aw-matrix :is(th, td) {
-  padding: var(--projections-space-1) var(--projections-space-2);
-  border-top: var(--projections-border-width) solid var(--border);
+  padding-block: var(--projections-space-1);
+  padding-inline: var(--projections-space-2);
+  border-block-start: var(--projections-border-width) solid var(--border);
   text-align: center;
   vertical-align: middle;
 }
 /* The heading is open above the rows: its cells draw no lines, and the first row's top line is the rule under it. */
 .aw-matrix thead :is(th, td) {
-  border-top: 0;
+  border-block-start: 0;
 }
 .aw-matrix thead th {
   color: var(--muted);
@@ -185,16 +192,17 @@
 /* The row and change headings sit on the heading's foot, level with the capabilities' slanted headings. */
 .aw-matrix thead :is(.aw-matrix-corner, .aw-matrix-status) {
   vertical-align: bottom;
-  padding-bottom: var(--projections-space-1);
+  padding-block-end: var(--projections-space-1);
 }
 /* A category's name over its columns, with a rule as wide as they are, set in a little so neighbours' rules part. */
 .aw-matrix thead .aw-matrix-category {
-  padding: 0 var(--projections-space-1);
+  padding-block: 0;
+  padding-inline: var(--projections-space-1);
 }
 .aw-matrix-category-title {
   display: block;
-  padding-bottom: var(--projections-space-1);
-  border-bottom: var(--projections-border-width) solid var(--divider);
+  padding-block-end: var(--projections-space-1);
+  border-block-end: var(--projections-border-width) solid var(--divider);
 }
 /* Capability columns are as narrow as their marks; their headings slant (the kit's `SlantedHeading`). */
 .aw-matrix thead .aw-matrix-column {
@@ -288,7 +296,7 @@
 
 /* Diff mode: what changed in a modified workflow its cells don't show, beside its status. */
 .aw-matrix-changes {
-  margin-top: var(--projections-space-1);
+  margin-block-start: var(--projections-space-1);
   font-weight: var(--projections-font-weight-normal);
   white-space: normal;
 }

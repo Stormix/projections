@@ -149,8 +149,10 @@ export function useDetailCard(
   const {close, select} = useCardFocus({projection, container: containerRef, view, card, row, key, setDismissed, shown: placement !== null})
 
   const style: CSSProperties = placed
-    ? {position: 'absolute', left: placed.left, top: placed.top, width: placement!.width, maxHeight: placement!.maxHeight, zIndex: 20}
-    : {position: 'absolute', left: 0, top: 0, visibility: 'hidden', zIndex: 20}
+    ? // eslint-disable-next-line logical/inline-styles -- layout coordinates: the card is placed at pixel positions measured from its row
+      {position: 'absolute', left: placed.left, top: placed.top, width: placement!.width, maxHeight: placement!.maxHeight, zIndex: 20}
+    : // eslint-disable-next-line logical/inline-styles -- layout coordinates: the card is placed at pixel positions measured from its row
+      {position: 'absolute', left: 0, top: 0, visibility: 'hidden', zIndex: 20}
 
   return {row, placement, style, ref: setCard, close, select}
 }

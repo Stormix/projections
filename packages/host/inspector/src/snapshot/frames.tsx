@@ -50,7 +50,7 @@ export function SnapshotFrame({projection, settings, comparing, failure, labels}
   const main: CSSProperties = {
     ...projection.themeStyle,
     boxSizing: 'border-box',
-    height: '100vh',
+    height: '100vb',
     display: 'flex',
     flexDirection: 'column',
     overflow: 'hidden',
@@ -165,9 +165,9 @@ export function SnapshotFrame({projection, settings, comparing, failure, labels}
               {measuredStage}
               <ProjectionLegend
                 projection={projection}
-                style={{flexShrink: 0, padding: '8px 10px', borderTop: hairline, background: 'transparent'}}
+                style={{flexShrink: 0, paddingBlock: '8px', paddingInline: '10px', borderBlockStart: hairline, background: 'transparent'}}
               />
-              <div style={{flexShrink: 0, borderTop: hairline, padding: '2px 4px'}}>
+              <div style={{flexShrink: 0, borderBlockStart: hairline, paddingBlock: '2px', paddingInline: '4px'}}>
                 {/* The snapshot's static medium wraps the bar rather than hide figures in a "…" an image can't open. */}
                 <SummaryBar
                   projection={projection}
