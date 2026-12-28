@@ -54,7 +54,8 @@ public sealed class Generations
         ArgumentNullException.ThrowIfNull(path);
         if (_values.TryGetValue((path, Basis.Digest(basis)), out var stored))
         {
-            value = JsonNode.Parse(stored);
+            // As the extractor wrote it: the store holds what Request.Write wrote ("Reserved forms").
+            value = ExactNumbers.Decoded(JsonNode.Parse(stored));
             return true;
         }
 

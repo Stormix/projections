@@ -41,9 +41,9 @@ def _extract(case):
 
 def _native(value, store, request):
     """`value` with each `{"native": [type, text]}` in it the number a Python extractor holds: a `double` as a float,
-    and an `int64`, `uint64` or any-size `integer` as an int; each `{"replayed": [path, model]}` the value `store`
-    holds for that path and a basis of that model alone; and each `{"input": name}` that input as `request.inputs`
-    reads it."""
+    an `int64`, `uint64` or any-size `integer` as an int, and `json` as `json.loads` reads it; each `{"record": fields}`
+    those fields, a dict; each `{"replayed": [path, model]}` the value `store` holds for that path and a basis of that
+    `model` alone; and each `{"input": name}` that input as `request.inputs` reads it."""
     import projections
 
     if isinstance(value, list):
@@ -52,7 +52,11 @@ def _native(value, store, request):
         return value
     if list(value) == ["native"]:
         kind, text = value["native"]
+        if kind == "json":
+            return json.loads(text)
         return float(text) if kind == "double" else int(text)
+    if list(value) == ["record"]:
+        return _native(value["record"], store, request)
     if list(value) == ["replayed"]:
         path, model = value["replayed"]
 

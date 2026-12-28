@@ -5,7 +5,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"math"
+	"math/big"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -130,6 +132,213 @@ func TestGenerationsReuseAStoredValueByDeclaredPathAndBasis(t *testing.T) {
 	bag, _ := NewBasis(map[string]any{"input": "class Bag {}"})
 	if value, _ := Generate(store, "/data/summary", bag, produce); value != "Fresh." || calls != 1 {
 		t.Fatalf("got %q after %d calls", value, calls)
+	}
+}
+
+func TestAStoredNumberIsAFloat64UnlessItWasAnExactNumber(t *testing.T) {
+	file := filepath.Join(t.TempDir(), "generations.jsonl")
+	line := `{"path":"/data/n","basis":"` + cartDigest + `","value":{"plain":[1.5,9007199254740991],` +
+		`"exact":{"exactNumber":"9223372036854775807"},"huge":{"exactNumber":"1e+400"}}}`
+	if err := os.WriteFile(file, []byte(line+"\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	store := LoadGenerations(&Request{Generations: &GenerationSnapshot{File: file}})
+	none := func() (map[string]any, error) { return nil, errors.New("generated") }
+	value, err := Generate(store, "/data/n", cart(t), none)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]any{
+		"plain": []any{1.5, float64(9007199254740991)},
+		"exact": json.Number("9223372036854775807"),
+		"huge":  heldNumber("1e+400"),
+	}
+	if !reflect.DeepEqual(value, want) {
+		t.Fatalf("got %#v, want %#v", value, want)
+	}
+	type typed struct {
+		Plain []float64
+		Exact *big.Int
+	}
+	fields, err := Generate(store, "/data/n", cart(t), func() (typed, error) { return typed{}, errors.New("generated") })
+	if err != nil || fields.Exact.String() != "9223372036854775807" || fields.Plain[1] != 9007199254740991 {
+		t.Fatalf("got %+v, %v", fields, err)
+	}
+	// Written again, each is what was stored.
+	var out bytes.Buffer
+	if _, err := Write(&out, Extraction{Entities: []Entity{{ID: "a", Kind: "k", Label: "A", Data: value}}}); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out.String(), `"exact":{"exactNumber":"9223372036854775807"},"huge":{"exactNumber":"1e+400"},"plain":[1.5,9007199254740991]`) {
+		t.Fatalf("wrote %s", out.String())
+	}
+}
+
+// hidden has a pointer-only marshaler that hides its field.
+type hidden struct{ N int64 }
+
+func (h *hidden) MarshalJSON() ([]byte, error) { return []byte(`{"n":9223372036854775807}`), nil }
+
+func TestValuesEncodingJSONWritesItsOwnWayAreWrittenAsItWritesThem(t *testing.T) {
+	type tagged struct {
+		Number int64 `json:"exactNumber"`
+	}
+	var out bytes.Buffer
+	_, err := Write(&out, Extraction{Metadata: map[string]any{
+		"struct":  struct{ N int64 }{9223372036854775807},
+		"raw":     json.RawMessage(`{"n":9223372036854775807,"tag":{"exactNumber":"1"}}`),
+		"pointer": &hidden{N: 1},
+		"escaped": tagged{Number: 1},
+		"keys":    map[int]float64{1: 1e308},
+		"plain":   struct{ N int }{1},
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := `"metadata":{"escaped":{"~exactNumber":1},"keys":{"1":{"exactNumber":"1e+308"}},` +
+		`"plain":{"N":1},"pointer":{"n":{"exactNumber":"9223372036854775807"}},` +
+		`"raw":{"n":{"exactNumber":"9223372036854775807"},"tag":{"~exactNumber":"1"}},` +
+		`"struct":{"N":{"exactNumber":"9223372036854775807"}}}}`
+	if !strings.HasSuffix(strings.TrimSpace(out.String()), want) {
+		t.Fatalf("wrote %s", out.String())
+	}
+}
+
+// stringerHolder fills an interface with methods from its own JSON, as a custom unmarshaler may.
+type stringerHolder struct{ Value fmt.Stringer }
+
+func (h *stringerHolder) UnmarshalJSON([]byte) error {
+	h.Value = json.Number("1")
+	return nil
+}
+
+func TestAReplayedValueAnInterfaceWithMethodsHoldsIsKept(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "generations.jsonl")
+	basis := Basis{"model": "m"}
+	line, _ := json.Marshal(map[string]any{"path": "a", "basis": BasisDigest(basis), "value": map[string]any{"Value": 1}})
+	if err := os.WriteFile(path, append(line, '\n'), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	generations := LoadGenerations(&Request{Generations: &GenerationSnapshot{File: path}})
+	value, err := Generate(generations, "a", basis, func() (stringerHolder, error) { return stringerHolder{}, nil })
+	if err != nil || value.Value == nil || value.Value.String() != "1" {
+		t.Fatalf("got %#v, %v", value, err)
+	}
+}
+
+func TestItemsOnlyAPointerMarshalsAreWrittenAsTheirCollectionWritesThem(t *testing.T) {
+	type holder struct{ H hidden }
+	var out bytes.Buffer
+	_, err := Write(&out, Extraction{Metadata: map[string]any{
+		"items":  []hidden{{N: 1}},
+		"fields": []holder{{H: hidden{N: 1}}},
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := `"metadata":{"fields":[{"H":{"n":{"exactNumber":"9223372036854775807"}}}],` +
+		`"items":[{"n":{"exactNumber":"9223372036854775807"}}]}}`
+	if !strings.HasSuffix(strings.TrimSpace(out.String()), want) {
+		t.Fatalf("wrote %s", out.String())
+	}
+}
+
+func TestAValueThatHoldsItselfIsAnErrorNamingItsItem(t *testing.T) {
+	cyclic := map[string]any{}
+	cyclic["self"] = cyclic
+	list := []any{nil}
+	list[0] = list
+	type node struct{ Next *node }
+	looped := &node{}
+	looped.Next = looped
+	for name, value := range map[string]any{"map": cyclic, "slice": list, "pointer": looped} {
+		entity := Entity{ID: "loop", Kind: "thing", Label: "Loop", Data: map[string]any{"value": value}}
+		_, err := Write(io.Discard, Extraction{Entities: []Entity{entity}})
+		if err == nil || !strings.Contains(err.Error(), `The item "loop" holds a value JSON can't represent`) {
+			t.Fatalf("%s: %v", name, err)
+		}
+	}
+}
+
+func TestANumberThatIsntJSONIsAnError(t *testing.T) {
+	for _, text := range []string{"09007199254740992", "0x1p+60"} {
+		entity := Entity{ID: "n", Kind: "thing", Label: "N", Data: map[string]any{"value": json.Number(text)}}
+		if _, err := Write(io.Discard, Extraction{Entities: []Entity{entity}}); err == nil {
+			t.Fatalf("%s was written", text)
+		}
+	}
+}
+
+func TestAFloatInAStructIsWrittenAsADoubleWhateverEncodingJSONSpellsIt(t *testing.T) {
+	type Inner struct {
+		Edge float64 `json:"edge"`
+	}
+	type limits struct {
+		Inner
+		Max     float64            `json:"max"`
+		Big     float64            `json:"big"`
+		Count   int64              `json:"count"`
+		Small   float64            `json:"small"`
+		Whole   float64            `json:"whole"`
+		Any     any                `json:"any"`
+		List    []float64          `json:"list"`
+		Named   map[string]float64 `json:"named"`
+		Pointer *float64           `json:"pointer"`
+		Skipped float64            `json:"-"`
+	}
+	big := 9223372036854775808.0
+	var out bytes.Buffer
+	_, err := Write(&out, Extraction{Metadata: map[string]any{"limits": limits{
+		Inner: Inner{Edge: 1e16}, Max: 1e20, Big: big, Count: 9223372036854775807, Small: 1.5, Whole: 1e15,
+		Any: 1e20, List: []float64{1e20}, Named: map[string]float64{"x": 1e20}, Pointer: &big, Skipped: 1e20,
+	}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := `"metadata":{"limits":{"any":{"exactNumber":"1e+20"},"big":{"exactNumber":"9.223372036854776e+18"},` +
+		`"count":{"exactNumber":"9223372036854775807"},"edge":{"exactNumber":"1e+16"},"list":[{"exactNumber":"1e+20"}],` +
+		`"max":{"exactNumber":"1e+20"},"named":{"x":{"exactNumber":"1e+20"}},` +
+		`"pointer":{"exactNumber":"9.223372036854776e+18"},"small":1.5,"whole":1000000000000000}}}`
+	if !strings.HasSuffix(strings.TrimSpace(out.String()), want) {
+		t.Fatalf("wrote %s", out.String())
+	}
+}
+
+func TestADocumentsNumberIsWrittenInItsCanonicalText(t *testing.T) {
+	var out bytes.Buffer
+	_, err := Write(&out, Extraction{Metadata: map[string]any{
+		"long":    json.Number("9.2233720368547758e+18"),
+		"digits":  json.Number("1.00000000000000000001e+20"),
+		"capital": json.Number("1E+20"),
+		"huge":    json.Number("1e400"),
+		"wide":    json.Number("-1.50E+400"),
+		"shifted": json.Number("0.0010e403"),
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := `"metadata":{"capital":{"exactNumber":"1e+20"},"digits":{"exactNumber":"1e+20"},"huge":{"exactNumber":"1e+400"},` +
+		`"long":{"exactNumber":"9.223372036854776e+18"},"shifted":{"exactNumber":"1e+400"},"wide":{"exactNumber":"-1.5e+400"}}}`
+	if !strings.HasSuffix(strings.TrimSpace(out.String()), want) {
+		t.Fatalf("wrote %s", out.String())
+	}
+}
+
+func TestWritingAnExtractionTwiceWritesItAlikeAndLeavesItUnchanged(t *testing.T) {
+	data := map[string]any{"big": int64(9223372036854775807), "literal": map[string]any{"exactNumber": "12"}}
+	e := Extraction{Entities: []Entity{{ID: "a", Kind: "k", Label: "A", Data: data}}, Metadata: map[string]any{"big": uint64(18446744073709551615)}}
+	var first, second bytes.Buffer
+	if _, err := Write(&first, e); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Write(&second, e); err != nil {
+		t.Fatal(err)
+	}
+	if first.String() != second.String() || !strings.Contains(first.String(), `"literal":{"~exactNumber":"12"}`) {
+		t.Fatalf("wrote %s, then %s", first.String(), second.String())
+	}
+	if !reflect.DeepEqual(data, map[string]any{"big": int64(9223372036854775807), "literal": map[string]any{"exactNumber": "12"}}) {
+		t.Fatalf("the data changed: %#v", data)
 	}
 }
 
@@ -341,8 +550,9 @@ func TestNumbersKeepTheirPrecision(t *testing.T) {
 	if _, err := Write(&out, read); err != nil {
 		t.Fatal(err)
 	}
-	want := `{"protocolVersion":0,"schema":"graph/v0","entities":[{"id":"a","kind":"k","label":"A","data":{"n":9007199254740993}}],` +
-		`"relationships":[],"metadata":{"n":9007199254740993}}`
+	// Past JavaScript's safe-integer range, exact numbers the Engine holds.
+	want := `{"protocolVersion":0,"schema":"graph/v0","entities":[{"id":"a","kind":"k","label":"A",` +
+		`"data":{"n":{"exactNumber":"9007199254740993"}}}],"relationships":[],"metadata":{"n":{"exactNumber":"9007199254740993"}}}`
 	if out.String() != want {
 		t.Fatalf("got %s, want %s", out.String(), want)
 	}

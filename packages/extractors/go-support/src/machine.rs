@@ -11,7 +11,7 @@
 
 use crate::{HELPER_ASSET, MINIMUM_GO, go_version};
 use anyhow::{Context as _, Result, bail};
-use projections_extractor_sdk::{Context, Diagnostic, Failed, Scratch, fail, take_warnings};
+use projections_extractor_sdk::{Context, Diagnostic, Failed, Scratch, fail, numbers, take_warnings};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -88,6 +88,8 @@ pub fn run_machine_program(cx: &Context, package: &str) -> Result<Value> {
             cx.warn(warning);
         }
     }
+    // The Go SDK's writer wrote its exact numbers, which this extractor's own writer writes again.
+    numbers::read_written(&mut value);
     Ok(value)
 }
 

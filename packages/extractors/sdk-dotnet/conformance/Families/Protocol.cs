@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Numerics;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
@@ -52,11 +54,65 @@ internal static class ProtocolFamily
             return checkedAnchors;
         }
 
-        var extraction = request.Finish(FromCase(result));
+        var extraction = request.Finish(Native(request, FromCase(result)));
         using var output = new MemoryStream();
         request.Write(extraction, output);
         return JsonNode.Parse(output.ToArray());
     }
+
+    /// <summary>
+    /// <paramref name="extraction"/> with each <c>{"native": [type, text]}</c> in its data the number a C# extractor
+    /// holds (a <c>long</c>, a <c>ulong</c>, a <c>double</c>, an integer of any size as a <c>BigInteger</c>, or
+    /// <c>json</c>, as <c>JsonNode.Parse</c> reads a document), each
+    /// <c>{"record": fields}</c> those fields' CLR values as the SDK serializes a record (<see cref="DomainData.Of"/>), each
+    /// <c>{"replayed": [path, model]}</c> the value the generation store holds for that path and a basis of that model
+    /// alone, and each <c>{"input": name}</c> that input as <see cref="Request.Inputs"/> reads it.
+    /// </summary>
+    private static Extraction Native(Request request, Extraction extraction)
+    {
+        var store = Generations.Read(request);
+        JsonNode? Walk(JsonNode? value) => value switch
+        {
+            JsonArray items => new JsonArray([.. items.Select(Walk)]),
+            JsonObject { Count: 1 } marker when marker["native"] is JsonArray given => Number(given[0]!.GetValue<string>(), given[1]!.GetValue<string>()),
+            JsonObject { Count: 1 } marker when marker["record"] is JsonObject fields => DomainData.Of(
+                fields.ToDictionary(field => field.Key, field => Walk(field.Value) switch
+                {
+                    JsonValue value => value.GetValue<object>(),
+                    var other => (object?)other,
+                })),
+            JsonObject { Count: 1 } marker when marker["replayed"] is JsonArray given => store.Get(
+                given[0]!.GetValue<string>(),
+                Basis.Of(new Dictionary<string, string> { ["model"] = given[1]!.GetValue<string>() })),
+            JsonObject { Count: 1 } marker when marker["input"] is JsonValue name => request.Inputs[name.GetValue<string>()]?.DeepClone(),
+            JsonObject fields => new JsonObject(fields.Select(field => KeyValuePair.Create(field.Key, Walk(field.Value)))),
+            _ => value?.DeepClone(),
+        };
+        JsonObject? Data(JsonObject? data) => data is null ? null : (JsonObject?)Walk(data);
+        // Malformed items are left for Finish to report.
+        foreach (var entity in extraction.Entities?.OfType<Entity>() ?? [])
+        {
+            entity.Data = Data(entity.Data);
+        }
+
+        foreach (var relationship in extraction.Relationships?.OfType<Relationship>() ?? [])
+        {
+            relationship.Data = Data(relationship.Data);
+        }
+
+        extraction.Metadata = Data(extraction.Metadata);
+        return extraction;
+    }
+
+    private static JsonNode? Number(string type, string text) => type switch
+    {
+        "json" => JsonNode.Parse(text),
+        "int64" => JsonValue.Create(long.Parse(text, CultureInfo.InvariantCulture)),
+        "uint64" => JsonValue.Create(ulong.Parse(text, CultureInfo.InvariantCulture)),
+        "double" => JsonValue.Create(double.Parse(text, CultureInfo.InvariantCulture)),
+        "integer" => JsonValue.Create(BigInteger.Parse(text, CultureInfo.InvariantCulture)),
+        _ => throw new InvalidOperationException($"no native type {type}"),
+    };
 
     /// <summary>A case's warning or first error: a message, or a diagnostic's fields.</summary>
     internal static Diagnostic Diagnostic(JsonNode? given) => given switch

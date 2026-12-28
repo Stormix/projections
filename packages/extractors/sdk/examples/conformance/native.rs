@@ -1,5 +1,6 @@
 //! Protocol cases' native values: `{"native": [type, text]}`, a number built as a Rust extractor holds it, since one
-//! read from the case's JSON would already have been rounded; `{"replayed": [path, model]}`, the value the generation
+//! read from the case's JSON would already have been rounded; `{"record": fields}`, a typed record's fields as
+//! `serde_json` writes them; `{"replayed": [path, model]}`, the value the generation
 //! store replays; and `{"input": name}`, an input as the extractor reads it.
 
 use anyhow::{Context as _, Result, bail};
@@ -8,7 +9,7 @@ use serde_json::Value;
 
 /// `value` with each `{"native": [type, text]}` in it the number a Rust extractor holds: an `i64`, a `u64`, an `f64`, or
 /// an integer of any size (`integer`) as the narrowest of those that holds it, else as [`numbers::parse`] keeps one past
-/// 64 bits.
+/// 64 bits, and `json` as [`numbers::parse`] reads a document holding `text`.
 ///
 /// [`numbers::parse`]: projections_extractor_sdk::numbers::parse
 pub fn native(cx: &Context, value: Value) -> Result<Value> {
@@ -24,6 +25,9 @@ pub fn native(cx: &Context, value: Value) -> Result<Value> {
                 .cloned()
                 .context("the generation store holds no such value")?
         }
+        Value::Object(mut object) if object.len() == 1 && object.contains_key("record") => {
+            native(cx, object.remove("record").unwrap_or_default())?
+        }
         Value::Object(object) if object.len() == 1 && object.contains_key("input") => {
             cx.definition()["inputs"][object["input"].as_str().unwrap_or_default()].clone()
         }
@@ -33,6 +37,7 @@ pub fn native(cx: &Context, value: Value) -> Result<Value> {
                 Some("int64") => Value::from(text.parse::<i64>()?),
                 Some("uint64") => Value::from(text.parse::<u64>()?),
                 Some("double") => Value::from(text.parse::<f64>()?),
+                Some("json") => projections_extractor_sdk::numbers::parse(text)?,
                 Some("integer") => match (text.parse::<i64>(), text.parse::<u64>()) {
                     (Ok(integer), _) => Value::from(integer),
                     (_, Ok(integer)) => Value::from(integer),

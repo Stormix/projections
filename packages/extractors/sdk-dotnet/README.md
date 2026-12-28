@@ -51,6 +51,20 @@ those characters cannot be passed literally to a batch file. Use a program
 rather than a batch file, or explicitly run `cmd.exe` with an authored command
 line.
 
+`Request.Write` writes a number past JavaScript's safe-integer range in an
+item's `data` or the `metadata` as an
+[exact number](../../../docs/contracts/extractions.md#exact-numbers), telling an
+integer from a double by its type: a `long`, `ulong`, `Int128` or `BigInteger`
+is an integer and a `double` or `float` a double. A number in a `JsonNode` that
+holds only JSON text (one `JsonNode.Parse` or `JsonSerializer.SerializeToNode`
+made) has lost its type, so it is read by its text: digits alone are an integer.
+The domain factories serialize their records so that a double stays one, but
+`JsonSerializer.SerializeToNode` with its default options writes a `double` from
+2^53 to 1e17 without an exponent (`1e16` as `10000000000000000`), which is then
+written as the integer `{"exactNumber": "10000000000000000"}` rather than the
+double `"1e+16"`. To keep such a double one, put it in the data as a value
+(`new JsonObject { ["max"] = 1e16 }`, or `JsonValue.Create(1e16)`).
+
 - `GitHubNext.Projections.Extractor`: the entry point (`Extractor.Run`,
   `Extractor.Fail`, which [publish](../../../docs/contracts/extractor-result.md)
   the extraction or failure report to the file the request names, so stdout is

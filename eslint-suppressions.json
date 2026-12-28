@@ -4754,11 +4754,6 @@
       "count": 2
     }
   },
-  "packages/sdk/conformance/driver.mjs": {
-    "ternaries/no-returned-after-if": {
-      "count": 1
-    }
-  },
   "packages/sdk/src/extractor.ts": {
     "@typescript-eslint/no-non-null-assertion": {
       "count": 2

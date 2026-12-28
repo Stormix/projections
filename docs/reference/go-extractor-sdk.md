@@ -264,7 +264,11 @@ func Generate[T any](g *Generations, path string, basis Basis, produce func() (T
 ```
 
 Generate is the stored value for path and basis when there is one that decodes into T; otherwise produce's,
-generated now.
+generated now. In an untyped value (any), a number is a float64, as encoding/json gives one, except a number past
+JavaScript's safe-integer range, which a writer only writes as an exact number: that is a json.Number of its text,
+or, for a double's text no float64 writes (1e+400), a value of its own type that marshals as that text; Write writes
+either back as it was. A typed field (an int64, a json.Number, a *big.Int) decodes as encoding/json
+decodes it.
 
 ### `LoadGenerations`
 
@@ -403,8 +407,10 @@ which. Without it, NewBasis keeps model verbatim; Verbatim() with no names hashe
 func Write(w io.Writer, e Extraction) (Extraction, error)
 ```
 
-Write writes the normalized extraction to w as JSON, and returns it. A value JSON can't hold (a non-finite number,
-a channel) is an error naming its item.
+Write writes the normalized extraction to w as JSON, and returns it as written. It is the extraction's writer: in
+its items' Data and its Metadata, a number past JavaScript's safe-integer range (an integer of any width, a
+*big.Int, an integer-valued float, or a json.Number) is an exact number, {"exactNumber": "<text>"}, a real map that
+looks like one is escaped with ~ ("Exact numbers" in the extractions contract). A value JSON can't hold (a non-finite number, a channel) is an error naming its item.
 
 ### `WrittenText`
 

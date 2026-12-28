@@ -88,6 +88,9 @@ func protocol(text json.RawMessage) (any, error) {
 	if err != nil {
 		return nil, err
 	}
+	if extraction, err = native(request, extraction); err != nil {
+		return nil, err
+	}
 	if extraction, err = request.Finish(extraction); err != nil {
 		return nil, err
 	}

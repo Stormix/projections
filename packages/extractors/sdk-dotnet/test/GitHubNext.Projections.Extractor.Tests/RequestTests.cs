@@ -391,6 +391,33 @@ public class RequestTests
     }
 
     [Fact]
+    public void WritingAnExtractionTwiceWritesItAlikeAndLeavesItUnchanged()
+    {
+        var request = Request.Read(RequestJson());
+        var data = new JsonObject { ["big"] = long.MaxValue, ["literal"] = new JsonObject { ["exactNumber"] = "12" } };
+        var extraction = request.Finish(new Extraction
+        {
+            ProtocolVersion = 0,
+            Schema = "graph/v0",
+            Entities = [new() { Id = "a", Kind = "k", Label = "A", Data = data }],
+            Relationships = [],
+            Metadata = new JsonObject { ["big"] = ulong.MaxValue },
+        });
+        string Written()
+        {
+            using var output = new MemoryStream();
+            request.Write(extraction, output);
+            return System.Text.Encoding.UTF8.GetString(output.ToArray());
+        }
+
+        var first = Written();
+        Assert.Contains("\"data\":{\"big\":{\"exactNumber\":\"9223372036854775807\"},\"literal\":{\"~exactNumber\":\"12\"}}", first, StringComparison.Ordinal);
+        Assert.Equal(first, Written());
+        Assert.Same(data, extraction.Entities[0].Data);
+        Assert.Equal(long.MaxValue, data["big"]!.GetValue<long>());
+    }
+
+    [Fact]
     public void AFailureIsReportedWithItsFirstError()
     {
         var failure = Extractor.Fail("The build failed", new Diagnostic { Message = "No such type", Path = "src/App.cs", Line = 12, Code = "CS0246" });

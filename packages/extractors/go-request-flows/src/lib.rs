@@ -9,7 +9,7 @@
 
 use anyhow::Result;
 use projections_extractor_go_support::{invalid_module, module, package_sources, run_program};
-use projections_extractor_sdk::{Context, Descriptor, Trust, exported, extraction, path};
+use projections_extractor_sdk::{Context, Descriptor, Trust, exported, extraction, numbers, path};
 use serde_json::{Value, json};
 
 pub const ID: &str = "go-request-flows";
@@ -130,7 +130,10 @@ pub fn collect(cx: &Context) -> Result<Value> {
         fields.remove("result");
     }
     let request = serde_json::to_string(&request)?;
-    exported(run_program(cx, PROGRAM, vec![], Some(&request))?, "architecture/v0")
+    // The Go SDK's writer wrote its exact numbers, which this extractor's own writer writes again.
+    let mut written = run_program(cx, PROGRAM, vec![], Some(&request))?;
+    numbers::read_written(&mut written);
+    exported(written, "architecture/v0")
 }
 
 /// The extraction of a revision without the module, as the program writes it: no items, the ecosystem, and the

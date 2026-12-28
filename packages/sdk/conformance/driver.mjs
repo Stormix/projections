@@ -61,7 +61,8 @@ function protocol(testCase) {
   // An error is its message only from an extractor that failed and wrote nothing: one that also wrote, or exited 0,
   // broke the protocol, and the case says so.
   const error = run.status !== 0 && !run.stdout ? /^error: (.*)$/mu.exec(run.stderr) : null
-  return error ? {error: error[1]} : {error: `the extractor exited with ${run.status}, stdout ${JSON.stringify(run.stdout)}: ${run.stderr}`}
+  if (error) return {error: error[1]}
+  else return {error: `the extractor exited with ${run.status}, stdout ${JSON.stringify(run.stdout)}: ${run.stderr}`}
 }
 
 /** A composition case: its stages, each recording its name in the context's analysis (one named `fails` fails), composed. */

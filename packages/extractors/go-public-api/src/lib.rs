@@ -9,7 +9,7 @@
 
 use anyhow::Result;
 use projections_extractor_go_support::{invalid_module, module, patterns, run_program};
-use projections_extractor_sdk::{Context, Descriptor, Trust, exported, extraction, path};
+use projections_extractor_sdk::{Context, Descriptor, Trust, exported, extraction, numbers, path};
 use serde_json::{Value, json};
 
 pub const ID: &str = "go-public-api";
@@ -107,7 +107,10 @@ pub fn collect(cx: &Context) -> Result<Value> {
         fields.remove("result");
     }
     let request = serde_json::to_string(&request)?;
-    exported(run_program(cx, PROGRAM, vec![], Some(&request))?, "api/v0")
+    // The Go SDK's writer wrote its exact numbers, which this extractor's own writer writes again.
+    let mut written = run_program(cx, PROGRAM, vec![], Some(&request))?;
+    numbers::read_written(&mut written);
+    exported(written, "api/v0")
 }
 
 #[cfg(test)]
