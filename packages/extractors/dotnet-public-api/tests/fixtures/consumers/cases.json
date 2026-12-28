@@ -1260,6 +1260,74 @@
         "NativeIntegerReturnArithmetic": []
       },
       "conservative": "Before C# 11, the compiler gives `nint` operators that `System.IntPtr` lacks."
+    },
+    {
+      "id": "api:Lib:M:Lib.ScopedRemoved.Make(System.Int32@)",
+      "change": "`scoped` removed from a `ref` parameter of a method that returns a `Span<int>`",
+      "classification": {
+        "level": "breaking",
+        "kinds": [
+          "source"
+        ],
+        "rules": [
+          "scoped"
+        ]
+      },
+      "consumers": {
+        "ScopedRemovedEscape": [
+          "source"
+        ]
+      }
+    },
+    {
+      "id": "api:Lib:M:Lib.ScopedAdded.Make(System.Int32@)",
+      "change": "`scoped` added to a `ref` parameter of a static method",
+      "classification": {
+        "level": "compatible",
+        "kinds": [],
+        "rules": [
+          "scoped"
+        ]
+      },
+      "consumers": {
+        "ScopedAddedCall": []
+      }
+    },
+    {
+      "id": "api:Lib:M:Lib.ScopedAddedAbstract.Make(System.Int32@)",
+      "change": "`scoped` added to a `ref` parameter of an abstract method",
+      "classification": {
+        "level": "breaking",
+        "kinds": [
+          "source"
+        ],
+        "rules": [
+          "scoped"
+        ]
+      },
+      "consumers": {
+        "ScopedAddedOverride": [
+          "source"
+        ]
+      }
+    },
+    {
+      "id": "api:Lib:M:Lib.IScopedAdded.Make(System.Int32@)",
+      "change": "`scoped` added to a `ref` parameter of an interface method",
+      "classification": {
+        "level": "breaking",
+        "kinds": [
+          "source"
+        ],
+        "rules": [
+          "scoped"
+        ]
+      },
+      "consumers": {
+        "ScopedAddedImplement": [
+          "source"
+        ]
+      }
     }
   ]
 }

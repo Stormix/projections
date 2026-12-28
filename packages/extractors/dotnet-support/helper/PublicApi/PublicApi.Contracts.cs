@@ -193,11 +193,21 @@ internal static partial class PublicApi
         }).ToArray();
 
     /// <summary>
+    /// The native <c>scoped</c> fact: the names of the parameters declared <c>scoped</c>, which Roslyn's signature
+    /// writes too. An <c>out</c> parameter is <c>scoped</c> without saying so, so it's left out, as the signature
+    /// leaves it out.
+    /// </summary>
+    private static string[] Scoped(IEnumerable<IParameterSymbol> parameters) =>
+        parameters.Where(parameter => parameter.ScopedKind != ScopedKind.None && parameter.RefKind != RefKind.Out)
+            .Select(parameter => parameter.Name)
+            .ToArray();
+
+    /// <summary>
     /// The api/v0 contract facts ApiCompat's rules inspect, read from Roslyn: accessibility,
     /// modifiers, the whole base-type chain, implemented interfaces, member types, parameters,
     /// accessors, constraints, constant values and attributes, in the language-neutral terms of
     /// <c>packages/schemas/src/domains.ts</c>. The <c>virtual</c>, <c>override</c> and <c>sealed</c>
-    /// modifiers are in <c>native</c>. See docs/models/api-compatibility.md.
+    /// modifiers, and the parameters declared <c>scoped</c>, are in <c>native</c>. See docs/models/api-compatibility.md.
     /// </summary>
     private static Dictionary<string, object?> Contract(ISymbol symbol)
     {
@@ -260,6 +270,7 @@ internal static partial class PublicApi
                 Put(signature, "returnAttributes", AttributesOf(method.GetReturnTypeAttributes()));
                 Put(signature, "typeParameters", TypeParameters(method.TypeParameters));
                 contract["signatures"] = new object[] { signature };
+                Put(native, "scoped", Scoped(method.Parameters));
                 break;
             case IPropertySymbol property:
                 var propertyType = TypeRef(RefPrefix(property.RefKind) + ContractType(property.Type));
@@ -267,6 +278,7 @@ internal static partial class PublicApi
                 Put(contract, "required", property.IsRequired);
                 if (property.Parameters.Length > 0)
                     contract["signatures"] = new object[] { new Dictionary<string, object?> { ["parameters"] = Parameters(property.Parameters), ["returns"] = propertyType } };
+                Put(native, "scoped", Scoped(property.Parameters));
                 var access = new Dictionary<string, object?>();
                 if (property.GetMethod is { } getter && Exported(getter)) access["read"] = Visibility(getter.DeclaredAccessibility);
                 if (property.SetMethod is { } setter && Exported(setter)) access[setter.IsInitOnly ? "init" : "write"] = Visibility(setter.DeclaredAccessibility);

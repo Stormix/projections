@@ -1140,7 +1140,117 @@ functions:
         variables.olds == null || variables.news == null: [],
         size(variables.olds) != size(variables.news): [arityChanged('dotnet', variables.olds, variables.news)],
       }, lists.enumerate(lists.zip(variables.olds, variables.news))
-        .map(e, dotnetParameter(before, after, e[1][0], e[1][1], e[0])).flatten())
+        .map(e, dotnetParameter(before, after, e[1][0], e[1][1], e[0])).flatten()
+        + dotnetScopedChanges(before, after, variables.olds))
+  dotnetScopedChanges:
+    description: >-
+      Parameters that became `scoped` or stopped being, by position (`olds`: the parameters before). Without it, what
+      the member returns or writes may capture the argument, so a caller that lets it escape after passing a local no
+      longer compiles (CS8347); that it can capture nothing, returning `void`, say, isn't read, so it's conservatively
+      a break. With it, a caller loses nothing, but an override or implementation must declare it too (CS8987), so on
+      a member a consumer can override or implement it is a break, conservatively again: the compiler requires it only
+      where the member returns or writes what could capture it. Each side reads them from `dotnetScoped`; when it
+      finds the same ones, but only one side records them, as beside an older extraction, nothing changed.
+    params: ['before', 'after', 'olds']
+    variables:
+      - name: oldScoped
+        expression: dotnetScoped(before)
+      - name: newScoped
+        expression: dotnetScoped(after)
+      - name: overridable
+        expression: dotnetOverridable(before)
+    body: |-
+      collect({
+        oneSidedNative(before, after, 'scoped') && variables.oldScoped == variables.newScoped:
+          compatible('scoped', "Its `scoped` parameters didn't change; only one side records them"),
+      })
+      + lists.enumerate(olds).filter(e, (e[0] in variables.oldScoped) != (e[0] in variables.newScoped))
+        .map(e, dotnetScopedChange(prose.code(e[1].name), e[0] in variables.oldScoped, variables.overridable))
+  dotnetScopedChange:
+    description: "Parameter `parameter`'s `scoped` removed (`removed`) or added; see `dotnetScopedChanges`."
+    params: ['parameter', 'removed', 'overridable']
+    body: |-
+      cond({
+        removed: source(breaking('scoped', template(
+          'Parameter {parameter} is no longer `scoped`; callers that let what it returns escape after passing a local no longer compile',
+          {'parameter': parameter}))),
+        overridable: source(breaking('scoped', template(
+          "Parameter {parameter} became `scoped`; overrides and implementations that don't declare it `scoped` no longer compile",
+          {'parameter': parameter}))),
+      }, compatible('scoped', template('Parameter {parameter} became `scoped`', {'parameter': parameter})))
+  dotnetScoped:
+    description: >-
+      The positions of a member's `scoped` parameters: by name from native `scoped`, or, without it, as an older
+      extraction has none, from its signature, which Roslyn writes with each `scoped` (`dotnetSignatureScoped`).
+    params: ['d']
+    variables:
+      - name: recorded
+        expression: "nativeFact(d, 'scoped')"
+    returns: list<int>
+    body: |-
+      cond({
+        variables.recorded != null: lists.enumerate(orElse(parameters(d), []))
+          .filter(e, e[1].name in variables.recorded).map(e, e[0]),
+      }, dotnetSignatureScoped(d))
+  dotnetSignatureScoped:
+    description: >-
+      The positions of the parameters a member's signature writes `scoped`: each `scoped` that starts a parameter,
+      after its list's `(` or `[`, an extension method's `(this`, a comma, or any of these and `params`, marked with a
+      control character, counted by the commas before it in its own list, at its own depth of brackets, not inside a
+      type such as `Dictionary<int, string>` or a tuple, nor in an earlier list such as a generic method's `<A, B>`.
+      Default values' text is left out first (`dotnetUnquoted`). No type can be named `scoped`.
+    params: ['d']
+    returns: list<int>
+    variables:
+      - name: text
+        expression: |-
+          dotnetUnquoted(d.item.data.?signature.orValue('')).replace('(scoped ', '(\u0001 ')
+            .replace('(this scoped ', '(this \u0001 ').replace('[scoped ', '[\u0001 ').replace(', scoped ', ', \u0001 ')
+            .replace('(params scoped ', '(params \u0001 ').replace('[params scoped ', '[params \u0001 ')
+            .replace(', params scoped ', ', params \u0001 ')
+      - name: tokens
+        expression: |-
+          variables.text.contains('\u0001') ? dotnetTokens(variables.text) : []
+      - name: depths
+        expression: |-
+          lists.enumerate(variables.tokens).map(e, size(variables.tokens.slice(0, e[0]).filter(t, t in ['(', '<', '[']))
+            - size(variables.tokens.slice(0, e[0]).filter(t, t in [')', '>', ']'])))
+    body: |-
+      lists.enumerate(variables.tokens).filter(s, s[1] == '\u0001')
+        .map(s, size(lists.enumerate(variables.tokens).filter(c, c[0] < s[0] && c[1] == ','
+          && variables.depths[c[0]] == variables.depths[s[0]]
+          && !variables.depths.slice(c[0], s[0]).exists(depth, depth < variables.depths[s[0]]))))
+  dotnetUnquoted:
+    description: >-
+      A signature without the text of its string and character literals (default values), so a default such as
+      `"(scoped "` reads as neither a modifier nor a bracket: escaped backslashes and quotes go first, then a `'"'`,
+      then what is between each pair of quotes.
+    params: [{name: text, type: string}]
+    returns: string
+    body: |-
+      dotnetOutside(dotnetOutside(text.replace('\\\\', '').replace('\\"', '').replace("\\'", '').replace("'\"'", "''"),
+        '"'), "'")
+  dotnetOutside:
+    description: '`text` without what is between each pair of `quote`s.'
+    params: [{name: text, type: string}, {name: quote, type: string}]
+    returns: string
+    body: |-
+      lists.enumerate(text.split(quote)).filter(e, e[0] % 2 == 0).map(e, e[1]).join(quote + quote)
+  dotnetOverridable:
+    description: >-
+      Whether a consumer can override or implement member `d`: an interface's that isn't sealed in it, or a `virtual`,
+      `abstract` or unsealed `override` one of a type that isn't `sealed`. A type that is only effectively sealed,
+      without an accessible constructor, can still have a public subclass a consumer derives from.
+    params: ['d']
+    variables:
+      - name: parent
+        expression: parentOf(d)
+    body: |-
+      cond({
+        variables.parent == null: false,
+        kindOf(variables.parent) == 'interface': !dotnetSealedInInterface(d),
+      }, !holds(variables.parent, 'sealed') && !holds(d, 'sealed')
+        && (holds(d, 'virtual') || is(d, 'abstract') || holds(d, 'override')))
   dotnetParameter:
     description: 'Parameter `i` of `before` and `after`, by position; ApiCompat calls passing by value `none`.'
     params: ['before', 'after', 'old', 'new', {name: i, type: int}]

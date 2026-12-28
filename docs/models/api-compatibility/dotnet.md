@@ -32,6 +32,7 @@ Contract (`dotnet`):
 | `value` | constants, enum members | The constant value as text |
 | `attributes` | all, parameters, return values (`returnAttributes`) | Each attribute as Roslyn writes it |
 | `native.virtual`, `native.override`, `native.sealed` | members (`sealed` on types too) | The modifiers, which CP0012, CP0013, CP0018, CP0021 and CP0009's reason distinguish |
+| `native.scoped` | methods, indexers | The names of the parameters declared `scoped`, but not an `out` parameter's, which is `scoped` without saying so (see [`scoped` parameters](#scoped-parameters)) |
 | `native.generated` | records | The members the compiler generated for it, each as a declaration would be: its `id`, `kind`, a `label` of its name and parameter types (without nullable annotations) and its contract |
 | `native.placed` | members and types that can name a generic parameter (their own or a containing type's) | The types they name, with each generic parameter written as its place (see [what compiled code sees](#what-compiled-code-sees)): a member's `type`, `returns` and `parameters`, a type's `supertypes`, and their generic parameters' `constraints` |
 
@@ -78,6 +79,7 @@ Additional rules come from the
 | A constant's value changes (`constant-value`); compiled consumers keep the old value | `breaking` (binary) |
 | A property loses an accessor or changes `set` to `init` (`accessor`); gains one: `additive` | `breaking` (binary, source) |
 | A parameter's `ref`, `out` or `in` changes (`ref-kind`) | `breaking` (source) |
+| A parameter loses `scoped`, or gains it on a member a consumer can override or implement (`scoped`); see [`scoped` parameters](#scoped-parameters) | `breaking` (source); gained on any other member: `compatible` |
 | A parameter loses its default value or `params` (`parameter-default`); gains one: `additive`; a default's value changes: `compatible` | `breaking` (source) |
 | A field becomes `readonly`, or a property `required` (`readonly`, `required`) | `breaking` (source) |
 | A record loses a compiler-generated member (CP0002), such as a no longer positional record's `Deconstruct`; gains one (`generated`): `additive` | `breaking` (binary, source) |
@@ -90,6 +92,21 @@ Not reproduced: assembly identity (CP0003) and package-level checks (PKV), which
 aren't API declarations; members moved up to a base class (ApiCompat accepts
 them, whereas the comparator reports removal); and cross-target-framework
 comparisons.
+
+## `scoped` parameters
+
+A `scoped` parameter promises that what the member returns or writes can't
+capture the argument. Without it, a caller that lets the result escape after
+passing a local no longer compiles (CS8347). With it, a caller loses nothing,
+but an override or implementation must declare it too (CS8987). The compiler
+reports either only where the member returns or writes something that could
+capture the argument, such as a `Span<T>` or a `ref`. The rules don't read which
+types can, so both are source breaks wherever they apply.
+
+An older extraction doesn't record `native.scoped`. Without it, the rules read
+`scoped` from `data.signature`, where Roslyn writes it, so an older extraction
+and a newer one of the same member find the same `scoped` parameters, and the
+member is `compatible` (`scoped`), never `unknown`.
 
 ## What compiled code sees
 
@@ -210,6 +227,9 @@ PROJECTIONS_NATIVE_DOTNET=1 cargo test -p projections-cli --test native_tools na
 | `nint` and `nuint` to `System.IntPtr` and `System.UIntPtr`, in a function pointer and a return type, in a `netstandard2.1` library | `C.M(&Target)`, `C.M() + 1` | runs | compiles | `breaking` (source), conservatively |
 | Unmanaged calling conventions reordered, in a parameter, either way, and in a return type | `C.M(new delegate* unmanaged[Cdecl, SuppressGCTransition]<int, void>[0])` | `MissingMethodException` | compiles | `breaking` (binary) |
 | Unmanaged calling conventions reordered in an abstract method's parameter | an override | `TypeLoadException` | compiles | `breaking` (binary) |
+| `scoped` removed from a `ref` parameter of a method that returns `Span<int>` | `int local = 0; return C.Make(ref local);` | runs | CS8347 | `breaking` (source) |
+| `scoped` added to a `ref` parameter of a static method | `C.Make(ref local)` | runs | compiles | `compatible` |
+| `scoped` added to a `ref` parameter of an abstract method or an interface method | an override or implementation | runs | CS8987 | `breaking` (source) |
 | Control: `int` return type to `long` | `int n = C.M();` | `MissingMethodException` | CS0266 | `breaking` (binary, source) |
 
 "Conservatively" marks a change that every consumer here still compiles against,
