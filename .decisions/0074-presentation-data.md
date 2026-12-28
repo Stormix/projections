@@ -35,6 +35,7 @@ paths:
 links:
   - docs/design/presentation-data.md
   - "https://github.com/githubnext/projections/pull/1360"
+  - .decisions/0083-special-values-are-peers.md
 ---
 
 # Presentation data is never a change; the schema or the extraction that owns a field declares it
@@ -96,6 +97,8 @@ can all read it.
   shows only in a presentation value is shown, never counted. Extractor authors
   should put facts in structured fields and keep presentation for display
   concerns; when unsure, model it as structured data.
+- Presentation is a peer of volatile, generated and propagated values: see
+  [0083](0083-special-values-are-peers.md) (proposed).
 - `api/v0`'s `written` (0049) is presentation through its data rule, with no
   list in Engine code.
 - An extraction can't declare a field any rule of its schema defines, in any

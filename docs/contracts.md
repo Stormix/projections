@@ -62,6 +62,14 @@ Schemas live on their own dedicated host,
   looser constraints). Version 0 follows this same rule until 1.0.
 - **A breaking change gets a new major**, `<name>/v<major + 1>.json`, published
   alongside the previous one. Published major versions are never removed.
+- **A field to retire is deprecated, not dropped.** Its schema marks it
+  `deprecated`, and
+  [`packages/schemas/removed-in-v1.json`](../packages/schemas/removed-in-v1.json)
+  lists it with what replaces it. The next major version leaves it out, and code
+  for that version reads older documents through one upgrade step. Before 1.0 a
+  release may still change behavior and output, but never drop from a schema
+  what an older release wrote ([0012](../.decisions/0012-additive-schemas.md),
+  [0093](../.decisions/0093-schema-field-replaced-in-three-steps.md)).
 - **Every release publishes an immutable snapshot** of each schema at
   `<name>/v<major>/<release>.json` (for example,
   `https://schemas.projections.githubnext.com/graph/v0/0.2.0.json`), where

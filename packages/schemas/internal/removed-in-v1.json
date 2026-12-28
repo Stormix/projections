@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Fields removed in v1 (internal)",
+  "description": "Generated from packages/schemas/src/repository; internal and unversioned, never published. Validates packages/schemas/removed-in-v1.json (see .dollarlint.toml).",
+  "type": "object",
+  "required": ["description", "removals"],
+  "properties": {
+    "description": {"type": "string", "minLength": 1, "pattern": "\\S"},
+    "removals": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["schema", "pointer", "replacement", "upgrade", "decision"],
+        "properties": {
+          "schema": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]*(/[a-z][a-z0-9-]*)*/v0$",
+            "description": "The v0 schema, by ID, such as `extraction/v0`."
+          },
+          "pointer": {
+            "type": "string",
+            "pattern": "^(/([^~]|~[01])*)*$",
+            "description": "An RFC 6901 pointer to the deprecated node in that schema; empty for the whole schema."
+          },
+          "replacement": {"type": "string", "minLength": 1, "pattern": "\\S", "description": "What replaces it."},
+          "upgrade": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S",
+            "description": "How v1's upgrade step handles a v0 document that uses it."
+          },
+          "decision": {
+            "type": "string",
+            "pattern": "^[0-9]{4}$",
+            "description": "The decision record behind the removal."
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "removed": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["schema", "pointer", "replacement", "decision"],
+        "properties": {
+          "schema": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]*(/[a-z][a-z0-9-]*)*/v0$",
+            "description": "The v0 schema, by ID."
+          },
+          "pointer": {
+            "type": "string",
+            "pattern": "^(/([^~]|~[01])*)*$",
+            "description": "The deprecated node in that schema."
+          },
+          "replacement": {"type": "string", "minLength": 1, "pattern": "\\S", "description": "What replaced it in v1."},
+          "decision": {
+            "type": "string",
+            "pattern": "^[0-9]{4}$",
+            "description": "The decision record behind the removal."
+          }
+        },
+        "additionalProperties": false
+      },
+      "description": "Removals v1 has shipped: moved here by hand from removals, which a major release's ledger must have emptied."
+    }
+  },
+  "additionalProperties": false
+}

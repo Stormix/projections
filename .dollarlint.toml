@@ -452,6 +452,10 @@ file = "tools/scripts/check-machines/baseline.json"
 schema = "./packages/schemas/internal/machines-baseline.json"
 
 [[schemas.associations]]
+file = "packages/schemas/removed-in-v1.json"
+schema = "./packages/schemas/internal/removed-in-v1.json"
+
+[[schemas.associations]]
 file = "packages/extractors/sdk-dotnet/packages.json"
 schema = "./packages/schemas/internal/dotnet-packages.json"
 

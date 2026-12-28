@@ -40,6 +40,12 @@ export const repositorySchemas: RepositorySchema[] = [
   {name: 'coverage-gates', title: 'Rust coverage gates', files: '.cargo/coverage.json', schema: tooling.CoverageGatesSchema},
   {name: 'notices', title: 'Third-party notices', files: 'notices/notices.json', schema: tooling.NoticesSchema},
   {
+    name: 'removed-in-v1',
+    title: 'Fields removed in v1',
+    files: 'packages/schemas/removed-in-v1.json',
+    schema: tooling.RemovedInV1Schema,
+  },
+  {
     name: 'machines-baseline',
     title: 'Lifecycle rule baseline',
     files: 'tools/scripts/check-machines/baseline.json',

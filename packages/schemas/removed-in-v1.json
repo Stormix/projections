@@ -1,0 +1,61 @@
+{
+  "description": "Fields a v0 schema keeps only for compatibility (decisions 0012 and 0093), each with its replacement and how v1's upgrade step handles it. See docs/contracts.md#versioning-and-publishing; tools/scripts/check-removed-in-v1.mjs checks it.",
+  "removals": [
+    {
+      "schema": "extraction/v0",
+      "pointer": "/$defs/volatile/properties/generated",
+      "replacement": "The extraction's top-level `generated` list: a declaration there is a generated value, so it needs no flag.",
+      "upgrade": "A volatile declaration with `generated: true` moves to `generated` as `{collection, kinds, path, basis}`. A plain volatile declaration it overlapped loses those kinds (listing the document's other kinds, or going if none remain); an overlap kinds can't separate fails the upgrade, naming both.",
+      "decision": "0083"
+    },
+    {
+      "schema": "extraction/v0",
+      "pointer": "/$defs/volatile/properties/basis",
+      "replacement": "`basis` on a declaration in the extraction's top-level `generated` list.",
+      "upgrade": "Moves with its declaration to `generated`.",
+      "decision": "0083"
+    },
+    {
+      "schema": "comparison/v0",
+      "pointer": "/$defs/varied/properties/generated",
+      "replacement": "The change's `generated` list, separate from `varied`, which keeps volatile values only.",
+      "upgrade": "A `varied` entry with `generated: true` becomes a `generated` entry: `{path, basis: \"equal\"}` when within, `\"changed\"` with `because` when the bases differ, `\"before-only\"` or `\"after-only\"` when the value is on one side.",
+      "decision": "0083"
+    },
+    {
+      "schema": "comparison/v0",
+      "pointer": "/$defs/varied/properties/because",
+      "replacement": "`because` on an entry in the change's `generated` list.",
+      "upgrade": "Moves with its entry to `generated`.",
+      "decision": "0083"
+    },
+    {
+      "schema": "conventions/v0",
+      "pointer": "/$defs/hook",
+      "replacement": "A stage in the extractor's own language; conventions are data.",
+      "upgrade": "None: built-ins already reject a CEL hook, so a conventions file with one fails to upgrade and names the stage to write.",
+      "decision": "0068"
+    },
+    {
+      "schema": "conventions/v0",
+      "pointer": "/$defs/namingRule/anyOf/1",
+      "replacement": "The naming rule's data form (`prefix`, `suffix`, `case`); anything more is a stage.",
+      "upgrade": "None, as for `/$defs/hook`.",
+      "decision": "0068"
+    },
+    {
+      "schema": "conventions/v0",
+      "pointer": "/$defs/prismaSchemaFields/additionalProperties/anyOf/1",
+      "replacement": "A data field read from a documentation tag (`{on, tag}`); anything more is a stage.",
+      "upgrade": "None, as for `/$defs/hook`.",
+      "decision": "0068"
+    },
+    {
+      "schema": "conventions/v0",
+      "pointer": "/$defs/fields/additionalProperties/anyOf/1",
+      "replacement": "A data field read from a documentation tag (`{on, tag}`); anything more is a stage.",
+      "upgrade": "None, as for `/$defs/hook`.",
+      "decision": "0068"
+    }
+  ]
+}

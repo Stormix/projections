@@ -8,6 +8,7 @@ import {ghCreditLookup} from '../lib/changelog-credit-github.ts'
 import {foldFragments} from '../lib/changelog-notes.ts'
 import {isVersion, readRelease, tagVersion, type VersionProblem} from '../lib/release.ts'
 import {setReleaseVersion} from '../lib/release-bump.ts'
+import {pendingRemovals} from '../lib/pending-removals.ts'
 import {versionProblems} from '../lib/release-check.ts'
 import {releaseNotesReport} from '../lib/release-notes.ts'
 import {feedbackRepository} from './feedback.ts'
@@ -100,6 +101,13 @@ export function versionReport(root: string, options: VersionOptions): VersionRep
     throw new UsageError(`${options.set} is not a release version`, 'MAJOR.MINOR.PATCH, optionally with a prerelease: 0.2.0, 0.2.0-beta.1')
   }
   // Everything that can stop the bump, credit lookups included, runs before it changes anything.
+  const pending = options.set === undefined ? [] : pendingRemovals(root, options.set)
+  if (pending.length) {
+    throw new UsageError(
+      `${options.set} is a major release, but ${pending.length} schema field(s) still await removal:\n${pending.map(problem => `${problem.file}${problem.line === undefined ? '' : `:${problem.line}`}: ${problem.message}`).join('\n')}`,
+      "Ship each schema's next major without them and empty the ledger (decision 0093), then bump again: nothing was changed",
+    )
+  }
   const fragments = options.set === undefined ? [] : creditedFragments(root, options)
   const bumped = options.set === undefined ? undefined : setReleaseVersion(root, options.set)
   const notes = options.set === undefined ? [] : foldFragments(root, options.set, fragments)
