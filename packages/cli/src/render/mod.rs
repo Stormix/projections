@@ -41,7 +41,30 @@ pub(crate) fn heading(document: &Value) -> String {
     }
 }
 
-/// Entities grouped by kind, each followed by its outgoing relationships.
+/// What `extractions` say they leave out or couldn't read (`metadata.limitations`), each once, as the viewer lists them
+/// in About this projection. Without them, a list the extractor couldn't read reads as one that didn't change.
+fn write_limitations(out: &mut String, extractions: &[&Value]) {
+    let mut limitations: Vec<&str> = Vec::new();
+    let declared = extractions
+        .iter()
+        .filter_map(|extraction| extraction["metadata"]["limitations"].as_array())
+        .flatten()
+        .filter_map(Value::as_str);
+    for limitation in declared {
+        if !limitations.contains(&limitation) {
+            limitations.push(limitation);
+        }
+    }
+    if limitations.is_empty() {
+        return;
+    }
+    let _ = writeln!(out, "\nLimitations ({}):", limitations.len());
+    for limitation in limitations {
+        let _ = writeln!(out, "  {limitation}");
+    }
+}
+
+/// Entities grouped by kind, each followed by its outgoing relationships, then the extraction's limitations.
 pub fn extraction(document: &Value) -> String {
     let extraction = &document["extraction"];
     let entities = items(extraction, "entities");
@@ -101,6 +124,7 @@ pub fn extraction(document: &Value) -> String {
     if entities.is_empty() && relationships.is_empty() && !crate::artifact::subject_absent(document) {
         let _ = writeln!(out, "\nThe extraction is empty.");
     }
+    write_limitations(&mut out, &[extraction]);
     out
 }
 
@@ -153,7 +177,7 @@ pub fn saved_side(file: &str, document: &Value) -> String {
     }
 }
 
-/// Steps in presentation order, each with its changes and summaries.
+/// Steps in presentation order, each with its changes and summaries, then either side's limitations.
 pub fn comparison(document: &Value, notices: &[String]) -> String {
     comparison_of(document, notices, None)
 }
@@ -165,6 +189,7 @@ pub fn comparison_of(document: &Value, notices: &[String], sides: Option<(&str, 
     let comparison = &document["comparison"];
     let changes = comparison["changes"].as_array().cloned().unwrap_or_default();
     let steps = comparison["steps"].as_array().cloned().unwrap_or_default();
+    let extractions = [&before["extraction"], &after["extraction"]];
     let mut out = String::new();
     let _ = writeln!(out, "{}", heading(before));
     match sides {
@@ -192,6 +217,7 @@ pub fn comparison_of(document: &Value, notices: &[String], sides: Option<(&str, 
     if changes.is_empty() {
         let message = presence.unwrap_or_else(|| document_no_changes(document).sentence);
         let _ = writeln!(out, "\n{message}");
+        write_limitations(&mut out, &extractions);
         return out;
     }
     if let Some(presence) = presence {
@@ -215,6 +241,7 @@ pub fn comparison_of(document: &Value, notices: &[String], sides: Option<(&str, 
             }
         }
     }
+    write_limitations(&mut out, &extractions);
     out
 }
 
@@ -320,6 +347,55 @@ mod tests {
         let supplied = json!({"provenance": {"revision": {"kind": "working-tree", "commit": commit, "dirty": true},
             "limitations": ["Supplied as extractor output in raw.json; no extractor ran, so the revision names only the definition's."]}});
         assert_eq!(saved_side("raw.json", &supplied), "raw.json (extractor output)");
+    }
+
+    fn limited(limitations: Value) -> Value {
+        json!({
+            "projection": {"id": "python", "title": "python"},
+            "extraction": {"schema": "graph/v0", "entities": [{"id": "project:demo", "kind": "project", "label": "demo"}],
+                "relationships": [], "metadata": {"limitations": limitations}},
+        })
+    }
+
+    #[test]
+    fn an_extraction_ends_with_the_limitations_its_extractor_declares() {
+        let text = extraction(&limited(json!(["setup.py computes its list.", "No lockfile was read."])));
+        assert!(
+            text.ends_with(
+                "\nproject (1):\n  demo [project:demo]\n\nLimitations (2):\n  setup.py computes its list.\n  No lockfile was read.\n"
+            ),
+            "{text}"
+        );
+        // None declared, or metadata of another shape, says nothing.
+        for none in [json!(null), json!([]), json!("one"), json!([1, {}])] {
+            let text = extraction(&limited(none));
+            assert!(!text.contains("Limitations"), "{text}");
+        }
+    }
+
+    #[test]
+    fn a_comparison_says_either_sides_limitations_once_also_without_changes() {
+        let sides = |changes: Value| {
+            json!({
+                "before": limited(json!(["No lockfile was read."])),
+                "after": limited(json!(["setup.py computes its list.", "No lockfile was read."])),
+                "comparator": {"id": "default"},
+                "comparison": changes,
+            })
+        };
+        let listed = "\n\nLimitations (2):\n  No lockfile was read.\n  setup.py computes its list.\n";
+        let unchanged = comparison(&sides(json!({"changes": [], "steps": []})), &[]);
+        assert!(
+            unchanged.ends_with(&format!("Both revisions present the same items.{listed}")),
+            "{unchanged}"
+        );
+        let change = json!({"id": "c", "collection": "entities", "status": "modified", "before": ["project:demo"],
+            "after": ["project:demo"]});
+        let changed = comparison(&sides(json!({"changes": [change], "steps": [{"changes": ["c"]}]})), &[]);
+        assert!(
+            changed.ends_with(&format!("\nStep 1 of 1\n  Modified entity demo [project:demo]{listed}")),
+            "{changed}"
+        );
     }
 
     #[test]

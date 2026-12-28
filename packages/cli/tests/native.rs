@@ -1155,6 +1155,43 @@ fn a_comparison_without_changes_names_what_the_projection_tracks() {
     );
 }
 
+/// A list the extractor couldn't read never shows as one that didn't change: `show` and `compare` print the limitation
+/// that says so, as the JSON document records it.
+#[test]
+fn the_text_says_what_an_extractor_could_not_read() {
+    let root = fixture();
+    let path = no_node_path();
+    let repo = root.path();
+    fs::create_dir_all(repo.join(".projections")).unwrap();
+    fs::write(
+        repo.join(".projections/python.json"),
+        serde_json::to_vec(&json!({"id":"python","extractor":"python-dependencies","renderer":"graph"})).unwrap(),
+    )
+    .unwrap();
+    fs::write(
+        repo.join("setup.py"),
+        "from setuptools import setup\n\nrequirements = open('requirements.in').read().splitlines()\nsetup(name='demo', install_requires=requirements)\n",
+    )
+    .unwrap();
+    fs::write(repo.join("requirements.in"), "numpy\n").unwrap();
+    let before = commit(repo);
+    fs::write(repo.join("requirements.in"), "numpy\nrequests\n").unwrap();
+    let after = commit(repo);
+    let unread = "\n  setup.py passes install_requires to setup() as a value it computes (line 4)";
+
+    let (ok, text, stderr) = run(repo, path.path(), &["show", &after, "-p", "python"]);
+    assert!(ok, "{stderr}");
+    assert!(text.contains("\n\nLimitations (") && text.contains(unread), "{text}");
+
+    let (ok, text, stderr) = run(repo, path.path(), &["compare", &format!("{before}..{after}"), "-p", "python"]);
+    assert!(ok, "{stderr}");
+    assert!(
+        text.contains("\nNo dependency changes. Both revisions present the same items.\n\nLimitations ("),
+        "{text}"
+    );
+    assert_eq!(text.matches(unread).count(), 1, "{text}");
+}
+
 #[test]
 #[cfg_attr(windows, ignore = "Runs a /bin/sh extractor")]
 fn v2_show_compare_definition_source_and_comparators() {

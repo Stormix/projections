@@ -26,8 +26,9 @@ verification steps, and instructions for running it as `gh projections`.
 
 Each page below covers one part of the runner:
 
-- [Commands](runner/commands.md) covers every subcommand, error handling, and
-  output formats.
+- [Commands](runner/commands.md) covers every subcommand and error handling.
+- [Output](runner/output.md) covers what `show` and `compare` print: the plain
+  text, the JSON documents, and what they say about a missing input.
 - [Images](runner/images.md) covers `--png`, `--apng`, and `--frames`: what the
   Inspector renders, saved as a PNG, an animated PNG, or frames.
 - [HTML pages](runner/html-pages.md) covers `--html`: a projection as one

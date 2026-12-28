@@ -14,7 +14,7 @@ can be an extractor instead (see [Write your first extractor](${to('docs/guides/
 An input that names a file, folder or glob the examined revision doesn't have (a revision before it was added, or after
 it was removed) isn't an error: the extractor describes that revision without it and lists it in the extraction's
 \`missingInputs\`, so a comparison shows its contents as added or removed, with a notice (see
-[Output](${to('docs/runner/commands.md')}#output)). One that exists but can't be parsed still fails, and so does
+[Output](${to('docs/runner/output.md')})). One that exists but can't be parsed still fails, and so does
 \`projections check\`.
 
 Each extractor declares how long it may run when its definition sets no \`execution.timeoutMs\`: 30 seconds for one
