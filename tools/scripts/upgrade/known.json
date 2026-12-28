@@ -1,29 +1,4 @@
 {
-  "from": "v0.12.0",
-  "known": [
-    {
-      "extractor": "workspace-dependencies",
-      "check": "identity",
-      "reason": "ID changes since v0.12.0 (#1669, #1689, #1734, #1768): a package installed at more than one version no longer keeps a plain ID. The fixture installs is-number and is-odd at two versions each, so their plain IDs compare as removed, their versioned copies as added, and the dependencies on them as modified. Leaves the list when the pin moves past them.",
-      "items": {
-        "entities package:is-number": "removed",
-        "entities package:is-number@6": "added",
-        "entities package:is-odd": "removed",
-        "entities package:is-odd@0.1": "added",
-        "relationships dependency:[\"./packages/api\",\"dependencies\",\"number-check\"]": "modified",
-        "relationships dependency:[\"package:is-even\",\"dependencies\",\"is-odd\"]": "modified",
-        "relationships dependency:[\"package:is-odd\",\"dependencies\",\"is-number\"]": "removed",
-        "relationships dependency:[\"package:is-odd@0.1\",\"dependencies\",\"is-number\"]": "added",
-        "relationships dependency:[\"package:is-odd@3\",\"dependencies\",\"is-number\"]": "modified"
-      }
-    },
-    {
-      "extractor": "github-agentic-workflows",
-      "check": "identity",
-      "reason": "Findings state their facts since v0.12.0 (#1871): each finding gains the facts its message is worded from (a lock-stale finding its file and cause), beside an unchanged message, so the docs-bot fixture's issue-triage workflow, whose lock is stale, compares as modified. Leaves the list when the pin moves past it.",
-      "items": {
-        "entities workflow:.github/workflows/issue-triage.md": "modified"
-      }
-    }
-  ]
+  "from": "v0.13.0",
+  "known": []
 }
