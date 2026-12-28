@@ -43,6 +43,7 @@ paths:
 links:
   - docs/design/public-api-fidelity.md
   - "https://github.com/githubnext/projections/pull/1459"
+  - .decisions/0071-fact-editions.md
 ---
 
 # A public API change is never silently invisible
@@ -84,7 +85,9 @@ doesn't end. A coarse `unknown` is better than a confident silence
 - `printed` present on only one side (an older artifact, a stage dropped, emit
   that failed) doesn't make a declaration modified, in change detection or in
   any comparator rule. Only `printed`: other facts, such as `readonly`, which is
-  left out when false, still count when added or removed.
+  left out when false, still count when added or removed. (This "only `printed`"
+  part is superseded by [0071](0071-fact-editions.md): any fact without a
+  `default` is compared only when both sides have a value.)
 - Readers first: the Engine and `api-compatibility` accept `printed` in a
   release before any built-in writes it, since today's Engine rejects an unknown
   contract field.
