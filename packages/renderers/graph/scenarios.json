@@ -2091,6 +2091,14 @@
       "after": "fixtures/aspire-branches-after.json"
     },
     {
+      "renderer": "architecture",
+      "id": "container-images",
+      "title": "Container images: a base image unpinned and a check dropped",
+      "description": "What container-images reads from a synthetic storefront's Dockerfile and worker Containerfile: the build stage's node image moves to another digest, caddy is bumped and the health check's checksum changes under the same version, jq is installed, and the worker builds on python:latest, drops its migration tool's checksum check and unpins libpq. Each stage builds on its image, and how it pins it is on that relationship.",
+      "before": "fixtures/container-images-before.json",
+      "after": "fixtures/container-images-after.json"
+    },
+    {
       "renderer": "infrastructure",
       "id": "terraform-database-replacement",
       "title": "Terraform: the database is replaced",

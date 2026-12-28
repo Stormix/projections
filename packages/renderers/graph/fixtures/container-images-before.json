@@ -1,0 +1,363 @@
+{
+  "entities": [
+    {
+      "confidence": "authoritative",
+      "data": {
+        "checked": true,
+        "checksum": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "name": "caddy-linux-amd64",
+        "url": "https://downloads.example.com/caddy/v2.8.4/caddy_2.8.4_linux_amd64.tar.gz",
+        "version": "2.8.4",
+        "via": "curl"
+      },
+      "evidence": [
+        {
+          "kind": "file",
+          "location": {
+            "line": 16
+          },
+          "source": "Dockerfile"
+        }
+      ],
+      "id": "download:Dockerfile#runtime/caddy-linux-amd64",
+      "kind": "download",
+      "label": "caddy-linux-amd64"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "checked": true,
+        "checksum": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "name": "healthcheck",
+        "url": "https://downloads.example.com/healthcheck/1.0.0/healthcheck",
+        "version": "1.0.0",
+        "via": "ADD --checksum"
+      },
+      "evidence": [
+        {
+          "kind": "file",
+          "location": {
+            "line": 20
+          },
+          "source": "Dockerfile"
+        }
+      ],
+      "id": "download:Dockerfile#runtime/healthcheck",
+      "kind": "download",
+      "label": "healthcheck"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "checked": true,
+        "checksum": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+        "name": "migrate-linux-amd64",
+        "url": "https://downloads.example.com/migrate/v4.17.1/migrate.linux-amd64",
+        "version": "4.17.1",
+        "via": "wget"
+      },
+      "evidence": [
+        {
+          "kind": "file",
+          "location": {
+            "line": 4
+          },
+          "source": "worker/Containerfile"
+        }
+      ],
+      "id": "download:worker/Containerfile#final/migrate-linux-amd64",
+      "kind": "download",
+      "label": "migrate-linux-amd64"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "registry": "docker.io",
+        "repository": "library/debian"
+      },
+      "evidence": [
+        {
+          "kind": "file",
+          "location": {
+            "line": 10
+          },
+          "source": "Dockerfile"
+        }
+      ],
+      "id": "image:docker.io/library/debian",
+      "kind": "image",
+      "label": "debian"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "registry": "docker.io",
+        "repository": "library/node"
+      },
+      "evidence": [
+        {
+          "kind": "file",
+          "location": {
+            "line": 3
+          },
+          "source": "Dockerfile"
+        }
+      ],
+      "id": "image:docker.io/library/node",
+      "kind": "image",
+      "label": "node"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "registry": "docker.io",
+        "repository": "library/python"
+      },
+      "evidence": [
+        {
+          "kind": "file",
+          "location": {
+            "line": 2
+          },
+          "source": "worker/Containerfile"
+        }
+      ],
+      "id": "image:docker.io/library/python",
+      "kind": "image",
+      "label": "python"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "manager": "apt",
+        "name": "ca-certificates",
+        "pinned": true,
+        "version": "20230311"
+      },
+      "evidence": [
+        {
+          "kind": "file",
+          "location": {
+            "line": 13
+          },
+          "source": "Dockerfile"
+        }
+      ],
+      "id": "package:Dockerfile#runtime/apt/ca-certificates",
+      "kind": "package",
+      "label": "ca-certificates"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "manager": "apt",
+        "name": "curl",
+        "pinned": false
+      },
+      "evidence": [
+        {
+          "kind": "file",
+          "location": {
+            "line": 13
+          },
+          "source": "Dockerfile"
+        }
+      ],
+      "id": "package:Dockerfile#runtime/apt/curl",
+      "kind": "package",
+      "label": "curl"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "manager": "apk",
+        "name": "libpq",
+        "pinned": true,
+        "version": "16.4-r0"
+      },
+      "evidence": [
+        {
+          "kind": "file",
+          "location": {
+            "line": 3
+          },
+          "source": "worker/Containerfile"
+        }
+      ],
+      "id": "package:worker/Containerfile#final/apk/libpq",
+      "kind": "package",
+      "label": "libpq"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "file": "Dockerfile",
+        "final": false,
+        "index": 0,
+        "name": "build"
+      },
+      "evidence": [
+        {
+          "kind": "file",
+          "location": {
+            "line": 3
+          },
+          "source": "Dockerfile"
+        }
+      ],
+      "id": "stage:Dockerfile#build",
+      "kind": "stage",
+      "label": "build"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "file": "Dockerfile",
+        "final": true,
+        "index": 1,
+        "name": "runtime"
+      },
+      "evidence": [
+        {
+          "kind": "file",
+          "location": {
+            "line": 10
+          },
+          "source": "Dockerfile"
+        }
+      ],
+      "id": "stage:Dockerfile#runtime",
+      "kind": "stage",
+      "label": "runtime"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "file": "worker/Containerfile",
+        "final": true,
+        "index": 0
+      },
+      "evidence": [
+        {
+          "kind": "file",
+          "location": {
+            "line": 2
+          },
+          "source": "worker/Containerfile"
+        }
+      ],
+      "id": "stage:worker/Containerfile#final",
+      "kind": "stage",
+      "label": "stage 0"
+    }
+  ],
+  "metadata": {
+    "files": 2,
+    "limitations": [
+      "This is what the Containerfiles declare, not a built image: build arguments passed at build time, what a base image already contains and the image's layers and sizes aren't shown.",
+      "Variables are expanded only from the defaults ARG and ENV declare in the file; one without a default reads as written.",
+      "RUN commands inside if, for, while and case aren't read, and only the downloads and package installs the recognizers know are shown.",
+      "A download's name is its file's name without version or extension, so renaming the file shows as a download removed and another added.",
+      "A RUN in exec form (RUN [\"curl\", …]) isn't read, and one after SHELL is read as sh reads it, so what PowerShell or cmd runs (Invoke-WebRequest, curl.exe) isn't shown."
+    ],
+    "source": "Containerfiles"
+  },
+  "presence": "present",
+  "protocolVersion": 0,
+  "relationships": [
+    {
+      "confidence": "authoritative",
+      "data": {
+        "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "pin": "digest",
+        "reference": "node:${NODE_TAG}@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "tag": "22-bookworm-slim"
+      },
+      "from": "stage:Dockerfile#build",
+      "id": "builds-on:stage%3ADockerfile%23build:image%3Adocker.io%2Flibrary%2Fnode",
+      "kind": "builds-on",
+      "to": "image:docker.io/library/node"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "pin": "tag",
+        "reference": "debian:12-slim",
+        "tag": "12-slim"
+      },
+      "from": "stage:Dockerfile#runtime",
+      "id": "builds-on:stage%3ADockerfile%23runtime:image%3Adocker.io%2Flibrary%2Fdebian",
+      "kind": "builds-on",
+      "to": "image:docker.io/library/debian"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "pin": "tag",
+        "reference": "python:3.12-alpine",
+        "tag": "3.12-alpine"
+      },
+      "from": "stage:worker/Containerfile#final",
+      "id": "builds-on:stage%3Aworker%2FContainerfile%23final:image%3Adocker.io%2Flibrary%2Fpython",
+      "kind": "builds-on",
+      "to": "image:docker.io/library/python"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "stage:Dockerfile#runtime",
+      "id": "copies-from:stage%3ADockerfile%23runtime:stage%3ADockerfile%23build",
+      "kind": "copies-from",
+      "to": "stage:Dockerfile#build"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "stage:Dockerfile#runtime",
+      "id": "downloads:stage%3ADockerfile%23runtime:download%3ADockerfile%23runtime%2Fcaddy-linux-amd64",
+      "kind": "downloads",
+      "to": "download:Dockerfile#runtime/caddy-linux-amd64"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "stage:Dockerfile#runtime",
+      "id": "downloads:stage%3ADockerfile%23runtime:download%3ADockerfile%23runtime%2Fhealthcheck",
+      "kind": "downloads",
+      "to": "download:Dockerfile#runtime/healthcheck"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "stage:worker/Containerfile#final",
+      "id": "downloads:stage%3Aworker%2FContainerfile%23final:download%3Aworker%2FContainerfile%23final%2Fmigrate-linux-amd64",
+      "kind": "downloads",
+      "to": "download:worker/Containerfile#final/migrate-linux-amd64"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "stage:Dockerfile#runtime",
+      "id": "installs:stage%3ADockerfile%23runtime:package%3ADockerfile%23runtime%2Fapt%2Fca-certificates",
+      "kind": "installs",
+      "to": "package:Dockerfile#runtime/apt/ca-certificates"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "stage:Dockerfile#runtime",
+      "id": "installs:stage%3ADockerfile%23runtime:package%3ADockerfile%23runtime%2Fapt%2Fcurl",
+      "kind": "installs",
+      "to": "package:Dockerfile#runtime/apt/curl"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "stage:worker/Containerfile#final",
+      "id": "installs:stage%3Aworker%2FContainerfile%23final:package%3Aworker%2FContainerfile%23final%2Fapk%2Flibpq",
+      "kind": "installs",
+      "to": "package:worker/Containerfile#final/apk/libpq"
+    }
+  ],
+  "schema": "architecture/v0"
+}

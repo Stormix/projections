@@ -71,8 +71,18 @@ for (const {key} of scenarios.filter(item => renderers.has(item.directory) && !u
 }
 
 /**
+ * A hash the kit's hash rule cuts: an opaque hash (a digest, a commit) too long
+ * for any line of its card, shown as any bracket or quote it opens with, its
+ * first 12 digits (the kit's `hashShownLength`) and an ellipsis, with the whole
+ * hash in its tooltip. It is the one cut a graph diff draws, as the
+ * wrap-before-cut check allows it (the renderer testing package's `hashCut`).
+ */
+const hashCut = String.raw`^[^\p{L}\p{N}]*[0-9a-f]{12}…$`
+
+/**
  * Graph-based diffs show their data whole and open fitted: no text is cut
- * off with an ellipsis or runs past its card, and the opening view holds
+ * off with an ellipsis (but a hash the hash rule cuts, `hashCut`) or runs past
+ * its card, and the opening view holds
  * every card, so nothing needs scrolling to be seen, unless fitting would draw
  * text below the 8 px opening floor (`openingFloorPx`): then it opens at that
  * floor, never smaller, on the top row's first card, and pans sideways only
@@ -99,14 +109,18 @@ for (const width of [1440, 1000, 390]) {
         const stage = await openStage(page, inspector, {scenario: key, comparisonMode: 'diff', width})
         test.skip((await stage.state()).comparisonMode !== 'diff', 'no diff mode')
         await stage.measure('settle')
-        const report = await stage.frame.locator('body').evaluate(() => {
+        const report = await stage.frame.locator('body').evaluate((body, hashCutSource) => {
           const problems: string[] = []
           const svgs = [...document.querySelectorAll<SVGSVGElement>('svg')]
+          const cutHash = new RegExp(hashCutSource, 'iu')
           for (const text of document.querySelectorAll<SVGTextElement | HTMLElement>('text, [data-entity-id] *')) {
             if (text.children.length && !(text instanceof SVGTextElement)) continue
-            if (text.textContent.includes('…')) problems.push(`"${text.textContent.trim()}" is cut off with an ellipsis`)
+            if (text.textContent.includes('…') && !cutHash.test(text.textContent.trim())) {
+              problems.push(`"${text.textContent.trim()}" is cut off with an ellipsis`)
+            }
             if (
               text instanceof HTMLElement &&
+              !text.closest('.pk-hash') &&
               getComputedStyle(text).textOverflow === 'ellipsis' &&
               text.scrollWidth > text.clientWidth + 1
             ) {
@@ -159,7 +173,7 @@ for (const width of [1440, 1000, 390]) {
                 }
               : undefined
           return {problems: problems.slice(0, 10), outside: outside.slice(0, 5), floored}
-        })
+        }, hashCut)
         expect(report.problems, `${key} at ${width}px`).toEqual([])
         expect(report.outside, `${key} at ${width}px: every card in the opening view`).toEqual([])
         if (report.floored) {

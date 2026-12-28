@@ -11,9 +11,11 @@ import {compare, entity, extraction, relationship, sizedNodes} from './engine.mj
 
 /**
  * Layout cost is ELK runs: in a browser every run goes through one worker, and a graph opens only once all of them are
- * done. A layout without a reference orders its cards (one run) and places them (one more); a step of a transition,
- * which takes its union's order, alignment and gap, places them in one; a gap that grows to fit parallel runs costs one
- * run per growth. These budgets keep that from creeping back up.
+ * done. A layout without a reference orders its cards (one run) and places them (one more), and one with boundaries
+ * keeps ELK's own placement (one run): which it is comes from the graph, as the kit's `placeCards` decides, not from the
+ * renderer offering boundary kinds (the architecture renderer offers them for every graph, with boundaries or none). A
+ * step of a transition, which takes its union's order, alignment and gap, places them in one; a gap that grows to fit
+ * parallel runs costs one run per growth. These budgets keep that from creeping back up.
  */
 const renderers = new URL('../../', import.meta.url)
 const rendererOptions = {
@@ -38,6 +40,8 @@ function architectureBoundaryKinds(documents) {
 }
 /** Most times a layout grows its gap (see the kit's `layerGapAttempts`). */
 const growths = 3
+/** The ELK runs a layout without a reference takes before its gap grows: one with boundaries, two without. */
+const placementRuns = layout => (layout.groups.size ? 1 : 2)
 
 const runsOf = async work => {
   const before = layoutRuns()
@@ -94,7 +98,7 @@ test('a layout without a reference takes two ELK runs, and one more for each tim
     const {result: layout, runs} = await runsOf(async () =>
       layoutGraph(await sizedNodes(revision.entities), revision.relationships, options),
     )
-    const budget = options.compound ? 1 : 2
+    const budget = placementRuns(layout)
     assert.ok(runs <= budget + (layout.layerGap > layerGap ? growths : 0), `${scenario.id}: ${runs} ELK runs`)
   }
 })
@@ -137,7 +141,7 @@ test("a transition's steps take their union's order, alignment and gap: one ELK 
     const model = comparisonModel(before, after, await compare(before, after))
     const {result: transition, runs} = await runsOf(() => createGraphTransition(model, scheduleSteps(model), options))
     const union = transition.layouts.find(layout => [...model.entities].every(row => layout.points.has(row.id)))
-    const unionRuns = (options.compound ? 1 : 2) + (union && union.layerGap > layerGap ? growths : 0)
+    const unionRuns = (union ? placementRuns(union) : 2) + (union && union.layerGap > layerGap ? growths : 0)
     // The union, then Before and After (the layouts between are the union again).
     const budget = unionRuns + 2
     assert.ok(runs <= budget, `${scenario.id}: ${runs} ELK runs for ${transition.layouts.length} layouts (budget ${budget})`)
