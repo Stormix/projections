@@ -50,6 +50,56 @@ fn pair(before: Vec<Value>, after: Vec<Value>) -> Value {
 }
 
 #[test]
+fn ref_like_requires_evidence_on_both_structs() {
+    let structure = |signature: &str, native: Value| {
+        member(
+            "T:S",
+            ASM,
+            "type",
+            signature,
+            json!({"declaration": "struct", "term": "struct", "native": native}),
+        )
+    };
+    let plain = structure("public struct S", json!({"refLike": false}));
+    let restricted = structure("public ref struct S", json!({"refLike": true}));
+    let legacy = structure("public struct S", json!({}));
+    let compare = |a: &Value, b: &Value| pair(vec![a.clone()], vec![b.clone()]);
+    let change = compare(&plain, &restricted);
+    assert_eq!(verdict(&change, "T:S").0, "breaking");
+    assert_eq!(verdict(&change, "T:S").1, ["ref-like"]);
+    assert_eq!(kinds(&change, "T:S"), ["binary", "source"]);
+
+    let missing = structure("", json!({}));
+    for after in [&plain, &legacy] {
+        assert_eq!(kinds(&compare(&restricted, after), "T:S"), ["source"]);
+    }
+    for (before, after) in [(&missing, &restricted), (&restricted, &missing)] {
+        let (level, rules, _) = verdict(&compare(before, after), "T:S");
+        assert_eq!(level, "unknown");
+        assert_eq!(rules, ["ref-like"]);
+    }
+    let old_ref = structure("public ref struct S", json!({}));
+    for (a, b) in [(&legacy, &plain), (&old_ref, &restricted)] {
+        assert_eq!(verdict(&compare(a, b), "T:S").0, "compatible");
+        assert_eq!(verdict(&compare(b, a), "T:S").0, "compatible");
+    }
+    let enriched = structure("public ref struct S", json!({"refLike":true, "privateMembers":true}));
+    assert_eq!(verdict(&compare(&old_ref, &enriched), "T:S").0, "compatible");
+    assert_eq!(verdict(&compare(&enriched, &old_ref), "T:S").0, "compatible");
+    for target in [&restricted, &old_ref] {
+        assert_eq!(kinds(&compare(&legacy, target), "T:S"), ["binary", "source"]);
+    }
+    for prefix in ["public", "protected", "protected internal"] {
+        let a = structure(&format!("{prefix} readonly struct S"), json!({}));
+        let b = structure(&format!("{prefix} readonly ref struct S"), json!({}));
+        assert_eq!(kinds(&compare(&a, &b), "T:S"), ["binary", "source"]);
+    }
+    let same = structure("public ref struct  S", json!({"refLike": true}));
+    assert_eq!(verdict(&compare(&restricted, &same), "T:S").1, ["annotations"]);
+    assert_eq!(verdict(&compare(&class("T:S", json!({})), &restricted), "T:S").1, ["type-kind"]);
+}
+
+#[test]
 fn removals_break_binaries_and_sources() {
     let comparison = pair(
         vec![

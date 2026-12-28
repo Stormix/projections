@@ -2,6 +2,62 @@
   "$comment": "What the consumer harness observes for each change from before/ to after/, and the api-compatibility classification it is the evidence for. `consumers` maps each consumer (a file in consumer/Cases) to the break kinds it observes: `binary` when it runs with B's assemblies in place of A's, without recompiling, and fails; `source` when it no longer compiles against B. A consumer can serve more than one change. A classification claims every kind its consumers observe, and more only with a `conservative` reason. packages/cli/tests/native_tools/dotnet.rs runs it.",
   "changes": [
     {
+      "id": "api:Lib:T:Lib.StackResource",
+      "change": "A ref struct becomes an ordinary struct without implementing IDisposable",
+      "classification": {
+        "level": "breaking",
+        "kinds": [
+          "source"
+        ],
+        "rules": [
+          "ref-like"
+        ]
+      },
+      "consumers": {
+        "RefLikeScoped": [
+          "source"
+        ],
+        "RefLikeUsing": [
+          "source"
+        ],
+        "RefLikeDispose": []
+      }
+    },
+    {
+      "id": "api:Lib:T:Lib.StackValue",
+      "change": "A struct becomes ref-like without changing its fields",
+      "classification": {
+        "level": "breaking",
+        "kinds": [
+          "binary",
+          "source"
+        ],
+        "rules": [
+          "ref-like"
+        ]
+      },
+      "consumers": {
+        "RefLikeBox": [
+          "binary",
+          "source"
+        ],
+        "RefLikeGeneric": [
+          "binary",
+          "source"
+        ],
+        "RefLikeHeap": [
+          "binary",
+          "source"
+        ],
+        "RefLikeArray": [
+          "binary",
+          "source"
+        ],
+        "RefLikeLocal": [],
+        "RefLikeAllows": []
+      }
+    },
+    {
       "id": "api:Lib:M:Lib.TupleMethodParameter.M(System.ValueTuple{System.Int32,System.Int32})",
       "change": "Tuple element names in a method's parameter",
       "classification": {

@@ -782,6 +782,8 @@ functions:
           changedFacts(facts(before), facts(after)).filter(name, !(name in ['printed', 'native.placed'])
           && !(name == 'typeParameters' && unrecordedTypeParameters(before, after))
           && !(name == 'native.generated' && dotnetGeneratedPlacedOnly(before, after))
+          && !(ecosystem == 'dotnet' && name == 'native.refLike' && oneSidedNative(before, after, 'refLike')
+            && type(dotnetStructKind(before)) == bool && dotnetStructKind(before) == dotnetStructKind(after))
           && !(name in ['native.privateMembers', 'native.staticPrivateMembers'] && oneSidedNative(before, after, name.substring(size('native.')))))
       - name: printed
         expression: printedChanged(before, after)
@@ -975,7 +977,34 @@ functions:
             {'old': prose.code(facts(before).underlying), 'new': prose.code(facts(after).underlying)}))),
       })
       + dotnetConstraints(before, after, holds(before, 'sealed'))
+      + (term(after) == 'struct' ? dotnetRefLike(dotnetStructKind(before), dotnetStructKind(after)) : [])
       + dotnetGeneratedChanges(before, after)
+  dotnetStructKind:
+    description: Recover a missing ref-like fact from the type header emitted by older extractors.
+    params: ['d']
+    variables:
+      - name: text
+        expression: d.item.data.?signature.orValue('')
+      - name: prefixes
+        expression: "['public ', 'protected ', 'protected internal ']"
+    body: |-
+      cond({
+        nativeFact(d, 'refLike') != null: nativeFact(d, 'refLike'),
+        variables.prefixes.exists(p, variables.text.startsWith(p + 'ref struct ') || variables.text.startsWith(p + 'readonly ref struct ')): true,
+        variables.prefixes.exists(p, variables.text.startsWith(p + 'struct ') || variables.text.startsWith(p + 'readonly struct ')): false,
+      }, null)
+  dotnetRefLike:
+    description: >-
+      A struct becoming ref-like rules out boxing and heap storage. Removing the
+      restriction invalidates scoped value parameters and can break pattern-based disposal.
+    params: ['old', 'new']
+    body: |-
+      cond({
+        old == new: [],
+        type(old) != bool || type(new) != bool:
+          [unknown('ref-like', 'Re-extract both versions to compare whether the struct is ref-like')],
+        new == true: [breaks('dotnet', breaking('ref-like', 'Became a `ref struct`; boxing and array storage are no longer allowed'))],
+      }, [source(breaking('ref-like', 'Is no longer a `ref struct`; scoped value parameters and pattern-based disposal can stop compiling'))])
   dotnetGenerated:
     description: >-
       The members the compiler generated for a record (`native.generated`), each as a declaration would be (its

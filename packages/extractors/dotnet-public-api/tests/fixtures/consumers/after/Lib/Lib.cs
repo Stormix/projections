@@ -5,6 +5,9 @@ using System.Collections.Generic;
 
 namespace Lib;
 
+public ref struct StackValue { public int F; }
+public struct StackResource { public void Dispose() { } }
+
 // Tuple element names: (x, y) here, (a, b) in A.
 public static class TupleMethodParameter { public static void M((int x, int y) p) { } }
 public class TupleConstructorParameter { public TupleConstructorParameter((int x, int y) p) { } }

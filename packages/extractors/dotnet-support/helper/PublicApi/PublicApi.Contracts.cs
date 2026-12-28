@@ -238,6 +238,7 @@ internal static partial class PublicApi
                 .Select(item => (object)new Dictionary<string, object?> { ["relation"] = item.Relation, ["type"] = ContractType(item.Type) })
                 .ToList());
             Put(native, "sealed", type.IsSealed);
+            if (term == "struct" && type.IsRefLikeType) native["refLike"] = true;
             Put(native, "generated", Generated(type));
             Put(native, "placed", PlacedTypes(type));
             Put(contract, "native", native);
