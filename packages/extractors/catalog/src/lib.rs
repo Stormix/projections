@@ -445,6 +445,22 @@ pub fn packages(id: &str) -> Packages {
     }
 }
 
+/// The built-ins whose runtime can't read the revision's files on disk without following a link on these operating
+/// systems (`linux`, `macos`, `windows`, as `extractor.linkFree` names them): on those, wherever the revision is on disk,
+/// the runner gives each a copy with no links in it, as it does for a definition's `extractor.linkFree`
+/// (`.decisions/0072-runner-gives-a-link-free-copy.md`). A built-in in PHP reads one on macOS and Windows, where PHP
+/// can't tell a file it opened from one a link led to (`.decisions/0086-php-sdk-bundled-extensions-alone.md`).
+const LINK_FREE: &[(&str, &[&str])] = &[];
+
+/// The operating systems on which the built-in extractor `id` reads the revision's files from a copy with no links in
+/// it ([`LINK_FREE`]'s entry); none for any other.
+pub fn link_free(id: &str) -> &'static [&'static str] {
+    LINK_FREE
+        .iter()
+        .find(|(listed, _)| *listed == id)
+        .map_or(&[], |(_, systems)| systems)
+}
+
 /// The determinism class of the built-in extractor `id` given `inputs`, if it
 /// exists: the one it declares, or `environmental` when a `pure` extractor's
 /// inputs make it run a tool, whose output depends on the toolchain.

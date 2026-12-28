@@ -10,7 +10,8 @@ namespace GitHubNext\Projections\Extractor;
  * can't open a file relative to a held directory, so a read checks each component without following it, opens the
  * file by its path, and reads it only when Linux says the file it opened is at that path: a component swapped for a
  * link in between leads to a file at another path, and the read is refused. Other platforms can't say, so there a read
- * is refused (decision 0086).
+ * is refused (decision 0086), unless the runner gave a copy with no links in it (`repository.linkFree.root`, decision
+ * 0072), which is read by path on every platform.
  *
  * @internal
  */
@@ -153,7 +154,8 @@ final class RepositoryPaths
      * The bytes of the regular file `relative` (repository-relative) under `root`, at most `maxBytes`, never through a
      * link at any component below `root`, even one swapped in after the path was checked: the file is opened by its
      * path and read only when the kernel says the file it opened is at that path, through no link. Only Linux says so
-     * to PHP (`/proc/self/fd`), so elsewhere a read is refused.
+     * to PHP (`/proc/self/fd`), so elsewhere a read is refused: there, declare the system in `extractor.linkFree`, and the
+     * runner gives a copy with no links in it, which `readCopied` reads.
      *
      * @throws ExtractorInputException a component is a link, or isn't a directory, or this platform can't tell
      * @throws \RuntimeException it can't be read, isn't a regular file, or holds more
@@ -168,7 +170,8 @@ final class RepositoryPaths
         if (PHP_OS_FAMILY !== 'Linux' || !is_dir(self::DESCRIPTORS)) {
             throw new ExtractorInputException(
                 "PHP on " . PHP_OS_FAMILY . " can't tell a file it opened from one a link led to, so the SDK doesn't read "
-                    . "{$relative} from disk there: run the extractor on Linux",
+                    . "{$relative} from disk there: declare this system in the definition's extractor.linkFree, so the "
+                    . "runner gives the extractor a copy with no links in it, or run the extractor on Linux",
                 $given,
             );
         }
@@ -187,26 +190,86 @@ final class RepositoryPaths
             if (!self::opens($handle, $expected, $checked)) {
                 throw new ExtractorInputException("Extractor input may not traverse symlinks: {$relative}", $given);
             }
-            if ($opened['size'] > $maxBytes) {
-                throw new \RuntimeException("{$path} exceeds {$maxBytes} bytes");
-            }
-            // Read to the end, a chunk past the bound at most: the file may grow while it is read.
-            $data = '';
-            while (!feof($handle)) {
-                $chunk = fread($handle, self::READ_CHUNK_BYTES);
-                if ($chunk === false) {
-                    throw new \RuntimeException("Cannot read {$path}");
-                }
-                $data .= $chunk;
-                if (strlen($data) > $maxBytes) {
-                    throw new \RuntimeException("{$path} exceeded {$maxBytes} bytes while reading");
-                }
-            }
 
-            return $data;
+            return self::readOpened($handle, $opened, $path, $maxBytes);
         } finally {
             fclose($handle);
         }
+    }
+
+    /**
+     * The bytes of the regular file `relative` (repository-relative) in `copy`, the runner's copy of the revision's files
+     * with no link in it (`repository.linkFree.root`), at most `maxBytes`: read by its path, which no link can redirect,
+     * on every platform. A path that leaves the copy is refused, and so, should the copy hold one after all, is a link on
+     * the way. A file the copy left out (a link or a special file) reads as absent.
+     *
+     * @throws ExtractorInputException it leaves the repository, or passes a link
+     * @throws \RuntimeException it isn't in the copy, isn't a regular file, or holds more than `maxBytes`
+     */
+    public static function readCopied(string $copy, string $relative, int $maxBytes, string $given): string
+    {
+        $segments = self::segments($relative);
+        $path = $copy;
+        // On Windows a junction reads as a directory: each component must also resolve beneath the one before it.
+        $final = self::windows() ? @readlink($copy) : false;
+        foreach ($segments as $index => $segment) {
+            $path .= DIRECTORY_SEPARATOR . $segment;
+            $entry = @lstat($path);
+            $parent = $final;
+            $final = self::windows() ? @readlink($path) : false;
+            if ($entry === false) {
+                throw new \RuntimeException(
+                    "Not a regular file: {$relative} isn't in the runner's copy of the revision's files, which leaves out links and special files",
+                );
+            } elseif (self::isLink($path, $entry) || (self::windows() && !self::finalBeneath($final, $parent, $segment))) {
+                throw new ExtractorInputException("Extractor input may not traverse symlinks: {$relative}", $given);
+            } elseif ($index < count($segments) - 1 && ($entry['mode'] & 0o170000) !== 0o040000) {
+                throw new ExtractorInputException("Extractor input parent must be a directory: {$relative}", $given);
+            }
+        }
+        $handle = $segments === [] ? false : self::open($path);
+        if ($handle === false) {
+            throw new \RuntimeException("Cannot open {$path}");
+        }
+        try {
+            $opened = fstat($handle);
+            if ($opened === false || ($opened['mode'] & 0o170000) !== 0o100000) {
+                throw new \RuntimeException("Not a regular file: {$path}");
+            }
+
+            return self::readOpened($handle, $opened, $path, $maxBytes);
+        } finally {
+            fclose($handle);
+        }
+    }
+
+    /**
+     * The bytes of `handle`, the regular file at `path` that `fstat` found as `opened`, read to its end: at most
+     * `maxBytes`, a chunk past the bound at most, since the file may grow while it is read.
+     *
+     * @param resource $handle
+     * @param array<int|string, int> $opened
+     *
+     * @throws \RuntimeException it can't be read, or holds more than `maxBytes`
+     */
+    private static function readOpened($handle, array $opened, string $path, int $maxBytes): string
+    {
+        if ($opened['size'] > $maxBytes) {
+            throw new \RuntimeException("{$path} exceeds {$maxBytes} bytes");
+        }
+        $data = '';
+        while (!feof($handle)) {
+            $chunk = fread($handle, self::READ_CHUNK_BYTES);
+            if ($chunk === false) {
+                throw new \RuntimeException("Cannot read {$path}");
+            }
+            $data .= $chunk;
+            if (strlen($data) > $maxBytes) {
+                throw new \RuntimeException("{$path} exceeded {$maxBytes} bytes while reading");
+            }
+        }
+
+        return $data;
     }
 
     /**

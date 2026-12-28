@@ -278,7 +278,9 @@ final class Request
      * through a symbolic link, and only when it is one of the revision's own files: within the declared scope, and among
      * its files (a file Git ignores in a checkout isn't one). A commit the runner gives as Git objects
      * (`repository.mode` `git-objects`), with nothing on disk, is read from them: a symbolic link is listed but never
-     * read, and a submodule isn't a file.
+     * read, and a submodule isn't a file. When the runner gave a copy of the revision's files with no links in it
+     * (`repository.linkFree.root`), the file is read there by its path, on every platform; one the copy left out, a link
+     * or a special file, reads as absent.
      *
      * @throws ExtractorInputException the path is refused, saying why
      * @throws \RuntimeException the file can't be read, or holds more than `maxBytes`
@@ -288,8 +290,10 @@ final class Request
         $normalized = $this->repositoryPath($relative);
         $this->requireScope($normalized, $relative);
         $objects = $this->repository()->mode === self::GIT_OBJECTS;
-        // A link is refused before the listing is read, so the refusal says why; Git objects refuse one when read.
-        if (!$objects) {
+        $copy = $objects ? null : $this->linkFreeRoot();
+        // A link is refused before the listing is read, so the refusal says why; Git objects refuse one when read, and
+        // the runner's copy with no links in it holds none, whatever the checkout holds now.
+        if (!$objects && $copy === null) {
             RepositoryPaths::resolve($this->repositoryRoot(), $normalized, false, $relative);
         }
         $this->revisionFiles ??= array_fill_keys(
@@ -304,9 +308,42 @@ final class Request
         }
         if ($objects) {
             return $this->gitTree()->read($normalized, $maxBytes);
+        } elseif ($copy !== null) {
+            return RepositoryPaths::readCopied($copy, $normalized, $maxBytes, $relative);
         }
 
         return RepositoryPaths::readBeneath($this->repositoryRoot(), $normalized, $maxBytes, $relative);
+    }
+
+    /**
+     * The runner's copy of the revision's files with no link in it (`repository.linkFree.root`), which it gives where the
+     * definition's `extractor.linkFree` names this operating system (decision 0072); null when it gave none.
+     *
+     * @throws \RuntimeException the copy's path isn't absolute
+     */
+    private function linkFreeRoot(): ?string
+    {
+        $root = $this->repository()->linkFree?->root;
+        if ($root === null || $root === '') {
+            return null;
+        } elseif (!self::absolute($root)) {
+            throw new \RuntimeException("The extractor request's repository.linkFree.root must be absolute, not {$root}");
+        }
+
+        return $root;
+    }
+
+    /**
+     * Whether `path` is absolute on this platform: from `/` elsewhere; on Windows, from a drive's root (`C:\`) or a
+     * share (`\\server\share`), never one that depends on the current drive (`\copy`) or its directory (`C:copy`).
+     */
+    private static function absolute(string $path): bool
+    {
+        if (PHP_OS_FAMILY !== 'Windows') {
+            return str_starts_with($path, '/');
+        }
+
+        return preg_match('~^(?:[A-Za-z]:[\\\\/]|[\\\\/]{2}[^\\\\/])~', $path) === 1;
     }
 
     /**

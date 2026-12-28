@@ -42,9 +42,17 @@ final class PathsTest
         rmdir($this->root);
     }
 
-    /** A request for the project `app`, its scope `scope` when there is one. */
-    private function request(?array $scope = null): Request
+    /**
+     * A request for the project `app`, its scope `scope` when there is one, and `repository.linkFree.root` `copy` when
+     * there is one.
+     */
+    private function request(?array $scope = null, ?string $copy = null, ?array $listed = null): Request
     {
+        $listing = null;
+        if ($listed !== null) {
+            $listing = "{$this->root}/listing.json";
+            file_put_contents($listing, Json::encode($listed));
+        }
         return Request::read(Json::encode([
             'protocolVersion' => 0,
             'projection' => ['id' => 'paths', 'definition' => ['id' => 'paths']],
@@ -54,6 +62,8 @@ final class PathsTest
                 'project' => 'app',
                 'revision' => ['kind' => 'commit', 'ref' => 'HEAD', 'commit' => str_repeat('0', 40), 'dirty' => false],
                 ...($scope === null ? [] : ['scope' => $scope]),
+                ...($copy === null ? [] : ['linkFree' => ['root' => $copy]]),
+                ...($listing === null ? [] : ['files' => ['file' => $listing]]),
             ],
             'capabilities' => ['trusted' => false, 'network' => false],
         ]));
@@ -74,6 +84,55 @@ final class PathsTest
         Assert::same("<?php\n", $this->request()->readText('./src/../src/App.php'));
         Assert::same('app/src/App.php', $this->request()->repositoryPath('src/App.php'));
         Assert::same(['composer.json', 'src/App.php'], array_values(array_diff(Fixtures::request("{$this->root}/app")->files(), ['linked', 'secret.txt'])));
+    }
+
+    public function testTheRunnersCopyWithNoLinksInItIsReadOnEveryPlatform(): void
+    {
+        $copy = "{$this->root}/copy";
+        mkdir("{$copy}/app/src", 0o777, true);
+        file_put_contents("{$copy}/app/src/App.php", "<?php // copied\n");
+        $listed = ['app/composer.json', 'app/src/App.php', 'app/src/left-out.php'];
+        Assert::same("<?php // copied\n", $this->request(null, $copy, $listed)->readText('src/App.php'));
+        Assert::throws(
+            \RuntimeException::class,
+            "Not a regular file: app/src/left-out.php isn't in the runner's copy of the revision's files, which leaves out links and special files",
+            fn () => $this->request(null, $copy, $listed)->readText('src/left-out.php'),
+        );
+        Assert::throws(
+            ExtractorInputException::class,
+            "The extractor read app/composer.json, outside its declared scope (app/src); declare it in the definition's scope",
+            fn () => $this->request(['app/src'], $copy, $listed)->readBytes('composer.json'),
+        );
+        Assert::throws(ExtractorInputException::class, 'Path must stay within the repository: ../../etc/passwd', fn () => $this->request(null, $copy, $listed)->readBytes('../../etc/passwd'));
+        Assert::throws(\RuntimeException::class, '…', fn () => $this->request(null, $copy, $listed)->readBytes('src/App.php', 4));
+        foreach (['copy', '\\copy', 'C:copy', ...(PHP_OS_FAMILY === 'Windows' ? [] : ['C:/copy', 'C:\\copy'])] as $relative) {
+            Assert::throws(\RuntimeException::class, "The extractor request's repository.linkFree.root must be absolute, not {$relative}", fn () => $this->request(null, $relative, $listed)->readBytes('src/App.php'));
+        }
+        if (PHP_OS_FAMILY !== 'Windows') {
+            symlink("{$this->root}/outside", "{$copy}/app/linked");
+            Assert::throws(ExtractorInputException::class, 'Extractor input may not traverse symlinks: app/linked/secret.txt', fn () => $this->request(null, $copy, [...$listed, 'app/linked/secret.txt'])->readBytes('linked/secret.txt'));
+        }
+    }
+
+    public function testAJunctionInTheCopyIsNeverFollowedOnWindows(): void
+    {
+        if (PHP_OS_FAMILY !== 'Windows') {
+            return;
+        }
+        $copy = "{$this->root}/copy";
+        mkdir("{$copy}/app", 0o777, true);
+        $junction = str_replace('/', '\\', "{$copy}/app/junction");
+        exec('mklink /J ' . escapeshellarg($junction) . ' ' . escapeshellarg(str_replace('/', '\\', "{$this->root}/outside")) . ' 2>&1', $output, $status);
+        Assert::same(0, $status, implode("\n", $output));
+        try {
+            Assert::throws(
+                ExtractorInputException::class,
+                'Extractor input may not traverse symlinks: app/junction/secret.txt',
+                fn () => $this->request(null, $copy, ['app/junction/secret.txt'])->readBytes('junction/secret.txt'),
+            );
+        } finally {
+            rmdir($junction);
+        }
     }
 
     public function testAPathLeavingTheRepositoryOrItsScopeIsRefused(): void

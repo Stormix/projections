@@ -26,11 +26,20 @@ use super::{
     scope::within,
 };
 
-/// Whether `definition` declares a link-free copy (`extractor.linkFree`) for this operating system.
+/// Whether `definition` declares a link-free copy for this operating system: a command extractor in its
+/// `extractor.linkFree`, a built-in in the catalog ([`projections_extractor_catalog::link_free`]).
 pub(super) fn declared(definition: &Value) -> bool {
-    definition["extractor"]["linkFree"]
-        .as_array()
-        .is_some_and(|systems| systems.iter().any(|system| system == std::env::consts::OS))
+    declared_on(definition, std::env::consts::OS, projections_extractor_catalog::link_free)
+}
+
+/// Whether `definition` declares a link-free copy for the operating system `os`, a built-in's systems as `builtin` says.
+fn declared_on(definition: &Value, os: &str, builtin: fn(&str) -> &'static [&'static str]) -> bool {
+    match &definition["extractor"] {
+        Value::String(id) => builtin(id).contains(&os),
+        extractor => extractor["linkFree"]
+            .as_array()
+            .is_some_and(|systems| systems.iter().any(|system| system == os)),
+    }
 }
 
 /// The copy's own directory, inside its private one: open to read, so a container engine whose user namespace maps the
@@ -51,17 +60,16 @@ impl LinkFree {
         &self.root
     }
 
-    /// What the extraction's limitations say about the copy.
-    pub(super) fn limitation(&self) -> String {
-        let read = "The extractor read the revision's files from a copy with no links in it (extractor.linkFree)";
+    /// What the extraction's limitations say about the copy: the links and special files it left out, which the
+    /// extractor couldn't read. Nothing when it left none out, since it then holds every file the extractor may read.
+    pub(super) fn limitation(&self) -> Option<String> {
         if self.omitted.is_empty() {
-            format!("{read}.")
-        } else {
-            format!(
-                "{read}; these links or special files were left out of it: {}.",
-                named(&self.omitted)
-            )
+            return None;
         }
+        Some(format!(
+            "The extractor read the revision's files from a copy with no links in it, which left out these links or special files: {}.",
+            named(&self.omitted)
+        ))
     }
 }
 
@@ -95,19 +103,26 @@ impl Placement {
                 .filter_map(|output| output["path"].as_str())
                 .map(str::to_owned),
         );
-        let copy = copy(root, paths, cancelled)?;
+        let copy = copy(root, paths, definition["extractor"].is_string(), cancelled)?;
         let request = json!({"root": copy.root()});
-        self.limitations.push(copy.limitation());
+        self.limitations.extend(copy.limitation());
         self._scratch.push(copy.directory);
         Ok(Some(request))
     }
 }
 
-/// Why a copy can't be made, and what to do instead.
-fn too_large(what: &str) -> String {
-    format!(
-        "A copy with no links in it (extractor.linkFree) holds at most {what}: narrow it with execution.scope, or run the extractor where it reads without following links itself (the Java SDK on Java 22 or newer)"
-    )
+/// Why a copy can't be made, and what to do instead: for a `builtin`, which reads from a copy wherever the catalog says,
+/// only narrowing its scope.
+fn too_large(what: &str, builtin: bool) -> String {
+    if builtin {
+        format!(
+            "A copy with no links in it, which this built-in reads the revision's files from on this operating system, holds at most {what}: narrow it with execution.scope"
+        )
+    } else {
+        format!(
+            "A copy with no links in it (extractor.linkFree) holds at most {what}: narrow it with execution.scope, or run the extractor where it reads without following links itself (the Java SDK on Java 22 or newer)"
+        )
+    }
 }
 
 /// Copies `paths` (repository-relative, `/`-separated) from under `root` into a new private directory, at the same
@@ -115,14 +130,15 @@ fn too_large(what: &str) -> String {
 /// that is missing is left out silently, as the extractor would find it missing under `root`; one that is a link or a
 /// special file, or is below a link, is left out and named. One whose name an earlier path already holds, on a file
 /// system that ignores case or Unicode normalization, fails the copy: left out, a read of it would find the other file.
-/// So does any other failure to open or copy one. At most [`MAX_FILES`] paths, and the copy limit's bytes.
-pub(super) fn copy(root: &Path, mut paths: Vec<String>, cancelled: &dyn Fn() -> Result<()>) -> Result<LinkFree> {
+/// So does any other failure to open or copy one. At most [`MAX_FILES`] paths, and the copy limit's bytes, past which it
+/// says how to narrow it, for a `builtin` or a command extractor.
+pub(super) fn copy(root: &Path, mut paths: Vec<String>, builtin: bool, cancelled: &dyn Fn() -> Result<()>) -> Result<LinkFree> {
     paths.sort_unstable();
     paths.dedup();
     ensure!(
         paths.len() <= MAX_FILES,
         "{}, and this revision lists {}",
-        too_large(&format!("{MAX_FILES} files")),
+        too_large(&format!("{MAX_FILES} files"), builtin),
         paths.len()
     );
     let (directory, copied) = private_directory()?;
@@ -146,7 +162,7 @@ pub(super) fn copy(root: &Path, mut paths: Vec<String>, cancelled: &dyn Fn() -> 
         };
         let size = file.metadata()?.len();
         bytes = bytes.saturating_add(size);
-        ensure!(bytes <= copy_limit() as u64, too_large(&copy_limit_text()));
+        ensure!(bytes <= copy_limit() as u64, too_large(&copy_limit_text(), builtin));
         ensure!(
             write(file, size, &copied_at(&copied, path)).with_context(|| format!("Cannot copy {path}"))?,
             same_name(path, &copied)

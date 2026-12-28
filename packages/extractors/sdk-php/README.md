@@ -93,7 +93,15 @@ and reads it only when Linux says the file it opened is at that path, and it is
 the file it checked, still linked: a component swapped for a link in between
 leads to a file at another path, and the read is refused. Only Linux tells PHP
 where a file it opened is, so on macOS and Windows a read from disk fails
-closed; a revision the runner gives as Git objects reads everywhere.
+closed, unless the runner gives a copy with no links in it: declare those
+systems in the definition's `extractor.linkFree`
+([a copy with no links in it](../../../docs/runner/link-free.md)), and the SDK
+reads the revision's files from `repository.linkFree.root`, by their paths, on
+every platform. A revision the runner gives as Git objects reads everywhere.
+
+```json
+"extractor": {"command": ["php", "extract.php"], "access": "files", "linkFree": ["macos", "windows"]}
+```
 
 ## Generated values and tokens
 

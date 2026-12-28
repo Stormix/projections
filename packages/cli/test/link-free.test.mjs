@@ -137,7 +137,12 @@ test('a Java 17 extractor declaring linkFree reads the copy with no links in it,
   const expected = windows ? committed : {...committed, 'file:src/outside.txt': 'refused: src/outside.txt'}
   const inPlace = await show(root, ['-p', 'with-copy'])
   assert.deepEqual(files(inPlace), expected)
-  assert.ok(JSON.stringify(inPlace).includes('a copy with no links in it (extractor.linkFree)'), 'the extraction says it read the copy')
+  // The extraction names the links the copy left out, and says nothing of a copy that left none out.
+  assert.equal(
+    JSON.stringify(inPlace).includes('a copy with no links in it, which left out'),
+    !windows,
+    'the extraction names what the copy left out',
+  )
   // Another commit is a temporary copy of it, from which the runner makes the copy with no links in it.
   const earlier = await show(root, [first, '-p', 'with-copy'])
   assert.deepEqual(files(earlier), {...committed, 'file:src/b.txt': 'file: beta'})

@@ -3,7 +3,7 @@ use std::fs;
 use anyhow::Result;
 use serde_json::json;
 
-use super::{copy, declared, left_out_reads_absent};
+use super::{copy, declared, declared_on, left_out_reads_absent};
 
 fn paths(names: &[&str]) -> Vec<String> {
     names.iter().map(|name| (*name).to_owned()).collect()
@@ -25,6 +25,37 @@ fn a_definition_declares_the_copy_for_the_operating_systems_it_names() {
 }
 
 #[test]
+fn a_built_in_declares_the_copy_for_the_operating_systems_the_catalog_names() {
+    fn catalog(id: &str) -> &'static [&'static str] {
+        if id == "reads-through-a-copy" { &["macos", "windows"] } else { &[] }
+    }
+    let builtin = json!({"extractor": "reads-through-a-copy"});
+    assert!(declared_on(&builtin, "macos", catalog));
+    assert!(declared_on(&builtin, "windows", catalog));
+    assert!(!declared_on(&builtin, "linux", catalog));
+    assert!(!declared_on(&json!({"extractor": "another"}), "macos", catalog));
+}
+
+#[test]
+fn a_copy_over_its_limits_says_to_narrow_the_scope() {
+    let root = tempfile::tempdir().unwrap();
+    let many: Vec<String> = (0..=super::MAX_FILES).map(|index| format!("src/{index}.php")).collect();
+    for builtin in [true, false] {
+        let error = copy(root.path(), many.clone(), builtin, &never_cancelled)
+            .err()
+            .unwrap()
+            .to_string();
+        assert!(error.contains("50000 files: narrow it with execution.scope"), "{error}");
+        assert_eq!(error.contains("Java SDK"), !builtin, "{error}");
+    }
+    // The bytes past the copy limit fail with the same words, the limit named as the copy limit names it.
+    assert_eq!(
+        super::too_large("256 MiB", true),
+        "A copy with no links in it, which this built-in reads the revision's files from on this operating system, holds at most 256 MiB: narrow it with execution.scope"
+    );
+}
+
+#[test]
 fn the_copy_holds_the_listed_regular_files_and_nothing_else() {
     let root = tempfile::tempdir().unwrap();
     fs::create_dir_all(root.path().join("src/main")).unwrap();
@@ -35,6 +66,7 @@ fn the_copy_holds_the_listed_regular_files_and_nothing_else() {
     let copied = copy(
         root.path(),
         paths(&["src/main/B.java", "build.gradle", "src/main/A.java", "src/main/Missing.java"]),
+        false,
         &never_cancelled,
     )
     .unwrap();
@@ -44,10 +76,7 @@ fn the_copy_holds_the_listed_regular_files_and_nothing_else() {
     assert!(!copied.root().join("unlisted.txt").exists());
     assert!(!copied.root().join("src/main/Missing.java").exists());
     assert!(copied.omitted.is_empty());
-    assert_eq!(
-        copied.limitation(),
-        "The extractor read the revision's files from a copy with no links in it (extractor.linkFree)."
-    );
+    assert_eq!(copied.limitation(), None, "a copy that left nothing out adds no limitation");
     let kept = copied.root().to_path_buf();
     drop(copied);
     assert!(!kept.exists(), "the copy is removed when dropped");
@@ -58,7 +87,7 @@ fn a_cancelled_run_stops_copying() {
     let root = tempfile::tempdir().unwrap();
     fs::write(root.path().join("a.txt"), "a").unwrap();
     let cancelled = || anyhow::bail!("Cancelled");
-    assert!(copy(root.path(), paths(&["a.txt"]), &cancelled).is_err());
+    assert!(copy(root.path(), paths(&["a.txt"]), false, &cancelled).is_err());
 }
 
 #[cfg(unix)]
@@ -88,6 +117,7 @@ fn links_and_special_files_are_left_out_and_named() {
             "src/linked.txt",
             "src/pipe",
         ]),
+        false,
         &never_cancelled,
     )
     .unwrap();
@@ -100,9 +130,8 @@ fn links_and_special_files_are_left_out_and_named() {
         ["inner.txt", "linked/other.txt", "linked/secret.txt", "src/linked.txt", "src/pipe"]
     );
     assert!(
-        copied
-            .limitation()
-            .ends_with("left out of it: inner.txt, linked/other.txt, linked/secret.txt, src/linked.txt, src/pipe.")
+        copied.limitation().is_some_and(|limitation| limitation
+            .ends_with("left out these links or special files: inner.txt, linked/other.txt, linked/secret.txt, src/linked.txt, src/pipe."))
     );
 }
 
@@ -120,7 +149,7 @@ fn junctions_are_left_out_and_named() {
         .status()
         .unwrap();
     assert!(status.success());
-    let copied = copy(root.path(), paths(&["kept.txt", "linked/secret.txt"]), &never_cancelled).unwrap();
+    let copied = copy(root.path(), paths(&["kept.txt", "linked/secret.txt"]), false, &never_cancelled).unwrap();
     assert_eq!(fs::read_to_string(copied.root().join("kept.txt")).unwrap(), "kept");
     assert!(!copied.root().join("linked").exists());
     assert_eq!(copied.omitted, ["linked/secret.txt"]);
@@ -130,7 +159,7 @@ fn junctions_are_left_out_and_named() {
 fn a_path_whose_name_an_earlier_one_holds_fails_the_copy_rather_than_reading_as_the_other() {
     let root = tempfile::tempdir().unwrap();
     fs::write(root.path().join("A.txt"), "upper").unwrap();
-    let copied = copy(root.path(), paths(&["A.txt", "a.txt"]), &never_cancelled);
+    let copied = copy(root.path(), paths(&["A.txt", "a.txt"]), false, &never_cancelled);
     if root.path().join("a.txt").exists() {
         // This file system ignores case: the copy can't hold both names, and a.txt read there would be A.txt.
         let error = format!("{:#}", copied.err().expect("the copy fails"));
@@ -165,7 +194,7 @@ fn the_copy_is_inside_a_directory_only_its_owner_can_enter() {
 
     let root = tempfile::tempdir().unwrap();
     fs::write(root.path().join("a.txt"), "a").unwrap();
-    let copied = copy(root.path(), paths(&["a.txt"]), &never_cancelled).unwrap();
+    let copied = copy(root.path(), paths(&["a.txt"]), false, &never_cancelled).unwrap();
     let enclosing = copied.root().parent().unwrap();
     assert_eq!(fs::metadata(enclosing).unwrap().permissions().mode() & 0o777, 0o700);
     assert_eq!(fs::read_to_string(copied.root().join("a.txt")).unwrap(), "a");
@@ -180,7 +209,7 @@ fn a_failure_that_is_no_link_fails_the_copy_rather_than_leaving_the_file_out() {
     fs::create_dir(root.path().join("locked")).unwrap();
     fs::write(root.path().join("locked/a.txt"), "a").unwrap();
     fs::set_permissions(root.path().join("locked"), fs::Permissions::from_mode(0o000)).unwrap();
-    let copied = copy(root.path(), paths(&["locked/a.txt"]), &never_cancelled);
+    let copied = copy(root.path(), paths(&["locked/a.txt"]), false, &never_cancelled);
     fs::set_permissions(root.path().join("locked"), fs::Permissions::from_mode(0o700)).unwrap();
     // Root reads through any permission, so there is nothing to refuse.
     // SAFETY: geteuid has no preconditions.
