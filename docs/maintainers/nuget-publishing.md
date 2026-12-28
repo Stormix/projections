@@ -170,4 +170,5 @@ owner's, once.
 Once the packages are on NuGet.org, the CLI's interim bridges can go and
 definitions can name the packages teams reference, each in a change the owner
 approves
-([0036](../../.decisions/0036-dotnet-extractors-bundled-until-nuget.md)).
+([0036](../../.decisions/0036-dotnet-extractors-bundled-until-nuget.md)):
+[turning on registry publishing](registry-publishing.md) is the checklist.
