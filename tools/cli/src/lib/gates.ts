@@ -297,7 +297,7 @@ export const gates: Gate[] = [
   {
     name: 'php',
     fast: true,
-    description: 'PHP projects parse, every file checked by php -l (npm run check:php)',
+    description: 'PHP projects parse, every file checked by php -l; the Composer archive packs and proves (npm run check:php)',
     plan: phpPlan,
   },
   {

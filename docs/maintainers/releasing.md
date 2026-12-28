@@ -35,6 +35,10 @@ the rule is automatic and needs no manual allowlist:
   `Directory.Build.props` in `packages/` that `.sdks/` names as an SDK's
   manifest, which every package under it packs with
   ([NuGet publishing](nuget-publishing.md)).
+- The `version` of the PHP extractor SDK, `githubnext/projections-php`
+  (`packages/extractors/sdk-php/composer.json`): each `composer.json` in
+  `packages/` that `.sdks/` names as an SDK's manifest
+  ([Packagist publishing](packagist-publishing.md)).
 - Every internal dependency between those packages. Workspaces pin each other to
   the exact release version (`"@githubnext/projections-schemas": "0.1.0"`), as
   do versioned Cargo path dependencies.
@@ -274,17 +278,18 @@ first release:
    it attest the assets and draft the `v0.2.0` GitHub release with its
    [notes](#release-notes), which dist's announce job publishes containing:
 
-   | Asset                                                           | What                                                                      |
-   | --------------------------------------------------------------- | ------------------------------------------------------------------------- |
-   | `projections-cli-<target>.tar.xz`, `.zip` on Windows            | dist's archives; the installers download them                             |
-   | `projections-cli-installer.sh`, `projections-cli-installer.ps1` | the installers                                                            |
-   | `gh-projections-<os>-<arch>`, `.exe` on Windows                 | the executable as a `gh` precompiled extension, which the Action installs |
-   | `gh-projections-<os>-<arch>[.exe].sigstore.json`                | the approved job's attestation bundle, for verifying without the API      |
-   | `projections-vscode-<version>-<vsce target>.vsix`               | the VS Code extension with that platform's executable inside              |
-   | `githubnext-projections-sdk-<version>.tgz`                      | `@githubnext/projections-sdk`, which renderers install by URL             |
-   | `GitHubNext.Projections.<name>.<version>.nupkg`                 | the .NET packages, which teams add as a local folder source               |
-   | `githubnext-projections-maven-<version>.zip`                    | the Java extractor SDK as a Maven repository, added as a file repository  |
-   | `githubnext_projections-<version>.tar`                          | the Elixir extractor SDK's Hex package, which hex.pm publishing publishes |
+   | Asset                                                           | What                                                                               |
+   | --------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+   | `projections-cli-<target>.tar.xz`, `.zip` on Windows            | dist's archives; the installers download them                                      |
+   | `projections-cli-installer.sh`, `projections-cli-installer.ps1` | the installers                                                                     |
+   | `gh-projections-<os>-<arch>`, `.exe` on Windows                 | the executable as a `gh` precompiled extension, which the Action installs          |
+   | `gh-projections-<os>-<arch>[.exe].sigstore.json`                | the approved job's attestation bundle, for verifying without the API               |
+   | `projections-vscode-<version>-<vsce target>.vsix`               | the VS Code extension with that platform's executable inside                       |
+   | `githubnext-projections-sdk-<version>.tgz`                      | `@githubnext/projections-sdk`, which renderers install by URL                      |
+   | `GitHubNext.Projections.<name>.<version>.nupkg`                 | the .NET packages, which teams add as a local folder source                        |
+   | `githubnext-projections-maven-<version>.zip`                    | the Java extractor SDK as a Maven repository, added as a file repository           |
+   | `githubnext_projections-<version>.tar`                          | the Elixir extractor SDK's Hex package, which hex.pm publishing publishes          |
+   | `githubnext-projections-php-<version>.zip`                      | the PHP extractor SDK as a Composer package, installed from an artifact repository |
 
    Every asset receives an attestation in the approved job, and dist also
    attests its archives as they are built. Every asset except the installers
@@ -337,6 +342,15 @@ first release:
    with `node packages/extractors/sdk-java/scripts/check-maven.mjs --zip`: every
    file and checksum where Maven looks, each POM at the release's version, and
    an extractor and an extension test built on the jars alone.
+   `githubnext-projections-php-<version>.zip` is the PHP extractor SDK as a
+   Composer package archive, until Packagist reads its mirror repository. The
+   release proof's `php-package` job packs it deterministically and proves it on
+   PHP 8.3 with
+   `node packages/extractors/sdk-php/scripts/check-package.mjs --zip`: its
+   files, `composer.json` at the release's version, and an extractor run on it
+   through its `autoload.php` and installed by Composer with no network
+   ([Packagist publishing](packagist-publishing.md)).
+
    `githubnext_projections-<version>.tar` is the Elixir extractor SDK's Hex
    package, packed reproducibly in Node from the files `mix.exs` lists, as Hex's
    specification recommends. The `hex-package` job proves it on Elixir 1.16 with
@@ -348,8 +362,10 @@ first release:
    ([schema publishing](schema-publishing.md)), publish
    `@githubnext/projections-sdk` to npm once approved
    ([npm publishing](npm-publishing.md)), publish the attached `.nupkg` files to
-   NuGet.org once approved ([NuGet publishing](nuget-publishing.md)), publish
-   the attached Hex package to hex.pm once configured
+   NuGet.org once approved ([NuGet publishing](nuget-publishing.md)), commit the
+   PHP SDK's archive to its mirror repository, which Packagist reads, once
+   approved ([Packagist publishing](packagist-publishing.md)), publish the
+   attached Hex package to hex.pm once configured
    ([Hex publishing](hex-publishing.md)), tag the Go extractor SDK, and — for
    stable releases — advance the major-version tag (`v0`) that
    `uses: githubnext/projections@v0` tracks.

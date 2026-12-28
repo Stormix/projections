@@ -423,6 +423,19 @@ jobs:
       "contents": "read"
       "id-token": "write"
 
+  custom-publish-packagist:
+    needs:
+      - plan
+      - announce
+    uses: $/.github/workflows/publish-packagist.yml
+    with:
+      plan: ${{ needs.plan.outputs.val }}
+    secrets: inherit
+    permissions:
+      "actions": "write"
+      "attestations": "read"
+      "contents": "read"
+
   custom-publish-hex:
     needs:
       - plan

@@ -47,11 +47,17 @@ export function phpProjects(root: string, inside: readonly string[]): string[] {
   return [...new Set(directories)].filter(path => !within(path, inside) && !within(path, directories)).toSorted()
 }
 
+/** The script that packs the PHP SDK's Composer archive and proves it, as the release does. */
+const packageCheck = 'scripts/check-package.mjs'
+
 /** The PHP projects to check: every one, or those the change touches. */
 const phpUnits = (context: GateContext) =>
   context.units.filter(unit => unit.kinds.includes('php') && (!context.affected || context.affected.changed.includes(unit.path)))
 
-/** Each PHP project's files checked by `php -l`, its own lint; without PHP, a problem in CI and a skip elsewhere. */
+/**
+ * Each PHP project's files checked by `php -l`, its own lint, and a package's Composer archive packed and proved as the
+ * release packs it; without PHP, a problem in CI and a skip elsewhere.
+ */
 export function phpPlan(context: GateContext): Plan {
   const units = phpUnits(context)
   if (!units.length) return {skip: context.affected ? 'no PHP project changed' : 'no PHP project'}
@@ -59,5 +65,10 @@ export function phpPlan(context: GateContext): Plan {
     if (!process.env.CI) return {skip: 'needs PHP, 8.3 or newer (https://www.php.net/downloads)'}
     return {internal: () => [{file: undefined, line: undefined, message: 'No PHP is installed, so the PHP projects went unchecked'}]}
   }
-  return {commands: units.map(unit => ({argv: ['php', '-n', phpLint], cwd: unit.path}))}
+  return {
+    commands: units.flatMap(unit => [
+      {argv: ['php', '-n', phpLint], cwd: unit.path},
+      ...(existsSync(join(context.root, unit.path, packageCheck)) ? [{argv: ['node', packageCheck], cwd: unit.path}] : []),
+    ]),
+  }
 }

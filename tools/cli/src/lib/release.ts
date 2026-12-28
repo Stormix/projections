@@ -124,6 +124,9 @@ export interface MavenPackage {
   dependencies: {artifactId: string; value: string; index: number}[]
 }
 
+/** A Composer package in `packages/`: its `composer.json`, and the `version` in it, which Composer's artifact repositories read. */
+export type ComposerPackage = PythonPackage
+
 /** The Hex packages in `packages/`: their `mix.exs`, and the `@version` in it, which the project's `version:` reads. */
 export type MixPackage = PythonPackage
 
@@ -135,6 +138,7 @@ export interface Release {
   python: PythonPackage[]
   dotnet: DotnetPackages[]
   maven: MavenPackage[]
+  composer: ComposerPackage[]
   mix: MixPackage[]
 }
 
@@ -282,6 +286,24 @@ export function dotnetPackages(root: string): DotnetPackages[] {
   })
 }
 
+/** A `composer.json`'s own `"version"`, a top-level member written two spaces in: its value and the index of the value. */
+export function composerVersion(text: string): {value: string; index: number} | undefined {
+  const match = /^ {2}"version":\s*"([^"]*)"/mu.exec(text)
+  const value = match?.[1]
+  if (!match || value === undefined) return undefined
+  else return {value, index: match.index + match[0].length - value.length - 1}
+}
+
+/** The Composer packages that release: each `composer.json` in `packages/` an extractor SDK (`.sdks/`) names as its manifest. */
+export function composerPackages(root: string): ComposerPackage[] {
+  return sdkManifests(root, 'composer.json').flatMap(file => {
+    if (!isReleased(file)) return []
+    const text = readText(root, file)
+    if (text === undefined) return []
+    return [{file, text, version: composerVersion(text)}]
+  })
+}
+
 /** `@version "…"` in a mix.exs: its value and the index of the value in the file. */
 export function mixVersion(text: string): {value: string; index: number} | undefined {
   const match = /^[ \t]*@version "([^"]*)"$/mu.exec(text)
@@ -329,6 +351,7 @@ export function readRelease(root: string): Release {
     python: pythonPackages(root),
     dotnet: dotnetPackages(root),
     maven: mavenPackages(root),
+    composer: composerPackages(root),
     mix: mixPackages(root),
   }
 }

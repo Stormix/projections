@@ -53,6 +53,7 @@ workflows:
     '.github/workflows/publish-nuget.yml':
         - 'actions/setup-dotnet@v6.0.0'
         - 'nuget/login@v1.2.0'
+    '.github/workflows/publish-packagist.yml': []
     '.github/workflows/publish-schemas.yml':
         - 'actions/checkout@v6.1.0'
         - 'actions/setup-node@v6.5.0'

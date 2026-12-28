@@ -15,8 +15,12 @@ name: Release proof
 # teams add them as a local folder source until NuGet.org publishing is approved
 # (docs/maintainers/nuget-publishing.md). The maven-package job packs the Java extractor SDK's artifacts as a Maven
 # repository, a team's file repository until Maven Central is approved, proves it on Java 25 and 17 and attaches it as
-# githubnext-projections-maven-<version>.zip with its .sha256. The hex-package job packs the Elixir extractor SDK as a
-# Hex package tarball, which a team installs until Hex publishing is configured (docs/maintainers/hex-publishing.md),
+# githubnext-projections-maven-<version>.zip with its .sha256. The php-package job packs the PHP extractor SDK as a
+# Composer package archive, proves it on the image's PHP 8.3 (the SDK's floor) through its own autoloader and through
+# Composer, and attaches it as githubnext-projections-php-<version>.zip with its .sha256; teams install it from an
+# artifact repository until Packagist reads the mirror repository (docs/maintainers/packagist-publishing.md). The
+# hex-package job packs the Elixir extractor SDK as a Hex package tarball, which a team installs until Hex publishing
+# is configured (docs/maintainers/hex-publishing.md),
 # proves it on Elixir 1.16, the SDK's floor, and attaches it as githubnext_projections-<version>.tar with its .sha256.
 # dist hosts and announces the release only
 # after every proof passes and a person approves it (release-approval.yml, which
@@ -230,6 +234,50 @@ jobs:
       - uses: actions/upload-artifact@v7.0.2
         with:
           name: artifacts-maven-package
+          if-no-files-found: error
+          path: |
+            release/${{ env.ASSET }}
+            release/${{ env.ASSET }}.sha256
+  php-package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v6.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6.5.0
+        with:
+          node-version-file: .node-version
+      - name: Check the version
+        shell: bash
+        env:
+          TAG: ${{ inputs.plan && fromJson(inputs.plan).announcement_tag || '' }}
+        run: |
+          set -euo pipefail
+          npm ci --ignore-scripts --no-audit --no-fund
+          # Every shipped manifest, composer.json among them, carries the tag's version. A dry run has no tag.
+          tag="$TAG"
+          npm run --silent tools -- version ${tag:+--tag "$tag"}
+      # Ubuntu 24.04's PHP is 8.3, the SDK's floor, and the image has Composer.
+      - name: Pack and prove the Composer package
+        shell: bash
+        env:
+          PROJECTIONS_REQUIRE_COMPOSER: '1'
+        run: |
+          set -euo pipefail
+          php --version
+          node packages/extractors/sdk-php/scripts/release-asset.mjs release
+          asset="$(cat release/asset-name)"
+          echo "ASSET=$asset" >> "$GITHUB_ENV"
+          rm release/asset-name
+          # Its files where Composer looks, composer.json at the release's version, and an extractor running on it through
+          # its autoload.php and installed by Composer with no network.
+          node packages/extractors/sdk-php/scripts/check-package.mjs --zip "release/$asset"
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: artifacts-php-package
           if-no-files-found: error
           path: |
             release/${{ env.ASSET }}

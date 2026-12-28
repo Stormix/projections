@@ -50,6 +50,7 @@ function setting(toml, key) {
         .map(item => item.trim())
         .filter(Boolean)
         .join(' ')
+        // A formatted array ends its last item with a comma, which TOML allows.
         .replace(/,$/u, '')}]`,
   )
   return new RegExp(`^${key}\\s*=\\s*(.+?)\\s*$`, 'm').exec(joined)?.[1]
@@ -84,7 +85,7 @@ test('dist releases every target natively with attestations, no source tarball a
   assert.equal(setting(toml, 'publish-prereleases'), 'true')
   assert.equal(
     setting(toml, 'post-announce-jobs'),
-    '["./schemas-pages", "./publish-schemas", "./publish-npm", "./publish-nuget", "./publish-hex", "./tag-go-module", "./move-major-tag"]',
+    '["./schemas-pages", "./publish-schemas", "./publish-npm", "./publish-nuget", "./publish-packagist", "./publish-hex", "./tag-go-module", "./move-major-tag"]',
   )
 })
 
@@ -94,7 +95,7 @@ test('the generated workflow pins every action and announces only after every pr
     if (job.uses) {
       assert.match(
         job.uses,
-        /^\$\/\.github\/workflows\/(release-inputs|release-proof|release-approval|schemas-pages|publish-schemas|publish-npm|publish-nuget|publish-hex|tag-go-module|move-major-tag)\.yml$/u,
+        /^\$\/\.github\/workflows\/(release-inputs|release-proof|release-approval|schemas-pages|publish-schemas|publish-npm|publish-nuget|publish-packagist|publish-hex|tag-go-module|move-major-tag)\.yml$/u,
         name,
       )
     }
@@ -129,6 +130,7 @@ test('the generated workflow pins every action and announces only after every pr
     ['custom-publish-schemas', {contents: 'read', 'id-token': 'write'}],
     ['custom-publish-npm', {actions: 'write', contents: 'read', 'id-token': 'write'}],
     ['custom-publish-nuget', {actions: 'write', attestations: 'read', contents: 'read', 'id-token': 'write'}],
+    ['custom-publish-packagist', {actions: 'write', attestations: 'read', contents: 'read'}],
     ['custom-publish-hex', {actions: 'write', attestations: 'read', contents: 'read', 'id-token': 'write'}],
   ]) {
     assert.deepEqual(release.jobs[job].needs, ['plan', 'announce'], job)
@@ -467,6 +469,37 @@ test('NuGet.org publishing is inert until configured, needs a protected environm
   )
 })
 
+test('Packagist publishing is inert until configured, needs a protected environment, and mirrors only the attested release asset', async t => {
+  const packagist = await workflow('publish-packagist.yml')
+  assert.deepEqual(packagist.permissions, {})
+  assert.deepEqual(Object.keys(packagist.on).toSorted(), ['workflow_call', 'workflow_dispatch'])
+  const {configured, dispatch, publish} = packagist.jobs
+  assert.equal(configured.steps[0].env.METHOD, '${{ vars.PACKAGIST_PUBLISHING }}')
+  assert.match(configured.steps[0].run, /^\s+mirror\) echo ready=true/mu, 'the mirror repository is the only method')
+  assert.deepEqual(configured.permissions, {actions: 'read'})
+  const protection = configured.steps[1]
+  assert.equal(protection.if, "steps.check.outputs.ready == 'true'")
+  assert.deepEqual(protection.env, {GH_TOKEN: '${{ github.token }}', ENVIRONMENT: 'packagist', TAGS: 'v*.*.*'})
+  await assertEnvironmentCheck(t, protection.run, 'packagist')
+  assert.match(dispatch.steps[0].run, /gh workflow run publish-packagist\.yml --repo "\$REPOSITORY" --ref "\$TAG" -f tag="\$TAG"/u)
+  assert.match(publish.if, /needs\.configured\.outputs\.ready == 'true' && inputs\.tag != ''/u)
+  assert.equal(publish.environment, 'packagist')
+  assert.deepEqual(publish.permissions, {contents: 'read', attestations: 'read'})
+  for (const step of publish.steps) {
+    assert.equal(step.uses, undefined, 'it runs no action')
+    if (step.run) assert.equal(step.run.includes('${{'), false, 'Expressions must enter through environment, not shell text')
+  }
+  const names = publish.steps.map(step => step.name ?? step.id)
+  const verify = publish.steps.find(step => step.name === "Download and verify the release's Composer package").run
+  assert.match(verify, /sha256sum --check --strict/u)
+  assert.match(verify, /--signer-workflow "\$REPOSITORY\/\.github\/workflows\/release-approval\.yml"/u)
+  const push = publish.steps.at(-1)
+  assert.ok(names.indexOf("Download and verify the release's Composer package") < names.indexOf(push.name), 'verified before a push')
+  assert.equal(push.env.TOKEN, '${{ secrets.PACKAGIST_MIRROR_TOKEN }}')
+  assert.match(push.run, /unzip -q "packages\/githubnext-projections-php-\$VERSION\.zip" -d mirror/u)
+  assert.match(push.run, /extraheader=\$header/u, 'the token never enters a URL')
+})
+
 test("NuGet publishing takes only the release approval's attestation at the release's tag, matched exactly", async t => {
   const verify = (await workflow('publish-nuget.yml')).jobs.publish.steps.find(
     step => step.name === "Download and verify the release's packages",
@@ -575,6 +608,40 @@ test('every release attaches the Java SDK as a Maven repository, proved on Java 
   const upload = steps.at(-1)
   assert.equal(upload.with.name, 'artifacts-maven-package', 'announce publishes every artifacts-* artifact')
   assert.deepEqual(upload.with.path.trim().split('\n'), ['release/${{ env.ASSET }}', 'release/${{ env.ASSET }}.sha256'])
+})
+
+test('every release attaches the PHP SDK as a Composer package archive, proved on PHP 8.3 with Composer', async () => {
+  const {steps, permissions} = (await workflow('release-proof.yml')).jobs['php-package']
+  assert.deepEqual(permissions, {contents: 'read'})
+  const check = steps.find(step => step.name === 'Check the version')
+  assert.match(check.env.TAG, /fromJson\(inputs\.plan\)\.announcement_tag/u)
+  assert.match(check.run, /tools -- version \$\{tag:\+--tag "\$tag"\}/u)
+  const pack = steps.find(step => step.name === 'Pack and prove the Composer package')
+  assert.equal(pack.env.PROJECTIONS_REQUIRE_COMPOSER, '1', 'the proof installs it with Composer, never skipping that')
+  assert.match(pack.run, /node packages\/extractors\/sdk-php\/scripts\/release-asset\.mjs release\n/u)
+  assert.match(pack.run, /node packages\/extractors\/sdk-php\/scripts\/check-package\.mjs --zip "release\/\$asset"/u)
+  const upload = steps.at(-1)
+  assert.equal(upload.with.name, 'artifacts-php-package', 'announce publishes every artifacts-* artifact')
+  assert.deepEqual(upload.with.path.trim().split('\n'), ['release/${{ env.ASSET }}', 'release/${{ env.ASSET }}.sha256'])
+})
+
+test('the Composer package proof refuses an archive whose entries could unpack elsewhere or be read wrong', async () => {
+  const {entries} = await import('../../extractors/sdk-php/scripts/check-package.mjs')
+  const {zip} = await import('../../extractors/sdk-php/scripts/release-asset.mjs')
+  const archive = name => zip([[name, Buffer.from('<?php\n')]])
+  assert.deepEqual([...entries(archive('src/A.php')).keys()], ['src/A.php'])
+  for (const name of ['../outside.php', '/etc/passwd', 'src\\A.php', 'C:A.php', 'src//A.php', './A.php']) {
+    assert.throws(() => entries(archive(name)), /isn't a path within the package/u, name)
+  }
+  const renamed = archive('src/A.php')
+  renamed[30] = 'x'.charCodeAt(0)
+  assert.throws(() => entries(renamed), /src\/A\.php's local header names xrc\/A\.php/u)
+  const corrupted = archive('src/A.php')
+  corrupted[30 + 'src/A.php'.length] ^= 1
+  assert.throws(() => entries(corrupted), /src\/A\.php's bytes don't match its checksum/u)
+  const shortened = archive('src/A.php')
+  shortened.writeUInt32LE(0, shortened.indexOf(Buffer.from([0x50, 0x4b, 0x01, 0x02])) + 20)
+  assert.throws(() => entries(shortened), /src\/A\.php is stored in 0 bytes, not its 6/u)
 })
 
 test('every release attaches the Elixir SDK as a Hex package, proved on Elixir 1.16 with Hex', async () => {
