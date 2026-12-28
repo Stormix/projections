@@ -301,9 +301,12 @@ in the executable. A built-in that runs the project's toolchain runs repository
 code, so it requires `--trust`, like any custom extractor
 ([security architecture](security.md#layer-2-repository-code-runs-only-with-explicit-trust)).
 Declare it honestly: `Trust::WhenExecutingTools`, with `requires_trust` true for
-every input combination that runs something. The runner starts those tools
-without a shell, and a tool sees only the environment variables the projection
-definition grants. Run each through the SDK's runner,
+every input combination that runs something. Any program a built-in starts needs
+`--trust`, even one that never runs repository code, and only the inputs that
+ask for it declare it
+([0098](../../.decisions/0098-programs-need-trust-per-input.md)). The runner
+starts those tools without a shell, and a tool sees only the environment
+variables the projection definition grants. Run each through the SDK's runner,
 `cx.tool(program).args(args)`, with a `purpose` that says what the extractor was
 doing (`.purpose("Building the project with Maven")`): a failure's summary leads
 with it. It is shared beyond the run's log, so keep it a fixed phrase, never a
