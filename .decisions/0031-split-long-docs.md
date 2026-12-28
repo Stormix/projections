@@ -1,11 +1,11 @@
 ---
 id: '0031'
 title: A page over the length limit is split, never condensed
-status: accepted
+status: superseded
 date: 2026-12-19
 kind: decision
 supersedes: []
-superseded_by: []
+superseded_by: ['0089']
 keywords:
   - documentation
   - docs

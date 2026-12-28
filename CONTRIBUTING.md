@@ -109,10 +109,13 @@ registry when fetching. If an install writes mirror URLs into the lockfile, run
 and complexity via Considered, installed with
 `node tools/scripts/considered.mjs install`), builds (including Storybook),
 unfiltered TypeScript, lint, and Node tests. Rust and browser suites run
-separately. While working on `packages/host/core/` or
-`packages/host/vscode-ui/`, run `npm run storybook` to serve Storybook on port
-6006, and add a story alongside the existing ones for each new prebuilt view or
-building block (see [the Storybook README](tools/storybook/README.md)).
+separately. A page that a change would take past the line limit is split or
+given a variance, never tweaked to fit
+([decision 0089](.decisions/0089-docs-split-or-declared-whole.md)). While
+working on `packages/host/core/` or `packages/host/vscode-ui/`, run
+`npm run storybook` to serve Storybook on port 6006, and add a story alongside
+the existing ones for each new prebuilt view or building block (see
+[the Storybook README](tools/storybook/README.md)).
 
 Optional native extractor tests require their documented toolchains and must
 fail—never silently pass with empty results—when explicitly enabled without
