@@ -58,6 +58,13 @@ each is listed as a whole sentence with its arguments:
   own renamed and changed status is a whole message
   (`status.renamed-and-modified`), never two words joined.
 
+Until the kit has that message format
+([#1903](https://github.com/githubnext/projections/issues/1903)), translating
+`nouns` or the no-changes words gives sentences in two languages. `NoChanges`
+draws a translated `no-changes.explanation` under the English heading
+`No {noun} changes`, and the host's summary bar and PNG footer put translated
+nouns inside English sentences, such as `1 servicio added`.
+
 Words a renderer declares to the host and words the kit measures for layout
 can't be replaced yet either: the zoom and sort controls' labels (`Zoom in`,
 `Sort by`, `Changes first`), legend labels (`No extension`, `{count} more`), a
