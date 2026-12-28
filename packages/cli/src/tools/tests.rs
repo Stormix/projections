@@ -233,6 +233,44 @@ fn a_comparison_that_adds_or_removes_the_subject_says_so_rather_than_counting_ev
 }
 
 #[test]
+fn a_comparison_summary_escapes_its_text_keeps_its_structure_raw_and_lists_limitations() {
+    let side = |commit: &str, limitations: Value| {
+        json!({"projection": {"id": "deps", "title": "deps"},
+            "provenance": {"revision": {"kind": "commit", "commit": commit}},
+            "extraction": {"schema": "graph/v0", "metadata": {"limitations": limitations}, "relationships": [],
+                "entities": [{"id": "p", "kind": "package", "label": "evil\r\x1b[2Jok\u{202e}"}]}})
+    };
+    let document = json!({
+        "before": side("1111111111111111111111111111111111111111", json!(["No lockfile was read."])),
+        "after": side("2222222222222222222222222222222222222222", json!(["Read \x1b[8mhidden", "No lockfile was read."])),
+        "comparator": {"id": "default"},
+        "comparison": {"changes": [{"id": "c", "collection": "entities", "status": "modified", "before": ["p"], "after": ["p"]}],
+            "steps": [{"summary": "Step\x07", "changes": ["c"]}]},
+    });
+    let outcome = summarize_comparison(&document, &["Note\x1b]0;title\x07".to_owned()], ("v1", "v2", None), 10);
+    let text = &outcome.text;
+    assert!(
+        !text.chars().any(|character| character.is_control() && character != '\n'),
+        "{text:?}"
+    );
+    assert!(text.contains("Note: Note\\x1b]0;title\\x07\n"), "{text:?}");
+    assert!(
+        text.contains("Step 1 of 1: Step\\x07\n  Modified entity evil\\r\\x1b[2Jok\\u{202e} [p]\n"),
+        "{text:?}"
+    );
+    assert!(
+        text.ends_with("\nLimitations (2):\n  No lockfile was read.\n  Read \\x1b[8mhidden\n"),
+        "{text:?}"
+    );
+    let structured = &outcome.structured;
+    assert_eq!(
+        structured["changes"][0]["description"],
+        "Modified entity evil\r\x1b[2Jok\u{202e} [p]"
+    );
+    assert_eq!(structured["limitations"], json!(["No lockfile was read.", "Read \x1b[8mhidden"]));
+}
+
+#[test]
 fn a_sweep_is_summarized_per_projection() {
     let changes: Vec<Value> = (1..=4)
         .map(|number| json!({"before": format!("b{number}"), "after": format!("a{number}"), "title": format!("Change {number}"), "number": number}))

@@ -10,6 +10,22 @@ extractor declares in `metadata.limitations`, such as a dependency list it
 couldn't read, each once: a comparison without changes may only mean that what
 changed wasn't read.
 
+The text never passes on a character a terminal would act on rather than show.
+Text that comes from an extraction or a comparison (labels, IDs, kinds,
+summaries, limitations and notices) shows each control character, bidirectional
+formatting character and line separator as a visible escape: `\n`, `\r` and `\t`
+by name, another ASCII control by its code (`\x1b` for escape) and any other by
+its code point (`\u{202e}`). So an extractor's text can't move the cursor,
+restyle or hide what follows it, reorder what a reader sees, or start a line of
+its own. A notice the CLI composes from a document, such as one naming a missing
+input, stays on one line too. The runner's own notices and error messages keep a
+line break only before an indented line, as the CLI indents a tool's error it
+quotes on lines of their own, and escape every other line break and such
+character. All other text, Unicode and backslashes included, is unchanged. The
+escapes are only for reading: `--json` keeps every string as written. The same
+goes for structural rule violations, notices echoed to stderr and the agent
+tools' `compare` summary.
+
 Pass `--json` to print the structured document instead: `projections.extraction`
 (version 0), `projections.comparison` (version 0), or—for `--all` and
 `bookmark run`—`projections.batch` (version 0). Every command's `--json`

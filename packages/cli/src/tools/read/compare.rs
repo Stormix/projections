@@ -8,6 +8,7 @@ use serde_json::{Map, Value, json};
 use super::super::{Answer, Failure, Outcome, encode, get, plural, projection_of, text};
 use super::run_job;
 use super::steps::{describe_steps, generated_summary};
+use crate::render::printable;
 use crate::service::Service;
 
 pub(in crate::tools) async fn compare(service: &Service, input: &Value) -> Answer {
@@ -64,7 +65,7 @@ async fn suggested_pair(service: &Service, projection: &str) -> Result<(String, 
     ))
 }
 
-/// A comparison as steps and changes, with its comparator's classification.
+/// A comparison as steps and changes, with its comparator's classification and either side's limitations.
 pub(in crate::tools) fn summarize_comparison(
     document: &Value,
     notices: &[String],
@@ -80,15 +81,16 @@ pub(in crate::tools) fn summarize_comparison(
     let comparator = text(&document["comparator"]["id"]);
     let mut out = String::new();
     let _ = writeln!(out, "{}", crate::render::heading(old));
-    let _ = writeln!(
-        out,
+    let comparing = format!(
         "Comparing {before} ({}) with {after} ({}){}. Comparator: {comparator}.",
         crate::render::revision(old),
         crate::render::revision(new),
         label.map(|label| format!(", the suggested pair \"{label}\"")).unwrap_or_default()
     );
+    let _ = writeln!(out, "{}", printable(&comparing));
+    let composed = crate::render::Notices::of(document);
     for notice in notices {
-        let _ = writeln!(out, "Note: {notice}");
+        let _ = writeln!(out, "Note: {}", composed.printable(notice));
     }
     let counts = status_counts(&changes);
     // A change that adds or removes what the projection describes changes every item: said once, not counted.
@@ -96,24 +98,26 @@ pub(in crate::tools) fn summarize_comparison(
     if let Some(presence) = &presence {
         let _ = writeln!(out, "{presence}");
     } else if changes.is_empty() {
-        let _ = writeln!(out, "{}", crate::render::document_no_changes(document).sentence);
+        let _ = writeln!(out, "{}", printable(&crate::render::document_no_changes(document).sentence));
     } else {
+        let counted =
+            ordered_counts(&counts, &["added", "removed", "modified", "unchanged"]).replace("unchanged", "renamed without other changes");
         let _ = writeln!(
             out,
             "{} in {}: {}.",
             plural(changes.len(), "change", "changes"),
             plural(steps.len(), "step", "steps"),
-            ordered_counts(&counts, &["added", "removed", "modified", "unchanged"]).replace("unchanged", "renamed without other changes")
+            printable(&counted)
         );
     }
     write_compatibility(&mut out, compatibility);
     let generated = generated_summary(&changes);
     if let Some(sentence) = generated["sentence"].as_str() {
-        let _ = writeln!(out, "{sentence}");
+        let _ = writeln!(out, "{}", printable(sentence));
     }
     let others = metadata_text(metadata);
     if !others.is_empty() {
-        let _ = writeln!(out, "Comparator metadata: {}.", others.join("; "));
+        let _ = writeln!(out, "Comparator metadata: {}.", printable(&others.join("; ")));
     }
     let described = describe_steps(&mut out, document, &changes, &steps, limit);
     let shown = described.shown;
@@ -124,6 +128,9 @@ pub(in crate::tools) fn summarize_comparison(
             plural(changes.len() - shown, "change", "changes")
         );
     }
+    let extractions = [&old["extraction"], &new["extraction"]];
+    crate::render::write_limitations(&mut out, &extractions);
+    let limitations = crate::render::limitations(&extractions);
     let mut structured = json!({
         "projection": old["projection"]["id"],
         "before": {"revision": before, "commit": old["provenance"]["revision"]["commit"]},
@@ -137,6 +144,9 @@ pub(in crate::tools) fn summarize_comparison(
     });
     if let Some(label) = label {
         structured["pair"] = json!(label);
+    }
+    if !limitations.is_empty() {
+        structured["limitations"] = json!(limitations);
     }
     if let Some(presence) = crate::sweep::presence::of(old, new) {
         structured["presence"] = json!(presence);
@@ -177,8 +187,7 @@ fn write_compatibility(out: &mut String, compatibility: &Value) {
     let Some(levels) = compatibility["counts"].as_object() else {
         return;
     };
-    let _ = writeln!(
-        out,
+    let counted = format!(
         "Compatibility{}: {}.",
         compatibility["rules"]
             .as_str()
@@ -186,8 +195,9 @@ fn write_compatibility(out: &mut String, compatibility: &Value) {
             .unwrap_or_default(),
         ordered_counts(levels, &["breaking", "unknown", "additive", "compatible"])
     );
+    let _ = writeln!(out, "{}", printable(&counted));
     for notice in compatibility["notices"].as_array().into_iter().flatten() {
-        let _ = writeln!(out, "Compatibility note: {}", text(notice));
+        let _ = writeln!(out, "Compatibility note: {}", printable(text(notice)));
     }
 }
 

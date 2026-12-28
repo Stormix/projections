@@ -397,10 +397,10 @@ pub(super) async fn draw_with(
         let also: Vec<snapshot::Theme> = png.theme[1..].iter().map(|theme| theme.snapshot()).collect();
         let recording = snapshot::record(request, 1000.0 / png.fps, &also).await?;
         for notice in &recording.notices {
-            eprintln!("projections: note: {notice}");
+            eprintln!("projections: note: {}", crate::render::printable_lines(notice));
         }
         for warning in &recording.warnings {
-            eprintln!("projections: warning: {warning}");
+            eprintln!("projections: warning: {}", crate::render::printable_lines(warning));
         }
         let recorded = std::iter::once(recording.frames).chain(recording.others);
         let directories = png.themed(png.frames.as_deref());
@@ -422,18 +422,18 @@ pub(super) async fn draw_with(
     // Every theme's image has the first's notices and warnings: only what differs is said again.
     let (first, _) = rendered.split_first().expect("an image for each theme");
     for notice in &first.notices {
-        eprintln!("projections: note: {notice}");
+        eprintln!("projections: note: {}", crate::render::printable_lines(notice));
     }
     for warning in &first.warnings {
-        eprintln!("projections: warning: {warning}");
+        eprintln!("projections: warning: {}", crate::render::printable_lines(warning));
     }
     let mut drawn = Drawn::Complete;
     for ((_, path), image) in images.iter().zip(&rendered) {
         for notice in image.notices.iter().filter(|notice| !first.notices.contains(notice)) {
-            eprintln!("projections: note: {notice}");
+            eprintln!("projections: note: {}", crate::render::printable_lines(notice));
         }
         if let Some(incomplete) = &image.incomplete {
-            eprintln!("projections: warning: {incomplete}");
+            eprintln!("projections: warning: {}", crate::render::printable_lines(incomplete));
         }
         drawn = drawn.and(save(path, &image.png, image.incomplete.is_none())?);
     }
@@ -444,7 +444,7 @@ pub(super) async fn draw_with(
 fn export_html(path: &Path, request: html_export::Request) -> Result<()> {
     let (notices, bytes) = html_export::write(path, &request)?;
     for notice in &notices {
-        eprintln!("projections: note: {notice}");
+        eprintln!("projections: note: {}", crate::render::printable_lines(notice));
     }
     if bytes > html_export::LARGE_BYTES {
         eprintln!(

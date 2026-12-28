@@ -1,7 +1,7 @@
 //! A comparison in a few lines, for a reader who sees only them: the top of a pull request artifact's source, which
 //! GitHub's Code view shows. Items are named as people know them (label, version, kind), never by ID.
 
-use super::{document_no_changes, items, plural, status_counts, text};
+use super::{document_no_changes, items, plural, printable, status_counts, text};
 use serde_json::Value;
 use std::collections::{HashMap, HashSet};
 
@@ -20,8 +20,14 @@ const GROUPS: &[(&str, &[&str], &str)] = &[
 const VERSION_ATTRIBUTES: &[&str] = &["version"];
 
 /// A document in a few lines: an extraction's counts; a comparison's counts, then up to [`PER_GROUP`] of its removed,
-/// added and modified items each, in the comparator's order with items before relationships, and how many more.
+/// added and modified items each, in the comparator's order with items before relationships, and how many more. Each
+/// line is [`printable`].
 pub fn brief(document: &Value) -> Vec<String> {
+    lines(document).iter().map(|line| printable(line).into_owned()).collect()
+}
+
+/// [`brief`]'s lines, as the document words them.
+fn lines(document: &Value) -> Vec<String> {
     if document["format"] != "projections.comparison" {
         let extraction = &document["extraction"];
         return vec![format!(

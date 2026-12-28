@@ -250,8 +250,9 @@ pub async fn show(directory: &Path, args: Show) -> Result<()> {
     let notices: Vec<String> = said.iter().cloned().chain(artifact::missing_input_notice(&value)).collect();
     let text = |value: &Value| {
         let mut text = render::extraction(value);
+        let composed = render::Notices::of(value);
         for notice in &said {
-            text.push_str(&format!("\nNote: {notice}\n"));
+            text.push_str(&format!("\nNote: {}\n", composed.printable(notice)));
         }
         text
     };

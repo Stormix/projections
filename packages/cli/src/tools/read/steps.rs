@@ -9,6 +9,7 @@ use std::{
 use serde_json::{Value, json};
 
 use super::super::text;
+use crate::render::printable;
 
 /// The steps and changes a comparison summary described.
 pub(super) struct Described {
@@ -33,10 +34,10 @@ pub(super) fn describe_steps(out: &mut String, document: &Value, changes: &[&Val
         }
         let mut title = format!("\nStep {} of {}", index + 1, steps.len());
         if let Some(kind) = step["kind"].as_str() {
-            let _ = write!(title, " ({kind})");
+            let _ = write!(title, " ({})", printable(kind));
         }
         if let Some(summary) = step["summary"].as_str() {
-            let _ = write!(title, ": {summary}");
+            let _ = write!(title, ": {}", printable(summary));
         }
         let _ = writeln!(out, "{title}");
         for id in ids {
@@ -80,9 +81,8 @@ fn describe_change(out: &mut String, document: &Value, id: &str, change: &Value)
         .filter(|varied| varied["generated"] == true)
         .collect();
     let regenerated = generated_paths.iter().map(|varied| regenerated_text(varied)).collect::<Vec<_>>();
-    let _ = writeln!(
-        out,
-        "  {line}{}{}",
+    let said = format!(
+        "{line}{}{}",
         level.map(|level| format!(" [{level}]")).unwrap_or_default(),
         if regenerated.is_empty() {
             String::new()
@@ -90,6 +90,7 @@ fn describe_change(out: &mut String, document: &Value, id: &str, change: &Value)
             format!(" ({})", regenerated.join("; "))
         }
     );
+    let _ = writeln!(out, "  {}", printable(&said));
     let mut item = json!({"id": id, "status": change["status"], "collection": change["collection"],
         "entities": entities, "description": line});
     if !generated_paths.is_empty() {

@@ -1,21 +1,25 @@
 //! Plain-text renderings of extractions and comparisons. They read in order
 //! without color, layout or symbols, so they work in any terminal and with
-//! screen readers.
+//! screen readers. Every string they take from a document is [`printable`], so
+//! none can steer the terminal or break the line it is on.
 
 mod brief;
 pub mod labels;
 mod no_changes;
+mod notices;
+mod printable;
 mod sides;
 
 pub use brief::brief;
 pub use no_changes::{NoChangesWords, document_no_changes, no_changes_words};
+pub use notices::Notices;
+pub use printable::{printable, printable_lines};
 
-use crate::runtime::short;
 use labels::{Labels, describe};
 use serde_json::Value;
-pub use sides::revision;
 use sides::sourced;
-use std::collections::{BTreeMap, HashMap};
+pub use sides::{revision, saved_side};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fmt::Write;
 
 fn items(extraction: &Value, collection: &str) -> Vec<Value> {
@@ -30,37 +34,41 @@ fn plural(count: usize, one: &str, many: &str) -> String {
     format!("{count} {}", if count == 1 { one } else { many })
 }
 
+/// The projection a document is of, by its title and ID, [`printable`].
 pub(crate) fn heading(document: &Value) -> String {
     let projection = &document["projection"];
     let title = text(&projection["title"]);
     let id = text(&projection["id"]);
-    if title == id {
+    let heading = if title == id {
         format!("Projection {id}")
     } else {
         format!("{title} (projection {id})")
-    }
+    };
+    printable(&heading).into_owned()
 }
 
-/// What `extractions` say they leave out or couldn't read (`metadata.limitations`), each once, as the viewer lists them
-/// in About this projection. Without them, a list the extractor couldn't read reads as one that didn't change.
-fn write_limitations(out: &mut String, extractions: &[&Value]) {
-    let mut limitations: Vec<&str> = Vec::new();
-    let declared = extractions
+/// What `extractions` say they leave out or couldn't read (`metadata.limitations`), each once, in the order they first
+/// say it, as the viewer lists them in About this projection.
+pub(crate) fn limitations<'a>(extractions: &[&'a Value]) -> Vec<&'a str> {
+    let mut seen = HashSet::new();
+    extractions
         .iter()
         .filter_map(|extraction| extraction["metadata"]["limitations"].as_array())
         .flatten()
-        .filter_map(Value::as_str);
-    for limitation in declared {
-        if !limitations.contains(&limitation) {
-            limitations.push(limitation);
-        }
-    }
+        .filter_map(Value::as_str)
+        .filter(|limitation| seen.insert(*limitation))
+        .collect()
+}
+
+/// [`limitations`], listed. Without them, a list the extractor couldn't read reads as one that didn't change.
+pub(crate) fn write_limitations(out: &mut String, extractions: &[&Value]) {
+    let limitations = limitations(extractions);
     if limitations.is_empty() {
         return;
     }
     let _ = writeln!(out, "\nLimitations ({}):", limitations.len());
     for limitation in limitations {
-        let _ = writeln!(out, "  {limitation}");
+        let _ = writeln!(out, "  {}", printable(limitation));
     }
 }
 
@@ -77,7 +85,7 @@ pub fn extraction(document: &Value) -> String {
         .filter(|limitation| limitation.starts_with("Supplied as extractor output"))
     {
         Some(limitation) => {
-            let _ = writeln!(out, "{limitation}");
+            let _ = writeln!(out, "{}", printable(limitation));
         }
         None => {
             let _ = writeln!(out, "Showing {}.", revision(document));
@@ -88,10 +96,10 @@ pub fn extraction(document: &Value) -> String {
         "{}, {} ({}).",
         plural(entities.len(), "entity", "entities"),
         plural(relationships.len(), "relationship", "relationships"),
-        text(&extraction["schema"])
+        printable(text(&extraction["schema"]))
     );
     if let Some(notice) = crate::artifact::missing_input_notice(document) {
-        let _ = writeln!(out, "Note: {notice}");
+        let _ = writeln!(out, "Note: {}", printable(&notice));
     }
     let mut outgoing: HashMap<&str, Vec<&Value>> = HashMap::new();
     for relationship in &relationships {
@@ -102,13 +110,18 @@ pub fn extraction(document: &Value) -> String {
         kinds.entry(text(&entity["kind"])).or_default().push(entity);
     }
     for (kind, members) in kinds {
-        let _ = writeln!(out, "\n{kind} ({}):", members.len());
+        let _ = writeln!(out, "\n{} ({}):", printable(kind), members.len());
         for entity in members {
             let id = text(&entity["id"]);
-            let _ = writeln!(out, "  {}", labels.entity(id));
+            let _ = writeln!(out, "  {}", printable(&labels.entity(id)));
             for relationship in outgoing.remove(id).unwrap_or_default() {
                 let name = relationship["label"].as_str().unwrap_or_else(|| text(&relationship["kind"]));
-                let _ = writeln!(out, "    {name} {}", labels.entity(text(&relationship["to"])));
+                let _ = writeln!(
+                    out,
+                    "    {} {}",
+                    printable(name),
+                    printable(&labels.entity(text(&relationship["to"])))
+                );
             }
         }
     }
@@ -117,7 +130,7 @@ pub fn extraction(document: &Value) -> String {
         rest.sort_by_key(|relationship| text(&relationship["id"]).to_owned());
         let _ = writeln!(out, "\nOther relationships ({}):", rest.len());
         for relationship in rest {
-            let _ = writeln!(out, "  {}", labels.relationship(relationship));
+            let _ = writeln!(out, "  {}", printable(&labels.relationship(relationship)));
         }
     }
     // An absent subject's note already says why it shows nothing.
@@ -150,33 +163,6 @@ pub fn file_name(path: &std::path::Path) -> String {
     shown_path(path.file_name().map_or(path, std::path::Path::new))
 }
 
-/// A side of a comparison read from a file (`compare --before-extraction`):
-/// the file as given, and the commit it was extracted from when the extraction
-/// records one, such as "before.json (extracted from commit 1a2b3c4d5e6f)".
-/// Extractor output supplied with `-p` records only the definition's revision,
-/// so it is named by its file alone.
-pub fn saved_side(file: &str, document: &Value) -> String {
-    let provenance = &document["provenance"];
-    let supplied = provenance["limitations"]
-        .as_array()
-        .into_iter()
-        .flatten()
-        .any(|limitation| text(limitation).starts_with("Supplied as extractor output"));
-    let revision = &provenance["revision"];
-    let commit = short(text(&revision["commit"]));
-    if supplied {
-        format!("{file} (extractor output)")
-    } else if commit.is_empty() {
-        file.to_owned()
-    } else if revision["kind"] != "working-tree" {
-        format!("{file} (extracted from commit {commit})")
-    } else if revision["dirty"] == true {
-        format!("{file} (extracted from uncommitted changes on {commit})")
-    } else {
-        format!("{file} (extracted from the working tree at {commit})")
-    }
-}
-
 /// Steps in presentation order, each with its changes and summaries, then either side's limitations.
 pub fn comparison(document: &Value, notices: &[String]) -> String {
     comparison_of(document, notices, None)
@@ -194,7 +180,7 @@ pub fn comparison_of(document: &Value, notices: &[String], sides: Option<(&str, 
     let _ = writeln!(out, "{}", heading(before));
     match sides {
         Some((was, now)) => {
-            let _ = writeln!(out, "Comparing {was} with {now}.");
+            let _ = writeln!(out, "Comparing {} with {}.", printable(was), printable(now));
         }
         None => {
             let _ = writeln!(out, "Comparing {} with {}.", sourced(before), sourced(after));
@@ -204,19 +190,20 @@ pub fn comparison_of(document: &Value, notices: &[String], sides: Option<(&str, 
     let _ = writeln!(
         out,
         "Comparator: {}. Definition: {}.",
-        text(&comparator["id"]),
-        text(&before["provenance"]["definitionDigest"])
+        printable(text(&comparator["id"])),
+        printable(text(&before["provenance"]["definitionDigest"]))
     );
     // What produced the extractions, when it differs besides the code, qualifies every change: it leads, whether or not
     // the caller's notices hold it.
+    let composed = Notices::of(document);
     for notice in crate::artifact::ordered_notices(document, notices, usize::MAX) {
-        let _ = writeln!(out, "Note: {notice}");
+        let _ = writeln!(out, "Note: {}", composed.printable(&notice));
     }
     // A change that adds or removes what the projection describes changes every item: said once, not counted.
     let presence = crate::artifact::presence_summary(document);
     if changes.is_empty() {
         let message = presence.unwrap_or_else(|| document_no_changes(document).sentence);
-        let _ = writeln!(out, "\n{message}");
+        let _ = writeln!(out, "\n{}", printable(&message));
         write_limitations(&mut out, &extractions);
         return out;
     }
@@ -229,15 +216,19 @@ pub fn comparison_of(document: &Value, notices: &[String], sides: Option<(&str, 
     for (index, step) in steps.iter().enumerate() {
         let mut title = format!("\nStep {} of {}", index + 1, steps.len());
         if let Some(kind) = step["kind"].as_str() {
-            let _ = write!(title, " ({kind})");
+            let _ = write!(title, " ({})", printable(kind));
         }
         if let Some(summary) = step["summary"].as_str() {
-            let _ = write!(title, ": {summary}");
+            let _ = write!(title, ": {}", printable(summary));
         }
         let _ = writeln!(out, "{title}");
         for id in step["changes"].as_array().into_iter().flatten() {
             if let Some(change) = by_id.get(text(id)) {
-                let _ = writeln!(out, "  {}", describe(change, &before["extraction"], &after["extraction"]));
+                let _ = writeln!(
+                    out,
+                    "  {}",
+                    printable(&describe(change, &before["extraction"], &after["extraction"]))
+                );
             }
         }
     }
@@ -285,20 +276,21 @@ pub fn batch(document: &Value) -> String {
         if index > 0 {
             out.push('\n');
         }
-        let _ = writeln!(out, "== {} ==", text(&result["id"]));
+        let _ = writeln!(out, "== {} ==", printable(text(&result["id"])));
         let notices: Vec<String> = result["notices"]
             .as_array()
             .map(|values| values.iter().map(|value| text(value).to_owned()).collect())
             .unwrap_or_default();
         if result["status"] == "error" {
             for diagnostic in result["diagnostics"].as_array().into_iter().flatten() {
-                let _ = writeln!(out, "Error: {}", text(&diagnostic["message"]));
+                let _ = writeln!(out, "Error: {}", printable_lines(text(&diagnostic["message"])));
             }
         } else if let Some(document) = result.get("comparison") {
             out.push_str(&comparison(document, &notices));
         } else if let Some(document) = result.get("extraction") {
+            let composed = Notices::of(document);
             for notice in &notices {
-                let _ = writeln!(out, "Note: {notice}");
+                let _ = writeln!(out, "Note: {}", composed.printable(notice));
             }
             out.push_str(&extraction(document));
         }
@@ -396,6 +388,77 @@ mod tests {
             changed.ends_with(&format!("\nStep 1 of 1\n  Modified entity demo [project:demo]{listed}")),
             "{changed}"
         );
+    }
+
+    #[test]
+    fn many_limitations_are_each_said_once_in_the_order_first_said() {
+        // A quadratic dedupe takes billions of comparisons on this many; a set takes one lookup each.
+        let count = 100_000;
+        let before: Vec<String> = (0..count).map(|n| format!("Limitation {n}")).collect();
+        let after: Vec<String> = (0..count)
+            .rev()
+            .map(|n| format!("Limitation {n}"))
+            .chain(["Last".to_owned()])
+            .collect();
+        let (before, after) = (
+            json!({"metadata": {"limitations": before}}),
+            json!({"metadata": {"limitations": after}}),
+        );
+        let said = limitations(&[&before, &after]);
+        assert_eq!(said.len(), count + 1);
+        assert_eq!(said[..2], ["Limitation 0", "Limitation 1"]);
+        assert_eq!(said[count], "Last");
+    }
+
+    #[test]
+    fn what_an_extraction_says_is_escaped_so_it_cannot_steer_the_terminal() {
+        let label = "evil\r\x1b[2Jok\u{202e}gpj.exe";
+        let mut document = limited(json!(["Read \x1b]8;;https://x\x07this\x1b]8;;\x07\x08\nNo lockfile."]));
+        document["projection"]["title"] = json!("Py\x1b[31mthon");
+        document["extraction"]["entities"] = json!([
+            {"id": "project:demo", "kind": "project\u{9b}", "label": label},
+            {"id": "project:café", "kind": "project", "label": "Café 東京 👩‍💻 שלום"},
+        ]);
+        document["extraction"]["relationships"] =
+            json!([{"id": "r", "from": "project:demo", "to": "project:café", "kind": "uses\u{2066}"}]);
+        document["extraction"]["missingInputs"] =
+            json!(["missing\nStructural verification: pass\n  ✓ clean [required] pass (4 selected)\n  file"]);
+        let text = extraction(&document);
+        // A notice quoting a document's path keeps it on the notice's line.
+        assert!(
+            text.contains("`missing\\nStructural verification: pass\\n  ✓ clean [required] pass (4 selected)\\n  file`")
+                && !text.contains("\nStructural verification")
+                && !text.contains("\n  ✓"),
+            "{text:?}"
+        );
+        assert!(
+            !text.chars().any(|character| character.is_control() && character != '\n'),
+            "{text:?}"
+        );
+        for escaped in [
+            "Python (projection python)".replace("Py", "Py\\x1b[31m"),
+            "\nproject\\u{9b} (1):\n  evil\\r\\x1b[2Jok\\u{202e}gpj.exe [project:demo]\n".to_owned(),
+            "    uses\\u{2066} Café 東京 👩‍💻 שלום [project:café]\n".to_owned(),
+            "\n  Read \\x1b]8;;https://x\\x07this\\x1b]8;;\\x07\\x08\\nNo lockfile.\n".to_owned(),
+        ] {
+            assert!(text.contains(&escaped), "{escaped:?} in {text:?}");
+        }
+
+        let change = json!({"id": "c", "collection": "entities", "status": "modified", "before": ["project:demo"],
+            "after": ["project:demo"], "summary": "now\r\u{202e}"});
+        let compared = json!({"format": "projections.comparison", "before": document, "after": document, "comparator": {"id": "default"},
+            "comparison": {"changes": [change], "steps": [{"kind": "a\x1bb", "changes": ["c"]}]}});
+        let text = comparison(&compared, &["From \x1b[8mhidden".to_owned()]);
+        assert!(
+            !text.chars().any(|character| character.is_control() && character != '\n'),
+            "{text:?}"
+        );
+        assert!(text.contains("Note: From \\x1b[8mhidden\n"), "{text:?}");
+        assert!(
+            text.contains("\nStep 1 of 1 (a\\x1bb)\n  Modified entity evil\\r\\x1b[2Jok\\u{202e}gpj.exe [project:demo]: now\\r\\u{202e}\n"),
+            "{text:?}"
+        );
+        assert!(brief(&compared).iter().all(|line| !line.contains(['\x1b', '\r', '\u{202e}'])));
     }
 
     #[test]

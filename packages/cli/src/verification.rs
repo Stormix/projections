@@ -3,6 +3,7 @@
 //! first, as a person reading a failed step needs them.
 
 use crate::colour::{Paint, Tone};
+use crate::render::{printable, printable_lines};
 use serde_json::Value;
 
 fn mark(enforcement: &str) -> &'static str {
@@ -33,15 +34,15 @@ pub fn painted_verification(document: &Value, paint: Paint) -> String {
     let mut text = format!(
         "{} {} ({}): {}\n",
         marked(paint, enforcement),
-        document["projection"].as_str().unwrap_or_default(),
-        document["rules"]["path"].as_str().unwrap_or_default(),
+        printable(document["projection"].as_str().unwrap_or_default()),
+        printable(document["rules"]["path"].as_str().unwrap_or_default()),
         paint.paint(
             Tone::of_enforcement(enforcement),
             document["enforcement"].as_str().unwrap_or_default()
         )
     );
     if let Some(message) = document["exceptions"]["message"].as_str() {
-        text.push_str(&format!("  {} {message}\n", paint.paint(Tone::Warn, "!")));
+        text.push_str(&format!("  {} {}\n", paint.paint(Tone::Warn, "!"), printable(message)));
     }
     if document["extraction"]["canonicalInputs"] == false {
         text.push_str("  Note: the extraction wasn't made with the definition's own inputs, so no exception is found stale or loose.\n");
@@ -49,10 +50,11 @@ pub fn painted_verification(document: &Value, paint: Paint) -> String {
     for (name, selector) in document["selectors"].as_object().into_iter().flatten() {
         for glob in selector["unmatchedGlobs"].as_array().into_iter().flatten() {
             text.push_str(&format!(
-                "  {} Selector `{name}`: `{}` {} matched nothing.\n",
+                "  {} Selector `{}`: `{}` {} matched nothing.\n",
                 paint.paint(Tone::Warn, "!"),
-                glob["field"].as_str().unwrap_or_default(),
-                glob["glob"].as_str().unwrap_or_default()
+                printable(name),
+                printable(glob["field"].as_str().unwrap_or_default()),
+                printable(glob["glob"].as_str().unwrap_or_default())
             ));
         }
     }
@@ -106,8 +108,8 @@ fn rule(result: &Value, paint: Paint) -> String {
     let mut summary = format!(
         "  {} {} [{}] {}",
         marked(paint, enforcement),
-        result["rule"].as_str().unwrap_or_default(),
-        result["level"].as_str().unwrap_or_default(),
+        printable(result["rule"].as_str().unwrap_or_default()),
+        printable(result["level"].as_str().unwrap_or_default()),
         rule_outcome(result)
     );
     match result["outcome"].as_str() {
@@ -115,13 +117,15 @@ fn rule(result: &Value, paint: Paint) -> String {
             ": {} unexcepted, {} excepted of {} selected",
             result["unexcepted"], result["excepted"], result["selected"]
         )),
-        Some("error") => summary.push_str(&format!(": {}", result["error"].as_str().unwrap_or_default())),
+        Some("error") => summary.push_str(&format!(": {}", printable_lines(result["error"].as_str().unwrap_or_default()))),
         Some("inconclusive") => summary.push_str(&format!(
             ": {}",
-            result["missing"]
-                .as_array()
-                .map(|missing| missing.iter().filter_map(Value::as_str).collect::<Vec<_>>().join("; "))
-                .unwrap_or_default()
+            printable(
+                &result["missing"]
+                    .as_array()
+                    .map(|missing| missing.iter().filter_map(Value::as_str).collect::<Vec<_>>().join("; "))
+                    .unwrap_or_default()
+            )
         )),
         _ => summary.push_str(&format!(" ({} selected)", result["selected"])),
     }
@@ -130,18 +134,18 @@ fn rule(result: &Value, paint: Paint) -> String {
     for violation in violations.iter().filter(|violation| violation.get("exception").is_none()) {
         text.push_str(&format!(
             "      {unexcepted} {}\n",
-            violation["message"].as_str().unwrap_or_default()
+            printable(violation["message"].as_str().unwrap_or_default())
         ));
         if let Some(at) = located(violation) {
-            text.push_str(&format!("        at {at}\n"));
+            text.push_str(&format!("        at {}\n", printable(&at)));
         }
         if let Some(rejection) = rejection(violation) {
-            text.push_str(&format!("        {rejection}\n"));
+            text.push_str(&format!("        {}\n", printable(&rejection)));
         }
     }
     let failed = marked(paint, "fail");
     for pointer in result["staleExceptions"].as_array().into_iter().flatten().filter_map(Value::as_str) {
-        text.push_str(&format!("      {failed} {}\n", stale_advice(result, pointer)));
+        text.push_str(&format!("      {failed} {}\n", printable(&stale_advice(result, pointer))));
     }
     for pointer in result["looseExceptions"].as_array().into_iter().flatten().filter_map(Value::as_str) {
         text.push_str(&format!("      {failed} {}\n", loose_advice(pointer)));
@@ -152,7 +156,7 @@ fn rule(result: &Value, paint: Paint) -> String {
             violation["message"].as_str().unwrap_or_default(),
             violation["exception"].as_str().unwrap_or_default()
         );
-        text.push_str(&format!("      {}\n", paint.paint(Tone::Muted, &line)));
+        text.push_str(&format!("      {}\n", paint.paint(Tone::Muted, &printable(&line))));
     }
     text
 }
@@ -212,7 +216,7 @@ pub fn batch_item(result: &Value) -> String {
     for diagnostic in result["verificationDiagnostics"].as_array().into_iter().flatten() {
         text.push_str(&format!(
             "Structural rules couldn't be enforced: {}\n",
-            diagnostic["message"].as_str().unwrap_or_default()
+            printable_lines(diagnostic["message"].as_str().unwrap_or_default())
         ));
     }
     text
@@ -231,8 +235,8 @@ pub fn painted_enforce(document: &Value, paint: Paint) -> String {
             text.push_str(&format!(
                 "{} {}: {}\n",
                 marked(paint, "fail"),
-                projection["projection"].as_str().unwrap_or_default(),
-                error["message"].as_str().unwrap_or_default()
+                printable(projection["projection"].as_str().unwrap_or_default()),
+                printable_lines(error["message"].as_str().unwrap_or_default())
             ));
         } else {
             text.push_str(&painted_verification(projection, paint));
