@@ -8,7 +8,7 @@
   <modelVersion>4.0.0</modelVersion>
   <groupId>com.githubnext.projections</groupId>
   <artifactId>projections-spring</artifactId>
-  <version>0.13.0</version>
+  <version>0.14.0</version>
   <packaging>jar</packaging>
   <name>Projections extractors: Spring</name>
   <description>The spring-di extractor built from public parts: a Spring Boot application's beans and the dependencies its own bean factory resolves, as named stages a team composes its conventions on</description>
@@ -37,7 +37,7 @@
     <dependency>
       <groupId>com.githubnext.projections</groupId>
       <artifactId>projections-extractor</artifactId>
-      <version>0.13.0</version>
+      <version>0.14.0</version>
     </dependency>
   </dependencies>
 </project>

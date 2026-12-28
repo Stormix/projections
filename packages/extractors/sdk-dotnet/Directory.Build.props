@@ -22,7 +22,7 @@
        checks them against packages.json. -->
   <PropertyGroup>
     <!-- The release version, in lockstep with the CLI: `tools version` writes it and checks it (docs/maintainers/releasing.md). -->
-    <Version>0.13.0</Version>
+    <Version>0.14.0</Version>
     <IsPackable>false</IsPackable>
     <Authors>GitHub</Authors>
     <Company>GitHub</Company>

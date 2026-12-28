@@ -8,7 +8,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "githubnext-projections-django"
-version = "0.13.0"
+version = "0.14.0"
 description = "Django for Projections extractors: the django-schema and django-migrations built-ins' library, to compose your conventions on"
 readme = "README.md"
 license = { text = "MIT" }
