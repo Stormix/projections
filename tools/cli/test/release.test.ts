@@ -391,3 +391,26 @@ test('entries that share a pointer are each reported at their own line', () => {
     rmSync(root, {recursive: true, force: true})
   }
 })
+
+test('pending removals are reported at their own entries when the removed list comes first', () => {
+  const root = repository()
+  try {
+    const removal = (schema: string) => ({schema, pointer: '/$defs/hook', replacement: 'A stage.', decision: '0068'})
+    const text = json({
+      description: 'Fields a v0 schema keeps only for compatibility.',
+      removed: [removal('conventions/v0'), removal('rules/v0')],
+      removals: [{...removal('rules/v0'), upgrade: 'None.'}],
+    })
+    mkdirSync(join(root, 'packages/schemas'), {recursive: true})
+    writeFileSync(join(root, 'packages/schemas/removed-in-v1.json'), text)
+    writeFileSync(join(root, 'Cargo.toml'), read(root, 'Cargo.toml').replace('version = "0.1.0"', 'version = "1.0.0"'))
+    const lines = versionProblems(root)
+      .filter(problem => problem.file === 'packages/schemas/removed-in-v1.json')
+      .map(problem => problem.line)
+    const pointerLines = text.split('\n').flatMap((line, index) => (line.includes('"pointer"') ? [index + 1] : []))
+    // The pending entry is the last pointer in the file, after the two done ones.
+    assert.deepEqual(lines, [pointerLines.at(-1)])
+  } finally {
+    rmSync(root, {recursive: true, force: true})
+  }
+})

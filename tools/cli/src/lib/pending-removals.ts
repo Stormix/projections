@@ -1,7 +1,8 @@
 // A major release replaces the schema versions before it (decision 0093), so it can't ship while the removal ledger for
 // that major (packages/schemas/removed-in-v<major>.json) still lists fields those schemas have yet to drop.
 import {arrayOf, isString, parseJson, shape} from './guards.ts'
-import {lineOf, type VersionProblem} from './release.ts'
+import {jsonLines} from './json-lines.ts'
+import type {VersionProblem} from './release.ts'
 import {readText} from './repo.ts'
 
 /** The first release major that replaces schema versions: 1.0.0 replaces the v0 schemas. */
@@ -29,13 +30,13 @@ export function pendingRemovals(root: string, version: string): VersionProblem[]
   const text = readText(root, file)
   if (text === undefined) return []
   const {removals} = parseJson(text, isLedger, file)
-  // Each entry's own `"pointer":` key, in order, so entries that share a pointer each get their own line.
-  const pointerKeys = [...text.matchAll(/"pointer"\s*:/gu)].map(match => match.index)
+  // Each entry's own line, by its place in the `removals` list, wherever that list sits in the file.
+  const lines = jsonLines(text)
   return removals.map((entry, position) => {
-    const index = pointerKeys[position] ?? -1
+    const line = lines.get(`/removals/${position}/pointer`)
     return {
       file,
-      ...(index < 0 ? {} : {line: lineOf(text, index)}),
+      ...(line === undefined ? {} : {line}),
       message: `${version} is a major release, but ${entry.schema} still has ${entry.pointer || 'its root'} to remove (${entry.replacement}): ship that schema's next major without it and remove the entry first`,
     }
   })
