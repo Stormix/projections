@@ -3,29 +3,6 @@
     {
       "confidence": "authoritative",
       "data": {
-        "app": "ledger",
-        "autoCreated": false,
-        "comment": null,
-        "managed": true,
-        "model": "ledger.Archive",
-        "tablespace": null
-      },
-      "evidence": [
-        {
-          "kind": "django-migration",
-          "location": {
-            "line": 19
-          },
-          "source": "ledger/migrations/0002_operations.py"
-        }
-      ],
-      "id": "table:ledger_archive",
-      "kind": "table",
-      "label": "ledger_archive"
-    },
-    {
-      "confidence": "authoritative",
-      "data": {
         "autoCreated": false,
         "autoNow": false,
         "autoNowAdd": false,
@@ -61,107 +38,6 @@
       "id": "column:table%3Aledger_archive/id",
       "kind": "column",
       "label": "id"
-    },
-    {
-      "confidence": "authoritative",
-      "data": {
-        "app": "ledger",
-        "autoCreated": false,
-        "comment": null,
-        "managed": true,
-        "model": "ledger.Entry",
-        "tablespace": null
-      },
-      "evidence": [
-        {
-          "kind": "django-migration",
-          "location": {
-            "line": 7
-          },
-          "source": "ledger/migrations/0001_initial.py"
-        }
-      ],
-      "id": "table:ledger_entries",
-      "kind": "table",
-      "label": "ledger_entries"
-    },
-    {
-      "confidence": "authoritative",
-      "data": {
-        "autoCreated": false,
-        "autoNow": false,
-        "autoNowAdd": false,
-        "collation": null,
-        "comment": null,
-        "databaseType": "bigint AUTO_INCREMENT",
-        "dbDefault": null,
-        "default": null,
-        "field": "id",
-        "fieldClass": "django.db.models.BigAutoField",
-        "generated": null,
-        "hasDefault": false,
-        "maxLength": null,
-        "nullable": false,
-        "persisted": null,
-        "precision": null,
-        "primaryKey": true,
-        "scale": null,
-        "table": "table:ledger_entries",
-        "tablespace": null,
-        "type": "BigAutoField",
-        "unique": true
-      },
-      "evidence": [
-        {
-          "kind": "django-migration",
-          "location": {
-            "line": 10
-          },
-          "source": "ledger/migrations/0001_initial.py"
-        }
-      ],
-      "id": "column:table%3Aledger_entries/id",
-      "kind": "column",
-      "label": "id"
-    },
-    {
-      "confidence": "authoritative",
-      "data": {
-        "autoCreated": false,
-        "autoNow": false,
-        "autoNowAdd": false,
-        "collation": null,
-        "comment": null,
-        "databaseType": "varchar(200)",
-        "dbDefault": null,
-        "default": null,
-        "field": "note",
-        "fieldClass": "django.db.models.CharField",
-        "generated": null,
-        "hasDefault": false,
-        "maxLength": 200,
-        "nullable": false,
-        "persisted": null,
-        "precision": null,
-        "primaryKey": false,
-        "scale": null,
-        "table": "table:ledger_entries",
-        "tablespace": null,
-        "type": "CharField",
-        "unique": false
-      },
-      "evidence": [
-        {
-          "kind": "django-migration",
-          "location": {
-            "line": 11
-          },
-          "source": "ledger/migrations/0001_initial.py"
-        }
-      ],
-      "id": "column:table%3Aledger_entries/note",
-      "kind": "column",
-      "label": "note"
     },
     {
       "confidence": "authoritative",
@@ -251,6 +127,84 @@
         "autoNowAdd": false,
         "collation": null,
         "comment": null,
+        "databaseType": "bigint AUTO_INCREMENT",
+        "dbDefault": null,
+        "default": null,
+        "field": "id",
+        "fieldClass": "django.db.models.BigAutoField",
+        "generated": null,
+        "hasDefault": false,
+        "maxLength": null,
+        "nullable": false,
+        "persisted": null,
+        "precision": null,
+        "primaryKey": true,
+        "scale": null,
+        "table": "table:ledger_entries",
+        "tablespace": null,
+        "type": "BigAutoField",
+        "unique": true
+      },
+      "evidence": [
+        {
+          "kind": "django-migration",
+          "location": {
+            "line": 10
+          },
+          "source": "ledger/migrations/0001_initial.py"
+        }
+      ],
+      "id": "column:table%3Aledger_entries/id",
+      "kind": "column",
+      "label": "id"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "autoCreated": false,
+        "autoNow": false,
+        "autoNowAdd": false,
+        "collation": null,
+        "comment": null,
+        "databaseType": "varchar(200)",
+        "dbDefault": null,
+        "default": null,
+        "field": "note",
+        "fieldClass": "django.db.models.CharField",
+        "generated": null,
+        "hasDefault": false,
+        "maxLength": 200,
+        "nullable": false,
+        "persisted": null,
+        "precision": null,
+        "primaryKey": false,
+        "scale": null,
+        "table": "table:ledger_entries",
+        "tablespace": null,
+        "type": "CharField",
+        "unique": false
+      },
+      "evidence": [
+        {
+          "kind": "django-migration",
+          "location": {
+            "line": 11
+          },
+          "source": "ledger/migrations/0001_initial.py"
+        }
+      ],
+      "id": "column:table%3Aledger_entries/note",
+      "kind": "column",
+      "label": "note"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "autoCreated": false,
+        "autoNow": false,
+        "autoNowAdd": false,
+        "collation": null,
+        "comment": null,
         "databaseType": "bool",
         "dbDefault": null,
         "default": false,
@@ -308,25 +262,35 @@
     {
       "confidence": "authoritative",
       "data": {
-        "columns": [
-          "id"
-        ],
-        "databaseName": null,
+        "columns": [],
+        "databaseName": "entry_amount_positive",
+        "definition": {
+          "args": [],
+          "class": "django.db.models.CheckConstraint",
+          "options": {
+            "condition": {
+              "call": "django.db.models.Q",
+              "kwargs": {
+                "amount__gte": 0
+              }
+            }
+          }
+        },
         "table": "table:ledger_entries",
-        "type": "primary-key"
+        "type": "check"
       },
       "evidence": [
         {
           "kind": "django-migration",
           "location": {
-            "line": 10
+            "line": 26
           },
-          "source": "ledger/migrations/0001_initial.py"
+          "source": "ledger/migrations/0002_operations.py"
         }
       ],
-      "id": "constraint:table%3Aledger_entries/primary-key/%5B%22id%22%5D",
+      "id": "constraint:table%3Aledger_entries/check/entry_amount_positive",
       "kind": "constraint",
-      "label": "primary-key (id)"
+      "label": "entry_amount_positive"
     },
     {
       "confidence": "authoritative",
@@ -362,35 +326,71 @@
     {
       "confidence": "authoritative",
       "data": {
-        "columns": [],
-        "databaseName": "entry_amount_positive",
-        "definition": {
-          "args": [],
-          "class": "django.db.models.CheckConstraint",
-          "options": {
-            "condition": {
-              "call": "django.db.models.Q",
-              "kwargs": {
-                "amount__gte": 0
-              }
-            }
-          }
-        },
+        "columns": [
+          "id"
+        ],
+        "databaseName": null,
         "table": "table:ledger_entries",
-        "type": "check"
+        "type": "primary-key"
       },
       "evidence": [
         {
           "kind": "django-migration",
           "location": {
-            "line": 26
+            "line": 10
+          },
+          "source": "ledger/migrations/0001_initial.py"
+        }
+      ],
+      "id": "constraint:table%3Aledger_entries/primary-key/%5B%22id%22%5D",
+      "kind": "constraint",
+      "label": "primary-key (id)"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "app": "ledger",
+        "autoCreated": false,
+        "comment": null,
+        "managed": true,
+        "model": "ledger.Archive",
+        "tablespace": null
+      },
+      "evidence": [
+        {
+          "kind": "django-migration",
+          "location": {
+            "line": 19
           },
           "source": "ledger/migrations/0002_operations.py"
         }
       ],
-      "id": "constraint:table%3Aledger_entries/check/entry_amount_positive",
-      "kind": "constraint",
-      "label": "entry_amount_positive"
+      "id": "table:ledger_archive",
+      "kind": "table",
+      "label": "ledger_archive"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "app": "ledger",
+        "autoCreated": false,
+        "comment": null,
+        "managed": true,
+        "model": "ledger.Entry",
+        "tablespace": null
+      },
+      "evidence": [
+        {
+          "kind": "django-migration",
+          "location": {
+            "line": 7
+          },
+          "source": "ledger/migrations/0001_initial.py"
+        }
+      ],
+      "id": "table:ledger_entries",
+      "kind": "table",
+      "label": "ledger_entries"
     }
   ],
   "metadata": {
@@ -463,10 +463,26 @@
           "source": "ledger/migrations/0002_operations.py"
         }
       ],
-      "from": "table:ledger_archive",
-      "id": "contains:table%3Aledger_archive/column%3Atable%253Aledger_archive%2Fid/",
-      "kind": "contains",
+      "from": "constraint:table%3Aledger_archive/primary-key/%5B%22id%22%5D",
+      "id": "constrains:constraint%3Atable%253Aledger_archive%2Fprimary-key%2F%255B%2522id%2522%255D/column%3Atable%253Aledger_archive%2Fid/",
+      "kind": "constrains",
       "to": "column:table%3Aledger_archive/id"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "django-migration",
+          "location": {
+            "line": 12
+          },
+          "source": "ledger/migrations/0002_operations.py"
+        }
+      ],
+      "from": "constraint:table%3Aledger_entries/index/entry_memo_idx",
+      "id": "constrains:constraint%3Atable%253Aledger_entries%2Findex%2Fentry_memo_idx/column%3Atable%253Aledger_entries%2Fnote/",
+      "kind": "constrains",
+      "to": "column:table%3Aledger_entries/note"
     },
     {
       "confidence": "authoritative",
@@ -479,9 +495,9 @@
           "source": "ledger/migrations/0001_initial.py"
         }
       ],
-      "from": "table:ledger_entries",
-      "id": "contains:table%3Aledger_entries/column%3Atable%253Aledger_entries%2Fid/",
-      "kind": "contains",
+      "from": "constraint:table%3Aledger_entries/primary-key/%5B%22id%22%5D",
+      "id": "constrains:constraint%3Atable%253Aledger_entries%2Fprimary-key%2F%255B%2522id%2522%255D/column%3Atable%253Aledger_entries%2Fid/",
+      "kind": "constrains",
       "to": "column:table%3Aledger_entries/id"
     },
     {
@@ -490,15 +506,31 @@
         {
           "kind": "django-migration",
           "location": {
-            "line": 11
+            "line": 19
           },
-          "source": "ledger/migrations/0001_initial.py"
+          "source": "ledger/migrations/0002_operations.py"
         }
       ],
-      "from": "table:ledger_entries",
-      "id": "contains:table%3Aledger_entries/column%3Atable%253Aledger_entries%2Fnote/",
+      "from": "table:ledger_archive",
+      "id": "contains:table%3Aledger_archive/column%3Atable%253Aledger_archive%2Fid/",
       "kind": "contains",
-      "to": "column:table%3Aledger_entries/note"
+      "to": "column:table%3Aledger_archive/id"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "django-migration",
+          "location": {
+            "line": 19
+          },
+          "source": "ledger/migrations/0002_operations.py"
+        }
+      ],
+      "from": "table:ledger_archive",
+      "id": "contains:table%3Aledger_archive/constraint%3Atable%253Aledger_archive%2Fprimary-key%2F%255B%2522id%2522%255D/",
+      "kind": "contains",
+      "to": "constraint:table%3Aledger_archive/primary-key/%5B%22id%22%5D"
     },
     {
       "confidence": "authoritative",
@@ -538,6 +570,38 @@
         {
           "kind": "django-migration",
           "location": {
+            "line": 10
+          },
+          "source": "ledger/migrations/0001_initial.py"
+        }
+      ],
+      "from": "table:ledger_entries",
+      "id": "contains:table%3Aledger_entries/column%3Atable%253Aledger_entries%2Fid/",
+      "kind": "contains",
+      "to": "column:table%3Aledger_entries/id"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "django-migration",
+          "location": {
+            "line": 11
+          },
+          "source": "ledger/migrations/0001_initial.py"
+        }
+      ],
+      "from": "table:ledger_entries",
+      "id": "contains:table%3Aledger_entries/column%3Atable%253Aledger_entries%2Fnote/",
+      "kind": "contains",
+      "to": "column:table%3Aledger_entries/note"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "django-migration",
+          "location": {
             "line": 15
           },
           "source": "ledger/migrations/0002_operations.py"
@@ -554,63 +618,15 @@
         {
           "kind": "django-migration",
           "location": {
-            "line": 19
+            "line": 26
           },
           "source": "ledger/migrations/0002_operations.py"
-        }
-      ],
-      "from": "table:ledger_archive",
-      "id": "contains:table%3Aledger_archive/constraint%3Atable%253Aledger_archive%2Fprimary-key%2F%255B%2522id%2522%255D/",
-      "kind": "contains",
-      "to": "constraint:table%3Aledger_archive/primary-key/%5B%22id%22%5D"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "django-migration",
-          "location": {
-            "line": 19
-          },
-          "source": "ledger/migrations/0002_operations.py"
-        }
-      ],
-      "from": "constraint:table%3Aledger_archive/primary-key/%5B%22id%22%5D",
-      "id": "constrains:constraint%3Atable%253Aledger_archive%2Fprimary-key%2F%255B%2522id%2522%255D/column%3Atable%253Aledger_archive%2Fid/",
-      "kind": "constrains",
-      "to": "column:table%3Aledger_archive/id"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "django-migration",
-          "location": {
-            "line": 10
-          },
-          "source": "ledger/migrations/0001_initial.py"
         }
       ],
       "from": "table:ledger_entries",
-      "id": "contains:table%3Aledger_entries/constraint%3Atable%253Aledger_entries%2Fprimary-key%2F%255B%2522id%2522%255D/",
+      "id": "contains:table%3Aledger_entries/constraint%3Atable%253Aledger_entries%2Fcheck%2Fentry_amount_positive/",
       "kind": "contains",
-      "to": "constraint:table%3Aledger_entries/primary-key/%5B%22id%22%5D"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "django-migration",
-          "location": {
-            "line": 10
-          },
-          "source": "ledger/migrations/0001_initial.py"
-        }
-      ],
-      "from": "constraint:table%3Aledger_entries/primary-key/%5B%22id%22%5D",
-      "id": "constrains:constraint%3Atable%253Aledger_entries%2Fprimary-key%2F%255B%2522id%2522%255D/column%3Atable%253Aledger_entries%2Fid/",
-      "kind": "constrains",
-      "to": "column:table%3Aledger_entries/id"
+      "to": "constraint:table%3Aledger_entries/check/entry_amount_positive"
     },
     {
       "confidence": "authoritative",
@@ -634,31 +650,15 @@
         {
           "kind": "django-migration",
           "location": {
-            "line": 12
+            "line": 10
           },
-          "source": "ledger/migrations/0002_operations.py"
-        }
-      ],
-      "from": "constraint:table%3Aledger_entries/index/entry_memo_idx",
-      "id": "constrains:constraint%3Atable%253Aledger_entries%2Findex%2Fentry_memo_idx/column%3Atable%253Aledger_entries%2Fnote/",
-      "kind": "constrains",
-      "to": "column:table%3Aledger_entries/note"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "django-migration",
-          "location": {
-            "line": 26
-          },
-          "source": "ledger/migrations/0002_operations.py"
+          "source": "ledger/migrations/0001_initial.py"
         }
       ],
       "from": "table:ledger_entries",
-      "id": "contains:table%3Aledger_entries/constraint%3Atable%253Aledger_entries%2Fcheck%2Fentry_amount_positive/",
+      "id": "contains:table%3Aledger_entries/constraint%3Atable%253Aledger_entries%2Fprimary-key%2F%255B%2522id%2522%255D/",
       "kind": "contains",
-      "to": "constraint:table%3Aledger_entries/check/entry_amount_positive"
+      "to": "constraint:table%3Aledger_entries/primary-key/%5B%22id%22%5D"
     }
   ],
   "schema": "database/v0"

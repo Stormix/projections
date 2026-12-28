@@ -11,7 +11,7 @@ from .._values import percent
 from . import _fields
 from ._fields import Backend
 from ._swappable import Models, path, setting
-from .constants import JSON_INTEGER_BITS
+from .constants import EXACT_INTEGER_BITS
 from ._expr import bounded_int
 from .python import (
     Attribute,
@@ -135,9 +135,10 @@ def value(expr: Expr) -> Any:
 
 
 def _number(text: str) -> Any:
-    """A number as JSON: an integer that fits in 64 bits, else a finite float, else its text as an expression."""
+    """A number as JSON: an integer exactly (the SDK writes one past JavaScript's safe-integer range as an exact number),
+    else a finite float, else its text as an expression."""
     plain = text.replace("_", "")
-    integer = bounded_int(plain, JSON_INTEGER_BITS) if _INTEGER.fullmatch(plain) else None
+    integer = bounded_int(plain, EXACT_INTEGER_BITS) if _INTEGER.fullmatch(plain) else None
     if integer is not None:
         return integer
     if _FLOAT.fullmatch(plain):

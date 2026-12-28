@@ -16,9 +16,10 @@ import {readFile} from 'node:fs/promises'
 import type {Presentation as PresentationDeclaration} from '@githubnext/projections-schemas'
 import {MAX_BASIS_PART_BYTES, MAX_BASIS_PARTS} from './extractor/constants/contract.generated.ts'
 import {say} from './extractor/messages.ts'
+import {decoded} from './extractor/exact-numbers-read.ts'
 
 export {DEFAULT_SCHEMA, PROTOCOL_VERSION, extraction, result} from './extractor/result.ts'
-export type {ExtractionFields, Items} from './extractor/result.ts'
+export type {BuiltExtraction, ExtractionFields, Items, NativeData} from './extractor/result.ts'
 export {Request, readRequest, request} from './extractor/request.ts'
 export {ToolError, ToolFailedError, ToolNotStartedError, ToolOutputTooLargeError} from './extractor/tool-error.ts'
 export type {ToolEnding} from './extractor/tool-error.ts'
@@ -107,14 +108,20 @@ export function basisDigest(of: Basis): string {
   return sha256(canonicalJson(of))
 }
 
-/** Earlier generated values, by declared path and basis. */
+/**
+ * A JSON value as an extractor holds one: a number past JavaScript's safe-integer range that a writer wrote as an exact
+ * number is a `bigint` when it is an integer (a double is a `number`), at any depth. `result()` writes it back as it was.
+ */
+export type NativeJson = null | boolean | number | bigint | string | readonly NativeJson[] | {readonly [key: string]: NativeJson}
+
+/** Earlier generated values, by declared path and basis, each as the extractor held it (`NativeJson`). */
 export interface Generations {
   /** How many values the snapshot holds. */
   readonly size: number
   /** The stored value for a declaration's `path` (its pattern, `*` segments and all) and a basis, if any. */
-  get: (path: string, basis: Basis) => Json | undefined
+  get: (path: string, basis: Basis) => NativeJson | undefined
   /** The stored value when there is one; otherwise `produce()`'s, generated now. */
-  generate: <Value extends Json>(path: string, basis: Basis, produce: () => Value | Promise<Value>) => Promise<Value>
+  generate: <Value extends NativeJson>(path: string, basis: Basis, produce: () => Value | Promise<Value>) => Promise<Value>
 }
 
 const key = (path: string, digest: string) => `${path}\u0000${digest}`
@@ -125,7 +132,7 @@ const key = (path: string, digest: string) => `${path}\u0000${digest}`
  * the store: an unreadable snapshot is empty.
  */
 export async function generations(request: {readonly generations?: {readonly file: string} | undefined}): Promise<Generations> {
-  const values = new Map<string, Json>()
+  const values = new Map<string, NativeJson>()
   const file = request.generations?.file
   if (file) {
     const text = await readFile(file, 'utf8').catch(() => '')
@@ -134,7 +141,8 @@ export async function generations(request: {readonly generations?: {readonly fil
       try {
         const entry = JSON.parse(line) as {path?: unknown; basis?: unknown; value?: Json}
         if (typeof entry.path === 'string' && typeof entry.basis === 'string' && 'value' in entry) {
-          values.set(key(entry.path, entry.basis), entry.value)
+          // As the extractor wrote it: the store holds what result() wrote ("Reserved forms").
+          values.set(key(entry.path, entry.basis), decoded(entry.value))
         }
       } catch {
         // A damaged line is skipped: the value is generated again.

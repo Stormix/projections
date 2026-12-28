@@ -3,29 +3,6 @@
     {
       "confidence": "authoritative",
       "data": {
-        "app": "probe",
-        "autoCreated": false,
-        "comment": null,
-        "managed": true,
-        "model": "probe.Probe",
-        "tablespace": null
-      },
-      "evidence": [
-        {
-          "kind": "django-migration",
-          "location": {
-            "line": 6
-          },
-          "source": "tests/probe/migrations/0001_initial.py"
-        }
-      ],
-      "id": "table:probe_probe",
-      "kind": "table",
-      "label": "probe_probe"
-    },
-    {
-      "confidence": "authoritative",
-      "data": {
         "autoCreated": false,
         "autoNow": false,
         "autoNowAdd": false,
@@ -84,6 +61,29 @@
       "id": "constraint:table%3Aprobe_probe/primary-key/%5B%22id%22%5D",
       "kind": "constraint",
       "label": "primary-key (id)"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "app": "probe",
+        "autoCreated": false,
+        "comment": null,
+        "managed": true,
+        "model": "probe.Probe",
+        "tablespace": null
+      },
+      "evidence": [
+        {
+          "kind": "django-migration",
+          "location": {
+            "line": 6
+          },
+          "source": "tests/probe/migrations/0001_initial.py"
+        }
+      ],
+      "id": "table:probe_probe",
+      "kind": "table",
+      "label": "probe_probe"
     }
   ],
   "metadata": {
@@ -125,6 +125,22 @@
           "source": "tests/probe/migrations/0001_initial.py"
         }
       ],
+      "from": "constraint:table%3Aprobe_probe/primary-key/%5B%22id%22%5D",
+      "id": "constrains:constraint%3Atable%253Aprobe_probe%2Fprimary-key%2F%255B%2522id%2522%255D/column%3Atable%253Aprobe_probe%2Fid/",
+      "kind": "constrains",
+      "to": "column:table%3Aprobe_probe/id"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "django-migration",
+          "location": {
+            "line": 6
+          },
+          "source": "tests/probe/migrations/0001_initial.py"
+        }
+      ],
       "from": "table:probe_probe",
       "id": "contains:table%3Aprobe_probe/column%3Atable%253Aprobe_probe%2Fid/",
       "kind": "contains",
@@ -145,22 +161,6 @@
       "id": "contains:table%3Aprobe_probe/constraint%3Atable%253Aprobe_probe%2Fprimary-key%2F%255B%2522id%2522%255D/",
       "kind": "contains",
       "to": "constraint:table%3Aprobe_probe/primary-key/%5B%22id%22%5D"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "django-migration",
-          "location": {
-            "line": 6
-          },
-          "source": "tests/probe/migrations/0001_initial.py"
-        }
-      ],
-      "from": "constraint:table%3Aprobe_probe/primary-key/%5B%22id%22%5D",
-      "id": "constrains:constraint%3Atable%253Aprobe_probe%2Fprimary-key%2F%255B%2522id%2522%255D/column%3Atable%253Aprobe_probe%2Fid/",
-      "kind": "constrains",
-      "to": "column:table%3Aprobe_probe/id"
     }
   ],
   "schema": "database/v0"

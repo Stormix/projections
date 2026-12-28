@@ -5,14 +5,15 @@
 //! as a team's own extractor composes them. [`run`] runs it with the machine's Python 3 ([`DEFAULT_LAUNCHERS`], never an
 //! interpreter the examined repository holds), isolated, with the Python SDK (`packages/cli/python`) and the built-in's
 //! libraries first on its path, and the request on stdin. `sys.path[0]` is its own directory, never the repository.
-//! Its extraction is read again here with `serde_json`, so its numbers are what a Rust built-in writes.
+//! Its extraction is read again here with `serde_json`, its exact numbers as the numbers they are
+//! (`numbers::read_written`), so its numbers are what a Rust built-in writes.
 
 mod interpreter;
 
 pub use interpreter::DEFAULT_LAUNCHERS;
 
 use anyhow::{Context as _, Result};
-use projections_extractor_sdk::{Context, Diagnostic, Failed, Scratch, exported, fail, take_warnings};
+use projections_extractor_sdk::{Context, Diagnostic, Failed, Scratch, exported, fail, numbers, take_warnings};
 use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
 
@@ -116,6 +117,7 @@ pub fn run(cx: &Context, program: &Program) -> Result<Value> {
             cx.warn(warning);
         }
     }
+    numbers::read_written(&mut value);
     let value = exported(value, program.schema)?;
     (program.validate)(&value)?;
     Ok(value)

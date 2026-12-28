@@ -3,29 +3,6 @@
     {
       "confidence": "authoritative",
       "data": {
-        "app": "inventory",
-        "autoCreated": false,
-        "comment": null,
-        "managed": true,
-        "model": "inventory.Product",
-        "tablespace": null
-      },
-      "evidence": [
-        {
-          "kind": "django-migration",
-          "location": {
-            "line": 6
-          },
-          "source": "inventory/migrations/0001_initial.py"
-        }
-      ],
-      "id": "table:inventory_product",
-      "kind": "table",
-      "label": "inventory_product"
-    },
-    {
-      "confidence": "authoritative",
-      "data": {
         "autoCreated": false,
         "autoNow": false,
         "autoNowAdd": false,
@@ -61,29 +38,6 @@
       "id": "column:table%3Ainventory_product/id",
       "kind": "column",
       "label": "id"
-    },
-    {
-      "confidence": "authoritative",
-      "data": {
-        "app": "sales",
-        "autoCreated": false,
-        "comment": null,
-        "managed": true,
-        "model": "sales.Product",
-        "tablespace": null
-      },
-      "evidence": [
-        {
-          "kind": "django-migration",
-          "location": {
-            "line": 7
-          },
-          "source": "sales/migrations/0001_initial.py"
-        }
-      ],
-      "id": "table:sales_product",
-      "kind": "table",
-      "label": "sales_product"
     },
     {
       "confidence": "authoritative",
@@ -127,58 +81,28 @@
     {
       "confidence": "authoritative",
       "data": {
-        "columns": [
-          "id"
-        ],
-        "databaseName": null,
-        "table": "table:inventory_product",
-        "type": "primary-key"
-      },
-      "evidence": [
-        {
-          "kind": "django-migration",
-          "location": {
-            "line": 6
-          },
-          "source": "inventory/migrations/0001_initial.py"
-        }
-      ],
-      "id": "constraint:table%3Ainventory_product/primary-key/%5B%22id%22%5D",
-      "kind": "constraint",
-      "label": "primary-key (id)"
-    },
-    {
-      "confidence": "authoritative",
-      "data": {
-        "columns": [
-          "id"
-        ],
-        "databaseName": null,
-        "table": "table:sales_product",
-        "type": "primary-key"
-      },
-      "evidence": [
-        {
-          "kind": "django-migration",
-          "location": {
-            "line": 8
-          },
-          "source": "sales/migrations/0001_initial.py"
-        }
-      ],
-      "id": "constraint:table%3Asales_product/primary-key/%5B%22id%22%5D",
-      "kind": "constraint",
-      "label": "primary-key (id)"
-    },
-    {
-      "confidence": "authoritative",
-      "data": {
-        "app": "sales",
-        "autoCreated": true,
+        "autoCreated": false,
+        "autoNow": false,
+        "autoNowAdd": false,
+        "collation": null,
         "comment": null,
-        "managed": true,
-        "model": "sales.Product_stock",
-        "tablespace": null
+        "databaseType": "integer",
+        "dbDefault": null,
+        "default": null,
+        "field": "from_product",
+        "fieldClass": "django.db.models.ForeignKey",
+        "generated": null,
+        "hasDefault": false,
+        "maxLength": null,
+        "nullable": false,
+        "persisted": null,
+        "precision": null,
+        "primaryKey": false,
+        "scale": null,
+        "table": "table:sales_product_stock",
+        "tablespace": null,
+        "type": "ForeignKey",
+        "unique": false
       },
       "evidence": [
         {
@@ -189,9 +113,9 @@
           "source": "sales/migrations/0001_initial.py"
         }
       ],
-      "id": "table:sales_product_stock",
-      "kind": "table",
-      "label": "sales_product_stock"
+      "id": "column:table%3Asales_product_stock/from_product_id",
+      "kind": "column",
+      "label": "from_product_id"
     },
     {
       "confidence": "authoritative",
@@ -243,45 +167,6 @@
         "databaseType": "integer",
         "dbDefault": null,
         "default": null,
-        "field": "from_product",
-        "fieldClass": "django.db.models.ForeignKey",
-        "generated": null,
-        "hasDefault": false,
-        "maxLength": null,
-        "nullable": false,
-        "persisted": null,
-        "precision": null,
-        "primaryKey": false,
-        "scale": null,
-        "table": "table:sales_product_stock",
-        "tablespace": null,
-        "type": "ForeignKey",
-        "unique": false
-      },
-      "evidence": [
-        {
-          "kind": "django-migration",
-          "location": {
-            "line": 9
-          },
-          "source": "sales/migrations/0001_initial.py"
-        }
-      ],
-      "id": "column:table%3Asales_product_stock/from_product_id",
-      "kind": "column",
-      "label": "from_product_id"
-    },
-    {
-      "confidence": "authoritative",
-      "data": {
-        "autoCreated": false,
-        "autoNow": false,
-        "autoNowAdd": false,
-        "collation": null,
-        "comment": null,
-        "databaseType": "integer",
-        "dbDefault": null,
-        "default": null,
         "field": "to_product",
         "fieldClass": "django.db.models.ForeignKey",
         "generated": null,
@@ -309,6 +194,162 @@
       "id": "column:table%3Asales_product_stock/to_product_id",
       "kind": "column",
       "label": "to_product_id"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "columns": [
+          "id"
+        ],
+        "databaseName": null,
+        "table": "table:inventory_product",
+        "type": "primary-key"
+      },
+      "evidence": [
+        {
+          "kind": "django-migration",
+          "location": {
+            "line": 6
+          },
+          "source": "inventory/migrations/0001_initial.py"
+        }
+      ],
+      "id": "constraint:table%3Ainventory_product/primary-key/%5B%22id%22%5D",
+      "kind": "constraint",
+      "label": "primary-key (id)"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "columns": [
+          "id"
+        ],
+        "databaseName": null,
+        "table": "table:sales_product",
+        "type": "primary-key"
+      },
+      "evidence": [
+        {
+          "kind": "django-migration",
+          "location": {
+            "line": 8
+          },
+          "source": "sales/migrations/0001_initial.py"
+        }
+      ],
+      "id": "constraint:table%3Asales_product/primary-key/%5B%22id%22%5D",
+      "kind": "constraint",
+      "label": "primary-key (id)"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "columns": [
+          "from_product_id"
+        ],
+        "databaseConstraint": true,
+        "databaseName": null,
+        "onDelete": {
+          "callable": "django.db.models.deletion.CASCADE"
+        },
+        "references": [
+          "id"
+        ],
+        "table": "table:sales_product_stock",
+        "target": "table:sales_product",
+        "targetModel": "sales.product",
+        "type": "foreign-key"
+      },
+      "evidence": [
+        {
+          "kind": "django-migration",
+          "location": {
+            "line": 9
+          },
+          "source": "sales/migrations/0001_initial.py"
+        }
+      ],
+      "id": "constraint:table%3Asales_product_stock/foreign-key/%5B%22from_product_id%22%5D",
+      "kind": "constraint",
+      "label": "foreign-key (from_product_id)"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "columns": [
+          "to_product_id"
+        ],
+        "databaseConstraint": true,
+        "databaseName": null,
+        "onDelete": {
+          "callable": "django.db.models.deletion.CASCADE"
+        },
+        "references": [
+          "id"
+        ],
+        "table": "table:sales_product_stock",
+        "target": "table:inventory_product",
+        "targetModel": "inventory.product",
+        "type": "foreign-key"
+      },
+      "evidence": [
+        {
+          "kind": "django-migration",
+          "location": {
+            "line": 9
+          },
+          "source": "sales/migrations/0001_initial.py"
+        }
+      ],
+      "id": "constraint:table%3Asales_product_stock/foreign-key/%5B%22to_product_id%22%5D",
+      "kind": "constraint",
+      "label": "foreign-key (to_product_id)"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "columns": [
+          "from_product_id"
+        ],
+        "databaseName": null,
+        "table": "table:sales_product_stock",
+        "type": "index"
+      },
+      "evidence": [
+        {
+          "kind": "django-migration",
+          "location": {
+            "line": 9
+          },
+          "source": "sales/migrations/0001_initial.py"
+        }
+      ],
+      "id": "constraint:table%3Asales_product_stock/index/%5B%22from_product_id%22%5D",
+      "kind": "constraint",
+      "label": "index (from_product_id)"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "columns": [
+          "to_product_id"
+        ],
+        "databaseName": null,
+        "table": "table:sales_product_stock",
+        "type": "index"
+      },
+      "evidence": [
+        {
+          "kind": "django-migration",
+          "location": {
+            "line": 9
+          },
+          "source": "sales/migrations/0001_initial.py"
+        }
+      ],
+      "id": "constraint:table%3Asales_product_stock/index/%5B%22to_product_id%22%5D",
+      "kind": "constraint",
+      "label": "index (to_product_id)"
     },
     {
       "confidence": "authoritative",
@@ -360,67 +401,58 @@
     {
       "confidence": "authoritative",
       "data": {
-        "columns": [
-          "from_product_id"
-        ],
-        "databaseName": null,
-        "table": "table:sales_product_stock",
-        "type": "index"
+        "app": "inventory",
+        "autoCreated": false,
+        "comment": null,
+        "managed": true,
+        "model": "inventory.Product",
+        "tablespace": null
       },
       "evidence": [
         {
           "kind": "django-migration",
           "location": {
-            "line": 9
+            "line": 6
           },
-          "source": "sales/migrations/0001_initial.py"
+          "source": "inventory/migrations/0001_initial.py"
         }
       ],
-      "id": "constraint:table%3Asales_product_stock/index/%5B%22from_product_id%22%5D",
-      "kind": "constraint",
-      "label": "index (from_product_id)"
+      "id": "table:inventory_product",
+      "kind": "table",
+      "label": "inventory_product"
     },
     {
       "confidence": "authoritative",
       "data": {
-        "columns": [
-          "from_product_id"
-        ],
-        "databaseConstraint": true,
-        "databaseName": null,
-        "onDelete": {
-          "callable": "django.db.models.deletion.CASCADE"
-        },
-        "references": [
-          "id"
-        ],
-        "table": "table:sales_product_stock",
-        "target": "table:sales_product",
-        "targetModel": "sales.product",
-        "type": "foreign-key"
+        "app": "sales",
+        "autoCreated": false,
+        "comment": null,
+        "managed": true,
+        "model": "sales.Product",
+        "tablespace": null
       },
       "evidence": [
         {
           "kind": "django-migration",
           "location": {
-            "line": 9
+            "line": 7
           },
           "source": "sales/migrations/0001_initial.py"
         }
       ],
-      "id": "constraint:table%3Asales_product_stock/foreign-key/%5B%22from_product_id%22%5D",
-      "kind": "constraint",
-      "label": "foreign-key (from_product_id)"
+      "id": "table:sales_product",
+      "kind": "table",
+      "label": "sales_product"
     },
     {
       "confidence": "authoritative",
       "data": {
-        "columns": [
-          "to_product_id"
-        ],
-        "databaseName": null,
-        "table": "table:sales_product_stock",
-        "type": "index"
+        "app": "sales",
+        "autoCreated": true,
+        "comment": null,
+        "managed": true,
+        "model": "sales.Product_stock",
+        "tablespace": null
       },
       "evidence": [
         {
@@ -431,41 +463,9 @@
           "source": "sales/migrations/0001_initial.py"
         }
       ],
-      "id": "constraint:table%3Asales_product_stock/index/%5B%22to_product_id%22%5D",
-      "kind": "constraint",
-      "label": "index (to_product_id)"
-    },
-    {
-      "confidence": "authoritative",
-      "data": {
-        "columns": [
-          "to_product_id"
-        ],
-        "databaseConstraint": true,
-        "databaseName": null,
-        "onDelete": {
-          "callable": "django.db.models.deletion.CASCADE"
-        },
-        "references": [
-          "id"
-        ],
-        "table": "table:sales_product_stock",
-        "target": "table:inventory_product",
-        "targetModel": "inventory.product",
-        "type": "foreign-key"
-      },
-      "evidence": [
-        {
-          "kind": "django-migration",
-          "location": {
-            "line": 9
-          },
-          "source": "sales/migrations/0001_initial.py"
-        }
-      ],
-      "id": "constraint:table%3Asales_product_stock/foreign-key/%5B%22to_product_id%22%5D",
-      "kind": "constraint",
-      "label": "foreign-key (to_product_id)"
+      "id": "table:sales_product_stock",
+      "kind": "table",
+      "label": "sales_product_stock"
     }
   ],
   "metadata": {
@@ -513,74 +513,10 @@
           "source": "inventory/migrations/0001_initial.py"
         }
       ],
-      "from": "table:inventory_product",
-      "id": "contains:table%3Ainventory_product/column%3Atable%253Ainventory_product%2Fid/",
-      "kind": "contains",
-      "to": "column:table%3Ainventory_product/id"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "django-migration",
-          "location": {
-            "line": 8
-          },
-          "source": "sales/migrations/0001_initial.py"
-        }
-      ],
-      "from": "table:sales_product",
-      "id": "contains:table%3Asales_product/column%3Atable%253Asales_product%2Fid/",
-      "kind": "contains",
-      "to": "column:table%3Asales_product/id"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "django-migration",
-          "location": {
-            "line": 6
-          },
-          "source": "inventory/migrations/0001_initial.py"
-        }
-      ],
-      "from": "table:inventory_product",
-      "id": "contains:table%3Ainventory_product/constraint%3Atable%253Ainventory_product%2Fprimary-key%2F%255B%2522id%2522%255D/",
-      "kind": "contains",
-      "to": "constraint:table%3Ainventory_product/primary-key/%5B%22id%22%5D"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "django-migration",
-          "location": {
-            "line": 6
-          },
-          "source": "inventory/migrations/0001_initial.py"
-        }
-      ],
       "from": "constraint:table%3Ainventory_product/primary-key/%5B%22id%22%5D",
       "id": "constrains:constraint%3Atable%253Ainventory_product%2Fprimary-key%2F%255B%2522id%2522%255D/column%3Atable%253Ainventory_product%2Fid/",
       "kind": "constrains",
       "to": "column:table%3Ainventory_product/id"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "django-migration",
-          "location": {
-            "line": 8
-          },
-          "source": "sales/migrations/0001_initial.py"
-        }
-      ],
-      "from": "table:sales_product",
-      "id": "contains:table%3Asales_product/constraint%3Atable%253Asales_product%2Fprimary-key%2F%255B%2522id%2522%255D/",
-      "kind": "contains",
-      "to": "constraint:table%3Asales_product/primary-key/%5B%22id%22%5D"
     },
     {
       "confidence": "authoritative",
@@ -609,25 +545,9 @@
           "source": "sales/migrations/0001_initial.py"
         }
       ],
-      "from": "table:sales_product_stock",
-      "id": "contains:table%3Asales_product_stock/column%3Atable%253Asales_product_stock%2Fid/",
-      "kind": "contains",
-      "to": "column:table%3Asales_product_stock/id"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "django-migration",
-          "location": {
-            "line": 9
-          },
-          "source": "sales/migrations/0001_initial.py"
-        }
-      ],
-      "from": "table:sales_product_stock",
-      "id": "contains:table%3Asales_product_stock/column%3Atable%253Asales_product_stock%2Ffrom_product_id/",
-      "kind": "contains",
+      "from": "constraint:table%3Asales_product_stock/foreign-key/%5B%22from_product_id%22%5D",
+      "id": "constrains:constraint%3Atable%253Asales_product_stock%2Fforeign-key%2F%255B%2522from_product_id%2522%255D/column%3Atable%253Asales_product_stock%2Ffrom_product_id/",
+      "kind": "constrains",
       "to": "column:table%3Asales_product_stock/from_product_id"
     },
     {
@@ -641,9 +561,9 @@
           "source": "sales/migrations/0001_initial.py"
         }
       ],
-      "from": "table:sales_product_stock",
-      "id": "contains:table%3Asales_product_stock/column%3Atable%253Asales_product_stock%2Fto_product_id/",
-      "kind": "contains",
+      "from": "constraint:table%3Asales_product_stock/foreign-key/%5B%22to_product_id%22%5D",
+      "id": "constrains:constraint%3Atable%253Asales_product_stock%2Fforeign-key%2F%255B%2522to_product_id%2522%255D/column%3Atable%253Asales_product_stock%2Fto_product_id/",
+      "kind": "constrains",
       "to": "column:table%3Asales_product_stock/to_product_id"
     },
     {
@@ -657,10 +577,26 @@
           "source": "sales/migrations/0001_initial.py"
         }
       ],
-      "from": "table:sales_product_stock",
-      "id": "contains:table%3Asales_product_stock/constraint%3Atable%253Asales_product_stock%2Fprimary-key%2F%255B%2522id%2522%255D/",
-      "kind": "contains",
-      "to": "constraint:table%3Asales_product_stock/primary-key/%5B%22id%22%5D"
+      "from": "constraint:table%3Asales_product_stock/index/%5B%22from_product_id%22%5D",
+      "id": "constrains:constraint%3Atable%253Asales_product_stock%2Findex%2F%255B%2522from_product_id%2522%255D/column%3Atable%253Asales_product_stock%2Ffrom_product_id/",
+      "kind": "constrains",
+      "to": "column:table%3Asales_product_stock/from_product_id"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "django-migration",
+          "location": {
+            "line": 9
+          },
+          "source": "sales/migrations/0001_initial.py"
+        }
+      ],
+      "from": "constraint:table%3Asales_product_stock/index/%5B%22to_product_id%22%5D",
+      "id": "constrains:constraint%3Atable%253Asales_product_stock%2Findex%2F%255B%2522to_product_id%2522%255D/column%3Atable%253Asales_product_stock%2Fto_product_id/",
+      "kind": "constrains",
+      "to": "column:table%3Asales_product_stock/to_product_id"
     },
     {
       "confidence": "authoritative",
@@ -677,22 +613,6 @@
       "id": "constrains:constraint%3Atable%253Asales_product_stock%2Fprimary-key%2F%255B%2522id%2522%255D/column%3Atable%253Asales_product_stock%2Fid/",
       "kind": "constrains",
       "to": "column:table%3Asales_product_stock/id"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "django-migration",
-          "location": {
-            "line": 9
-          },
-          "source": "sales/migrations/0001_initial.py"
-        }
-      ],
-      "from": "table:sales_product_stock",
-      "id": "contains:table%3Asales_product_stock/constraint%3Atable%253Asales_product_stock%2Funique%2F%255B%2522from_product_id%2522%252C%2522to_product_id%2522%255D/",
-      "kind": "contains",
-      "to": "constraint:table%3Asales_product_stock/unique/%5B%22from_product_id%22%2C%22to_product_id%22%5D"
     },
     {
       "confidence": "authoritative",
@@ -732,15 +652,63 @@
         {
           "kind": "django-migration",
           "location": {
-            "line": 9
+            "line": 6
+          },
+          "source": "inventory/migrations/0001_initial.py"
+        }
+      ],
+      "from": "table:inventory_product",
+      "id": "contains:table%3Ainventory_product/column%3Atable%253Ainventory_product%2Fid/",
+      "kind": "contains",
+      "to": "column:table%3Ainventory_product/id"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "django-migration",
+          "location": {
+            "line": 6
+          },
+          "source": "inventory/migrations/0001_initial.py"
+        }
+      ],
+      "from": "table:inventory_product",
+      "id": "contains:table%3Ainventory_product/constraint%3Atable%253Ainventory_product%2Fprimary-key%2F%255B%2522id%2522%255D/",
+      "kind": "contains",
+      "to": "constraint:table%3Ainventory_product/primary-key/%5B%22id%22%5D"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "django-migration",
+          "location": {
+            "line": 8
           },
           "source": "sales/migrations/0001_initial.py"
         }
       ],
-      "from": "table:sales_product_stock",
-      "id": "contains:table%3Asales_product_stock/constraint%3Atable%253Asales_product_stock%2Findex%2F%255B%2522from_product_id%2522%255D/",
+      "from": "table:sales_product",
+      "id": "contains:table%3Asales_product/column%3Atable%253Asales_product%2Fid/",
       "kind": "contains",
-      "to": "constraint:table%3Asales_product_stock/index/%5B%22from_product_id%22%5D"
+      "to": "column:table%3Asales_product/id"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "django-migration",
+          "location": {
+            "line": 8
+          },
+          "source": "sales/migrations/0001_initial.py"
+        }
+      ],
+      "from": "table:sales_product",
+      "id": "contains:table%3Asales_product/constraint%3Atable%253Asales_product%2Fprimary-key%2F%255B%2522id%2522%255D/",
+      "kind": "contains",
+      "to": "constraint:table%3Asales_product/primary-key/%5B%22id%22%5D"
     },
     {
       "confidence": "authoritative",
@@ -753,10 +721,42 @@
           "source": "sales/migrations/0001_initial.py"
         }
       ],
-      "from": "constraint:table%3Asales_product_stock/index/%5B%22from_product_id%22%5D",
-      "id": "constrains:constraint%3Atable%253Asales_product_stock%2Findex%2F%255B%2522from_product_id%2522%255D/column%3Atable%253Asales_product_stock%2Ffrom_product_id/",
-      "kind": "constrains",
+      "from": "table:sales_product_stock",
+      "id": "contains:table%3Asales_product_stock/column%3Atable%253Asales_product_stock%2Ffrom_product_id/",
+      "kind": "contains",
       "to": "column:table%3Asales_product_stock/from_product_id"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "django-migration",
+          "location": {
+            "line": 9
+          },
+          "source": "sales/migrations/0001_initial.py"
+        }
+      ],
+      "from": "table:sales_product_stock",
+      "id": "contains:table%3Asales_product_stock/column%3Atable%253Asales_product_stock%2Fid/",
+      "kind": "contains",
+      "to": "column:table%3Asales_product_stock/id"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "django-migration",
+          "location": {
+            "line": 9
+          },
+          "source": "sales/migrations/0001_initial.py"
+        }
+      ],
+      "from": "table:sales_product_stock",
+      "id": "contains:table%3Asales_product_stock/column%3Atable%253Asales_product_stock%2Fto_product_id/",
+      "kind": "contains",
+      "to": "column:table%3Asales_product_stock/to_product_id"
     },
     {
       "confidence": "authoritative",
@@ -785,10 +785,10 @@
           "source": "sales/migrations/0001_initial.py"
         }
       ],
-      "from": "constraint:table%3Asales_product_stock/foreign-key/%5B%22from_product_id%22%5D",
-      "id": "constrains:constraint%3Atable%253Asales_product_stock%2Fforeign-key%2F%255B%2522from_product_id%2522%255D/column%3Atable%253Asales_product_stock%2Ffrom_product_id/",
-      "kind": "constrains",
-      "to": "column:table%3Asales_product_stock/from_product_id"
+      "from": "table:sales_product_stock",
+      "id": "contains:table%3Asales_product_stock/constraint%3Atable%253Asales_product_stock%2Fforeign-key%2F%255B%2522to_product_id%2522%255D/",
+      "kind": "contains",
+      "to": "constraint:table%3Asales_product_stock/foreign-key/%5B%22to_product_id%22%5D"
     },
     {
       "confidence": "authoritative",
@@ -801,26 +801,10 @@
           "source": "sales/migrations/0001_initial.py"
         }
       ],
-      "from": "constraint:table%3Asales_product_stock/foreign-key/%5B%22from_product_id%22%5D",
-      "id": "references:constraint%3Atable%253Asales_product_stock%2Fforeign-key%2F%255B%2522from_product_id%2522%255D/table%3Asales_product/",
-      "kind": "references",
-      "to": "table:sales_product"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "django-migration",
-          "location": {
-            "line": 9
-          },
-          "source": "sales/migrations/0001_initial.py"
-        }
-      ],
-      "from": "column:table%3Asales_product_stock/from_product_id",
-      "id": "foreign-key:column%3Atable%253Asales_product_stock%2Ffrom_product_id/column%3Atable%253Asales_product%2Fid/constraint%3Atable%253Asales_product_stock%2Fforeign-key%2F%255B%2522from_product_id%2522%255D",
-      "kind": "foreign-key",
-      "to": "column:table%3Asales_product/id"
+      "from": "table:sales_product_stock",
+      "id": "contains:table%3Asales_product_stock/constraint%3Atable%253Asales_product_stock%2Findex%2F%255B%2522from_product_id%2522%255D/",
+      "kind": "contains",
+      "to": "constraint:table%3Asales_product_stock/index/%5B%22from_product_id%22%5D"
     },
     {
       "confidence": "authoritative",
@@ -849,10 +833,10 @@
           "source": "sales/migrations/0001_initial.py"
         }
       ],
-      "from": "constraint:table%3Asales_product_stock/index/%5B%22to_product_id%22%5D",
-      "id": "constrains:constraint%3Atable%253Asales_product_stock%2Findex%2F%255B%2522to_product_id%2522%255D/column%3Atable%253Asales_product_stock%2Fto_product_id/",
-      "kind": "constrains",
-      "to": "column:table%3Asales_product_stock/to_product_id"
+      "from": "table:sales_product_stock",
+      "id": "contains:table%3Asales_product_stock/constraint%3Atable%253Asales_product_stock%2Fprimary-key%2F%255B%2522id%2522%255D/",
+      "kind": "contains",
+      "to": "constraint:table%3Asales_product_stock/primary-key/%5B%22id%22%5D"
     },
     {
       "confidence": "authoritative",
@@ -866,9 +850,9 @@
         }
       ],
       "from": "table:sales_product_stock",
-      "id": "contains:table%3Asales_product_stock/constraint%3Atable%253Asales_product_stock%2Fforeign-key%2F%255B%2522to_product_id%2522%255D/",
+      "id": "contains:table%3Asales_product_stock/constraint%3Atable%253Asales_product_stock%2Funique%2F%255B%2522from_product_id%2522%252C%2522to_product_id%2522%255D/",
       "kind": "contains",
-      "to": "constraint:table%3Asales_product_stock/foreign-key/%5B%22to_product_id%22%5D"
+      "to": "constraint:table%3Asales_product_stock/unique/%5B%22from_product_id%22%2C%22to_product_id%22%5D"
     },
     {
       "confidence": "authoritative",
@@ -881,26 +865,10 @@
           "source": "sales/migrations/0001_initial.py"
         }
       ],
-      "from": "constraint:table%3Asales_product_stock/foreign-key/%5B%22to_product_id%22%5D",
-      "id": "constrains:constraint%3Atable%253Asales_product_stock%2Fforeign-key%2F%255B%2522to_product_id%2522%255D/column%3Atable%253Asales_product_stock%2Fto_product_id/",
-      "kind": "constrains",
-      "to": "column:table%3Asales_product_stock/to_product_id"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "django-migration",
-          "location": {
-            "line": 9
-          },
-          "source": "sales/migrations/0001_initial.py"
-        }
-      ],
-      "from": "constraint:table%3Asales_product_stock/foreign-key/%5B%22to_product_id%22%5D",
-      "id": "references:constraint%3Atable%253Asales_product_stock%2Fforeign-key%2F%255B%2522to_product_id%2522%255D/table%3Ainventory_product/",
-      "kind": "references",
-      "to": "table:inventory_product"
+      "from": "column:table%3Asales_product_stock/from_product_id",
+      "id": "foreign-key:column%3Atable%253Asales_product_stock%2Ffrom_product_id/column%3Atable%253Asales_product%2Fid/constraint%3Atable%253Asales_product_stock%2Fforeign-key%2F%255B%2522from_product_id%2522%255D",
+      "kind": "foreign-key",
+      "to": "column:table%3Asales_product/id"
     },
     {
       "confidence": "authoritative",
@@ -917,6 +885,38 @@
       "id": "foreign-key:column%3Atable%253Asales_product_stock%2Fto_product_id/column%3Atable%253Ainventory_product%2Fid/constraint%3Atable%253Asales_product_stock%2Fforeign-key%2F%255B%2522to_product_id%2522%255D",
       "kind": "foreign-key",
       "to": "column:table%3Ainventory_product/id"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "django-migration",
+          "location": {
+            "line": 9
+          },
+          "source": "sales/migrations/0001_initial.py"
+        }
+      ],
+      "from": "constraint:table%3Asales_product_stock/foreign-key/%5B%22from_product_id%22%5D",
+      "id": "references:constraint%3Atable%253Asales_product_stock%2Fforeign-key%2F%255B%2522from_product_id%2522%255D/table%3Asales_product/",
+      "kind": "references",
+      "to": "table:sales_product"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "django-migration",
+          "location": {
+            "line": 9
+          },
+          "source": "sales/migrations/0001_initial.py"
+        }
+      ],
+      "from": "constraint:table%3Asales_product_stock/foreign-key/%5B%22to_product_id%22%5D",
+      "id": "references:constraint%3Atable%253Asales_product_stock%2Fforeign-key%2F%255B%2522to_product_id%2522%255D/table%3Ainventory_product/",
+      "kind": "references",
+      "to": "table:inventory_product"
     }
   ],
   "schema": "database/v0"

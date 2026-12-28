@@ -28,6 +28,7 @@ import sys
 
 from ._canonical import canonical_json
 from ._contract import DEFAULT_SCHEMA, MAX_BASIS_PART_BYTES, MAX_BASIS_PARTS, MAX_WARNINGS, PROTOCOL_VERSION
+from ._exact_numbers import _with_exact_numbers
 from ._extraction import extraction
 from ._files import _listed, _listed_before, _walk
 from ._generations import Generations, basis, basis_digest, generations, sha256
@@ -429,11 +430,14 @@ _written = False
 
 def result(entities=(), relationships=(), *, schema=None, **fields):
     """Publishes the extraction, to the file the request names in `result` or else to stdout, with the warnings `warn()`
-    reported beside it, and returns it. Call it once, with everything; see `extraction()`."""
+    reported beside it, and returns it as written. Call it once, with everything; see `extraction()`. It is the
+    extraction's writer: in its items' `data` and its `metadata`, a number past JavaScript's safe-integer range (an
+    `int`, or an integer-valued `float`) is an exact number, `{"exactNumber": "<text>"}`, and a real object that looks
+    like one is escaped with `~` ("Exact numbers" in the extractions contract)."""
     global _written
     if _written:
         raise RuntimeError(_say("result_written_twice", function="result()"))
-    document = extraction(entities, relationships, schema=schema, **fields)
+    document = _with_exact_numbers(extraction(entities, relationships, schema=schema, **fields))
     # The warnings travel beside the extraction; Projections takes them off before reading it.
     text = _json(dict(document, warnings=_warnings) if _warnings else document)
     with _stdout_lock:

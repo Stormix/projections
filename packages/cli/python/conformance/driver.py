@@ -33,9 +33,36 @@ def _extract(case):
     if "fail" in case:
         projections.fail(*case["fail"])
     if "result" in case:
-        projections.result(**case["result"])
+        store = projections.generations(projections.request) if "generations" in case else None
+        projections.result(**_native(case["result"], store, projections.request))
     else:
         sys.stdout.write(json.dumps(checked, ensure_ascii=False))
+
+
+def _native(value, store, request):
+    """`value` with each `{"native": [type, text]}` in it the number a Python extractor holds: a `double` as a float,
+    and an `int64`, `uint64` or any-size `integer` as an int; each `{"replayed": [path, model]}` the value `store`
+    holds for that path and a basis of that model alone; and each `{"input": name}` that input as `request.inputs`
+    reads it."""
+    import projections
+
+    if isinstance(value, list):
+        return [_native(item, store, request) for item in value]
+    if not isinstance(value, dict):
+        return value
+    if list(value) == ["native"]:
+        kind, text = value["native"]
+        return float(text) if kind == "double" else int(text)
+    if list(value) == ["replayed"]:
+        path, model = value["replayed"]
+
+        def missing():
+            raise KeyError(f"the generation store holds no value for {path} and a basis of model {model}")
+
+        return store.generate(path, projections.basis({"model": model}), missing)
+    if list(value) == ["input"]:
+        return request.inputs[value["input"]]
+    return {key: _native(item, store, request) for key, item in value.items()}
 
 
 def _protocol(case):

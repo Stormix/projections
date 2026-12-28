@@ -3,25 +3,41 @@
     {
       "confidence": "authoritative",
       "data": {
-        "app": "catalog",
         "autoCreated": false,
+        "autoNow": false,
+        "autoNowAdd": false,
+        "collation": null,
         "comment": null,
-        "managed": true,
-        "model": "catalog.Book",
-        "tablespace": null
+        "databaseType": "bigint",
+        "dbDefault": null,
+        "default": null,
+        "field": "author",
+        "fieldClass": "django.db.models.ForeignKey",
+        "generated": null,
+        "hasDefault": false,
+        "maxLength": null,
+        "nullable": false,
+        "persisted": null,
+        "precision": null,
+        "primaryKey": false,
+        "scale": null,
+        "table": "table:catalog_book",
+        "tablespace": null,
+        "type": "ForeignKey",
+        "unique": false
       },
       "evidence": [
         {
           "kind": "django-migration",
           "location": {
-            "line": 26
+            "line": 35
           },
           "source": "bookshop/catalog/migrations/0001_initial.py"
         }
       ],
-      "id": "table:catalog_book",
-      "kind": "table",
-      "label": "catalog_book"
+      "id": "column:table%3Acatalog_book/author_id",
+      "kind": "column",
+      "label": "author_id"
     },
     {
       "confidence": "authoritative",
@@ -61,6 +77,45 @@
       "id": "column:table%3Acatalog_book/id",
       "kind": "column",
       "label": "id"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "autoCreated": false,
+        "autoNow": false,
+        "autoNowAdd": false,
+        "collation": null,
+        "comment": null,
+        "databaseType": "varchar(13)",
+        "dbDefault": null,
+        "default": null,
+        "field": "isbn",
+        "fieldClass": "django.db.models.CharField",
+        "generated": null,
+        "hasDefault": false,
+        "maxLength": 13,
+        "nullable": true,
+        "persisted": null,
+        "precision": null,
+        "primaryKey": false,
+        "scale": null,
+        "table": "table:catalog_book",
+        "tablespace": null,
+        "type": "CharField",
+        "unique": true
+      },
+      "evidence": [
+        {
+          "kind": "django-migration",
+          "location": {
+            "line": 19
+          },
+          "source": "bookshop/catalog/migrations/0002_book_isbn_alter_book_price.py"
+        }
+      ],
+      "id": "column:table%3Acatalog_book/isbn",
+      "kind": "column",
+      "label": "isbn"
     },
     {
       "confidence": "authoritative",
@@ -190,7 +245,7 @@
         "databaseType": "bigint",
         "dbDefault": null,
         "default": null,
-        "field": "author",
+        "field": "book",
         "fieldClass": "django.db.models.ForeignKey",
         "generated": null,
         "hasDefault": false,
@@ -200,7 +255,7 @@
         "precision": null,
         "primaryKey": false,
         "scale": null,
-        "table": "table:catalog_book",
+        "table": "table:catalog_book_tags",
         "tablespace": null,
         "type": "ForeignKey",
         "unique": false
@@ -209,14 +264,53 @@
         {
           "kind": "django-migration",
           "location": {
-            "line": 35
+            "line": 39
           },
           "source": "bookshop/catalog/migrations/0001_initial.py"
         }
       ],
-      "id": "column:table%3Acatalog_book/author_id",
+      "id": "column:table%3Acatalog_book_tags/book_id",
       "kind": "column",
-      "label": "author_id"
+      "label": "book_id"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "autoCreated": true,
+        "autoNow": false,
+        "autoNowAdd": false,
+        "collation": null,
+        "comment": null,
+        "databaseType": "bigint",
+        "dbDefault": null,
+        "default": null,
+        "field": "id",
+        "fieldClass": "django.db.models.BigAutoField",
+        "generated": null,
+        "hasDefault": false,
+        "maxLength": null,
+        "nullable": false,
+        "persisted": null,
+        "precision": null,
+        "primaryKey": true,
+        "scale": null,
+        "table": "table:catalog_book_tags",
+        "tablespace": null,
+        "type": "BigAutoField",
+        "unique": true
+      },
+      "evidence": [
+        {
+          "kind": "django-migration",
+          "location": {
+            "line": 39
+          },
+          "source": "bookshop/catalog/migrations/0001_initial.py"
+        }
+      ],
+      "id": "column:table%3Acatalog_book_tags/id",
+      "kind": "column",
+      "label": "id"
     },
     {
       "confidence": "authoritative",
@@ -226,59 +320,36 @@
         "autoNowAdd": false,
         "collation": null,
         "comment": null,
-        "databaseType": "varchar(13)",
+        "databaseType": "bigint",
         "dbDefault": null,
         "default": null,
-        "field": "isbn",
-        "fieldClass": "django.db.models.CharField",
+        "field": "tag",
+        "fieldClass": "django.db.models.ForeignKey",
         "generated": null,
         "hasDefault": false,
-        "maxLength": 13,
-        "nullable": true,
+        "maxLength": null,
+        "nullable": false,
         "persisted": null,
         "precision": null,
         "primaryKey": false,
         "scale": null,
-        "table": "table:catalog_book",
+        "table": "table:catalog_book_tags",
         "tablespace": null,
-        "type": "CharField",
-        "unique": true
+        "type": "ForeignKey",
+        "unique": false
       },
       "evidence": [
         {
           "kind": "django-migration",
           "location": {
-            "line": 19
-          },
-          "source": "bookshop/catalog/migrations/0002_book_isbn_alter_book_price.py"
-        }
-      ],
-      "id": "column:table%3Acatalog_book/isbn",
-      "kind": "column",
-      "label": "isbn"
-    },
-    {
-      "confidence": "authoritative",
-      "data": {
-        "app": "catalog",
-        "autoCreated": false,
-        "comment": null,
-        "managed": true,
-        "model": "catalog.Tag",
-        "tablespace": null
-      },
-      "evidence": [
-        {
-          "kind": "django-migration",
-          "location": {
-            "line": 19
+            "line": 39
           },
           "source": "bookshop/catalog/migrations/0001_initial.py"
         }
       ],
-      "id": "table:catalog_tags",
-      "kind": "table",
-      "label": "catalog_tags"
+      "id": "column:table%3Acatalog_book_tags/tag_id",
+      "kind": "column",
+      "label": "tag_id"
     },
     {
       "confidence": "authoritative",
@@ -361,29 +432,6 @@
     {
       "confidence": "authoritative",
       "data": {
-        "app": "catalog",
-        "autoCreated": false,
-        "comment": null,
-        "managed": true,
-        "model": "catalog.Writer",
-        "tablespace": null
-      },
-      "evidence": [
-        {
-          "kind": "django-migration",
-          "location": {
-            "line": 12
-          },
-          "source": "bookshop/catalog/migrations/0001_initial.py"
-        }
-      ],
-      "id": "table:catalog_writer",
-      "kind": "table",
-      "label": "catalog_writer"
-    },
-    {
-      "confidence": "authoritative",
-      "data": {
         "autoCreated": true,
         "autoNow": false,
         "autoNowAdd": false,
@@ -462,48 +510,38 @@
     {
       "confidence": "authoritative",
       "data": {
-        "columns": [
-          "id"
-        ],
-        "databaseName": null,
+        "columns": [],
+        "databaseName": "price_not_negative",
+        "definition": {
+          "args": [],
+          "class": "django.db.models.CheckConstraint",
+          "options": {
+            "condition": {
+              "args": [
+                [
+                  "price__gte",
+                  0
+                ]
+              ],
+              "call": "django.db.models.Q"
+            }
+          }
+        },
         "table": "table:catalog_book",
-        "type": "primary-key"
+        "type": "check"
       },
       "evidence": [
         {
           "kind": "django-migration",
           "location": {
-            "line": 29
+            "line": 17
           },
-          "source": "bookshop/catalog/migrations/0001_initial.py"
+          "source": "bookshop/catalog/migrations/0003_rename_author_writer.py"
         }
       ],
-      "id": "constraint:table%3Acatalog_book/primary-key/%5B%22id%22%5D",
+      "id": "constraint:table%3Acatalog_book/check/price_not_negative",
       "kind": "constraint",
-      "label": "primary-key (id)"
-    },
-    {
-      "confidence": "authoritative",
-      "data": {
-        "columns": [
-          "author_id"
-        ],
-        "databaseName": null,
-        "table": "table:catalog_book",
-        "type": "index"
-      },
-      "evidence": [
-        {
-          "kind": "django-migration",
-          "location": {
-            "line": 35
-          },
-          "source": "bookshop/catalog/migrations/0001_initial.py"
-        }
-      ],
-      "id": "constraint:table%3Acatalog_book/index/%5B%22author_id%22%5D",
-      "kind": "constraint",
-      "label": "index (author_id)"
+      "label": "price_not_negative"
     },
     {
       "confidence": "authoritative",
@@ -540,129 +578,147 @@
     {
       "confidence": "authoritative",
       "data": {
-        "app": "catalog",
-        "autoCreated": true,
-        "comment": null,
-        "managed": true,
-        "model": "catalog.Book_tags",
-        "tablespace": null
+        "columns": [
+          "author_id"
+        ],
+        "databaseName": null,
+        "table": "table:catalog_book",
+        "type": "index"
       },
       "evidence": [
         {
           "kind": "django-migration",
           "location": {
-            "line": 39
+            "line": 35
           },
           "source": "bookshop/catalog/migrations/0001_initial.py"
         }
       ],
-      "id": "table:catalog_book_tags",
-      "kind": "table",
-      "label": "catalog_book_tags"
+      "id": "constraint:table%3Acatalog_book/index/%5B%22author_id%22%5D",
+      "kind": "constraint",
+      "label": "index (author_id)"
     },
     {
       "confidence": "authoritative",
       "data": {
-        "autoCreated": true,
-        "autoNow": false,
-        "autoNowAdd": false,
-        "collation": null,
-        "comment": null,
-        "databaseType": "bigint",
-        "dbDefault": null,
-        "default": null,
-        "field": "id",
-        "fieldClass": "django.db.models.BigAutoField",
-        "generated": null,
-        "hasDefault": false,
-        "maxLength": null,
-        "nullable": false,
-        "persisted": null,
-        "precision": null,
-        "primaryKey": true,
-        "scale": null,
-        "table": "table:catalog_book_tags",
-        "tablespace": null,
-        "type": "BigAutoField",
-        "unique": true
+        "columns": [
+          "published",
+          "name"
+        ],
+        "databaseName": "catalog_book_recent",
+        "definition": {
+          "args": [],
+          "class": "django.db.models.Index",
+          "options": {}
+        },
+        "orders": [
+          "desc",
+          "asc"
+        ],
+        "table": "table:catalog_book",
+        "type": "index"
       },
       "evidence": [
         {
           "kind": "django-migration",
           "location": {
-            "line": 39
+            "line": 34
           },
-          "source": "bookshop/catalog/migrations/0001_initial.py"
+          "source": "bookshop/catalog/migrations/0002_book_isbn_alter_book_price.py"
         }
       ],
-      "id": "column:table%3Acatalog_book_tags/id",
-      "kind": "column",
-      "label": "id"
+      "id": "constraint:table%3Acatalog_book/index/catalog_book_recent",
+      "kind": "constraint",
+      "label": "catalog_book_recent"
     },
     {
       "confidence": "authoritative",
       "data": {
-        "autoCreated": false,
-        "autoNow": false,
-        "autoNowAdd": false,
-        "collation": null,
-        "comment": null,
-        "databaseType": "bigint",
-        "dbDefault": null,
-        "default": null,
-        "field": "book",
-        "fieldClass": "django.db.models.ForeignKey",
-        "generated": null,
-        "hasDefault": false,
-        "maxLength": null,
-        "nullable": false,
-        "persisted": null,
-        "precision": null,
-        "primaryKey": false,
-        "scale": null,
-        "table": "table:catalog_book_tags",
-        "tablespace": null,
-        "type": "ForeignKey",
-        "unique": false
+        "columns": [
+          "id"
+        ],
+        "databaseName": null,
+        "table": "table:catalog_book",
+        "type": "primary-key"
       },
       "evidence": [
         {
           "kind": "django-migration",
           "location": {
-            "line": 39
+            "line": 29
           },
           "source": "bookshop/catalog/migrations/0001_initial.py"
         }
       ],
-      "id": "column:table%3Acatalog_book_tags/book_id",
-      "kind": "column",
-      "label": "book_id"
+      "id": "constraint:table%3Acatalog_book/primary-key/%5B%22id%22%5D",
+      "kind": "constraint",
+      "label": "primary-key (id)"
     },
     {
       "confidence": "authoritative",
       "data": {
-        "autoCreated": false,
-        "autoNow": false,
-        "autoNowAdd": false,
-        "collation": null,
-        "comment": null,
-        "databaseType": "bigint",
-        "dbDefault": null,
-        "default": null,
-        "field": "tag",
-        "fieldClass": "django.db.models.ForeignKey",
-        "generated": null,
-        "hasDefault": false,
-        "maxLength": null,
-        "nullable": false,
-        "persisted": null,
-        "precision": null,
-        "primaryKey": false,
-        "scale": null,
+        "columns": [
+          "author_id",
+          "name"
+        ],
+        "databaseName": null,
+        "table": "table:catalog_book",
+        "type": "unique"
+      },
+      "evidence": [
+        {
+          "kind": "django-migration",
+          "location": {
+            "line": 14
+          },
+          "source": "bookshop/catalog/migrations/0003_rename_author_writer.py"
+        }
+      ],
+      "id": "constraint:table%3Acatalog_book/unique/%5B%22author_id%22%2C%22name%22%5D",
+      "kind": "constraint",
+      "label": "unique (author_id, name)"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "columns": [
+          "isbn"
+        ],
+        "databaseName": null,
+        "table": "table:catalog_book",
+        "type": "unique"
+      },
+      "evidence": [
+        {
+          "kind": "django-migration",
+          "location": {
+            "line": 19
+          },
+          "source": "bookshop/catalog/migrations/0002_book_isbn_alter_book_price.py"
+        }
+      ],
+      "id": "constraint:table%3Acatalog_book/unique/%5B%22isbn%22%5D",
+      "kind": "constraint",
+      "label": "unique (isbn)"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "columns": [
+          "book_id"
+        ],
+        "databaseConstraint": true,
+        "databaseName": null,
+        "onDelete": {
+          "callable": "django.db.models.deletion.CASCADE"
+        },
+        "references": [
+          "id"
+        ],
         "table": "table:catalog_book_tags",
-        "tablespace": null,
-        "type": "ForeignKey",
-        "unique": false
+        "target": "table:catalog_book",
+        "targetModel": "catalog.book",
+        "type": "foreign-key"
       },
       "evidence": [
         {
@@ -673,9 +729,87 @@
           "source": "bookshop/catalog/migrations/0001_initial.py"
         }
       ],
-      "id": "column:table%3Acatalog_book_tags/tag_id",
-      "kind": "column",
-      "label": "tag_id"
+      "id": "constraint:table%3Acatalog_book_tags/foreign-key/%5B%22book_id%22%5D",
+      "kind": "constraint",
+      "label": "foreign-key (book_id)"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "columns": [
+          "tag_id"
+        ],
+        "databaseConstraint": true,
+        "databaseName": null,
+        "onDelete": {
+          "callable": "django.db.models.deletion.CASCADE"
+        },
+        "references": [
+          "id"
+        ],
+        "table": "table:catalog_book_tags",
+        "target": "table:catalog_tags",
+        "targetModel": "catalog.tag",
+        "type": "foreign-key"
+      },
+      "evidence": [
+        {
+          "kind": "django-migration",
+          "location": {
+            "line": 39
+          },
+          "source": "bookshop/catalog/migrations/0001_initial.py"
+        }
+      ],
+      "id": "constraint:table%3Acatalog_book_tags/foreign-key/%5B%22tag_id%22%5D",
+      "kind": "constraint",
+      "label": "foreign-key (tag_id)"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "columns": [
+          "book_id"
+        ],
+        "databaseName": null,
+        "table": "table:catalog_book_tags",
+        "type": "index"
+      },
+      "evidence": [
+        {
+          "kind": "django-migration",
+          "location": {
+            "line": 39
+          },
+          "source": "bookshop/catalog/migrations/0001_initial.py"
+        }
+      ],
+      "id": "constraint:table%3Acatalog_book_tags/index/%5B%22book_id%22%5D",
+      "kind": "constraint",
+      "label": "index (book_id)"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "columns": [
+          "tag_id"
+        ],
+        "databaseName": null,
+        "table": "table:catalog_book_tags",
+        "type": "index"
+      },
+      "evidence": [
+        {
+          "kind": "django-migration",
+          "location": {
+            "line": 39
+          },
+          "source": "bookshop/catalog/migrations/0001_initial.py"
+        }
+      ],
+      "id": "constraint:table%3Acatalog_book_tags/index/%5B%22tag_id%22%5D",
+      "kind": "constraint",
+      "label": "index (tag_id)"
     },
     {
       "confidence": "authoritative",
@@ -723,232 +857,6 @@
       "id": "constraint:table%3Acatalog_book_tags/unique/%5B%22book_id%22%2C%22tag_id%22%5D",
       "kind": "constraint",
       "label": "unique (book_id, tag_id)"
-    },
-    {
-      "confidence": "authoritative",
-      "data": {
-        "columns": [
-          "book_id"
-        ],
-        "databaseName": null,
-        "table": "table:catalog_book_tags",
-        "type": "index"
-      },
-      "evidence": [
-        {
-          "kind": "django-migration",
-          "location": {
-            "line": 39
-          },
-          "source": "bookshop/catalog/migrations/0001_initial.py"
-        }
-      ],
-      "id": "constraint:table%3Acatalog_book_tags/index/%5B%22book_id%22%5D",
-      "kind": "constraint",
-      "label": "index (book_id)"
-    },
-    {
-      "confidence": "authoritative",
-      "data": {
-        "columns": [
-          "book_id"
-        ],
-        "databaseConstraint": true,
-        "databaseName": null,
-        "onDelete": {
-          "callable": "django.db.models.deletion.CASCADE"
-        },
-        "references": [
-          "id"
-        ],
-        "table": "table:catalog_book_tags",
-        "target": "table:catalog_book",
-        "targetModel": "catalog.book",
-        "type": "foreign-key"
-      },
-      "evidence": [
-        {
-          "kind": "django-migration",
-          "location": {
-            "line": 39
-          },
-          "source": "bookshop/catalog/migrations/0001_initial.py"
-        }
-      ],
-      "id": "constraint:table%3Acatalog_book_tags/foreign-key/%5B%22book_id%22%5D",
-      "kind": "constraint",
-      "label": "foreign-key (book_id)"
-    },
-    {
-      "confidence": "authoritative",
-      "data": {
-        "columns": [
-          "tag_id"
-        ],
-        "databaseName": null,
-        "table": "table:catalog_book_tags",
-        "type": "index"
-      },
-      "evidence": [
-        {
-          "kind": "django-migration",
-          "location": {
-            "line": 39
-          },
-          "source": "bookshop/catalog/migrations/0001_initial.py"
-        }
-      ],
-      "id": "constraint:table%3Acatalog_book_tags/index/%5B%22tag_id%22%5D",
-      "kind": "constraint",
-      "label": "index (tag_id)"
-    },
-    {
-      "confidence": "authoritative",
-      "data": {
-        "columns": [
-          "tag_id"
-        ],
-        "databaseConstraint": true,
-        "databaseName": null,
-        "onDelete": {
-          "callable": "django.db.models.deletion.CASCADE"
-        },
-        "references": [
-          "id"
-        ],
-        "table": "table:catalog_book_tags",
-        "target": "table:catalog_tags",
-        "targetModel": "catalog.tag",
-        "type": "foreign-key"
-      },
-      "evidence": [
-        {
-          "kind": "django-migration",
-          "location": {
-            "line": 39
-          },
-          "source": "bookshop/catalog/migrations/0001_initial.py"
-        }
-      ],
-      "id": "constraint:table%3Acatalog_book_tags/foreign-key/%5B%22tag_id%22%5D",
-      "kind": "constraint",
-      "label": "foreign-key (tag_id)"
-    },
-    {
-      "confidence": "authoritative",
-      "data": {
-        "columns": [
-          "isbn"
-        ],
-        "databaseName": null,
-        "table": "table:catalog_book",
-        "type": "unique"
-      },
-      "evidence": [
-        {
-          "kind": "django-migration",
-          "location": {
-            "line": 19
-          },
-          "source": "bookshop/catalog/migrations/0002_book_isbn_alter_book_price.py"
-        }
-      ],
-      "id": "constraint:table%3Acatalog_book/unique/%5B%22isbn%22%5D",
-      "kind": "constraint",
-      "label": "unique (isbn)"
-    },
-    {
-      "confidence": "authoritative",
-      "data": {
-        "columns": [
-          "author_id",
-          "name"
-        ],
-        "databaseName": null,
-        "table": "table:catalog_book",
-        "type": "unique"
-      },
-      "evidence": [
-        {
-          "kind": "django-migration",
-          "location": {
-            "line": 14
-          },
-          "source": "bookshop/catalog/migrations/0003_rename_author_writer.py"
-        }
-      ],
-      "id": "constraint:table%3Acatalog_book/unique/%5B%22author_id%22%2C%22name%22%5D",
-      "kind": "constraint",
-      "label": "unique (author_id, name)"
-    },
-    {
-      "confidence": "authoritative",
-      "data": {
-        "columns": [
-          "published",
-          "name"
-        ],
-        "databaseName": "catalog_book_recent",
-        "definition": {
-          "args": [],
-          "class": "django.db.models.Index",
-          "options": {}
-        },
-        "orders": [
-          "desc",
-          "asc"
-        ],
-        "table": "table:catalog_book",
-        "type": "index"
-      },
-      "evidence": [
-        {
-          "kind": "django-migration",
-          "location": {
-            "line": 34
-          },
-          "source": "bookshop/catalog/migrations/0002_book_isbn_alter_book_price.py"
-        }
-      ],
-      "id": "constraint:table%3Acatalog_book/index/catalog_book_recent",
-      "kind": "constraint",
-      "label": "catalog_book_recent"
-    },
-    {
-      "confidence": "authoritative",
-      "data": {
-        "columns": [],
-        "databaseName": "price_not_negative",
-        "definition": {
-          "args": [],
-          "class": "django.db.models.CheckConstraint",
-          "options": {
-            "condition": {
-              "args": [
-                [
-                  "price__gte",
-                  0
-                ]
-              ],
-              "call": "django.db.models.Q"
-            }
-          }
-        },
-        "table": "table:catalog_book",
-        "type": "check"
-      },
-      "evidence": [
-        {
-          "kind": "django-migration",
-          "location": {
-            "line": 17
-          },
-          "source": "bookshop/catalog/migrations/0003_rename_author_writer.py"
-        }
-      ],
-      "id": "constraint:table%3Acatalog_book/check/price_not_negative",
-      "kind": "constraint",
-      "label": "price_not_negative"
     },
     {
       "confidence": "authoritative",
@@ -1018,6 +926,98 @@
       "id": "constraint:table%3Acatalog_writer/primary-key/%5B%22id%22%5D",
       "kind": "constraint",
       "label": "primary-key (id)"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "app": "catalog",
+        "autoCreated": false,
+        "comment": null,
+        "managed": true,
+        "model": "catalog.Book",
+        "tablespace": null
+      },
+      "evidence": [
+        {
+          "kind": "django-migration",
+          "location": {
+            "line": 26
+          },
+          "source": "bookshop/catalog/migrations/0001_initial.py"
+        }
+      ],
+      "id": "table:catalog_book",
+      "kind": "table",
+      "label": "catalog_book"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "app": "catalog",
+        "autoCreated": true,
+        "comment": null,
+        "managed": true,
+        "model": "catalog.Book_tags",
+        "tablespace": null
+      },
+      "evidence": [
+        {
+          "kind": "django-migration",
+          "location": {
+            "line": 39
+          },
+          "source": "bookshop/catalog/migrations/0001_initial.py"
+        }
+      ],
+      "id": "table:catalog_book_tags",
+      "kind": "table",
+      "label": "catalog_book_tags"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "app": "catalog",
+        "autoCreated": false,
+        "comment": null,
+        "managed": true,
+        "model": "catalog.Tag",
+        "tablespace": null
+      },
+      "evidence": [
+        {
+          "kind": "django-migration",
+          "location": {
+            "line": 19
+          },
+          "source": "bookshop/catalog/migrations/0001_initial.py"
+        }
+      ],
+      "id": "table:catalog_tags",
+      "kind": "table",
+      "label": "catalog_tags"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "app": "catalog",
+        "autoCreated": false,
+        "comment": null,
+        "managed": true,
+        "model": "catalog.Writer",
+        "tablespace": null
+      },
+      "evidence": [
+        {
+          "kind": "django-migration",
+          "location": {
+            "line": 12
+          },
+          "source": "bookshop/catalog/migrations/0001_initial.py"
+        }
+      ],
+      "id": "table:catalog_writer",
+      "kind": "table",
+      "label": "catalog_writer"
     }
   ],
   "metadata": {
@@ -1062,6 +1062,310 @@
         {
           "kind": "django-migration",
           "location": {
+            "line": 35
+          },
+          "source": "bookshop/catalog/migrations/0001_initial.py"
+        }
+      ],
+      "from": "constraint:table%3Acatalog_book/foreign-key/%5B%22author_id%22%5D",
+      "id": "constrains:constraint%3Atable%253Acatalog_book%2Fforeign-key%2F%255B%2522author_id%2522%255D/column%3Atable%253Acatalog_book%2Fauthor_id/",
+      "kind": "constrains",
+      "to": "column:table%3Acatalog_book/author_id"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "django-migration",
+          "location": {
+            "line": 35
+          },
+          "source": "bookshop/catalog/migrations/0001_initial.py"
+        }
+      ],
+      "from": "constraint:table%3Acatalog_book/index/%5B%22author_id%22%5D",
+      "id": "constrains:constraint%3Atable%253Acatalog_book%2Findex%2F%255B%2522author_id%2522%255D/column%3Atable%253Acatalog_book%2Fauthor_id/",
+      "kind": "constrains",
+      "to": "column:table%3Acatalog_book/author_id"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "django-migration",
+          "location": {
+            "line": 34
+          },
+          "source": "bookshop/catalog/migrations/0002_book_isbn_alter_book_price.py"
+        }
+      ],
+      "from": "constraint:table%3Acatalog_book/index/catalog_book_recent",
+      "id": "constrains:constraint%3Atable%253Acatalog_book%2Findex%2Fcatalog_book_recent/column%3Atable%253Acatalog_book%2Fname/",
+      "kind": "constrains",
+      "to": "column:table%3Acatalog_book/name"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "django-migration",
+          "location": {
+            "line": 34
+          },
+          "source": "bookshop/catalog/migrations/0002_book_isbn_alter_book_price.py"
+        }
+      ],
+      "from": "constraint:table%3Acatalog_book/index/catalog_book_recent",
+      "id": "constrains:constraint%3Atable%253Acatalog_book%2Findex%2Fcatalog_book_recent/column%3Atable%253Acatalog_book%2Fpublished/",
+      "kind": "constrains",
+      "to": "column:table%3Acatalog_book/published"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "django-migration",
+          "location": {
+            "line": 29
+          },
+          "source": "bookshop/catalog/migrations/0001_initial.py"
+        }
+      ],
+      "from": "constraint:table%3Acatalog_book/primary-key/%5B%22id%22%5D",
+      "id": "constrains:constraint%3Atable%253Acatalog_book%2Fprimary-key%2F%255B%2522id%2522%255D/column%3Atable%253Acatalog_book%2Fid/",
+      "kind": "constrains",
+      "to": "column:table%3Acatalog_book/id"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "django-migration",
+          "location": {
+            "line": 14
+          },
+          "source": "bookshop/catalog/migrations/0003_rename_author_writer.py"
+        }
+      ],
+      "from": "constraint:table%3Acatalog_book/unique/%5B%22author_id%22%2C%22name%22%5D",
+      "id": "constrains:constraint%3Atable%253Acatalog_book%2Funique%2F%255B%2522author_id%2522%252C%2522name%2522%255D/column%3Atable%253Acatalog_book%2Fauthor_id/",
+      "kind": "constrains",
+      "to": "column:table%3Acatalog_book/author_id"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "django-migration",
+          "location": {
+            "line": 14
+          },
+          "source": "bookshop/catalog/migrations/0003_rename_author_writer.py"
+        }
+      ],
+      "from": "constraint:table%3Acatalog_book/unique/%5B%22author_id%22%2C%22name%22%5D",
+      "id": "constrains:constraint%3Atable%253Acatalog_book%2Funique%2F%255B%2522author_id%2522%252C%2522name%2522%255D/column%3Atable%253Acatalog_book%2Fname/",
+      "kind": "constrains",
+      "to": "column:table%3Acatalog_book/name"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "django-migration",
+          "location": {
+            "line": 19
+          },
+          "source": "bookshop/catalog/migrations/0002_book_isbn_alter_book_price.py"
+        }
+      ],
+      "from": "constraint:table%3Acatalog_book/unique/%5B%22isbn%22%5D",
+      "id": "constrains:constraint%3Atable%253Acatalog_book%2Funique%2F%255B%2522isbn%2522%255D/column%3Atable%253Acatalog_book%2Fisbn/",
+      "kind": "constrains",
+      "to": "column:table%3Acatalog_book/isbn"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "django-migration",
+          "location": {
+            "line": 39
+          },
+          "source": "bookshop/catalog/migrations/0001_initial.py"
+        }
+      ],
+      "from": "constraint:table%3Acatalog_book_tags/foreign-key/%5B%22book_id%22%5D",
+      "id": "constrains:constraint%3Atable%253Acatalog_book_tags%2Fforeign-key%2F%255B%2522book_id%2522%255D/column%3Atable%253Acatalog_book_tags%2Fbook_id/",
+      "kind": "constrains",
+      "to": "column:table%3Acatalog_book_tags/book_id"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "django-migration",
+          "location": {
+            "line": 39
+          },
+          "source": "bookshop/catalog/migrations/0001_initial.py"
+        }
+      ],
+      "from": "constraint:table%3Acatalog_book_tags/foreign-key/%5B%22tag_id%22%5D",
+      "id": "constrains:constraint%3Atable%253Acatalog_book_tags%2Fforeign-key%2F%255B%2522tag_id%2522%255D/column%3Atable%253Acatalog_book_tags%2Ftag_id/",
+      "kind": "constrains",
+      "to": "column:table%3Acatalog_book_tags/tag_id"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "django-migration",
+          "location": {
+            "line": 39
+          },
+          "source": "bookshop/catalog/migrations/0001_initial.py"
+        }
+      ],
+      "from": "constraint:table%3Acatalog_book_tags/index/%5B%22book_id%22%5D",
+      "id": "constrains:constraint%3Atable%253Acatalog_book_tags%2Findex%2F%255B%2522book_id%2522%255D/column%3Atable%253Acatalog_book_tags%2Fbook_id/",
+      "kind": "constrains",
+      "to": "column:table%3Acatalog_book_tags/book_id"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "django-migration",
+          "location": {
+            "line": 39
+          },
+          "source": "bookshop/catalog/migrations/0001_initial.py"
+        }
+      ],
+      "from": "constraint:table%3Acatalog_book_tags/index/%5B%22tag_id%22%5D",
+      "id": "constrains:constraint%3Atable%253Acatalog_book_tags%2Findex%2F%255B%2522tag_id%2522%255D/column%3Atable%253Acatalog_book_tags%2Ftag_id/",
+      "kind": "constrains",
+      "to": "column:table%3Acatalog_book_tags/tag_id"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "django-migration",
+          "location": {
+            "line": 39
+          },
+          "source": "bookshop/catalog/migrations/0001_initial.py"
+        }
+      ],
+      "from": "constraint:table%3Acatalog_book_tags/primary-key/%5B%22id%22%5D",
+      "id": "constrains:constraint%3Atable%253Acatalog_book_tags%2Fprimary-key%2F%255B%2522id%2522%255D/column%3Atable%253Acatalog_book_tags%2Fid/",
+      "kind": "constrains",
+      "to": "column:table%3Acatalog_book_tags/id"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "django-migration",
+          "location": {
+            "line": 39
+          },
+          "source": "bookshop/catalog/migrations/0001_initial.py"
+        }
+      ],
+      "from": "constraint:table%3Acatalog_book_tags/unique/%5B%22book_id%22%2C%22tag_id%22%5D",
+      "id": "constrains:constraint%3Atable%253Acatalog_book_tags%2Funique%2F%255B%2522book_id%2522%252C%2522tag_id%2522%255D/column%3Atable%253Acatalog_book_tags%2Fbook_id/",
+      "kind": "constrains",
+      "to": "column:table%3Acatalog_book_tags/book_id"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "django-migration",
+          "location": {
+            "line": 39
+          },
+          "source": "bookshop/catalog/migrations/0001_initial.py"
+        }
+      ],
+      "from": "constraint:table%3Acatalog_book_tags/unique/%5B%22book_id%22%2C%22tag_id%22%5D",
+      "id": "constrains:constraint%3Atable%253Acatalog_book_tags%2Funique%2F%255B%2522book_id%2522%252C%2522tag_id%2522%255D/column%3Atable%253Acatalog_book_tags%2Ftag_id/",
+      "kind": "constrains",
+      "to": "column:table%3Acatalog_book_tags/tag_id"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "django-migration",
+          "location": {
+            "line": 22
+          },
+          "source": "bookshop/catalog/migrations/0001_initial.py"
+        }
+      ],
+      "from": "constraint:table%3Acatalog_tags/primary-key/%5B%22id%22%5D",
+      "id": "constrains:constraint%3Atable%253Acatalog_tags%2Fprimary-key%2F%255B%2522id%2522%255D/column%3Atable%253Acatalog_tags%2Fid/",
+      "kind": "constrains",
+      "to": "column:table%3Acatalog_tags/id"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "django-migration",
+          "location": {
+            "line": 23
+          },
+          "source": "bookshop/catalog/migrations/0001_initial.py"
+        }
+      ],
+      "from": "constraint:table%3Acatalog_tags/unique/%5B%22slug%22%5D",
+      "id": "constrains:constraint%3Atable%253Acatalog_tags%2Funique%2F%255B%2522slug%2522%255D/column%3Atable%253Acatalog_tags%2Fslug/",
+      "kind": "constrains",
+      "to": "column:table%3Acatalog_tags/slug"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "django-migration",
+          "location": {
+            "line": 15
+          },
+          "source": "bookshop/catalog/migrations/0001_initial.py"
+        }
+      ],
+      "from": "constraint:table%3Acatalog_writer/primary-key/%5B%22id%22%5D",
+      "id": "constrains:constraint%3Atable%253Acatalog_writer%2Fprimary-key%2F%255B%2522id%2522%255D/column%3Atable%253Acatalog_writer%2Fid/",
+      "kind": "constrains",
+      "to": "column:table%3Acatalog_writer/id"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "django-migration",
+          "location": {
+            "line": 35
+          },
+          "source": "bookshop/catalog/migrations/0001_initial.py"
+        }
+      ],
+      "from": "table:catalog_book",
+      "id": "contains:table%3Acatalog_book/column%3Atable%253Acatalog_book%2Fauthor_id/",
+      "kind": "contains",
+      "to": "column:table%3Acatalog_book/author_id"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "django-migration",
+          "location": {
             "line": 29
           },
           "source": "bookshop/catalog/migrations/0001_initial.py"
@@ -1071,6 +1375,22 @@
       "id": "contains:table%3Acatalog_book/column%3Atable%253Acatalog_book%2Fid/",
       "kind": "contains",
       "to": "column:table%3Acatalog_book/id"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "django-migration",
+          "location": {
+            "line": 19
+          },
+          "source": "bookshop/catalog/migrations/0002_book_isbn_alter_book_price.py"
+        }
+      ],
+      "from": "table:catalog_book",
+      "id": "contains:table%3Acatalog_book/column%3Atable%253Acatalog_book%2Fisbn/",
+      "kind": "contains",
+      "to": "column:table%3Acatalog_book/isbn"
     },
     {
       "confidence": "authoritative",
@@ -1126,15 +1446,95 @@
         {
           "kind": "django-migration",
           "location": {
+            "line": 17
+          },
+          "source": "bookshop/catalog/migrations/0003_rename_author_writer.py"
+        }
+      ],
+      "from": "table:catalog_book",
+      "id": "contains:table%3Acatalog_book/constraint%3Atable%253Acatalog_book%2Fcheck%2Fprice_not_negative/",
+      "kind": "contains",
+      "to": "constraint:table%3Acatalog_book/check/price_not_negative"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "django-migration",
+          "location": {
             "line": 35
           },
           "source": "bookshop/catalog/migrations/0001_initial.py"
         }
       ],
       "from": "table:catalog_book",
-      "id": "contains:table%3Acatalog_book/column%3Atable%253Acatalog_book%2Fauthor_id/",
+      "id": "contains:table%3Acatalog_book/constraint%3Atable%253Acatalog_book%2Fforeign-key%2F%255B%2522author_id%2522%255D/",
       "kind": "contains",
-      "to": "column:table%3Acatalog_book/author_id"
+      "to": "constraint:table%3Acatalog_book/foreign-key/%5B%22author_id%22%5D"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "django-migration",
+          "location": {
+            "line": 35
+          },
+          "source": "bookshop/catalog/migrations/0001_initial.py"
+        }
+      ],
+      "from": "table:catalog_book",
+      "id": "contains:table%3Acatalog_book/constraint%3Atable%253Acatalog_book%2Findex%2F%255B%2522author_id%2522%255D/",
+      "kind": "contains",
+      "to": "constraint:table%3Acatalog_book/index/%5B%22author_id%22%5D"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "django-migration",
+          "location": {
+            "line": 34
+          },
+          "source": "bookshop/catalog/migrations/0002_book_isbn_alter_book_price.py"
+        }
+      ],
+      "from": "table:catalog_book",
+      "id": "contains:table%3Acatalog_book/constraint%3Atable%253Acatalog_book%2Findex%2Fcatalog_book_recent/",
+      "kind": "contains",
+      "to": "constraint:table%3Acatalog_book/index/catalog_book_recent"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "django-migration",
+          "location": {
+            "line": 29
+          },
+          "source": "bookshop/catalog/migrations/0001_initial.py"
+        }
+      ],
+      "from": "table:catalog_book",
+      "id": "contains:table%3Acatalog_book/constraint%3Atable%253Acatalog_book%2Fprimary-key%2F%255B%2522id%2522%255D/",
+      "kind": "contains",
+      "to": "constraint:table%3Acatalog_book/primary-key/%5B%22id%22%5D"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "django-migration",
+          "location": {
+            "line": 14
+          },
+          "source": "bookshop/catalog/migrations/0003_rename_author_writer.py"
+        }
+      ],
+      "from": "table:catalog_book",
+      "id": "contains:table%3Acatalog_book/constraint%3Atable%253Acatalog_book%2Funique%2F%255B%2522author_id%2522%252C%2522name%2522%255D/",
+      "kind": "contains",
+      "to": "constraint:table%3Acatalog_book/unique/%5B%22author_id%22%2C%22name%22%5D"
     },
     {
       "confidence": "authoritative",
@@ -1148,9 +1548,153 @@
         }
       ],
       "from": "table:catalog_book",
-      "id": "contains:table%3Acatalog_book/column%3Atable%253Acatalog_book%2Fisbn/",
+      "id": "contains:table%3Acatalog_book/constraint%3Atable%253Acatalog_book%2Funique%2F%255B%2522isbn%2522%255D/",
       "kind": "contains",
-      "to": "column:table%3Acatalog_book/isbn"
+      "to": "constraint:table%3Acatalog_book/unique/%5B%22isbn%22%5D"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "django-migration",
+          "location": {
+            "line": 39
+          },
+          "source": "bookshop/catalog/migrations/0001_initial.py"
+        }
+      ],
+      "from": "table:catalog_book_tags",
+      "id": "contains:table%3Acatalog_book_tags/column%3Atable%253Acatalog_book_tags%2Fbook_id/",
+      "kind": "contains",
+      "to": "column:table%3Acatalog_book_tags/book_id"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "django-migration",
+          "location": {
+            "line": 39
+          },
+          "source": "bookshop/catalog/migrations/0001_initial.py"
+        }
+      ],
+      "from": "table:catalog_book_tags",
+      "id": "contains:table%3Acatalog_book_tags/column%3Atable%253Acatalog_book_tags%2Fid/",
+      "kind": "contains",
+      "to": "column:table%3Acatalog_book_tags/id"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "django-migration",
+          "location": {
+            "line": 39
+          },
+          "source": "bookshop/catalog/migrations/0001_initial.py"
+        }
+      ],
+      "from": "table:catalog_book_tags",
+      "id": "contains:table%3Acatalog_book_tags/column%3Atable%253Acatalog_book_tags%2Ftag_id/",
+      "kind": "contains",
+      "to": "column:table%3Acatalog_book_tags/tag_id"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "django-migration",
+          "location": {
+            "line": 39
+          },
+          "source": "bookshop/catalog/migrations/0001_initial.py"
+        }
+      ],
+      "from": "table:catalog_book_tags",
+      "id": "contains:table%3Acatalog_book_tags/constraint%3Atable%253Acatalog_book_tags%2Fforeign-key%2F%255B%2522book_id%2522%255D/",
+      "kind": "contains",
+      "to": "constraint:table%3Acatalog_book_tags/foreign-key/%5B%22book_id%22%5D"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "django-migration",
+          "location": {
+            "line": 39
+          },
+          "source": "bookshop/catalog/migrations/0001_initial.py"
+        }
+      ],
+      "from": "table:catalog_book_tags",
+      "id": "contains:table%3Acatalog_book_tags/constraint%3Atable%253Acatalog_book_tags%2Fforeign-key%2F%255B%2522tag_id%2522%255D/",
+      "kind": "contains",
+      "to": "constraint:table%3Acatalog_book_tags/foreign-key/%5B%22tag_id%22%5D"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "django-migration",
+          "location": {
+            "line": 39
+          },
+          "source": "bookshop/catalog/migrations/0001_initial.py"
+        }
+      ],
+      "from": "table:catalog_book_tags",
+      "id": "contains:table%3Acatalog_book_tags/constraint%3Atable%253Acatalog_book_tags%2Findex%2F%255B%2522book_id%2522%255D/",
+      "kind": "contains",
+      "to": "constraint:table%3Acatalog_book_tags/index/%5B%22book_id%22%5D"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "django-migration",
+          "location": {
+            "line": 39
+          },
+          "source": "bookshop/catalog/migrations/0001_initial.py"
+        }
+      ],
+      "from": "table:catalog_book_tags",
+      "id": "contains:table%3Acatalog_book_tags/constraint%3Atable%253Acatalog_book_tags%2Findex%2F%255B%2522tag_id%2522%255D/",
+      "kind": "contains",
+      "to": "constraint:table%3Acatalog_book_tags/index/%5B%22tag_id%22%5D"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "django-migration",
+          "location": {
+            "line": 39
+          },
+          "source": "bookshop/catalog/migrations/0001_initial.py"
+        }
+      ],
+      "from": "table:catalog_book_tags",
+      "id": "contains:table%3Acatalog_book_tags/constraint%3Atable%253Acatalog_book_tags%2Fprimary-key%2F%255B%2522id%2522%255D/",
+      "kind": "contains",
+      "to": "constraint:table%3Acatalog_book_tags/primary-key/%5B%22id%22%5D"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "django-migration",
+          "location": {
+            "line": 39
+          },
+          "source": "bookshop/catalog/migrations/0001_initial.py"
+        }
+      ],
+      "from": "table:catalog_book_tags",
+      "id": "contains:table%3Acatalog_book_tags/constraint%3Atable%253Acatalog_book_tags%2Funique%2F%255B%2522book_id%2522%252C%2522tag_id%2522%255D/",
+      "kind": "contains",
+      "to": "constraint:table%3Acatalog_book_tags/unique/%5B%22book_id%22%2C%22tag_id%22%5D"
     },
     {
       "confidence": "authoritative",
@@ -1190,6 +1734,38 @@
         {
           "kind": "django-migration",
           "location": {
+            "line": 22
+          },
+          "source": "bookshop/catalog/migrations/0001_initial.py"
+        }
+      ],
+      "from": "table:catalog_tags",
+      "id": "contains:table%3Acatalog_tags/constraint%3Atable%253Acatalog_tags%2Fprimary-key%2F%255B%2522id%2522%255D/",
+      "kind": "contains",
+      "to": "constraint:table%3Acatalog_tags/primary-key/%5B%22id%22%5D"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "django-migration",
+          "location": {
+            "line": 23
+          },
+          "source": "bookshop/catalog/migrations/0001_initial.py"
+        }
+      ],
+      "from": "table:catalog_tags",
+      "id": "contains:table%3Acatalog_tags/constraint%3Atable%253Acatalog_tags%2Funique%2F%255B%2522slug%2522%255D/",
+      "kind": "contains",
+      "to": "constraint:table%3Acatalog_tags/unique/%5B%22slug%22%5D"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "django-migration",
+          "location": {
             "line": 15
           },
           "source": "bookshop/catalog/migrations/0001_initial.py"
@@ -1222,111 +1798,15 @@
         {
           "kind": "django-migration",
           "location": {
-            "line": 29
+            "line": 15
           },
           "source": "bookshop/catalog/migrations/0001_initial.py"
         }
       ],
-      "from": "table:catalog_book",
-      "id": "contains:table%3Acatalog_book/constraint%3Atable%253Acatalog_book%2Fprimary-key%2F%255B%2522id%2522%255D/",
+      "from": "table:catalog_writer",
+      "id": "contains:table%3Acatalog_writer/constraint%3Atable%253Acatalog_writer%2Fprimary-key%2F%255B%2522id%2522%255D/",
       "kind": "contains",
-      "to": "constraint:table%3Acatalog_book/primary-key/%5B%22id%22%5D"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "django-migration",
-          "location": {
-            "line": 29
-          },
-          "source": "bookshop/catalog/migrations/0001_initial.py"
-        }
-      ],
-      "from": "constraint:table%3Acatalog_book/primary-key/%5B%22id%22%5D",
-      "id": "constrains:constraint%3Atable%253Acatalog_book%2Fprimary-key%2F%255B%2522id%2522%255D/column%3Atable%253Acatalog_book%2Fid/",
-      "kind": "constrains",
-      "to": "column:table%3Acatalog_book/id"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "django-migration",
-          "location": {
-            "line": 35
-          },
-          "source": "bookshop/catalog/migrations/0001_initial.py"
-        }
-      ],
-      "from": "table:catalog_book",
-      "id": "contains:table%3Acatalog_book/constraint%3Atable%253Acatalog_book%2Findex%2F%255B%2522author_id%2522%255D/",
-      "kind": "contains",
-      "to": "constraint:table%3Acatalog_book/index/%5B%22author_id%22%5D"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "django-migration",
-          "location": {
-            "line": 35
-          },
-          "source": "bookshop/catalog/migrations/0001_initial.py"
-        }
-      ],
-      "from": "constraint:table%3Acatalog_book/index/%5B%22author_id%22%5D",
-      "id": "constrains:constraint%3Atable%253Acatalog_book%2Findex%2F%255B%2522author_id%2522%255D/column%3Atable%253Acatalog_book%2Fauthor_id/",
-      "kind": "constrains",
-      "to": "column:table%3Acatalog_book/author_id"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "django-migration",
-          "location": {
-            "line": 35
-          },
-          "source": "bookshop/catalog/migrations/0001_initial.py"
-        }
-      ],
-      "from": "table:catalog_book",
-      "id": "contains:table%3Acatalog_book/constraint%3Atable%253Acatalog_book%2Fforeign-key%2F%255B%2522author_id%2522%255D/",
-      "kind": "contains",
-      "to": "constraint:table%3Acatalog_book/foreign-key/%5B%22author_id%22%5D"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "django-migration",
-          "location": {
-            "line": 35
-          },
-          "source": "bookshop/catalog/migrations/0001_initial.py"
-        }
-      ],
-      "from": "constraint:table%3Acatalog_book/foreign-key/%5B%22author_id%22%5D",
-      "id": "constrains:constraint%3Atable%253Acatalog_book%2Fforeign-key%2F%255B%2522author_id%2522%255D/column%3Atable%253Acatalog_book%2Fauthor_id/",
-      "kind": "constrains",
-      "to": "column:table%3Acatalog_book/author_id"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "django-migration",
-          "location": {
-            "line": 35
-          },
-          "source": "bookshop/catalog/migrations/0001_initial.py"
-        }
-      ],
-      "from": "constraint:table%3Acatalog_book/foreign-key/%5B%22author_id%22%5D",
-      "id": "references:constraint%3Atable%253Acatalog_book%2Fforeign-key%2F%255B%2522author_id%2522%255D/table%3Acatalog_writer/",
-      "kind": "references",
-      "to": "table:catalog_writer"
+      "to": "constraint:table%3Acatalog_writer/primary-key/%5B%22id%22%5D"
     },
     {
       "confidence": "authoritative",
@@ -1355,10 +1835,10 @@
           "source": "bookshop/catalog/migrations/0001_initial.py"
         }
       ],
-      "from": "table:catalog_book_tags",
-      "id": "contains:table%3Acatalog_book_tags/column%3Atable%253Acatalog_book_tags%2Fid/",
-      "kind": "contains",
-      "to": "column:table%3Acatalog_book_tags/id"
+      "from": "column:table%3Acatalog_book_tags/book_id",
+      "id": "foreign-key:column%3Atable%253Acatalog_book_tags%2Fbook_id/column%3Atable%253Acatalog_book%2Fid/constraint%3Atable%253Acatalog_book_tags%2Fforeign-key%2F%255B%2522book_id%2522%255D",
+      "kind": "foreign-key",
+      "to": "column:table%3Acatalog_book/id"
     },
     {
       "confidence": "authoritative",
@@ -1371,10 +1851,10 @@
           "source": "bookshop/catalog/migrations/0001_initial.py"
         }
       ],
-      "from": "table:catalog_book_tags",
-      "id": "contains:table%3Acatalog_book_tags/column%3Atable%253Acatalog_book_tags%2Fbook_id/",
-      "kind": "contains",
-      "to": "column:table%3Acatalog_book_tags/book_id"
+      "from": "column:table%3Acatalog_book_tags/tag_id",
+      "id": "foreign-key:column%3Atable%253Acatalog_book_tags%2Ftag_id/column%3Atable%253Acatalog_tags%2Fid/constraint%3Atable%253Acatalog_book_tags%2Fforeign-key%2F%255B%2522tag_id%2522%255D",
+      "kind": "foreign-key",
+      "to": "column:table%3Acatalog_tags/id"
     },
     {
       "confidence": "authoritative",
@@ -1382,159 +1862,15 @@
         {
           "kind": "django-migration",
           "location": {
-            "line": 39
+            "line": 35
           },
           "source": "bookshop/catalog/migrations/0001_initial.py"
         }
       ],
-      "from": "table:catalog_book_tags",
-      "id": "contains:table%3Acatalog_book_tags/column%3Atable%253Acatalog_book_tags%2Ftag_id/",
-      "kind": "contains",
-      "to": "column:table%3Acatalog_book_tags/tag_id"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "django-migration",
-          "location": {
-            "line": 39
-          },
-          "source": "bookshop/catalog/migrations/0001_initial.py"
-        }
-      ],
-      "from": "table:catalog_book_tags",
-      "id": "contains:table%3Acatalog_book_tags/constraint%3Atable%253Acatalog_book_tags%2Fprimary-key%2F%255B%2522id%2522%255D/",
-      "kind": "contains",
-      "to": "constraint:table%3Acatalog_book_tags/primary-key/%5B%22id%22%5D"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "django-migration",
-          "location": {
-            "line": 39
-          },
-          "source": "bookshop/catalog/migrations/0001_initial.py"
-        }
-      ],
-      "from": "constraint:table%3Acatalog_book_tags/primary-key/%5B%22id%22%5D",
-      "id": "constrains:constraint%3Atable%253Acatalog_book_tags%2Fprimary-key%2F%255B%2522id%2522%255D/column%3Atable%253Acatalog_book_tags%2Fid/",
-      "kind": "constrains",
-      "to": "column:table%3Acatalog_book_tags/id"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "django-migration",
-          "location": {
-            "line": 39
-          },
-          "source": "bookshop/catalog/migrations/0001_initial.py"
-        }
-      ],
-      "from": "table:catalog_book_tags",
-      "id": "contains:table%3Acatalog_book_tags/constraint%3Atable%253Acatalog_book_tags%2Funique%2F%255B%2522book_id%2522%252C%2522tag_id%2522%255D/",
-      "kind": "contains",
-      "to": "constraint:table%3Acatalog_book_tags/unique/%5B%22book_id%22%2C%22tag_id%22%5D"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "django-migration",
-          "location": {
-            "line": 39
-          },
-          "source": "bookshop/catalog/migrations/0001_initial.py"
-        }
-      ],
-      "from": "constraint:table%3Acatalog_book_tags/unique/%5B%22book_id%22%2C%22tag_id%22%5D",
-      "id": "constrains:constraint%3Atable%253Acatalog_book_tags%2Funique%2F%255B%2522book_id%2522%252C%2522tag_id%2522%255D/column%3Atable%253Acatalog_book_tags%2Fbook_id/",
-      "kind": "constrains",
-      "to": "column:table%3Acatalog_book_tags/book_id"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "django-migration",
-          "location": {
-            "line": 39
-          },
-          "source": "bookshop/catalog/migrations/0001_initial.py"
-        }
-      ],
-      "from": "constraint:table%3Acatalog_book_tags/unique/%5B%22book_id%22%2C%22tag_id%22%5D",
-      "id": "constrains:constraint%3Atable%253Acatalog_book_tags%2Funique%2F%255B%2522book_id%2522%252C%2522tag_id%2522%255D/column%3Atable%253Acatalog_book_tags%2Ftag_id/",
-      "kind": "constrains",
-      "to": "column:table%3Acatalog_book_tags/tag_id"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "django-migration",
-          "location": {
-            "line": 39
-          },
-          "source": "bookshop/catalog/migrations/0001_initial.py"
-        }
-      ],
-      "from": "table:catalog_book_tags",
-      "id": "contains:table%3Acatalog_book_tags/constraint%3Atable%253Acatalog_book_tags%2Findex%2F%255B%2522book_id%2522%255D/",
-      "kind": "contains",
-      "to": "constraint:table%3Acatalog_book_tags/index/%5B%22book_id%22%5D"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "django-migration",
-          "location": {
-            "line": 39
-          },
-          "source": "bookshop/catalog/migrations/0001_initial.py"
-        }
-      ],
-      "from": "constraint:table%3Acatalog_book_tags/index/%5B%22book_id%22%5D",
-      "id": "constrains:constraint%3Atable%253Acatalog_book_tags%2Findex%2F%255B%2522book_id%2522%255D/column%3Atable%253Acatalog_book_tags%2Fbook_id/",
-      "kind": "constrains",
-      "to": "column:table%3Acatalog_book_tags/book_id"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "django-migration",
-          "location": {
-            "line": 39
-          },
-          "source": "bookshop/catalog/migrations/0001_initial.py"
-        }
-      ],
-      "from": "table:catalog_book_tags",
-      "id": "contains:table%3Acatalog_book_tags/constraint%3Atable%253Acatalog_book_tags%2Fforeign-key%2F%255B%2522book_id%2522%255D/",
-      "kind": "contains",
-      "to": "constraint:table%3Acatalog_book_tags/foreign-key/%5B%22book_id%22%5D"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "django-migration",
-          "location": {
-            "line": 39
-          },
-          "source": "bookshop/catalog/migrations/0001_initial.py"
-        }
-      ],
-      "from": "constraint:table%3Acatalog_book_tags/foreign-key/%5B%22book_id%22%5D",
-      "id": "constrains:constraint%3Atable%253Acatalog_book_tags%2Fforeign-key%2F%255B%2522book_id%2522%255D/column%3Atable%253Acatalog_book_tags%2Fbook_id/",
-      "kind": "constrains",
-      "to": "column:table%3Acatalog_book_tags/book_id"
+      "from": "constraint:table%3Acatalog_book/foreign-key/%5B%22author_id%22%5D",
+      "id": "references:constraint%3Atable%253Acatalog_book%2Fforeign-key%2F%255B%2522author_id%2522%255D/table%3Acatalog_writer/",
+      "kind": "references",
+      "to": "table:catalog_writer"
     },
     {
       "confidence": "authoritative",
@@ -1563,346 +1899,10 @@
           "source": "bookshop/catalog/migrations/0001_initial.py"
         }
       ],
-      "from": "column:table%3Acatalog_book_tags/book_id",
-      "id": "foreign-key:column%3Atable%253Acatalog_book_tags%2Fbook_id/column%3Atable%253Acatalog_book%2Fid/constraint%3Atable%253Acatalog_book_tags%2Fforeign-key%2F%255B%2522book_id%2522%255D",
-      "kind": "foreign-key",
-      "to": "column:table%3Acatalog_book/id"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "django-migration",
-          "location": {
-            "line": 39
-          },
-          "source": "bookshop/catalog/migrations/0001_initial.py"
-        }
-      ],
-      "from": "table:catalog_book_tags",
-      "id": "contains:table%3Acatalog_book_tags/constraint%3Atable%253Acatalog_book_tags%2Findex%2F%255B%2522tag_id%2522%255D/",
-      "kind": "contains",
-      "to": "constraint:table%3Acatalog_book_tags/index/%5B%22tag_id%22%5D"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "django-migration",
-          "location": {
-            "line": 39
-          },
-          "source": "bookshop/catalog/migrations/0001_initial.py"
-        }
-      ],
-      "from": "constraint:table%3Acatalog_book_tags/index/%5B%22tag_id%22%5D",
-      "id": "constrains:constraint%3Atable%253Acatalog_book_tags%2Findex%2F%255B%2522tag_id%2522%255D/column%3Atable%253Acatalog_book_tags%2Ftag_id/",
-      "kind": "constrains",
-      "to": "column:table%3Acatalog_book_tags/tag_id"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "django-migration",
-          "location": {
-            "line": 39
-          },
-          "source": "bookshop/catalog/migrations/0001_initial.py"
-        }
-      ],
-      "from": "table:catalog_book_tags",
-      "id": "contains:table%3Acatalog_book_tags/constraint%3Atable%253Acatalog_book_tags%2Fforeign-key%2F%255B%2522tag_id%2522%255D/",
-      "kind": "contains",
-      "to": "constraint:table%3Acatalog_book_tags/foreign-key/%5B%22tag_id%22%5D"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "django-migration",
-          "location": {
-            "line": 39
-          },
-          "source": "bookshop/catalog/migrations/0001_initial.py"
-        }
-      ],
-      "from": "constraint:table%3Acatalog_book_tags/foreign-key/%5B%22tag_id%22%5D",
-      "id": "constrains:constraint%3Atable%253Acatalog_book_tags%2Fforeign-key%2F%255B%2522tag_id%2522%255D/column%3Atable%253Acatalog_book_tags%2Ftag_id/",
-      "kind": "constrains",
-      "to": "column:table%3Acatalog_book_tags/tag_id"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "django-migration",
-          "location": {
-            "line": 39
-          },
-          "source": "bookshop/catalog/migrations/0001_initial.py"
-        }
-      ],
       "from": "constraint:table%3Acatalog_book_tags/foreign-key/%5B%22tag_id%22%5D",
       "id": "references:constraint%3Atable%253Acatalog_book_tags%2Fforeign-key%2F%255B%2522tag_id%2522%255D/table%3Acatalog_tags/",
       "kind": "references",
       "to": "table:catalog_tags"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "django-migration",
-          "location": {
-            "line": 39
-          },
-          "source": "bookshop/catalog/migrations/0001_initial.py"
-        }
-      ],
-      "from": "column:table%3Acatalog_book_tags/tag_id",
-      "id": "foreign-key:column%3Atable%253Acatalog_book_tags%2Ftag_id/column%3Atable%253Acatalog_tags%2Fid/constraint%3Atable%253Acatalog_book_tags%2Fforeign-key%2F%255B%2522tag_id%2522%255D",
-      "kind": "foreign-key",
-      "to": "column:table%3Acatalog_tags/id"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "django-migration",
-          "location": {
-            "line": 19
-          },
-          "source": "bookshop/catalog/migrations/0002_book_isbn_alter_book_price.py"
-        }
-      ],
-      "from": "table:catalog_book",
-      "id": "contains:table%3Acatalog_book/constraint%3Atable%253Acatalog_book%2Funique%2F%255B%2522isbn%2522%255D/",
-      "kind": "contains",
-      "to": "constraint:table%3Acatalog_book/unique/%5B%22isbn%22%5D"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "django-migration",
-          "location": {
-            "line": 19
-          },
-          "source": "bookshop/catalog/migrations/0002_book_isbn_alter_book_price.py"
-        }
-      ],
-      "from": "constraint:table%3Acatalog_book/unique/%5B%22isbn%22%5D",
-      "id": "constrains:constraint%3Atable%253Acatalog_book%2Funique%2F%255B%2522isbn%2522%255D/column%3Atable%253Acatalog_book%2Fisbn/",
-      "kind": "constrains",
-      "to": "column:table%3Acatalog_book/isbn"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "django-migration",
-          "location": {
-            "line": 14
-          },
-          "source": "bookshop/catalog/migrations/0003_rename_author_writer.py"
-        }
-      ],
-      "from": "table:catalog_book",
-      "id": "contains:table%3Acatalog_book/constraint%3Atable%253Acatalog_book%2Funique%2F%255B%2522author_id%2522%252C%2522name%2522%255D/",
-      "kind": "contains",
-      "to": "constraint:table%3Acatalog_book/unique/%5B%22author_id%22%2C%22name%22%5D"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "django-migration",
-          "location": {
-            "line": 14
-          },
-          "source": "bookshop/catalog/migrations/0003_rename_author_writer.py"
-        }
-      ],
-      "from": "constraint:table%3Acatalog_book/unique/%5B%22author_id%22%2C%22name%22%5D",
-      "id": "constrains:constraint%3Atable%253Acatalog_book%2Funique%2F%255B%2522author_id%2522%252C%2522name%2522%255D/column%3Atable%253Acatalog_book%2Fauthor_id/",
-      "kind": "constrains",
-      "to": "column:table%3Acatalog_book/author_id"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "django-migration",
-          "location": {
-            "line": 14
-          },
-          "source": "bookshop/catalog/migrations/0003_rename_author_writer.py"
-        }
-      ],
-      "from": "constraint:table%3Acatalog_book/unique/%5B%22author_id%22%2C%22name%22%5D",
-      "id": "constrains:constraint%3Atable%253Acatalog_book%2Funique%2F%255B%2522author_id%2522%252C%2522name%2522%255D/column%3Atable%253Acatalog_book%2Fname/",
-      "kind": "constrains",
-      "to": "column:table%3Acatalog_book/name"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "django-migration",
-          "location": {
-            "line": 34
-          },
-          "source": "bookshop/catalog/migrations/0002_book_isbn_alter_book_price.py"
-        }
-      ],
-      "from": "table:catalog_book",
-      "id": "contains:table%3Acatalog_book/constraint%3Atable%253Acatalog_book%2Findex%2Fcatalog_book_recent/",
-      "kind": "contains",
-      "to": "constraint:table%3Acatalog_book/index/catalog_book_recent"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "django-migration",
-          "location": {
-            "line": 34
-          },
-          "source": "bookshop/catalog/migrations/0002_book_isbn_alter_book_price.py"
-        }
-      ],
-      "from": "constraint:table%3Acatalog_book/index/catalog_book_recent",
-      "id": "constrains:constraint%3Atable%253Acatalog_book%2Findex%2Fcatalog_book_recent/column%3Atable%253Acatalog_book%2Fpublished/",
-      "kind": "constrains",
-      "to": "column:table%3Acatalog_book/published"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "django-migration",
-          "location": {
-            "line": 34
-          },
-          "source": "bookshop/catalog/migrations/0002_book_isbn_alter_book_price.py"
-        }
-      ],
-      "from": "constraint:table%3Acatalog_book/index/catalog_book_recent",
-      "id": "constrains:constraint%3Atable%253Acatalog_book%2Findex%2Fcatalog_book_recent/column%3Atable%253Acatalog_book%2Fname/",
-      "kind": "constrains",
-      "to": "column:table%3Acatalog_book/name"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "django-migration",
-          "location": {
-            "line": 17
-          },
-          "source": "bookshop/catalog/migrations/0003_rename_author_writer.py"
-        }
-      ],
-      "from": "table:catalog_book",
-      "id": "contains:table%3Acatalog_book/constraint%3Atable%253Acatalog_book%2Fcheck%2Fprice_not_negative/",
-      "kind": "contains",
-      "to": "constraint:table%3Acatalog_book/check/price_not_negative"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "django-migration",
-          "location": {
-            "line": 22
-          },
-          "source": "bookshop/catalog/migrations/0001_initial.py"
-        }
-      ],
-      "from": "table:catalog_tags",
-      "id": "contains:table%3Acatalog_tags/constraint%3Atable%253Acatalog_tags%2Fprimary-key%2F%255B%2522id%2522%255D/",
-      "kind": "contains",
-      "to": "constraint:table%3Acatalog_tags/primary-key/%5B%22id%22%5D"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "django-migration",
-          "location": {
-            "line": 22
-          },
-          "source": "bookshop/catalog/migrations/0001_initial.py"
-        }
-      ],
-      "from": "constraint:table%3Acatalog_tags/primary-key/%5B%22id%22%5D",
-      "id": "constrains:constraint%3Atable%253Acatalog_tags%2Fprimary-key%2F%255B%2522id%2522%255D/column%3Atable%253Acatalog_tags%2Fid/",
-      "kind": "constrains",
-      "to": "column:table%3Acatalog_tags/id"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "django-migration",
-          "location": {
-            "line": 23
-          },
-          "source": "bookshop/catalog/migrations/0001_initial.py"
-        }
-      ],
-      "from": "table:catalog_tags",
-      "id": "contains:table%3Acatalog_tags/constraint%3Atable%253Acatalog_tags%2Funique%2F%255B%2522slug%2522%255D/",
-      "kind": "contains",
-      "to": "constraint:table%3Acatalog_tags/unique/%5B%22slug%22%5D"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "django-migration",
-          "location": {
-            "line": 23
-          },
-          "source": "bookshop/catalog/migrations/0001_initial.py"
-        }
-      ],
-      "from": "constraint:table%3Acatalog_tags/unique/%5B%22slug%22%5D",
-      "id": "constrains:constraint%3Atable%253Acatalog_tags%2Funique%2F%255B%2522slug%2522%255D/column%3Atable%253Acatalog_tags%2Fslug/",
-      "kind": "constrains",
-      "to": "column:table%3Acatalog_tags/slug"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "django-migration",
-          "location": {
-            "line": 15
-          },
-          "source": "bookshop/catalog/migrations/0001_initial.py"
-        }
-      ],
-      "from": "table:catalog_writer",
-      "id": "contains:table%3Acatalog_writer/constraint%3Atable%253Acatalog_writer%2Fprimary-key%2F%255B%2522id%2522%255D/",
-      "kind": "contains",
-      "to": "constraint:table%3Acatalog_writer/primary-key/%5B%22id%22%5D"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "django-migration",
-          "location": {
-            "line": 15
-          },
-          "source": "bookshop/catalog/migrations/0001_initial.py"
-        }
-      ],
-      "from": "constraint:table%3Acatalog_writer/primary-key/%5B%22id%22%5D",
-      "id": "constrains:constraint%3Atable%253Acatalog_writer%2Fprimary-key%2F%255B%2522id%2522%255D/column%3Atable%253Acatalog_writer%2Fid/",
-      "kind": "constrains",
-      "to": "column:table%3Acatalog_writer/id"
     }
   ],
   "schema": "database/v0"

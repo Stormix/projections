@@ -3,29 +3,6 @@
     {
       "confidence": "authoritative",
       "data": {
-        "app": "regions",
-        "autoCreated": false,
-        "comment": null,
-        "managed": true,
-        "model": "regions.Rack",
-        "tablespace": null
-      },
-      "evidence": [
-        {
-          "kind": "django-migration",
-          "location": {
-            "line": 8
-          },
-          "source": "regions/migrations/0001_initial.py"
-        }
-      ],
-      "id": "table:regions_rack",
-      "kind": "table",
-      "label": "regions_rack"
-    },
-    {
-      "confidence": "authoritative",
-      "data": {
         "autoCreated": false,
         "autoNow": false,
         "autoNowAdd": false,
@@ -104,25 +81,41 @@
     {
       "confidence": "authoritative",
       "data": {
-        "app": "regions",
         "autoCreated": false,
+        "autoNow": false,
+        "autoNowAdd": false,
+        "collation": null,
         "comment": null,
-        "managed": true,
-        "model": "regions.Region",
-        "tablespace": null
+        "databaseType": "varchar(8)",
+        "dbDefault": null,
+        "default": null,
+        "field": "code",
+        "fieldClass": "django.db.models.CharField",
+        "generated": null,
+        "hasDefault": false,
+        "maxLength": 8,
+        "nullable": true,
+        "persisted": null,
+        "precision": null,
+        "primaryKey": false,
+        "scale": null,
+        "table": "table:regions_region",
+        "tablespace": null,
+        "type": "CharField",
+        "unique": false
       },
       "evidence": [
         {
           "kind": "django-migration",
           "location": {
-            "line": 6
+            "line": 4
           },
-          "source": "regions/migrations/0001_initial.py"
+          "source": "regions/migrations/0003_concatenated.py"
         }
       ],
-      "id": "table:regions_region",
-      "kind": "table",
-      "label": "regions_region"
+      "id": "column:table%3Aregions_region/code",
+      "kind": "column",
+      "label": "code"
     },
     {
       "confidence": "authoritative",
@@ -249,68 +242,6 @@
         "autoNowAdd": false,
         "collation": null,
         "comment": null,
-        "databaseType": "varchar(8)",
-        "dbDefault": null,
-        "default": null,
-        "field": "code",
-        "fieldClass": "django.db.models.CharField",
-        "generated": null,
-        "hasDefault": false,
-        "maxLength": 8,
-        "nullable": true,
-        "persisted": null,
-        "precision": null,
-        "primaryKey": false,
-        "scale": null,
-        "table": "table:regions_region",
-        "tablespace": null,
-        "type": "CharField",
-        "unique": false
-      },
-      "evidence": [
-        {
-          "kind": "django-migration",
-          "location": {
-            "line": 4
-          },
-          "source": "regions/migrations/0003_concatenated.py"
-        }
-      ],
-      "id": "column:table%3Aregions_region/code",
-      "kind": "column",
-      "label": "code"
-    },
-    {
-      "confidence": "authoritative",
-      "data": {
-        "app": "regions",
-        "autoCreated": false,
-        "comment": null,
-        "managed": true,
-        "model": "regions.Site",
-        "tablespace": null
-      },
-      "evidence": [
-        {
-          "kind": "django-migration",
-          "location": {
-            "line": 7
-          },
-          "source": "regions/migrations/0001_initial.py"
-        }
-      ],
-      "id": "table:regions_site",
-      "kind": "table",
-      "label": "regions_site"
-    },
-    {
-      "confidence": "authoritative",
-      "data": {
-        "autoCreated": false,
-        "autoNow": false,
-        "autoNowAdd": false,
-        "collation": null,
-        "comment": null,
         "databaseType": "integer",
         "dbDefault": null,
         "default": null,
@@ -341,6 +272,45 @@
       "id": "column:table%3Aregions_site/id",
       "kind": "column",
       "label": "id"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "autoCreated": false,
+        "autoNow": false,
+        "autoNowAdd": false,
+        "collation": null,
+        "comment": null,
+        "databaseType": "text",
+        "dbDefault": null,
+        "default": null,
+        "field": "notes",
+        "fieldClass": "django.db.models.TextField",
+        "generated": null,
+        "hasDefault": false,
+        "maxLength": null,
+        "nullable": false,
+        "persisted": null,
+        "precision": null,
+        "primaryKey": false,
+        "scale": null,
+        "table": "table:regions_site",
+        "tablespace": null,
+        "type": "TextField",
+        "unique": false
+      },
+      "evidence": [
+        {
+          "kind": "django-migration",
+          "location": {
+            "line": 6
+          },
+          "source": "regions/migrations/0003_concatenated.py"
+        }
+      ],
+      "id": "column:table%3Aregions_site/notes",
+      "kind": "column",
+      "label": "notes"
     },
     {
       "confidence": "authoritative",
@@ -423,45 +393,6 @@
     {
       "confidence": "authoritative",
       "data": {
-        "autoCreated": false,
-        "autoNow": false,
-        "autoNowAdd": false,
-        "collation": null,
-        "comment": null,
-        "databaseType": "text",
-        "dbDefault": null,
-        "default": null,
-        "field": "notes",
-        "fieldClass": "django.db.models.TextField",
-        "generated": null,
-        "hasDefault": false,
-        "maxLength": null,
-        "nullable": false,
-        "persisted": null,
-        "precision": null,
-        "primaryKey": false,
-        "scale": null,
-        "table": "table:regions_site",
-        "tablespace": null,
-        "type": "TextField",
-        "unique": false
-      },
-      "evidence": [
-        {
-          "kind": "django-migration",
-          "location": {
-            "line": 6
-          },
-          "source": "regions/migrations/0003_concatenated.py"
-        }
-      ],
-      "id": "column:table%3Aregions_site/notes",
-      "kind": "column",
-      "label": "notes"
-    },
-    {
-      "confidence": "authoritative",
-      "data": {
         "columns": [
           "id"
         ],
@@ -527,6 +458,75 @@
       "id": "constraint:table%3Aregions_site/primary-key/%5B%22id%22%5D",
       "kind": "constraint",
       "label": "primary-key (id)"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "app": "regions",
+        "autoCreated": false,
+        "comment": null,
+        "managed": true,
+        "model": "regions.Rack",
+        "tablespace": null
+      },
+      "evidence": [
+        {
+          "kind": "django-migration",
+          "location": {
+            "line": 8
+          },
+          "source": "regions/migrations/0001_initial.py"
+        }
+      ],
+      "id": "table:regions_rack",
+      "kind": "table",
+      "label": "regions_rack"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "app": "regions",
+        "autoCreated": false,
+        "comment": null,
+        "managed": true,
+        "model": "regions.Region",
+        "tablespace": null
+      },
+      "evidence": [
+        {
+          "kind": "django-migration",
+          "location": {
+            "line": 6
+          },
+          "source": "regions/migrations/0001_initial.py"
+        }
+      ],
+      "id": "table:regions_region",
+      "kind": "table",
+      "label": "regions_region"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "app": "regions",
+        "autoCreated": false,
+        "comment": null,
+        "managed": true,
+        "model": "regions.Site",
+        "tablespace": null
+      },
+      "evidence": [
+        {
+          "kind": "django-migration",
+          "location": {
+            "line": 7
+          },
+          "source": "regions/migrations/0001_initial.py"
+        }
+      ],
+      "id": "table:regions_site",
+      "kind": "table",
+      "label": "regions_site"
     }
   ],
   "metadata": {
@@ -576,6 +576,54 @@
           "source": "regions/migrations/0001_initial.py"
         }
       ],
+      "from": "constraint:table%3Aregions_rack/primary-key/%5B%22id%22%5D",
+      "id": "constrains:constraint%3Atable%253Aregions_rack%2Fprimary-key%2F%255B%2522id%2522%255D/column%3Atable%253Aregions_rack%2Fid/",
+      "kind": "constrains",
+      "to": "column:table%3Aregions_rack/id"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "django-migration",
+          "location": {
+            "line": 6
+          },
+          "source": "regions/migrations/0001_initial.py"
+        }
+      ],
+      "from": "constraint:table%3Aregions_region/primary-key/%5B%22id%22%5D",
+      "id": "constrains:constraint%3Atable%253Aregions_region%2Fprimary-key%2F%255B%2522id%2522%255D/column%3Atable%253Aregions_region%2Fid/",
+      "kind": "constrains",
+      "to": "column:table%3Aregions_region/id"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "django-migration",
+          "location": {
+            "line": 7
+          },
+          "source": "regions/migrations/0001_initial.py"
+        }
+      ],
+      "from": "constraint:table%3Aregions_site/primary-key/%5B%22id%22%5D",
+      "id": "constrains:constraint%3Atable%253Aregions_site%2Fprimary-key%2F%255B%2522id%2522%255D/column%3Atable%253Aregions_site%2Fid/",
+      "kind": "constrains",
+      "to": "column:table%3Aregions_site/id"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "django-migration",
+          "location": {
+            "line": 8
+          },
+          "source": "regions/migrations/0001_initial.py"
+        }
+      ],
       "from": "table:regions_rack",
       "id": "contains:table%3Aregions_rack/column%3Atable%253Aregions_rack%2Fid/",
       "kind": "contains",
@@ -596,6 +644,38 @@
       "id": "contains:table%3Aregions_rack/column%3Atable%253Aregions_rack%2Fpath/",
       "kind": "contains",
       "to": "column:table%3Aregions_rack/path"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "django-migration",
+          "location": {
+            "line": 8
+          },
+          "source": "regions/migrations/0001_initial.py"
+        }
+      ],
+      "from": "table:regions_rack",
+      "id": "contains:table%3Aregions_rack/constraint%3Atable%253Aregions_rack%2Fprimary-key%2F%255B%2522id%2522%255D/",
+      "kind": "contains",
+      "to": "constraint:table%3Aregions_rack/primary-key/%5B%22id%22%5D"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "django-migration",
+          "location": {
+            "line": 4
+          },
+          "source": "regions/migrations/0003_concatenated.py"
+        }
+      ],
+      "from": "table:regions_region",
+      "id": "contains:table%3Aregions_region/column%3Atable%253Aregions_region%2Fcode/",
+      "kind": "contains",
+      "to": "column:table%3Aregions_region/code"
     },
     {
       "confidence": "authoritative",
@@ -651,15 +731,15 @@
         {
           "kind": "django-migration",
           "location": {
-            "line": 4
+            "line": 6
           },
-          "source": "regions/migrations/0003_concatenated.py"
+          "source": "regions/migrations/0001_initial.py"
         }
       ],
       "from": "table:regions_region",
-      "id": "contains:table%3Aregions_region/column%3Atable%253Aregions_region%2Fcode/",
+      "id": "contains:table%3Aregions_region/constraint%3Atable%253Aregions_region%2Fprimary-key%2F%255B%2522id%2522%255D/",
       "kind": "contains",
-      "to": "column:table%3Aregions_region/code"
+      "to": "constraint:table%3Aregions_region/primary-key/%5B%22id%22%5D"
     },
     {
       "confidence": "authoritative",
@@ -676,6 +756,22 @@
       "id": "contains:table%3Aregions_site/column%3Atable%253Aregions_site%2Fid/",
       "kind": "contains",
       "to": "column:table%3Aregions_site/id"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "django-migration",
+          "location": {
+            "line": 6
+          },
+          "source": "regions/migrations/0003_concatenated.py"
+        }
+      ],
+      "from": "table:regions_site",
+      "id": "contains:table%3Aregions_site/column%3Atable%253Aregions_site%2Fnotes/",
+      "kind": "contains",
+      "to": "column:table%3Aregions_site/notes"
     },
     {
       "confidence": "authoritative",
@@ -715,86 +811,6 @@
         {
           "kind": "django-migration",
           "location": {
-            "line": 6
-          },
-          "source": "regions/migrations/0003_concatenated.py"
-        }
-      ],
-      "from": "table:regions_site",
-      "id": "contains:table%3Aregions_site/column%3Atable%253Aregions_site%2Fnotes/",
-      "kind": "contains",
-      "to": "column:table%3Aregions_site/notes"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "django-migration",
-          "location": {
-            "line": 8
-          },
-          "source": "regions/migrations/0001_initial.py"
-        }
-      ],
-      "from": "table:regions_rack",
-      "id": "contains:table%3Aregions_rack/constraint%3Atable%253Aregions_rack%2Fprimary-key%2F%255B%2522id%2522%255D/",
-      "kind": "contains",
-      "to": "constraint:table%3Aregions_rack/primary-key/%5B%22id%22%5D"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "django-migration",
-          "location": {
-            "line": 8
-          },
-          "source": "regions/migrations/0001_initial.py"
-        }
-      ],
-      "from": "constraint:table%3Aregions_rack/primary-key/%5B%22id%22%5D",
-      "id": "constrains:constraint%3Atable%253Aregions_rack%2Fprimary-key%2F%255B%2522id%2522%255D/column%3Atable%253Aregions_rack%2Fid/",
-      "kind": "constrains",
-      "to": "column:table%3Aregions_rack/id"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "django-migration",
-          "location": {
-            "line": 6
-          },
-          "source": "regions/migrations/0001_initial.py"
-        }
-      ],
-      "from": "table:regions_region",
-      "id": "contains:table%3Aregions_region/constraint%3Atable%253Aregions_region%2Fprimary-key%2F%255B%2522id%2522%255D/",
-      "kind": "contains",
-      "to": "constraint:table%3Aregions_region/primary-key/%5B%22id%22%5D"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "django-migration",
-          "location": {
-            "line": 6
-          },
-          "source": "regions/migrations/0001_initial.py"
-        }
-      ],
-      "from": "constraint:table%3Aregions_region/primary-key/%5B%22id%22%5D",
-      "id": "constrains:constraint%3Atable%253Aregions_region%2Fprimary-key%2F%255B%2522id%2522%255D/column%3Atable%253Aregions_region%2Fid/",
-      "kind": "constrains",
-      "to": "column:table%3Aregions_region/id"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "django-migration",
-          "location": {
             "line": 7
           },
           "source": "regions/migrations/0001_initial.py"
@@ -804,22 +820,6 @@
       "id": "contains:table%3Aregions_site/constraint%3Atable%253Aregions_site%2Fprimary-key%2F%255B%2522id%2522%255D/",
       "kind": "contains",
       "to": "constraint:table%3Aregions_site/primary-key/%5B%22id%22%5D"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "django-migration",
-          "location": {
-            "line": 7
-          },
-          "source": "regions/migrations/0001_initial.py"
-        }
-      ],
-      "from": "constraint:table%3Aregions_site/primary-key/%5B%22id%22%5D",
-      "id": "constrains:constraint%3Atable%253Aregions_site%2Fprimary-key%2F%255B%2522id%2522%255D/column%3Atable%253Aregions_site%2Fid/",
-      "kind": "constrains",
-      "to": "column:table%3Aregions_site/id"
     }
   ],
   "schema": "database/v0"

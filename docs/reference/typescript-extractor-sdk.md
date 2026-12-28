@@ -38,6 +38,15 @@ basisDigest(of: Readonly<Record<string, string>>): string
 
 A basis's digest: `sha256:` over its canonical JSON. With a declared path, the generation store's key.
 
+### `BuiltExtraction`
+
+```ts
+type BuiltExtraction = Omit<Extraction, "entities" | "metadata" | "relationships"> & { readonly entities: Array<Omit<Entity, "data"> & { readonly data?: Readonly<Record<string, Json | Readonly<Record<string, unknown>> | ReadonlyArray<unknown> | bigint>> | undefined }>; readonly metadata?: Readonly<Record<string, Json | Readonly<Record<string, unknown>> | ReadonlyArray<unknown> | bigint>> | undefined; readonly relationships: Array<Omit<Relationship, "data"> & { readonly data?: Readonly<Record<string, Json | Readonly<Record<string, unknown>> | ReadonlyArray<unknown> | bigint>> | undefined }> }
+```
+
+An extraction as `extraction()` builds it: an `Extraction` whose items' `data` and whose `metadata` may still hold a
+`bigint`, which `result()` writes as a number or an exact number. Only what `result()` returns is an `Extraction`.
+
 ### `canonicalJson`
 
 ```ts
@@ -154,7 +163,7 @@ the definition's `tokens`.
 ### `extraction`
 
 ```ts
-extraction(fields?: ExtractionFields): Extraction
+extraction(fields?: ExtractionFields): BuiltExtraction
 ```
 
 The extraction `result()` writes, without writing it: `protocolVersion` and `schema` (default `graph/v0`) filled
@@ -190,7 +199,7 @@ One aspect of the code at one revision, as an extractor writes it to stdout.
 ### `ExtractionFields`
 
 ```ts
-interface ExtractionFields extends Partial<Omit<Extraction, "entities" | "protocolVersion" | "relationships" | "schema">>
+interface ExtractionFields extends Partial<Omit<Extraction, "entities" | "metadata" | "protocolVersion" | "relationships" | "schema">>
 ```
 
 What an extraction holds, for `extraction()` and `result()`.
@@ -198,13 +207,13 @@ What an extraction holds, for `extraction()` and `result()`.
 | Member | Signature | Description |
 |---|---|---|
 | `correspondence` | `correspondence?: Record<string, Array<string>>` |  |
-| `entities` | `readonly entities?: Items<Entity> \| undefined` |  |
-| `metadata` | `metadata?: Record<string, Json>` |  |
+| `entities` | `readonly entities?: Items<Omit<Entity, "data"> & { readonly data?: Readonly<Record<string, Json \| Readonly<Record<string, unknown>> \| ReadonlyArray<unknown> \| bigint>> \| undefined }> \| undefined` | The entities, whose `data` may hold a `bigint` anywhere a number is (see `result()`). |
+| `metadata` | `readonly metadata?: Readonly<Record<string, Json \| Readonly<Record<string, unknown>> \| ReadonlyArray<unknown> \| bigint>> \| undefined` | Data about the extraction as a whole, which may hold a `bigint` anywhere a number is (see `result()`). |
 | `missingInputs` | `missingInputs?: Array<string>` |  |
 | `presence` | `presence?: "absent" \| "present"` |  |
 | `presentation` | `presentation?: Array<{ collection?: "entities" \| "relationships"; field: string; kinds?: string[]; }>` |  |
 | `protocolVersion` | `readonly protocolVersion?: Extraction["protocolVersion"] \| undefined` | The protocol's version, as `extraction()` fills it in, so an extraction it built can be written as it is. |
-| `relationships` | `readonly relationships?: Items<Relationship> \| undefined` |  |
+| `relationships` | `readonly relationships?: Items<Omit<Relationship, "data"> & { readonly data?: Readonly<Record<string, Json \| Readonly<Record<string, unknown>> \| ReadonlyArray<unknown> \| bigint>> \| undefined }> \| undefined` | The relationships, whose `data` may hold a `bigint` anywhere a number is (see `result()`). |
 | `schema` | `readonly schema?: Extraction["schema"] \| undefined` | The domain schema (default `graph/v0`). |
 | `vocabularies` | `vocabularies?: Array<"agentic-workflows/v0" \| "aspire/v0" \| "dependency-injection/v0" \| "infrastructure/v0" \| "runtime-policy/v0" \| "scenarios/v0">` |  |
 | `volatile` | `volatile?: Array<{ basis?: string; collection?: "entities" \| "relationships"; generated?: true; kinds?: string[]; path: string; tolerance?: { absolute?: number; factor?: number; relative?: number; spread?: string; }; }>` |  |
@@ -253,12 +262,12 @@ the store: an unreadable snapshot is empty.
 interface Generations
 ```
 
-Earlier generated values, by declared path and basis.
+Earlier generated values, by declared path and basis, each as the extractor held it (`NativeJson`).
 
 | Member | Signature | Description |
 |---|---|---|
-| `generate` | `generate: <Value extends Json>(path: string, basis: Readonly<Record<string, string>>, produce: () => Promise<Value> \| Value) => Promise<Value>` | The stored value when there is one; otherwise `produce()`'s, generated now. |
-| `get` | `get: (path: string, basis: Readonly<Record<string, string>>) => Json \| undefined` | The stored value for a declaration's `path` (its pattern, `*` segments and all) and a basis, if any. |
+| `generate` | `generate: <Value extends NativeJson>(path: string, basis: Readonly<Record<string, string>>, produce: () => Promise<Value> \| Value) => Promise<Value>` | The stored value when there is one; otherwise `produce()`'s, generated now. |
+| `get` | `get: (path: string, basis: Readonly<Record<string, string>>) => NativeJson \| undefined` | The stored value for a declaration's `path` (its pattern, `*` segments and all) and a basis, if any. |
 | `size` | `readonly size: number` | How many values the snapshot holds. |
 
 ### `Graph`
@@ -342,6 +351,23 @@ An extractor's prefix for the IDs it adds; built-ins reserve their own prefixes.
 | `constructor` | `new (name: string, reserved: ReadonlyArray<string>): Namespace` |  |
 | `id` | `id(key: string): string` | The ID `<namespace>:<key>`; throws on an empty key. |
 | `name` | `readonly name: string` | The namespace: lowercase words joined by hyphens. |
+
+### `NativeData`
+
+```ts
+type NativeData = Readonly<Record<string, Json | Readonly<Record<string, unknown>> | ReadonlyArray<unknown> | bigint>>
+```
+
+An item's `data` or an extraction's `metadata` as an extractor holds it: a `bigint` may stand anywhere a number does.
+
+### `NativeJson`
+
+```ts
+type NativeJson = ReadonlyArray<NativeJson> | bigint | boolean | null | number | string | { readonly [key: string]: NativeJson }
+```
+
+A JSON value as an extractor holds one: a number past JavaScript's safe-integer range that a writer wrote as an exact
+number is a `bigint` when it is an integer (a double is a `number`), at any depth. `result()` writes it back as it was.
 
 ### `Node`
 
@@ -485,10 +511,13 @@ protocol still work; `JSON.stringify(request)` writes the request as it came.
 result(fields?: ExtractionFields): Extraction
 ```
 
-Publishes the extraction, to the file the request names in `result` or else to stdout, and returns it: `extraction(fields)`, as JSON (so an extraction `extraction()` built
-is written as it is), with the warnings `warn()` reported
-beside it. Call it once, with everything. A value
-JSON can't hold (a non-finite number, a bigint) is an error naming its item, rather than a silent `null`.
+Publishes the extraction, to the file the request names in `result` or else to stdout, and returns it as written:
+`extraction(fields)`, as JSON (so an extraction `extraction()` built is written as it is), with the warnings `warn()`
+reported beside it. Call it once, with everything. It is the extraction's writer: in its items' `data` and its
+`metadata`, a number past JavaScript's safe-integer range (an integer-valued `number` or a `bigint`) is an exact
+number, `{"exactNumber": "<text>"}`, a `bigint` within it a number, and a real object that looks like an exact number
+is escaped with `~` ("Exact numbers" in the extractions contract). A value JSON can't hold (a non-finite number, a
+bigint anywhere else) is an error naming its item, rather than a silent `null`.
 
 ### `setSummaries`
 
@@ -852,13 +881,14 @@ Check additive preservation, determinism and extraction structure; return the ex
 interface ComposeOptions
 ```
 
-Fresh built-in and extended runs to compare for conformance.
+Fresh built-in and extended runs to compare for conformance, each an extraction as `extraction()` builds it, which
+`compose()` writes as `result()` would before comparing.
 
 | Member | Signature | Description |
 |---|---|---|
-| `builtIn` | `readonly builtIn: () => Extraction \| Promise<Extraction>` | Each callback must perform a fresh analysis and run. |
+| `builtIn` | `readonly builtIn: () => BuiltExtraction \| Promise<BuiltExtraction>` | Each callback must perform a fresh analysis and run. |
 | `equivalent` | `readonly equivalent?: (before: Entity \| Relationship, after: Entity \| Relationship) => boolean` | A documented built-in-specific exception to exact preservation, if any. |
-| `extend` | `readonly extend: () => Extraction \| Promise<Extraction>` |  |
+| `extend` | `readonly extend: () => BuiltExtraction \| Promise<BuiltExtraction>` |  |
 
 ### `Composition`
 

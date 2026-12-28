@@ -12,6 +12,7 @@ from typing import Any, TypeVar
 
 from ._canonical import canonical_json
 from ._contract import MAX_BASIS_PART_BYTES, MAX_BASIS_PARTS
+from ._exact_numbers import _decoded
 from ._messages import _quoted, _say
 
 Value = TypeVar("Value")
@@ -98,5 +99,6 @@ def generations(request: Mapping[str, Any]) -> Generations:
             except ValueError:
                 continue
             if isinstance(entry, dict) and isinstance(entry.get("path"), str) and isinstance(entry.get("basis"), str) and "value" in entry:
-                values[(entry["path"], entry["basis"])] = entry["value"]
+                # As the extractor wrote it: the store holds what result() wrote ("Reserved forms").
+                values[(entry["path"], entry["basis"])] = _decoded(entry["value"])
     return Generations(values)

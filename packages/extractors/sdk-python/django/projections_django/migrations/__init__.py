@@ -33,7 +33,6 @@ operation it defines in the operations it gives the state stage, which can repla
 
 from __future__ import annotations
 
-import json
 import sys
 from collections import Counter
 from dataclasses import dataclass
@@ -448,9 +447,14 @@ def extract(request: Any, compose: Compose = defaults) -> dict[str, Any]:
     return extraction
 
 
+# The extraction's optional fields, which `result()` writes as they are.
+_FIELDS = ("metadata", "missingInputs", "presence")
+
+
 def run(compose: Compose = defaults) -> None:
-    """Runs `compose(options)` as an extractor process: reads the request on stdin and writes the extraction on stdout,
-    its items in the order they were drawn, or the failure report a `Failure` says. The built-in is `run(defaults)`."""
+    """Runs `compose(options)` as an extractor process: reads the request on stdin and writes the extraction with the
+    SDK's `result()`, so a number past JavaScript's safe-integer range is an exact number, or the failure report a
+    `Failure` says. The built-in is `run(defaults)`."""
     import projections  # noqa: PLC0415 - reading the request reads stdin
 
     try:
@@ -458,6 +462,6 @@ def run(compose: Compose = defaults) -> None:
     except Exception as error:  # noqa: BLE001 - a failure the library reports is its own; any other, the SDK's
         report(error)
         return
-    sys.stdout.write(json.dumps(extraction, separators=(",", ":")))
-    sys.stdout.flush()
+    fields = {name: extraction[name] for name in _FIELDS if name in extraction}
+    projections.result(extraction["entities"], extraction["relationships"], schema=extraction["schema"], **fields)
 

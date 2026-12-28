@@ -1,10 +1,11 @@
 // `result()` publishes an extractor's extraction (to the request's result file, else stdout), and `extraction()` builds it: the protocol's fields filled in,
 // entities and relationships given as lists or keyed by ID, sorted in the Engine's order and checked for basic shape.
-import type {Entity, Extraction, Relationship} from '@githubnext/projections-schemas'
+import type {Entity, Extraction, Json, Relationship} from '@githubnext/projections-schemas'
 import {DEFAULT_SCHEMA, PROTOCOL_VERSION} from './constants/contract.generated.ts'
 import {article, described, isObject, quoted, say} from './messages.ts'
 import {withSubject} from './subject.ts'
 import {extractionWritten, publishExtraction, stdoutTaken, warnings, wroteExtraction} from './report.ts'
+import {written} from './exact-numbers.ts'
 
 export {DEFAULT_SCHEMA, PROTOCOL_VERSION} from './constants/contract.generated.ts'
 
@@ -14,14 +15,45 @@ export type Items<Item extends {readonly id: string}> =
   | ReadonlyMap<string, Omit<Item, 'id'> & {readonly id?: string}>
   | Readonly<Record<string, Omit<Item, 'id'> & {readonly id?: string}>>
 
+/** An item's `data` or an extraction's `metadata` as an extractor holds it: a `bigint` may stand anywhere a number does. */
+export type NativeData = Readonly<Record<string, Json | bigint | readonly unknown[] | Readonly<Record<string, unknown>>>>
+
+/**
+ * An extraction as `extraction()` builds it: an `Extraction` whose items' `data` and whose `metadata` may still hold a
+ * `bigint`, which `result()` writes as a number or an exact number. Only what `result()` returns is an `Extraction`.
+ */
+export type BuiltExtraction = Omit<Extraction, 'entities' | 'relationships' | 'metadata'> & {
+  readonly entities: (Omit<Entity, 'data'> & {readonly data?: NativeData | undefined})[]
+  readonly relationships: (Omit<Relationship, 'data'> & {readonly data?: NativeData | undefined})[]
+  readonly metadata?: NativeData | undefined
+}
+
 /** What an extraction holds, for `extraction()` and `result()`. */
-export interface ExtractionFields extends Partial<Omit<Extraction, 'protocolVersion' | 'schema' | 'entities' | 'relationships'>> {
+export interface ExtractionFields extends Partial<
+  Omit<Extraction, 'protocolVersion' | 'schema' | 'entities' | 'relationships' | 'metadata'>
+> {
   /** The protocol's version, as `extraction()` fills it in, so an extraction it built can be written as it is. */
   readonly protocolVersion?: Extraction['protocolVersion'] | undefined
   /** The domain schema (default `graph/v0`). */
   readonly schema?: Extraction['schema'] | undefined
-  readonly entities?: Items<Entity> | undefined
-  readonly relationships?: Items<Relationship> | undefined
+  /** Data about the extraction as a whole, which may hold a `bigint` anywhere a number is (see `result()`). */
+  readonly metadata?: NativeData | undefined
+  /** The entities, whose `data` may hold a `bigint` anywhere a number is (see `result()`). */
+  readonly entities?:
+    | Items<
+        Omit<Entity, 'data'> & {
+          readonly data?: NativeData | undefined
+        }
+      >
+    | undefined
+  /** The relationships, whose `data` may hold a `bigint` anywhere a number is (see `result()`). */
+  readonly relationships?:
+    | Items<
+        Omit<Relationship, 'data'> & {
+          readonly data?: NativeData | undefined
+        }
+      >
+    | undefined
 }
 
 const optionalFields = new Set(['metadata', 'missingInputs', 'presence', 'presentation', 'vocabularies', 'volatile'])
@@ -70,7 +102,10 @@ function byCodeUnits(left: string, right: string): number {
 }
 
 /** Sort and check IDs without applying process-wide subject state. @internal */
-export function sortedItems(entities: Items<Entity>, relationships: Items<Relationship>): Pick<Extraction, 'entities' | 'relationships'> {
+export function sortedItems(
+  entities: NonNullable<ExtractionFields['entities']>,
+  relationships: NonNullable<ExtractionFields['relationships']>,
+): Pick<Extraction, 'entities' | 'relationships'> {
   const sorted = {
     entities: listed(entities, 'entities') as unknown as Entity[],
     relationships: listed(relationships, 'relationships') as unknown as Relationship[],
@@ -108,7 +143,7 @@ function itemNamed(item: Entity | Relationship): string {
  * `present`. The anchors it lacks are added to `missingInputs` when none exists, or when `presence` is given as
  * `absent`: once one exists, those checked beside it aren't missing.
  */
-export function extraction(fields: ExtractionFields = {}): Extraction {
+export function extraction(fields: ExtractionFields = {}): BuiltExtraction {
   const {protocolVersion = PROTOCOL_VERSION, schema = DEFAULT_SCHEMA, entities = [], relationships = [], ...optional} = fields
   // JavaScript callers can pass another version, which the type rules out.
   const version: unknown = protocolVersion
@@ -130,21 +165,24 @@ export function extraction(fields: ExtractionFields = {}): Extraction {
     }
     if (value !== undefined && value !== null) document[name] = value
   }
-  return withSubject(document) as unknown as Extraction
+  return withSubject(document) as unknown as BuiltExtraction
 }
 
-let written = false
+let resultWritten = false
 
 /**
- * Publishes the extraction, to the file the request names in `result` or else to stdout, and returns it: `extraction(fields)`, as JSON (so an extraction `extraction()` built
- * is written as it is), with the warnings `warn()` reported
- * beside it. Call it once, with everything. A value
- * JSON can't hold (a non-finite number, a bigint) is an error naming its item, rather than a silent `null`.
+ * Publishes the extraction, to the file the request names in `result` or else to stdout, and returns it as written:
+ * `extraction(fields)`, as JSON (so an extraction `extraction()` built is written as it is), with the warnings `warn()`
+ * reported beside it. Call it once, with everything. It is the extraction's writer: in its items' `data` and its
+ * `metadata`, a number past JavaScript's safe-integer range (an integer-valued `number` or a `bigint`) is an exact
+ * number, `{"exactNumber": "<text>"}`, a `bigint` within it a number, and a real object that looks like an exact number
+ * is escaped with `~` ("Exact numbers" in the extractions contract). A value JSON can't hold (a non-finite number, a
+ * bigint anywhere else) is an error naming its item, rather than a silent `null`.
  */
 export function result(fields: ExtractionFields = {}): Extraction {
   // Once by any copy of the SDK: stdout takes one document.
-  if (written || extractionWritten()) throw new Error(say('resultWrittenTwice', {function: 'result()'}))
-  const document = extraction(fields)
+  if (resultWritten || extractionWritten()) throw new Error(say('resultWrittenTwice', {function: 'result()'}))
+  const document = written(extraction(fields))
   const lists = new Set<unknown>([document.entities, document.relationships])
   // The warnings `warn()` reported travel beside the extraction; the runner takes them off before reading it.
   const warned = warnings()
@@ -164,7 +202,7 @@ export function result(fields: ExtractionFields = {}): Extraction {
   if (stdoutTaken()) return document
   // Whole, before it returns: fail() or an uncaught error may end the process next.
   publishExtraction(text)
-  written = true
+  resultWritten = true
   wroteExtraction()
   return document
 }

@@ -7,7 +7,17 @@ import {syncBuiltinESMExports} from 'node:module'
 import {join} from 'node:path'
 import {mock, test} from 'node:test'
 import {runInNewContext} from 'node:vm'
-import {Written, basis, basisDigest, canonicalJson, extraction, generations, writtenText, type Presentation} from '../src/extractor.ts'
+import {
+  Written,
+  basis,
+  basisDigest,
+  canonicalJson,
+  extraction,
+  generations,
+  writtenText,
+  type Presentation,
+  type result,
+} from '../src/extractor.ts'
 import {Context, Pipeline} from '../src/extractor/pipeline.ts'
 import {failureSummary} from '../src/extractor/report.ts'
 import {writeAll} from '../src/extractor/stdout.ts'
@@ -167,13 +177,95 @@ test('result writes one extraction to stdout, once', () => {
 })
 
 test('result names the item whose value JSON cannot hold', () => {
-  for (const value of ['Number.NaN', '1n']) {
+  for (const item of ['data: {v: Number.NaN}', "evidence: [{kind: 'source', source: 'a', location: {line: 1n}}]"]) {
     assert.throws(
-      () => run(`result({entities: [{id: 'a', kind: 'k', label: 'A'}, {id: 'b', kind: 'k', label: 'B', data: {v: ${value}}}]})`),
+      () => run(`result({entities: [{id: 'a', kind: 'k', label: 'A'}, {id: 'b', kind: 'k', label: 'B', ${item}}]})`),
       (error: {stdout: string; stderr: string}) =>
         error.stderr.includes(`The item "b" holds a value JSON can't represent`) && error.stdout === '',
     )
   }
+})
+
+test('result rejects a value that holds itself as JSON.stringify does, rather than overflowing the stack', () => {
+  for (const cycle of ['const v = {}; v.self = v', 'const v = []; v.push(v)']) {
+    assert.throws(
+      () => run(`${cycle}; result({entities: [{id: 'b', kind: 'k', label: 'B', data: {v}}]})`),
+      (error: {stdout: string; stderr: string}) => error.stderr.includes('circular structure') && error.stdout === '',
+    )
+  }
+})
+
+test('extraction() and result() take a bigint anywhere a number is in data and metadata, as their types say', () => {
+  const fields = {
+    entities: [{id: 'a', kind: 'k', label: 'A', data: {large: 9223372036854775807n, list: [{small: 1n}]}}],
+    metadata: {count: 2n},
+  } satisfies Parameters<typeof result>[0]
+  const built = extraction(fields)
+  assert.deepEqual(built.metadata, {count: 2n})
+})
+
+test('result writes a bigint in data as a number, or past the safe-integer range as an exact number', () => {
+  const written = run(`result({entities: [{id: 'a', kind: 'k', label: 'A', data: {small: 1n, large: 9223372036854775807n}}]})`)
+  assert.deepEqual(JSON.parse(written), {
+    protocolVersion: 0,
+    schema: 'graph/v0',
+    entities: [{id: 'a', kind: 'k', label: 'A', data: {small: 1, large: {exactNumber: '9223372036854775807'}}}],
+    relationships: [],
+  })
+})
+
+test('result writes an object with its own JSON, such as a Date or a URL, as JSON.stringify does', () => {
+  const written = run(
+    `result({entities: [{id: 'a', kind: 'k', label: 'A', data: {at: new Date(0), url: new URL('https://example.com/a'), list: [new Date(0)]}}]})`,
+  )
+  assert.deepEqual(JSON.parse(written), {
+    protocolVersion: 0,
+    schema: 'graph/v0',
+    entities: [
+      {
+        id: 'a',
+        kind: 'k',
+        label: 'A',
+        data: {at: '1970-01-01T00:00:00.000Z', url: 'https://example.com/a', list: ['1970-01-01T00:00:00.000Z']},
+      },
+    ],
+    relationships: [],
+  })
+})
+
+test('result writes what JSON.stringify would, with its numbers and reserved forms written', () => {
+  const written = run(
+    `class Limits { constructor() { this.max = 9223372036854775807n } }
+    result({entities: [{id: 'a', kind: 'k', label: 'A', data: {
+      own: {toJSON: () => ({limit: 1e308})},
+      instance: new Limits(),
+      boxed: [new Number(1e308)],
+      dropped: {exactNumber: '12', extra: undefined},
+      droppedLater: {exactNumber: '12', extra: {toJSON: () => undefined}},
+      boxedLater: {toJSON: () => new Number(1e308)},
+    }}], metadata: {toJSON: () => ({limit: 1e308})}})`,
+  )
+  assert.deepEqual(JSON.parse(written), {
+    protocolVersion: 0,
+    schema: 'graph/v0',
+    relationships: [],
+    entities: [
+      {
+        id: 'a',
+        kind: 'k',
+        label: 'A',
+        data: {
+          own: {limit: {exactNumber: '1e+308'}},
+          instance: {max: {exactNumber: '9223372036854775807'}},
+          boxed: [{exactNumber: '1e+308'}],
+          dropped: {'~exactNumber': '12'},
+          droppedLater: {'~exactNumber': '12'},
+          boxedLater: {exactNumber: '1e+308'},
+        },
+      },
+    ],
+    metadata: {limit: {exactNumber: '1e+308'}},
+  })
 })
 
 test("'messages' summaries share the error's messages, a failed child process still only how it ended", () => {

@@ -64,6 +64,10 @@ const FILES: &[crate::cache::Entry] = &[
         "bundled/projections/_failed_tools.py",
         include_bytes!("../python/projections/_failed_tools.py"),
     ),
+    (
+        "bundled/projections/_exact_numbers.py",
+        include_bytes!("../python/projections/_exact_numbers.py"),
+    ),
     ("bundled/projections/_files.py", include_bytes!("../python/projections/_files.py")),
     (
         "bundled/projections/_messages.py",

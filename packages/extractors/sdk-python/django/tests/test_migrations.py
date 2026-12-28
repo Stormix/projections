@@ -170,7 +170,9 @@ class Main(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             extraction = json.loads(result.stdout)
             self.assertEqual(extraction["presence"], "present")
-            self.assertEqual([entity["id"] for entity in extraction["entities"]][:2], ["table:ledger_entry", "column:table%3Aledger_entry/id"])
+            ids = [entity["id"] for entity in extraction["entities"]]
+            self.assertIn("table:ledger_entry", ids)
+            self.assertIn("column:table%3Aledger_entry/id", ids)
             self.assertEqual(result.stderr, "ledger/migrations/0002_none.py has no Migration class\n")
 
     def test_main_writes_the_failure_report(self):

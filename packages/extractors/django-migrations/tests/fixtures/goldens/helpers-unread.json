@@ -3,29 +3,6 @@
     {
       "confidence": "authoritative",
       "data": {
-        "app": "vision",
-        "autoCreated": false,
-        "comment": null,
-        "managed": true,
-        "model": "vision.FeedGroup",
-        "tablespace": null
-      },
-      "evidence": [
-        {
-          "kind": "django-migration",
-          "location": {
-            "line": 21
-          },
-          "source": "vision/migrations/0001_initial.py"
-        }
-      ],
-      "id": "table:vision_feedgroup",
-      "kind": "table",
-      "label": "vision_feedgroup"
-    },
-    {
-      "confidence": "authoritative",
-      "data": {
         "autoCreated": false,
         "autoNow": false,
         "autoNowAdd": false,
@@ -101,29 +78,6 @@
       "id": "column:table%3Avision_feedgroup/scanner_id",
       "kind": "column",
       "label": "scanner_id"
-    },
-    {
-      "confidence": "authoritative",
-      "data": {
-        "app": "vision",
-        "autoCreated": false,
-        "comment": null,
-        "managed": true,
-        "model": "vision.Scanner",
-        "tablespace": null
-      },
-      "evidence": [
-        {
-          "kind": "django-migration",
-          "location": {
-            "line": 20
-          },
-          "source": "vision/migrations/0001_initial.py"
-        }
-      ],
-      "id": "table:vision_scanner",
-      "kind": "table",
-      "label": "vision_scanner"
     },
     {
       "confidence": "authoritative",
@@ -242,6 +196,52 @@
       "id": "constraint:table%3Avision_scanner/primary-key/%5B%22uuid%22%5D",
       "kind": "constraint",
       "label": "primary-key (uuid)"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "app": "vision",
+        "autoCreated": false,
+        "comment": null,
+        "managed": true,
+        "model": "vision.FeedGroup",
+        "tablespace": null
+      },
+      "evidence": [
+        {
+          "kind": "django-migration",
+          "location": {
+            "line": 21
+          },
+          "source": "vision/migrations/0001_initial.py"
+        }
+      ],
+      "id": "table:vision_feedgroup",
+      "kind": "table",
+      "label": "vision_feedgroup"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "app": "vision",
+        "autoCreated": false,
+        "comment": null,
+        "managed": true,
+        "model": "vision.Scanner",
+        "tablespace": null
+      },
+      "evidence": [
+        {
+          "kind": "django-migration",
+          "location": {
+            "line": 20
+          },
+          "source": "vision/migrations/0001_initial.py"
+        }
+      ],
+      "id": "table:vision_scanner",
+      "kind": "table",
+      "label": "vision_scanner"
     }
   ],
   "metadata": {
@@ -292,6 +292,54 @@
         {
           "kind": "django-migration",
           "location": {
+            "line": 25
+          },
+          "source": "vision/migrations/0001_initial.py"
+        }
+      ],
+      "from": "constraint:table%3Avision_feedgroup/foreign-key/%5B%22scanner_id%22%5D",
+      "id": "constrains:constraint%3Atable%253Avision_feedgroup%2Fforeign-key%2F%255B%2522scanner_id%2522%255D/column%3Atable%253Avision_feedgroup%2Fscanner_id/",
+      "kind": "constrains",
+      "to": "column:table%3Avision_feedgroup/scanner_id"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "django-migration",
+          "location": {
+            "line": 21
+          },
+          "source": "vision/migrations/0001_initial.py"
+        }
+      ],
+      "from": "constraint:table%3Avision_feedgroup/primary-key/%5B%22id%22%5D",
+      "id": "constrains:constraint%3Atable%253Avision_feedgroup%2Fprimary-key%2F%255B%2522id%2522%255D/column%3Atable%253Avision_feedgroup%2Fid/",
+      "kind": "constrains",
+      "to": "column:table%3Avision_feedgroup/id"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "django-migration",
+          "location": {
+            "line": 20
+          },
+          "source": "vision/migrations/0001_initial.py"
+        }
+      ],
+      "from": "constraint:table%3Avision_scanner/primary-key/%5B%22uuid%22%5D",
+      "id": "constrains:constraint%3Atable%253Avision_scanner%2Fprimary-key%2F%255B%2522uuid%2522%255D/column%3Atable%253Avision_scanner%2Fuuid/",
+      "kind": "constrains",
+      "to": "column:table%3Avision_scanner/uuid"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "django-migration",
+          "location": {
             "line": 24
           },
           "source": "vision/migrations/0001_initial.py"
@@ -324,22 +372,6 @@
         {
           "kind": "django-migration",
           "location": {
-            "line": 20
-          },
-          "source": "vision/migrations/0001_initial.py"
-        }
-      ],
-      "from": "table:vision_scanner",
-      "id": "contains:table%3Avision_scanner/column%3Atable%253Avision_scanner%2Fuuid/",
-      "kind": "contains",
-      "to": "column:table%3Avision_scanner/uuid"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "django-migration",
-          "location": {
             "line": 25
           },
           "source": "vision/migrations/0001_initial.py"
@@ -349,54 +381,6 @@
       "id": "contains:table%3Avision_feedgroup/constraint%3Atable%253Avision_feedgroup%2Fforeign-key%2F%255B%2522scanner_id%2522%255D/",
       "kind": "contains",
       "to": "constraint:table%3Avision_feedgroup/foreign-key/%5B%22scanner_id%22%5D"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "django-migration",
-          "location": {
-            "line": 25
-          },
-          "source": "vision/migrations/0001_initial.py"
-        }
-      ],
-      "from": "constraint:table%3Avision_feedgroup/foreign-key/%5B%22scanner_id%22%5D",
-      "id": "constrains:constraint%3Atable%253Avision_feedgroup%2Fforeign-key%2F%255B%2522scanner_id%2522%255D/column%3Atable%253Avision_feedgroup%2Fscanner_id/",
-      "kind": "constrains",
-      "to": "column:table%3Avision_feedgroup/scanner_id"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "django-migration",
-          "location": {
-            "line": 25
-          },
-          "source": "vision/migrations/0001_initial.py"
-        }
-      ],
-      "from": "constraint:table%3Avision_feedgroup/foreign-key/%5B%22scanner_id%22%5D",
-      "id": "references:constraint%3Atable%253Avision_feedgroup%2Fforeign-key%2F%255B%2522scanner_id%2522%255D/table%3Avision_scanner/",
-      "kind": "references",
-      "to": "table:vision_scanner"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "django-migration",
-          "location": {
-            "line": 25
-          },
-          "source": "vision/migrations/0001_initial.py"
-        }
-      ],
-      "from": "column:table%3Avision_feedgroup/scanner_id",
-      "id": "foreign-key:column%3Atable%253Avision_feedgroup%2Fscanner_id/column%3Atable%253Avision_scanner%2Fuuid/constraint%3Atable%253Avision_feedgroup%2Fforeign-key%2F%255B%2522scanner_id%2522%255D",
-      "kind": "foreign-key",
-      "to": "column:table%3Avision_scanner/uuid"
     },
     {
       "confidence": "authoritative",
@@ -420,15 +404,15 @@
         {
           "kind": "django-migration",
           "location": {
-            "line": 21
+            "line": 20
           },
           "source": "vision/migrations/0001_initial.py"
         }
       ],
-      "from": "constraint:table%3Avision_feedgroup/primary-key/%5B%22id%22%5D",
-      "id": "constrains:constraint%3Atable%253Avision_feedgroup%2Fprimary-key%2F%255B%2522id%2522%255D/column%3Atable%253Avision_feedgroup%2Fid/",
-      "kind": "constrains",
-      "to": "column:table%3Avision_feedgroup/id"
+      "from": "table:vision_scanner",
+      "id": "contains:table%3Avision_scanner/column%3Atable%253Avision_scanner%2Fuuid/",
+      "kind": "contains",
+      "to": "column:table%3Avision_scanner/uuid"
     },
     {
       "confidence": "authoritative",
@@ -452,15 +436,31 @@
         {
           "kind": "django-migration",
           "location": {
-            "line": 20
+            "line": 25
           },
           "source": "vision/migrations/0001_initial.py"
         }
       ],
-      "from": "constraint:table%3Avision_scanner/primary-key/%5B%22uuid%22%5D",
-      "id": "constrains:constraint%3Atable%253Avision_scanner%2Fprimary-key%2F%255B%2522uuid%2522%255D/column%3Atable%253Avision_scanner%2Fuuid/",
-      "kind": "constrains",
+      "from": "column:table%3Avision_feedgroup/scanner_id",
+      "id": "foreign-key:column%3Atable%253Avision_feedgroup%2Fscanner_id/column%3Atable%253Avision_scanner%2Fuuid/constraint%3Atable%253Avision_feedgroup%2Fforeign-key%2F%255B%2522scanner_id%2522%255D",
+      "kind": "foreign-key",
       "to": "column:table%3Avision_scanner/uuid"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "django-migration",
+          "location": {
+            "line": 25
+          },
+          "source": "vision/migrations/0001_initial.py"
+        }
+      ],
+      "from": "constraint:table%3Avision_feedgroup/foreign-key/%5B%22scanner_id%22%5D",
+      "id": "references:constraint%3Atable%253Avision_feedgroup%2Fforeign-key%2F%255B%2522scanner_id%2522%255D/table%3Avision_scanner/",
+      "kind": "references",
+      "to": "table:vision_scanner"
     }
   ],
   "schema": "database/v0"

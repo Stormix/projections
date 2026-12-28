@@ -147,6 +147,171 @@ function described(value) {
   const made = value.constructor
   return made === Object || !made ? 'an object' : article(made.name)
 }
+// src/extractor/exact-numbers.ts
+/** The reserved name of an exact number. */
+const exactNumber = 'exactNumber'
+const isFields = value => typeof value === 'object' && value !== null && !Array.isArray(value)
+/** The tags of a boxed number, string or boolean, which `JSON.stringify` writes as its primitive. */
+const boxed = /* @__PURE__ */ new Set(['[object Number]', '[object String]', '[object Boolean]'])
+/** A boxed primitive's value, as `JSON.stringify` writes it; any other value as it is. */
+function unboxed(value) {
+  if (typeof value === 'object' && value !== null && boxed.has(Object.prototype.toString.call(value))) return value.valueOf()
+  else return value
+}
+/**
+ * What `JSON.stringify` writes for `value` at `key`, as it reads it once: what its `toJSON(key)` returns (a `Date`'s or
+ * a `URL`'s string), unboxed, or the value itself unboxed. A held number is itself, which the writer writes.
+ */
+function serialized(value, key) {
+  if (typeof value !== 'object' || value === null || value instanceof HeldNumber) return value
+  const toJSON = Reflect.get(value, 'toJSON')
+  if (typeof toJSON === 'function') return unboxed(Reflect.apply(toJSON, value, [key]))
+  else return unboxed(value)
+}
+/** Whether `JSON.stringify` leaves an object's field out: an undefined, a function or a symbol. */
+const omitted = value => value === void 0 || typeof value === 'function' || typeof value === 'symbol'
+/**
+ * A double's text an exact number held that no `number` holds (`1e+400`, or more digits than a double has), as a
+ * reader gives it: it reads as the nearest `number`, and the writer writes its text back unchanged.
+ */
+var HeldNumber = class {
+  text
+  constructor(text) {
+    this.text = text
+  }
+  valueOf() {
+    return Number(this.text)
+  }
+  toString() {
+    return this.text
+  }
+  toJSON() {
+    return Number(this.text)
+  }
+}
+/** An exact number of `text`. */
+const exact = text => ({[exactNumber]: text})
+/**
+ * The canonical text of a number the Engine can't hold, undefined for one it can: a `bigint` outside ±(2^53 − 1) as
+ * its digits, and an integer-valued `number` of that magnitude, a double, in exponent form as `toExponential()` writes
+ * it (`1e+308`, `9.223372036854776e+18`), so it never shares a text with an integer.
+ */
+function exactText(value) {
+  const safe = BigInt(Number.MAX_SAFE_INTEGER)
+  if (typeof value === 'bigint') {
+    if (value > safe || value < -safe) return String(value)
+    return
+  } else if (Number.isInteger(value) && !Number.isSafeInteger(value)) return value.toExponential()
+  else return
+}
+/** A one-key object's key and value, when its key is `exactNumber` after zero or more `~`. */
+function colliding(value) {
+  const entries = Object.entries(value)
+  const [entry] = entries
+  if (entries.length === 1 && entry?.[0].replace(/^~*/u, '') === 'exactNumber') return entry
+  else return void 0
+}
+/** An object's fields as `JSON.stringify` reads them: each serialized once (`serialized`), and those it leaves out gone. */
+function kept(value) {
+  return Object.fromEntries(
+    Object.entries(value)
+      .map(([key, item]) => [key, serialized(item, key)])
+      .filter(([, item]) => !omitted(item)),
+  )
+}
+/**
+ * Each value of the `data` or `metadata` at `key`, serialized as `JSON.stringify` reads it, never the object itself:
+ * an item's `data` and the `metadata` aren't forms.
+ */
+function writtenFields(fields, key) {
+  const effective = serialized(fields, key)
+  if (!isFields(effective)) return effective
+  const path = /* @__PURE__ */ new Set([effective])
+  return Object.fromEntries(Object.entries(kept(effective)).map(([name, item]) => [name, writtenValue(item, path)]))
+}
+/**
+ * A value `JSON.stringify` has already read (`serialized`) as the writer writes it: its numbers written, and among each
+ * object's fields, read the same way before an escape is decided, its reserved forms escaped. `path` holds the objects
+ * and arrays the walk is in: one that holds itself is left as it is, for `JSON.stringify` to reject as it did before.
+ */
+function writtenValue(value, path) {
+  if (value instanceof HeldNumber) return exact(value.text)
+  if (typeof value === 'number' || typeof value === 'bigint') {
+    const text = exactText(value)
+    if (text === void 0) return typeof value === 'bigint' ? Number(value) : value
+    else return exact(text)
+  }
+  if (typeof value !== 'object' || value === null || path.has(value)) return value
+  const within = /* @__PURE__ */ new Set([...path, value])
+  if (Array.isArray(value)) return value.map((item, index) => writtenValue(serialized(item, String(index)), within))
+  const fields = kept(value)
+  const escaped = colliding(fields)
+  if (escaped === void 0) return Object.fromEntries(Object.entries(fields).map(([key, item]) => [key, writtenValue(item, within)]))
+  else return {[`~${escaped[0]}`]: writtenValue(escaped[1], within)}
+}
+/**
+ * `document` as the Engine holds it: in its items' `data` and its `metadata`, each one-key object whose key is
+ * `exactNumber` after any `~` escaped with one more `~`, whatever its value, then each number past JavaScript's
+ * safe-integer range (an integer-valued `number`, or a `bigint`) as an exact number, `{"exactNumber": "<text>"}`, and
+ * each `bigint` within it as a `number`. A new document: `document` is unchanged.
+ */
+function written(document) {
+  const item = given =>
+    isFields(given.data)
+      ? {
+          ...given,
+          data: writtenFields(given.data, 'data'),
+        }
+      : given
+  const output = {
+    ...document,
+    entities: document.entities.map(item),
+    relationships: document.relationships.map(item),
+  }
+  if (isFields(document.metadata)) output.metadata = writtenFields(document.metadata, 'metadata')
+  return output
+}
+// src/extractor/exact-numbers-read.ts
+/** An integer's text as an exact number writes it. */
+const integerText = /^-?(?:0|[1-9]\d*)$/u
+/** A double's text as an exact number writes it. */
+const exponentText = /^-?[1-9](?:\.\d*[1-9])?e[+-](?:0|[1-9]\d*)$/u
+/**
+ * The number an exact number holds, as an exact reader gives one: an integer's digits as a `bigint`, a double a
+ * `number`, or a `HeldNumber` when no `number` writes its text. Undefined for any other object, one whose text isn't
+ * canonical (`"n/a"`, `"007"`, `"1E+20"`) included: that is an ordinary object.
+ */
+function exactValue(value) {
+  const entries = Object.entries(value)
+  const [entry] = entries
+  if (entries.length !== 1 || entry?.[0] !== 'exactNumber' || typeof entry[1] !== 'string') return void 0
+  else if (integerText.test(entry[1])) return BigInt(entry[1])
+  else if (!exponentText.test(entry[1])) return void 0
+  else if (Number.isFinite(Number(entry[1])) && Number(entry[1]).toExponential() === entry[1]) return Number(entry[1])
+  else return new HeldNumber(entry[1])
+}
+function decodedValue(value) {
+  if (Array.isArray(value)) return value.map(decodedValue)
+  if (!isFields(value)) return value
+  const number = exactValue(value)
+  if (number !== void 0) return number
+  const entries = Object.entries(value)
+  const only = entries.length === 1
+  return Object.fromEntries(
+    entries.map(([key, item]) => [
+      only && key.startsWith('~') && key.replace(/^~*/u, '') === 'exactNumber' ? key.slice(1) : key,
+      decodedValue(item),
+    ]),
+  )
+}
+/**
+ * `value` as an extractor holds it, read back from what a writer wrote (a generated value the generation store
+ * replays): each exact number as the number it is, an integer as a `bigint` and a double as a `number`, and each
+ * escaped key with one `~` less. `result()` writes it back as it was.
+ */
+function decoded$1(value) {
+  return decodedValue(value)
+}
 // src/extractor/scope-glob-token.ts
 /** Thrown for a glob the runner's matcher doesn't compile, which then matches nothing. */
 var Unparsed = class extends Error {}
@@ -1501,16 +1666,19 @@ function extraction(fields = {}) {
   }
   return withSubject(document)
 }
-let written = false
+let resultWritten = false
 /**
- * Publishes the extraction, to the file the request names in `result` or else to stdout, and returns it: `extraction(fields)`, as JSON (so an extraction `extraction()` built
- * is written as it is), with the warnings `warn()` reported
- * beside it. Call it once, with everything. A value
- * JSON can't hold (a non-finite number, a bigint) is an error naming its item, rather than a silent `null`.
+ * Publishes the extraction, to the file the request names in `result` or else to stdout, and returns it as written:
+ * `extraction(fields)`, as JSON (so an extraction `extraction()` built is written as it is), with the warnings `warn()`
+ * reported beside it. Call it once, with everything. It is the extraction's writer: in its items' `data` and its
+ * `metadata`, a number past JavaScript's safe-integer range (an integer-valued `number` or a `bigint`) is an exact
+ * number, `{"exactNumber": "<text>"}`, a `bigint` within it a number, and a real object that looks like an exact number
+ * is escaped with `~` ("Exact numbers" in the extractions contract). A value JSON can't hold (a non-finite number, a
+ * bigint anywhere else) is an error naming its item, rather than a silent `null`.
  */
 function result(fields = {}) {
-  if (written || extractionWritten()) throw new Error(say('resultWrittenTwice', {function: 'result()'}))
-  const document = extraction(fields)
+  if (resultWritten || extractionWritten()) throw new Error(say('resultWrittenTwice', {function: 'result()'}))
+  const document = written(extraction(fields))
   const lists = /* @__PURE__ */ new Set([document.entities, document.relationships])
   const warned = warnings()
   const output = warned.length
@@ -1531,7 +1699,7 @@ function result(fields = {}) {
   })
   if (stdoutTaken()) return document
   publishExtraction(text)
-  written = true
+  resultWritten = true
   wroteExtraction()
   return document
 }
@@ -3727,7 +3895,7 @@ async function generations(request) {
       try {
         const entry = JSON.parse(line)
         if (typeof entry.path === 'string' && typeof entry.basis === 'string' && 'value' in entry)
-          values.set(key(entry.path, entry.basis), entry.value)
+          values.set(key(entry.path, entry.basis), decoded$1(entry.value))
       } catch {}
     }
   }

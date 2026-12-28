@@ -10,7 +10,8 @@ import {MAX_EXTRACTION_DEPTH} from './constants.ts'
 import {checkedJson} from './json.ts'
 import {say} from './messages.ts'
 import {Request} from './request.ts'
-import {sortedItems} from './result.ts'
+import {sortedItems, type BuiltExtraction} from './result.ts'
+import {written} from './exact-numbers.ts'
 import {withFreshSubject} from './subject.ts'
 
 /** The environment variable that makes {@link matchGolden} write golden files rather than compare with them. */
@@ -83,11 +84,14 @@ export interface Composition {
   readonly added: readonly string[]
 }
 
-/** Fresh built-in and extended runs to compare for conformance. */
+/**
+ * Fresh built-in and extended runs to compare for conformance, each an extraction as `extraction()` builds it, which
+ * `compose()` writes as `result()` would before comparing.
+ */
 export interface ComposeOptions {
   /** Each callback must perform a fresh analysis and run. */
-  readonly builtIn: () => Extraction | Promise<Extraction>
-  readonly extend: () => Extraction | Promise<Extraction>
+  readonly builtIn: () => BuiltExtraction | Promise<BuiltExtraction>
+  readonly extend: () => BuiltExtraction | Promise<BuiltExtraction>
   /** A documented built-in-specific exception to exact preservation, if any. */
   readonly equivalent?: (before: Entity | Relationship, after: Entity | Relationship) => boolean
 }
@@ -117,7 +121,8 @@ function checkIdentities(document: Extraction): void {
   }
 }
 
-function normalize(document: Extraction): Extraction {
+function normalize(built: BuiltExtraction): Extraction {
+  const document = written(built)
   checkedJson(document)
   checkDepth(document)
   if (!Value.Check(schema, document)) {
