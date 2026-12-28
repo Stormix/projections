@@ -1,4 +1,5 @@
 // Named sizes, thresholds, limits and timings of this package (docs/maintainers/linting.md#rules-of-our-own).
+import {badgeMetrics} from '@githubnext/projections-renderer-kit'
 
 // circles.tsx
 
@@ -187,10 +188,14 @@ export const leastFitted = 3
 export const statusAdvance = 0.56
 export const statusPartGap = 8
 /**
- * A status's change icon (the kit's `statusIcons`), in ems of the label size: its size, and the gap before its word.
- * Drawn bare: the change's own mark (`+`, `−`, `~` as icons), not encircled, beside a word or alone.
+ * A status's change icon (the kit's `statusIcons`), in ems of the label size: its size, the gap before its word, and
+ * the least an icon alone shrinks to where its fill is too small for the whole icon (`loneIconSize`): the kit's
+ * smallest icon, a highlight badge's (`badgeMetrics.icon`, 10 px), at the default label size (12 px). Smaller, and the
+ * ring alone says the file changed. Drawn bare: the change's own mark (`+`, `−`, `~` as icons), not encircled.
  */
-export const statusIcon = {size: 1, gap: 0.3, variant: 'bare'} as const
+export const statusIcon = {size: 1, gap: 0.3, least: badgeMetrics.icon / 12, variant: 'bare'} as const
+/** How much an icon alone shrinks at a time to clear its flag dots, in layout units. */
+export const loneIconStep = 0.25
 /** A filled circle is named from this radius, the chord measured this many ems below its centre, less this padding. */
 export const nameRadius = 20
 export const nameChordDepth = 0.6

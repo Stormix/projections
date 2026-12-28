@@ -3,7 +3,7 @@ import {classifyChange, isDrawn, otherToken} from '@githubnext/projections-rende
 import {categoryOf, identifier} from '@githubnext/projections-renderer-sdk/presentation'
 import type {Circle} from './transition.js'
 import {HaloText, plainBorderProps, useSelectControl} from '@githubnext/projections-renderer-kit/react'
-import {leavingArcPrefix, offsetRing, removedGhostFade} from './constants.js'
+import {leavingArcPrefix, offsetRing, removedGhostFade, statusIcon} from './constants.js'
 import {fillInset, flagDots, gapRing, ringRoom} from './ring.js'
 import type {ChangePart} from './changes.js'
 import {StatusGlyph, StatusLine} from './status.js'
@@ -80,6 +80,23 @@ export interface Drawn {
   muted: MutedPaint | undefined
   /** Whether its status lies on its fill (`liesWithin`), where it takes its label's accent rather than its change's hue. */
   statusOnFill: boolean
+  /** A file's icon alone: its size, shrunk to fit its fill (`loneIconSize`). */
+  iconSize: number | undefined
+}
+
+/**
+ * How a circle's status is marked and inked. A file's icon alone always lies on its own fill (`loneIconSize`), so it is
+ * its category's mark there (`categoryOf`) and takes its label's ink, a fading ghost's (the text color) included: never
+ * its change's hue, which the ring carries. A status line does where it lies on the fill and the label has an accent.
+ */
+function statusInk(
+  {lone, statusOnFill, accent}: {lone: boolean; statusOnFill: boolean; accent: MutedPaint | undefined},
+  own: Readonly<Record<string, string>>,
+  marks: Readonly<Record<string, string>>,
+): {marks: Readonly<Record<string, string>>; onFill: boolean} {
+  if (lone) return {marks: statusOnFill ? own : {}, onFill: statusOnFill}
+  else if (statusOnFill) return {marks, onFill: accent !== undefined}
+  else return {marks: {}, onFill: false}
 }
 
 /**
@@ -207,14 +224,14 @@ export const Circles = memo(
                 muted,
                 removedGhost,
                 statusOnFill,
+                iconSize,
               }) => {
                 const accent = accentOf({muted, removedGhost})
                 // Words in the language's accent are its category's, drawn apart from its circle (`categoryOf`).
-                const marks = accent && circle.category !== undefined ? categoryOf(id, circle.category) : {}
-                // Status words are the category's only where they lie on its fill: elsewhere they keep their change's hue.
-                const statusMarks = statusOnFill ? marks : {}
-                // On its fill, in its label's accent: a fading ghost's status keeps its change's hue.
-                const onFill = statusOnFill && accent !== undefined
+                const own = circle.category !== undefined ? categoryOf(id, circle.category) : {}
+                const marks = accent ? own : {}
+                // Status is the category's only where it lies on its fill: elsewhere it keeps its change's hue.
+                const {marks: statusMarks, onFill} = statusInk({lone: status === 'glyph' && !folder, statusOnFill, accent}, own, marks)
                 return (
                   <g
                     key={id}
@@ -276,7 +293,15 @@ export const Circles = memo(
                       />
                     )}
                     {status === 'glyph' && (
-                      <StatusGlyph id={id} row={row} emphasis={emphasis} y={statusY} font={font} onFill={onFill} marks={statusMarks} />
+                      <StatusGlyph
+                        id={id}
+                        row={row}
+                        emphasis={emphasis}
+                        y={statusY}
+                        size={iconSize ?? font * statusIcon.size}
+                        onFill={onFill}
+                        marks={statusMarks}
+                      />
                     )}
                   </g>
                 )

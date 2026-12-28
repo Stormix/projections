@@ -20,6 +20,7 @@ import {
   namePadding,
   nameRadius,
   statusAdvance,
+  loneIconStep,
   statusIcon,
   statusHalfLine,
   statusLinePadding,
@@ -125,8 +126,13 @@ export interface Decoration {
   /** Which wording of a modified item's change its status line draws (`ChangeWordings`). */
   wording?: Wording
   statusY: number
-  /** Half the width and height of the box its status takes, as placed. */
+  /**
+   * Half the width and height of the box its status takes, as placed: for a file's icon alone, the box the icon paints,
+   * which always lies on the fill its ring leaves.
+   */
   statusHalf?: {width: number; height: number}
+  /** A file's icon alone: its size, in layout units, shrunk from the label size to fit its fill (`loneIconSize`). */
+  iconSize?: number
 }
 
 /** How far a point lies from a box of half-size `half` centred `y` below a circle's centre: 0 inside it. */
@@ -136,6 +142,19 @@ const boxReach = (point: {x: number; y: number}, y: number, half: {width: number
 /** Whether a box of half-size `half`, centred `y` below a circle's centre, lies inside a circle of radius `r`. */
 export const liesWithin = (r: number, y: number, half: {width: number; height: number}) =>
   Math.hypot(half.width, Math.abs(y) + half.height) <= r
+
+/**
+ * Whether a circle's status, as placed, lies on the fill its ring and gap leave uncovered (a radius, `visibleFill`)
+ * rather than crossing them: a file's icon alone always does, as it is placed and sized to (`loneIconSize`).
+ */
+export function statusLiesOnFill(
+  {statusY, statusHalf, iconSize}: {statusY: number; statusHalf: Decoration['statusHalf'] | undefined; iconSize: number | undefined},
+  fill: number,
+): boolean {
+  if (iconSize !== undefined) return true
+  else if (statusHalf === undefined) return false
+  else return liesWithin(fill, statusY, statusHalf)
+}
 
 interface Box {
   left: number
@@ -195,6 +214,32 @@ interface StatusCandidate {
   wording?: Wording
   y: number
   width: number
+  /** A file's icon alone: its size, and half the box it paints. */
+  icon?: {size: number; painted: {width: number; height: number}}
+}
+
+/**
+ * The size a file's icon alone is drawn at, centered `y` below its circle's center: the largest from `full` down to
+ * `least` whose square lies on the fill its ring leaves (`fill`, a radius) and `clear`s whatever else is drawn on it
+ * (its flag dots); none below `least`, where the ring alone says the file changed.
+ */
+export function loneIconSize(
+  fill: number,
+  y: number,
+  {full, least}: {full: number; least: number},
+  clear: (half: number) => boolean = () => true,
+): number | undefined {
+  // The largest square centered `y` down whose far corner reaches `fill`: half² + (|y| + half)² = fill².
+  const reach = 2 * fill * fill - y * y
+  if (reach <= 0) return undefined
+  let size = Math.min(full, Math.max(0, -Math.abs(y) + Math.sqrt(reach)))
+  if (size < least) return undefined
+  // Shrinks a step at a time to clear the dots, its last step landing on `least` itself rather than past it.
+  while (!clear(size / 2)) {
+    if (size <= least) return undefined
+    size = Math.max(least, size - loneIconStep)
+  }
+  return size
 }
 
 /**
@@ -208,13 +253,18 @@ function statusCandidates(circle: Circle, named: boolean, font: number, changes:
   // One icon, for its one status line (`statusLine`).
   const iconRow = statusLine(statusParts(circle.row)) ? font * statusIcon.size : 0
   const glyph = iconRow + glyphPadding
-  const painted = {width: iconRow / 2, height: (font * statusIcon.size) / 2}
   // Its flag dots, where the circle draws them (`FlagDots`), which an icon alone never covers.
   const dots = flagDots(r, flagsOf(crossfaded(circle.row, circle.local)).length, ringRoom(r))
-  const clearOfDots = (y: number) => dots.every(dot => boxReach(dot, y, painted) >= dot.r)
-  // A file's icons alone lie on the fill its ring and gap leave uncovered (`visibleFill`), clear of its flag dots, or
-  // aren't drawn: never across them.
-  const onFill = (y: number) => liesWithin(visibleFill(r, {folder: false, changed: true}), y, painted) && clearOfDots(y)
+  // A file's icon alone lies on the fill its ring and gap leave uncovered (`visibleFill`), clear of its flag dots:
+  // shrunk to fit, down to the least size (`statusIcon.least`), or not drawn. Never across the ring or a dot.
+  const lone = (y: number): StatusCandidate[] => {
+    if (!iconRow) return []
+    const size = loneIconSize(visibleFill(r, {folder: false, changed: true}), y, {full: iconRow, least: font * statusIcon.least}, half =>
+      dots.every(dot => boxReach(dot, y, {width: half, height: half}) >= dot.r),
+    )
+    if (size === undefined) return []
+    else return [{status: 'glyph', y, width: size + glyphPadding, icon: {size, painted: {width: size / 2, height: size / 2}}}]
+  }
   // A line at `y` in each wording whose width `fits`, most complete first.
   const lines = (y: number, fits: (width: number) => boolean): StatusCandidate[] =>
     lineWordings(changes).flatMap(([wording, parts]) => {
@@ -224,10 +274,8 @@ function statusCandidates(circle: Circle, named: boolean, font: number, changes:
   return circle.filled
     ? [
         ...(r >= filledLine.radius ? lines(font * filledLine.y, width => chord(r, font * filledLine.chordDepth) >= width) : []),
-        ...(named && r >= namedGlyph.radius && onFill(namedGlyphY(r, font))
-          ? [{status: 'glyph' as const, y: namedGlyphY(r, font), width: glyph}]
-          : []),
-        ...(!named && r >= unnamedGlyph.radius && onFill(0) ? [{status: 'glyph' as const, y: 0, width: glyph}] : []),
+        ...(named && r >= namedGlyph.radius ? lone(namedGlyphY(r, font)) : []),
+        ...(!named && r >= unnamedGlyph.radius ? lone(0) : []),
       ]
     : [
         ...(r >= folderLine.radius ? lines(r - font, width => chord(r, r - font) >= width + 2) : []),
@@ -316,7 +364,8 @@ export function placeLabels(
         status: candidate.status,
         ...(candidate.wording ? {wording: candidate.wording} : {}),
         statusY: candidate.y,
-        statusHalf: {width: candidate.width / 2, height: (box.bottom - box.top) / 2},
+        statusHalf: candidate.icon?.painted ?? {width: candidate.width / 2, height: (box.bottom - box.top) / 2},
+        ...(candidate.icon ? {iconSize: candidate.icon.size} : {}),
       })
       break
     }

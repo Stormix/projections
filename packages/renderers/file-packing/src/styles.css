@@ -157,15 +157,17 @@
  */
 /*
  * A file's status lying on its muted language fill (`statusOnFill`, its words marked as its category's) is drawn in its label's
- * accent ink, which keeps 4.5:1 there as a change hue doesn't; the change ring outside the fill carries the hue.
- * Anywhere else (a removed file's fading ghost, a glyph spilling past a small circle) it keeps its change's hue, and
- * what changed in it is drawn in the text color, as the kit's `ValueText paint={false}` is.
+ * accent ink, which keeps 4.5:1 there as a change hue doesn't; the change ring outside the fill carries the hue. A
+ * file's icon alone always lies on its fill, so it is always in its label's ink, a removed file's fading ghost's (the
+ * text color) included. A status line anywhere else (a ghost's) keeps its change's hue, and what changed in it is
+ * drawn in the text color, as the kit's `ValueText paint={false}` is.
  */
 .fp-labels > [data-ink='accent'] :is(.fp-status, .fp-glyph):not(.fp-on-fill) {
   --fp-ink: var(--text);
   --fp-ink-muted: var(--muted);
 }
-.fp-labels > [data-ink='accent'] .fp-on-fill .pk-status-part {
+.fp-labels > [data-ink='accent'] .fp-on-fill .pk-status-part,
+.fp-labels > :not([data-folder]) .fp-glyph.fp-on-fill .pk-status-part {
   color: var(--fp-ink);
   fill: var(--fp-ink);
 }

@@ -33,7 +33,7 @@ import type {Packing} from './pack/packing.js'
 import type {Drawn, DrawnFlag} from './circles.js'
 import {visibleFill} from './ring.js'
 import {changeText, type ChangeWordings} from './changes.js'
-import {type ChangesOf, type Decoration, liesWithin, nameOf} from './labels.js'
+import {type ChangesOf, type Decoration, statusLiesOnFill, nameOf} from './labels.js'
 import {crossfaded} from '@githubnext/projections-renderer-sdk/crossover'
 import {flagCategoryWeight, leastCategoryWeight, margin} from './constants.js'
 
@@ -225,7 +225,19 @@ export function drawCircle(
   const statusText = emphasized ? `, ${describeChange(row)}` : ''
   const words = changeWords(sizes, changesOf(row), doc.mode)
   const changeSuffix = emphasized && words ? `, ${words}` : ''
-  const {text, labelY, status, wording = 'full', statusY, statusHalf, arc = 'top'} = decorations.get(id) ?? {labelY: 0, statusY: 0}
+  const {
+    text,
+    labelY,
+    status,
+    wording = 'full',
+    statusY,
+    statusHalf,
+    iconSize,
+    arc = 'top',
+  } = decorations.get(id) ?? {
+    labelY: 0,
+    statusY: 0,
+  }
   const removedGhost = diff && !row.after && isDrawn(emphasis)
   const flags: DrawnFlag[] = folder
     ? []
@@ -237,8 +249,7 @@ export function drawCircle(
   return {
     ink: inkOf({folder, removedGhost, paint}, tokens),
     muted,
-    // Its status lies on the fill its ring and gap leave uncovered (`visibleFill`), rather than crossing them.
-    statusOnFill: statusHalf !== undefined && liesWithin(visibleFill(r, {folder, changed}), statusY, statusHalf),
+    statusOnFill: statusLiesOnFill({statusY, statusHalf, iconSize}, visibleFill(r, {folder, changed})),
     circle,
     id,
     row,
@@ -259,6 +270,7 @@ export function drawCircle(
     ground,
     holdsChanges: false,
     changes: changesOf(row)[wording],
+    iconSize,
   }
 }
 
