@@ -9,6 +9,7 @@ import {goPlan} from './go-modules.ts'
 import {elixirPlan} from './elixir.ts'
 import {javaPlan} from './java.ts'
 import {phpPlan} from './php.ts'
+import {pythonDistsPlan} from './python-dists.ts'
 import {affectedCrates, serdeJsonGate} from './rust-gates.ts'
 import {inDependencyOrder, npmName, readmeProblems, type Unit, unitsAt} from './packages.ts'
 import {parseConsidered, parseFormatCheck, parseProblems, parseStalePages, tail, type Problem} from './problems.ts'
@@ -28,6 +29,8 @@ export interface GateContext {
   units: readonly Unit[]
   affected?: Affected | undefined
   files?: readonly string[] | undefined
+  /** The paths the change deletes, which `files` leaves out, when it is scoped. */
+  deleted?: readonly string[] | undefined
   /** `check --fast`: only what changed, without building it or its dependants. */
   fast?: boolean | undefined
   /** The commit the change is compared with (`--since`, else the merge base), when there is one. */
@@ -306,6 +309,12 @@ export const gates: Gate[] = [
     fast: true,
     description: 'PHP projects parse, every file checked by php -l; the Composer archive packs and proves (npm run check:php)',
     plan: phpPlan,
+  },
+  {
+    name: 'python-dists',
+    description:
+      "The Python distributions build twice to the same bytes, hold their packages' files and the release's metadata, and run extractors installed from the wheels (npm run check:python-dists)",
+    plan: pythonDistsPlan,
   },
   {
     name: 'build',

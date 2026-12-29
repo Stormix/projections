@@ -137,3 +137,18 @@ and a team adds the package from the repository at the release's tag
 ([installing](../../packages/extractors/sdk-elixir/README.md#installing)). The
 `elixir` gate packs and proves the tarball on every change, and the release
 proof does it again on the attached one.
+
+## The Python extractor SDK and libraries
+
+The Python extractor SDK is the distribution `githubnext-projections`, imported
+as `projections`, and the Python built-ins' libraries are
+`githubnext-projections-django` and `githubnext-projections-python`, each at the
+CLI's version, needing Python 3.9 or newer; each library requires the SDK at
+exactly its version. Until publishing to PyPI is configured
+([PyPI publishing](../maintainers/pypi-publishing.md)), every release attaches a
+wheel and an sdist of each, with a `.sha256` and the release's attestation, and
+a team installs the wheels with pip from a directory of its own
+([installing](../../packages/cli/python/README.md#install-it-from-a-release)).
+The `python-dists` gate builds and proves them on every change to them, and the
+release proof does it again, installing the wheels it attaches into a fresh
+virtual environment and running extractors from them.

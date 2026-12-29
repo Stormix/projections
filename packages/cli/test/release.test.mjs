@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import {spawnSync} from 'node:child_process'
 import {createHash} from 'node:crypto'
+import {readFileSync} from 'node:fs'
 import {chmod, mkdir, mkdtemp, readFile, rm, writeFile} from 'node:fs/promises'
 import {tmpdir} from 'node:os'
 import path from 'node:path'
@@ -85,7 +86,7 @@ test('dist releases every target natively with attestations, no source tarball a
   assert.equal(setting(toml, 'publish-prereleases'), 'true')
   assert.equal(
     setting(toml, 'post-announce-jobs'),
-    '["./schemas-pages", "./publish-schemas", "./publish-npm", "./publish-nuget", "./publish-packagist", "./publish-hex", "./tag-go-module", "./move-major-tag"]',
+    '["./schemas-pages", "./publish-schemas", "./publish-npm", "./publish-nuget", "./publish-packagist", "./publish-hex", "./publish-pypi", "./tag-go-module", "./move-major-tag"]',
   )
 })
 
@@ -95,7 +96,7 @@ test('the generated workflow pins every action and announces only after every pr
     if (job.uses) {
       assert.match(
         job.uses,
-        /^\$\/\.github\/workflows\/(release-inputs|release-proof|release-approval|schemas-pages|publish-schemas|publish-npm|publish-nuget|publish-packagist|publish-hex|tag-go-module|move-major-tag)\.yml$/u,
+        /^\$\/\.github\/workflows\/(release-inputs|release-proof|release-approval|schemas-pages|publish-schemas|publish-npm|publish-nuget|publish-packagist|publish-hex|publish-pypi|tag-go-module|move-major-tag)\.yml$/u,
         name,
       )
     }
@@ -132,6 +133,7 @@ test('the generated workflow pins every action and announces only after every pr
     ['custom-publish-nuget', {actions: 'write', attestations: 'read', contents: 'read', 'id-token': 'write'}],
     ['custom-publish-packagist', {actions: 'write', attestations: 'read', contents: 'read'}],
     ['custom-publish-hex', {actions: 'write', attestations: 'read', contents: 'read', 'id-token': 'write'}],
+    ['custom-publish-pypi', {actions: 'write', attestations: 'read', contents: 'read', 'id-token': 'write'}],
   ]) {
     assert.deepEqual(release.jobs[job].needs, ['plan', 'announce'], job)
     assert.deepEqual(release.jobs[job].permissions, permissions, job)
@@ -911,6 +913,346 @@ else {
   )
 })
 
+test('every release attaches the Python distributions, built twice alike and proved on Python 3.9 by extractors installed from the wheels', async () => {
+  const {steps, permissions} = (await workflow('release-proof.yml')).jobs['python-dists']
+  assert.deepEqual(permissions, {contents: 'read'})
+  const python = steps.find(step => step.uses?.startsWith('actions/setup-python@'))
+  assertLocked('release-proof.yml', python.uses)
+  assert.deepEqual(python.with, {'python-version': '3.9'}, "the SDK's floor")
+  const check = steps.find(step => step.name === 'Check the version')
+  assert.match(check.run, /tools -- version \$\{tag:\+--tag "\$tag"\}/u)
+  const build = steps.find(step => step.name === 'Build and prove the Python distributions')
+  assert.equal(build.env.PYTHON, 'python', "setup-python's Python builds")
+  assert.match(build.run, /node packages\/extractors\/sdk-python\/scripts\/release-asset\.mjs release\n/u)
+  assert.match(build.run, /node packages\/extractors\/sdk-python\/scripts\/check-dists\.mjs --dir release/u)
+  const upload = steps.at(-1)
+  assert.equal(upload.with.name, 'artifacts-python-dists', 'announce publishes every artifact-* artifact')
+  assert.deepEqual(upload.with.path.trim().split('\n'), [
+    'release/*.whl',
+    'release/*.whl.sha256',
+    'release/*.tar.gz',
+    'release/*.tar.gz.sha256',
+  ])
+  const proof = await workflow('release-proof.yml')
+  assert.equal(proof.env.PIP_INDEX_URL, 'https://packagefeedproxy.microsoft.io/pypi/simple/', 'build and setuptools come through the proxy')
+})
+
+test('the Python distributions are named as PEP 440 spells the release, and the proof refuses one that drifts', async () => {
+  const {assetNames, distributions, pep440} = await import('../../extractors/sdk-python/scripts/release-asset.mjs')
+  const {distributionProblems} = await import('../../extractors/sdk-python/scripts/check-dists.mjs')
+  assert.deepEqual(
+    distributions.map(({name}) => name),
+    ['githubnext-projections', 'githubnext-projections-django', 'githubnext-projections-python'],
+    'the SDK first: the libraries depend on it',
+  )
+  assert.equal(pep440('1.2.3'), '1.2.3')
+  assert.equal(pep440('0.7.0-rc.4'), '0.7.0rc4')
+  assert.equal(pep440('0.2.0-beta.1'), '0.2.0b1')
+  assert.equal(pep440('0.2.0-alpha.2'), '0.2.0a2')
+  assert.throws(() => pep440('0.2.0-nightly.1'), /no PEP 440 spelling/u)
+  assert.throws(() => pep440('0.2.0-rc'), /no PEP 440 spelling/u)
+  assert.deepEqual(assetNames(distributions[1], '0.7.0-rc.4'), {
+    wheel: 'githubnext_projections_django-0.7.0rc4-py3-none-any.whl',
+    sdist: 'githubnext_projections_django-0.7.0rc4.tar.gz',
+  })
+
+  const [, django] = distributions
+  const files = ['projections_django/__init__.py', 'projections_django/schema/helper/requirements.txt']
+  const stem = 'githubnext_projections_django-1.2.3'
+  const fact = names => ({
+    names,
+    name: 'githubnext-projections-django',
+    version: '1.2.3',
+    requiresPython: '>=3.9',
+    license: 'MIT',
+    requires: ['githubnext-projections==1.2.3'],
+  })
+  const good = {
+    [`${stem}-py3-none-any.whl`]: fact([...files, `${stem}.dist-info/METADATA`, `${stem}.dist-info/licenses/LICENSE`]),
+    [`${stem}.tar.gz`]: fact([...files, 'LICENSE', 'pyproject.toml', 'PKG-INFO'].map(file => `${stem}/${file}`)),
+  }
+  assert.deepEqual(distributionProblems(django, good, '1.2.3', files), [])
+  const drift = (file, change) => ({...good, [file]: {...good[file], ...change}})
+  const wheel = `${stem}-py3-none-any.whl`
+  const sdist = `${stem}.tar.gz`
+  assert.deepEqual(distributionProblems(django, drift(wheel, {version: '1.2.2'}), '1.2.3', files), [
+    `${wheel}: version is "1.2.2", not "1.2.3"`,
+  ])
+  assert.deepEqual(distributionProblems(django, drift(wheel, {requires: ['githubnext-projections']}), '1.2.3', files), [
+    `${wheel}: it requires ["githubnext-projections"], not ["githubnext-projections==1.2.3"]`,
+  ])
+  assert.deepEqual(distributionProblems(django, drift(wheel, {names: [...good[wheel].names, 'tests/test_schema.py']}), '1.2.3', files), [
+    `${wheel} holds tests/test_schema.py, which isn't projections_django's`,
+  ])
+  assert.deepEqual(distributionProblems(django, drift(wheel, {names: good[wheel].names.slice(1)}), '1.2.3', files), [
+    `${wheel} lacks projections_django/__init__.py`,
+  ])
+  assert.deepEqual(
+    distributionProblems(django, drift(wheel, {names: good[wheel].names.filter(name => !name.endsWith('LICENSE'))}), '1.2.3', files),
+    [`${wheel} lacks its license`],
+  )
+  assert.deepEqual(
+    distributionProblems(
+      django,
+      drift(sdist, {names: [...good[sdist].names, `${stem}/projections_django/__pycache__/__init__.cpython-39.pyc`]}),
+      '1.2.3',
+      files,
+    ),
+    [`${sdist} holds ${stem}/projections_django/__pycache__/__init__.cpython-39.pyc, which no checkout has`],
+  )
+  assert.deepEqual(distributionProblems(django, {[wheel]: good[wheel]}, '1.2.3', files), [`${sdist} is missing`])
+  assert.deepEqual(
+    distributionProblems(distributions[0], {}, '1.2.3', []).length,
+    2,
+    'the SDK requires nothing, but its files must be there',
+  )
+})
+
+test('the Python distributions are built from the files Git tracks, less any deleted but not yet staged', async t => {
+  const {trackedFiles} = await import('../../extractors/sdk-python/scripts/release-asset.mjs')
+  const repository = await mkdtemp(path.join(tmpdir(), 'projections-python-tracked-'))
+  t.after(() => rm(repository, {recursive: true, force: true}))
+  await mkdir(path.join(repository, 'dist/pkg'), {recursive: true})
+  for (const file of ['pyproject.toml', 'pkg/__init__.py', 'pkg/unused.py', 'untracked.py']) {
+    await writeFile(path.join(repository, 'dist', file), '')
+  }
+  const git = (...args) => spawnSync('git', args, {cwd: repository, encoding: 'utf8'})
+  git('init', '-q')
+  git('add', 'dist/pyproject.toml', 'dist/pkg')
+  await rm(path.join(repository, 'dist/pkg/unused.py'))
+  assert.deepEqual(trackedFiles('dist', repository), ['pkg/__init__.py', 'pyproject.toml'])
+})
+
+test('PyPI publishing is inert until configured, needs a protected environment, and publishes only the attested release assets', async t => {
+  const pypi = await workflow('publish-pypi.yml')
+  assert.deepEqual(pypi.permissions, {})
+  assert.deepEqual(Object.keys(pypi.on).toSorted(), ['workflow_call', 'workflow_dispatch'])
+  const {configured, dispatch, publish} = pypi.jobs
+  assert.equal(configured.steps[0].env.METHOD, '${{ vars.PYPI_PUBLISHING }}')
+  assert.deepEqual(configured.permissions, {actions: 'read'})
+  assert.match(configured.steps[0].run, /^\s+trusted\) echo ready=true/mu, 'trusted publishing alone')
+  const protection = configured.steps[1]
+  assert.equal(protection.if, "steps.check.outputs.ready == 'true'")
+  assert.deepEqual(protection.env, {GH_TOKEN: '${{ github.token }}', ENVIRONMENT: 'pypi', TAGS: 'v*.*.*'})
+  await assertEnvironmentCheck(t, protection.run, 'pypi')
+  // PyPI's trusted publishers name one workflow file, so the release dispatches this one rather than calling it.
+  assert.match(dispatch.if, /needs\.configured\.outputs\.ready == 'true' && inputs\.plan != ''/u)
+  assert.match(dispatch.steps[0].run, /gh workflow run publish-pypi\.yml --repo "\$REPOSITORY" --ref "\$TAG" -f tag="\$TAG"/u)
+  assert.match(publish.if, /needs\.configured\.outputs\.ready == 'true' && inputs\.tag != ''/u)
+  assert.equal(publish.environment, 'pypi')
+  assert.deepEqual(publish.permissions, {contents: 'read', attestations: 'read', 'id-token': 'write'})
+  assert.equal(publish.env.PIP_INDEX_URL, 'https://packagefeedproxy.microsoft.io/pypi/simple/', 'twine comes through the proxy')
+  for (const step of publish.steps) {
+    assert.equal(step.uses, undefined, 'no action runs where the job can mint a PyPI token')
+    if (step.run) assert.equal(step.run.includes('${{'), false, 'Expressions must enter through environment, not shell text')
+  }
+  const names = publish.steps.map(step => step.name ?? step.id)
+  assert.deepEqual(names, [
+    'release',
+    "Download and verify the release's distributions",
+    'Install twine',
+    'Publish with trusted publishing',
+  ])
+
+  const release = publish.steps[0].run
+  const directory = await mkdtemp(path.join(tmpdir(), 'projections-pypi-release-'))
+  t.after(() => rm(directory, {recursive: true, force: true}))
+  const spell = tag => {
+    const output = path.join(directory, `${tag}.out`)
+    const result = spawnSync('bash', ['-c', release], {encoding: 'utf8', env: {...process.env, TAG: tag, GITHUB_OUTPUT: output}})
+    return result.status === 0 ? readFileSync(output, 'utf8') : `failed: ${result.stdout}`
+  }
+  assert.equal(spell('v1.2.3'), 'tag=v1.2.3\nversion=1.2.3\n')
+  assert.equal(spell('v0.7.0-rc.4'), 'tag=v0.7.0-rc.4\nversion=0.7.0rc4\n', "as PEP 440 spells it, as release-asset.mjs's pep440 does")
+  assert.equal(spell('v0.2.0-beta.1'), 'tag=v0.2.0-beta.1\nversion=0.2.0b1\n')
+  assert.match(spell('v0.2.0-nightly.1'), /^failed: .*No PEP 440 version/u)
+  assert.match(spell('main'), /^failed: .*Not a release tag/u)
+})
+
+test("PyPI publishing verifies every attestation exactly, and uploads each file once, with the release's bytes", async t => {
+  const steps = (await workflow('publish-pypi.yml')).jobs.publish.steps
+  const verify = steps.find(step => step.name === "Download and verify the release's distributions").run
+  const publish = steps.find(step => step.name === 'Publish with trusted publishing').run
+  const directory = await mkdtemp(path.join(tmpdir(), 'projections-publish-pypi-'))
+  t.after(() => rm(directory, {recursive: true, force: true}))
+  const bin = path.join(directory, 'bin')
+  await mkdir(bin)
+  const files = ['githubnext_projections', 'githubnext_projections_django', 'githubnext_projections_python'].flatMap(stem => [
+    `${stem}-1.2.3-py3-none-any.whl`,
+    `${stem}-1.2.3.tar.gz`,
+  ])
+  const digest = name => createHash('sha256').update(name).digest('hex')
+  // A fake gh: `release download` writes each distribution (its name its bytes) with its .sha256, but MISSING;
+  // `attestation verify` reports CERTIFICATE.
+  await writeFile(
+    path.join(bin, 'gh'),
+    `#!/usr/bin/env node
+const {createHash} = require('node:crypto')
+const {mkdirSync, writeFileSync} = require('node:fs')
+const args = process.argv.slice(2)
+if (args[0] === 'release') {
+  const dir = args[args.indexOf('--dir') + 1]
+  mkdirSync(dir, {recursive: true})
+  const names = args.flatMap((arg, at) => (args[at - 1] === '--pattern' && !arg.endsWith('.sha256') ? [arg] : []))
+  for (const name of names.filter(name => name !== process.env.MISSING)) {
+    writeFileSync(dir + '/' + name, name)
+    writeFileSync(dir + '/' + name + '.sha256', createHash('sha256').update(name).digest('hex') + '  ' + name + '\\n')
+  }
+} else {
+  process.stdout.write(JSON.stringify([{verificationResult: {signature: {certificate: JSON.parse(process.env.CERTIFICATE)}}}]))
+}
+`,
+  )
+  // A fake curl for PyPI and GitHub's OIDC endpoint, which logs each request to ./calls: a release's JSON answers
+  // EXISTING[project] (a status and its files' digests), the audience AUDIENCE, an OIDC request a token numbered by the
+  // count of calls, and the token exchange MINTED, or a token named after the OIDC token it was given.
+  await writeFile(
+    path.join(bin, 'curl'),
+    `#!/usr/bin/env node
+const {appendFileSync, readFileSync, writeFileSync} = require('node:fs')
+const args = process.argv.slice(2)
+const url = args.find(arg => /^https:/.test(arg))
+const output = args.includes('-o') ? args[args.indexOf('-o') + 1] : undefined
+const data = args.includes('--data') ? readFileSync(0, 'utf8') : undefined
+const calls = (() => { try { return readFileSync('calls', 'utf8').split('\\n').length } catch { return 1 } })()
+appendFileSync('calls', JSON.stringify({url, data}) + '\\n')
+const write = body => (output ? writeFileSync(output, body) : process.stdout.write(body))
+const project = /pypi\\.org\\/pypi\\/([^/]+)\\//.exec(url)?.[1]
+if (project) {
+  const [status, digests] = JSON.parse(process.env.EXISTING)[project] ?? [404, {}]
+  write(JSON.stringify({urls: Object.entries(digests).map(([filename, sha256]) => ({filename, digests: {sha256}}))}))
+  process.stdout.write(String(status))
+} else if (url.endsWith('/_/oidc/audience')) write(JSON.stringify({audience: process.env.AUDIENCE}))
+else if (url.startsWith('https://oidc.example/')) write(JSON.stringify({value: 'oidc-' + calls}))
+else if (url.endsWith('/_/oidc/mint-token')) write(process.env.MINTED || JSON.stringify({success: true, token: 'pypi-for-' + JSON.parse(data).token}))
+`,
+  )
+  // A fake twine, run as "$TWINE" -m twine upload …: logs the file and the token it was given, and exits TWINE_STATUS.
+  await writeFile(
+    path.join(bin, 'twine-python'),
+    `#!/usr/bin/env node
+const {appendFileSync} = require('node:fs')
+appendFileSync('uploads', JSON.stringify({args: process.argv.slice(2), user: process.env.TWINE_USERNAME, token: process.env.TWINE_PASSWORD}) + '\\n')
+process.exit(Number(process.env.TWINE_STATUS || 0))
+`,
+  )
+  for (const name of ['gh', 'curl', 'twine-python']) await chmod(path.join(bin, name), 0o755)
+  const approved = {
+    issuer: 'https://token.actions.githubusercontent.com',
+    subjectAlternativeName: 'https://github.com/githubnext/projections/.github/workflows/release-approval.yml@refs/tags/v1.2.3',
+    sourceRepositoryRef: 'refs/tags/v1.2.3',
+    sourceRepositoryIdentifier: 1457238537,
+  }
+  const lines = async (file, cwd) =>
+    (await readFile(path.join(cwd, file), 'utf8').catch(() => ''))
+      .split('\n')
+      .filter(Boolean)
+      .map(line => JSON.parse(line))
+  const run = async (name, options = {}) => {
+    const cwd = path.join(directory, name)
+    await mkdir(cwd)
+    const env = {
+      ...process.env,
+      PATH: `${bin}${path.delimiter}${process.env.PATH}`,
+      GH_TOKEN: 'token',
+      TAG: 'v1.2.3',
+      VERSION: '1.2.3',
+      REPOSITORY: 'githubnext/projections',
+      REPOSITORY_ID: '1457238537',
+      CERTIFICATE: JSON.stringify(options.certificate ?? approved),
+      TWINE: path.join(bin, 'twine-python'),
+      ACTIONS_ID_TOKEN_REQUEST_URL: 'https://oidc.example/token?for=job',
+      ACTIONS_ID_TOKEN_REQUEST_TOKEN: 'request-token',
+      EXISTING: '{}',
+      AUDIENCE: 'pypi',
+      MISSING: '',
+      MINTED: '',
+      TWINE_STATUS: '0',
+      ...options.env,
+    }
+    const verified = spawnSync('bash', ['-c', verify], {cwd, encoding: 'utf8', env})
+    const result = verified.status === 0 ? spawnSync('bash', ['-c', publish], {cwd, encoding: 'utf8', env}) : verified
+    const calls = await lines('calls', cwd)
+    return {
+      code: result.status,
+      output: verified.stdout + verified.stderr + (result === verified ? '' : result.stdout + result.stderr),
+      calls,
+      mints: calls.filter(call => call.url.endsWith('/mint-token')).map(call => JSON.parse(call.data).token),
+      uploads: await lines('uploads', cwd),
+    }
+  }
+
+  const fresh = await run('fresh')
+  assert.equal(fresh.code, 0, fresh.output)
+  assert.ok(
+    fresh.calls.some(call => call.url === 'https://oidc.example/token?for=job&audience=pypi'),
+    'its own audience',
+  )
+  assert.equal(fresh.mints.length, 3, 'a token for each project, each from an OIDC token of its own')
+  assert.equal(new Set(fresh.mints).size, 3)
+  assert.deepEqual(
+    fresh.uploads.map(upload => upload.args.at(-1)),
+    files.map(file => `dist/${file}`),
+    'every file, the SDK first',
+  )
+  for (const [at, upload] of fresh.uploads.entries()) {
+    assert.deepEqual(upload.args.slice(0, 3), ['-m', 'twine', 'upload'])
+    assert.equal(upload.args[upload.args.indexOf('--repository-url') + 1], 'https://upload.pypi.org/legacy/')
+    assert.equal(upload.user, '__token__')
+    assert.equal(upload.token, `pypi-for-${fresh.mints[Math.floor(at / 2)]}`, "its project's token, minted before its upload")
+  }
+
+  const everything = Object.fromEntries(
+    ['githubnext-projections', 'githubnext-projections-django', 'githubnext-projections-python'].map((project, at) => [
+      project,
+      [200, Object.fromEntries(files.slice(at * 2, at * 2 + 2).map(file => [file, digest(file)]))],
+    ]),
+  )
+  const again = await run('again', {env: {EXISTING: JSON.stringify(everything)}})
+  assert.equal(again.code, 0, again.output)
+  assert.deepEqual(again.uploads, [], 'files already on PyPI are left as they are')
+  assert.deepEqual(again.mints, [], 'and no token is minted for them')
+
+  const partial = await run('partial', {
+    env: {EXISTING: JSON.stringify({'githubnext-projections': [200, {[files[0]]: digest(files[0])}]})},
+  })
+  assert.equal(partial.code, 0, partial.output)
+  assert.deepEqual(
+    partial.uploads.map(upload => upload.args.at(-1)),
+    files.slice(1).map(file => `dist/${file}`),
+    "only what PyPI hasn't",
+  )
+  assert.equal(partial.mints.length, 3, "a token for each project with a file PyPI hasn't")
+
+  for (const [why, options] of [
+    ['other bytes on PyPI', {env: {EXISTING: JSON.stringify({'githubnext-projections': [200, {[files[0]]: '0'.repeat(64)}]})}}],
+    ['PyPI unreachable', {env: {EXISTING: JSON.stringify({'githubnext-projections': [503, {}]})}}],
+    ['another audience', {env: {AUDIENCE: 'registry.example'}}],
+    ['no trusted publisher', {env: {MINTED: JSON.stringify({message: 'Token request failed', errors: [{code: 'invalid-publisher'}]})}}],
+    ['refused', {env: {TWINE_STATUS: '1'}}],
+    ['a missing distribution', {env: {MISSING: files[3]}}],
+    ['another tag', {certificate: {...approved, sourceRepositoryRef: 'refs/tags/v1.2.2'}}],
+    [
+      'another workflow',
+      {certificate: {...approved, subjectAlternativeName: approved.subjectAlternativeName.replace('approval', 'proof')}},
+    ],
+  ]) {
+    const failed = await run(why.replaceAll(' ', '-'), options)
+    assert.equal(failed.code, 1, `${why}: ${failed.output}`)
+    assert.match(failed.output, /Nothing (?:more )?was published/u, why)
+    if (why === 'refused') {
+      assert.equal(failed.uploads.length, 1, 'it stops at the first file PyPI refuses')
+      assert.match(failed.output, /add its pending trusted publisher/u, 'saying how the first release creates the projects')
+    } else assert.deepEqual(failed.uploads, [], why)
+  }
+  const audience = await run('audience-checked', {env: {AUDIENCE: 'registry.example'}})
+  assert.equal(
+    audience.calls.some(call => call.url.startsWith('https://oidc.example/')),
+    false,
+    'no OIDC token for an audience the server chose',
+  )
+})
+
 test("the .NET pack check refuses packages that drift from packages.json, the release's version or commit, or the helper", async t => {
   const {contentProblems, describe} = await import('../../extractors/sdk-dotnet/scripts/packages.mjs')
   const {helperFiles} = await import('../../extractors/dotnet-support/scripts/publish.mjs')
@@ -1020,7 +1362,7 @@ test("the Maven proof finds Java 17 by setup-java's x64 and Arm names", async ()
 })
 
 /**
- * Holds an environment check (release-approval.yml's, publish-npm.yml's, publish-nuget.yml's, publish-hex.yml's) to failing closed: it passes only when the
+ * Holds an environment check (release-approval.yml's, publish-npm.yml's, publish-nuget.yml's, publish-hex.yml's, publish-pypi.yml's) to failing closed: it passes only when the
  * environment `name` exists, requires a reviewer and lets only v*.*.* tags deploy.
  */
 async function assertEnvironmentCheck(t, run, name) {

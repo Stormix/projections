@@ -151,6 +151,7 @@ single renderer and comparator can work for all of them:
   [npm publishing](maintainers/npm-publishing.md),
   [NuGet publishing](maintainers/nuget-publishing.md),
   [Hex publishing](maintainers/hex-publishing.md),
+  [PyPI publishing](maintainers/pypi-publishing.md),
   [turning on registry publishing](maintainers/registry-publishing.md),
   [schema publishing](maintainers/schema-publishing.md),
   [runner coverage](maintainers/runner-coverage.md),

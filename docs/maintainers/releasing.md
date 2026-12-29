@@ -291,18 +291,19 @@ first release:
    it attest the assets and draft the `v0.2.0` GitHub release with its
    [notes](#release-notes), which dist's announce job publishes containing:
 
-   | Asset                                                           | What                                                                               |
-   | --------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-   | `projections-cli-<target>.tar.xz`, `.zip` on Windows            | dist's archives; the installers download them                                      |
-   | `projections-cli-installer.sh`, `projections-cli-installer.ps1` | the installers                                                                     |
-   | `gh-projections-<os>-<arch>`, `.exe` on Windows                 | the executable as a `gh` precompiled extension, which the Action installs          |
-   | `gh-projections-<os>-<arch>[.exe].sigstore.json`                | the approved job's attestation bundle, for verifying without the API               |
-   | `projections-vscode-<version>-<vsce target>.vsix`               | the VS Code extension with that platform's executable inside                       |
-   | `githubnext-projections-sdk-<version>.tgz`                      | `@githubnext/projections-sdk`, which renderers install by URL                      |
-   | `GitHubNext.Projections.<name>.<version>.nupkg`                 | the .NET packages, which teams add as a local folder source                        |
-   | `githubnext-projections-maven-<version>.zip`                    | the Java extractor SDK as a Maven repository, added as a file repository           |
-   | `githubnext_projections-<version>.tar`                          | the Elixir extractor SDK's Hex package, which hex.pm publishing publishes          |
-   | `githubnext-projections-php-<version>.zip`                      | the PHP extractor SDK as a Composer package, installed from an artifact repository |
+   | Asset                                                           | What                                                                                |
+   | --------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+   | `projections-cli-<target>.tar.xz`, `.zip` on Windows            | dist's archives; the installers download them                                       |
+   | `projections-cli-installer.sh`, `projections-cli-installer.ps1` | the installers                                                                      |
+   | `gh-projections-<os>-<arch>`, `.exe` on Windows                 | the executable as a `gh` precompiled extension, which the Action installs           |
+   | `gh-projections-<os>-<arch>[.exe].sigstore.json`                | the approved job's attestation bundle, for verifying without the API                |
+   | `projections-vscode-<version>-<vsce target>.vsix`               | the VS Code extension with that platform's executable inside                        |
+   | `githubnext-projections-sdk-<version>.tgz`                      | `@githubnext/projections-sdk`, which renderers install by URL                       |
+   | `GitHubNext.Projections.<name>.<version>.nupkg`                 | the .NET packages, which teams add as a local folder source                         |
+   | `githubnext-projections-maven-<version>.zip`                    | the Java extractor SDK as a Maven repository, added as a file repository            |
+   | `githubnext_projections-<version>.tar`                          | the Elixir extractor SDK's Hex package, which hex.pm publishing publishes           |
+   | `githubnext-projections-php-<version>.zip`                      | the PHP extractor SDK as a Composer package, installed from an artifact repository  |
+   | `githubnext_projections*-<version>-py3-none-any.whl`, `.tar.gz` | the Python extractor SDK and the built-ins' libraries, which teams install with pip |
 
    Every asset receives an attestation in the approved job, and dist also
    attests its archives as they are built. Every asset except the installers
@@ -371,6 +372,17 @@ first release:
    and inner checksum, its metadata at the release's version, Hex unpacking it,
    and an extractor built on it alone.
 
+   The `.whl` and `.tar.gz` files are the Python distributions
+   (`githubnext-projections`, `githubnext-projections-django` and
+   `githubnext-projections-python`), a wheel and an sdist of each, named with
+   the version as PEP 440 spells it (`0.7.0rc4` for `v0.7.0-rc.4`), until PyPI
+   publishing is configured. The `python-dists` job builds them
+   deterministically on Python 3.9 and proves them with
+   `node packages/extractors/sdk-python/scripts/check-dists.mjs --dir`: the same
+   bytes built again, each one's files and metadata at the release's version,
+   and extractors run from the wheels pip installed into a fresh environment
+   ([PyPI publishing](pypi-publishing.md)).
+
 5. After the announcement, post-announce jobs publish the JSON Schemas
    ([schema publishing](schema-publishing.md)), publish
    `@githubnext/projections-sdk` to npm once approved
@@ -379,7 +391,9 @@ first release:
    PHP SDK's archive to its mirror repository, which Packagist reads, once
    approved ([Packagist publishing](packagist-publishing.md)), publish the
    attached Hex package to hex.pm once configured
-   ([Hex publishing](hex-publishing.md)), tag the Go extractor SDK, and — for
+   ([Hex publishing](hex-publishing.md)), publish the attached Python
+   distributions to PyPI once configured
+   ([PyPI publishing](pypi-publishing.md)), tag the Go extractor SDK, and — for
    stable releases — advance the major-version tag (`v0`) that
    `uses: githubnext/projections@v0` tracks.
 

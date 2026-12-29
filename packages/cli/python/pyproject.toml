@@ -2,7 +2,7 @@
 # which `npm run tools -- version` sets here as in every shipped manifest. The CLI bundles the same module as a fallback
 # for an extractor whose project installs none (packages/cli/src/python.rs).
 [build-system]
-requires = ["setuptools>=61"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -10,11 +10,12 @@ name = "githubnext-projections"
 version = "0.14.0"
 description = "Write Projections extractors in Python: the extractor request, the extraction, failures and warnings, tools and token estimates"
 readme = "README.md"
-license = { text = "MIT" }
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.9"
 dependencies = []
 keywords = ["projections", "extractor", "code-review"]
-classifiers = ["License :: OSI Approved :: MIT License", "Programming Language :: Python :: 3"]
+classifiers = ["Programming Language :: Python :: 3"]
 
 [project.urls]
 Homepage = "https://github.com/githubnext/projections/blob/main/packages/cli/python/README.md"

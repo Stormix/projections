@@ -25,4 +25,9 @@ built-in's Rust crate runs its program through the interim bridge
 or newer, never one the examined repository holds
 ([0061](../../../.decisions/0061-python-extractors-bundled-until-pypi.md)). Each
 library is versioned with Projections, and `npm run tools -- version` sets its
-`pyproject.toml`.
+`pyproject.toml`, and its requirement of the SDK at exactly that version. Each
+release attaches every library's wheel and sdist with the SDK's, which a team
+installs with pip
+([installing](../../cli/python/README.md#install-it-from-a-release));
+`scripts/release-asset.mjs` builds them and `scripts/check-dists.mjs` proves
+them ([PyPI publishing](../../../docs/maintainers/pypi-publishing.md)).

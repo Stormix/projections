@@ -7,6 +7,7 @@ import {
   lineOf,
   lockedCrates,
   pathDependencies,
+  type PythonPackage,
   readRelease,
   table,
   tagVersion,
@@ -99,15 +100,7 @@ export function versionProblems(root: string, tag?: string): VersionProblem[] {
     }
   }
 
-  for (const pythonPackage of python) {
-    problems.push(
-      ...ownVersionProblems(
-        pythonPackage,
-        version,
-        found => `The Python package is ${found}, not the release version ${version}: set [project] version`,
-      ),
-    )
-  }
+  for (const pythonPackage of python) problems.push(...pythonProblems(pythonPackage, version))
   for (const props of dotnet) {
     problems.push(
       ...ownVersionProblems(props, version, found => `The .NET packages are ${found}, not the release version ${version}: set <Version>`),
@@ -213,4 +206,22 @@ function workspaceDependencies(manifest: Record<string, unknown>): [string, unkn
 /** What a lockfile entry must agree with its manifest on: the version and the ranges of every dependency. */
 function lockEntry(manifest: Record<string, unknown>) {
   return {version: manifest.version, ...Object.fromEntries(dependencyFields.map(field => [field, manifest[field] ?? {}]))}
+}
+
+/** A Python package's own version and its exact requirements of those that release with it, held to `version`. */
+function pythonProblems(pythonPackage: PythonPackage, version: string): VersionProblem[] {
+  return [
+    ...ownVersionProblems(
+      pythonPackage,
+      version,
+      found => `The Python package is ${found}, not the release version ${version}: set [project] version`,
+    ),
+    ...pythonPackage.dependencies.flatMap(dependency =>
+      ownVersionProblems(
+        {...pythonPackage, version: dependency},
+        version,
+        found => `The Python package requires ${dependency.name}==${found}, which releases with it at ${version}`,
+      ),
+    ),
+  ]
 }

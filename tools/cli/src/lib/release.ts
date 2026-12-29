@@ -106,15 +106,23 @@ export function lockedCrates(text: string) {
   })
 }
 
-/** A Python package in `packages/`: its `pyproject.toml`, and the `[project] version` in it. */
-export interface PythonPackage {
+/** A manifest in `packages/` that holds its own version: the file, its text and the version, with its index in the text. */
+export interface VersionedManifest {
   file: string
   text: string
   version: {value: string; index: number} | undefined
 }
 
+/**
+ * A Python package in `packages/`: its `pyproject.toml`, the `[project] version` in it, and its exact requirements
+ * (`name==version`) of the Python packages that release with it.
+ */
+export interface PythonPackage extends VersionedManifest {
+  dependencies: {name: string; value: string; index: number}[]
+}
+
 /** The .NET packages in `packages/`: their `Directory.Build.props`, and the `<Version>` in it, which every project shares. */
-export type DotnetPackages = PythonPackage
+export type DotnetPackages = VersionedManifest
 
 /** A Maven artifact in `packages/`: its published `pom.xml`, its own `<version>`, and its dependencies on its group's artifacts. */
 export interface MavenPackage {
@@ -125,10 +133,10 @@ export interface MavenPackage {
 }
 
 /** A Composer package in `packages/`: its `composer.json`, and the `version` in it, which Composer's artifact repositories read. */
-export type ComposerPackage = PythonPackage
+export type ComposerPackage = VersionedManifest
 
 /** The Hex packages in `packages/`: their `mix.exs`, and the `@version` in it, which the project's `version:` reads. */
-export type MixPackage = PythonPackage
+export type MixPackage = VersionedManifest
 
 export interface Release {
   /** The Cargo workspace's version. */
@@ -257,12 +265,26 @@ function builtInDistributions(root: string): string[] {
  */
 export function pythonPackages(root: string): PythonPackage[] {
   const files = [...new Set([...sdkManifests(root, 'pyproject.toml'), ...builtInDistributions(root)])]
-  return files.flatMap(file => {
+  const manifests = files.flatMap(file => {
     if (!isReleased(file)) return []
     const text = readText(root, file)
     if (text === undefined) return []
     const version = tableVersion(text, 'project')
-    return [{file, text, version: typeof version === 'object' ? version : undefined}]
+    const name = /^name\s*=\s*"([^"]+)"/mu.exec(table(text, 'project')?.body ?? '')?.[1]
+    return [{file, text, name, version: typeof version === 'object' ? version : undefined}]
+  })
+  const released = new Set(manifests.flatMap(manifest => (manifest.name ? [manifest.name] : [])))
+  return manifests.map(({file, text, version}) => ({file, text, version, dependencies: pythonRequirements(text, released)}))
+}
+
+/** A `[project]` table's exact requirements (`"name==version"`) of the packages in `released`, each with its index. */
+export function pythonRequirements(text: string, released: ReadonlySet<string>): {name: string; value: string; index: number}[] {
+  const found = table(text, 'project')
+  if (!found) return []
+  return [...found.body.matchAll(/"([A-Za-z0-9][\w.-]*)==([^"]*)"/gu)].flatMap(match => {
+    const [whole, name, value] = match
+    if (name === undefined || value === undefined || !released.has(name)) return []
+    return [{name, value, index: found.start + match.index + whole.length - 1 - value.length}]
   })
 }
 

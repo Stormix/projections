@@ -68,6 +68,7 @@ export async function checkReport(root: string, options: CheckOptions, progress?
     units: set.units,
     affected: scoped ? set.affected : undefined,
     files: scoped ? set.changes.filter(change => change.status !== 'deleted').map(change => change.path) : undefined,
+    deleted: scoped ? set.changes.filter(change => change.status === 'deleted').map(change => change.path) : undefined,
     fast,
     base: set.base?.commit,
   }

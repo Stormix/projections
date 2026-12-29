@@ -28,11 +28,22 @@ run(lambda options: defaults(options).after(STAGE_TABLES, Stage("encrypted", enc
 ```
 
 It needs Python 3.9 or newer, and uses the
-[Python extractor SDK](../../../cli/python/README.md), `projections`. Neither is
-on PyPI yet: until they are, the CLI bundles both to run the built-in
+[Python extractor SDK](../../../cli/python/README.md), `projections`, at exactly
+its own version. Neither is on PyPI yet: until they are, the CLI bundles both to
+run the built-in
 ([0061](../../../../.decisions/0061-python-extractors-bundled-until-pypi.md)),
-and an extension installs them from this repository at the release of the
-Projections that runs it:
+and an extension installs both from the release of the Projections that runs it.
+Each release attaches their wheels, each with its `.sha256` and the release
+approval's attestation: download and verify them as
+[the SDK's guide](../../../cli/python/README.md#install-it-from-a-release) does,
+then install the library from that directory alone (`--no-index`), which brings
+the SDK from it too:
+
+```sh
+python3 -m pip install --no-index --find-links wheels "githubnext-projections-django==<version>"
+```
+
+Or install both from this repository at the release's tag:
 
 ```sh
 python3 -m pip install \

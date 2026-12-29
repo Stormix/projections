@@ -43,7 +43,8 @@ function repository(): string {
     'packages/py/pyproject.toml': '[build-system]\nrequires = ["setuptools>=61"]\n\n[project]\nname = "x-sdk"\nversion = "0.1.0"\n',
     '.built-ins/extractors/shop.yaml': 'parts:\n  extractors/shop:\n    library: [packages/py-shop/x_shop/schema]\n',
     'packages/py-shop/x_shop/schema/__init__.py': '',
-    'packages/py-shop/pyproject.toml': '[project]\nname = "x-shop"\nversion = "0.1.0"\n',
+    'packages/py-shop/pyproject.toml':
+      '[project]\nname = "x-shop"\nversion = "0.1.0"\ndependencies = ["x-sdk==0.1.0", "requests==0.1.0"]\n',
     '.sdks/dotnet.yaml': 'language: dotnet\nmanifest: packages/cs/Directory.Build.props\n',
     'packages/cs/Directory.Build.props': '<Project>\n  <PropertyGroup>\n    <Version>0.1.0</Version>\n  </PropertyGroup>\n</Project>\n',
     '.sdks/elixir.yaml': 'language: elixir\nmanifest: packages/ex/mix.exs\n',
@@ -142,6 +143,11 @@ test('setting the version changes every shipped manifest, their dependencies and
       /requires = \["setuptools>=61"\]\n\n\[project\]\nname = "x-sdk"\nversion = "0\.2\.0"\n/u,
     )
     assert.equal(
+      read(root, 'packages/py-shop/pyproject.toml'),
+      '[project]\nname = "x-shop"\nversion = "0.2.0"\ndependencies = ["x-sdk==0.2.0", "requests==0.1.0"]\n',
+      'a library requires the SDK at its own version; another package keeps its requirement',
+    )
+    assert.equal(
       read(root, 'packages/cs/Directory.Build.props'),
       '<Project>\n  <PropertyGroup>\n    <Version>0.2.0</Version>\n  </PropertyGroup>\n</Project>\n',
     )
@@ -220,7 +226,10 @@ test('a shipped manifest, dependency or lockfile that disagrees is a problem', (
       read(root, 'Cargo.lock').replace('name = "engine"\nversion = "0.1.0"', 'name = "engine"\nversion = "0.0.9"'),
     )
     writeFileSync(join(root, 'packages/py/pyproject.toml'), '[project]\nname = "x-sdk"\nversion = "0.0.9"\n')
-    writeFileSync(join(root, 'packages/py-shop/pyproject.toml'), '[project]\nname = "x-shop"\nversion = "0.0.9"\n')
+    writeFileSync(
+      join(root, 'packages/py-shop/pyproject.toml'),
+      '[project]\nname = "x-shop"\nversion = "0.0.9"\ndependencies = ["x-sdk==0.0.8"]\n',
+    )
     writeFileSync(
       join(root, 'packages/cs/Directory.Build.props'),
       '<Project>\n  <PropertyGroup>\n    <Version>0.0.9</Version>\n  </PropertyGroup>\n</Project>\n',
@@ -238,6 +247,7 @@ test('a shipped manifest, dependency or lockfile that disagrees is a problem', (
       'Cargo.lock: Cargo.lock has engine 0.0.9, not 0.1.0: run cargo update --workspace',
       'packages/py/pyproject.toml: The Python package is 0.0.9, not the release version 0.1.0: set [project] version',
       'packages/py-shop/pyproject.toml: The Python package is 0.0.9, not the release version 0.1.0: set [project] version',
+      'packages/py-shop/pyproject.toml: The Python package requires x-sdk==0.0.8, which releases with it at 0.1.0',
       'packages/cs/Directory.Build.props: The .NET packages are 0.0.9, not the release version 0.1.0: set <Version>',
       'packages/php/composer.json: The Composer package is 0.0.9, not the release version 0.1.0: set "version"',
       'packages/ex/mix.exs: The Hex package is 0.0.9, not the release version 0.1.0: set @version',

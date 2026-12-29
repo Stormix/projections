@@ -44,7 +44,8 @@ github-build-setup = "../release-build-setup.yml"
 # precompiled-extension name; @githubnext/projections-sdk is packed, proved and attached
 # as githubnext-projections-sdk-<version>.tgz, which renderers depend on by URL; and the .NET
 # extractor SDK's packages are packed, proved and attached as GitHubNext.Projections.*.<version>.nupkg,
-# which teams add as a local folder source.
+# which teams add as a local folder source; and the Python distributions are built, proved and attached as wheels and
+# sdists, which teams install with pip.
 global-artifacts-jobs = ["./release-proof"]
 # Once every artifact is proved, the release waits for a person to approve the `release` environment, which
 # attests the assets; dist announces only then (release-approval.yml, docs/maintainers/releasing.md).
@@ -61,7 +62,10 @@ publish-jobs = ["./release-approval"]
 # verifies the release's attestations as publish-nuget.yml does), the Elixir SDK's package
 # the release attached to hex.pm (publish-hex.yml, docs/maintainers/hex-publishing.md; inert until hex.pm publishing is
 # configured, then it dispatches itself as publish-nuget.yml does, verifies the release's attestation and publishes
-# through hex.pm's workload identity, or an API key for the first release), the Go extractor SDK is tagged
+# through hex.pm's workload identity, or an API key for the first release), the Python distributions the release
+# attached to PyPI (publish-pypi.yml, docs/maintainers/pypi-publishing.md; inert until PyPI publishing is configured,
+# then it dispatches itself as publish-nuget.yml does, verifies the release's attestations and publishes through PyPI's
+# trusted publishing), the Go extractor SDK is tagged
 # packages/extractors/sdk-go/<tag> so `go get` resolves it (tag-go-module.yml), and a stable release moves its major
 # version tag, v0, which `uses: githubnext/projections@v0` follows (move-major-tag.yml).
 post-announce-jobs = [
@@ -71,6 +75,7 @@ post-announce-jobs = [
   "./publish-nuget",
   "./publish-packagist",
   "./publish-hex",
+  "./publish-pypi",
   "./tag-go-module",
   "./move-major-tag",
 ]
@@ -84,6 +89,7 @@ publish-npm = { actions = "write", contents = "read", id-token = "write" }
 publish-nuget = { actions = "write", attestations = "read", contents = "read", id-token = "write" }
 publish-packagist = { actions = "write", attestations = "read", contents = "read" }
 publish-hex = { actions = "write", attestations = "read", contents = "read", id-token = "write" }
+publish-pypi = { actions = "write", attestations = "read", contents = "read", id-token = "write" }
 tag-go-module = { contents = "write" }
 move-major-tag = { contents = "read" }
 

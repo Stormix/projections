@@ -34,13 +34,69 @@ which writes one in Python.
 ## Pin it
 
 Install the SDK in the environment your extractor runs in, at the release of the
-Projections that runs it (see [Versions](#versions)). It isn't on PyPI yet; pip
-and uv install it from the release's tag, `vX.Y.Z` for the version
-`projections --version` prints:
+Projections that runs it (see [Versions](#versions)): `X.Y.Z` below is the
+version `projections --version` prints. It isn't on PyPI yet, so take it from
+the release ([install it from a release](#install-it-from-a-release)), or have
+pip or uv install it from the release's tag:
 
 ```sh
 pip install "githubnext-projections @ git+https://github.com/githubnext/projections@vX.Y.Z#subdirectory=packages/cli/python"
 ```
+
+### Install it from a release
+
+Each release attaches the SDK's wheel and those of the built-ins' libraries
+([`githubnext-projections-django`](../../extractors/sdk-python/django/README.md)
+and
+[`githubnext-projections-python`](../../extractors/sdk-python/python/README.md)),
+with an sdist of each, at the CLI's version, each with a `.sha256` and the
+attestation the release's approval made. Keep the wheels in a directory of their
+own in your repository, such as `wheels/`, holding one release's and nothing
+else. This script downloads a release's into a fresh directory, checks that the
+release approval at that version's tag attested each one, and only then replaces
+`wheels/` with them, so upgrading leaves no older release's behind; at the first
+wheel that fails, it stops and leaves `wheels/` as it was:
+
+```sh
+#!/usr/bin/env bash
+set -euo pipefail
+version=X.Y.Z # the version of the CLI that runs your extractor
+repository=githubnext/projections
+signer="https://github.com/$repository/.github/workflows/release-approval.yml@refs/tags/v$version"
+download=$(mktemp -d)
+trap 'rm -rf "$download"' EXIT
+gh release download "v$version" --repo "$repository" --dir "$download" --pattern 'githubnext_projections*.whl'
+for wheel in "$download"/*.whl; do
+  # gh's --signer-workflow matches a prefix (up to gh 2.101.0), so the certificate's exact identity is checked too.
+  if ! gh attestation verify "$wheel" --repo "$repository" \
+    --signer-workflow "$repository/.github/workflows/release-approval.yml" --source-ref "refs/tags/v$version" \
+    --format json | jq -e --arg signer "$signer" --arg ref "refs/tags/v$version" \
+    'length > 0 and all(.[]; .verificationResult.signature.certificate
+      | .subjectAlternativeName == $signer and .sourceRepositoryRef == $ref)' > /dev/null; then
+    echo "$(basename "$wheel") isn't attested by the v$version release's approval; wheels/ is unchanged" >&2
+    exit 1
+  fi
+done
+rm -rf wheels
+mkdir wheels
+cp "$download"/*.whl wheels/
+```
+
+Then install them from there alone, at the release's version, with `--no-index`
+so pip never takes a same-named wheel from an index instead of the ones you
+verified (install your other requirements in a pip command of their own):
+
+```sh
+python3 -m pip install --no-index --find-links wheels "githubnext-projections==X.Y.Z"
+```
+
+A library requires the SDK at exactly its own version, which pip finds in the
+same directory:
+`python3 -m pip install --no-index --find-links wheels "githubnext-projections-django==X.Y.Z"`.
+Once they publish to PyPI, drop `--no-index --find-links wheels` and the
+downloads; then the CLI stops bundling the SDK and the Python extractors.
+Maintainers: [PyPI publishing](../../../docs/maintainers/pypi-publishing.md)
+says how the distributions are built, checked and published.
 
 Without one, the extractor still runs: the CLI bundles the same module and falls
 back to it when nothing installed provides `projections`, so a Python extractor

@@ -53,8 +53,14 @@ export function setReleaseVersion(root: string, next: string): string[] {
     update(root, file, text, text.replace(pinned, `$1v${next}/`), changed)
   }
 
-  for (const {file, text, version} of python) {
-    if (version) update(root, file, text, versionAt(text, version.index), changed)
+  // A Python package's own version and its exact requirements of those that release with it, last first so each index
+  // still holds.
+  for (const {file, text, version, dependencies} of python) {
+    // `[project] version`'s index is its key's; its value is in the quotes after it.
+    const own = version ? [{index: text.indexOf('"', version.index) + 1, value: version.value}] : []
+    const at = [...dependencies, ...own].toSorted((a, b) => b.index - a.index)
+    const after = at.reduce((edited, {index, value}) => edited.slice(0, index) + next + edited.slice(index + value.length), text)
+    update(root, file, text, after, changed)
   }
   for (const {file, text, version} of [...dotnet, ...composer, ...mix]) {
     if (version) update(root, file, text, text.slice(0, version.index) + next + text.slice(version.index + version.value.length), changed)

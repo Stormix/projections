@@ -22,6 +22,11 @@ name: Release proof
 # hex-package job packs the Elixir extractor SDK as a Hex package tarball, which a team installs until Hex publishing
 # is configured (docs/maintainers/hex-publishing.md),
 # proves it on Elixir 1.16, the SDK's floor, and attaches it as githubnext_projections-<version>.tar with its .sha256.
+# The python-dists job builds the Python extractor SDK and the built-ins' libraries (githubnext-projections,
+# githubnext-projections-django and githubnext-projections-python) as wheels and sdists, which teams install with pip
+# until PyPI publishing is configured (docs/maintainers/pypi-publishing.md), proves them on Python 3.9, the SDK's floor,
+# by installing the wheels into a fresh virtual environment and running extractors from them, and attaches each with
+# its .sha256.
 # dist hosts and announces the release only
 # after every proof passes and a person approves it (release-approval.yml, which
 # attests every asset); a dry run runs the proofs without publishing.
@@ -327,6 +332,53 @@ jobs:
           path: |
             release/${{ env.ASSET }}
             release/${{ env.ASSET }}.sha256
+  python-dists:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v6.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6.5.0
+        with:
+          node-version-file: .node-version
+      # The SDK's floor, which builds the distributions and runs the extractors installed from them.
+      - uses: actions/setup-python@v7.0.0
+        with:
+          python-version: '3.9'
+      - name: Check the version
+        shell: bash
+        env:
+          TAG: ${{ inputs.plan && fromJson(inputs.plan).announcement_tag || '' }}
+        run: |
+          set -euo pipefail
+          npm ci --ignore-scripts --no-audit --no-fund
+          # Every shipped manifest, each pyproject.toml among them, carries the tag's version. A dry run has no tag.
+          tag="$TAG"
+          npm run --silent tools -- version ${tag:+--tag "$tag"}
+      - name: Build and prove the Python distributions
+        shell: bash
+        env:
+          PYTHON: python
+        run: |
+          set -euo pipefail
+          python --version
+          # build and setuptools come through PIP_INDEX_URL, the package proxy.
+          node packages/extractors/sdk-python/scripts/release-asset.mjs release
+          # The same bytes built again, each wheel and sdist holding its package's files and the release's metadata, and
+          # python-public-api and django-migrations run from the wheels pip installed into a fresh environment.
+          node packages/extractors/sdk-python/scripts/check-dists.mjs --dir release
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: artifacts-python-dists
+          if-no-files-found: error
+          path: |
+            release/*.whl
+            release/*.whl.sha256
+            release/*.tar.gz
+            release/*.tar.gz.sha256
   nuget-packages:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
