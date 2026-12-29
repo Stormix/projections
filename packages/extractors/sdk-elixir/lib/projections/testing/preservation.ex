@@ -70,9 +70,10 @@ defmodule Projections.Testing.Preservation do
 
   defp fail(message), do: raise(PreservationError, message)
 
-  # `document` checked as an extraction (Projections.Testing.Extraction), its items in ID order.
+  # `document` checked as an extraction (Projections.Testing.Extraction) as Request.write/3 writes it, with its exact
+  # numbers, its items in ID order.
   defp normalized(document) do
-    document = Projections.JSON.to_term(document)
+    document = document |> Projections.JSON.to_term() |> Projections.ExactNumbers.written()
     Projections.Testing.Extraction.check!(document)
 
     sorted =

@@ -538,6 +538,17 @@ those fields under string or atom keys.
 | `text/1` | `@spec text(t()) :: String.t()` | The diagnostic on one line: `src/app.ex:12:5 E1: message`, as much of its location and code as it has. |
 | `to_json/1` | `@spec to_json(t()) :: map()` | The diagnostic as the protocol writes it: a JSON object of the fields it has. |
 
+### `Projections.ExactNumbers.Held`
+
+```elixir
+defmodule Projections.ExactNumbers.Held
+```
+
+A double's exact text that no float holds (`1e+400`, or more digits than a double has), as
+`Projections.Generations` reads it back from a replayed exact number. `Projections.Request.write/3`
+writes it as the exact number it was, and `Projections.JSON.encode!/1` as that number's text.
+
+
 ### `Projections.Extractor`
 
 ```elixir
@@ -621,7 +632,7 @@ run, so equal inputs give byte-identical text.
 |---|---|---|
 | `generate/4` | `@spec generate(t(), String.t(), Projections.Basis.t(), (-> value)) :: value when value: var` | The stored value for `path` and `basis` when there is one; otherwise `produce`'s, generated now. |
 | `get/3` | `@spec get(t(), String.t(), Projections.Basis.t()) :: term()` | The stored value for a declaration's `path` (its pattern, `*` segments and all) and `basis`, or nil. |
-| `read/1` | `@spec read(Projections.Request.t()) :: t()` | The generation store's snapshot the request names (`generations.file`, JSON Lines of `{path, basis, value}`), or an empty one: the first run, `--regenerate`, or a runner that keeps no store. Never fails a run over the store: an unreadable snapshot is empty, and a damaged line is skipped, its value generated again. |
+| `read/1` | `@spec read(Projections.Request.t()) :: t()` | The generation store's snapshot the request names (`generations.file`, JSON Lines of `{path, basis, value}`), or an empty one: the first run, `--regenerate`, or a runner that keeps no store. Never fails a run over the store: an unreadable snapshot is empty, and a damaged line is skipped, its value generated again. A stored value is read back as the extractor held it: each exact number as the number it is and each escaped key with one `~` less, so writing it again writes what was stored. |
 
 ### `Projections.Graph`
 
@@ -662,8 +673,9 @@ exponent) an integer of any size, any other number a float, and `true`, `false` 
 atoms and `nil`.
 
 `encode!/1` writes what `decode/1` reads, and also atoms other than `true`, `false` and `nil`
-as strings, atom keys as their names, and a struct whose module defines `to_json/1` (every record
-of `Projections.Schema` and `Projections.Domains` does) as what that returns. An object's members
+as strings, atom keys as their names, a `Projections.ExactNumbers.Held` as its number's text, and
+a struct whose module defines `to_json/1` (every record of `Projections.Schema` and
+`Projections.Domains` does) as what that returns. An object's members
 are written in order of their keys' UTF-8 bytes, so the same value is always written the same way.
 
 Elixir's own `JSON` (from 1.18) would raise the SDK's floor past the oldest Elixir still
@@ -782,7 +794,7 @@ reports in the extraction. Any process may read it and report to it.
 | `cache_directory/1` | `@spec cache_directory(t()) :: String.t() \| nil` | The extractor's own cache directory for its projection (also `PROJECTIONS_EXTRACTOR_CACHE`), or nil: kept across runs and revisions for what it builds and downloads, never its extractions. |
 | `checkout/1` | `@spec checkout(t()) :: String.t() \| nil` | The project's directory where its dependencies are installed (`repository.checkout`), or nil. |
 | `definition/1` | `@spec definition(t()) :: map()` | The projection's definition, as JSON. |
-| `document/2` | `@spec document(t(), map()) :: iodata()` | The finished extraction (`finish/2`) as the document the extractor writes: its JSON, with the warnings reported so far beside it, which Projections takes off before reading it. |
+| `document/2` | `@spec document(t(), map()) :: iodata()` | The finished extraction (`finish/2`) as the document the extractor writes: its JSON, with the warnings reported so far beside it, which Projections takes off before reading it. In its items' `data` and its `metadata`, each number past JavaScript's safe-integer range (an integer outside ±(2^53 − 1), or an integer-valued float of that magnitude) is written as an exact number, `{"exactNumber": "<text>"}`, and a real object that looks like one is escaped with `~` ("Exact numbers" and "Reserved forms" in the extractions contract). |
 | `estimate_tokens/3` | `@spec estimate_tokens(t(), String.t(), String.t() \| nil) :: Projections.TokenEstimate.t()` | Estimates how many tokens a language model counts in `text`, with the estimator version and family the definition's `tokens` names (`family` overrides its family). A definition without `tokens` raises `ArgumentError`: the version is never implicit, so an extraction's estimates are the same in every release. |
 | `files/1` | `@spec files(t()) :: [String.t()]` | The project's files in the examined revision, project-relative, `/`-separated and in byte order. |
 | `finish/2` | `@spec finish(t(), term()) :: map()` | `extraction` checked and finished, as the runner reads it: a map with string keys, its `protocolVersion` and `schema` (`graph/v0` unless it names another), its entities and relationships each checked and listed in order of ID, and the subject's `presence` and the anchors it lacks in `missingInputs` filled in from the checks made of it. Raises `ArgumentError`, in the words every SDK says, when it isn't well formed. |

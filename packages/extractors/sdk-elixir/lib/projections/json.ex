@@ -9,8 +9,9 @@ defmodule Projections.JSON do
   atoms and `nil`.
 
   `encode!/1` writes what `decode/1` reads, and also atoms other than `true`, `false` and `nil`
-  as strings, atom keys as their names, and a struct whose module defines `to_json/1` (every record
-  of `Projections.Schema` and `Projections.Domains` does) as what that returns. An object's members
+  as strings, atom keys as their names, a `Projections.ExactNumbers.Held` as its number's text, and
+  a struct whose module defines `to_json/1` (every record of `Projections.Schema` and
+  `Projections.Domains` does) as what that returns. An object's members
   are written in order of their keys' UTF-8 bytes, so the same value is always written the same way.
 
   Elixir's own `JSON` (from 1.18) would raise the SDK's floor past the oldest Elixir still
@@ -64,6 +65,7 @@ defmodule Projections.JSON do
   def to_term(value) when is_atom(value), do: Atom.to_string(value)
   def to_term(value) when is_binary(value) or is_number(value), do: value
   def to_term(value) when is_list(value), do: Enum.map(value, &to_term/1)
+  def to_term(%Projections.ExactNumbers.Held{} = held), do: held
 
   def to_term(%module{} = value) do
     if function_exported?(module, :to_json, 1) do
@@ -320,6 +322,7 @@ defmodule Projections.JSON do
   defp encode(value) when is_binary(value), do: [?", escape(value), ?"]
   defp encode(value) when is_integer(value), do: Integer.to_string(value)
   defp encode(value) when is_float(value), do: :erlang.float_to_binary(value, [:short])
+  defp encode(%Projections.ExactNumbers.Held{} = held), do: Projections.ExactNumbers.text!(held)
 
   defp encode(value) when is_list(value),
     do: [?[, Enum.intersperse(Enum.map(value, &encode/1), ?,), ?]]

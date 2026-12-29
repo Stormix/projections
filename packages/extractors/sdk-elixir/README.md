@@ -112,6 +112,15 @@ tar -xOf githubnext_projections-VERSION.tar contents.tar.gz | tar -xz -C deps-lo
   twice, a lone surrogate or a number no float holds is an error), and written
   with members in order of key. Elixir's own `JSON` arrived in 1.18, past the
   oldest Elixir still supported, and keeps the last of a member given twice.
+  `Projections.Request.write/3` writes a number past JavaScript's safe-integer
+  range in an item's `data` or the `metadata` (an integer, or an integer-valued
+  float such as `1.0e308`) as an
+  [exact number](../../../docs/contracts/extractions.md#exact-numbers),
+  `{"exactNumber": "9223372036854775807"}`, and escapes a real object that looks
+  like one with `~`, so an extractor never builds the form.
+  `Projections.Generations` reads a replayed value's exact numbers back as
+  numbers (a `Projections.ExactNumbers.Held` for a double's text no float holds,
+  such as `1e+400`).
 - `Projections.Schema`: the protocol's records (`Extraction`, `Entity`,
   `Relationship`, `Evidence`, the request's `Request` …), structs whose fields
   are the protocol's in snake_case. `from_json/1` reads one leniently, keeping

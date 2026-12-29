@@ -80,7 +80,9 @@ defmodule Projections.Testing do
     end
   end
 
-  # JSON two-space indented, as JSON.stringify(value, null, 2) writes it, keys in order.
+  # JSON two-space indented, as JSON.stringify(value, null, 2) writes it, keys in order. A held number is its text.
+  defp pretty(%Projections.ExactNumbers.Held{} = value, _indent), do: encode(value)
+
   defp pretty(value, indent) when is_map(value) and map_size(value) > 0 do
     inner = indent <> "  "
 

@@ -86,7 +86,9 @@ defmodule Projections.Generations do
   The generation store's snapshot the request names (`generations.file`, JSON Lines of `{path,
   basis, value}`), or an empty one: the first run, `--regenerate`, or a runner that keeps no store.
   Never fails a run over the store: an unreadable snapshot is empty, and a damaged line is skipped,
-  its value generated again.
+  its value generated again. A stored value is read back as the extractor held it: each exact number
+  as the number it is and each escaped key with one `~` less, so writing it again writes what was
+  stored.
   """
   @spec read(Projections.Request.t()) :: t()
   def read(%Projections.Request{json: json}) do
@@ -107,7 +109,8 @@ defmodule Projections.Generations do
           ],
           is_binary(path) and is_binary(basis),
           into: %{},
-          do: {{path, basis}, value}
+          # As the extractor wrote it: the store holds what Request.write/3 wrote ("Reserved forms").
+          do: {{path, basis}, Projections.ExactNumbers.decoded(value)}
 
     %__MODULE__{values: values}
   end

@@ -24,6 +24,18 @@ defmodule Projections.CanonicalJSON do
   defp write(value) when is_binary(value), do: JSON.encode!(value)
   defp write(value) when is_number(value), do: number(value)
 
+  # A held number as JavaScript reads its text: past a float's range, an infinity JSON can't hold.
+  defp write(%Projections.ExactNumbers.Held{text: text} = held) do
+    case Projections.ExactNumbers.float(held) do
+      nil ->
+        named = if String.starts_with?(text, "-"), do: "-Infinity", else: "Infinity"
+        raise ArgumentError, Words.say(:number_not_finite, value: named)
+
+      float ->
+        number(float)
+    end
+  end
+
   defp write(value) when is_list(value),
     do: [?[, Enum.intersperse(Enum.map(value, &write/1), ?,), ?]]
 

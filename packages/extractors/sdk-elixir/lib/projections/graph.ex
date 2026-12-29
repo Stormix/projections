@@ -172,7 +172,9 @@ defmodule Projections.Graph do
 
   defp checked_data!(data) do
     unless is_map(data), do: raise(ArgumentError, "Item data must be a JSON object")
-    CanonicalJSON.encode!(data)
+
+    # As Request.write/3 writes it, with its exact numbers ("Exact numbers" in the extractions contract).
+    CanonicalJSON.encode!(Projections.ExactNumbers.fields(data))
     :ok
   end
 end

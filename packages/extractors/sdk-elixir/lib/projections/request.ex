@@ -516,12 +516,17 @@ defmodule Projections.Request do
 
   @doc """
   The finished extraction (`finish/2`) as the document the extractor writes: its JSON, with the
-  warnings reported so far beside it, which Projections takes off before reading it.
+  warnings reported so far beside it, which Projections takes off before reading it. In its items'
+  `data` and its `metadata`, each number past JavaScript's safe-integer range (an integer outside
+  ±(2^53 − 1), or an integer-valued float of that magnitude) is written as an exact number,
+  `{"exactNumber": "<text>"}`, and a real object that looks like one is escaped with `~` ("Exact
+  numbers" and "Reserved forms" in the extractions contract).
   """
   @spec document(t(), map()) :: iodata()
   def document(request, finished) do
+    written = Projections.ExactNumbers.written(finished)
     warnings = Enum.map(warnings(request), &Diagnostic.to_json/1)
-    JSON.encode!(if warnings == [], do: finished, else: Map.put(finished, "warnings", warnings))
+    JSON.encode!(if warnings == [], do: written, else: Map.put(written, "warnings", warnings))
   end
 
   @doc """

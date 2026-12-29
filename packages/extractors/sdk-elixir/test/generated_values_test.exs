@@ -47,6 +47,43 @@ defmodule Projections.GeneratedValuesTest do
     assert Generations.read(request).values == %{{"/a", "sha256:x"} => 1}
   end
 
+  test "a replayed exact number no float holds is held, and written as its text", %{tmp_dir: root} do
+    file = Path.join(root, "generations.jsonl")
+
+    File.write!(
+      file,
+      ~s({"path":"/a","basis":"sha256:x","value":[{"exactNumber":"1e+400"},{"exactNumber":"1e+308"},{"exactNumber":"1e-400"}]}\n)
+    )
+
+    request = Projections.Test.Requests.request(root)
+    request = %{request | json: Map.put(request.json, "generations", %{"file" => file})}
+    [held, float, tiny] = Generations.read(request).values[{"/a", "sha256:x"}]
+    assert tiny == %Projections.ExactNumbers.Held{text: "1e-400"}
+    assert held == %Projections.ExactNumbers.Held{text: "1e+400"}
+    assert float == 1.0e308
+    assert IO.iodata_to_binary(Projections.JSON.encode!([held])) == "[1e+400]"
+    assert Projections.JSON.to_term(%{"a" => held}) == %{"a" => held}
+
+    # The graph checks data as it is written, keeping the held number itself.
+    data = %{"limit" => held, "wide" => Integer.pow(10, 400)}
+
+    graph =
+      Graph.new()
+      |> Graph.entity(%{"id" => "a", "kind" => "k", "label" => "A", "data" => data})
+      |> Graph.entity(%{"id" => "b", "kind" => "k", "label" => "B"})
+      |> Graph.connect(%{"kind" => "caps", "from" => "a", "to" => "b", "data" => data})
+
+    assert_raise ArgumentError, ~r/exponent form/, fn ->
+      Projections.JSON.encode!([%Projections.ExactNumbers.Held{text: "1,2"}])
+    end
+
+    assert Projections.ExactNumbers.fields(%{"tag" => %{exactNumber: "12"}}) ==
+             %{"tag" => %{"~exactNumber" => "12"}}
+
+    assert graph.nodes["a"]["data"] == data
+    assert graph.edges["caps:a->b"]["data"] == data
+  end
+
   test "a graph keeps items once by ID, in ID order, and keeps a team out of reserved namespaces" do
     graph =
       Graph.new(["prisma"])

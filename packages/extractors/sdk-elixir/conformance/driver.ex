@@ -90,7 +90,8 @@ defmodule Projections.Conformance.Driver do
 
           Map.has_key?(test_case, "result") ->
             {:ok, out} = StringIO.open("")
-            Request.write(request, Request.finish(request, test_case["result"]), out)
+            result = native(request, test_case["result"])
+            Request.write(request, Request.finish(request, result), out)
             {:ok, {_, written}} = StringIO.close(out)
             JSON.decode!(written)
 
@@ -99,6 +100,79 @@ defmodule Projections.Conformance.Driver do
         end
     end
   end
+
+  # A case's result with each `{"native": [type, text]}` in its free-form data the number an Elixir extractor holds (an
+  # integer of any size, a float, or `json`, as `Projections.JSON.decode!/1` reads a document), each `{"record":
+  # fields}` those fields (a record writes its fields as a map), each `{"replayed": [path, model]}` the value the
+  # generation store holds for that path and a basis of that model alone, and each `{"input": name}` that input as
+  # `Projections.Request.inputs/1` reads it.
+  defp native(request, result) do
+    store = Projections.Generations.read(request)
+
+    walk = fn
+      data when is_map(data) ->
+        Map.new(data, fn {key, value} -> {key, native_value(request, store, value)} end)
+
+      data ->
+        data
+    end
+
+    item = fn
+      %{"data" => data} = item -> Map.put(item, "data", walk.(data))
+      item -> item
+    end
+
+    items = fn
+      listed when is_list(listed) -> Enum.map(listed, item)
+      keyed when is_map(keyed) -> Map.new(keyed, fn {id, each} -> {id, item.(each)} end)
+      other -> other
+    end
+
+    result
+    |> Map.replace_lazy("entities", items)
+    |> Map.replace_lazy("relationships", items)
+    |> Map.replace_lazy("metadata", walk)
+  end
+
+  defp native_value(_request, _store, %{"native" => [type, text]} = marker)
+       when map_size(marker) == 1,
+       do: native_number(type, text)
+
+  defp native_value(request, store, %{"record" => fields} = marker)
+       when map_size(marker) == 1 and is_map(fields),
+       do: native_value(request, store, fields)
+
+  defp native_value(_request, store, %{"replayed" => [path, model]} = marker)
+       when map_size(marker) == 1 do
+    basis = Projections.Basis.new(%{"model" => model})
+
+    Projections.Generations.generate(store, path, basis, fn ->
+      raise "the generation store holds no value for #{path}"
+    end)
+  end
+
+  defp native_value(request, _store, %{"input" => name} = marker)
+       when map_size(marker) == 1 and is_binary(name),
+       do: Map.get(Request.inputs(request), name)
+
+  defp native_value(request, store, value) when is_map(value),
+    do: Map.new(value, fn {key, item} -> {key, native_value(request, store, item)} end)
+
+  defp native_value(request, store, value) when is_list(value),
+    do: Enum.map(value, &native_value(request, store, &1))
+
+  defp native_value(_request, _store, value), do: value
+
+  defp native_number(type, text) when type in ["int64", "uint64", "integer"],
+    do: String.to_integer(text)
+
+  defp native_number("double", text) do
+    {float, ""} = Float.parse(text)
+    float
+  end
+
+  defp native_number("json", text), do: JSON.decode!(text)
+  defp native_number(type, _text), do: raise("no native type #{type}")
 
   # A case's accessor, by its TypeScript name.
   defp accessor(request, name) do
