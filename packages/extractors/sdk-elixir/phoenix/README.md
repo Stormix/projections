@@ -68,8 +68,9 @@ it, as every Elixir extractor does
 "extractor": {"command": ["elixir", "tools/routes/extract.exs"], "access": "files", "linkFree": ["linux", "macos", "windows"], "sources": ["tools/routes"]}
 ```
 
-On Windows, Elixir installs `elixir.bat`, which the runner doesn't yet find by
-its bare name: name `elixir.bat` in the command there.
+On Windows, where Elixir installs `elixir.bat`, the same command works: the
+runner finds a bare name with `.com`, `.exe`, `.bat` and `.cmd`, in that order
+([how the runner finds a command's program](../../../../docs/runner/program-search.md)).
 
 ## The core
 
