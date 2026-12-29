@@ -407,7 +407,7 @@ fn every_built_in_extractor_runs_identically_as_a_custom_extractor_command() {
         .iter()
         .copied()
         .filter(|id| cfg!(unix) || !["go-public-api", "go-request-flows", "command-output"].contains(id))
-        .filter(|id| node_toolchain() || !["typescript-public-api", "effect-di"].contains(id))
+        .filter(|id| node_toolchain() || !["typescript-public-api", "effect-di", "nestjs-routes"].contains(id))
         .filter(|id| python_toolchain() || *id != "python-public-api")
         .filter(|id| go() || *id != "go-orm-schema")
         .filter(|id| node() || *id != "mcp-server")
