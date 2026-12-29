@@ -42,7 +42,7 @@ links:
   - "https://github.com/githubnext/projections/pull/1806"
   - ".decisions/0058-java-sdk-jdk-alone.md"
   - ".decisions/0060-java-sdk-native-reads-from-java-22.md"
-  - ".decisions/0063-java-extractors-bundled-until-maven-central.md"
+  - ".decisions/0102-built-ins-bundled-until-their-package-publishes.md"
   - ".decisions/0040-no-surprise-network-use.md"
   - docs/design/proposals/extractor-sdks.md
 ---
@@ -100,7 +100,7 @@ ran. This record names that existing bundling as interim too.
   with the SDK the CLI bundles when nothing installed provides it; Java's class
   path is its search path, and each language that follows uses its own.
 - **Release builds already have a JDK.** `spring-di`'s program
-  ([0063](0063-java-extractors-bundled-until-maven-central.md)) needs one to
+  ([0102](0102-built-ins-bundled-until-their-package-publishes.md)) needs one to
   build, so packing the SDK's jar adds no new tool to a release, only a newer
   JDK: the jar keeps classes for Java 22
   ([0060](0060-java-sdk-native-reads-from-java-22.md)), so it packs with JDK 22

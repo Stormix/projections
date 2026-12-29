@@ -1,7 +1,7 @@
 # The Python built-ins' library, `projections_python` (packages/extractors/sdk-python/README.md). Released with
 # Projections at its version, which `npm run tools -- version` sets here as in every shipped manifest. Until it publishes
 # to PyPI, the CLI bundles it with the programs of the built-ins it is the core of
-# (.decisions/0061-python-extractors-bundled-until-pypi.md).
+# (.decisions/0102-built-ins-bundled-until-their-package-publishes.md).
 [build-system]
 requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"

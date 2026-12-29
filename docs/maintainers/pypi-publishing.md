@@ -13,7 +13,7 @@ for how a team installs them.
 > distribution's wheel and sdist, each with a `.sha256` checksum and the
 > release's attestation, and teams install the wheels with pip. The CLI keeps
 > bundling the SDK and the Python extractors until they publish
-> ([0061](../../.decisions/0061-python-extractors-bundled-until-pypi.md),
+> ([0102](../../.decisions/0102-built-ins-bundled-until-their-package-publishes.md),
 > [0091](../../.decisions/0091-sdks-bundled-until-their-registry-publishes.md)),
 > so no definition changes yet.
 
@@ -28,7 +28,7 @@ for how a team installs them.
 The SDK and the libraries all publish, rather than the SDK alone: the CLI's
 bridge to the Python extractors goes only once a team can install their
 libraries from PyPI
-([0061](../../.decisions/0061-python-extractors-bundled-until-pypi.md)).
+([0102](../../.decisions/0102-built-ins-bundled-until-their-package-publishes.md)).
 
 Every distribution has the release version, in lockstep with the CLI:
 `[project] version` in its `pyproject.toml`, which
@@ -171,5 +171,5 @@ These steps are the owner's, once.
 Once the distributions are on PyPI, the CLI's interim bridge to the Python
 extractors and its bundled SDK can go, and definitions can name the libraries
 teams install, each in a change the owner approves
-([0061](../../.decisions/0061-python-extractors-bundled-until-pypi.md),
+([0102](../../.decisions/0102-built-ins-bundled-until-their-package-publishes.md),
 [0091](../../.decisions/0091-sdks-bundled-until-their-registry-publishes.md)).

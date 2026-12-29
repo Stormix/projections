@@ -31,8 +31,8 @@ code**. Everything else it uses already belongs to the examined project:
 Each of those three extractors runs its C# program, which this crate starts with
 the repository's own `dotnet` (an interim bridge, until the .NET extractors
 publish to NuGet:
-[0036](../../../.decisions/0036-dotnet-extractors-bundled-until-nuget.md)). The
-program builds the project and runs the helper as
+[0102](../../../.decisions/0102-built-ins-bundled-until-their-package-publishes.md)).
+The program builds the project and runs the helper as
 `dotnet Projections.Dotnet.dll`, with the orchestration its library compiles in
 ([`GitHubNext.Projections.Extractors.Dotnet`](../sdk-dotnet/GitHubNext.Projections.Extractors.Dotnet/README.md));
 extraction never restores, builds or downloads anything for the helper. The

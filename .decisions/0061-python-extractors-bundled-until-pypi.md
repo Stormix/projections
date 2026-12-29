@@ -1,11 +1,11 @@
 ---
 id: '0061'
 title: "Interim: the CLI bundles the Python extractors, in Python, until they publish to PyPI"
-status: accepted
+status: superseded
 date: 2026-12-24
 kind: decision
 supersedes: []
-superseded_by: []
+superseded_by: ['0102']
 keywords:
   - interim
   - exception

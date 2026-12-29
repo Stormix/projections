@@ -108,7 +108,8 @@ hand. `conformance/` is the suite's driver, and `test/` the SDK's own tests.
 
 The packages aren't on NuGet.org yet, and the CLI still bundles `dotnet-di`,
 `efcore-schema` and `dotnet-public-api`, so a definition names them as it always
-has ([0036](../../../.decisions/0036-dotnet-extractors-bundled-until-nuget.md)).
+has
+([0102](../../../.decisions/0102-built-ins-bundled-until-their-package-publishes.md)).
 To build on a library now, for a local extractor or a stage of your own, take
 its packages from a release. Each release attaches every package as
 `GitHubNext.Projections.<name>.<version>.nupkg`, at the CLI's version, with a

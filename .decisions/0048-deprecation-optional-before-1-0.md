@@ -110,7 +110,7 @@ temporary.
     [#1563](https://github.com/githubnext/projections/issues/1563).
 - Interim exception, until the .NET extractors publish to NuGet: the CLI also
   bundles `efcore-schema`, `dotnet-di` and `dotnet-public-api`, in C#
-  ([0036](0036-dotnet-extractors-bundled-until-nuget.md)).
+  ([0102](0102-built-ins-bundled-until-their-package-publishes.md)).
 
 ## Rejected alternatives
 

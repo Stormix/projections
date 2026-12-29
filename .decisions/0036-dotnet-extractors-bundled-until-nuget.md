@@ -1,11 +1,11 @@
 ---
 id: '0036'
 title: "Interim: the CLI bundles the .NET extractors, in C#, until they publish to NuGet"
-status: accepted
+status: superseded
 date: 2026-12-19
 kind: decision
 supersedes: []
-superseded_by: []
+superseded_by: ['0102']
 keywords:
   - interim
   - exception

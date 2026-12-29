@@ -30,7 +30,7 @@ const PYPROJECT: &str = "pyproject.toml";
 const DEFAULT_PYTHON: &str = "python3";
 
 /// The built-in's program, which composes `projections_python.api`'s `defaults`. Interim, as the bridge that runs it is
-/// (`.decisions/0061-python-extractors-bundled-until-pypi.md`).
+/// (`.decisions/0102-built-ins-bundled-until-their-package-publishes.md`).
 const PROGRAM: Program = Program {
     id: ID,
     libraries: &["python"],

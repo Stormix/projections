@@ -23,11 +23,11 @@ the SDK (`helpers/python-extractors` and `helpers/python-sdk`), and each
 built-in's Rust crate runs its program through the interim bridge
 [`python-support`](../python-support/src/lib.rs), with the machine's Python 3.9
 or newer, never one the examined repository holds
-([0061](../../../.decisions/0061-python-extractors-bundled-until-pypi.md)). Each
-library is versioned with Projections, and `npm run tools -- version` sets its
-`pyproject.toml`, and its requirement of the SDK at exactly that version. Each
-release attaches every library's wheel and sdist with the SDK's, which a team
-installs with pip
+([0102](../../../.decisions/0102-built-ins-bundled-until-their-package-publishes.md)).
+Each library is versioned with Projections, and `npm run tools -- version` sets
+its `pyproject.toml`, and its requirement of the SDK at exactly that version.
+Each release attaches every library's wheel and sdist with the SDK's, which a
+team installs with pip
 ([installing](../../cli/python/README.md#install-it-from-a-release));
 `scripts/release-asset.mjs` builds them and `scripts/check-dists.mjs` proves
 them ([PyPI publishing](../../../docs/maintainers/pypi-publishing.md)).

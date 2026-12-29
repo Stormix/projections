@@ -98,7 +98,7 @@ pub fn relevance(inputs: &Value) -> Vec<String> {
 
 /// The built-in's program (`packages/extractors/sdk-dotnet/cmd/efcore-schema`), which composes
 /// `GitHubNext.Projections.Extractors.EfCore`'s `EfCoreSchema.Defaults()`. Interim, as the bridge that runs it is
-/// (`.decisions/0036-dotnet-extractors-bundled-until-nuget.md`).
+/// (`.decisions/0102-built-ins-bundled-until-their-package-publishes.md`).
 const PROGRAM: &str = "Projections.EfCoreSchema.dll";
 
 pub fn collect(cx: &Context) -> Result<Value> {

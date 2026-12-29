@@ -60,9 +60,8 @@ links:
   - ".decisions/0016-like-a-test-runner.md"
   - ".decisions/0017-correctness-over-zero-setup.md"
   - ".decisions/0018-integrations-as-extractors.md"
-  - ".decisions/0036-dotnet-extractors-bundled-until-nuget.md"
+  - ".decisions/0102-built-ins-bundled-until-their-package-publishes.md"
   - ".decisions/0048-deprecation-optional-before-1-0.md"
-  - ".decisions/0061-python-extractors-bundled-until-pypi.md"
   - ".decisions/0067-built-ins-move-to-their-ecosystem-runtime.md"
   - docs/design/proposals/extractor-sdks.md
   - "packages/extractors/README.md"
@@ -117,9 +116,8 @@ which have moved.
   say which runtime and version it needs, and a release that adds a requirement
   lists it under behavior changes.
 - Until an ecosystem's packages publish to its registry, the CLI bundles its
-  built-ins in their own language, as it does for .NET
-  ([0036](0036-dotnet-extractors-bundled-until-nuget.md)) and Python
-  ([0061](0061-python-extractors-bundled-until-pypi.md)).
+  built-ins in their own language
+  ([0102](0102-built-ins-bundled-until-their-package-publishes.md)).
 
 ## Rejected alternatives
 

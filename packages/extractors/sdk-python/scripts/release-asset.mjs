@@ -1,7 +1,7 @@
 // Builds the Python distributions as release assets, a team's to install until PyPI publishing is configured
 // (docs/maintainers/pypi-publishing.md): the extractor SDK, githubnext-projections, and the built-ins' libraries,
 // githubnext-projections-django and githubnext-projections-python
-// (.decisions/0061-python-extractors-bundled-until-pypi.md), each as a wheel and an sdist, by the Python Packaging
+// (.decisions/0102-built-ins-bundled-until-their-package-publishes.md), each as a wheel and an sdist, by the Python Packaging
 // Authority's own `build` and the setuptools each pyproject.toml names, installed through the package proxy pip is
 // configured with (PIP_INDEX_URL in CI). Deterministic: each distribution builds from a copy of the files Git tracks in
 // its directory, every file in it and the archives stamped with the commit's time (SOURCE_DATE_EPOCH, which setuptools

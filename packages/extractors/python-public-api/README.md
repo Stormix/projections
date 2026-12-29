@@ -45,8 +45,8 @@ run(defaults)
 checks, and runs the program through the interim bridge
 [`python-support`](../python-support/README.md), with the machine's Python 3.9
 or newer, never one the examined repository holds
-([0061](../../../.decisions/0061-python-extractors-bundled-until-pypi.md)). A
-revision without the project's `pyproject.toml` has no API, which it says
+([0102](../../../.decisions/0102-built-ins-bundled-until-their-package-publishes.md)).
+A revision without the project's `pyproject.toml` has no API, which it says
 without running Python.
 
 The library's README describes each part: the layout rules; the module list; the

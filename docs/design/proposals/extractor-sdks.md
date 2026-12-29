@@ -1253,7 +1253,7 @@ them is a local Rust extractor.
 After phase 1, `dotnet-di` is a C# extractor. Until its package publishes to
 NuGet, its Rust crate stays as a thin bridge that runs it and the CLI bundles
 both
-([0036](../../../.decisions/0036-dotnet-extractors-bundled-until-nuget.md)).
+([0102](../../../.decisions/0102-built-ins-bundled-until-their-package-publishes.md)).
 Once it publishes, it has no Rust crate: its entry in `.built-ins/` names the C#
 library
 (`packages/extractors/sdk-dotnet/Projections.Extractors.DotnetServices`), its
@@ -1728,7 +1728,7 @@ once their packages publish to NuGet. Deliverables:
   their packages publish to NuGet, the CLI keeps shipping them behind their
   existing Rust entries, which run the prebuilt C# extractor, so no definition
   changes
-  ([0036](../../../.decisions/0036-dotnet-extractors-bundled-until-nuget.md)).
+  ([0102](../../../.decisions/0102-built-ins-bundled-until-their-package-publishes.md)).
   Once the packages publish, they move out: the CLI no longer ships them or the
   helper, and a definition names the extractor, whose package the team
   references. They require a .NET 10 runtime from this release, where the helper

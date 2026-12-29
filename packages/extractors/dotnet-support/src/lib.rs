@@ -183,7 +183,7 @@ const PROGRAM_ERROR: &str = "error: ";
 /// request on stdin. The program builds the project, runs the helper and draws the extraction from the facts the helper
 /// gathers. A snapshot needs no `dotnet`, so it is read here.
 ///
-/// Interim (`.decisions/0036-dotnet-extractors-bundled-until-nuget.md`): the bridge from a Rust built-in to its C#
+/// Interim (`.decisions/0102-built-ins-bundled-until-their-package-publishes.md`): the bridge from a Rust built-in to its C#
 /// extractor, deleted when the .NET extractors publish to NuGet and move out of the CLI.
 pub fn program(cx: &Context, contract: &Contract, assembly: &str) -> Result<Value> {
     run_program(cx, contract, assembly).map_err(reported)

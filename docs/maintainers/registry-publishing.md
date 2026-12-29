@@ -2,12 +2,12 @@
 
 This checklist is for the day NuGet.org or PyPI publishing is turned on. Until
 then the CLI bundles the .NET and Python built-ins, each through an interim
-bridge ([0036](../../.decisions/0036-dotnet-extractors-bundled-until-nuget.md),
-[0061](../../.decisions/0061-python-extractors-bundled-until-pypi.md)). For each
-registry, a draft pull request with the `blocked: registry publishing` label
-moves its built-ins out to the packages teams reference. Once the packages are
-on the registry, it's ready to merge. Each registry is independent: turn on one
-and flip its draft without waiting for the other.
+bridge
+([0102](../../.decisions/0102-built-ins-bundled-until-their-package-publishes.md)).
+For each registry, a draft pull request with the `blocked: registry publishing`
+label moves its built-ins out to the packages teams reference. Once the packages
+are on the registry, it's ready to merge. Each registry is independent: turn on
+one and flip its draft without waiting for the other.
 
 ```sh
 gh pr list --draft --label "blocked: registry publishing"

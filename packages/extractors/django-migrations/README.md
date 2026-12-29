@@ -57,8 +57,8 @@ stages, run by its program
 ([`cmd/django-migrations/main.py`](../sdk-python/cmd/django-migrations/main.py)).
 This crate describes it and runs the program through the interim
 [`python-support`](../python-support/README.md) bridge
-([0061](../../../.decisions/0061-python-extractors-bundled-until-pypi.md)). A
-project's own migration operations, or another library's, are operations it
+([0102](../../../.decisions/0102-built-ins-bundled-until-their-package-publishes.md)).
+A project's own migration operations, or another library's, are operations it
 defines in a small custom extractor; see [Extending](#extending).
 
 ## How migrations are read

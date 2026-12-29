@@ -68,7 +68,7 @@ pub fn relevance(inputs: &Value) -> Vec<String> {
 
 /// The built-in's program (`packages/extractors/sdk-dotnet/cmd/dotnet-public-api`), which composes
 /// `GitHubNext.Projections.Extractors.PublicApi`'s `DotnetPublicApi.Defaults()`. Interim, as the bridge that runs it is
-/// (`.decisions/0036-dotnet-extractors-bundled-until-nuget.md`).
+/// (`.decisions/0102-built-ins-bundled-until-their-package-publishes.md`).
 const PROGRAM: &str = "Projections.DotnetPublicApi.dll";
 
 /// The extraction its program draws, or a pre-exported snapshot as it is.

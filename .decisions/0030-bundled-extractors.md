@@ -73,7 +73,7 @@ versions lets a team hold one extractor back without holding back the whole CLI.
   warnings or migration commands.
 - Interim exception, until the .NET extractors publish to NuGet: the CLI also
   bundles `efcore-schema`, `dotnet-di` and `dotnet-public-api`, in C#
-  ([0036](0036-dotnet-extractors-bundled-until-nuget.md)).
+  ([0102](0102-built-ins-bundled-until-their-package-publishes.md)).
 
 ## Rejected alternatives
 
