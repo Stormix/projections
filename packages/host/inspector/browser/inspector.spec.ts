@@ -3,7 +3,7 @@ import {execFileSync} from 'node:child_process'
 import {mkdtemp, mkdir, realpath, rename, writeFile, rm} from 'node:fs/promises'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
-import {cli, startHarness, type Harness} from './harness.js'
+import {cli, firstPaint, startHarness, type Harness} from './harness.js'
 import {chooseMode, showAs, closeToolbarMenus, openFilter} from './toolbar.js'
 import type {ComparisonDocument, ExtractionDocument} from '@githubnext/projections-schemas'
 
@@ -870,7 +870,8 @@ test('the snapshot page presents the served document chrome-free and marks when 
   const snapshot = (query: string) => app.reviewUrl.replace('/#', `/?view=snapshot&${query}#`)
   const html = page.locator('html')
   await page.goto(snapshot('mode=side-by-side&theme=dark&before-subject=Add%20the%20inventory%20worker'))
-  await expect(html).toHaveAttribute('data-projections-snapshot', 'ready')
+  // Two panes of the graph renderer, each a 2.8 MB bundle served and compiled cold.
+  await expect(html).toHaveAttribute('data-projections-snapshot', 'ready', firstPaint)
   await expect(page.locator('#snapshot[data-mode="side-by-side"]')).toBeVisible()
   await expect(page.locator('iframe.ph-frame')).toHaveCount(2)
   for (const frame of await page.locator('iframe.ph-frame').all()) await expect(frame).toHaveAttribute('sandbox', 'allow-scripts')

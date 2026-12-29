@@ -3,7 +3,7 @@ import {execFileSync} from 'node:child_process'
 import {copyFile, mkdir, mkdtemp, rm, writeFile} from 'node:fs/promises'
 import {tmpdir} from 'node:os'
 import {join, resolve} from 'node:path'
-import {startHarness} from './harness.js'
+import {firstPaint, startHarness} from './harness.js'
 
 /** The template renderer's bundle, as `projections init --renderer custom` builds one. */
 const minimal = resolve('../../../examples/renderers/minimal/dist')
@@ -125,7 +125,8 @@ test('a custom renderer becomes ready with the committed definition (definitionR
 }) => {
   const query = '?projection=cards&before=HEAD&after=working-tree&definitionRevision=HEAD'
   await page.goto(repository.url.replace('#', `${query}#`))
-  await expect(page.locator('.ph[data-mode="comparison"][data-renderer-status="ready"]')).toBeVisible()
+  // Both revisions extracted, then the bundle read from the commit and loaded, all cold.
+  await expect(page.locator('.ph[data-mode="comparison"][data-renderer-status="ready"]')).toBeVisible(firstPaint)
   // The bundle is read from the commit HEAD names: a symbolic revision isn't a stable renderer URL.
   const frame = page.locator('iframe.ph-frame').first()
   await expect(frame).toHaveAttribute('src', new RegExp(`/custom-renderers/[0-9a-f]+/${repository.head}/cards/index\\.html#`))
