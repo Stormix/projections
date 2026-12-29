@@ -1,0 +1,511 @@
+{
+  "entities": [
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "module",
+          "term": "namespace",
+          "visibility": "public"
+        },
+        "signature": "namespace Latin"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 4
+          },
+          "source": "src/f62.php"
+        }
+      ],
+      "id": "php:Latin\\",
+      "kind": "module",
+      "label": "Latin"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "class",
+          "term": "class",
+          "visibility": "public"
+        },
+        "signature": "class Caf�"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 4
+          },
+          "source": "src/f62.php"
+        }
+      ],
+      "id": "php:Latin\\Caf�",
+      "kind": "class",
+      "label": "Latin\\Caf�"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "method",
+          "signatures": [
+            {
+              "parameters": [],
+              "returns": {
+                "text": ""
+              }
+            }
+          ],
+          "term": "method",
+          "visibility": "public"
+        },
+        "signature": "public function s()"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 4
+          },
+          "source": "src/f62.php"
+        }
+      ],
+      "id": "php:Latin\\Caf�::s()",
+      "kind": "method",
+      "label": "Latin\\Caf�::s()"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "class",
+          "term": "class",
+          "visibility": "public"
+        },
+        "signature": "class Mixed Space"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 6
+          },
+          "source": "src/f62.php"
+        }
+      ],
+      "id": "php:Latin\\Mixed Space",
+      "kind": "class",
+      "label": "Latin\\Mixed Space"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "class",
+          "term": "class",
+          "visibility": "public"
+        },
+        "signature": "class Ok Nbsp"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 5
+          },
+          "source": "src/f62.php"
+        }
+      ],
+      "id": "php:Latin\\Ok Nbsp",
+      "kind": "class",
+      "label": "Latin\\Ok Nbsp"
+    }
+  ],
+  "metadata": {
+    "analysis": "PHP source read statically, never run: the files composer.json autoloads, their public declarations and the protected members of classes that can be extended, leaving out @internal ones",
+    "ecosystem": "php",
+    "files": 80,
+    "package": "corpus/cut1",
+    "sources": [
+      "src"
+    ],
+    "unresolved": [
+      {
+        "line": 2,
+        "reason": "a declaration or statement is never ended",
+        "source": "src/f10.php"
+      },
+      {
+        "line": 2,
+        "reason": "a declaration or statement is never ended",
+        "source": "src/f11.php"
+      },
+      {
+        "line": 2,
+        "reason": "a declaration or statement is never ended",
+        "source": "src/f12.php"
+      },
+      {
+        "line": 2,
+        "reason": "a declaration or statement is never ended",
+        "source": "src/f13.php"
+      },
+      {
+        "line": 2,
+        "reason": "a declaration or statement is never ended",
+        "source": "src/f14.php"
+      },
+      {
+        "line": 2,
+        "reason": "a parameter has no name",
+        "source": "src/f15.php"
+      },
+      {
+        "line": 1,
+        "reason": "a declaration or statement is never ended",
+        "source": "src/f18.php"
+      },
+      {
+        "line": 2,
+        "reason": "a declaration or statement is never ended",
+        "source": "src/f21.php"
+      },
+      {
+        "line": 2,
+        "reason": "a declaration or statement is never ended",
+        "source": "src/f22.php"
+      },
+      {
+        "line": 2,
+        "reason": "a declaration or statement is never ended",
+        "source": "src/f23.php"
+      },
+      {
+        "line": 2,
+        "reason": "a declaration or statement is never ended",
+        "source": "src/f24.php"
+      },
+      {
+        "line": 2,
+        "reason": "a declaration or statement is never ended",
+        "source": "src/f25.php"
+      },
+      {
+        "line": 2,
+        "reason": "a declaration or statement is never ended",
+        "source": "src/f26.php"
+      },
+      {
+        "line": 2,
+        "reason": "a declaration or statement is never ended",
+        "source": "src/f27.php"
+      },
+      {
+        "line": 2,
+        "reason": "expected `{`, found the end of the file",
+        "source": "src/f28.php"
+      },
+      {
+        "line": 3,
+        "reason": "unexpected `}`",
+        "source": "src/f31.php"
+      },
+      {
+        "line": 2,
+        "reason": "a declaration or statement is never ended",
+        "source": "src/f33.php"
+      },
+      {
+        "line": 2,
+        "reason": "a declaration or statement is never ended",
+        "source": "src/f34.php"
+      },
+      {
+        "line": 2,
+        "reason": "a declaration or statement is never ended",
+        "source": "src/f35.php"
+      },
+      {
+        "line": 2,
+        "reason": "a declaration or statement is never ended",
+        "source": "src/f36.php"
+      },
+      {
+        "line": 2,
+        "reason": "expected `{`, found the end of the file",
+        "source": "src/f37.php"
+      },
+      {
+        "line": 3,
+        "reason": "a declaration or statement is never ended",
+        "source": "src/f38.php"
+      },
+      {
+        "line": 3,
+        "reason": "a declaration or statement is never ended",
+        "source": "src/f39.php"
+      },
+      {
+        "line": 2,
+        "reason": "a declaration or statement is never ended",
+        "source": "src/f4.php"
+      },
+      {
+        "line": 3,
+        "reason": "a declaration or statement is never ended",
+        "source": "src/f40.php"
+      },
+      {
+        "line": 3,
+        "reason": "a declaration or statement is never ended",
+        "source": "src/f41.php"
+      },
+      {
+        "line": 3,
+        "reason": "a declaration or statement is never ended",
+        "source": "src/f42.php"
+      },
+      {
+        "line": 4,
+        "reason": "a declaration or statement is never ended",
+        "source": "src/f43.php"
+      },
+      {
+        "line": 4,
+        "reason": "expected `{`, found the end of the file",
+        "source": "src/f44.php"
+      },
+      {
+        "line": 4,
+        "reason": "a declaration or statement is never ended",
+        "source": "src/f45.php"
+      },
+      {
+        "line": 4,
+        "reason": "a declaration or statement is never ended",
+        "source": "src/f46.php"
+      },
+      {
+        "line": 4,
+        "reason": "expected `{`, found the end of the file",
+        "source": "src/f47.php"
+      },
+      {
+        "line": 1,
+        "reason": "a declaration or statement is never ended",
+        "source": "src/f48.php"
+      },
+      {
+        "line": 2,
+        "reason": "a declaration or statement is never ended",
+        "source": "src/f49.php"
+      },
+      {
+        "line": 2,
+        "reason": "a declaration or statement is never ended",
+        "source": "src/f5.php"
+      },
+      {
+        "line": 3,
+        "reason": "a declaration or statement is never ended",
+        "source": "src/f50.php"
+      },
+      {
+        "line": 4,
+        "reason": "the body of Caf� is never closed",
+        "source": "src/f51.php"
+      },
+      {
+        "line": 4,
+        "reason": "expected a property, method, constant or trait",
+        "source": "src/f52.php"
+      },
+      {
+        "line": 4,
+        "reason": "expected a property, method, constant or trait",
+        "source": "src/f53.php"
+      },
+      {
+        "line": 4,
+        "reason": "expected a property, method, constant or trait",
+        "source": "src/f54.php"
+      },
+      {
+        "line": 4,
+        "reason": "a declaration or statement is never ended",
+        "source": "src/f55.php"
+      },
+      {
+        "line": 4,
+        "reason": "a declaration or statement is never ended",
+        "source": "src/f56.php"
+      },
+      {
+        "line": 5,
+        "reason": "expected `{`, found the end of the file",
+        "source": "src/f57.php"
+      },
+      {
+        "line": 6,
+        "reason": "expected `{`, found the end of the file",
+        "source": "src/f58.php"
+      },
+      {
+        "line": 6,
+        "reason": "expected `{`, found the end of the file",
+        "source": "src/f59.php"
+      },
+      {
+        "line": 2,
+        "reason": "a declaration or statement is never ended",
+        "source": "src/f6.php"
+      },
+      {
+        "line": 6,
+        "reason": "expected `{`, found the end of the file",
+        "source": "src/f60.php"
+      },
+      {
+        "line": 6,
+        "reason": "expected `{`, found the end of the file",
+        "source": "src/f61.php"
+      },
+      {
+        "line": 7,
+        "reason": "a declaration or statement is never ended",
+        "source": "src/f63.php"
+      },
+      {
+        "line": 2,
+        "reason": "a declaration or statement is never ended",
+        "source": "src/f64.php"
+      },
+      {
+        "line": 2,
+        "reason": "a declaration or statement is never ended",
+        "source": "src/f65.php"
+      },
+      {
+        "line": 2,
+        "reason": "a declaration or statement is never ended",
+        "source": "src/f66.php"
+      },
+      {
+        "line": 2,
+        "reason": "a block is never closed",
+        "source": "src/f67.php"
+      },
+      {
+        "line": 3,
+        "reason": "a declaration or statement is never ended",
+        "source": "src/f68.php"
+      },
+      {
+        "line": 4,
+        "reason": "a declaration or statement is never ended",
+        "source": "src/f69.php"
+      },
+      {
+        "line": 2,
+        "reason": "a declaration or statement is never ended",
+        "source": "src/f7.php"
+      },
+      {
+        "line": 4,
+        "reason": "a declaration or statement is never ended",
+        "source": "src/f70.php"
+      },
+      {
+        "line": 4,
+        "reason": "a declaration or statement is never ended",
+        "source": "src/f71.php"
+      },
+      {
+        "line": 4,
+        "reason": "a block is never closed",
+        "source": "src/f72.php"
+      },
+      {
+        "line": 6,
+        "reason": "a declaration or statement is never ended",
+        "source": "src/f73.php"
+      },
+      {
+        "line": 7,
+        "reason": "a declaration or statement is never ended",
+        "source": "src/f74.php"
+      },
+      {
+        "line": 7,
+        "reason": "a block is never closed",
+        "source": "src/f75.php"
+      },
+      {
+        "line": 8,
+        "reason": "expected a property, method, constant or trait",
+        "source": "src/f76.php"
+      },
+      {
+        "line": 8,
+        "reason": "expected a property, method, constant or trait",
+        "source": "src/f77.php"
+      },
+      {
+        "line": 8,
+        "reason": "expected a bracket",
+        "source": "src/f78.php"
+      },
+      {
+        "line": 8,
+        "reason": "a declaration or statement is never ended",
+        "source": "src/f79.php"
+      },
+      {
+        "line": 2,
+        "reason": "a declaration or statement is never ended",
+        "source": "src/f8.php"
+      },
+      {
+        "line": 2,
+        "reason": "a declaration or statement is never ended",
+        "source": "src/f9.php"
+      }
+    ]
+  },
+  "presence": "present",
+  "protocolVersion": 0,
+  "relationships": [
+    {
+      "confidence": "authoritative",
+      "from": "php:Latin\\",
+      "id": "contains:php:Latin\\->php:Latin\\Caf�",
+      "kind": "contains",
+      "to": "php:Latin\\Caf�"
+    },
+    {
+      "confidence": "authoritative",
+      "from": "php:Latin\\",
+      "id": "contains:php:Latin\\->php:Latin\\Mixed Space",
+      "kind": "contains",
+      "to": "php:Latin\\Mixed Space"
+    },
+    {
+      "confidence": "authoritative",
+      "from": "php:Latin\\",
+      "id": "contains:php:Latin\\->php:Latin\\Ok Nbsp",
+      "kind": "contains",
+      "to": "php:Latin\\Ok Nbsp"
+    },
+    {
+      "confidence": "authoritative",
+      "from": "php:Latin\\Caf�",
+      "id": "contains:php:Latin\\Caf�->php:Latin\\Caf�::s()",
+      "kind": "contains",
+      "to": "php:Latin\\Caf�::s()"
+    }
+  ],
+  "schema": "api/v0"
+}

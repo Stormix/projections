@@ -358,7 +358,7 @@ A definition to start from:
 
 ## `php-public-api`
 
-**PHP public API.** A Composer package's public namespaces, classes, interfaces, traits, enums, functions and constants, parsed without running PHP. See [its page](../builtins/extractors/php-public-api.md).
+**PHP public API.** A Composer package's public namespaces, classes, interfaces, traits, enums, functions and constants, parsed without running its code. See [its page](../builtins/extractors/php-public-api.md).
 
 - Schema: `api/v0`
 - Default renderer: `api`

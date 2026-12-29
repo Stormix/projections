@@ -104,7 +104,17 @@ final class PathsTest
             fn () => $this->request(['app/src'], $copy, $listed)->readBytes('composer.json'),
         );
         Assert::throws(ExtractorInputException::class, 'Path must stay within the repository: ../../etc/passwd', fn () => $this->request(null, $copy, $listed)->readBytes('../../etc/passwd'));
-        Assert::throws(\RuntimeException::class, '…', fn () => $this->request(null, $copy, $listed)->readBytes('src/App.php', 4));
+        // A file over its bound is named as the repository names it, never by the copy's path, so two copies say the same.
+        $another = "{$this->root}/another";
+        mkdir("{$another}/app/src", 0o777, true);
+        copy("{$copy}/app/src/App.php", "{$another}/app/src/App.php");
+        foreach ([$copy, $another] as $read) {
+            Assert::throws(
+                \RuntimeException::class,
+                'Cannot read extractor input app/src/App.php: exceeds 4 bytes',
+                fn () => $this->request(null, $read, $listed)->readBytes('src/App.php', 4),
+            );
+        }
         foreach (['copy', '\\copy', 'C:copy', ...(PHP_OS_FAMILY === 'Windows' ? [] : ['C:/copy', 'C:\\copy'])] as $relative) {
             Assert::throws(\RuntimeException::class, "The extractor request's repository.linkFree.root must be absolute, not {$relative}", fn () => $this->request(null, $relative, $listed)->readBytes('src/App.php'));
         }
@@ -152,7 +162,7 @@ final class PathsTest
     public function testAFileOverItsBoundOrNotTheRevisionsIsRefused(): void
     {
         if (self::reads()) {
-            Assert::throws(\RuntimeException::class, '…', fn () => $this->request()->readBytes('composer.json', 4));
+            Assert::throws(\RuntimeException::class, 'Cannot read extractor input app/composer.json: exceeds 4 bytes', fn () => $this->request()->readBytes('composer.json', 4));
         }
         Assert::throws(ExtractorInputException::class, 'Cannot access extractor input app/missing.php', fn () => $this->request()->readBytes('missing.php'));
     }

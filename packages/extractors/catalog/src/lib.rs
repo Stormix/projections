@@ -461,6 +461,7 @@ const LINK_FREE: &[(&str, &[&str], ReadsWithRuntime)] = &[
     ("nestjs-routes", &["windows"], always),
     (projections_extractor_ecto_schema::ID, &["linux", "macos", "windows"], always),
     (projections_extractor_phoenix_routes::ID, &["linux", "macos", "windows"], always),
+    ("php-public-api", &["macos", "windows"], always),
     (
         projections_extractor_jpa_schema::ID,
         &["macos", "windows"],

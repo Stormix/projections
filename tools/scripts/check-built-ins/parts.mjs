@@ -27,7 +27,7 @@ export function conformanceProblems(repo, declaration) {
   )
   if (!usesLibrary) {
     problems.push(
-      `${file} doesn't use the built-in's library as an extension would: import it, from an external test package (package <name>_test) for Go, an integration test in tests/ for Rust or a package other than the library's for Java`,
+      `${file} doesn't use the built-in's library as an extension would: import it, from an external test package (package <name>_test) for Go, an integration test in tests/ for Rust, a package other than the library's for Java or a namespace other than the library's for PHP`,
     )
   }
   return problems

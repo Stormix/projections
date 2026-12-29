@@ -114,9 +114,10 @@ runs:
     - if: (contains(inputs.part, 'checks') || contains(inputs.part, 'node') || contains(inputs.part, 'rust') || contains(inputs.part, 'upgrade')) && runner.os != 'Linux'
       uses: erlef/setup-beam@v1.24.1
       with: {otp-version: '25', elixir-version: '1.16'}
-    # The PHP SDK's checks (checks: the php gate) and its tests and conformance driver (node) need PHP. Ubuntu's and
-    # Windows' images have it, 8.3 (the SDK's floor) and newer; macOS's doesn't, so Homebrew installs its PHP there.
-    - if: runner.os == 'macOS' && (contains(inputs.part, 'checks') || contains(inputs.part, 'node'))
+    # The PHP SDK's checks (checks: the php gate), its tests and conformance driver (node), and the PHP built-ins'
+    # programs, which the Rust suites run, need PHP. Ubuntu's and Windows' images have it, 8.3 (the SDK's floor) and
+    # newer; macOS's doesn't, so Homebrew installs its PHP there.
+    - if: runner.os == 'macOS' && (contains(inputs.part, 'checks') || contains(inputs.part, 'node') || contains(inputs.part, 'rust'))
       shell: bash
       env:
         HOMEBREW_NO_AUTO_UPDATE: '1'

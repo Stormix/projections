@@ -58,6 +58,14 @@ fn python_toolchain() -> bool {
     })
 }
 
+/// Whether PHP 8.3 or newer, which runs `php-public-api`'s program, is on PATH.
+fn php() -> bool {
+    Command::new("php")
+        .args(["-n", "-r", "exit(PHP_VERSION_ID < 80300 ? 1 : 0);"])
+        .output()
+        .is_ok_and(|output| output.status.success())
+}
+
 /// Whether a JDK 17 or newer is on PATH, which builds `jpa-schema`'s program and runs it: its `javac -version` names
 /// its feature release (`javac 21.0.13`, or `javac 1.8.0_402` for Java 8).
 fn jdk() -> bool {
@@ -173,7 +181,6 @@ fn cases(root: &Path) -> Vec<(&'static str, Value)> {
             &root.join("composer").join(file),
         );
     }
-    copy(&fixtures("php-public-api").join("ledgerkit/v2"), &root.join("php-api"));
     copy(
         &fixtures("terraform-infrastructure").join("aws/base.plan.json"),
         &root.join("terraform/plan.json"),
@@ -257,7 +264,6 @@ fn cases(root: &Path) -> Vec<(&'static str, Value)> {
         ("go-dependencies", json!({"module": "go"})),
         ("mix-dependencies", json!({"root": "mix"})),
         ("composer-dependencies", json!({"root": "composer"})),
-        ("php-public-api", json!({"root": "php-api"})),
         ("terraform-infrastructure", json!({"planJsonPath": "terraform/plan.json"})),
         ("terraform-modules", json!({"include": ["terraform-modules/**/*.tf"]})),
         (
@@ -340,6 +346,12 @@ fn cases(root: &Path) -> Vec<(&'static str, Value)> {
         cases.push(("go-orm-schema", json!({"paths": ["go-orm"]})));
     } else {
         eprintln!("go-orm-schema is not compared: it needs Go on PATH, which runs its program");
+    }
+    if php() {
+        copy(&fixtures("php-public-api").join("ledgerkit/v2"), &root.join("php-api"));
+        cases.push(("php-public-api", json!({"root": "php-api"})));
+    } else {
+        eprintln!("php-public-api is not compared: it needs PHP 8.3 or newer on PATH, which runs its program");
     }
     if aspire_program() {
         cases.push(("aspire-app-model", json!({"include": ["aspire/**/*.cs"]})));
@@ -438,6 +450,7 @@ fn every_built_in_extractor_runs_identically_as_a_custom_extractor_command() {
         .filter(|id| cfg!(unix) || !["go-public-api", "go-request-flows", "command-output"].contains(id))
         .filter(|id| node_toolchain() || !["typescript-public-api", "effect-di", "nestjs-routes"].contains(id))
         .filter(|id| python_toolchain() || *id != "python-public-api")
+        .filter(|id| php() || *id != "php-public-api")
         .filter(|id| go() || *id != "go-orm-schema")
         .filter(|id| java || *id != "jpa-schema")
         .filter(|id| node() || *id != "mcp-server")

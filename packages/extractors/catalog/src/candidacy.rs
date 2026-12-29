@@ -31,7 +31,7 @@ pub use projections_extractor_jpa_schema::starts_java as jpa_schema_starts_java;
 pub use projections_extractor_mix_dependencies::application as mix_application;
 /// How `php-public-api` reads a Composer package's sources from `composer.json`, and tells a library from an
 /// application.
-pub use projections_extractor_php_public_api::composer as php_public_api;
+pub use projections_extractor_php_api::composer as php_public_api;
 /// The directories (`""` or ending in `/`) of the Laravel applications among `files`: each whose composer.json requires
 /// laravel/framework and that has `artisan`, route files or migrations, outside vendored, test and fixture directories,
 /// as `laravel-schema` and `laravel-routes` find them. Explore proposes those extractors only for files in one.

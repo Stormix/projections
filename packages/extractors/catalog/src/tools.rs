@@ -83,6 +83,12 @@ pub(crate) const TOOLS: &[(&str, Programs, Reaches)] = &[
         projections_extractor_python_public_api::programs,
         reaches_nothing,
     ),
+    // Its program reads the package's source with PHP's built-in extensions alone.
+    (
+        projections_extractor_php_public_api::ID,
+        projections_extractor_php_public_api::programs,
+        reaches_nothing,
+    ),
     (
         projections_extractor_django_migrations::ID,
         projections_extractor_django_migrations::programs,

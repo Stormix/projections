@@ -3,7 +3,7 @@
 This extractor captures the public API of a PHP library: the namespaces people
 use, and the classes, interfaces, traits, enums, functions and constants they
 expose, with full signatures. It reads the source statically, with its own
-tokenizer and declaration parser, so it needs no PHP and runs nothing from the
+tokenizer and declaration parser written in PHP, so it runs nothing from the
 repository. Compared across a pull request, it shows what changed for code that
 calls, extends or implements the library.
 
@@ -27,12 +27,16 @@ parameter becoming required, a return type becoming nullable, a method removed
 from a class or added to an interface, a constant's value changing or a method
 being deprecated all stand out at a glance.
 
-It needs nothing installed: no PHP, no Composer, no `vendor` directory and no
-`--trust`. Applications, such as a Laravel or Symfony site, aren't libraries
-that other code calls, so `projections explore` doesn't propose it for them. For
-Python use [`python-public-api`](python-public-api.md), for TypeScript use
-[`typescript-public-api`](typescript-public-api.md), and for the packages a PHP
-project depends on use [`composer-dependencies`](composer-dependencies.md).
+It needs PHP 8.3 or newer on `PATH`, outside the repository, which runs its
+program with PHP's built-in extensions alone (`php -n`); it installs nothing,
+and needs no Composer, no `vendor` directory and no `--trust`, since it reads
+the source as text and runs none of it. A revision without the package's
+`composer.json` needs no PHP. Applications, such as a Laravel or Symfony site,
+aren't libraries that other code calls, so `projections explore` doesn't propose
+it for them. For Python use [`python-public-api`](python-public-api.md), for
+TypeScript use [`typescript-public-api`](typescript-public-api.md), and for the
+packages a PHP project depends on use
+[`composer-dependencies`](composer-dependencies.md).
 
 In a repository with several libraries, `projections explore` proposes the
 root's and at most eight below it, each with `inputs.root`. It proposes first
@@ -41,6 +45,21 @@ vendored directories, then those whose `composer.json` names the package, then
 shallower ones, then those with more PHP files, then by path. It lists the rest
 under `notProposed`, each with where it ranked: to read one, write its
 definition with `inputs.root`.
+
+## Requirements
+
+- **PHP 8.3 or newer** on `PATH`, outside the repository: `projections doctor`
+  checks it. Before this release it needed nothing; it moved to PHP so a team
+  extends it in the language it writes
+  ([0092](../../../.decisions/0092-built-ins-may-require-ecosystem-runtimes.md)).
+- **macOS and Windows** read the working tree from a copy with no links in it,
+  which the runner makes in a private directory, because PHP there can't tell a
+  file it opened from one a link led to. The copy holds the files in the
+  definition's scope, at most 50,000 files and 256 MiB
+  (`PROJECTIONS_MAX_COPY_BYTES`): narrow a larger revision with
+  `execution.scope`. A link it leaves out is named among the extraction's
+  limitations ([a copy with no links in it](../../runner/link-free.md)). On
+  Linux, and for a commit read from Git objects, it reads the revision directly.
 
 ## What it reads
 
@@ -138,14 +157,14 @@ directories its `autoload` reads and `metadata.files` how many files it read.
 
 ## Extending it with your conventions
 
-The built-in is composable: it is composed from the public
-[`php-api`](../../../packages/extractors/php-api/README.md) library. When your
-team marks API its compatibility promise doesn't cover in ways PHP doesn't (an
-attribute of its own such as `#[Experimental]`, a doc comment tag the built-in
-doesn't read), add the convention as a pass that reads each declaration's doc
-comment tags and attributes and leaves out what isn't API. You write this in a
-small typed program, run as a custom extractor, without forking the built-in;
-every other declaration is the built-in's, under the same ID. See
+The built-in is composable: it is composed from the public PHP library
+[`githubnext/projections-php-api`](../../../packages/extractors/sdk-php/php-api/README.md).
+When your team marks API its compatibility promise doesn't cover in ways PHP
+doesn't (an attribute of its own such as `#[Experimental]`, a doc comment tag
+the built-in doesn't read), add the convention as a pass that reads each
+declaration's doc comment tags and attributes and leaves out what isn't API. You
+write this in a small PHP program, run as a custom extractor, without forking
+the built-in; every other declaration is the built-in's, under the same ID. See
 [Extending](../../../packages/extractors/php-public-api/README.md#extending).
 
 ## What a comparison shows

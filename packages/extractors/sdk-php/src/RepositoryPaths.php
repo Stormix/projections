@@ -165,7 +165,7 @@ final class RepositoryPaths
         $path = self::resolve($root, $relative, false, $given);
         $checked = @lstat($path);
         if ($checked !== false && ($checked['mode'] & 0o170000) !== 0o100000) {
-            throw new \RuntimeException("Not a regular file: {$path}");
+            throw new \RuntimeException("Not a regular file: {$relative}");
         }
         if (PHP_OS_FAMILY !== 'Linux' || !is_dir(self::DESCRIPTORS)) {
             throw new ExtractorInputException(
@@ -179,19 +179,19 @@ final class RepositoryPaths
         $expected = $base === false ? false : $base . '/' . implode('/', self::segments($relative));
         $handle = $expected === false || $checked === false ? false : self::open($expected);
         if ($handle === false) {
-            throw new \RuntimeException("Cannot open {$path}");
+            throw new \RuntimeException("Cannot open {$relative}");
         }
         try {
             $opened = fstat($handle);
             if ($opened === false || ($opened['mode'] & 0o170000) !== 0o100000) {
-                throw new \RuntimeException("Not a regular file: {$path}");
+                throw new \RuntimeException("Not a regular file: {$relative}");
             }
             // A component swapped for a link after it was checked leads to another file, or to one at another path.
             if (!self::opens($handle, $expected, $checked)) {
                 throw new ExtractorInputException("Extractor input may not traverse symlinks: {$relative}", $given);
             }
 
-            return self::readOpened($handle, $opened, $path, $maxBytes);
+            return self::readOpened($handle, $opened, $relative, $maxBytes);
         } finally {
             fclose($handle);
         }
@@ -229,43 +229,45 @@ final class RepositoryPaths
         }
         $handle = $segments === [] ? false : self::open($path);
         if ($handle === false) {
-            throw new \RuntimeException("Cannot open {$path}");
+            throw new \RuntimeException("Cannot open {$relative}");
         }
         try {
             $opened = fstat($handle);
             if ($opened === false || ($opened['mode'] & 0o170000) !== 0o100000) {
-                throw new \RuntimeException("Not a regular file: {$path}");
+                throw new \RuntimeException("Not a regular file: {$relative}");
             }
 
-            return self::readOpened($handle, $opened, $path, $maxBytes);
+            return self::readOpened($handle, $opened, $relative, $maxBytes);
         } finally {
             fclose($handle);
         }
     }
 
     /**
-     * The bytes of `handle`, the regular file at `path` that `fstat` found as `opened`, read to its end: at most
-     * `maxBytes`, a chunk past the bound at most, since the file may grow while it is read.
+     * The bytes of `handle`, the regular file `relative` (repository-relative) that `fstat` found as `opened`, read to its
+     * end: at most `maxBytes`, a chunk past the bound at most, since the file may grow while it is read. Its errors name
+     * the file as the repository does, never where it was read (a runner's copy is in a private directory of its own),
+     * in the words a read from Git objects uses.
      *
      * @param resource $handle
      * @param array<int|string, int> $opened
      *
      * @throws \RuntimeException it can't be read, or holds more than `maxBytes`
      */
-    private static function readOpened($handle, array $opened, string $path, int $maxBytes): string
+    private static function readOpened($handle, array $opened, string $relative, int $maxBytes): string
     {
         if ($opened['size'] > $maxBytes) {
-            throw new \RuntimeException("{$path} exceeds {$maxBytes} bytes");
+            throw new \RuntimeException("Cannot read extractor input {$relative}: exceeds {$maxBytes} bytes");
         }
         $data = '';
         while (!feof($handle)) {
             $chunk = fread($handle, self::READ_CHUNK_BYTES);
             if ($chunk === false) {
-                throw new \RuntimeException("Cannot read {$path}");
+                throw new \RuntimeException("Cannot read extractor input {$relative}");
             }
             $data .= $chunk;
             if (strlen($data) > $maxBytes) {
-                throw new \RuntimeException("{$path} exceeded {$maxBytes} bytes while reading");
+                throw new \RuntimeException("Cannot read extractor input {$relative}: exceeded {$maxBytes} bytes while reading");
             }
         }
 

@@ -21,7 +21,9 @@
   },
   "archive": {
     "exclude": [
+      "/cmd",
       "/conformance",
+      "/php-api",
       "/scripts",
       "/tests"
     ]

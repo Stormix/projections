@@ -10,7 +10,7 @@
 
 mod interpreter;
 
-pub use interpreter::DEFAULT_LAUNCHERS;
+pub use interpreter::{DEFAULT_LAUNCHERS, resolve};
 
 use anyhow::{Context as _, Result};
 use projections_extractor_sdk::{Context, Diagnostic, Failed, Scratch, exported, fail, numbers, take_warnings};
@@ -237,8 +237,8 @@ pub fn machine_path(cx: &Context) -> Result<(String, String)> {
 
 /// The directories holding the examined repository, canonical: its root and the working checkout, where there are any
 /// on disk, and, for a commit read from Git objects, its Git directory and every checkout of it. No interpreter inside
-/// them runs ([`interpreter::resolve`]).
-fn repositories(cx: &Context) -> Vec<PathBuf> {
+/// them runs ([`interpreter::resolve`]). The PHP built-ins' bridge finds its PHP outside them too.
+pub fn repositories(cx: &Context) -> Vec<PathBuf> {
     let repository = &cx.request()["repository"];
     let mut directories: Vec<PathBuf> = ["root", "checkout"]
         .iter()

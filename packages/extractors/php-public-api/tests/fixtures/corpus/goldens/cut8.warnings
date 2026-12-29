@@ -1,0 +1,20 @@
+src/f0.php:11: src/f0.php can't be read, so its declarations are left out: a comment is never closed
+src/f1.php:11: src/f1.php can't be read, so its declarations are left out: a comment is never closed
+src/f10.php:58: src/f10.php can't be read, so its declarations are left out: a declaration or statement is never ended
+src/f11.php:58: src/f11.php can't be read, so its declarations are left out: a declaration or statement is never ended
+src/f12.php:71: src/f12.php can't be read, so its declarations are left out: expected a property, method, constant or trait
+src/f13.php:73: src/f13.php can't be read, so its declarations are left out: a declaration or statement is never ended
+src/f14.php:73: src/f14.php can't be read, so its declarations are left out: a declaration or statement is never ended
+src/f15.php:73: src/f15.php can't be read, so its declarations are left out: a declaration or statement is never ended
+src/f16.php:33: src/f16.php can't be read, so its declarations are left out: the body of ScopeGlobParser is never closed
+src/f17.php:53: src/f17.php can't be read, so its declarations are left out: the body of ScopeGlobParser is never closed
+src/f18.php:68: src/f18.php can't be read, so its declarations are left out: a declaration or statement is never ended
+src/f19.php:68: src/f19.php can't be read, so its declarations are left out: a declaration or statement is never ended
+src/f2.php:24: src/f2.php can't be read, so its declarations are left out: a comment is never closed
+src/f20.php:112: src/f20.php can't be read, so its declarations are left out: a declaration or statement is never ended
+src/f21.php:112: src/f21.php can't be read, so its declarations are left out: a declaration or statement is never ended
+src/f22.php:112: src/f22.php can't be read, so its declarations are left out: a declaration or statement is never ended
+src/f23.php:112: src/f23.php can't be read, so its declarations are left out: a declaration or statement is never ended
+src/f24.php:112: src/f24.php can't be read, so its declarations are left out: a declaration or statement is never ended
+src/f25.php:159: src/f25.php can't be read, so its declarations are left out: the body of ScopeGlobParser is never closed
+src/f26.php:164: src/f26.php can't be read, so its declarations are left out: a declaration or statement is never ended

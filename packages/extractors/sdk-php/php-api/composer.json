@@ -1,0 +1,34 @@
+{
+  "name": "githubnext/projections-php-api",
+  "version": "0.14.0",
+  "description": "The php-public-api built-in's library for the Projections PHP extractor SDK: a Composer package's public API, read statically, as stages a team composes its own conventions with",
+  "type": "library",
+  "license": "MIT",
+  "homepage": "https://github.com/githubnext/projections/tree/main/packages/extractors/sdk-php/php-api",
+  "keywords": [
+    "projections",
+    "extractor",
+    "php",
+    "api"
+  ],
+  "support": {
+    "issues": "https://github.com/githubnext/projections/issues",
+    "source": "https://github.com/githubnext/projections"
+  },
+  "require": {
+    "php": ">=8.3",
+    "ext-json": "*",
+    "ext-pcre": "*",
+    "githubnext/projections-php": "*"
+  },
+  "archive": {
+    "exclude": [
+      "/tests"
+    ]
+  },
+  "autoload": {
+    "psr-4": {
+      "GitHubNext\\Projections\\PhpApi\\": "src/"
+    }
+  }
+}

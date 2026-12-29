@@ -79,6 +79,9 @@ export function extract(extractor, inputs, {repository = root, trusted = false} 
     repository: {root: repository, checkout: repository, revision: {kind: 'working-tree', ref: 'working-tree', commit, dirty: true}},
     capabilities: {trusted, network: false},
   }
+  // A built-in in PHP reads a checkout from a copy with no links in it where PHP can't refuse one (macOS, Windows); the
+  // runner makes that copy, and this calls the built-in directly, on this repository's own sources, so it is its own.
+  if (process.platform !== 'linux') request.repository.linkFree = {root: repository}
   return JSON.parse(run(projections(), ['__extract', extractor], {input: JSON.stringify(request)}))
 }
 

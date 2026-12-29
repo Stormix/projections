@@ -1,0 +1,1684 @@
+{
+  "entities": [
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "constant",
+          "readonly": true,
+          "term": "constant",
+          "value": "[1, 2]",
+          "visibility": "public"
+        },
+        "signature": "const LOOSE = [1, 2]"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 32
+          },
+          "source": "src/f14.php"
+        }
+      ],
+      "id": "php:const Édge\\Ünï\\LOOSE",
+      "kind": "constant",
+      "label": "Édge\\Ünï\\LOOSE"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "constant",
+          "readonly": true,
+          "term": "constant",
+          "value": "'o'",
+          "visibility": "public"
+        },
+        "signature": "const OTHER = 'o'"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 32
+          },
+          "source": "src/f14.php"
+        }
+      ],
+      "id": "php:const Édge\\Ünï\\OTHER",
+      "kind": "constant",
+      "label": "Édge\\Ünï\\OTHER"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "module",
+          "term": "namespace",
+          "visibility": "public"
+        },
+        "signature": "namespace Édge\\Ünï"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 9
+          },
+          "source": "src/f12.php"
+        }
+      ],
+      "id": "php:Édge\\Ünï\\",
+      "kind": "module",
+      "label": "Édge\\Ünï"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "abstract": true,
+          "attributes": [
+            "#[\\Deprecated('Nope', since: '2.0')]",
+            "#[Other(1, [2, 3])]",
+            "#[Attr(message: \"m\")]"
+          ],
+          "declaration": "class",
+          "native": {
+            "api": true,
+            "traits": [
+              "T1",
+              "T2"
+            ]
+          },
+          "supertypes": [
+            {
+              "relation": "extends",
+              "type": "\\Base"
+            },
+            {
+              "relation": "implements",
+              "type": "I1"
+            },
+            {
+              "relation": "implements",
+              "type": "\\N\\I2"
+            }
+          ],
+          "term": "class",
+          "visibility": "public"
+        },
+        "deprecated": "Use B instead.",
+        "signature": "abstract class A extends \\Base implements I1, \\N\\I2\n    use T1, T2;"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 9
+          },
+          "source": "src/f12.php"
+        }
+      ],
+      "id": "php:Édge\\Ünï\\A",
+      "kind": "class",
+      "label": "Édge\\Ünï\\A"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "access": {
+            "read": "public"
+          },
+          "attributes": [
+            "#[SensitiveParameter]"
+          ],
+          "declaration": "property",
+          "native": {
+            "promoted": true
+          },
+          "readonly": true,
+          "term": "property",
+          "type": {
+            "text": "string"
+          },
+          "visibility": "public"
+        },
+        "signature": "public readonly string $id"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 19
+          },
+          "source": "src/f12.php"
+        }
+      ],
+      "id": "php:Édge\\Ünï\\A::$id",
+      "kind": "property",
+      "label": "Édge\\Ünï\\A::$id"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "access": {
+            "read": "public",
+            "write": "public"
+          },
+          "declaration": "property",
+          "term": "property",
+          "visibility": "public"
+        },
+        "signature": "public $legacy"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 16
+          },
+          "source": "src/f12.php"
+        }
+      ],
+      "id": "php:Édge\\Ünï\\A::$legacy",
+      "kind": "property",
+      "label": "Édge\\Ünï\\A::$legacy"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "access": {
+            "read": "protected",
+            "write": "protected"
+          },
+          "declaration": "property",
+          "native": {
+            "promoted": true
+          },
+          "term": "property",
+          "visibility": "protected"
+        },
+        "signature": "protected $p"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 19
+          },
+          "source": "src/f12.php"
+        }
+      ],
+      "id": "php:Édge\\Ünï\\A::$p",
+      "kind": "property",
+      "label": "Édge\\Ünï\\A::$p"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "access": {
+            "read": "public",
+            "write": "public"
+          },
+          "declaration": "property",
+          "static": true,
+          "term": "property",
+          "type": {
+            "text": "int|string"
+          },
+          "visibility": "public"
+        },
+        "signature": "public static int|string $w"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 17
+          },
+          "source": "src/f12.php"
+        }
+      ],
+      "id": "php:Édge\\Ünï\\A::$w",
+      "kind": "property",
+      "label": "Édge\\Ünï\\A::$w"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "access": {
+            "read": "public"
+          },
+          "declaration": "property",
+          "term": "property",
+          "type": {
+            "text": "?int"
+          },
+          "visibility": "public"
+        },
+        "signature": "public private(set) ?int $x = null { get; set; }"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 14
+          },
+          "source": "src/f12.php"
+        }
+      ],
+      "id": "php:Édge\\Ünï\\A::$x",
+      "kind": "property",
+      "label": "Édge\\Ünï\\A::$x"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "access": {
+            "read": "public",
+            "write": "protected"
+          },
+          "declaration": "property",
+          "term": "property",
+          "type": {
+            "text": "string"
+          },
+          "visibility": "public"
+        },
+        "signature": "public protected(set) string $y"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 15
+          },
+          "source": "src/f12.php"
+        }
+      ],
+      "id": "php:Édge\\Ünï\\A::$y",
+      "kind": "property",
+      "label": "Édge\\Ünï\\A::$y"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "access": {
+            "read": "public",
+            "write": "public"
+          },
+          "declaration": "property",
+          "static": true,
+          "term": "property",
+          "type": {
+            "text": "int|string"
+          },
+          "visibility": "public"
+        },
+        "signature": "public static int|string $z = PHP_INT_MAX - 1 << 2"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 17
+          },
+          "source": "src/f12.php"
+        }
+      ],
+      "id": "php:Édge\\Ünï\\A::$z",
+      "kind": "property",
+      "label": "Édge\\Ünï\\A::$z"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "constant",
+          "readonly": true,
+          "term": "class constant",
+          "type": {
+            "text": "string"
+          },
+          "value": "'a'",
+          "visibility": "public"
+        },
+        "signature": "public const string A = 'a'"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 11
+          },
+          "source": "src/f12.php"
+        }
+      ],
+      "id": "php:Édge\\Ünï\\A::A",
+      "kind": "constant",
+      "label": "Édge\\Ünï\\A::A"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "constant",
+          "readonly": true,
+          "term": "class constant",
+          "type": {
+            "text": "string"
+          },
+          "value": "'b'",
+          "visibility": "public"
+        },
+        "signature": "public const string B = 'b'"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 11
+          },
+          "source": "src/f12.php"
+        }
+      ],
+      "id": "php:Édge\\Ünï\\A::B",
+      "kind": "constant",
+      "label": "Édge\\Ünï\\A::B"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "constant",
+          "readonly": true,
+          "sealed": true,
+          "term": "class constant",
+          "type": {
+            "text": "int"
+          },
+          "value": "0xEE + 1e-3 + 0b11 + 0o17 + 1_000.5E+3 - .5",
+          "visibility": "protected"
+        },
+        "signature": "final protected const int C = 0xEE + 1e-3 + 0b11 + 0o17 + 1_000.5E+3 - .5"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 12
+          },
+          "source": "src/f12.php"
+        }
+      ],
+      "id": "php:Édge\\Ünï\\A::C",
+      "kind": "constant",
+      "label": "Édge\\Ünï\\A::C"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "variant",
+          "readonly": true,
+          "term": "case",
+          "value": "1",
+          "visibility": "public"
+        },
+        "signature": "case Nope = 1"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 13
+          },
+          "source": "src/f12.php"
+        }
+      ],
+      "id": "php:Édge\\Ünï\\A::Nope",
+      "kind": "member",
+      "label": "Édge\\Ünï\\A::Nope"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "constructor",
+          "signatures": [
+            {
+              "parameters": [
+                {
+                  "attributes": [
+                    "#[SensitiveParameter]"
+                  ],
+                  "default": "\"x{$y[\"k\"]}\"",
+                  "name": "id",
+                  "optional": true,
+                  "passing": "value",
+                  "type": {
+                    "text": "string"
+                  },
+                  "variadic": false
+                },
+                {
+                  "default": "1",
+                  "name": "n",
+                  "optional": true,
+                  "passing": "value",
+                  "type": {
+                    "text": "int"
+                  },
+                  "variadic": false
+                },
+                {
+                  "default": "new \\DateTime('now')",
+                  "name": "p",
+                  "optional": true,
+                  "passing": "value",
+                  "type": {
+                    "text": ""
+                  },
+                  "variadic": false
+                }
+              ],
+              "returns": {
+                "text": "void"
+              }
+            }
+          ],
+          "term": "method",
+          "visibility": "public"
+        },
+        "signature": "public function __CONSTRUCT(public readonly string $id = \"x{$y[\"k\"]}\", private int $n = 1, protected $p = new \\DateTime('now'))"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 19
+          },
+          "source": "src/f12.php"
+        }
+      ],
+      "id": "php:Édge\\Ünï\\A::__CONSTRUCT()",
+      "kind": "method",
+      "label": "Édge\\Ünï\\A::__CONSTRUCT()"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "method",
+          "sealed": true,
+          "signatures": [
+            {
+              "parameters": [],
+              "returns": {
+                "text": "\\Generator"
+              }
+            }
+          ],
+          "static": true,
+          "term": "method",
+          "visibility": "public"
+        },
+        "signature": "final public static function gen(): \\Generator"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 20
+          },
+          "source": "src/f12.php"
+        }
+      ],
+      "id": "php:Édge\\Ünï\\A::gen()",
+      "kind": "method",
+      "label": "Édge\\Ünï\\A::gen()"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "method",
+          "signatures": [
+            {
+              "parameters": [
+                {
+                  "default": "['a' => 1, 'b' => [-2, self::B]]",
+                  "name": "a",
+                  "optional": true,
+                  "passing": "value",
+                  "type": {
+                    "text": ""
+                  },
+                  "variadic": false
+                },
+                {
+                  "default": "<<<EOT\n      heredoc } { $x\n      EOT",
+                  "name": "b",
+                  "optional": true,
+                  "passing": "value",
+                  "type": {
+                    "text": ""
+                  },
+                  "variadic": false
+                },
+                {
+                  "default": "<<<'N'\nnowdoc\nN",
+                  "name": "c",
+                  "optional": true,
+                  "passing": "value",
+                  "type": {
+                    "text": ""
+                  },
+                  "variadic": false
+                }
+              ],
+              "returns": {
+                "text": "int|false"
+              }
+            }
+          ],
+          "term": "method",
+          "visibility": "public"
+        },
+        "signature": "public function m($a = ['a' => 1, 'b' => [-2, self::B]], $b = <<<EOT\n      heredoc } { $x\n      EOT, $c = <<<'N'\nnowdoc\nN): int|false"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 21
+          },
+          "source": "src/f12.php"
+        }
+      ],
+      "id": "php:Édge\\Ünï\\A::m()",
+      "kind": "method",
+      "label": "Édge\\Ünï\\A::m()"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "abstract": true,
+          "declaration": "method",
+          "signatures": [
+            {
+              "parameters": [
+                {
+                  "name": "a",
+                  "optional": false,
+                  "passing": "ref",
+                  "type": {
+                    "text": "array"
+                  },
+                  "variadic": false
+                },
+                {
+                  "name": "rest",
+                  "optional": true,
+                  "passing": "value",
+                  "type": {
+                    "text": "?A"
+                  },
+                  "variadic": true
+                }
+              ],
+              "returns": {
+                "text": "static"
+              }
+            }
+          ],
+          "term": "method",
+          "visibility": "public"
+        },
+        "signature": "abstract public function &ref(array &$a, ?A ...$rest): static"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 18
+          },
+          "source": "src/f12.php"
+        }
+      ],
+      "id": "php:Édge\\Ünï\\A::ref()",
+      "kind": "method",
+      "label": "Édge\\Ünï\\A::ref()"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "interface",
+          "supertypes": [
+            {
+              "relation": "extends",
+              "type": "Countable"
+            },
+            {
+              "relation": "extends",
+              "type": "\\Stringable"
+            }
+          ],
+          "term": "interface",
+          "visibility": "public"
+        },
+        "signature": "interface I1 extends Countable, \\Stringable"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 28
+          },
+          "source": "src/f12.php"
+        }
+      ],
+      "id": "php:Édge\\Ünï\\I1",
+      "kind": "interface",
+      "label": "Édge\\Ünï\\I1"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "constant",
+          "readonly": true,
+          "term": "class constant",
+          "value": "1",
+          "visibility": "public"
+        },
+        "signature": "public const K = 1"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 28
+          },
+          "source": "src/f12.php"
+        }
+      ],
+      "id": "php:Édge\\Ünï\\I1::K",
+      "kind": "constant",
+      "label": "Édge\\Ünï\\I1::K"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "abstract": true,
+          "declaration": "method",
+          "signatures": [
+            {
+              "parameters": [],
+              "returns": {
+                "text": "void"
+              }
+            }
+          ],
+          "term": "method",
+          "visibility": "public"
+        },
+        "signature": "public function x(): void"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 28
+          },
+          "source": "src/f12.php"
+        }
+      ],
+      "id": "php:Édge\\Ünï\\I1::x()",
+      "kind": "method",
+      "label": "Édge\\Ünï\\I1::x()"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "class",
+          "native": {
+            "readonly": true
+          },
+          "sealed": true,
+          "term": "class",
+          "visibility": "public"
+        },
+        "signature": "final readonly class R"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 30
+          },
+          "source": "src/f12.php"
+        }
+      ],
+      "id": "php:Édge\\Ünï\\R",
+      "kind": "class",
+      "label": "Édge\\Ünï\\R"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "access": {
+            "read": "public"
+          },
+          "declaration": "property",
+          "native": {
+            "promoted": true
+          },
+          "readonly": true,
+          "term": "property",
+          "type": {
+            "text": "int"
+          },
+          "visibility": "public"
+        },
+        "signature": "public int $a"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 30
+          },
+          "source": "src/f12.php"
+        }
+      ],
+      "id": "php:Édge\\Ünï\\R::$a",
+      "kind": "property",
+      "label": "Édge\\Ünï\\R::$a"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "constructor",
+          "signatures": [
+            {
+              "parameters": [
+                {
+                  "name": "a",
+                  "optional": false,
+                  "passing": "value",
+                  "type": {
+                    "text": "int"
+                  },
+                  "variadic": false
+                },
+                {
+                  "name": "b",
+                  "optional": false,
+                  "passing": "value",
+                  "type": {
+                    "text": "int"
+                  },
+                  "variadic": false
+                }
+              ],
+              "returns": {
+                "text": "void"
+              }
+            }
+          ],
+          "term": "method",
+          "visibility": "public"
+        },
+        "signature": "public function __construct(public int $a, protected int $b)"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 30
+          },
+          "source": "src/f12.php"
+        }
+      ],
+      "id": "php:Édge\\Ünï\\R::__construct()",
+      "kind": "method",
+      "label": "Édge\\Ünï\\R::__construct()"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "enum",
+          "sealed": true,
+          "supertypes": [
+            {
+              "relation": "implements",
+              "type": "\\JsonSerializable"
+            }
+          ],
+          "term": "enum",
+          "underlying": "string",
+          "visibility": "public"
+        },
+        "signature": "enum Suit: string implements \\JsonSerializable"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 27
+          },
+          "source": "src/f12.php"
+        }
+      ],
+      "id": "php:Édge\\Ünï\\Suit",
+      "kind": "enum",
+      "label": "Édge\\Ünï\\Suit"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "variant",
+          "readonly": true,
+          "term": "case",
+          "value": "'H'",
+          "visibility": "public"
+        },
+        "signature": "case Hearts = 'H'"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 27
+          },
+          "source": "src/f12.php"
+        }
+      ],
+      "id": "php:Édge\\Ünï\\Suit::Hearts",
+      "kind": "member",
+      "label": "Édge\\Ünï\\Suit::Hearts"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "variant",
+          "readonly": true,
+          "term": "case",
+          "value": "'S'",
+          "visibility": "public"
+        },
+        "signature": "case Spades = 'S'"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 27
+          },
+          "source": "src/f12.php"
+        }
+      ],
+      "id": "php:Édge\\Ünï\\Suit::Spades",
+      "kind": "member",
+      "label": "Édge\\Ünï\\Suit::Spades"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "constant",
+          "readonly": true,
+          "term": "class constant",
+          "value": "self::Hearts",
+          "visibility": "public"
+        },
+        "signature": "public const X = self::Hearts"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 27
+          },
+          "source": "src/f12.php"
+        }
+      ],
+      "id": "php:Édge\\Ünï\\Suit::X",
+      "kind": "constant",
+      "label": "Édge\\Ünï\\Suit::X"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "method",
+          "signatures": [
+            {
+              "parameters": [],
+              "returns": {
+                "text": "string"
+              }
+            }
+          ],
+          "term": "method",
+          "visibility": "public"
+        },
+        "signature": "public function f(): string"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 27
+          },
+          "source": "src/f12.php"
+        }
+      ],
+      "id": "php:Édge\\Ünï\\Suit::f()",
+      "kind": "method",
+      "label": "Édge\\Ünï\\Suit::f()"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "class",
+          "term": "trait",
+          "visibility": "public"
+        },
+        "signature": "trait T1"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 29
+          },
+          "source": "src/f12.php"
+        }
+      ],
+      "id": "php:Édge\\Ünï\\T1",
+      "kind": "class",
+      "label": "Édge\\Ünï\\T1"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "method",
+          "signatures": [
+            {
+              "parameters": [],
+              "returns": {
+                "text": ""
+              }
+            }
+          ],
+          "term": "method",
+          "visibility": "public"
+        },
+        "signature": "public function x()"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 29
+          },
+          "source": "src/f12.php"
+        }
+      ],
+      "id": "php:Édge\\Ünï\\T1::x()",
+      "kind": "method",
+      "label": "Édge\\Ünï\\T1::x()"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "function",
+          "signatures": [
+            {
+              "parameters": [
+                {
+                  "name": "a",
+                  "optional": false,
+                  "passing": "value",
+                  "type": {
+                    "text": "int"
+                  },
+                  "variadic": false
+                },
+                {
+                  "name": "b",
+                  "optional": true,
+                  "passing": "value",
+                  "type": {
+                    "text": "string"
+                  },
+                  "variadic": true
+                }
+              ],
+              "returns": {
+                "text": "never"
+              }
+            }
+          ],
+          "term": "function",
+          "visibility": "public"
+        },
+        "signature": "function free(int $a, string ...$b): never"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 31
+          },
+          "source": "src/f14.php"
+        }
+      ],
+      "id": "php:Édge\\Ünï\\free()",
+      "kind": "function",
+      "label": "Édge\\Ünï\\free()"
+    }
+  ],
+  "metadata": {
+    "analysis": "PHP source read statically, never run: the files composer.json autoloads, their public declarations and the protected members of classes that can be extended, leaving out @internal ones",
+    "ecosystem": "php",
+    "files": 80,
+    "package": "corpus/cut0",
+    "sources": [
+      "src"
+    ],
+    "unresolved": [
+      {
+        "line": 3,
+        "reason": "a comment is never closed",
+        "source": "src/f1.php"
+      },
+      {
+        "line": 27,
+        "reason": "a declaration or statement is never ended",
+        "source": "src/f10.php"
+      },
+      {
+        "line": 28,
+        "reason": "a declaration or statement is never ended",
+        "source": "src/f11.php"
+      },
+      {
+        "line": 31,
+        "reason": "a declaration or statement is never ended",
+        "source": "src/f13.php"
+      },
+      {
+        "line": 34,
+        "reason": "a declaration or statement is never ended",
+        "source": "src/f15.php"
+      },
+      {
+        "line": 1,
+        "reason": "a declaration or statement is never ended",
+        "source": "src/f17.php"
+      },
+      {
+        "line": 2,
+        "reason": "a declaration or statement is never ended",
+        "source": "src/f18.php"
+      },
+      {
+        "line": 2,
+        "reason": "a declaration or statement is never ended",
+        "source": "src/f19.php"
+      },
+      {
+        "line": 3,
+        "reason": "a comment is never closed",
+        "source": "src/f2.php"
+      },
+      {
+        "line": 2,
+        "reason": "expected `{`, found the end of the file",
+        "source": "src/f20.php"
+      },
+      {
+        "line": 2,
+        "reason": "expected `{`, found the end of the file",
+        "source": "src/f21.php"
+      },
+      {
+        "line": 2,
+        "reason": "expected a property, method, constant or trait",
+        "source": "src/f22.php"
+      },
+      {
+        "line": 2,
+        "reason": "expected a property, method, constant or trait",
+        "source": "src/f23.php"
+      },
+      {
+        "line": 2,
+        "reason": "expected a property, method, constant or trait",
+        "source": "src/f24.php"
+      },
+      {
+        "line": 2,
+        "reason": "expected a property, method, constant or trait",
+        "source": "src/f25.php"
+      },
+      {
+        "line": 2,
+        "reason": "expected a property, method, constant or trait",
+        "source": "src/f26.php"
+      },
+      {
+        "line": 2,
+        "reason": "expected a name",
+        "source": "src/f27.php"
+      },
+      {
+        "line": 2,
+        "reason": "expected a bracket",
+        "source": "src/f28.php"
+      },
+      {
+        "line": 2,
+        "reason": "a declaration or statement is never ended",
+        "source": "src/f29.php"
+      },
+      {
+        "line": 15,
+        "reason": "the body of A is never closed",
+        "source": "src/f3.php"
+      },
+      {
+        "line": 2,
+        "reason": "a comment is never closed",
+        "source": "src/f30.php"
+      },
+      {
+        "line": 2,
+        "reason": "a comment is never closed",
+        "source": "src/f31.php"
+      },
+      {
+        "line": 2,
+        "reason": "a declaration or statement is never ended",
+        "source": "src/f33.php"
+      },
+      {
+        "line": 2,
+        "reason": "a declaration or statement is never ended",
+        "source": "src/f34.php"
+      },
+      {
+        "line": 2,
+        "reason": "a declaration or statement is never ended",
+        "source": "src/f35.php"
+      },
+      {
+        "line": 2,
+        "reason": "a declaration or statement is never ended",
+        "source": "src/f36.php"
+      },
+      {
+        "line": 2,
+        "reason": "a declaration or statement is never ended",
+        "source": "src/f37.php"
+      },
+      {
+        "line": 2,
+        "reason": "a declaration or statement is never ended",
+        "source": "src/f38.php"
+      },
+      {
+        "line": 2,
+        "reason": "a declaration or statement is never ended",
+        "source": "src/f39.php"
+      },
+      {
+        "line": 17,
+        "reason": "expected a property, method, constant or trait",
+        "source": "src/f4.php"
+      },
+      {
+        "line": 2,
+        "reason": "a declaration or statement is never ended",
+        "source": "src/f40.php"
+      },
+      {
+        "line": 2,
+        "reason": "the heredoc EOT is never closed",
+        "source": "src/f41.php"
+      },
+      {
+        "line": 2,
+        "reason": "the heredoc EOT is never closed",
+        "source": "src/f42.php"
+      },
+      {
+        "line": 2,
+        "reason": "the heredoc EOT is never closed",
+        "source": "src/f43.php"
+      },
+      {
+        "line": 2,
+        "reason": "the heredoc EOT is never closed",
+        "source": "src/f44.php"
+      },
+      {
+        "line": 2,
+        "reason": "the heredoc EOT is never closed",
+        "source": "src/f45.php"
+      },
+      {
+        "line": 2,
+        "reason": "the heredoc EOT is never closed",
+        "source": "src/f46.php"
+      },
+      {
+        "line": 2,
+        "reason": "the heredoc EOT is never closed",
+        "source": "src/f47.php"
+      },
+      {
+        "line": 18,
+        "reason": "expected a property, method, constant or trait",
+        "source": "src/f5.php"
+      },
+      {
+        "line": 2,
+        "reason": "a declaration or statement is never ended",
+        "source": "src/f53.php"
+      },
+      {
+        "line": 2,
+        "reason": "a declaration or statement is never ended",
+        "source": "src/f54.php"
+      },
+      {
+        "line": 2,
+        "reason": "a declaration or statement is never ended",
+        "source": "src/f55.php"
+      },
+      {
+        "line": 2,
+        "reason": "a declaration or statement is never ended",
+        "source": "src/f56.php"
+      },
+      {
+        "line": 2,
+        "reason": "a declaration or statement is never ended",
+        "source": "src/f57.php"
+      },
+      {
+        "line": 2,
+        "reason": "expected `{`, found the end of the file",
+        "source": "src/f58.php"
+      },
+      {
+        "line": 2,
+        "reason": "expected `{`, found the end of the file",
+        "source": "src/f59.php"
+      },
+      {
+        "line": 27,
+        "reason": "expected `{`, found the end of the file",
+        "source": "src/f6.php"
+      },
+      {
+        "line": 2,
+        "reason": "the body of Y is never closed",
+        "source": "src/f60.php"
+      },
+      {
+        "line": 2,
+        "reason": "the body of Y is never closed",
+        "source": "src/f61.php"
+      },
+      {
+        "line": 2,
+        "reason": "expected a property, method, constant or trait",
+        "source": "src/f62.php"
+      },
+      {
+        "line": 2,
+        "reason": "expected a property, method, constant or trait",
+        "source": "src/f63.php"
+      },
+      {
+        "line": 1,
+        "reason": "a declaration or statement is never ended",
+        "source": "src/f65.php"
+      },
+      {
+        "line": 1,
+        "reason": "a declaration or statement is never ended",
+        "source": "src/f66.php"
+      },
+      {
+        "line": 2,
+        "reason": "a declaration or statement is never ended",
+        "source": "src/f68.php"
+      },
+      {
+        "line": 2,
+        "reason": "a declaration or statement is never ended",
+        "source": "src/f69.php"
+      },
+      {
+        "line": 27,
+        "reason": "a declaration or statement is never ended",
+        "source": "src/f7.php"
+      },
+      {
+        "line": 2,
+        "reason": "a declaration or statement is never ended",
+        "source": "src/f70.php"
+      },
+      {
+        "line": 2,
+        "reason": "a declaration or statement is never ended",
+        "source": "src/f71.php"
+      },
+      {
+        "line": 2,
+        "reason": "the body of Z is never closed",
+        "source": "src/f72.php"
+      },
+      {
+        "line": 2,
+        "reason": "the body of Z is never closed",
+        "source": "src/f73.php"
+      },
+      {
+        "line": 2,
+        "reason": "expected a property, method, constant or trait",
+        "source": "src/f74.php"
+      },
+      {
+        "line": 2,
+        "reason": "a declaration or statement is never ended",
+        "source": "src/f75.php"
+      },
+      {
+        "line": 2,
+        "reason": "a declaration or statement is never ended",
+        "source": "src/f76.php"
+      },
+      {
+        "line": 2,
+        "reason": "a constant has no name",
+        "source": "src/f77.php"
+      },
+      {
+        "line": 2,
+        "reason": "a constant has no name",
+        "source": "src/f78.php"
+      },
+      {
+        "line": 2,
+        "reason": "a constant has no name",
+        "source": "src/f79.php"
+      },
+      {
+        "line": 27,
+        "reason": "expected a property, method, constant or trait",
+        "source": "src/f8.php"
+      },
+      {
+        "line": 27,
+        "reason": "a declaration or statement is never ended",
+        "source": "src/f9.php"
+      }
+    ]
+  },
+  "presence": "present",
+  "protocolVersion": 0,
+  "relationships": [
+    {
+      "confidence": "authoritative",
+      "from": "php:Édge\\Ünï\\",
+      "id": "contains:php:Édge\\Ünï\\->php:const Édge\\Ünï\\LOOSE",
+      "kind": "contains",
+      "to": "php:const Édge\\Ünï\\LOOSE"
+    },
+    {
+      "confidence": "authoritative",
+      "from": "php:Édge\\Ünï\\",
+      "id": "contains:php:Édge\\Ünï\\->php:const Édge\\Ünï\\OTHER",
+      "kind": "contains",
+      "to": "php:const Édge\\Ünï\\OTHER"
+    },
+    {
+      "confidence": "authoritative",
+      "from": "php:Édge\\Ünï\\",
+      "id": "contains:php:Édge\\Ünï\\->php:Édge\\Ünï\\A",
+      "kind": "contains",
+      "to": "php:Édge\\Ünï\\A"
+    },
+    {
+      "confidence": "authoritative",
+      "from": "php:Édge\\Ünï\\",
+      "id": "contains:php:Édge\\Ünï\\->php:Édge\\Ünï\\I1",
+      "kind": "contains",
+      "to": "php:Édge\\Ünï\\I1"
+    },
+    {
+      "confidence": "authoritative",
+      "from": "php:Édge\\Ünï\\",
+      "id": "contains:php:Édge\\Ünï\\->php:Édge\\Ünï\\R",
+      "kind": "contains",
+      "to": "php:Édge\\Ünï\\R"
+    },
+    {
+      "confidence": "authoritative",
+      "from": "php:Édge\\Ünï\\",
+      "id": "contains:php:Édge\\Ünï\\->php:Édge\\Ünï\\Suit",
+      "kind": "contains",
+      "to": "php:Édge\\Ünï\\Suit"
+    },
+    {
+      "confidence": "authoritative",
+      "from": "php:Édge\\Ünï\\",
+      "id": "contains:php:Édge\\Ünï\\->php:Édge\\Ünï\\T1",
+      "kind": "contains",
+      "to": "php:Édge\\Ünï\\T1"
+    },
+    {
+      "confidence": "authoritative",
+      "from": "php:Édge\\Ünï\\",
+      "id": "contains:php:Édge\\Ünï\\->php:Édge\\Ünï\\free()",
+      "kind": "contains",
+      "to": "php:Édge\\Ünï\\free()"
+    },
+    {
+      "confidence": "authoritative",
+      "from": "php:Édge\\Ünï\\A",
+      "id": "contains:php:Édge\\Ünï\\A->php:Édge\\Ünï\\A::$id",
+      "kind": "contains",
+      "to": "php:Édge\\Ünï\\A::$id"
+    },
+    {
+      "confidence": "authoritative",
+      "from": "php:Édge\\Ünï\\A",
+      "id": "contains:php:Édge\\Ünï\\A->php:Édge\\Ünï\\A::$legacy",
+      "kind": "contains",
+      "to": "php:Édge\\Ünï\\A::$legacy"
+    },
+    {
+      "confidence": "authoritative",
+      "from": "php:Édge\\Ünï\\A",
+      "id": "contains:php:Édge\\Ünï\\A->php:Édge\\Ünï\\A::$p",
+      "kind": "contains",
+      "to": "php:Édge\\Ünï\\A::$p"
+    },
+    {
+      "confidence": "authoritative",
+      "from": "php:Édge\\Ünï\\A",
+      "id": "contains:php:Édge\\Ünï\\A->php:Édge\\Ünï\\A::$w",
+      "kind": "contains",
+      "to": "php:Édge\\Ünï\\A::$w"
+    },
+    {
+      "confidence": "authoritative",
+      "from": "php:Édge\\Ünï\\A",
+      "id": "contains:php:Édge\\Ünï\\A->php:Édge\\Ünï\\A::$x",
+      "kind": "contains",
+      "to": "php:Édge\\Ünï\\A::$x"
+    },
+    {
+      "confidence": "authoritative",
+      "from": "php:Édge\\Ünï\\A",
+      "id": "contains:php:Édge\\Ünï\\A->php:Édge\\Ünï\\A::$y",
+      "kind": "contains",
+      "to": "php:Édge\\Ünï\\A::$y"
+    },
+    {
+      "confidence": "authoritative",
+      "from": "php:Édge\\Ünï\\A",
+      "id": "contains:php:Édge\\Ünï\\A->php:Édge\\Ünï\\A::$z",
+      "kind": "contains",
+      "to": "php:Édge\\Ünï\\A::$z"
+    },
+    {
+      "confidence": "authoritative",
+      "from": "php:Édge\\Ünï\\A",
+      "id": "contains:php:Édge\\Ünï\\A->php:Édge\\Ünï\\A::A",
+      "kind": "contains",
+      "to": "php:Édge\\Ünï\\A::A"
+    },
+    {
+      "confidence": "authoritative",
+      "from": "php:Édge\\Ünï\\A",
+      "id": "contains:php:Édge\\Ünï\\A->php:Édge\\Ünï\\A::B",
+      "kind": "contains",
+      "to": "php:Édge\\Ünï\\A::B"
+    },
+    {
+      "confidence": "authoritative",
+      "from": "php:Édge\\Ünï\\A",
+      "id": "contains:php:Édge\\Ünï\\A->php:Édge\\Ünï\\A::C",
+      "kind": "contains",
+      "to": "php:Édge\\Ünï\\A::C"
+    },
+    {
+      "confidence": "authoritative",
+      "from": "php:Édge\\Ünï\\A",
+      "id": "contains:php:Édge\\Ünï\\A->php:Édge\\Ünï\\A::Nope",
+      "kind": "contains",
+      "to": "php:Édge\\Ünï\\A::Nope"
+    },
+    {
+      "confidence": "authoritative",
+      "from": "php:Édge\\Ünï\\A",
+      "id": "contains:php:Édge\\Ünï\\A->php:Édge\\Ünï\\A::__CONSTRUCT()",
+      "kind": "contains",
+      "to": "php:Édge\\Ünï\\A::__CONSTRUCT()"
+    },
+    {
+      "confidence": "authoritative",
+      "from": "php:Édge\\Ünï\\A",
+      "id": "contains:php:Édge\\Ünï\\A->php:Édge\\Ünï\\A::gen()",
+      "kind": "contains",
+      "to": "php:Édge\\Ünï\\A::gen()"
+    },
+    {
+      "confidence": "authoritative",
+      "from": "php:Édge\\Ünï\\A",
+      "id": "contains:php:Édge\\Ünï\\A->php:Édge\\Ünï\\A::m()",
+      "kind": "contains",
+      "to": "php:Édge\\Ünï\\A::m()"
+    },
+    {
+      "confidence": "authoritative",
+      "from": "php:Édge\\Ünï\\A",
+      "id": "contains:php:Édge\\Ünï\\A->php:Édge\\Ünï\\A::ref()",
+      "kind": "contains",
+      "to": "php:Édge\\Ünï\\A::ref()"
+    },
+    {
+      "confidence": "authoritative",
+      "from": "php:Édge\\Ünï\\I1",
+      "id": "contains:php:Édge\\Ünï\\I1->php:Édge\\Ünï\\I1::K",
+      "kind": "contains",
+      "to": "php:Édge\\Ünï\\I1::K"
+    },
+    {
+      "confidence": "authoritative",
+      "from": "php:Édge\\Ünï\\I1",
+      "id": "contains:php:Édge\\Ünï\\I1->php:Édge\\Ünï\\I1::x()",
+      "kind": "contains",
+      "to": "php:Édge\\Ünï\\I1::x()"
+    },
+    {
+      "confidence": "authoritative",
+      "from": "php:Édge\\Ünï\\R",
+      "id": "contains:php:Édge\\Ünï\\R->php:Édge\\Ünï\\R::$a",
+      "kind": "contains",
+      "to": "php:Édge\\Ünï\\R::$a"
+    },
+    {
+      "confidence": "authoritative",
+      "from": "php:Édge\\Ünï\\R",
+      "id": "contains:php:Édge\\Ünï\\R->php:Édge\\Ünï\\R::__construct()",
+      "kind": "contains",
+      "to": "php:Édge\\Ünï\\R::__construct()"
+    },
+    {
+      "confidence": "authoritative",
+      "from": "php:Édge\\Ünï\\Suit",
+      "id": "contains:php:Édge\\Ünï\\Suit->php:Édge\\Ünï\\Suit::Hearts",
+      "kind": "contains",
+      "to": "php:Édge\\Ünï\\Suit::Hearts"
+    },
+    {
+      "confidence": "authoritative",
+      "from": "php:Édge\\Ünï\\Suit",
+      "id": "contains:php:Édge\\Ünï\\Suit->php:Édge\\Ünï\\Suit::Spades",
+      "kind": "contains",
+      "to": "php:Édge\\Ünï\\Suit::Spades"
+    },
+    {
+      "confidence": "authoritative",
+      "from": "php:Édge\\Ünï\\Suit",
+      "id": "contains:php:Édge\\Ünï\\Suit->php:Édge\\Ünï\\Suit::X",
+      "kind": "contains",
+      "to": "php:Édge\\Ünï\\Suit::X"
+    },
+    {
+      "confidence": "authoritative",
+      "from": "php:Édge\\Ünï\\Suit",
+      "id": "contains:php:Édge\\Ünï\\Suit->php:Édge\\Ünï\\Suit::f()",
+      "kind": "contains",
+      "to": "php:Édge\\Ünï\\Suit::f()"
+    },
+    {
+      "confidence": "authoritative",
+      "from": "php:Édge\\Ünï\\T1",
+      "id": "contains:php:Édge\\Ünï\\T1->php:Édge\\Ünï\\T1::x()",
+      "kind": "contains",
+      "to": "php:Édge\\Ünï\\T1::x()"
+    }
+  ],
+  "schema": "api/v0"
+}

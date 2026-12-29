@@ -1,0 +1,1 @@
+{"name": "corpus/sdk", "autoload": {"psr-4": {"GitHubNext\\Projections\\Extractor\\": "src/"}}}

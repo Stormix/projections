@@ -1,7 +1,7 @@
 // Proves the PHP SDK's Composer package archive as the release ships it: its files where Composer looks, its
-// composer.json at the release's version, nothing a team doesn't need (tests, the conformance driver, these scripts),
-// the same bytes when packed again, and an extractor run on it, through the archive's own autoload.php and, with
-// Composer on PATH, installed from an `artifact` repository with no network.
+// composer.json at the release's version, nothing a team doesn't need (tests, the conformance driver, these scripts, the
+// built-ins' programs and libraries beside it), the same bytes when packed again, and an extractor run on it, through
+// the archive's own autoload.php and, with Composer on PATH, installed from an `artifact` repository with no network.
 //
 //   node packages/extractors/sdk-php/scripts/check-package.mjs              pack the archive and prove it
 //   node packages/extractors/sdk-php/scripts/check-package.mjs --zip FILE  prove an archive already packed
@@ -35,7 +35,7 @@ const required = [
   'src/Request.php',
   'src/Schema/Extraction.php',
 ]
-const excluded = ['tests/', 'conformance/', 'scripts/']
+const excluded = ['tests/', 'conformance/', 'scripts/', 'cmd/', 'php-api/']
 
 /** Whether `name` is a relative path of `/`-separated segments, none empty, `.` or `..`: one unpacking keeps within. */
 const packageRelative = name =>

@@ -149,6 +149,19 @@ repository instead. Without Composer, require its `autoload.php`, which loads
 its classes from `src/` as Composer's autoloader does. The zip in the directory
 should be the one of the Projections release that runs your extractor.
 
+## The PHP built-ins
+
+The PHP built-ins are written on this SDK, each a library beside it, a Composer
+package of its own, and a program the CLI runs until they publish to Packagist
+([0102](../../../.decisions/0102-built-ins-bundled-until-their-package-publishes.md)):
+
+<!-- prettier-ignore -->
+| Built-in | Library | Program |
+| --- | --- | --- |
+| [`php-public-api`](../php-public-api/README.md) | [`githubnext/projections-php-api`](php-api/README.md), `GitHubNext\Projections\PhpApi` | [`cmd/php-public-api/main.php`](cmd/php-public-api/main.php) |
+
+Neither the libraries nor the programs are in the SDK's package.
+
 ## Why it is built this way
 
 Every extractor SDK follows
@@ -238,7 +251,7 @@ names follow PHP's idioms where they differ from the other SDKs':
 Nothing to install but PHP. From the repository's root:
 
 ```sh
-npm run tools -- test packages/extractors/sdk-php   # its tests: php -n tests/run.php
+npm run tools -- test packages/extractors/sdk-php   # its tests and its libraries': php -n tests/run.php
 npm run tools -- check --only php                   # every file through php -l
 node tools/scripts/sdk-conformance.mjs --sdk php     # the shared conformance cases
 node tools/sdkgen/sdkgen.mjs                         # regenerate the contract and types
