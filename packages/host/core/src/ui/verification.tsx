@@ -29,6 +29,7 @@ import {Prose} from './prose.js'
 import {cn} from './lib/utils.js'
 import {figureButton, figureStill, fixedFigure} from './summary-button.js'
 import {useHostMessages} from './messages.js'
+import {formatHostMessage} from '../messages.js'
 
 const subheading = 'pj:text-xs pj:font-semibold pj:text-muted-foreground'
 
@@ -324,7 +325,7 @@ function VerificationControls({projection: p, verification: v}: {projection: Pro
           <button
             type="button"
             className={cn(figureButton, 'ph-verification-open pj:gap-1 pj:[&_svg]:size-3 pj:[&_svg]:shrink-0')}
-            aria-label={filterable ? words['rules.label'] : `Structural rules: ${status}`}
+            aria-label={filterable ? words['rules.label'] : formatHostMessage('rules.label-status', {status}, words, {isolate: false})}
             title={words['rules.label']}
           >
             {filterable ? (

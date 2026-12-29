@@ -5,6 +5,8 @@ import {paneDiagnostics} from '../../drawn-contract.js'
 import type {ViewKind} from '../blocks.js'
 import {Alert, AlertDescription, AlertTitle} from '../components/alert.js'
 import {Button} from '../components/button.js'
+import {formatHostMessage, hostWord, type HostMessages} from '../../messages.js'
+import {useHostMessages} from '../messages.js'
 
 /**
  * A renderer pane's loading or failure state in the default view: loading (or the embedder's job it waits on), a stopped renderer (with the built-in views
@@ -28,8 +30,9 @@ export function RendererPaneStatus({
   running?: 'extracting' | 'comparing' | null | undefined
   onViewChange: (view: ViewKind) => void
 }) {
+  const words = useHostMessages()
   const recoverView = views.find(kind => kind !== 'renderer')
-  if (pane.status === 'loading') return <LoadingStatus label={loadingLabel(running, rendererTitle)} reducedMotion={reducedMotion} />
+  if (pane.status === 'loading') return <LoadingStatus label={loadingLabel(running, rendererTitle, words)} reducedMotion={reducedMotion} />
   if (pane.status === 'failed') {
     return (
       <Alert variant="destructive" className="ph-error pj:border-divider pj:bg-surface-raised">
@@ -80,7 +83,8 @@ function ContractStatus({pane, rendererTitle}: {pane: PaneState; rendererTitle: 
 }
 
 /** What a loading pane says: the embedder's job for the pair, extracting or comparing, else that the renderer loads. */
-function loadingLabel(running: 'extracting' | 'comparing' | null | undefined, rendererTitle: string): string {
-  if (running === 'extracting') return 'Extracting…'
-  return running === 'comparing' ? 'Comparing…' : `Loading the ${rendererTitle} renderer…`
+function loadingLabel(running: 'extracting' | 'comparing' | null | undefined, rendererTitle: string, words: HostMessages): string {
+  if (running === 'extracting') return words['pane.extracting']
+  else if (running === 'comparing') return words['pane.comparing']
+  else return formatHostMessage('pane.loading-renderer', {renderer: hostWord(rendererTitle)}, words)
 }

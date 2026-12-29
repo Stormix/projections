@@ -16,6 +16,7 @@ import {Button} from '../components/button.js'
 import {cn} from '../lib/utils.js'
 import type {ProjectionViewProps} from './props.js'
 import {useHostMessages} from '../messages.js'
+import {formatHostMessage} from '../../messages.js'
 
 /** A property value in one line: strings as written, everything else as JSON. */
 function propertyText(value: unknown): string {
@@ -59,7 +60,7 @@ function Properties({
   return (
     <ul
       className="ph-properties pj:flex pj:min-w-0 pj:flex-col pj:overflow-hidden pj:rounded-md pj:border pj:text-xs"
-      aria-label={`Properties of ${target.id}`}
+      aria-label={formatHostMessage('details.properties-of', {id: target.id}, words, {isolate: false})}
     >
       {entries.map(([key, value]) => {
         const property = {...target, path: propertyPath(key)}

@@ -361,9 +361,12 @@ export type {
 export {
   formatHostMessage,
   hostMessages,
+  hostWord,
+  spokenAround,
   type HostMessageArguments,
   type HostMessageId,
   type HostMessages,
   type HostMessageWithArguments,
+  type HostSpokenSlotId,
   type HostWordId,
 } from './messages.js'

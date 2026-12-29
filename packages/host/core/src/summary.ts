@@ -13,6 +13,7 @@ import type {SummaryFactTone, SummaryItem, SummaryNoun} from '@githubnext/projec
 import type {Row, ViewSubject} from './model.js'
 import {presenceFigures, presenceSentence} from './presence.js'
 import {summaryToggleTitle} from './summary-words.js'
+import {hostMessages, type HostMessages} from './messages.js'
 export {figureText, summaryDeltaTitle, summaryToggleTitle} from './summary-words.js'
 
 /** An extraction kind a summary figure counts; without `collection`, the kind in both. */
@@ -158,9 +159,13 @@ export function summaryToggle(
   return {pressed, next: pressed ? null : filter}
 }
 
-/** A fact's tooltip: its description, then, when it filters (`pressed` given), what pressing it does. */
-export const summaryFactTitle = (figure: SummaryFigure, pressed?: boolean): string | undefined =>
-  [figure.description, pressed === undefined ? undefined : summaryToggleTitle(figure, pressed)].filter(Boolean).join('\n') || undefined
+/**
+ * A fact's tooltip: its description, then, when it filters (`pressed` given), what pressing it does, in the host's
+ * `messages` (its English by default).
+ */
+export const summaryFactTitle = (figure: SummaryFigure, pressed?: boolean, messages: HostMessages = hostMessages): string | undefined =>
+  [figure.description, pressed === undefined ? undefined : summaryToggleTitle(figure, pressed, messages)].filter(Boolean).join('\n') ||
+  undefined
 
 /**
  * The figures as the summary bar's one sentence (`12 workspaces +1 −1 · 18 dependencies +2 · 1 newly enforced`), for

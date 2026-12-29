@@ -133,7 +133,8 @@ test('on a phone, row 1 keeps the pickers, mode, Settings and More; row 2 is pla
   // Compact revision triggers: short names, the full ones as their titles, the native selects still labeled.
   await expect(first!.getByLabel('Compare from')).toHaveValue('v1')
   await expect(first!.getByLabel('To', {exact: true})).toHaveValue('v3')
-  await expect(first!.locator('[data-slot="revision-trigger"]').first()).toHaveAttribute('title', 'Compare from: v1 · base')
+  // The revision's label is data in the tooltip's sentence, isolated for bidirectional text (U+2068, U+2069).
+  await expect(first!.locator('[data-slot="revision-trigger"]').first()).toHaveAttribute('title', 'Compare from: \u2068v1 · base\u2069')
   await expect(first!.getByRole('button', {name: 'Comparison mode: Animated'})).toBeVisible()
   await expect(first!.getByRole('button', {name: 'Settings', exact: true})).toBeVisible()
   await expect(first!.getByRole('button', {name: 'More', exact: true})).toBeVisible()

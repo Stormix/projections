@@ -25,6 +25,7 @@ import {rovingIndex} from '../keyboard.js'
 import {ToolbarPopover} from './toolbar-popover.js'
 import {closeOn, MoreContext} from './toolbar.js'
 import {useHostMessages} from './messages.js'
+import {formatHostMessage, hostWord, spokenAround} from '../messages.js'
 
 /**
  * The comparison modes' icons. None looks like a playback glyph (no triangles or paired bars): Animated is a
@@ -121,7 +122,7 @@ export function ModeSwitch({
   if (shape !== 'menu') return <ModeGroup projection={p} options={options} shape={shape} vertical={false} />
   const current = options.find(option => option.value === p.mode) ?? options[0]!
   const {icon: Icon, name: iconName} = modeIcons[current.value]
-  const name = `Comparison mode: ${current.label}`
+  const name = formatHostMessage('mode.current', {mode: hostWord(current.label)}, words)
   // Arrow keys select as they move, by clicking the radio they focus; only a pointer click, Space or Enter closes the menu.
   const close = (event: MouseEvent<HTMLDivElement>) => {
     if (arrowing.current) return
@@ -257,9 +258,11 @@ export function ShowAsChip({
   onDismiss?: (() => void) | undefined
   className?: string
 }) {
+  const words = useHostMessages()
   if (view === 'renderer') return null
   const Icon = viewIcons[view]
   const label = viewName(view, undefined)
+  const [lead, trail] = spokenAround('view.showing', 'view', words)
   const chip =
     'ph-show-as-chip pj:inline-flex pj:h-8 pj:min-w-0 pj:shrink-0 pj:items-center pj:gap-1 pj:rounded-md pj:border pj:bg-background pj:pl-2 pj:text-xs pj:font-medium pj:text-foreground pj:shadow-xs pj:[&_svg]:size-3.5 pj:[&_svg]:shrink-0'
   if (!onDismiss) {
@@ -267,13 +270,14 @@ export function ShowAsChip({
       <span className={cn(chip, 'pj:pr-2', className)} data-view={view}>
         <Icon aria-hidden="true" className="pj:text-muted-foreground" />
         <span>
-          <span className="pj:sr-only">Showing </span>
+          {lead && <span className="pj:sr-only">{lead}</span>}
           {label}
+          {trail && <span className="pj:sr-only">{trail}</span>}
         </span>
       </span>
     )
   }
-  const name = `Showing ${label.toLowerCase()}; show the ${rendererTitle ?? 'renderer'}${rendererTitle ? ' renderer' : ''}`
+  const name = formatHostMessage('view.showing-return', {view, renderer: hostWord(rendererTitle ?? '')}, words)
   return (
     <button
       type="button"

@@ -918,11 +918,6 @@
       "count": 4
     }
   },
-  "packages/host/core/src/summary-words.ts": {
-    "ternaries/no-returned-after-if": {
-      "count": 1
-    }
-  },
   "packages/host/core/src/summary.ts": {
     "constants/no-bare-numbers": {
       "count": 2
@@ -1069,11 +1064,6 @@
   },
   "packages/host/core/src/ui/view/options.ts": {
     "@typescript-eslint/no-non-null-assertion": {
-      "count": 1
-    }
-  },
-  "packages/host/core/src/ui/view/pane-status.tsx": {
-    "ternaries/no-returned-after-if": {
       "count": 1
     }
   },
