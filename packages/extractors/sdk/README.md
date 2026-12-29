@@ -124,7 +124,12 @@ example with tests.
   parses its stdout. A failure's summary leads with the `purpose`, which you
   keep free of tool output and secrets; use `fail()` to share a reason of your
   own. The positional `execute`, `execute_reporting` and `Context::run` are
-  deprecated and run through it.
+  deprecated and run through it. A program named without a directory is found on
+  the `PATH` it runs with, as the runner finds the programs it starts, and
+  starts by its absolute path: never in a relative directory, and in a run
+  without `--trust` never in the examined repository, the directory it runs in
+  or the checkout either is in, and on Windows only as an `.exe`. Under
+  `--trust` on Windows, a batch file (`npm.cmd`) runs as the runner starts one.
 - `path`, `read_source`, `read_json` and `read_file`: repository-contained paths
   that never traverse symlinks, and bounded reads. JSON is parsed by the
   Engine's strict parser, which rejects duplicate keys and unsafe numbers;
@@ -179,8 +184,9 @@ example with tests.
   and the ones you exclude (the repository, the directory it runs in), returns
   an absolute path, and on Windows tries a bare name's extensions in a pinned
   order; `programs::enclosing_checkout` says where the checkout a directory is
-  in begins, as Git finds it. The SDK finds the Git it reads the revision with
-  this way.
+  in begins, as Git finds it; `programs::path_of` reads the `PATH` a child
+  process sees, however Windows spells it. The SDK finds the Git it reads the
+  revision with, and the tools `cx.tool` runs, this way.
 - With the `testing` feature, `testing::context` and `testing::trusted` build a
   context for a directory without a runner, and `golden` compares JSON with a
   golden file. `Context::with_tools`, `with_environment` and `with_files`

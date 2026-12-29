@@ -13,7 +13,10 @@ use std::process::{Command, Stdio};
 use std::thread;
 
 pub(crate) mod ending;
+mod lookup;
 mod output_limit;
+
+pub(crate) use lookup::Lookup;
 
 pub use output_limit::TooMuchOutput;
 
@@ -154,12 +157,25 @@ pub fn spawn_bounded(
     environment: &BTreeMap<String, String>,
     limit: usize,
 ) -> Result<Output> {
+    let program = argv.first().map(String::as_str).unwrap_or_default();
+    spawn_as(std::ffi::OsStr::new(program), argv, cwd, stdin, environment, limit)
+}
+
+/// [`spawn_bounded`], starting the file `program` for `argv`'s program, which is still the one a failure names.
+fn spawn_as(
+    program: &std::ffi::OsStr,
+    argv: &[String],
+    cwd: &Path,
+    stdin: Option<&str>,
+    environment: &BTreeMap<String, String>,
+    limit: usize,
+) -> Result<Output> {
     let limit = limit.min(MAX_STDOUT);
     ensure!(
         !argv.is_empty() && !argv[0].is_empty() && argv.iter().all(|part| !part.contains('\0')),
         "Extractor command must be a nonempty argv without NULs"
     );
-    let mut child = Command::new(&argv[0])
+    let mut child = Command::new(program)
         .args(&argv[1..])
         .current_dir(cwd)
         .env_clear()
@@ -240,8 +256,8 @@ pub fn spawn_bounded(
     }
 }
 
-/// Runs `invocation` as a child process, bounded as it says.
-pub(crate) fn run_invocation(invocation: &crate::Invocation<'_>) -> Result<Output> {
+/// Runs `invocation` as a child process, bounded as it says, its program found as `lookup` finds it.
+pub(crate) fn run_invocation(invocation: &crate::Invocation<'_>, lookup: &Lookup) -> Result<Output> {
     let crate::Invocation {
         argv,
         cwd,
@@ -249,7 +265,29 @@ pub(crate) fn run_invocation(invocation: &crate::Invocation<'_>) -> Result<Outpu
         environment,
         max_stdout,
     } = invocation;
-    spawn_bounded(argv, cwd, *stdin, environment, *max_stdout)
+    let program = argv.first().map(String::as_str).unwrap_or_default();
+    let found = lookup.find(program, cwd, environment).map_err(|error| NotStarted {
+        tool: program.to_owned(),
+        error,
+    })?;
+    let environment = with_overrides(environment, found.environment, cfg!(windows));
+    spawn_as(found.program.as_os_str(), argv, cwd, *stdin, &environment, *max_stdout)
+}
+
+/// `environment` with `overrides` in place of the variables they name: on `windows`, whose variable names ignore case,
+/// every spelling of one (`Path` for `PATH`) is dropped first, since a child takes the last spelling it is given and
+/// would otherwise see the one replaced.
+pub(crate) fn with_overrides(
+    environment: &BTreeMap<String, String>,
+    overrides: Vec<(String, String)>,
+    windows: bool,
+) -> BTreeMap<String, String> {
+    let mut merged = environment.clone();
+    for (name, value) in overrides {
+        merged.retain(|existing, _| !(windows && existing.eq_ignore_ascii_case(&name)));
+        merged.insert(name, value);
+    }
+    merged
 }
 
 /// `error` from running `tool`, in context. A tool that ran and failed said

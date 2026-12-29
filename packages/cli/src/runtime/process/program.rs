@@ -15,7 +15,7 @@ pub(super) fn found_from(cwd: &Path, program: &str) -> PathBuf {
 
 // The search itself is the extractor SDK's, which an extractor finds its Git with too: one set of rules.
 pub(crate) use projections_extractor_sdk::programs::{admissible, is_bare};
-use projections_extractor_sdk::programs::{beyond, kept_directories};
+use projections_extractor_sdk::programs::{beyond, is_batch, kept_directories};
 pub(in crate::runtime) use projections_extractor_sdk::programs::{has_directory, search};
 
 /// The directory a probe without trust runs in: the temporary directory, when it is outside every one of `excluded`
@@ -217,14 +217,6 @@ pub(super) fn probe_path_on(
 /// ([`batch_environment`] keeps only directories outside the repository, not files they link into it).
 pub(crate) fn runs_as_batch(program: &str) -> bool {
     cfg!(windows) && is_batch(program)
-}
-
-/// Whether `program` is a batch file as Rust's spawning reads its name: ending in `.bat` or `.cmd`, in any case, a file
-/// named only that (`.cmd`) too, with the trailing dots and spaces Windows drops from a file name (`tool.cmd.`) dropped
-/// first.
-fn is_batch(program: &str) -> bool {
-    let trimmed = program.trim_end_matches(['.', ' ']).to_ascii_lowercase();
-    trimmed.ends_with(".bat") || trimmed.ends_with(".cmd")
 }
 
 #[cfg(test)]

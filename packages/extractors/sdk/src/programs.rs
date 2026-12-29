@@ -24,6 +24,27 @@ pub fn is_bare(program: &str) -> bool {
     !program.is_empty() && !has_directory(program) && !program.contains([':', '.'])
 }
 
+/// Whether `program` is a batch file as Rust's spawning reads its name: ending in `.bat` or `.cmd`, in any case, a file
+/// named only that (`.cmd`) too, with the trailing dots and spaces Windows drops from a file name (`tool.cmd.`) dropped
+/// first.
+pub fn is_batch(program: &str) -> bool {
+    let trimmed = program.trim_end_matches(['.', ' ']).to_ascii_lowercase();
+    trimmed.ends_with(".bat") || trimmed.ends_with(".cmd")
+}
+
+/// The search path `environment` gives a child process: on `windows`, whose variable names ignore case, the last of
+/// its spellings (`PATH`, `Path`) in the map's order, which is the one the child sees, since a later one replaces an
+/// earlier; elsewhere `PATH` alone, as `Path` is another variable there.
+pub fn path_of(environment: &std::collections::BTreeMap<String, String>, windows: bool) -> Option<std::ffi::OsString> {
+    if !windows {
+        return environment.get("PATH").map(std::ffi::OsString::from);
+    }
+    environment
+        .iter()
+        .rfind(|(name, _)| name.eq_ignore_ascii_case("PATH"))
+        .map(|(_, path)| std::ffi::OsString::from(path))
+}
+
 /// The file `program` runs as from the search path `path`, if any: on `windows`, a bare name with each of
 /// [`WINDOWS_EXTENSIONS`] in turn in each directory, and a name with an extension as it is; elsewhere, the name as it is.
 /// On `windows`, a file Rust wouldn't start as found is passed over: one beside an `.exe` of its own name plus `.exe`
