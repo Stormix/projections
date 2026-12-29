@@ -2,16 +2,17 @@
 
 > **Experimental.** Starlark scripts are an experiment
 > ([decision 0100](../../.decisions/0100-how-a-built-in-is-customized.md)),
-> offered by `openapi-spec`, `kubernetes-resources`, `sql-schema` and
-> `graphql-schema`. What a script can call may change in any release; the
-> changelog says when it does.
+> offered by `openapi-spec`, `kubernetes-resources`, `sql-schema`,
+> `graphql-schema` and `terraform-modules`. What a script can call may change in
+> any release; the changelog says when it does.
 
 Some built-in extractors read formats that belong to no programming language:
-OpenAPI documents, Kubernetes manifests, SQL DDL and GraphQL SDL, and later
-others such as Dockerfiles. They're bundled with the CLI, in Rust. Until now, a
-team that wanted its own conventions on top of one (leave out internal
-operations, name the team that owns each one) had to write a custom extractor in
-Rust: a toolchain and a build for a few lines of house rules.
+OpenAPI documents, Kubernetes manifests, SQL DDL, GraphQL SDL and Terraform
+configuration, and later others such as Dockerfiles. They're bundled with the
+CLI, in Rust. Until now, a team that wanted its own conventions on top of one
+(leave out internal operations, name the team that owns each one) had to write a
+custom extractor in Rust: a toolchain and a build for a few lines of house
+rules.
 
 A **Starlark script** does the same in a few lines the CLI runs itself.
 [Starlark](https://github.com/bazelbuild/starlark/blob/master/spec.md) is the
@@ -282,6 +283,50 @@ Removing a type removes its fields too, so the script checks that a declaration
 is still there before removing it. `graphql-schema`'s
 [`tests/script.rs`](../../packages/extractors/graphql-schema/tests/script.rs)
 checks that it gives exactly the extraction the library's Rust stage does.
+
+## Terraform modules
+
+`terraform-modules` offers the same, as `@projections/terraform`:
+`"extractor": {"builtin": "terraform-modules", "script": "<path>.star"}`. Its
+`options` are `include` and `exclude`, as the built-in read them.
+
+- **`load("@projections/terraform", "terraform")`** gives
+  `terraform.defaults(options)`; the stage names `terraform.FILES`,
+  `terraform.CONFIGURATION` and `terraform.GRAPH` (`"terraform-modules/graph"`
+  and so on); a factory for each (`terraform.files(include = [], exclude = [])`,
+  `terraform.configuration(secrets = [])`, `terraform.graph()`); and
+  `terraform.VERSION`.
+- **Secrets are data.** The configuration stage replaces a string written out in
+  full under a name that holds a secret (`password`, `client_secret`, …) with
+  `(sensitive value)`. `terraform.configuration(secrets = ["*_dsn"])` adds the
+  names a glob matches, as written, to the built-in's rule. Nothing a script
+  writes runs while the files are read.
+- **The context** reads the modules and declarations the graph stage draws, so a
+  team's stage goes after `terraform.GRAPH`; before it, the context fails.
+
+| Method                               | What it does                                                                                                                                                                                                                                                                                                                        |
+| ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `entities(kind = None, type = None)` | The modules and declarations, each an `architecture/v0` entity, its arguments as written in `data["values"]`, secrets already replaced. `kind` is `module` (a module's directory or a module call), `resource`, `data-source`, `variable`, `output` or `local`; `type` a resource's or data source's type, such as `aws_s3_bucket`. |
+| `entity(id)`                         | One module or declaration, or `None`.                                                                                                                                                                                                                                                                                               |
+| `remove(id)`                         | Removes a module or declaration, what a module's directory contains, and every relationship to them.                                                                                                                                                                                                                                |
+| `value(id, name, value)`             | Sets one of an entity's values (`data[name]`): a string, number, bool or `None`. A value the graph stage draws from the files, such as `type` or `values`, isn't a script's to set.                                                                                                                                                 |
+| `add(entity, evidence_from = [])`    | Adds an entity: a dict with at least `id`, `kind` and `label`, as for OpenAPI.                                                                                                                                                                                                                                                      |
+| `relate(kind, source, target)`       | Relates two entities with a relationship of `kind`.                                                                                                                                                                                                                                                                                 |
+| `warn(message, at = None)`           | Reports a warning, at the declaration `at` names (where its file declares it), else at the script's line.                                                                                                                                                                                                                           |
+
+The `terraform-modules` README's rule, that a name ending in `_dsn` holds a
+secret too:
+
+```python
+load("@projections/terraform", "terraform")
+
+def pipeline(options, inputs):
+    return terraform.defaults(options).replace(terraform.CONFIGURATION, terraform.configuration(secrets = ["*_dsn"]))
+```
+
+`terraform-modules`'
+[`tests/script.rs`](../../packages/extractors/terraform-modules/tests/script.rs)
+checks that it gives exactly the extraction the README's Rust stage does.
 
 ## What a script can't do
 

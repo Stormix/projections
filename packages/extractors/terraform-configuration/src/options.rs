@@ -31,6 +31,30 @@ pub fn options(definition: &Value) -> Result<Options> {
     })
 }
 
+/// The definition's inputs as a Starlark script's `pipeline(options, inputs)` receives them (experimental): all of them,
+/// the built-in's own and any the script reads for its own settings, untouched.
+#[cfg(feature = "scripts")]
+pub(crate) fn script_inputs(definition: &Value) -> Value {
+    match &definition["inputs"] {
+        Value::Null => serde_json::json!({}),
+        inputs => inputs.clone(),
+    }
+}
+
+/// The [`Options`] a script's files stage factory is given (`terraform.files(include = ["infra/**"])`), read and
+/// checked as the inputs of the same names are, so the factory fails as the definition would: a `None` is left unset.
+#[cfg(feature = "scripts")]
+pub(crate) fn stage_options(given: &Value) -> Result<Options> {
+    let inputs: serde_json::Map<String, Value> = given
+        .as_object()
+        .into_iter()
+        .flatten()
+        .filter(|(_, value)| !value.is_null())
+        .map(|(name, value)| (name.clone(), value.clone()))
+        .collect();
+    options(&serde_json::json!({ "inputs": inputs }))
+}
+
 /// The failure of `inputs.<name>` (`include` or `exclude`) that isn't a list of globs, for `error`.
 pub(crate) fn invalid(name: &str, error: &anyhow::Error) -> anyhow::Error {
     let summary = match name {

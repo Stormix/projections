@@ -676,6 +676,11 @@ const SCRIPTED: &[Scripted] = &[
         module: projections_extractor_graphql_schema::SCRIPT_MODULE,
         collect: projections_extractor_graphql_schema::collect_script,
     },
+    Scripted {
+        id: projections_extractor_terraform_modules::ID,
+        module: projections_extractor_terraform_modules::SCRIPT_MODULE,
+        collect: projections_extractor_terraform_modules::collect_script,
+    },
 ];
 
 /// The IDs of the built-in extractors that offer scripts.

@@ -4269,6 +4269,42 @@ fn graphql_schema_composed_by_a_script_runs_with_trust() {
 }
 
 #[test]
+fn terraform_modules_composed_by_a_script_runs_with_trust() {
+    let root = tempfile::tempdir().unwrap();
+    git(root.path(), &["init", "--template=", "--quiet"]);
+    fs::write(
+        root.path().join("main.tf"),
+        "locals {\n  reporting_dsn = \"host=db pass=fixture-dsn-password\"\n}\n",
+    )
+    .unwrap();
+    fs::create_dir_all(root.path().join(".projections")).unwrap();
+    fs::write(
+        root.path().join(".projections/modules.json"),
+        serde_json::to_vec(&json!({"id": "modules", "renderer": "infrastructure",
+            "extractor": {"builtin": "terraform-modules", "script": "scripts/modules.star"}}))
+        .unwrap(),
+    )
+    .unwrap();
+    fs::create_dir_all(root.path().join("scripts")).unwrap();
+    fs::write(
+        root.path().join("scripts/modules.star"),
+        "load('@projections/terraform', 'terraform')\n\ndef pipeline(options, inputs):\n    return terraform.defaults(options).replace(terraform.CONFIGURATION, terraform.configuration(secrets = ['*_dsn']))\n",
+    )
+    .unwrap();
+    let head = commit(root.path());
+    let untrusted = crate::support::runner(root.path().into(), false).with_executable(env!("CARGO_BIN_EXE_projections"));
+    let refused = untrusted.show("modules", &head, None).unwrap_err();
+    assert!(format!("{refused:#}").contains("--trust"), "{refused:#}");
+
+    let runner = crate::support::runner(root.path().into(), true).with_executable(env!("CARGO_BIN_EXE_projections"));
+    let shown = runner.show("modules", &head, None).unwrap_or_else(|error| panic!("{error:#}"));
+    let text = shown["extraction"].to_string();
+    assert!(text.contains("local.reporting_dsn"), "{text}");
+    assert!(!text.contains("fixture-dsn-password"), "{text}");
+    assert_eq!(shown["provenance"]["extractor"]["id"], "terraform-modules");
+}
+
+#[test]
 fn a_failing_script_points_at_its_line() {
     let root = scripted_repository("operation['data']['verb'] == 'POST'");
     let head = commit(root.path());

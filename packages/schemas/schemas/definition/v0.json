@@ -223,7 +223,7 @@
       "required": ["builtin", "script"],
       "properties": {
         "builtin": {
-          "description": "The built-in extractor the script composes, which must offer scripts: `openapi-spec`, `kubernetes-resources`, `sql-schema` or `graphql-schema`.",
+          "description": "The built-in extractor the script composes, which must offer scripts: `openapi-spec`, `kubernetes-resources`, `sql-schema`, `graphql-schema` or `terraform-modules`.",
           "type": "string",
           "minLength": 1
         },

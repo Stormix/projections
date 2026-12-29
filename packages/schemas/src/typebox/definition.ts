@@ -133,7 +133,7 @@ export const ScriptedExtractorSchema = define(
       builtin: Type.String({
         minLength: 1,
         description:
-          'The built-in extractor the script composes, which must offer scripts: `openapi-spec`, `kubernetes-resources`, `sql-schema` or `graphql-schema`.',
+          'The built-in extractor the script composes, which must offer scripts: `openapi-spec`, `kubernetes-resources`, `sql-schema`, `graphql-schema` or `terraform-modules`.',
       }),
       script: Type.Unsafe<string>({
         description:

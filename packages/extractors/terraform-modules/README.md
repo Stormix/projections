@@ -140,6 +140,31 @@ fn main() -> std::process::ExitCode {
 }
 ```
 
+**Without Rust (experimental):** the same rule can be a
+[Starlark script](../../../docs/guides/starlark-scripts.md#terraform-modules)
+the CLI runs itself, with no toolchain or build. A script gives the names as
+data, globs matched against each name as written, and never runs while the files
+are read. The definition names the built-in and the script, and runs with
+`--trust`:
+
+```python
+load("@projections/terraform", "terraform")
+
+def pipeline(options, inputs):
+    return terraform.defaults(options).replace(terraform.CONFIGURATION, terraform.configuration(secrets = ["*_dsn"]))
+```
+
+```json
+{
+  "id": "modules",
+  "extractor": { "builtin": "terraform-modules", "script": ".github/projections/modules/extract.star" },
+  "renderer": "infrastructure"
+}
+```
+
+[`tests/script.rs`](tests/script.rs) checks that it gives exactly the extraction
+the Rust stage does.
+
 The [`terraform-configuration` README](../terraform-configuration/README.md)
 describes the core (the configuration model, the secret rule, the graph), the
 stages, and the example its extension conformance test runs.

@@ -35,6 +35,8 @@ mod graph;
 mod options;
 mod pipeline;
 mod references;
+#[cfg(feature = "scripts")]
+pub mod script;
 mod urls;
 mod values;
 

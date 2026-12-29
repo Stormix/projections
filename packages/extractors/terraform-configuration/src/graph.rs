@@ -2,7 +2,7 @@
 
 use crate::configuration::{Configuration, Declaration, Kind, Module};
 use crate::references::{Linker, edge};
-use projections_extractor_sdk::{LabelFormat, extraction, label_format, relationship};
+use projections_extractor_sdk::{LabelFormat, extraction, label_format, numbers, relationship};
 use serde_json::{Map, Value, json};
 use std::collections::BTreeMap;
 
@@ -76,7 +76,7 @@ fn module_entity(module: &Module) -> Value {
     if !module.settings.is_empty() {
         data["values"] = json!(module.settings);
     }
-    let entity = json!({"id": module_id(directory), "kind": "module", "label": label, "data": data, "confidence": "authoritative"});
+    let entity = json!({"id": module_id(directory), "kind": "module", "label": label, "data": marked(data), "confidence": "authoritative"});
     // The root module is named in words; another by its directory, code as the vocabulary declares modules.
     if directory == "." {
         label_format(entity, LabelFormat::Text)
@@ -122,10 +122,17 @@ fn entity(module: &Module, declaration: &Declaration) -> Value {
         "id": entity_id(&module.directory, &declaration.address),
         "kind": declaration.kind.entity_kind(),
         "label": declaration.name,
-        "data": data,
+        "data": marked(Value::Object(data)),
         "confidence": "authoritative",
         "evidence": [{"kind": "file", "source": declaration.file, "location": {"line": declaration.line}}],
     })
+}
+
+/// An entity's `data`, built of the files' text as written, in the form [`numbers::parse`] reads, which the
+/// extraction's writer writes: a value that starts with the integer mark is written as the files wrote it, never as a
+/// number.
+fn marked(data: Value) -> Value {
+    numbers::parse(&data.to_string()).unwrap_or(data)
 }
 
 /// A string literal's text without its quotes; other expressions as written.

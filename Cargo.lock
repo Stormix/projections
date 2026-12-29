@@ -3329,10 +3329,13 @@ dependencies = [
 name = "projections-extractor-terraform-configuration"
 version = "0.14.0"
 dependencies = [
+ "allocative",
  "anyhow",
  "hcl-rs",
  "projections-extractor-sdk",
+ "projections-extractor-starlark",
  "serde_json",
+ "starlark",
  "tempfile",
 ]
 

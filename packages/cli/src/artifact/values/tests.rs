@@ -276,7 +276,7 @@ fn a_definition_names_a_script_with_the_built_in_it_composes() {
     assert!(
         error
             .to_string()
-            .contains("these do: openapi-spec, kubernetes-resources, sql-schema, graphql-schema"),
+            .contains("these do: openapi-spec, kubernetes-resources, sql-schema, graphql-schema, terraform-modules"),
         "{error}"
     );
     assert!(scripted(json!({"builtin": "openapi-spec"})).is_err());

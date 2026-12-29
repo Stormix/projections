@@ -9,7 +9,8 @@ rust-version.workspace = true
 [dependencies]
 anyhow = "1"
 projections-extractor-sdk = { path = "../sdk" }
-projections-extractor-terraform-configuration = { path = "../terraform-configuration" }
+# `scripts`: a definition may compose the built-in with a Starlark script (experimental).
+projections-extractor-terraform-configuration = { path = "../terraform-configuration", features = ["scripts"] }
 serde_json = { version = "1", features = ["float_roundtrip"] }
 
 [dev-dependencies]
