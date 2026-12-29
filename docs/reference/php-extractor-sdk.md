@@ -84,6 +84,26 @@ the tool's own code for it (`CS0103`).
 | `Diagnostic::from()` | `public static function from(mixed $given, string $label): self` | `given` checked, as `label` (`A warning`) names it in what it says is wrong: a `Diagnostic`, a message alone, or a decoded JSON object or an array with a `message` and, where known, its `path`, `line`, `column` and `code`. |
 | `Diagnostic::jsonSerialize()` | `public function jsonSerialize(): object` | As the protocol writes it: its fields that are set. |
 
+### `ExactNumber`
+
+```php
+final class ExactNumber implements \JsonSerializable
+```
+
+A number neither an `int` nor a `float` holds exactly: an integer past an `int`'s 64 bits (a `uint64`, a 128-bit ID),
+or a double's text no `float` writes (`1e+400`, or more digits than a double has), as `Generations` reads one back from
+an exact number a writer wrote. `Request::encode` writes it as an exact number, `{"exactNumber": "<text>"}`, when it is
+past JavaScript's safe-integer range, and `Json::encode` as the number its text is ("Exact numbers" in the extractions
+contract).
+
+| Member | Signature | Description |
+|---|---|---|
+| `ExactNumber::$text` | `public readonly string $text` | The number's canonical text: an integer's digits, or a double's exponent form. |
+| `ExactNumber::integer()` | `public static function integer(string $digits): self` | An integer of any size, from its decimal digits (`"18446744073709551615"`, `"-0012"`). |
+| `ExactNumber::jsonSerialize()` | `public function jsonSerialize(): string` | The number as `json_encode` writes it: its text, a string. While `Json::encode` or `Json::tree` writes a value, it is a mark of that write alone, which the write replaces with the number its text is. |
+| `ExactNumber::parse()` | `public static function parse(string $text): int\|float\|self\|null` | The number an exact number's canonical text stands for, as a reader reads `{"exactNumber": text}` back: an integer's digits as an `int` when one holds it, and a double's exponent form as a `float` when one writes it; otherwise an `ExactNumber` of the text. Null when the text isn't canonical (`"n/a"`, `"007"`, `"1E+20"`), so the object holds no exact number. |
+| `ExactNumber::textOf()` | `public static function textOf(mixed $value): ?string` | The canonical text an extraction writes `value` in as an exact number, when it is a number the Engine can't hold: an integer outside ±(2^53 − 1) as its digits, and an integer-valued float of that magnitude in exponent form, as ECMAScript's `Number#toExponential()` writes it (`1e+308`, `9.223372036854776e+18`), so an integer and a double never share a text. An `ExactNumber` past that range is its text. Null for anything else. |
+
 ### `Extractor`
 
 ```php
@@ -162,7 +182,7 @@ generated from the same inputs is reused, byte for byte, rather than generated a
 |---|---|---|
 | `Generations::generate()` | `public function generate(string $path, array $basis, callable $produce): mixed` | The stored value for `path` and `basis` when there is one; otherwise `produce()`'s, generated now. |
 | `Generations::get()` | `public function get(string $path, array $basis): mixed` | The stored value for a declaration's `path` (its pattern, `*` segments and all) and `basis`, or null. |
-| `Generations::read()` | `public static function read(Request $request): self` | The generation store's snapshot the request names (`generations.file`, JSON Lines of `{path, basis, value}`), or an empty one: the first run, `--regenerate`, or a runner that keeps no store. It never fails a run over the store: an unreadable snapshot is empty, and a damaged line is skipped, its value generated again. |
+| `Generations::read()` | `public static function read(Request $request): self` | The generation store's snapshot the request names (`generations.file`, JSON Lines of `{path, basis, value}`), or an empty one: the first run, `--regenerate`, or a runner that keeps no store. It never fails a run over the store: an unreadable snapshot is empty, and a damaged line is skipped, its value generated again. A stored value is read back as the extractor held it: each exact number as an `int`, a `float` or an `ExactNumber` (`ExactNumber::parse`) and each escaped key with one `~` less, so writing it again writes what was stored. |
 | `Generations::size()` | `public function size(): int` | How many values the snapshot holds. |
 
 ### `Json`
@@ -181,7 +201,7 @@ escaped that it leaves alone and every float in the fewest digits that read back
 | `Json::asObject()` | `public static function asObject(array\|object\|null $value): array\|object\|null` | `value` as a JSON object writes it: an empty array as `{}`, which `json_encode` would write as `[]`. |
 | `Json::bool()` | `public static function bool(mixed $value): ?bool` | `value` when it is a boolean, else null. |
 | `Json::decode()` | `public static function decode(string $text): mixed` | The value `text` holds: JSON objects as `\stdClass`, arrays as lists. |
-| `Json::encode()` | `public static function encode(mixed $value, int $flags = 0): string` | `value` as JSON, compact: an array that is a list as an array, any other array or object as an object (a `\JsonSerializable` as what it serializes to), each float in the fewest digits that read back as it, whatever php.ini sets `serialize_precision` to. |
+| `Json::encode()` | `public static function encode(mixed $value, int $flags = 0): string` | `value` as JSON, compact: an array that is a list as an array, any other array or object as an object (a `\JsonSerializable` as what it serializes to, an `ExactNumber` as the number its text is), each float in the fewest digits that read back as it, whatever php.ini sets `serialize_precision` to. |
 | `Json::enum()` | `public static function enum(mixed $value, string $enum): ?\BackedEnum` | The case of `enum` whose value `value` is, or `value` itself when it is one; else null. |
 | `Json::fields()` | `public static function fields(mixed $json): array` | The fields of a decoded JSON object (`\stdClass`) or an array, by name; none for anything else. |
 | `Json::float()` | `public static function float(mixed $value): ?float` | `value` as a float when it is a number, else null. |
@@ -192,7 +212,7 @@ escaped that it leaves alone and every float in the fewest digits that read back
 | `Json::record()` | `public static function record(mixed $value, callable $read): mixed` | The record `value` holds, read by `read`, when it is a JSON object; else null. |
 | `Json::set()` | `public static function set(array $fields, array $others = []): object` | A JSON object of the `fields` that are set (not null), in their order, then each of `others` they don't name. |
 | `Json::string()` | `public static function string(mixed $value): ?string` | `value` when it is a string, else null. |
-| `Json::tree()` | `public static function tree(mixed $value): mixed` | `value` as the JSON value it writes, decoded: what the runner reads of it. |
+| `Json::tree()` | `public static function tree(mixed $value): mixed` | `value` as the JSON value it writes, decoded: what the runner reads of it, each `ExactNumber` in it kept. |
 
 ### `Pipeline`
 
@@ -229,7 +249,7 @@ in the runner's supervision. `Extractor::run` reads it on stdin and gives it to 
 | `Request::cacheDirectory()` | `public function cacheDirectory(): ?string` | The custom extractor's own cache directory for its projection, kept across runs and revisions for what it builds and downloads, never its extractions; null for a built-in and under container isolation. |
 | `Request::checkout()` | `public function checkout(): ?string` | The project's directory where its dependencies (Composer's `vendor`) are installed, or null when there is none. |
 | `Request::definition()` | `public function definition(): object` | The projection's definition, as decoded JSON. |
-| `Request::encode()` | `public function encode(\stdClass $document): string` | `document`, an extraction `finish` returned, as the protocol's JSON text, with the warnings `warn` reported beside it (the runner takes them off before reading it). |
+| `Request::encode()` | `public function encode(\stdClass $document): string` | `document`, an extraction `finish` returned, as the protocol's JSON text, with the warnings `warn` reported beside it (the runner takes them off before reading it). In its items' `data` and its `metadata`, each number past JavaScript's safe-integer range (an `int` outside ±(2^53 − 1), an integer-valued `float` of that magnitude, or an `ExactNumber`) is written as an exact number, `{"exactNumber": "<text>"}`, and a real object that looks like one is escaped with `~` ("Exact numbers" and "Reserved forms" in the extractions contract). `document` is unchanged. |
 | `Request::estimateTokens()` | `public function estimateTokens(string $text, ?string $family = null): TokenEstimate` | Estimates how many tokens a language model counts in `text`, with the estimator version and family the definition's `tokens` names (`family` overrides its family). The version is never implicit, so an extraction's estimates are the same in every release. |
 | `Request::failureReport()` | `public function failureReport(ExtractorFailedException $failure): \stdClass` | The failure report for `failure`, with the warnings reported so far: `{"protocolVersion": 0, "failure": {"summary", "first"}, "warnings"}`. |
 | `Request::files()` | `public function files(): array` | The project's files in the examined revision: project-relative, `/`-separated and in byte order, only those in `repository.scope` when it declares one. They are the revision's own files, what Git lists for it (a commit's tree; in the working tree, tracked files and untracked ones it doesn't ignore), and the build output the definition declares (`repository.buildOutputs`), even where Git ignores it. The runner lists them before any prepare step runs, so installed dependencies and generated files are never among them, though they stay on disk to read by path. List the revision's files with this rather than walking `root()` or running `git ls-files` yourself, which fails in a copy. |

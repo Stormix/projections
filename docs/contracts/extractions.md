@@ -155,8 +155,8 @@ canonical text.
   extractor holds as it writes the extraction, so extractors never build the
   form themselves. A writer keeps what it's given: an integer already read into
   a double has lost its digits, so exactness needs exact readers too. The Rust,
-  TypeScript, Python, Go, .NET, Java and Elixir SDKs' writers do; the PHP SDK's
-  doesn't yet. Without such a writer, an extractor writes the form itself.
+  TypeScript, Python, Go, .NET, Java, Elixir and PHP SDKs' writers do. Without
+  such a writer, an extractor writes the form itself.
 - **Comparison.** Because the text is canonical, the Engine's structural
   comparison is exact: two exact numbers are equal exactly when their numbers
   and numeric types are, and a value that crosses the range between revisions is
@@ -201,18 +201,18 @@ interpret reserved forms strip exactly one `~`. Escaping is reversible, touches
 only objects of exactly that shape, and never fails.
 
 - Each extractor SDK's output writer that writes exact numbers (the Rust,
-  TypeScript, Python, Go, .NET, Java and Elixir SDKs') escapes as it writes,
-  before it writes its own reserved forms, so no extractor or builder escapes
-  for itself.
+  TypeScript, Python, Go, .NET, Java, Elixir and PHP SDKs') escapes as it
+  writes, before it writes its own reserved forms, so no extractor or builder
+  escapes for itself.
 - Each extractor SDK's request reader (the Rust, TypeScript, Python, Go, .NET,
-  Java and Elixir SDKs'; not yet PHP's) reads back what a writer wrote in a
-  generated value the generation store replays: each exact number becomes the
-  language's exact number type and each escaped key loses one `~`. So writing a
-  replayed value again gives what a writer stored (a writer never tags a number
-  within the safe range, so a stored `{"exactNumber": "12"}` is read, and
-  written again, as `12`). A single-key `exactNumber` object whose text isn't
-  canonical (`"n/a"`, `"007"`, `"1E+20"`) holds no exact number: it's read as an
-  ordinary object, which writing again escapes.
+  Java, Elixir and PHP SDKs') reads back what a writer wrote in a generated
+  value the generation store replays: each exact number becomes the language's
+  exact number type and each escaped key loses one `~`. So writing a replayed
+  value again gives what a writer stored (a writer never tags a number within
+  the safe range, so a stored `{"exactNumber": "12"}` is read, and written
+  again, as `12`). A single-key `exactNumber` object whose text isn't canonical
+  (`"n/a"`, `"007"`, `"1E+20"`) holds no exact number: it's read as an ordinary
+  object, which writing again escapes.
 - `data` and `metadata` themselves are never forms or escaped; the values inside
   them are, however deep.
 - The Engine reads paths literally: a volatile `path`, a tolerance's `spread` or

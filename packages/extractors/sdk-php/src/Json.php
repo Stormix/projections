@@ -33,30 +33,73 @@ final class Json
 
     /**
      * `value` as JSON, compact: an array that is a list as an array, any other array or object as an object (a
-     * `\JsonSerializable` as what it serializes to), each float in the fewest digits that read back as it, whatever
-     * php.ini sets `serialize_precision` to.
+     * `\JsonSerializable` as what it serializes to, an `ExactNumber` as the number its text is), each float in the
+     * fewest digits that read back as it, whatever php.ini sets `serialize_precision` to.
      *
      * @throws \JsonException it holds a value JSON can't: a float that isn't finite, a string that isn't UTF-8
      */
     public static function encode(mixed $value, int $flags = 0): string
     {
-        $precision = ini_get('serialize_precision');
-        ini_set('serialize_precision', '-1');
-        try {
-            return json_encode($value, self::WRITE | $flags, self::MAX_DEPTH);
-        } finally {
-            ini_set('serialize_precision', $precision === false ? '-1' : $precision);
+        [$written, $mark] = self::marked($value, $flags);
+        if (!str_contains($written, $mark)) {
+            return $written;
         }
+
+        // Each held number's mark, quoted, as the number its text is: digits and an exponent, which JSON writes as is.
+        return preg_replace_callback(
+            '/"' . preg_quote($mark, '/') . '([-+.0-9e]+)"/u',
+            static fn (array $held): string => $held[1],
+            $written,
+        );
     }
 
     /**
-     * `value` as the JSON value it writes, decoded: what the runner reads of it.
+     * `value` as the JSON value it writes, decoded: what the runner reads of it, each `ExactNumber` in it kept.
      *
      * @throws \JsonException it holds a value JSON can't
      */
     public static function tree(mixed $value): mixed
     {
-        return self::decode(self::encode($value));
+        [$written, $mark] = self::marked($value, 0);
+        $tree = self::decode($written);
+
+        return str_contains($written, $mark) ? self::unmarked($tree, $mark) : $tree;
+    }
+
+    /**
+     * `value` as `json_encode` writes it, each `ExactNumber` with a mark of this write alone, and that mark.
+     *
+     * @return array{string, string}
+     */
+    private static function marked(mixed $value, int $flags): array
+    {
+        return ExactNumber::marking(static function () use ($value, $flags): string {
+            $precision = ini_get('serialize_precision');
+            ini_set('serialize_precision', '-1');
+            try {
+                return json_encode($value, self::WRITE | $flags, self::MAX_DEPTH);
+            } finally {
+                ini_set('serialize_precision', $precision === false ? '-1' : $precision);
+            }
+        });
+    }
+
+    /** A decoded value with each held number `mark` marks the `ExactNumber` it stands for. */
+    private static function unmarked(mixed $value, string $mark): mixed
+    {
+        if (is_string($value)) {
+            return ExactNumber::unmarked($value, $mark);
+        } elseif (is_array($value)) {
+            return array_map(static fn (mixed $item): mixed => self::unmarked($item, $mark), $value);
+        } elseif ($value instanceof \stdClass) {
+            foreach (get_object_vars($value) as $name => $item) {
+                $value->{$name} = self::unmarked($item, $mark);
+            }
+
+            return $value;
+        } else {
+            return $value;
+        }
     }
 
     /**

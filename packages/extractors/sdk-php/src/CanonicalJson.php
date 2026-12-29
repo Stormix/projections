@@ -24,7 +24,11 @@ final class CanonicalJson
      */
     public static function encode(mixed $value): string
     {
-        if ($value instanceof \JsonSerializable) {
+        if ($value instanceof ExactNumber) {
+            // As JavaScript reads its text, so a digest is every SDK's (Python hashes a held float, Java a JsonNumber, as
+            // their doubles): past a double's range, it is an infinity JSON can't hold.
+            return self::number((float) $value->text);
+        } elseif ($value instanceof \JsonSerializable) {
             return self::encode($value->jsonSerialize());
         } elseif ($value instanceof \BackedEnum) {
             return self::encode($value->value);

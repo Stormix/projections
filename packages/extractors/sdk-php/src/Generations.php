@@ -18,7 +18,9 @@ final class Generations
     /**
      * The generation store's snapshot the request names (`generations.file`, JSON Lines of `{path, basis, value}`), or
      * an empty one: the first run, `--regenerate`, or a runner that keeps no store. It never fails a run over the store:
-     * an unreadable snapshot is empty, and a damaged line is skipped, its value generated again.
+     * an unreadable snapshot is empty, and a damaged line is skipped, its value generated again. A stored value is read
+     * back as the extractor held it: each exact number as an `int`, a `float` or an `ExactNumber` (`ExactNumber::parse`)
+     * and each escaped key with one `~` less, so writing it again writes what was stored.
      */
     public static function read(Request $request): self
     {
@@ -35,7 +37,8 @@ final class Generations
                 continue;
             }
             if ($entry instanceof \stdClass && is_string($entry->path ?? null) && is_string($entry->basis ?? null) && property_exists($entry, 'value')) {
-                $values[self::key($entry->path, $entry->basis)] = $entry->value;
+                // As the extractor wrote it: the store holds what Request::encode wrote ("Reserved forms").
+                $values[self::key($entry->path, $entry->basis)] = ExactNumbers::decoded($entry->value);
             }
         }
 

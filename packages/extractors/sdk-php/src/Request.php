@@ -558,13 +558,16 @@ final class Request
 
     /**
      * `document`, an extraction `finish` returned, as the protocol's JSON text, with the warnings `warn` reported beside
-     * it (the runner takes them off before reading it).
+     * it (the runner takes them off before reading it). In its items' `data` and its `metadata`, each number past
+     * JavaScript's safe-integer range (an `int` outside ±(2^53 − 1), an integer-valued `float` of that magnitude, or an
+     * `ExactNumber`) is written as an exact number, `{"exactNumber": "<text>"}`, and a real object that looks like one
+     * is escaped with `~` ("Exact numbers" and "Reserved forms" in the extractions contract). `document` is unchanged.
      *
      * @throws \InvalidArgumentException it holds a value JSON can't write
      */
     public function encode(\stdClass $document): string
     {
-        $written = clone $document;
+        $written = ExactNumbers::written($document);
         if ($this->warnings !== []) {
             $written->warnings = $this->warnings;
         }

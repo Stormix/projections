@@ -10,7 +10,9 @@ declare(strict_types=1);
 require __DIR__ . '/../autoload.php';
 
 use GitHubNext\Projections\Extractor\Contract;
+use GitHubNext\Projections\Extractor\ExactNumber;
 use GitHubNext\Projections\Extractor\Extractor;
+use GitHubNext\Projections\Extractor\Generations;
 use GitHubNext\Projections\Extractor\Json;
 use GitHubNext\Projections\Extractor\Pipeline;
 use GitHubNext\Projections\Extractor\Request;
@@ -71,7 +73,85 @@ function protocol(stdClass $case): mixed
         return $checked;
     }
 
-    return Json::decode($request->encode($request->finish($case->result)));
+    return Json::decode($request->encode($request->finish(native($request, $case->result))));
+}
+
+/**
+ * A case's result with each `{"native": [type, text]}` in its free-form data the number a PHP extractor holds (an `int`,
+ * a `float`, an `ExactNumber` for an integer past an `int`, or `json`, as `Json::decode` reads a document), each
+ * `{"record": fields}` those fields (a record writes its fields as an object), each `{"replayed": [path, model]}` the
+ * value the generation store holds for that path and a basis of that model alone, and each `{"input": name}` that input
+ * as `Request::inputs` reads it.
+ */
+function native(Request $request, stdClass $result): stdClass
+{
+    $store = Generations::read($request);
+    $walk = static function (mixed $value) use (&$walk, $request, $store): mixed {
+        if (is_array($value)) {
+            return array_map($walk, $value);
+        } elseif (!$value instanceof stdClass) {
+            return $value;
+        }
+        $fields = get_object_vars($value);
+        $marker = count($fields) === 1 ? (string) array_key_first($fields) : null;
+        $given = $marker === null ? null : $fields[$marker];
+        if ($marker === 'native' && is_array($given)) {
+            return nativeNumber(...$given);
+        } elseif ($marker === 'record' && $given instanceof stdClass) {
+            return $walk($given);
+        } elseif ($marker === 'replayed' && is_array($given)) {
+            [$path, $model] = $given;
+
+            return $store->generate($path, ['model' => $model], static fn () => throw new RuntimeException("the generation store holds no value for {$path}"));
+        } elseif ($marker === 'input' && is_string($given)) {
+            return Json::fields($request->inputs())[$given] ?? null;
+        }
+        $walked = new stdClass();
+        foreach ($fields as $name => $item) {
+            $walked->{$name} = $walk($item);
+        }
+
+        return $walked;
+    };
+    $data = static function (mixed $item) use ($walk): mixed {
+        if ($item instanceof stdClass && ($item->data ?? null) instanceof stdClass) {
+            $item = clone $item;
+            $data = new stdClass();
+            foreach (get_object_vars($item->data) as $name => $value) {
+                $data->{$name} = $walk($value);
+            }
+            $item->data = $data;
+        }
+
+        return $item;
+    };
+    $built = clone $result;
+    foreach (['entities', 'relationships'] as $listed) {
+        $items = $result->{$listed} ?? null;
+        if (is_array($items)) {
+            $built->{$listed} = array_map($data, $items);
+        } elseif ($items instanceof stdClass) {
+            $built->{$listed} = (object) array_map($data, get_object_vars($items));
+        }
+    }
+    if (($result->metadata ?? null) instanceof stdClass) {
+        $built->metadata = $data((object) ['data' => $result->metadata])->data;
+    }
+
+    return $built;
+}
+
+/** A case's native number: `type` (`int64`, `uint64`, `double`, `integer` or `json`) read from `text`. */
+function nativeNumber(string $type, string $text): mixed
+{
+    return match ($type) {
+        'int64' => (int) $text,
+        // PHP's int is 64-bit and signed: an integer past it is an ExactNumber.
+        'uint64', 'integer' => ExactNumber::parse($text) ?? throw new RuntimeException("not an integer: {$text}"),
+        'double' => (float) $text,
+        'json' => Json::decode($text),
+        default => throw new RuntimeException("no native type {$type}"),
+    };
 }
 
 /** A round-trip case: a request or an extraction read into the SDK's types and written again. */

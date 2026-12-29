@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace GitHubNext\Projections\Extractor\Testing;
 
 use GitHubNext\Projections\Extractor\CanonicalJson;
+use GitHubNext\Projections\Extractor\ExactNumbers;
 use GitHubNext\Projections\Extractor\Extractor;
 use GitHubNext\Projections\Extractor\Json;
 use GitHubNext\Projections\Extractor\Messages;
@@ -89,15 +90,16 @@ final class Preservation
     }
 
     /**
-     * `document` checked as an extraction and copied, its items in ID order, so nothing the extractor holds is shared
-     * with it.
+     * `document` checked as an extraction as `Request::encode` writes it, with its exact numbers, and copied, its items
+     * in ID order, so nothing the extractor holds is shared with it.
      */
     private static function normalized(mixed $document): \stdClass
     {
-        $normalized = self::finished($document);
-        if (!$normalized instanceof \stdClass) {
+        $finished = self::finished($document);
+        if (!$finished instanceof \stdClass) {
             throw new \InvalidArgumentException('Extraction is not well formed: an extraction is an object');
         }
+        $normalized = ExactNumbers::written($finished);
         CanonicalJson::encode($normalized);
         WellFormed::check($normalized);
         $ids = [];

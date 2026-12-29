@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace GitHubNext\Projections\Extractor\Tests;
 
 use GitHubNext\Projections\Extractor\Basis;
+use GitHubNext\Projections\Extractor\ExactNumber;
 use GitHubNext\Projections\Extractor\Generations;
 use GitHubNext\Projections\Extractor\Json;
 use GitHubNext\Projections\Extractor\Request;
@@ -42,5 +43,29 @@ final class GenerationsTest
         Assert::same(1, $generations->size());
         Assert::same('kept', $generations->generate('/entities/*/data/summary', $basis, static fn (): string => 'new'));
         Assert::same('new', $generations->generate('/entities/*/data/summary', Basis::of(['source' => 'abd']), static fn (): string => 'new'));
+    }
+
+    public function testAnExactNumberIsReadBackAsTheNumberPhpHoldsAndWrittenAsItsNumber(): void
+    {
+        Assert::same(PHP_INT_MIN, ExactNumber::parse('-9223372036854775808'));
+        Assert::same(1.0e308, ExactNumber::parse('1e+308'));
+        Assert::same('18446744073709551615', ExactNumber::parse('18446744073709551615')?->text);
+        Assert::same('1e+400', ExactNumber::parse('1e+400')?->text);
+        Assert::same('1e-400', ExactNumber::parse('1e-400')?->text);
+        Assert::same('1.00000000000000000001e+20', ExactNumber::parse('1.00000000000000000001e+20')?->text);
+        Assert::same(null, ExactNumber::parse('007'));
+        Assert::same(null, ExactNumber::parse('1E+20'));
+        Assert::same('-12', ExactNumber::integer('-0012')->text);
+        Assert::same('1e+16', ExactNumber::textOf(1.0e16));
+        Assert::same(null, ExactNumber::textOf(9007199254740991));
+        $wide = ExactNumber::integer('340282366920938463463374607431768211455');
+        // Json writes it as its number, and its tree keeps it, as Request::finish reads an extraction.
+        Assert::same('[340282366920938463463374607431768211455,12]', Json::encode([$wide, ExactNumber::integer('12')]));
+        $tree = Json::tree((object) ['wide' => $wide]);
+        Assert::same(true, $tree->wide instanceof ExactNumber && $tree->wide->text === $wide->text);
+        // A string is a string, even one a held number wrote.
+        $literal = $wide->jsonSerialize();
+        Assert::same('{"literal":"340282366920938463463374607431768211455"}', Json::encode(['literal' => $literal]));
+        Assert::same($literal, Json::tree((object) ['literal' => $literal])->literal);
     }
 }

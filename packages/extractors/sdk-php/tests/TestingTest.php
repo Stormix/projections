@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace GitHubNext\Projections\Extractor\Tests;
 
+use GitHubNext\Projections\Extractor\ExactNumber;
 use GitHubNext\Projections\Extractor\Schema\Entity;
 use GitHubNext\Projections\Extractor\Schema\Extraction;
 use GitHubNext\Projections\Extractor\Testing\Fixtures;
@@ -24,6 +25,15 @@ final class TestingTest
             ]),
         );
         Assert::same(['service:db'], $composed->added);
+    }
+
+    public function testAnExtensionThatKeepsABuiltInsExactNumbersPreservesThem(): void
+    {
+        $extraction = static fn (): array => [
+            'entities' => [['id' => 'a', 'kind' => 'k', 'label' => 'A', 'data' => ['max' => PHP_INT_MAX, 'wide' => ExactNumber::integer('18446744073709551615')]]],
+            'metadata' => ['limit' => 9007199254740992, 'ceiling' => 1.0e308, 'held' => ExactNumber::parse('1e+400')],
+        ];
+        Assert::same([], Preservation::compose($extraction, $extraction)->added);
     }
 
     public function testWellFormedRefusesWhatTheEngineRefuses(): void
