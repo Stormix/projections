@@ -1,7 +1,7 @@
 {
   "version": 0,
   "description": "Per SDK, each conformance case it does not run (<family>/<case>) and why: a case about values its types rule out, or behaviour it does not implement yet. The runner (tools/scripts/sdk-conformance.mjs) fails a gap for a case that no longer exists. ceiling is how many there are: a gap can only be removed, lowering it.",
-  "ceiling": 78,
+  "ceiling": 93,
   "gaps": {
     "go": {
       "protocol/items-that-are-a-string": "Extraction.Entities is a slice",
@@ -66,6 +66,23 @@
       "failures/a-failed-tool-past-many-errors": "Java has no error that holds several: an exception holds one cause, and its suppressed ones aren't in its message",
       "failures/a-quote-of-a-failed-tool-past-many-errors": "Java has no error that holds several: an exception holds one cause, and its suppressed ones aren't in its message",
       "failures/a-tool-the-sdk-ran-that-a-signal-stopped": "The JDK gives a process a signal stopped an exit code (128 and the signal's number), never which signal it was"
+    },
+    "swift": {
+      "failures/failed-tools-held-together": "Swift has no error that holds several: an error wraps at most one underlying error, by the SDK's ChainedError or Foundation's NSUnderlyingErrorKey",
+      "failures/failed-tools-whose-output-overlaps": "Swift has no error that holds several: an error wraps at most one underlying error, by the SDK's ChainedError or Foundation's NSUnderlyingErrorKey",
+      "failures/a-failed-tool-past-many-errors": "Swift has no error that holds several: an error wraps at most one underlying error, by the SDK's ChainedError or Foundation's NSUnderlyingErrorKey",
+      "failures/a-quote-of-a-failed-tool-past-many-errors": "Swift has no error that holds several: an error wraps at most one underlying error, by the SDK's ChainedError or Foundation's NSUnderlyingErrorKey",
+      "protocol/numbers-past-the-safe-range-are-exact-numbers": "Its output writer (Extractor.run) doesn't write exact numbers or escape reserved forms yet (not yet in the Swift SDK; docs/design/proposals/exact-numbers.md#work-breakdown)",
+      "protocol/an-integer-and-a-double-never-share-an-exact-number": "Its output writer (Extractor.run) doesn't write exact numbers or escape reserved forms yet (not yet in the Swift SDK; docs/design/proposals/exact-numbers.md#work-breakdown)",
+      "protocol/an-extraction-without-exact-numbers-is-written-as-before": "Its output writer (Extractor.run) doesn't write exact numbers or escape reserved forms yet (not yet in the Swift SDK; docs/design/proposals/exact-numbers.md#work-breakdown)",
+      "protocol/an-object-like-an-exact-number-is-escaped-whatever-its-value": "Its output writer (Extractor.run) doesn't write exact numbers or escape reserved forms yet (not yet in the Swift SDK; docs/design/proposals/exact-numbers.md#work-breakdown)",
+      "protocol/a-real-object-is-escaped-before-its-number-is-written": "Its output writer (Extractor.run) doesn't write exact numbers or escape reserved forms yet (not yet in the Swift SDK; docs/design/proposals/exact-numbers.md#work-breakdown)",
+      "protocol/a-replayed-generated-value-is-written-as-it-was-stored": "Its request reader doesn't decode reserved forms yet (not yet in the Swift SDK; docs/design/proposals/exact-numbers.md#work-breakdown)",
+      "protocol/inputs-are-read-literally": "Its request reader doesn't decode reserved forms yet (not yet in the Swift SDK; docs/design/proposals/exact-numbers.md#work-breakdown)",
+      "protocol/a-replayed-exact-numbers-text-no-double-holds-is-written-as-given": "Its request reader doesn't decode reserved forms yet (not yet in the Swift SDK; docs/design/proposals/exact-numbers.md#work-breakdown)",
+      "protocol/a-replayed-exact-number-whose-text-isnt-canonical-is-an-ordinary-object": "Its request reader doesn't decode reserved forms yet (not yet in the Swift SDK; docs/design/proposals/exact-numbers.md#work-breakdown)",
+      "protocol/a-documents-double-is-written-in-canonical-text": "Its output writer (Extractor.run) doesn't write exact numbers or escape reserved forms yet (not yet in the Swift SDK; docs/design/proposals/exact-numbers.md#work-breakdown)",
+      "protocol/a-double-a-typed-record-holds-is-a-double": "Its output writer (Extractor.run) doesn't write exact numbers or escape reserved forms yet (not yet in the Swift SDK; docs/design/proposals/exact-numbers.md#work-breakdown)"
     },
     "elixir": {
       "failures/failed-tools-held-together": "Elixir has no error that holds several: an exception is a struct, and one that holds others is a library's own",

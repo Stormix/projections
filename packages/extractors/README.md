@@ -20,6 +20,7 @@ first.
 | `sdk/` | The public Rust [extractor SDK](sdk/README.md), the only Projections library extractors depend on |
 | `sdk-go/` | The public [Go extractor SDK](sdk-go/README.md), a Go module for custom extractors written in Go |
 | `sdk-java/` | The public [Java extractor SDK](sdk-java/README.md), for custom extractors written in Java, built with the JDK alone |
+| `sdk-swift/` | The public [Swift extractor SDK](sdk-swift/README.md), for custom extractors written in Swift, with Foundation alone |
 | `sdk-elixir/` | The public [Elixir extractor SDK](sdk-elixir/README.md), for custom extractors written in Elixir, with Elixir and OTP alone |
 | `sdk-php/` | The public [PHP extractor SDK](sdk-php/README.md), for custom extractors written in PHP, with PHP's bundled extensions alone |
 | `sdk-ruby/` | The public [Ruby extractor SDK](sdk-ruby/README.md), the `githubnext-projections` gem, for custom extractors written in Ruby, with Ruby's standard library alone |

@@ -1,0 +1,12 @@
+# yaml-language-server: $schema=../packages/schemas/internal/sdks.json
+# The Swift extractor SDK (docs/contracts/extractors.md#conformance), for Swift 6.4 with Foundation alone.
+language: swift
+title: Swift
+root: packages/extractors/sdk-swift
+packages: [packages/extractors/sdk-swift/Sources/ProjectionsExtractor]
+published: ProjectionsExtractor
+driver:
+  build:
+    argv: [swift, build, --package-path, packages/extractors/sdk-swift/Conformance, --scratch-path, '{out}/build', --quiet]
+  run: {argv: ['{out}/build/debug/ProjectionsConformance']}
+tiers: [core]

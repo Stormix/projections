@@ -21,6 +21,7 @@ export function affectedReport(root: string, since?: string) {
           kind === 'go' ||
           kind === 'dotnet' ||
           kind === 'java' ||
+          kind === 'swift' ||
           kind === 'elixir' ||
           kind === 'php' ||
           kind === 'ruby',

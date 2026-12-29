@@ -35,9 +35,13 @@ export const pascal = name => words(name).map(capitalized).join('')
 /** `max_basis_part_bytes`: Python's other names. */
 export const snake = name => words(name).join('_')
 
-/** A constant's name in `language`: Elixir's are `Projections.Contract`'s functions. */
+/**
+ * A constant's name in `language`: Swift's are lowerCamelCase, as the contract writes them, and Elixir's are
+ * `Projections.Contract`'s functions.
+ */
 export function constantName(language, name) {
-  if (language === 'elixir') return `Contract.${snake(name)}()`
+  if (language === 'swift') return name
+  else if (language === 'elixir') return `Contract.${snake(name)}()`
   else if (language === 'go' || language === 'dotnet') return pascal(name)
   else return screaming(name)
 }

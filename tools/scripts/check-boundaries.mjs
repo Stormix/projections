@@ -25,6 +25,8 @@ const ignored = new Set([
   'storybook-static',
   // VS Code downloaded by @vscode/test-electron for the extension's smoke test (gitignored).
   '.vscode-test',
+  // SwiftPM's build directory (gitignored), whose `debug` and `release` are links to the platform's own.
+  '.build',
 ])
 // Source trees that must stay browser-portable, and workspaces that may not depend on execution packages.
 const browserSources = [

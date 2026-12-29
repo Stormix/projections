@@ -103,6 +103,23 @@ runs:
         java-version: |
           17
           25
+    # The Swift SDK's checks (checks: the swift gate) and its tests and conformance driver (node) build with Swift 6.4, its
+    # floor: swift.org's toolchain, which the script downloads and checks against its pinned digest, unless the runner's
+    # own swift is that version: on Linux the build for the runner's Ubuntu release, which needs the libraries swift.org
+    # lists for it. The runner's /usr/share/swift, removed above, is another version. Only on Linux and macOS, where the
+    # script unpacks the toolchain itself: a job on Windows installs Swift with swift.org's installer on its own.
+    - if: (contains(inputs.part, 'checks') || contains(inputs.part, 'node')) && runner.os != 'Windows'
+      name: Swift
+      shell: bash
+      working-directory: ${{ inputs.workspace }}
+      run: |
+        if [ "$RUNNER_OS" = Linux ]; then
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends binutils libc6-dev libcurl4-openssl-dev libedit2 \
+            libgcc-13-dev libncurses-dev libpython3-dev libsqlite3-0 libstdc++-13-dev libxml2-dev libz3-dev pkg-config \
+            tzdata zlib1g-dev
+        fi
+        node tools/scripts/swift-toolchain.mjs install
     # The Elixir SDK's checks (checks: the elixir gate) and tests and conformance driver (node), and the Rust suites and the
     # upgrade test's cases of the built-ins that run an Elixir program (rust, upgrade; .decisions/0102), on its floor,
     # Elixir 1.16 on OTP 25 (packages/extractors/sdk-elixir/README.md). hex.pm builds OTP 25 for Ubuntu 24.04 and not later, and its build runs on
@@ -228,6 +245,7 @@ runs:
           (cd packages/cli && node --test test/*.test.mjs)
           npm run test:go
           npm run test:java
+          npm run test:swift
           npm run test:elixir
           npm run test:ruby
           # The PHP SDK's tests: on Ubuntu 24.04's PHP 8.3, the SDK's floor, and on macOS Homebrew's.
