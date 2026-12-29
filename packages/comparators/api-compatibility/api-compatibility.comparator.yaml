@@ -780,6 +780,8 @@ functions:
       - name: facts
         expression: >-
           changedFacts(facts(before), facts(after)).filter(name, !(name in ['printed', 'native.placed'])
+          && !(ecosystem == 'dotnet' && name == 'native.fieldRefKind' && oneSidedNative(before, after, 'fieldRefKind')
+            && dotnetFieldKind(before) in ['value', 'ref', 'ref readonly'] && dotnetFieldKind(before) == dotnetFieldKind(after))
           && !(name == 'typeParameters' && unrecordedTypeParameters(before, after))
           && !(name == 'native.generated' && dotnetGeneratedPlacedOnly(before, after))
           && !(ecosystem == 'dotnet' && name == 'native.refLike' && oneSidedNative(before, after, 'refLike')
@@ -1116,6 +1118,8 @@ functions:
             variables.newPlaces, false, {'old': prose.code(variables.old), 'new': prose.code(variables.new)}),
       })
       + dotnetParameters(before, after)
+      + (kind(before) in ['field', 'constant']
+        ? dotnetFieldRef(before, after, dotnetFieldKind(before), dotnetFieldKind(after)) : [])
       + (kindOf(variables.parent) == 'interface'
         ? dotnetInterfaceMember(before, after)
         : dotnetClassMember(before, after, variables.parent != null && is(variables.parent, 'sealed')))
@@ -1325,6 +1329,43 @@ functions:
         !old.variadic && new.variadic: additive('parameter-default',
           template('Parameter {parameter} became `params`')),
       })
+  dotnetFieldKind:
+    description: >-
+      Static fields (including constants) and class fields cannot be byref. Check each side's
+      own parent: the containing type may have changed from class to struct or back.
+    params: ['d']
+    variables:
+      - name: text
+        expression: d.item.data.?signature.orValue('')
+    body: |-
+      cond({
+        is(d, 'static') || kindOf(parentOf(d)) == 'class': 'value',
+        nativeFact(d, 'fieldRefKind') != null: nativeText(d, 'fieldRefKind'),
+        variables.text.startsWith('public ref readonly ') || variables.text.startsWith('public readonly ref readonly '): 'ref readonly',
+        variables.text.startsWith('public ref ') || variables.text.startsWith('public readonly ref '): 'ref',
+        variables.text.startsWith('public '): 'value',
+      }, null)
+  dotnetFieldRef:
+    description: >-
+      A byref changes field identity, but readonly on the referent changes only what C# permits.
+      A readonly field already forbids rebinding, so allowing writes through it loses no binding.
+      For older struct fields read only leading modifiers, not ref parameters in a function pointer.
+    params: ['before', 'after', 'old', 'new']
+    body: |-
+      cond({
+        old == null && new == null && nativeFact(before, 'fieldRefKind') == null && nativeFact(after, 'fieldRefKind') == null: [],
+        !(old in ['value', 'ref', 'ref readonly']) || !(new in ['value', 'ref', 'ref readonly']):
+          [unknown('field-ref-kind', 'The field reference kind is not recorded on both sides')],
+        old == new: [],
+        old == 'value' || new == 'value':
+          [breaks('dotnet', breaking('CP0002', new == 'value'
+            ? 'A reference field became a value field' : 'A value field became a reference field'))],
+        new == 'ref readonly':
+          [source(breaking('compile-time-type', 'Callers can no longer write through the reference'))],
+        is(before, 'readonly'):
+          [compatible('compile-time-type', 'Callers can now write through a reference they could not rebind')],
+        is(after, 'readonly'): [],
+      }, [source(breaking('compile-time-type', 'Rebinding the reference now requires a writable variable'))])
   dotnetRetyped:
     description: >-
       A type where values flow changed (`situation`: its own `type`, what it `returns`, a `parameter`'s): CP0002,

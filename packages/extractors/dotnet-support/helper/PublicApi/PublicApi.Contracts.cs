@@ -287,6 +287,8 @@ internal static partial class PublicApi
                 break;
             case IFieldSymbol field:
                 contract["type"] = TypeRef(ContractType(field.Type));
+                if (field.RefKind is RefKind.Ref or RefKind.RefReadOnly)
+                    native["fieldRefKind"] = field.RefKind == RefKind.Ref ? "ref" : "ref readonly";
                 Put(contract, "readonly", field.IsReadOnly);
                 Put(contract, "required", field.IsRequired);
                 if (field.HasConstantValue) contract["value"] = Literal(field.ConstantValue);

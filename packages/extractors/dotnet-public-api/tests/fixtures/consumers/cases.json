@@ -2,6 +2,177 @@
   "$comment": "What the consumer harness observes for each change from before/ to after/, and the api-compatibility classification it is the evidence for. `consumers` maps each consumer (a file in consumer/Cases) to the break kinds it observes: `binary` when it runs with B's assemblies in place of A's, without recompiling, and fails; `source` when it no longer compiles against B. A consumer can serve more than one change. A classification claims every kind its consumers observe, and more only with a `conservative` reason. packages/cli/tests/native_tools/dotnet.rs runs it.",
   "changes": [
     {
+      "id": "api:Lib:F:Lib.RefSwap.F",
+      "change": "Making storage readonly while permitting writes through it prevents all rebinding",
+      "classification": {
+        "level": "breaking",
+        "kinds": [
+          "source"
+        ],
+        "rules": [
+          "readonly"
+        ]
+      },
+      "consumers": {
+        "RefSwapReadonly": [
+          "source"
+        ],
+        "RefSwapWritable": [
+          "source"
+        ]
+      }
+    },
+    {
+      "id": "api:Lib:F:Lib.RefToValue.F",
+      "change": "A byref field becomes a value field",
+      "classification": {
+        "level": "breaking",
+        "kinds": [
+          "binary",
+          "source"
+        ],
+        "rules": [
+          "CP0002"
+        ]
+      },
+      "consumers": {
+        "RefToValueRead": [
+          "binary"
+        ],
+        "RefToValueRebind": [
+          "binary",
+          "source"
+        ]
+      }
+    },
+    {
+      "id": "api:Lib:F:Lib.ValueToRef.F",
+      "change": "A value field becomes a byref field",
+      "classification": {
+        "level": "breaking",
+        "kinds": [
+          "binary",
+          "source"
+        ],
+        "rules": [
+          "CP0002"
+        ]
+      },
+      "consumers": {
+        "ValueToRefRead": [
+          "binary"
+        ],
+        "ValueToRefInitialize": [
+          "binary",
+          "source"
+        ]
+      }
+    },
+    {
+      "id": "api:Lib:F:Lib.RefRelaxed.F",
+      "change": "Rebinding to readonly storage now requires a writable variable",
+      "classification": {
+        "level": "breaking",
+        "kinds": [
+          "source"
+        ],
+        "rules": [
+          "compile-time-type"
+        ]
+      },
+      "consumers": {
+        "RefRelaxedRead": [],
+        "RefRelaxedBind": [
+          "source"
+        ]
+      }
+    },
+    {
+      "id": "api:Lib:F:Lib.RefRestricted.F",
+      "change": "Writing through the reference is no longer allowed",
+      "classification": {
+        "level": "breaking",
+        "kinds": [
+          "source"
+        ],
+        "rules": [
+          "compile-time-type"
+        ]
+      },
+      "consumers": {
+        "RefRestrictedRead": [],
+        "RefRestrictedWrite": [
+          "source"
+        ]
+      }
+    },
+    {
+      "id": "api:Lib:F:Lib.FixedRelaxed.F",
+      "change": "A fixed reference permits writes without losing a rebind operation",
+      "classification": {
+        "level": "compatible",
+        "kinds": [],
+        "rules": [
+          "compile-time-type"
+        ]
+      },
+      "consumers": {
+        "FixedRelaxedRead": []
+      }
+    },
+    {
+      "id": "api:Lib:F:Lib.FixedRestricted.F",
+      "change": "Even a fixed reference can lose write access",
+      "classification": {
+        "level": "breaking",
+        "kinds": [
+          "source"
+        ],
+        "rules": [
+          "compile-time-type"
+        ]
+      },
+      "consumers": {
+        "FixedRestrictedRead": [],
+        "FixedRestrictedWrite": [
+          "source"
+        ]
+      }
+    },
+    {
+      "id": "api:Lib:F:Lib.RefFrozen.F",
+      "change": "Readonly storage prevents rebinding but not writing through",
+      "classification": {
+        "level": "breaking",
+        "kinds": [
+          "source"
+        ],
+        "rules": [
+          "readonly"
+        ]
+      },
+      "consumers": {
+        "RefFrozenRebind": [
+          "source"
+        ],
+        "RefFrozenWrite": []
+      }
+    },
+    {
+      "id": "api:Lib:F:Lib.RefUnfrozen.F",
+      "change": "Allow rebinding a previously fixed reference",
+      "classification": {
+        "level": "compatible",
+        "kinds": [],
+        "rules": [
+          "readonly"
+        ]
+      },
+      "consumers": {
+        "RefUnfrozenWrite": []
+      }
+    },
+    {
       "id": "api:Lib:T:Lib.StackResource",
       "change": "A ref struct becomes an ordinary struct without implementing IDisposable",
       "classification": {

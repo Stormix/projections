@@ -1609,6 +1609,18 @@ fn native_dotnet_consumers_observe_each_compatibility_classification() {
     let before = extract();
     copy(&fixture.join("after"), root, &["bin", "obj"]);
     let after = extract();
+    // Classification can also recover legacy storage from the printed signature.
+    // Check the extractor independently, including readonly storage vs a readonly referent.
+    for (state, id, kind, frozen) in [
+        (&before[0], "api:Lib:F:Lib.RefSwap.F", Some("ref readonly"), false),
+        (&after[0], "api:Lib:F:Lib.RefSwap.F", Some("ref"), true),
+        (&after[0], "api:Lib:F:Lib.RefToValue.F", None, false),
+    ] {
+        let field = items(state, "entities").iter().find(|e| e["id"] == id).unwrap();
+        let contract = &field["data"]["contract"];
+        assert_eq!(contract["native"].get("fieldRefKind").cloned(), kind.map(Value::from), "{id}");
+        assert_eq!(contract["readonly"] == true, frozen, "{id}");
+    }
     let mut classified = std::collections::BTreeMap::new();
     for (before, after) in before.iter().zip(&after) {
         let comparison = api_compatibility(before, after);

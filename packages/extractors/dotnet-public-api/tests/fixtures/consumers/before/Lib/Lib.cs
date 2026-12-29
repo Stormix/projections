@@ -5,6 +5,60 @@ using System.Collections.Generic;
 
 namespace Lib;
 
+public ref struct RefSwap
+{
+    public ref readonly int F;
+    public RefSwap(ref int value) { F = ref value; }
+}
+
+public ref struct RefToValue
+{
+    public ref int F;
+    public RefToValue(ref int value) { F = ref value; }
+}
+
+public ref struct ValueToRef
+{
+    public int F;
+    public ValueToRef(ref int value) { F = value; }
+}
+
+public ref struct RefRelaxed
+{
+    public ref readonly int F;
+    public RefRelaxed(ref int value) { F = ref value; }
+}
+
+public ref struct RefRestricted
+{
+    public ref int F;
+    public RefRestricted(ref int value) { F = ref value; }
+}
+
+public ref struct FixedRelaxed
+{
+    public readonly ref readonly int F;
+    public FixedRelaxed(ref int value) { F = ref value; }
+}
+
+public ref struct FixedRestricted
+{
+    public readonly ref int F;
+    public FixedRestricted(ref int value) { F = ref value; }
+}
+
+public ref struct RefFrozen
+{
+    public ref int F;
+    public RefFrozen(ref int value) { F = ref value; }
+}
+
+public ref struct RefUnfrozen
+{
+    public readonly ref int F;
+    public RefUnfrozen(ref int value) { F = ref value; }
+}
+
 public struct StackValue { public int F; }
 public ref struct StackResource { public void Dispose() { } }
 

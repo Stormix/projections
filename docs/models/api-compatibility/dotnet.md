@@ -30,6 +30,7 @@ Contract (`dotnet`):
 | `signatures` | methods, indexers | One: `returns` (a method's return type, an indexer's type) and parameters with `variadic` for `params` and `passing`: `value`, `ref`, `out`, `in` or `ref readonly` |
 | `access` | properties | Each accessor's visibility: `read` (get), `write` (set), `init` |
 | `readonly`, `required` | fields, properties | Roslyn's modifiers |
+| `native.fieldRefKind` | instance fields in structs | `ref` or `ref readonly` only for references. `readonly` separately prevents rebinding. When the fact is absent, read the leading modifiers in the field signature, not `ref` inside a function pointer. Class and static fields store values. |
 | `value` | constants, enum members | The constant value as text |
 | `attributes` | all, parameters, return values (`returnAttributes`) | Each attribute as Roslyn writes it |
 | `native.virtual`, `native.override`, `native.sealed` | members (`sealed` on types too) | The modifiers, which CP0012, CP0013, CP0018, CP0021 and CP0009's reason distinguish |
@@ -85,6 +86,9 @@ Additional rules come from the
 | A parameter loses `scoped`, or gains it on a member a consumer can override or implement (`scoped`); see [`scoped` parameters](#scoped-parameters) | `breaking` (source); gained on any other member: `compatible` |
 | A parameter loses its default value or `params` (`parameter-default`); gains one: `additive`; a default's value changes: `compatible` | `breaking` (source) |
 | A field becomes `readonly`, or a property `required` (`readonly`, `required`) | `breaking` (source) |
+| A field changes between a value and a reference (`CP0002`) | `breaking` (binary and source) |
+| A reference loses write access, or a rebindable reference now requires a writable target (`compile-time-type`) | `breaking` (source) |
+| A `readonly ref readonly` field becomes `readonly ref` (`compile-time-type`) | `compatible`: callers could not rebind it and can now write through it |
 | A record loses a compiler-generated member (CP0002), such as a no longer positional record's `Deconstruct`; gains one (`generated`): `additive` | `breaking` (binary, source) |
 | A generated member a record keeps, writes by hand instead or no longer writes by hand: judged by the member rules above (CP0017 for a parameter renamed) | as those rules say; `compatible` (`generated`) when a caller sees no change |
 | A member's type changes only in what the compiler reads and compiled code doesn't: tuple element names, `dynamic` for `object`, `nint` or `nuint` for `System.IntPtr` or `System.UIntPtr` (`compile-time-type`) | `breaking` (source); tuple element names that no caller can see: `compatible` (see [what compiled code sees](#what-compiled-code-sees)) |
