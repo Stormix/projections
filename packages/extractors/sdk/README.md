@@ -184,9 +184,11 @@ example with tests.
   and the ones you exclude (the repository, the directory it runs in), returns
   an absolute path, and on Windows tries a bare name's extensions in a pinned
   order; `programs::enclosing_checkout` says where the checkout a directory is
-  in begins, as Git finds it; `programs::path_of` reads the `PATH` a child
-  process sees, however Windows spells it. The SDK finds the Git it reads the
-  revision with, and the tools `cx.tool` runs, this way.
+  in begins, as Git finds it, and `programs::checkouts` lists a Git directory's
+  checkouts, each of which `search` keeps out with an excluded checkout;
+  `programs::path_of` reads the `PATH` a child process sees, however Windows
+  spells it. The SDK finds the Git it reads the revision with, and the tools
+  `cx.tool` runs, this way.
 - With the `testing` feature, `testing::context` and `testing::trusted` build a
   context for a directory without a runner, and `golden` compares JSON with a
   golden file. `Context::with_tools`, `with_environment` and `with_files`

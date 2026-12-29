@@ -6,6 +6,10 @@
 use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 
+mod worktrees;
+
+pub use worktrees::checkouts;
+
 /// Whether `program` names a path with a directory in it, by this platform's separators (`.venv/bin/python`, or
 /// `.venv\Scripts\python.exe` on Windows): one found from where it runs, not on `PATH`.
 pub fn has_directory(program: &str) -> bool {
@@ -108,15 +112,58 @@ pub fn admissible(file: &Path, excluded: &[&Path]) -> bool {
         && roots(excluded).is_some_and(|roots| outside(file, &roots))
 }
 
-/// Each of `excluded` as given and with its links resolved, so a path is matched however it's named; `None` when one
-/// can't be resolved, so nothing is found rather than something in it.
+/// Each of `excluded` as given and with its links resolved, so a path is matched however it's named, and for one at the
+/// top of a checkout, its repository's other places ([`repository_places`]); `None` when one of `excluded` can't be
+/// resolved, so nothing is found rather than something in it.
 fn roots(excluded: &[&Path]) -> Option<Vec<PathBuf>> {
     let mut roots = Vec::new();
     for root in excluded {
         roots.push(root.to_path_buf());
         roots.push(root.canonicalize().ok()?);
+        for place in repository_places(root) {
+            // One Git records that is gone (a removed worktree) is kept out as named.
+            roots.extend(place.canonicalize().ok());
+            roots.push(place);
+        }
     }
     Some(roots)
+}
+
+/// The other places the repository whose checkout begins at `top` holds its code in, as Git records them: its common
+/// Git directory and every checkout of it ([`checkouts`]: the main one, each linked worktree, a submodule's own), so a
+/// sibling worktree is the repository's as much as `top` is. None when `top` is neither a checkout's top nor a Git
+/// directory ([`git_directory_of`]).
+fn repository_places(top: &Path) -> Vec<PathBuf> {
+    let Some(git) = git_directory_of(top) else {
+        return Vec::new();
+    };
+    // As named and resolved both: a `.git` that links to metadata elsewhere names the checkout it is in, and the one
+    // its metadata is in is the repository's too.
+    let common = common_directory(&git);
+    let mut places = checkouts(&common);
+    if let Ok(resolved) = common.canonicalize() {
+        places.extend(checkouts(&resolved));
+        places.push(resolved);
+    }
+    places.push(common);
+    places
+}
+
+/// The Git directory `top` stands for: its `.git` when Git takes that for a checkout's (a directory, or a file naming
+/// one), else `top` itself when it is a Git directory (a bare repository, or a worktree's own under `worktrees`).
+fn git_directory_of(top: &Path) -> Option<PathBuf> {
+    let dot_git = top.join(".git");
+    if git_directory(&dot_git) {
+        if dot_git.is_dir() {
+            Some(dot_git)
+        } else {
+            gitfile_target(&dot_git)
+        }
+    } else if is_git_directory(top) {
+        Some(top.to_path_buf())
+    } else {
+        None
+    }
 }
 
 /// Whether `file` and its directory, as named and with their links resolved, are all outside `roots`; a file or a
@@ -289,4 +336,4 @@ fn valid_head(head: &Path) -> bool {
 
 #[cfg(test)]
 #[path = "programs_tests.rs"]
-mod tests;
+pub(crate) mod tests;

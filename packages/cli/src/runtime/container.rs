@@ -41,11 +41,8 @@ impl Runner {
         let name = format!("projections-{}", uuid::Uuid::new_v4());
         let acquisition = Runner::new(root.to_owned(), false);
         let host_environment = self.environment(&[])?;
-        let path = host_environment
-            .iter()
-            .find(|(name, _)| name.eq_ignore_ascii_case("PATH"))
-            .map(|(_, path)| std::ffi::OsStr::new(path));
-        let engine = &engine_program(engine, path, &[&self.repo, root], cfg!(windows))?;
+        let path = super::process::path_of(&host_environment);
+        let engine = &engine_program(engine, path.as_deref(), &[&self.repo, root], cfg!(windows))?;
         // A bare `java` given the SDK keeps the class path the image sets, which a class path option would replace.
         let image_environment = run
             .java

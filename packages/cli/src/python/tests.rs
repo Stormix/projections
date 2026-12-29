@@ -1,5 +1,6 @@
 use super::*;
 use crate::runtime::Finding;
+use std::ffi::OsString;
 
 #[test]
 fn every_module_of_the_package_is_embedded() {

@@ -24,17 +24,34 @@ pub(crate) fn away(excluded: &[&Path]) -> Option<PathBuf> {
     away_from(std::env::temp_dir(), excluded)
 }
 
+/// A fresh, empty directory a probe without trust runs in, made in [`away`], so neither its own lookup of a bare name
+/// nor one through an empty `PATH` finds anything another process put where it runs; removed on drop. `None`, to skip
+/// the probe, when there's no such place.
+pub(crate) fn probe_directory(excluded: &[&Path]) -> Option<tempfile::TempDir> {
+    tempfile::Builder::new()
+        .prefix("projections-probe-")
+        .tempdir_in(away(excluded)?)
+        .ok()
+}
+
 /// [`away`] with `temporary` as the temporary directory.
 pub(super) fn away_from(temporary: PathBuf, excluded: &[&Path]) -> Option<PathBuf> {
     beyond(&temporary, excluded).then_some(temporary)
 }
 
-/// The search path an environment gives a process: its `PATH`, however Windows spells the name.
-pub(in crate::runtime) fn path_of(environment: &std::collections::BTreeMap<String, String>) -> Option<std::ffi::OsString> {
+/// The search path an environment gives a process: the `PATH` it sees ([`projections_extractor_sdk::programs::path_of`]).
+pub(crate) fn path_of(environment: &std::collections::BTreeMap<String, String>) -> Option<std::ffi::OsString> {
+    projections_extractor_sdk::programs::path_of(environment, cfg!(windows))
+}
+
+/// The name a process's `PATH` is set by beside `environment`: on `windows`, the spelling it sees ([`path_of`]), which a
+/// later one would replace; elsewhere `PATH`.
+fn path_name(environment: &std::collections::BTreeMap<String, String>, windows: bool) -> String {
     environment
-        .iter()
-        .find(|(name, _)| name.eq_ignore_ascii_case("PATH"))
-        .map(|(_, path)| std::ffi::OsString::from(path))
+        .keys()
+        .rfind(|name| windows && name.eq_ignore_ascii_case("PATH"))
+        .cloned()
+        .unwrap_or_else(|| "PATH".to_owned())
 }
 
 /// Where a program a process runs may be found, by whether the run is trusted.
@@ -92,15 +109,22 @@ fn located_on(program: &str, path: Option<&std::ffi::OsStr>, finding: Finding<'_
             )
         });
     }
-    let message = match (search(program, path, windows, None).is_some(), finding) {
-        (true, Finding::Untrusted(_)) => format!(
-            "{program} is on PATH only inside the examined repository, in the directory it runs in or in a relative directory, which the runner never starts a program from without --trust: install it elsewhere on PATH"
+    // Why, from absolute directories alone, so it never depends on where the CLI itself runs: a relative one would be
+    // read from there, not from where the command runs.
+    let excluded_only = matches!(finding, Finding::Untrusted(_)) && search(program, path, windows, Some(&[])).is_some();
+    let relative = std::env::split_paths(path).any(|directory| !directory.is_absolute());
+    let message = match (excluded_only, relative) {
+        (true, false) => format!(
+            "{program} is on PATH only inside the examined repository or the directory it runs in, which the runner never starts a program from without --trust: install it elsewhere on PATH"
         ),
-        (true, Finding::Trusted) => format!(
-            "{program} is on PATH only in a relative directory, which the runner never starts a program from: name the directory by its absolute path"
+        (true, true) => format!(
+            "{program} is on PATH only inside the examined repository or the directory it runs in, which the runner never starts a program from without --trust, and its relative directories were skipped: install it elsewhere on PATH, or name the directory by its absolute path"
         ),
-        (false, _) if windows && is_bare(program) => format!("{program} isn't on PATH, as {program}.com, .exe, .bat or .cmd"),
-        (false, _) => format!("{program} isn't on PATH"),
+        (false, true) => format!(
+            "{program} isn't on PATH outside its relative directories, which the runner never searches: name the directory by its absolute path"
+        ),
+        (false, false) if windows && is_bare(program) => format!("{program} isn't on PATH, as {program}.com, .exe, .bat or .cmd"),
+        (false, false) => format!("{program} isn't on PATH"),
     };
     Err(std::io::Error::new(std::io::ErrorKind::NotFound, message))
 }
@@ -149,7 +173,8 @@ fn resolve_bare<'a>(
     let Some(program) = argv.first() else {
         return Ok(std::borrow::Cow::Borrowed(argv));
     };
-    let found = located_on(program, path_of(environment).as_deref(), finding, windows)?;
+    let path = projections_extractor_sdk::programs::path_of(environment, windows);
+    let found = located_on(program, path.as_deref(), finding, windows)?;
     if found == *program {
         return Ok(std::borrow::Cow::Borrowed(argv));
     }
@@ -196,12 +221,8 @@ pub(super) fn probe_path_on(
     excluded: &[&Path],
     windows: bool,
 ) -> Vec<(String, String)> {
-    let name = environment
-        .keys()
-        .find(|name| name.eq_ignore_ascii_case("PATH"))
-        .cloned()
-        .unwrap_or_else(|| "PATH".to_owned());
-    let path = path_of(environment).unwrap_or_default();
+    let name = path_name(environment, windows);
+    let path = projections_extractor_sdk::programs::path_of(environment, windows).unwrap_or_default();
     let kept = kept_directories(&path, excluded, windows);
     // A directory `PATH` can't hold (one with a `"` on Windows) leaves the program no search path rather than one that
     // may hold a directory it shouldn't search.

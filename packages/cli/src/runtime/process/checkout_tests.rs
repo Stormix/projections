@@ -120,3 +120,32 @@ fn a_checkout_on_a_branch_whose_name_isnt_utf8_is_still_the_boundary_and_its_git
     assert!(error.chain().any(|cause| cause.is::<crate::runtime::StartFailure>()), "{error:#}");
     assert!(!ran.exists(), "the checkout's git ran");
 }
+
+#[test]
+fn a_program_in_a_sibling_worktree_of_the_examined_one_is_never_started() {
+    let scratch = tempfile::tempdir().unwrap();
+    let base = fs::canonicalize(scratch.path()).unwrap();
+    let main = base.join("main");
+    fs::create_dir_all(&main).unwrap();
+    let git = |directory: &Path, args: &[&str]| {
+        let status = std::process::Command::new("git")
+            .current_dir(directory)
+            .args(["-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false"])
+            .args(args)
+            .status()
+            .unwrap();
+        assert!(status.success(), "git {args:?}");
+    };
+    git(&main, &["init", "-q"]);
+    git(&main, &["commit", "-q", "--allow-empty", "-m", "first"]);
+    git(&main, &["worktree", "add", "-q", "../one"]);
+    git(&main, &["worktree", "add", "-q", "../two"]);
+    // As Windows names it, so no execute bit is asked for.
+    file(&base.join("two").join("bin"), "tool.exe");
+    file(&main.join("bin"), "tool.exe");
+    let installed = file(&base.join("machine"), "tool.exe");
+    let searched = std::env::join_paths([base.join("two").join("bin"), main.join("bin"), base.join("machine")]).unwrap();
+    let one = base.join("one");
+    let found = super::located_on("tool", Some(&searched), super::Finding::Untrusted(&[&one]), true).unwrap();
+    assert_eq!(found, installed.to_string_lossy());
+}

@@ -24,7 +24,9 @@ mod permitted;
 pub use failure::ProcessFailure;
 pub(super) use failure::SHOWN_BYTES;
 pub(super) use program::has_directory;
-pub(crate) use program::{Finding, admissible, away, batch_environment, is_bare, located, probe_path, runs_as_batch, spawned, trusted};
+pub(crate) use program::{
+    Finding, admissible, batch_environment, is_bare, located, path_of, probe_directory, probe_path, runs_as_batch, spawned, trusted,
+};
 pub(super) use projections_extractor_sdk::programs::enclosing_checkout;
 
 /// How long one Git command may run.

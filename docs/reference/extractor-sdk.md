@@ -985,6 +985,17 @@ pub fn beyond(directory: &Path, excluded: &[&Path]) -> bool
 Whether `directory`, as named and with its links resolved, is outside every one of `excluded`. Not when either
 can't be resolved.
 
+### `programs::checkouts`
+
+```rust
+pub fn checkouts(git: &Path) -> Vec<PathBuf>
+```
+
+The checkouts of the Git directory `git`, any of its repository's (a worktree's own, `.git/worktrees/<name>`, too):
+the one holding the `.git` it, or its common directory (`commondir`), is in or under (a submodule's is in its
+superproject's `.git/modules`), each one the common directory's `core.worktree` names (a submodule's own), and the
+common directory's linked worktrees (each `worktrees/<name>/gitdir` names the `.git` file at the top of one).
+
 ### `programs::enclosing_checkout`
 
 ```rust
@@ -2013,6 +2024,7 @@ with it, and an extractor finds the Git it reads the revision with (`crate::Cont
 |---|---|---|
 | `admissible` | `pub fn admissible(file: &Path, excluded: &[&Path]) -> bool` | Whether `file`, found earlier, is still one a process without trust would start outside `excluded` (`search`): an absolute path to a file Rust would start as it is, whose location is outside `excluded`. |
 | `beyond` | `pub fn beyond(directory: &Path, excluded: &[&Path]) -> bool` | Whether `directory`, as named and with its links resolved, is outside every one of `excluded`. Not when either can't be resolved. |
+| `checkouts` | `pub fn checkouts(git: &Path) -> Vec<PathBuf>` | The checkouts of the Git directory `git`, any of its repository's (a worktree's own, `.git/worktrees/<name>`, too): the one holding the `.git` it, or its common directory (`commondir`), is in or under (a submodule's is in its superproject's `.git/modules`), each one the common directory's `core.worktree` names (a submodule's own), and the common directory's linked worktrees (each `worktrees/<name>/gitdir` names the `.git` file at the top of one). |
 | `enclosing_checkout` | `pub fn enclosing_checkout(path: &Path) -> PathBuf` | Where the checkout a directory is in begins, as Git finds it, before Git is asked: what a first Git lookup keeps out of. The nearest directory at or above `path` whose `.git` Git would take for a checkout's, as Git finds the checkout. When there is none, the highest one holding any `.git` at all, since excluding too much is safe and too little isn't; `path` itself only when no directory above it holds a `.git`. |
 | `has_directory` | `pub fn has_directory(program: &str) -> bool` | Whether `program` names a path with a directory in it, by this platform's separators (`.venv/bin/python`, or `.venv\Scripts\python.exe` on Windows): one found from where it runs, not on `PATH`. |
 | `is_bare` | `pub fn is_bare(program: &str) -> bool` | Whether `program` is a bare name: one file name, with neither a directory, a drive (`C:tool`, drive-relative on Windows) nor an extension (`elixir`, `npm`), which a search path finds, on Windows with one of `WINDOWS_EXTENSIONS`. As Rust's own lookup reads it, any dot gives a name its extension, so `.cmd` has one. |

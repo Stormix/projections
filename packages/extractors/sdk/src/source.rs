@@ -387,6 +387,32 @@ mod tests {
     }
 
     #[test]
+    fn git_is_never_one_a_sibling_worktree_of_the_checkout_plants() {
+        let scratch = tempfile::tempdir().unwrap();
+        let base = crate::canonical(scratch.path()).unwrap();
+        let (_, one, two) = crate::programs::tests::linked_worktrees(&base);
+        program(&two.join("bin"), "git.exe");
+        let installed = program(&base.join("machine"), "git.exe");
+        // As on Windows, so the files need no execute bit; from the worktree being read.
+        let both = std::env::join_paths([two.join("bin"), base.join("machine")]).unwrap();
+        assert_eq!(super::git_program_on(None, Some(&one), &both, true).unwrap(), installed);
+        let planted = std::env::join_paths([two.join("bin")]).unwrap();
+        assert!(super::git_program_on(None, Some(&one), &planted, true).is_err());
+    }
+
+    #[test]
+    fn git_reading_a_bare_repository_is_never_one_its_worktree_plants() {
+        let scratch = tempfile::tempdir().unwrap();
+        let base = crate::canonical(scratch.path()).unwrap();
+        let (bare, _, two) = crate::programs::tests::bare_with_worktrees(&base);
+        program(&two.join("bin"), "git.exe");
+        let installed = program(&base.join("machine"), "git.exe");
+        let both = std::env::join_paths([two.join("bin"), base.join("machine")]).unwrap();
+        // Only the Git directory is known, as when reading a commit from Git objects.
+        assert_eq!(super::git_program_on(Some(&bare), None, &both, true).unwrap(), installed);
+    }
+
+    #[test]
     fn git_is_never_one_the_checkout_plants_in_a_directory_on_path() {
         let scratch = tempfile::tempdir().unwrap();
         let base = crate::canonical(scratch.path()).unwrap();

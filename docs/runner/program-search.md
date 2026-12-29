@@ -19,19 +19,22 @@ renderer builds), it is the plain `PATH` search, so an activated `.venv/bin` or
 in a relative or empty `PATH` entry. Without `--trust` (built-ins,
 `projections doctor`, the runner's own `git` and container engine), a name
 without a directory is found on every platform outside relative `PATH`
-directories, the examined repository, the revision's workspace and the command's
-directory, by its absolute path, or the command doesn't start. On Windows a bare
-name such as `npm` is found either way with `.com`, `.exe`, `.bat` and `.cmd` in
-that order. A bare `python3` or `python`'s interpreter is found the same way;
-`doctor` asks it its version from a fresh directory in the temporary directory,
-with a `PATH` without relative directories or the repository's, and never runs a
-batch file. For a command that runs under `--trust`, `doctor` reports the
-program that run would find, the repository's own included, but starts only one
-outside the repository: an interpreter in an activated `.venv` counts as found,
-unverified. A batch file runs through Rust's spawning, which escapes each
-argument for `cmd.exe`, with `NoDefaultCurrentDirectoryInExePath` set and
-relative directories (and without trust, the repository's) left off its `PATH`.
-An explicit path like `.venv/bin/python` runs as written, and commands inside a
+directories, the examined repository (with every other checkout of it: the main
+one and each linked worktree), the revision's workspace and the command's
+directory, by its absolute path, or the command doesn't start. When it isn't
+found, the failure says so, and that relative directories were skipped when
+`PATH` has any. On Windows a bare name such as `npm` is found either way with
+`.com`, `.exe`, `.bat` and `.cmd` in that order. A bare `python3` or `python`'s
+interpreter is found the same way; `doctor` asks it, and `go` and `dotnet`, its
+version from a fresh directory of its own in the temporary directory, with a
+`PATH` without relative directories or the repository's, and never runs a batch
+file. For a command that runs under `--trust`, `doctor` reports the program that
+run would find, the repository's own included, but starts only one outside the
+repository: an interpreter in an activated `.venv` counts as found, unverified.
+A batch file runs through Rust's spawning, which escapes each argument for
+`cmd.exe`, with `NoDefaultCurrentDirectoryInExePath` set and relative
+directories (and without trust, the repository's) left off its `PATH`. An
+explicit path like `.venv/bin/python` runs as written, and commands inside a
 container (`--isolation container`) always run as written.
 
 An extractor on the Rust SDK finds the Git it reads the revision with by the

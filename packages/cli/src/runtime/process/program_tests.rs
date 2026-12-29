@@ -2,7 +2,7 @@
 //! the directory the process runs in or a relative directory, and never by the system's own lookup; a batch file's
 //! arguments escaped by Rust for `cmd.exe`, and its own bare commands never found in the directory it runs in.
 
-use super::{Finding, batch_environment_on, is_bare, located_on, own_program, resolve_bare, search};
+use super::{Finding, batch_environment_on, is_bare, located_on, own_program, probe_path_on, resolve_bare, search};
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -175,12 +175,12 @@ fn a_program_in_the_repository_or_the_working_directory_is_never_found_and_never
         located_on("bin/tool", Some(&search_path), Finding::Trusted, false).unwrap(),
         "bin/tool"
     );
-    // Never in a relative directory, even then.
-    let error = located_on("tool", Some(&path(&[Path::new("bin")])), Finding::Trusted, true).unwrap_err();
-    assert!(
-        error.to_string().contains("only in a relative directory") || error.to_string().contains("isn't on PATH"),
-        "{error}"
-    );
+    // Never in a relative directory, even then; and the failure says it was skipped, whatever the CLI's own directory
+    // holds, since a relative directory is read from where the command runs.
+    for finding in [Finding::Trusted, Finding::Untrusted(&[])] {
+        let error = located_on("tool", Some(&path(&[Path::new("bin")])), finding, true).unwrap_err();
+        assert!(error.to_string().contains("outside its relative directories"), "{error}");
+    }
 }
 
 #[cfg(unix)]
@@ -536,4 +536,49 @@ fn a_bare_name_is_as_rusts_own_lookup_reads_it_so_any_dot_gives_it_an_extension(
         true,
     );
     assert_eq!(found.unwrap(), named.to_string_lossy());
+}
+
+#[test]
+fn the_path_searched_and_kept_is_the_one_the_child_sees() {
+    let scratch = tempfile::tempdir().unwrap();
+    let (first, last) = (scratch.path().join("first"), scratch.path().join("last"));
+    fs::create_dir_all(&first).unwrap();
+    fs::create_dir_all(&last).unwrap();
+    let installed = fs::canonicalize(&last).unwrap().join("tool.exe");
+    fs::write(&installed, "").unwrap();
+    fs::write(fs::canonicalize(&first).unwrap().join("tool.exe"), "").unwrap();
+    let environment = BTreeMap::from([
+        ("PATH".to_owned(), path(&[&first]).to_string_lossy().into_owned()),
+        ("Path".to_owned(), path(&[&last]).to_string_lossy().into_owned()),
+    ]);
+    // On Windows the child sees the last spelling, which replaces an earlier one; both are searched and kept by it.
+    let argv = vec!["tool".to_owned()];
+    let found = resolve_bare(&argv, &environment, Finding::Trusted, true).unwrap();
+    assert_eq!(
+        fs::canonicalize(Path::new(&found[0]).parent().unwrap()).unwrap(),
+        fs::canonicalize(&last).unwrap()
+    );
+    assert_eq!(
+        probe_path_on(&environment, &[], true),
+        [("Path".to_owned(), last.to_string_lossy().into_owned())]
+    );
+    // Elsewhere `Path` is another variable: only `PATH` counts.
+    assert_eq!(
+        probe_path_on(&environment, &[], false),
+        [("PATH".to_owned(), first.to_string_lossy().into_owned())]
+    );
+    let only = BTreeMap::from([("Path".to_owned(), path(&[&last]).to_string_lossy().into_owned())]);
+    assert_eq!(probe_path_on(&only, &[], false), [("PATH".to_owned(), String::new())]);
+}
+
+#[test]
+fn a_program_only_in_the_repository_with_relative_directories_skipped_says_both() {
+    let scratch = tempfile::tempdir().unwrap();
+    let repository = fs::canonicalize(scratch.path()).unwrap().join("repository");
+    file(&repository.join("bin"), "tool.exe");
+    let searched = path(&[&repository.join("bin"), Path::new("relative")]);
+    let error = located_on("tool", Some(&searched), Finding::Untrusted(&[&repository]), true).unwrap_err();
+    let said = error.to_string();
+    assert!(said.contains("only inside the examined repository"), "{said}");
+    assert!(said.contains("relative directories were skipped"), "{said}");
 }

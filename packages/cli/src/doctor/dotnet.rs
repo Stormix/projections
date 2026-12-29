@@ -205,14 +205,14 @@ fn run_host(dotnet: &Path, flag: &str, root: &Path) -> Option<String> {
         .into_iter()
         .filter_map(|name| Some((name.to_owned(), std::env::var(name).ok()?)))
         .collect();
-    // What it runs by a bare name is never found in the checkout or a relative directory.
-    let searched = crate::runtime::probe_path(&environment, &[root]);
-    // Away from any checkout, so no global.json is in the way: in a temporary directory outside it, or not at all.
-    let away = crate::runtime::away(&[root])?;
+    // Away from any checkout, so no global.json is in the way: in a fresh directory outside it, or not at all.
+    let away = crate::runtime::probe_directory(&[root])?;
+    // What it runs by a bare name is never found in the checkout, a relative directory or where it runs.
+    let searched = crate::runtime::probe_path(&environment, &[root, away.path()]);
     super::lookup::asked(
         Command::new(dotnet)
             .arg(flag)
-            .current_dir(away)
+            .current_dir(away.path())
             .env_clear()
             .envs(environment)
             .envs(searched)
@@ -531,5 +531,21 @@ mod tests {
         assert_eq!(super::run_host(&planted, "--list-sdks", checkout.path()), None);
         assert!(!ran.exists(), "the checkout's dotnet ran");
         assert!(super::run_host(&installed, "--list-sdks", checkout.path()).is_some());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn doctor_asks_dotnet_from_a_fresh_directory_of_its_own() {
+        use std::os::unix::fs::PermissionsExt;
+        let (checkout, machine) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+        // It answers only from a probe's own fresh, empty directory, never the shared temporary directory.
+        let script = "#!/bin/sh\ncase \"$(basename \"$PWD\")\" in projections-probe-*) [ -z \"$(ls -A)\" ] && echo '10.0.100 [/opt/dotnet/sdk]';; esac\n";
+        let dotnet = machine.path().join("dotnet");
+        std::fs::write(&dotnet, script).unwrap();
+        std::fs::set_permissions(&dotnet, std::fs::Permissions::from_mode(0o755)).unwrap();
+        assert_eq!(
+            super::run_host(&dotnet, "--list-sdks", checkout.path()).as_deref().map(str::trim),
+            Some("10.0.100 [/opt/dotnet/sdk]")
+        );
     }
 }
