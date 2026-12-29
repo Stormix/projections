@@ -2,14 +2,15 @@ name: Changelog
 # Every pull request adds a changelog fragment (changelog.d/README.md) or carries the `no changelog` label. It reads
 # the pull request's files and labels through the API, so it needs no checkout and finishes in seconds. It runs again
 # when a label is added or removed, so adding the label is enough to pass.
+#
+# No run is ever cancelled. Opening a pull request with a label raises two events at once, and GitHub reports the
+# check of whichever run's check suite is newest, which needn't be the run a concurrency group keeps: a cancelled run's
+# `fragment` could stand as the pull request's check and block it. Instead every run reads the files and labels as they
+# are when it runs, not as its event saw them, so each run, the newest included, judges the latest state.
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review, labeled, unlabeled]
 permissions: {}
-# A pull request's newer event cancels its older run.
-concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
 jobs:
   fragment:
     runs-on: ubuntu-24.04
@@ -22,9 +23,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPOSITORY: ${{ github.repository }}
           NUMBER: ${{ github.event.pull_request.number }}
-          NO_CHANGELOG: ${{ contains(github.event.pull_request.labels.*.name, 'no changelog') }}
         run: |
-          if [ "$NO_CHANGELOG" = true ]; then
+          labels=$(gh api "repos/$REPOSITORY/pulls/$NUMBER" --jq '.labels[].name')
+          if grep -qx 'no changelog' <<< "$labels"; then
             echo "Labelled \"no changelog\": no fragment needed."
             exit 0
           fi
