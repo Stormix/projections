@@ -2,10 +2,12 @@
 // that counts them and opens in place (`foldMassChanges`).
 import {useMemo} from 'react'
 import type {Entity} from '@githubnext/projections-schemas'
+import {messageWord} from '@githubnext/projections-renderer-sdk/presentation'
 import {isMassFold} from '../../mass-fold.js'
 import {useMassFolds as useFolding, type FoldedProps} from '../mass-folds.js'
 import type {GraphCanvasProps} from './props.js'
-import {formatKitMessage, kitWord} from '../../messages.js'
+import {formatKitMessage} from '../../messages.js'
+import {kitMessagesLocale} from '../../constants/messages.js'
 import {useKitMessages} from '../messages.js'
 
 /**
@@ -26,7 +28,7 @@ export function useMassFolds(props: GraphCanvasProps): GraphCanvasProps {
  * as a synthetic card, and a fold's links (the items `isFoldItem` names that are no card) stand for no item of the
  * host's. The props pass through unchanged when nothing folds.
  */
-export function useCanvasFolds<F extends {open: boolean; presents: readonly string[]; label: string}>(
+export function useCanvasFolds<F extends {open: boolean; presents: readonly string[]; label: string; labelLocale?: string | undefined}>(
   props: GraphCanvasProps,
   document: unknown,
   folding: FoldedProps<GraphCanvasProps, F>,
@@ -48,7 +50,9 @@ export function useCanvasFolds<F extends {open: boolean; presents: readonly stri
     syntheticAction: (entity: Entity) => {
       const fold = folds.get(entity.id)
       if (!fold) return syntheticAction?.(entity)
-      return {label: fold.open ? fold.label : formatKitMessage('fold.show', {label: kitWord(fold.label)}, messages), expanded: fold.open}
+      // Its label is a kit message: a word of the locale that message was found in (`labelLocale`).
+      const label = messageWord(fold.label, fold.labelLocale ?? kitMessagesLocale)
+      return {label: fold.open ? fold.label : formatKitMessage('fold.show', {label}, messages), expanded: fold.open}
     },
     aliases: (id: string) => {
       const fold = folds.get(id)

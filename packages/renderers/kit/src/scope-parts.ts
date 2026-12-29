@@ -3,7 +3,7 @@
 import {isContainment} from '@githubnext/projections-renderer-sdk/presentation'
 import type {SummaryNoun} from '@githubnext/projections-renderer-sdk/protocol'
 import {kindCountWords} from './counts.js'
-import {formatKitMessage, kitMessages, kitWord, type KitMessages} from './messages.js'
+import {formatKitMessage, kitMessages, kitMessageWord, type KitMessages} from './messages.js'
 import type {Entity, Extraction} from '@githubnext/projections-schemas'
 import type {ComparisonModel} from './model.js'
 
@@ -90,7 +90,10 @@ export function foldLabel(
     else return formatKitMessage(open ? 'fold.hide-unchanged-kind' : 'fold.unchanged-kind', {count, kind}, messages)
   }
   // The kit's own words, so a list says them as words rather than isolating them as data.
-  const texts = sorted.map(([kind, count]) => kitWord(kindCountWords(count, kind, noun(kind), messages)))
+  const texts = sorted.map(([kind, count]) => {
+    const words = noun(kind)
+    return kitMessageWord(kindCountWords(count, kind, words, messages), messages, words ? 'count.noun' : 'count.kind')
+  })
   return formatKitMessage(open ? 'fold.hide-kinds' : 'fold.unchanged-kinds', {counts: texts}, messages)
 }
 

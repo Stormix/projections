@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {formatHostMessage, hostMessages, hostWord, spokenAround} from '../dist/index.js'
+import {formatHostMessage, hostMessages, hostWord, resolveHostMessages, spokenAround} from '../dist/index.js'
 import {messageArguments} from '@githubnext/projections-renderer-sdk/presentation'
 
 test("every one of the host's words has a stable ID, an English default, and parses as MessageFormat 2", () => {
@@ -68,4 +68,28 @@ test("the host's messages with arguments say today's English, its own words unis
     'Show only \u2068service\u2069 removed',
   )
   assert.equal(formatHostMessage('summary.show-only-kind-delta', {kind: '', delta: 'modified'}), 'Show only these items modified')
+})
+
+test("a host's catalogs word the host in the viewer's chain, after any override, each in the locale it was found in", t => {
+  t.mock.method(console, 'error', () => undefined)
+  const catalogs = {
+    fr: {
+      'filter.label': '{{Filtrer}}',
+      'notices.dismiss': '.input {$count :integer}\n.match $count\none {{Fermer l’avis}}\n* {{Fermer ces {$count} avis}}',
+      'settings.label': 'Réglages {$oops}',
+    },
+    // A key that isn't a locale is left out, as the resolver leaves it out.
+    'not a tag!': {'filter.label': 'Bad'},
+  }
+  const words = resolveHostMessages({'scope.changes': 'Delta'}, {locale: 'fr-CA', catalogs})
+  // A word without arguments is MessageFormat 2 too, said as formatted.
+  assert.equal(words['filter.label'], 'Filtrer')
+  assert.equal(words['scope.changes'], 'Delta')
+  // A wording with other arguments than its English is left out: English.
+  assert.equal(words['settings.label'], 'Settings')
+  // French plurals: 0 and 1 are `one` in French.
+  assert.equal(formatHostMessage('notices.dismiss', {count: 0}, words), 'Fermer l’avis')
+  assert.equal(formatHostMessage('notices.dismiss', {count: 1200}, words), 'Fermer ces 1\u202f200 avis')
+  // A fallback is English, its numbers too.
+  assert.equal(formatHostMessage('notices.moved', {count: 1200}, words), 'The 1,200 notices moved to About this projection.')
 })

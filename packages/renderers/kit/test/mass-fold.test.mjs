@@ -365,3 +365,15 @@ test('the items a changed relationship joins carry its change, so a picture that
 test("a fold's label still takes a locale where it took one, saying the kit's English", () => {
   assert.equal(massFoldLabel(48, 'removed', 'table', {singular: 'table', plural: 'tables'}, false, 'en-US'), '48 tables removed')
 })
+
+test('a fold carries the locale its closed label was found in, for a message it is nested in', async () => {
+  const {resolveKitMessages} = await import('../dist/messages.js')
+  const arabic = resolveKitMessages(undefined, {
+    locale: 'ar',
+    catalogs: {ar: {'fold.changed-kind': '{$kind} ({$count :integer}) {$status}'}},
+  })
+  const [translated] = foldMassChanges(model, {messages: arabic}).folds.values()
+  assert.equal(translated.labelLocale, 'ar')
+  const [english] = foldMassChanges(model).folds.values()
+  assert.equal(english.labelLocale, 'en')
+})

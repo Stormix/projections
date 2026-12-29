@@ -58,13 +58,18 @@ import {useSummaryReport} from './summary.js'
 import {useDetailsReport} from './details.js'
 import {uncheckedSurfacesAttribute} from '../../surfaces.js'
 import {stateHeight} from '../../constants/react.js'
-import {resolveKitMessages} from '../../messages.js'
-import {KitMessagesContext, statusRoom, useKitMessage} from '../messages.js'
+import {KitMessagesContext, RendererMessagesContext, statusRoom, useFrameMessages, useKitMessage, type RendererWords} from '../messages.js'
 
 const ignoreSelect = () => undefined
 
 /** Connects a kit renderer component to its host through the renderer frame protocol. */
-export function KitRenderer({component: Renderer, options}: {component: ComponentType<RendererProps>; options: MountOptions}) {
+export function KitRenderer({
+  component: Renderer,
+  options,
+}: {
+  component: ComponentType<RendererProps>
+  options: MountOptions<RendererWords>
+}) {
   const interactive = options.interactions !== false
   const listeners = useRef(new Set<(id: string) => void>())
   // The kit reads a change's context (`changesScope`) and the comparison's groups, so its renderers are sent them.
@@ -220,7 +225,7 @@ export function KitRenderer({component: Renderer, options}: {component: Componen
   const unchanged = showsNoChanges(resolved, filter)
 
   // The kit's words, with the renderer's own replacements.
-  const messages = useMemo(() => resolveKitMessages(options.messages), [options.messages])
+  const {messages, rendererWords} = useFrameMessages(options, renderer.environment, init)
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key !== 'Escape' || selected === null) return
@@ -350,7 +355,9 @@ export function KitRenderer({component: Renderer, options}: {component: Componen
                         <ScopeLandingContext value={reportLanding}>
                           <ScopeSwitchContext value={subscribeSwitch}>
                             <KitMessagesContext value={messages}>
-                              <SentenceSplitterProvider splitter={options.sentenceSplitter}>{content()}</SentenceSplitterProvider>
+                              <RendererMessagesContext value={rendererWords}>
+                                <SentenceSplitterProvider splitter={options.sentenceSplitter}>{content()}</SentenceSplitterProvider>
+                              </RendererMessagesContext>
                             </KitMessagesContext>
                           </ScopeSwitchContext>
                         </ScopeLandingContext>

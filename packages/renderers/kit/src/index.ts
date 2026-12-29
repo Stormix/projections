@@ -40,7 +40,10 @@ export type * from './graph-transition.js'
 export * from './emphasis.js'
 export {
   formatKitMessage,
+  kitCatalogProblems,
   kitMessageProblems,
+  type KitCatalog,
+  type KitCatalogs,
   kitWord,
   kitMessages,
   type KitMessageArguments,

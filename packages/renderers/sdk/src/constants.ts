@@ -139,7 +139,7 @@ export const domainNameSuffixes: readonly string[] = ['ai', 'co', 'com', 'dev', 
 
 /**
  * The language of every noun a message words (`:kit:noun`), whose plural rules choose its form: English, the language
- * nouns are declared in until catalogs give them others (decision 0095).
+ * nouns are declared in until catalogs give them others (decision 0099).
  */
 export const nounLocale = 'en'
 

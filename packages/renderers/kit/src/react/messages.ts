@@ -2,7 +2,11 @@
 // applied, and every component reads them here.
 import {createContext, createElement, Fragment, isValidElement, use, useMemo, type CSSProperties, type ReactNode} from 'react'
 import {
+  argumentsProblem,
   formatKitMessageParts,
+  resolveKitMessages,
+  type KitMessageId,
+  localeOf,
   kitMessageIds,
   kitMessages,
   type KitMessageArguments,
@@ -10,7 +14,15 @@ import {
   type KitMessageWithArguments,
   type KitWordId,
 } from '../messages.js'
-import {formatMessage, formatMessageParts, keyed, type MessagePiece} from '@githubnext/projections-renderer-sdk/presentation'
+import {
+  formatMessage,
+  formatMessageParts,
+  keyed,
+  localeChain,
+  messageResolver,
+  type MessagePiece,
+  type ResolvedMessage,
+} from '@githubnext/projections-renderer-sdk/presentation'
 import {kitMessagesLocale} from '../constants/messages.js'
 import {statusLabels, statusMessageIds, type StatusPart} from '../emphasis.js'
 import {wideCharacterAdvance} from '../constants/react.js'
@@ -28,8 +40,129 @@ export function useKitMessage<Id extends KitMessageWithArguments>(id: Id, args: 
 export function useKitMessage(id: KitWordId | KitMessageWithArguments, args?: KitMessageArguments[KitMessageWithArguments]): string {
   const messages = use(KitMessagesContext)
   if (args === undefined) return messages[id]
-  else return formatMessage(messages[id], kitMessagesLocale, args)
+  else return formatMessage(messages[id], localeOf(messages, id), args)
 }
+
+/** A renderer's own words for a frame: each of its messages, resolved (`useFrameMessages`). */
+export type RendererMessages = (id: string) => ResolvedMessage | undefined
+
+/** No renderer words: outside a renderer, a renderer's words are its English (`defineMessages`). */
+const noRendererMessages: RendererMessages = () => undefined
+
+/** The renderer's own words for its components (`defineMessages`' `useMessage`). */
+export const RendererMessagesContext = createContext<RendererMessages>(noRendererMessages)
+
+/** Replacements of a renderer's words that already reported their problem, so each reports once. */
+const reported = new Set<string>()
+
+/** Whether `override` may replace `english`: MessageFormat 2 taking the same arguments, else reported once. */
+function sameArguments(english: string, override: unknown, where: string): override is string {
+  if (typeof override !== 'string' || override.trim() === '') return false
+  const problem = argumentsProblem(english, override)
+  if (problem === undefined) return true
+  if (!reported.has(`${where}\u0000${override}`)) {
+    reported.add(`${where}\u0000${override}`)
+    // eslint-disable-next-line no-console -- a renderer author's mistake: the message says its English instead
+    console.error(`${where} ${problem}; the English is used instead.`)
+  }
+  return false
+}
+
+/**
+ * A renderer's own `words` (its English, `MountOptions.words`) for a frame of `locale`: each message's override
+ * (`messages`) if it has one, else the first locale of the chain whose catalog (`catalogs`) has it, else its English.
+ */
+export function rendererMessages(
+  words: RendererWords | undefined,
+  overrides: Readonly<Record<string, string | undefined>> | undefined,
+  catalogs: Readonly<Record<string, Readonly<Record<string, string | undefined>>>> | undefined,
+  locale: string | undefined,
+): RendererMessages {
+  if (!words) return noRendererMessages
+  const own = (catalog: Readonly<Record<string, string | undefined>> | undefined, where: string) =>
+    Object.fromEntries(
+      Object.entries(words).flatMap(([id, english]) =>
+        sameArguments(english, catalog?.[id], `${where}['${id}']`) ? [[id, catalog[id]]] : [],
+      ),
+    )
+  const replaced = own(overrides, 'MountOptions.messages')
+  const translated = Object.fromEntries(
+    Object.entries(catalogs ?? {}).map(([tag, catalog]) => [tag, own(catalog, `MountOptions.catalogs.${tag}`)]),
+  )
+  const resolve = messageResolver(localeChain(locale), [translated, {[kitMessagesLocale]: words}])
+  return id => {
+    const override = Object.hasOwn(replaced, id) ? replaced[id] : undefined
+    return override === undefined ? resolve(id) : {source: override, locale: kitMessagesLocale}
+  }
+}
+
+/** The words and catalogs a renderer mounts with (`MountOptions`), as `useFrameMessages` reads them. */
+interface FrameWords {
+  messages?: Readonly<Record<string, string | undefined>> | undefined
+  catalogs?: Readonly<Record<string, Readonly<Record<string, string | undefined>>>> | undefined
+  words?: RendererWords | undefined
+}
+
+/**
+ * The kit's words and the renderer's own for a frame: the renderer's overrides (`messages`) and catalogs (`catalogs`)
+ * resolved in the chain of the frame's locale (`environment`'s, else `init`'s), over the kit's English and the
+ * renderer's (`words`).
+ */
+export function useFrameMessages(
+  options: FrameWords,
+  environment: {locale?: string | undefined} | undefined,
+  init: {locale?: string | undefined} | undefined,
+): {messages: KitMessages; rendererWords: RendererMessages} {
+  // The host's latest environment says the frame's locale, else its `init`.
+  const locale = (environment ?? init)?.locale
+  const {messages: overrides, catalogs, words} = options
+  const messages = useMemo(() => resolveKitMessages(overrides, {locale, catalogs}), [overrides, catalogs, locale])
+  const rendererWords = useMemo(() => rendererMessages(words, overrides, catalogs, locale), [words, overrides, catalogs, locale])
+  return {messages, rendererWords}
+}
+
+/** A renderer's own English messages by ID, declared as `kitMessages` is: what `defineMessages` takes. */
+export type RendererWords = Readonly<Record<string, string>>
+
+/** No words of a renderer's own: a renderer that words only the kit's IDs. */
+// eslint-disable-next-line @typescript-eslint/no-generated-empty-object-type -- no IDs, so a catalog takes only the kit's
+export type NoRendererWords = Readonly<Record<never, string>>
+
+/**
+ * One language's catalog for a renderer whose own words are `W`: some of the kit's words and some of the renderer's,
+ * typed by their English, so an ID neither has fails to type-check.
+ */
+export type RendererCatalog<W extends RendererWords = NoRendererWords> = Partial<Record<KitMessageId | (keyof W & string), string>>
+
+/**
+ * A renderer's own words: `words`, its English messages by stable ID (MessageFormat 2), declared once as the kit's are,
+ * and `useMessage(id, args?)`, typed by them, which says one in the frame's language: an override
+ * (`MountOptions.messages`), else a catalog of the viewer's locale chain (`MountOptions.catalogs`), else its English,
+ * formatted in the locale it was found in. Mount the renderer with `words`, so the host's catalogs can translate them.
+ *
+ * ```tsx
+ * export const {words, useMessage} = defineMessages({'tools.heading': 'Tools', 'tools.count': '{$count :integer} tools'})
+ * mountRenderer(View, {name: 'tools', capabilities, words, catalogs: {fr: {'tools.heading': 'Outils'}}})
+ * ```
+ */
+export function defineMessages<const W extends RendererWords>(
+  words: W,
+): {words: W; useMessage: (id: keyof W & string, args?: Readonly<Record<string, unknown>>) => string} {
+  const useMessage = (id: keyof W & string, args: Readonly<Record<string, unknown>> = {}): string => {
+    const found = use(RendererMessagesContext)(id) ?? {source: words[id] ?? id, locale: kitMessagesLocale}
+    return formatMessage(found.source, found.locale, args)
+  }
+  return {words, useMessage}
+}
+
+/**
+ * `useKitMessage` as `kit/react` exported it in 0.13.0, for renderers that read one of the kit's words.
+ *
+ * @deprecated The kit's components read its words themselves: give its helpers the kit's words with
+ * `useKitMessages()`, and say a renderer's own words with `defineMessages`' `useMessage`. Its removal is tracked in
+ * githubnext/projections#2006.
+ */
+export const exportedUseKitMessage = useKitMessage
 
 /**
  * One of the kit's messages with arguments in pieces (`formatKitMessageParts`): its text, and each argument given as an
@@ -51,14 +184,14 @@ export function messageNodes(pieces: readonly MessagePiece[]): ReactNode[] {
 }
 
 /** The words of `id` in `messages` around `values`, if each appears once, in order; else undefined. */
-function gapsAround(source: string, values: readonly string[]): string[] | undefined {
+function gapsAround(source: string, locale: string, values: readonly string[]): string[] | undefined {
   // A value stands for an element drawn on its own: each its own marker, so the pieces say which is where.
   const markers = values.map(name => ({name}))
   const args = Object.fromEntries(values.map((name, index) => [name, markers[index]]))
   const gaps: string[] = []
   let gap = ''
   const seen: unknown[] = []
-  for (const piece of formatMessageParts(source, kitMessagesLocale, args, {isolate: false})) {
+  for (const piece of formatMessageParts(source, locale, args, {isolate: false})) {
     if (piece.type === 'value') {
       seen.push(piece.value)
       gaps.push(gap)
@@ -80,7 +213,7 @@ export function spokenGaps<Id extends KitMessageWithArguments>(
   values: readonly (keyof KitMessageArguments[Id] & string)[],
   messages: KitMessages,
 ): string[] {
-  return gapsAround(messages[id], values) ?? gapsAround(kitMessages[id], values) ?? []
+  return gapsAround(messages[id], localeOf(messages, id), values) ?? gapsAround(kitMessages[id], kitMessagesLocale, values) ?? []
 }
 
 /**

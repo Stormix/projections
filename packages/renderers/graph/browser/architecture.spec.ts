@@ -1076,7 +1076,7 @@ test("one revision's reach view lists the first dozen entry points of each kind,
   await expect(more).toHaveAttribute('aria-expanded', 'false')
   await more.click()
   await expect(routes).toHaveCount(41)
-  await expect(frame.getByRole('button', {name: 'Hide 29 more routes'})).toHaveAttribute('aria-expanded', 'true')
+  await expect(frame.getByRole('button', {name: /^Hide \u2068?29 more routes\u2069?$/u})).toHaveAttribute('aria-expanded', 'true')
 })
 
 test('in the diff, a reach that starts to write says both: it called, it writes', async ({page}) => {

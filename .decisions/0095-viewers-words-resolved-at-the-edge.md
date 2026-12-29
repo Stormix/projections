@@ -1,11 +1,11 @@
 ---
 id: '0095'
 title: Viewers read projections in their language; producers emit structured messages, and catalogs word them at the edge
-status: accepted
+status: superseded
 date: 2026-12-27
 kind: decision
 supersedes: []
-superseded_by: []
+superseded_by: ['0099']
 keywords:
   - i18n
   - l10n

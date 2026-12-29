@@ -23,9 +23,10 @@ A renderer with its own entry passes the same `messages` to `mountRenderer`. A
 blank word keeps its English, except `legend.entity-kinds`, which a blank word
 leaves out of the legend.
 
-The kit's components read them with `useKitMessage(id)`, which a renderer's own
-components can call too, for example `useKitMessage(statusMessageIds[status])`
-for a change's word. `statusLabels` is still the English.
+The kit's components read them themselves; a renderer gives the kit's
+framework-free helpers that word a change (`statusParts`, `describeChange`,
+`foldLabel`) its words with `useKitMessages()`. `statusLabels` is still the
+English. A renderer's own words are its own catalog (`defineMessages`, below).
 
 The kit's words with arguments (a count, a noun, a name) are Unicode
 MessageFormat 2 messages in the same catalog, each a whole sentence:
@@ -51,10 +52,9 @@ word starts with; the
 [functions](../design/proposals/internationalization.md#functions) lists them
 all. A replacement that isn't MessageFormat 2, or takes other arguments than the
 English, keeps the English and logs an error; `kitMessageProblems` lists them
-for a renderer's own tests. A renderer's own components format one of them with
-`useKitMessage(id, args)`, whose arguments are typed by the ID, or
-`formatKitMessage(id, args, messages)` outside React. An argument that is data
-(a label, a path) is wrapped in Unicode's first-strong isolates (U+2068 and
+for a renderer's own tests. `formatKitMessage(id, args, messages)` formats one
+outside the kit's components, its arguments typed by the ID. An argument that is
+data (a label, a path) is wrapped in Unicode's first-strong isolates (U+2068 and
 U+2069), so a right-to-left label can't reorder the sentence around it; nouns,
 lists and numbers aren't, so a fold's label keeps its length.
 
@@ -67,6 +67,68 @@ takes `{isolate: false}` for them. Where the values are drawn on their own, the
 kit puts the message's words around them in visually hidden text, in the
 message's order (`spokenGaps`), so a replacement keeps `$before` before
 `$after`.
+
+## A renderer's own words
+
+A renderer declares its own words as the kit declares its: one typed catalog of
+English defaults, each a whole MessageFormat 2 message with a stable ID.
+`defineMessages` gives back the words and `useMessage(id, args?)`, typed by
+them, so an ID the renderer doesn't have fails to type-check:
+
+```tsx
+import {defineMessages, mountRenderer} from '@githubnext/projections-sdk/kit/react'
+
+export const {words, useMessage} = defineMessages({
+  /** The heading of the list of tools. */
+  'tools.heading': 'Tools',
+  /** How many tools the list holds. */
+  'tools.count': '{$count :integer} tools',
+})
+
+function Tools({count}: {count: number}) {
+  return <h2>{useMessage('tools.heading')} ({useMessage('tools.count', {count})})</h2>
+}
+
+mountRenderer(View, {name: 'tools', capabilities, words})
+```
+
+`messages` rewords a renderer's own words as it does the kit's.
+
+## In the viewer's language
+
+Languages are data, passed as `MountOptions.catalogs` (or a view's
+`options.catalogs`): a map from a BCP 47 locale to a catalog of the kit's words
+and the renderer's own in that language, typed by their English, so an ID
+neither has fails to type-check, and fails to mount for a plain JavaScript
+caller. A renderer keeps each language as a TypeScript module beside its English
+(`messages.fr.ts`), with notes for translators as doc comments, and its build
+imports them: nothing loads a catalog at run time, and an exported page carries
+only the catalogs it was given.
+
+```tsx
+// messages.pt-BR.ts
+import type {RendererCatalog} from '@githubnext/projections-sdk/kit/react'
+import type {words} from './messages.js'
+
+export const ptBR: RendererCatalog<typeof words> = {
+  'status.added': 'Adicionado',
+  /** "Ferramentas" is the usual word in Brazilian docs. */
+  'tools.heading': 'Ferramentas',
+}
+
+// view.tsx
+export const options: ViewOptions<typeof words> = {words, catalogs: {'pt-BR': ptBR}}
+```
+
+The frame's locale (the viewer's) chooses among them one message at a time: an
+override in `messages` first, then its locale (`pt-BR`), each shorter tag
+(`pt`), then English. A message keeps the locale it was found in and is
+formatted there, its plurals and numbers included, so an English fallback reads
+as English. Every message in a catalog is MessageFormat 2, one without arguments
+included (`{{…}}` quotes text that would otherwise need escaping), while an
+override of a word without arguments in `messages` is said as written. A
+translation that isn't MessageFormat 2, or takes other arguments than its
+English, is left out with an error, and the next locale's is said.
 
 These kit words with arguments still say their English, until the kit words them
 as messages too:

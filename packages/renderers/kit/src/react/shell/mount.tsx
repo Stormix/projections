@@ -3,6 +3,8 @@ import {createRoot} from 'react-dom/client'
 import type {RendererAccepts} from '@githubnext/projections-renderer-sdk/protocol'
 import {KitRenderer} from './kit-renderer.js'
 import type {MountOptions, RendererProps} from './props.js'
+import {kitCatalogProblems} from '../../messages.js'
+import type {NoRendererWords, RendererWords} from '../messages.js'
 
 /** The renderer mounted in a document's `#root`, kept on the element so a re-run kit module finds it too. */
 const mounted = Symbol.for('projections.kit.mounted')
@@ -15,10 +17,13 @@ type MountedContainer = HTMLElement & {[mounted]?: {unmount: () => void}}
  * entry, first unmounts the earlier renderer. No StrictMode: its doubled
  * effects would connect to the host, and post `ready`, twice.
  */
-export function mountRenderer<const A extends readonly RendererAccepts[] | undefined = undefined>(
-  component: ComponentType<RendererProps<NoInfer<A>>>,
-  options: MountOptions & {accepts?: A},
-): {unmount: () => void} {
+export function mountRenderer<
+  const A extends readonly RendererAccepts[] | undefined = undefined,
+  const W extends RendererWords = NoRendererWords,
+>(component: ComponentType<RendererProps<NoInfer<A>>>, options: MountOptions<W> & {accepts?: A}): {unmount: () => void} {
+  // What a plain JavaScript caller's words would fail to type-check for, it fails to mount for.
+  const problems = kitCatalogProblems(options.catalogs, options.messages, options.words)
+  if (problems.length) throw new Error(`mountRenderer: ${problems.join('; ')}`)
   const container: MountedContainer | null = document.getElementById('root')
   if (!container) throw new Error('The renderer document has no #root element')
   container[mounted]?.unmount()

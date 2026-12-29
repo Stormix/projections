@@ -3,6 +3,7 @@ import {isContainment} from '@githubnext/projections-renderer-sdk/presentation'
 import type {Extraction} from '@githubnext/projections-schemas'
 import type {ComparisonModel} from '../model.js'
 import {sides, type Side} from '../scope-parts.js'
+import {kitMessages, localeOf} from '../messages.js'
 import {massFoldLabel, massFoldMinimum, massFoldPrefix, sideOf, type MassFold, type MassFoldOptions, type MassStatus} from './model.js'
 
 /** Each side's containment: what holds each entity row, and what each holds. */
@@ -140,8 +141,10 @@ export function foldGroups<X extends Extraction>(
       stack.push(...(tree.childrenOf[side].get(item) ?? []).filter(child => rows.get(child)?.status === status).toReversed())
     }
     if (!opened) for (const member of members) folding.hidden.set(member, id)
-    const label = massFoldLabel(items.length, status, kind, options.noun?.(kind), opened, options.messages)
-    folding.folds.set(id, {id, status, kind, items, presents: members, open: opened, label})
+    const noun = options.noun?.(kind)
+    const label = massFoldLabel(items.length, status, kind, noun, opened, options.messages)
+    const labelLocale = localeOf(options.messages ?? kitMessages, noun ? 'fold.changed' : 'fold.changed-kind')
+    folding.folds.set(id, {id, status, kind, items, presents: members, open: opened, label, labelLocale})
     folding.stands.set(id, items)
     const entity: X['entities'][number] = {id, kind, label, data: {count: items.length, ...(opened ? {open: true} : {})}}
     folding.rows.push({id, [side]: entity, status, correspondence: 'exact'})

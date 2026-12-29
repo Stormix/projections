@@ -23,7 +23,7 @@ import type {EmphasisOf} from '../../emphasis.js'
 import type {ComparisonModel} from '../../model.js'
 import type {ScopedParts, ScopeView} from '../../scope.js'
 import type {ScheduledStep} from '../../timeline.js'
-import type {KitMessageId} from '../../messages.js'
+import type {NoRendererWords, RendererCatalog, RendererWords} from '../messages.js'
 
 /**
  * The extraction type a renderer receives: `RendererProps<'database/v0'>` types a renderer of one domain
@@ -231,8 +231,11 @@ export type StepSlotsOf = (
   context: {model: ComparisonModel; controls: Record<string, ControlValue>; travel: 1 | -1},
 ) => readonly (number | undefined)[]
 
-/** How `mountRenderer` connects a renderer component to its host. */
-export interface MountOptions {
+/**
+ * How `mountRenderer` connects a renderer component to its host. `W` is the renderer's own English words
+ * (`defineMessages`), whose IDs `messages` and `catalogs` may word beside the kit's.
+ */
+export interface MountOptions<W extends RendererWords = NoRendererWords> {
   /** Bundle name, used for `data-renderer` on the root element. */
   name: string
   /**
@@ -348,7 +351,18 @@ export interface MountOptions {
    * mountRenderer(View, {name: 'catalog', capabilities, messages: {'status.added': 'Añadido', 'table.change-heading': 'Cambio'}})
    * ```
    */
-  messages?: Partial<Record<KitMessageId, string>>
+  messages?: RendererCatalog<W>
+  /**
+   * Catalogs by BCP 47 locale, each the kit's words and the renderer's own (`words`) in one language, typed by their
+   * English, so an ID neither has fails to type-check (and to mount):
+   * `{fr: {'status.added': 'Ajouté', 'tools.heading': 'Outils'}}`. The frame's locale (the viewer's) chooses among them
+   * one message at a time: its locale (`fr-CA`), each shorter tag (`fr`), then English. An override in `messages`
+   * comes before a catalog, message by message. Catalogs are data the renderer's build imports (a `messages.fr.ts`
+   * beside its English): nothing loads one at run time.
+   */
+  catalogs?: Readonly<Record<string, RendererCatalog<W>>>
+  /** The renderer's own English words (`defineMessages`), which `useMessage` says and `messages` and `catalogs` word. */
+  words?: W
   /**
    * Splits every passage the renderer draws into sentences (`PassageDiff`, and `useSentenceSplitter` for passages of
    * your own) in place of the SDK's own rules, such as `nlcstSplitter(ParseEnglish)` from `parse-english`. A
@@ -371,4 +385,4 @@ export interface MountOptions {
  * export const options: ViewOptions = {nouns: {service: {singular: 'service', plural: 'services'}}}
  * ```
  */
-export type ViewOptions = Omit<MountOptions, 'name' | 'capabilities' | 'accepts'>
+export type ViewOptions<W extends RendererWords = NoRendererWords> = Omit<MountOptions<W>, 'name' | 'capabilities' | 'accepts'>
