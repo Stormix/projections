@@ -250,3 +250,9 @@ export const trayCountSpacing = {inkStart: 2, inkEnd: 9, markGap: 2, pairGap: 8}
 
 /** The `ch` a wide character (Han, kana, Hangul, fullwidth forms) takes in a status cell's reserved room: two, as in a terminal. */
 export const wideCharacterAdvance = 2
+
+/**
+ * Where in a card's step one value of its text gives way to another (`valueSwap`): Before's fades out until here and
+ * After's fades in from here, so the two are never drawn over each other.
+ */
+export const valueSwapAt = 0.5

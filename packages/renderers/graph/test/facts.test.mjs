@@ -17,6 +17,7 @@ import {
   cardChanges,
   metricFields,
   shownMetrics,
+  eitherUnionForm,
   parallelKinds,
   pointerField,
   unknownIconFacts,
@@ -513,6 +514,20 @@ test('an unchanged card stays compact when it shares a changed metric', async ()
 
   const named = cardFacts(metricsModel, {...options, metrics: [{field: 'files', unit: 'files'}]})
   assert.deepEqual(named.metrics(neighbor), [{path: '/data/files', unit: 'files', value: '2.9K'}])
+
+  // The changed card keeps those digits at every frame, its endpoints included: its form is taken over both revisions,
+  // which it says, so the endpoint check reports it as exempt. The unchanged card, at its own precision, doesn't.
+  const row = id => metricsModel.entities.find(entry => entry.id === id)
+  const [changed, unchanged] = [row('fixtures'), row('docs')]
+  for (const marked of [facts, named]) {
+    assert.match(marked.unionForm(changed), /as precisely as it takes to tell its two values apart/u)
+    assert.equal(marked.unionForm(unchanged), undefined)
+  }
+  // A presentation's own union form still applies, row by row, to the cards a header number doesn't mark.
+  const shared = shown => (shown.after?.id === 'docs' ? 'listed in both' : undefined)
+  const either = eitherUnionForm(facts.unionForm, shared)
+  assert.match(either(changed), /tell its two values apart/u)
+  assert.equal(either(unchanged), 'listed in both')
 })
 
 test("a field naming icons picks each card's icon; an unknown name draws none and the summary warns of it", async () => {

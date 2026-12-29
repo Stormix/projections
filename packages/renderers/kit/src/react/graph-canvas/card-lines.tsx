@@ -27,6 +27,7 @@ import {MethodPill, withoutMethod} from './svg-http-method.js'
 import {LabelLines, afterMethod, runsFont} from './card-label.js'
 import {relabelRise, minimumKind, minimumNote} from '../../constants/react.js'
 import {rollRounded, versionColumns, versionRollRuns, type VersionColumn} from '../../version-roll.js'
+import {valueSwap} from './revision-mix.js'
 
 /** The text of a label's lines, joined. */
 const linesText = (lines: readonly (readonly LabelRun[])[]): string => lines.map(runsText).join('')
@@ -253,9 +254,9 @@ export function CardLines({node, text, reducedMotion = false}: {node: Transition
 }
 
 /**
- * The detail at the right of a card's kind line (a file's path line). When it differs between revisions, the two
- * crossfade, except a version (`versionColumns`) shown whole, which rolls while the card's step runs
- * (`VersionRoll`), never wider than the wider revision; with reduced motion it crossfades too.
+ * The detail at the right of a card's kind line (a file's path line). When it differs between revisions, one gives
+ * way to the other (`valueSwap`), never drawn over it, except a version (`versionColumns`) shown whole, which rolls
+ * while the card's step runs (`VersionRoll`), never wider than the wider revision; with reduced motion it gives way too.
  */
 function CardDetail({node, text, reducedMotion}: {node: TransitionNode; text: CardLinesLayout; reducedMotion: boolean}) {
   const {textRight, kindY, details, shownDetails} = text
@@ -264,7 +265,8 @@ function CardDetail({node, text, reducedMotion}: {node: TransitionNode; text: Ca
   const rolling = !reducedMotion && whole && node.local > 0 && node.local < 1 && was !== undefined && now !== undefined
   const columns = rolling ? versionColumns(was, now) : undefined
   if (columns) return <VersionRoll columns={columns} progress={node.local} x={textRight} y={kindY} />
-  return was !== now && node.before && node.after
+  // Details that differ but are cut to the same text are drawn once, as that text, so they never blink out mid-step.
+  return was !== now && shownDetails[0] !== shownDetails[1] && node.before && node.after
     ? shownDetails.map((shown, index) =>
         shown ? (
           <text
@@ -274,7 +276,7 @@ function CardDetail({node, text, reducedMotion}: {node: TransitionNode; text: Ca
             textAnchor="end"
             {...identifier}
             className="node-detail"
-            opacity={index ? node.local : 1 - node.local}
+            opacity={valueSwap(node.local)[index]}
           >
             {shown}
           </text>

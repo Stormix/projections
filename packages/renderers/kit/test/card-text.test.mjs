@@ -775,7 +775,7 @@ test('the diff never marks a presentation field shown as a badge, a header numbe
   assert.match(diffed, /pk-svg-was[^>]*>20<\/tspan>.*pk-svg-now[^>]*>24<\/tspan> lines/su)
   assert.match(numbers(undeclared, 1, true), /pk-svg-was[^>]*>10<\/tspan>/u)
   // While scrubbing, each revision still shows its own value.
-  assert.match(numbers(model, 0.5, false), />10 KB<.*>12 KB</su)
+  assert.match(numbers(model, 0.5, false), />10<tspan visibility="hidden"> KB<.*>12<tspan visibility="hidden"> KB<.*>KB<\/text>/su)
   // A detail showing a presentation field reads as the after revision's, with no transition.
   const detail = item => String(item.data.size)
   const kindLine = (presented = new Set(['display', 'size'])) =>
@@ -879,6 +879,47 @@ test('the diff never marks a presentation field shown as a badge, a header numbe
     }).lines.find(line => line.className === 'node-detail'),
     undefined,
   )
+})
+
+test('a changing number gives way to the other, never drawn over it, and its unit holds still', async () => {
+  const {createElement} = await import('react')
+  const {renderToStaticMarkup} = await import('react-dom/server')
+  const {metricLayout} = await import('../dist/card-metrics.js')
+  const {HeaderMetrics} = await import('../dist/react/graph-canvas/header-metrics.js')
+  const {valueSwap} = await import('../dist/react/graph-canvas/revision-mix.js')
+  const read = item => [{path: '/data/files', unit: 'files', value: item.data.files}]
+  const row = {before: one({data: {files: '2.893K'}}).after, after: one({data: {files: '2.89K'}}).after}
+  const text = {metrics: metricLayout(row, read, false, 1), textRight: 0, kindY: 0}
+  for (let step = 0; step <= 100; step++) {
+    const local = step / 100
+    const [before, after] = valueSwap(local)
+    assert.ok(before === 0 || after === 0, `at ${local} only one value is drawn: ${before}, ${after}`)
+    const markup = renderToStaticMarkup(createElement(HeaderMetrics, {text, diff: false, local}))
+    const units = [...markup.matchAll(/<text[^>]*>files<\/text>/gu)]
+    if (local > 0 && local < 1) {
+      // While the step plays, each value's text carries its unit's room hidden; the unit is drawn once, holding still.
+      assert.equal(units.length, 1, `at ${local}: ${markup}`)
+      assert.ok(!/opacity/u.test(units[0][0]), `at ${local} the unit holds still`)
+    } else {
+      // At Before and After the value carries its unit, as an unchanged slot draws it.
+      assert.equal(units.length, 0, `at ${local}: ${markup}`)
+      assert.match(markup, local ? /opacity="1"[^>]*>2\.89K files</u : /opacity="1"[^>]*>2\.893K files</u)
+    }
+  }
+  assert.deepEqual(valueSwap(0), [1, 0])
+  assert.deepEqual(valueSwap(1), [0, 1])
+  // Two details cut to the same text stay drawn, once, mid-step.
+  const {CardLines, cardLinesLayout} = await import('../dist/react/graph-canvas/card-lines.js')
+  const long = (end, id = 'a') => ({id, kind: 'package', label: 'p', data: {version: `1.0.0-${'x'.repeat(40)}${end}`}})
+  const pair = {before: long('1'), after: long('2')}
+  const drawing = {props: {textScale: 1, detail: item => item.data.version, labelLines: 1}, kindOf: () => undefined}
+  const node = {...pair, id: 'a', x: 0, y: 0, width: 200, height: 60, opacity: 1, local: 0.5, group: false, status: 'modified'}
+  const lines = cardLinesLayout(node, pair.after, drawing, false)
+  assert.equal(lines.shownDetails[0], lines.shownDetails[1])
+  const markup = renderToStaticMarkup(createElement(CardLines, {node, text: lines}))
+  const details = [...markup.matchAll(/<text[^>]*class="node-detail"[^>]*>/gu)].map(([tag]) => tag)
+  assert.equal(details.length, 1, markup)
+  assert.ok(!/opacity/u.test(details[0]), details[0])
 })
 
 test('the graph renderer docs list exactly the card icons', () => {

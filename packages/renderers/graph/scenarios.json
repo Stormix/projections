@@ -44,7 +44,7 @@
     {
       "id": "field-presence",
       "title": "Fields gained, lost and changed",
-      "description": "One link gains an aliases list and its relationship an optional flag, another loses its deprecated flag, and a third changes its transport: a gained field shows only its new value, a lost one only its old value struck, and only the changed one reads old \u2192 new.",
+      "description": "One link gains an aliases list and its relationship an optional flag, another loses its deprecated flag, and a third changes its transport: a gained field shows only its new value, a lost one only its old value struck, and only the changed one reads old → new.",
       "renderer": "graph",
       "before": "fixtures/field-presence-before.json",
       "after": "fixtures/field-presence-after.json"
@@ -1233,6 +1233,63 @@
             "to": "cache"
           }
         ]
+      }
+    },
+    {
+      "renderer": "graph",
+      "id": "size-within-rounding",
+      "title": "A card's number changes by less than its rounding",
+      "description": "Cards are sized by their files, and fixtures goes from 2,893 to 2,890 files, both 2.9K. The card writes the two values as precisely as it takes to tell them apart, 2.893K at Before and 2.89K at After, in one form at every frame: the number changes once, while its step plays, the old value giving way to the new, so the change never reads as 2.9K to 2.9K.",
+      "presentation": {
+        "rendererOptions": {
+          "sizeBy": "/data/files"
+        }
+      },
+      "before": {
+        "protocolVersion": 0,
+        "schema": "graph/v0",
+        "entities": [
+          {
+            "id": "fixtures",
+            "kind": "path",
+            "label": "fixtures/**",
+            "data": {
+              "files": 2893
+            }
+          },
+          {
+            "id": "other",
+            "kind": "path",
+            "label": "docs/**",
+            "data": {
+              "files": 14
+            }
+          }
+        ],
+        "relationships": []
+      },
+      "after": {
+        "protocolVersion": 0,
+        "schema": "graph/v0",
+        "entities": [
+          {
+            "id": "fixtures",
+            "kind": "path",
+            "label": "fixtures/**",
+            "data": {
+              "files": 2890
+            }
+          },
+          {
+            "id": "other",
+            "kind": "path",
+            "label": "docs/**",
+            "data": {
+              "files": 14
+            }
+          }
+        ],
+        "relationships": []
       }
     },
     {

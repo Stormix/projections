@@ -4,6 +4,7 @@ import {showsAfter} from '@githubnext/projections-renderer-sdk/crossover'
 import {transitionArrow} from '../../diff-card/transition.js'
 import {placeMetrics, type MetricSlot} from '../../card-metrics.js'
 import {CardIconGlyph} from './card-icon.js'
+import {valueSwap} from './revision-mix.js'
 import type {CardLinesLayout} from './card-lines.js'
 
 /** Describe exactly the numbers on the card, including transitions the field list leaves out. */
@@ -57,7 +58,8 @@ function useMeasuredWidths(
 
 /**
  * The card's header metrics, each ending at its slot's right edge, the last at the card's right text inset (see
- * `placeMetrics`): the unit and icon hold still as the value changes with the card's own step.
+ * `placeMetrics`): the unit and icon hold still as the value changes with the card's own step, one value giving
+ * way to the other (`valueSwap`), never drawn over it.
  */
 export function HeaderMetrics({text, diff, local}: {text: CardLinesLayout; diff: boolean; local: number}) {
   const {metrics, textRight, kindY} = text
@@ -68,6 +70,7 @@ export function HeaderMetrics({text, diff, local}: {text: CardLinesLayout; diff:
     const changing = changed && diff
     const fade = now === undefined ? 1 - local : local
     const suffix = ` ${unit}`
+    const inStep = local > 0 && local < 1
     return (
       <g
         key={key}
@@ -80,14 +83,27 @@ export function HeaderMetrics({text, diff, local}: {text: CardLinesLayout; diff:
         {glyph && <CardIconGlyph name={glyph} x={glyphX} baseline={kindY} />}
         {changed && both && !diff ? (
           <>
-            <text className="node-detail" x={x} y={kindY} textAnchor="end" opacity={1 - local}>
-              {was}
-              {suffix}
-            </text>
-            <text className="node-detail" x={x} y={kindY} textAnchor="end" opacity={local}>
-              {now}
-              {suffix}
-            </text>
+            {/* Each value gives way to the other. While the step plays, each ends where its unit starts (a hidden copy
+             holds the unit's room) and the unit is drawn once, holding still; at Before and After each carries its
+             unit, as an unchanged slot draws it. Every text stays drawn, so the slot measures its widest. */}
+            {[was, now].map((value, side) => (
+              <text
+                key={side ? 'after' : 'before'}
+                className="node-detail"
+                x={x}
+                y={kindY}
+                textAnchor="end"
+                opacity={valueSwap(local)[side]}
+              >
+                {value}
+                {inStep ? <tspan visibility="hidden">{suffix}</tspan> : suffix}
+              </text>
+            ))}
+            {inStep && (
+              <text className="node-detail" x={x} y={kindY} textAnchor="end">
+                {unit}
+              </text>
+            )}
           </>
         ) : (
           <text className="node-detail" x={x} y={kindY} textAnchor="end">

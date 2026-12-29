@@ -95,3 +95,12 @@ export const quotedNameLength = 40
 export const compactFractionDigits = [1, 2, 3] as const
 /** The maximum number of fractional digits shown by the non-compact fallback. */
 export const fullFractionDigits = 20
+
+// facts/metrics.ts
+
+/**
+ * Why a card whose number is written more precisely than either revision alone writes it is drawn in a form both
+ * revisions share (the kit's `unionFormMark`), as `neutral-endpoints` reports it.
+ */
+export const toldApartReason =
+  'its number is written as precisely as it takes to tell its two values apart, at every frame, so the change never reads as none'

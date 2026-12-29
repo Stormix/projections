@@ -1,7 +1,7 @@
 import {expect, test} from '@playwright/test'
 import type {Extraction} from '@githubnext/projections-schemas'
 import {harnessInspector, openRenderer} from '@githubnext/projections-renderer-harness/playwright'
-import {openStage} from '@githubnext/projections-renderer-testing/playwright'
+import {checkFailures, checkScenario, openStage, openWorkbench} from '@githubnext/projections-renderer-testing/playwright'
 import {featureFlags, fileReflow, layeredWaves, massRemoval, wideFanOut} from '../../kit/browser/fixtures.js'
 import {scrubSuite, selectionSuite} from '../../kit/browser/suite.js'
 import {paneStatusSuite, statusSuite} from '../../kit/browser/status.js'
@@ -361,6 +361,65 @@ test('16 reports removed together fold into one card that presents them to the h
   // `--entity` on a folded report opens on its card.
   const focused = await openStage(page, harnessInspector(), {scenario: 'graph/mass-removal', progress: 0, focus: {id: 'report:refunds'}})
   await expect(focused.frame.locator(`.graph-node[data-entity-id="${fold}"]`)).toBeInViewport()
+})
+
+/** The Inspector workbench's size for reading a card as a person scrubs it. */
+const workbenchViewport = {width: 1280, height: 800}
+
+test('a number that changes by less than its rounding keeps one form at every frame, and changes once, never drawn twice', async ({
+  page,
+}) => {
+  test.slow()
+  const scenario = 'graph/size-within-rounding'
+  // 2,893 → 2,890 files: the card writes 2.893K and 2.89K, at its endpoints too, a form taken over both revisions,
+  // which it says, so the endpoint check lists it as exempt rather than failing it.
+  const results = await checkScenario(page, harnessInspector(), scenario, {checks: ['neutral-endpoints']})
+  expect(checkFailures(results)).toEqual([])
+  expect(results[0]?.details.join('\n')).toMatch(/Exempt \(union form: its number is written as precisely[^)]*\) "fixtures"/u)
+  // Scrubbed on the Inspector's slider, holds included, at every 1% both ways: 2.893K, then 2.89K, one at a time.
+  await page.setViewportSize(workbenchViewport)
+  await openWorkbench(page, harnessInspector(), {scenario})
+  await page.getByRole('radio', {name: 'Animated'}).click()
+  const slider = page.getByRole('slider', {name: 'Transition'})
+  const detail = page.locator('.ph-frame-host iframe').first().contentFrame().locator('.graph-node[data-entity-id="fixtures"] .node-detail')
+  const drawn = () =>
+    detail.evaluateAll(texts => texts.filter(text => Number(text.getAttribute('opacity') ?? 1) > 0).map(text => text.textContent))
+  const view = page.locator('.ph').first()
+  /** Moves the slider and waits until the renderer has painted the progress the host asked of it there, holds included. */
+  const scrubTo = async (percent: number) => {
+    await slider.fill(String(percent))
+    await expect
+      .poll(
+        () =>
+          view.evaluate(element => {
+            const read = (name: string) => Number(element.getAttribute(name))
+            const rendered = element.getAttribute('data-rendered-progress') ?? ''
+            return {
+              position: Math.round(read('data-position') * 100),
+              painted: rendered !== '' && Number(rendered) === read('data-progress'),
+            }
+          }),
+        `${percent}%`,
+      )
+      .toEqual({position: percent, painted: true})
+  }
+  for (const [percent, value] of [
+    [0, '2.893K'],
+    [100, '2.89K'],
+  ] as const) {
+    await scrubTo(percent)
+    await expect.poll(drawn, `${percent}%`).toEqual([value])
+  }
+  const percents = [...Array.from({length: 101}, (_, at) => at), ...Array.from({length: 101}, (_, at) => 100 - at)]
+  for (const percent of percents) {
+    await scrubTo(percent)
+    const shown = await drawn()
+    expect(shown.length, `${percent}%: ${shown.join(', ')}`).toBeLessThanOrEqual(1)
+    expect(
+      shown.every(text => text === '2.893K' || text === '2.89K'),
+      `${percent}%: ${shown.join(', ')}`,
+    ).toBe(true)
+  }
 })
 
 test('a label cut short carries its whole text, the text its font was chosen by', async ({page}) => {

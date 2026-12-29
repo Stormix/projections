@@ -24,6 +24,8 @@ export interface CardFacts {
   detail?: (entity: Entity) => string | undefined
   /** The data field `detail` shows (`GraphCanvasProps.detailField`), so the diff never marks a presentation field's. */
   detailField?: string
+  /** Why a row's card keeps one form over both revisions: a number on it told apart more precisely (see `headerNumbers`). */
+  unionForm?: (row: {before?: Entity | undefined; after?: Entity | undefined}) => string | undefined
   accent?: (entity: Entity) => CardAccent | undefined
   relationshipColor?: (relationship: Relationship) => string | undefined
   legend: RendererLegend | undefined

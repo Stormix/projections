@@ -10,6 +10,7 @@ import {
   cardChanges,
   cardFacts,
   drawnKinds,
+  eitherUnionForm,
   factControls,
   factFields,
   metricFields,
@@ -136,6 +137,9 @@ export function FactGraph(
     if (!chosen) return kindSubtitle
     return (entity: Entity) => chosen(entity) ?? kindSubtitle(entity)
   }, [facts.subtitle, kindSubtitle])
+  // A card's number told apart over both revisions keeps one form (`headerNumbers`), else whatever form the
+  // presentation's own cards share, row by row.
+  const cardUnionForm = useMemo(() => eitherUnionForm(facts.unionForm, canvas.unionForm), [facts.unionForm, canvas.unionForm])
   // A synthetic card (a collapsed boundary's summary) carries the facts its presentation gives it in its `data`.
   return (
     <GraphCanvas
@@ -149,6 +153,7 @@ export function FactGraph(
       icon={cardIcon}
       detail={facts.detail ?? canvas.detail}
       detailField={facts.detail ? facts.detailField : canvas.detailField}
+      unionForm={cardUnionForm}
       metrics={facts.metrics ?? canvas.metrics}
       relationshipColor={facts.relationshipColor}
     />

@@ -77,6 +77,14 @@ export interface GraphCanvasProps extends RendererProps {
    */
   aliases?: ((id: string) => readonly string[] | undefined) | undefined
   /**
+   * Why a row's card is drawn in a form both of its revisions share, if it is (the kit's `unionFormMark`): a number
+   * written as precisely as it takes to tell its two values apart, say, which each endpoint of an animated comparison
+   * shows too, so the change never reads `2.9K → 2.9K`. The card carries the reason, and the `neutral-endpoints` check
+   * lists how its endpoints differ from an unchanged comparison as exempt rather than failing them. Mark only the cards
+   * that need it.
+   */
+  unionForm?: ((row: EntityChange<Entity>) => string | undefined) | undefined
+  /**
    * Cards whose label is the renderer's own words rather than an extracted label (for example a summary card), drawn
    * in sans whole. It takes precedence over `labelRuns`.
    */
