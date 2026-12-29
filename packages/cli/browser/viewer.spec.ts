@@ -747,6 +747,34 @@ test("a theme seed in the link colors the stage and chrome in each mode it has, 
   await expect.poll(painted).toEqual(light)
 })
 
+test("a built-in theme the link names draws in its colors, and projector keeps the page's own over the app's", async ({page}) => {
+  /** The renderer frame's stage, as it paints, and whether the chrome takes an app's theme. */
+  const painted = async () => ({
+    stage: await (await rendererFrame(page)).evaluate(() => getComputedStyle(document.body).backgroundColor),
+    themed: await page.evaluate(() => document.documentElement.classList.contains('pi-app-theme')),
+  })
+  await page.emulateMedia({colorScheme: 'dark'})
+  await openCanvas(page, themed('github'))
+  // GitHub's dark default background, `bgColor-default`.
+  await expect.poll(painted).toEqual({stage: 'rgb(13, 17, 23)', themed: true})
+  await expect.poll(async () => (await state()).page?.theme).toEqual({builtIn: 'github'})
+  expect((await currentView()).content[0].text).toContain('Theme: the built-in theme github')
+
+  // projector covers both modes with the page's own theme: the Copilot app's variables don't replace it.
+  await page.goto(themed('projector'))
+  await expect(page.locator('.ph')).toHaveAttribute('data-renderer-status', 'ready', {timeout: 60_000})
+  const own = await painted()
+  await page.evaluate(() => {
+    const style = document.createElement('style')
+    style.textContent = ':root { --background-color-default: #14161c; --text-color-default: #e6e8ee; --border-color-default: #2d3340; }'
+    document.head.prepend(style)
+    document.documentElement.setAttribute('data-color-mode', 'dark')
+  })
+  await expect.poll(async () => (await state()).page?.theme).toEqual({builtIn: 'projector'})
+  expect(own.themed).toBe(false)
+  await expect.poll(painted).toEqual(own)
+})
+
 test("a theme seed that isn't valid is ignored, and the page and the agent say so", async ({page}) => {
   await page.emulateMedia({colorScheme: 'light'})
   // A color that isn't one, which a stylesheet would take as CSS.

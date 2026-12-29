@@ -24,7 +24,7 @@ import {ViewerHeader, ViewerShown, createStore, mountWaiting} from './chrome.js'
 import {ViewerPane} from './pane.js'
 import {pageView} from './page-view.js'
 import {statusText, type MountedViewer, type MountViewerOptions, type ViewerState} from './state.js'
-import {markStatusBar, viewerTheme} from './theme.js'
+import {markStatusBar, viewerTheme, type ViewerThemeReport} from './theme.js'
 import {noop} from '../noop.js'
 import {viewerRefreshMs} from '../constants.js'
 
@@ -72,7 +72,7 @@ function reportBody(
   viewer: ViewerPage,
   handle: InspectorHandle,
   state: ViewerState,
-  theme: {seeded: true} | {ignored: string} | undefined,
+  theme: ViewerThemeReport | undefined,
 ) {
   const summary = handle.summary()
   const view = handle.view()

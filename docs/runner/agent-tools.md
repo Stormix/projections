@@ -298,9 +298,9 @@ opens renderer documents directly inside the same sandboxed frame there (see
 In T3 Code's in-app browser, open the viewer with
 `projections view show --theme t3code` and navigate the browser to the full URL
 it prints, `?theme=` included. T3 Code tells the page whether it shows light or
-dark, so the page follows the app's appearance as it changes; the seed gives it
-the default theme's colors in each. Don't ask which T3 Code theme the user
-picked: `t3code` is the same for all of them.
+dark, so the page follows the app's appearance as it changes; the built-in theme
+`t3code` gives it T3 Code's default theme's colors in each. Don't ask which T3
+Code theme the user picked: `t3code` is the same for all of them.
 
 To wire Projections into any MCP-compatible agent, register `projections mcp` as
 a stdio server running in the repository (or with `-C DIR`):
@@ -346,36 +346,47 @@ it does for the Copilot app.
   the host app, even when softer than the default theme's 3:1 edges; semantic
   lines like graph links still enforce 3:1 contrast.
 - Pass a seed to `projections view --theme SEED` or
-  `projections view show --theme SEED` as a built-in name (`claude` for Claude
-  Code's Preview pane, `chatgpt` for the ChatGPT and Codex apps' browser panes,
-  `t3code` for T3 Code's in-app browser), inline JSON, or a path to a JSON file.
-  The CLI validates the seed (failing with details if invalid) and appends it to
-  the printed and opened URL as `?theme=` holding the percent-encoded compact
-  JSON. With `projections mcp`, append `?theme=` to the URL returned by
-  `open_projection` using `encodeURIComponent(JSON.stringify(seed))` (making
-  sure `#` becomes `%23`).
+  `projections view show --theme SEED` as inline JSON or a path to a JSON file,
+  or name a [built-in theme](#built-in-themes) instead. The CLI validates the
+  seed (failing with details if invalid) and appends it to the printed and
+  opened URL as `?theme=` holding the percent-encoded compact JSON, or the
+  built-in theme's name as it is. With `projections mcp`, append `?theme=` to
+  the URL returned by `open_projection`: a built-in theme's name, or
+  `encodeURIComponent(JSON.stringify(seed))` (making sure `#` becomes `%23`).
 - The seed lives strictly in that URL, not in the viewer process: opening the
   same viewer from another link (such as the Copilot app canvas or another
   browser) keeps its own theme. Reloads and reconnects preserve it. If a page
   receives an invalid seed, it ignores it, notes the issue in its status line,
   and reports why in `current_view` (which also notes when a valid seed was
   applied).
-- Precedence is: a seed in the URL overrides the Copilot app's theme, which
-  overrides the default theme.
+- Precedence is: a theme in the URL, a seed or a built-in theme's name,
+  overrides the Copilot app's theme, which overrides the default theme.
 
-Because a theme seed describes the host app rather than the repository or
-machine (which may run several apps, including the Copilot app), Projections
-does not persist a default seed. Its three built-in seeds cover both light and
-dark modes: `claude` matches Claude Code's Preview pane to the Claude app's
-adjacent Files and Terminal panes, `chatgpt` matches the ChatGPT and Codex
-desktop apps' surfaces, text, hairline rules, and selection blue, and `t3code`
-matches T3 Code's default theme: the canvas its chat and in-app browser share,
-its text, muted text and pane rules, and its primary blue. For another app, the
-agent can read colors from the app's CSS or source, sample a screenshot for
-surface, text, and rule colors, or ask the user, then store the seed in that
-app's custom instructions or `AGENTS.md` and pass it whenever opening the
-viewer. In the Copilot app and VS Code, leave the seed out since they theme the
-viewer natively. For example, in a harness's instructions:
+#### Built-in themes
+
+Instead of a seed, `--theme` and `?theme=` take a built-in theme's name. Each
+covers both light and dark:
+
+- `projector`: Projections' own theme, the default. Naming it keeps the page in
+  its own theme even in an app whose theme it would otherwise take, such as the
+  Copilot app's canvas.
+- `github`: GitHub's, with its corner radii, as a pull request artifact shows
+  it.
+- `claude`: Claude Code's Preview pane, matched to the Claude app's adjacent
+  Files and Terminal panes.
+- `chatgpt`: the ChatGPT and Codex desktop apps' surfaces, text, hairline rules,
+  and selection blue.
+- `t3code`: T3 Code's default theme: the canvas its chat and in-app browser
+  share, its text, muted text and pane rules, and its primary blue.
+
+`current_view` names the built-in theme a page's link took. Because a theme
+describes the host app rather than the repository or machine (which may run
+several apps, including the Copilot app), Projections does not persist a default
+theme. For another app, the agent can read colors from the app's CSS or source,
+sample a screenshot for surface, text, and rule colors, or ask the user, then
+store the seed in that app's custom instructions or `AGENTS.md` and pass it
+whenever opening the viewer. In the Copilot app and VS Code, leave the seed out
+since they theme the viewer natively. For example, in a harness's instructions:
 
 ```md
 When you show a Projections viewer in this app's browser pane, open it with

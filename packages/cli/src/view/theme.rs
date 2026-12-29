@@ -1,15 +1,16 @@
-//! A theme seed for the viewer's page (`projections view --theme`): an
-//! embedding app's few colors and families for each color mode, which the page
-//! maps onto its whole theme (host core's `parseThemeSeed` and
-//! `appThemeTokens`). It is checked here as the page checks it, so a seed the
-//! page would ignore is refused before its link is printed, and it reaches the
+//! A theme for the viewer's page (`projections view --theme`): a built-in
+//! theme's name, which the page resolves (host core's `builtInThemes`), or a
+//! theme seed, an embedding app's few colors and families for each color mode,
+//! which the page maps onto its whole theme (host core's `parseThemeSeed` and
+//! `appThemeTokens`). A seed is checked here as the page checks it, so one the
+//! page would ignore is refused before its link is printed. Either reaches the
 //! page only in that link's `?theme=`.
 
-use std::path::Path;
+use std::{path::Path, sync::LazyLock};
 
 use anyhow::{Context as _, Result, bail};
 use regex::Regex;
-use serde_json::Value;
+use serde_json::{Map, Value};
 
 /// The keys a mode's seed may have, colors then families (`themeSeedKeys`).
 const KEYS: [&str; 8] = ["background", "text", "muted", "border", "accent", "focus", "sans", "mono"];
@@ -19,101 +20,48 @@ const VALUE_LENGTH: usize = 512;
 /// The longest seed, as JSON text (`themeSeedMaxLength`).
 const SEED_LENGTH: usize = 4096;
 
-/// Claude Code's Preview pane, matched to the Claude app's own panes beside it
-/// (Files, Terminal), sampled from the app and checked against its design
-/// tokens: their surface, rules, text, secondary text and link blue, and the
-/// system families its own fonts fall back to, since a seed loads none. The
-/// pane's 6 px backdrop either side of the page is the app's chrome.
-const CLAUDE: &str = r##"{
-  "light": {
-    "background": "#ffffff",
-    "text": "#1a1a1a",
-    "muted": "#737373",
-    "border": "#e5e5e5",
-    "accent": "#0a3c98",
-    "sans": "ui-sans-serif, -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif",
-    "mono": "\"SF Mono\", ui-monospace, Menlo, Consolas, monospace"
-  },
-  "dark": {
-    "background": "#191919",
-    "text": "#efefef",
-    "muted": "#9c9c9c",
-    "border": "#303030",
-    "accent": "#8bc4ff",
-    "sans": "ui-sans-serif, -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif",
-    "mono": "\"SF Mono\", ui-monospace, Menlo, Consolas, monospace"
-  }
-}"##;
+/// The built-in themes, by name, as host core's `builtInThemes` has them;
+/// `packages/cli/scripts/built-in-themes.mjs` writes this copy.
+const BUILT_IN: &str = include_str!("built-in-themes.generated.json");
 
-/// The ChatGPT and Codex desktop apps, sampled from their own windows: the
-/// ChatGPT theme's background and foreground as its Appearance settings give
-/// them, the chat surface in dark, their secondary text, hairline rules and the
-/// blue they ring a selection with, and the system families they use.
-const CHATGPT: &str = r##"{
-  "light": {
-    "background": "#ffffff",
-    "text": "#1a1c1f",
-    "muted": "#57585b",
-    "border": "#ececec",
-    "accent": "#1557c0",
-    "sans": "ui-sans-serif, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Helvetica, Arial, sans-serif",
-    "mono": "ui-monospace, \"SF Mono\", Menlo, Monaco, Consolas, monospace"
-  },
-  "dark": {
-    "background": "#181818",
-    "text": "#ececec",
-    "muted": "#a3a3a3",
-    "border": "#303030",
-    "accent": "#6ea8fe",
-    "sans": "ui-sans-serif, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Helvetica, Arial, sans-serif",
-    "mono": "ui-monospace, \"SF Mono\", Menlo, Monaco, Consolas, monospace"
-  }
-}"##;
+/// The built-in themes, by name: what each matches (`description`), and the
+/// seed (`seed`) and token overrides (`tokens`) it draws with.
+pub fn built_in() -> &'static Map<String, Value> {
+    static THEMES: LazyLock<Map<String, Value>> = LazyLock::new(|| serde_json::from_str(BUILT_IN).expect("The built-in themes are JSON"));
+    &THEMES
+}
 
-/// T3 Code's in-app browser, in its default theme, sampled from the app's own
-/// window: the canvas the chat and the browser panel share, its primary and
-/// muted text and the rules between its panes (each also its source's value:
-/// zinc and neutral greys, and white at 8% on black). Its primary blue, which
-/// a screenshot doesn't show, comes from its source. The families are the
-/// system ones its fonts fall back to, since a seed loads none. Light or dark
-/// follows the app, which tells the pane which it shows.
-const T3CODE: &str = r##"{
-  "light": {
-    "background": "#fcfcfc",
-    "text": "#18181b",
-    "muted": "#71717b",
-    "border": "#e4e4e7",
-    "accent": "#1b4ed8",
-    "sans": "-apple-system, BlinkMacSystemFont, \"Segoe UI\", system-ui, sans-serif",
-    "mono": "ui-monospace, \"SF Mono\", \"SFMono-Regular\", Menlo, Consolas, \"Liberation Mono\", monospace"
-  },
-  "dark": {
-    "background": "#000000",
-    "text": "#f5f5f5",
-    "muted": "#a1a1a1",
-    "border": "#141414",
-    "accent": "#346bf1",
-    "sans": "-apple-system, BlinkMacSystemFont, \"Segoe UI\", system-ui, sans-serif",
-    "mono": "ui-monospace, \"SF Mono\", \"SFMono-Regular\", Menlo, Consolas, \"Liberation Mono\", monospace"
-  }
-}"##;
+/// Whether `theme`, as the page's `?theme=` takes it, is a built-in theme's name rather than a seed.
+pub fn is_built_in(theme: &str) -> bool {
+    built_in().contains_key(theme)
+}
 
-/// The built-in seeds, by name: apps that show the viewer but can't give it
-/// their colors.
-pub const PRESETS: &[(&str, &str)] = &[("claude", CLAUDE), ("chatgpt", CHATGPT), ("t3code", T3CODE)];
+/// The built-in themes' names.
+pub fn built_in_names() -> Vec<&'static str> {
+    built_in().keys().map(String::as_str).collect()
+}
 
-/// A theme seed from `--theme`: a built-in seed's name (`claude`, `chatgpt`, `t3code`), inline JSON
-/// (starting with `{`), else a JSON file's path (a file named like a built-in
-/// seed is `./claude`). Returns its compact JSON, the value of the page's
-/// `?theme=`.
+/// A theme from `--theme`: a built-in theme's name (`projector`, `github`,
+/// `claude`, `chatgpt`, `t3code`), which the page resolves, else a theme seed:
+/// inline JSON (starting with `{`) or a JSON file's path (a file named like a
+/// built-in theme is `./claude`), checked and made compact. Returns the value
+/// of the page's `?theme=`.
 pub fn read(argument: &str) -> Result<String> {
-    let text = if let Some((_, seed)) = PRESETS.iter().find(|(name, _)| *name == argument.trim()) {
-        (*seed).to_owned()
-    } else if argument.trim_start().starts_with('{') {
+    let name = argument.trim();
+    if built_in().contains_key(name) {
+        return Ok(name.to_owned());
+    }
+    let text = if name.starts_with('{') {
         argument.to_owned()
     } else {
         let path = Path::new(argument);
-        std::fs::read_to_string(path).with_context(|| format!("Cannot read the theme {}", path.display()))?
+        std::fs::read_to_string(path).with_context(|| {
+            format!(
+                "Cannot read the theme {}: it is neither a built-in theme ({}) nor a seed's JSON file",
+                path.display(),
+                built_in_names().join(", ")
+            )
+        })?
     };
     let value: Value = serde_json::from_str(&text).context("The theme isn't JSON")?;
     let text = format(&check(&value).map_err(anyhow::Error::msg)?);
@@ -292,18 +240,29 @@ mod tests {
     }
 
     #[test]
-    fn a_built_in_seed_is_named() {
-        let seed: Value = serde_json::from_str(&read("claude").unwrap()).unwrap();
-        assert_eq!(seed["dark"]["background"], "#191919");
-        assert_eq!(seed["light"]["background"], "#ffffff");
-        let seed: Value = serde_json::from_str(&read("t3code").unwrap()).unwrap();
-        assert_eq!(seed["dark"]["background"], "#000000");
-        // Every built-in seed is one the page accepts, in both modes.
-        for (name, _) in PRESETS {
-            let seed: Value = serde_json::from_str(&read(name).unwrap()).unwrap();
-            assert!(seed["light"].is_object() && seed["dark"].is_object(), "{name}");
+    fn a_built_in_theme_is_named() {
+        let mut names = built_in_names();
+        names.sort_unstable();
+        assert_eq!(names, ["chatgpt", "claude", "github", "projector", "t3code"]);
+        // A name reaches the page as it is, which resolves it.
+        assert_eq!(read("claude").unwrap(), "claude");
+        assert_eq!(read(" projector ").unwrap(), "projector");
+        // Every built-in seed is one the page accepts, in both modes; projector has none, as the token set's defaults.
+        for (name, theme) in built_in() {
+            if name == "projector" {
+                assert!(theme["seed"].is_null(), "{name}");
+                continue;
+            }
+            let seed = check(&theme["seed"]).unwrap();
+            assert_eq!(seed.iter().map(|(mode, _)| *mode).collect::<Vec<_>>(), ["light", "dark"], "{name}");
         }
-        // A file named like a built-in seed is read by its path.
+        // A name no built-in theme has is read as a file, and the error names the built-in themes.
+        let error = read("sepia").unwrap_err().to_string();
+        assert!(
+            error.contains("neither a built-in theme (chatgpt, claude, github, projector, t3code)"),
+            "{error}"
+        );
+        // A file named like a built-in theme is read by its path.
         let directory = tempfile::tempdir().unwrap();
         std::fs::write(directory.path().join("claude"), r##"{"light":{"background":"#fff"}}"##).unwrap();
         assert_eq!(

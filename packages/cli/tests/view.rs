@@ -433,6 +433,7 @@ async fn a_viewer_hands_its_listening_socket_to_the_one_replacing_it() {
         trust: false,
         hold_extractor: false,
         offline: false,
+        theme_names: false,
     };
     let (port, token) = record.address().unwrap();
     let limit = Duration::from_secs(10);
@@ -933,6 +934,7 @@ fn a_stale_record_is_replaced_and_a_viewer_stops_or_is_replaced_with_trust() {
         trust: false,
         hold_extractor: false,
         offline: false,
+        theme_names: false,
     }
     .json();
     fs::write(&record_file, json.to_string()).unwrap();
@@ -1097,6 +1099,7 @@ fn a_viewer_that_cant_hand_over_its_port_is_replaced_with_a_new_token() {
             trust: false,
             hold_extractor: false,
             offline: false,
+            theme_names: false,
         }
         .json(),
     );
@@ -1130,6 +1133,7 @@ fn a_viewer_that_cant_hand_over_its_port_is_replaced_with_a_new_token() {
         trust: false,
         hold_extractor: false,
         offline: false,
+        theme_names: false,
     }
     .address()
     .unwrap();
@@ -1190,6 +1194,7 @@ fn a_restarted_viewer_keeps_its_port_with_a_new_token_and_ports_are_never_silent
             trust: false,
             hold_extractor: false,
             offline: false,
+            theme_names: false,
         }
         .address()
         .unwrap()
@@ -1205,6 +1210,19 @@ fn a_restarted_viewer_keeps_its_port_with_a_new_token_and_ports_are_never_silent
     assert!(String::from_utf8_lossy(&said.stdout).contains(&format!("Showing Package map in the viewer: {seeded}\n")));
     let said = projections(&["view", "--theme", seed]);
     assert!(String::from_utf8_lossy(&said.stdout).contains(&format!("already running for this repository: {seeded}\n")));
+    // A built-in theme goes in the link by its name, which the page resolves.
+    assert_eq!(show(&["--theme", "github"]), format!("{first}?theme=github"));
+    // A viewer an earlier version started, whose record doesn't say its page resolves names, is replaced at its link for
+    // one that names a built-in theme.
+    let record_file = registry::path_in(&cache, &top, "");
+    let mut earlier: Value = serde_json::from_slice(&fs::read(&record_file).unwrap()).unwrap();
+    let pid = earlier["pid"].clone();
+    earlier.as_object_mut().unwrap().remove("themeNames");
+    fs::write(&record_file, earlier.to_string()).unwrap();
+    assert_eq!(show(&["--theme", "claude"]), format!("{first}?theme=claude"));
+    let replaced: Value = serde_json::from_slice(&fs::read(&record_file).unwrap()).unwrap();
+    assert_ne!(replaced["pid"], pid, "the earlier viewer was replaced");
+    assert_eq!(replaced["themeNames"], json!(true));
     let refused = projections(&["view", "show", "--theme", r#"{"light": {"background": "white"}}"#]);
     assert!(!refused.status.success());
     assert!(String::from_utf8_lossy(&refused.stderr).contains("theme.light.background isn't a color"));

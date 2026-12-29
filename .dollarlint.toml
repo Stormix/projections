@@ -121,6 +121,9 @@ exclude = [
   # same way; packages/schemas' tests read it back against that module.
   "packages/schemas/fixtures/artifact-contract.json",
   "packages/schemas/fixtures/verifications.json",
+  # The CLI's copy of the built-in themes, generated from packages/host/core/src/built-in-themes.ts by
+  # packages/cli/scripts/built-in-themes.mjs, whose --check the CLI's tests run.
+  "packages/cli/src/view/built-in-themes.generated.json",
   # One view as both agent adapters read it, the shared input of packages/cli/src/tools/replay.rs and the VS Code
   # extension's agent-views test, which check every field of it.
   "packages/cli/tests/fixtures/agent-views.json",

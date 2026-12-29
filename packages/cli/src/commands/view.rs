@@ -202,11 +202,13 @@ pub struct ViewShow {
     /// [default: the default viewer]
     #[arg(long, value_name = "NAME")]
     pub viewer: Option<String>,
-    /// Color the page as the app that shows it, for a harness whose surfaces the default theme doesn't match: a theme
-    /// seed: a built-in one's name (`claude`, Claude Code's Preview pane; `chatgpt`, the ChatGPT and Codex apps; `t3code`, T3 Code's in-app browser), inline JSON or a JSON file,
-    /// `{"light": {"background": …, "border": …}, "dark": {…}}`. It goes in the printed link (`?theme=`), so only a
-    /// page opened from that link takes it [default: the page's own theme]
-    #[arg(long, value_name = "SEED")]
+    /// The theme to show the page in, as the app that shows it, for a harness whose surfaces the default theme doesn't
+    /// match: a built-in theme's name (`projector`, Projections' own; `github`, GitHub's; `claude`, Claude Code's Preview
+    /// pane; `chatgpt`, the ChatGPT and Codex apps; `t3code`, T3 Code's in-app browser), or a theme seed, inline JSON or
+    /// a JSON file, `{"light": {"background": …, "border": …}, "dark": {…}}`. It goes in the printed link (`?theme=`),
+    /// so only a page opened from that link takes it, over a theme the page detects from the app [default: the page's
+    /// own theme]
+    #[arg(long, value_name = "THEME")]
     pub theme: Option<String>,
 }
 
@@ -219,7 +221,7 @@ pub enum ViewMode {
 }
 
 impl ViewShow {
-    /// The theme seed `--theme` gives, checked, as the page's `?theme=` takes it.
+    /// The theme `--theme` gives (a built-in theme's name, or a checked seed), as the page's `?theme=` takes it.
     fn seed(&self) -> Result<Option<String>> {
         self.theme.as_deref().map(crate::view::theme::read).transpose()
     }
@@ -295,6 +297,8 @@ async fn view_tool(root: &Path, command: ViewCommand) -> Result<()> {
         ViewCommand::Show { show, .. } => show.seed()?,
         _ => None,
     };
+    // The built-in theme the link names, which a viewer an earlier version started can't resolve.
+    let built_in = seed.as_deref().filter(|theme| crate::view::theme::is_built_in(theme));
     let (name, input, json_output, start) = match &command {
         ViewCommand::Show {
             show, json, trust, port, ..
@@ -384,12 +388,14 @@ async fn view_tool(root: &Path, command: ViewCommand) -> Result<()> {
     let record = match (running, start) {
         // Asked for trust, a viewer running without it is replaced at its URL (its port, which `same_port` checked), as
         // is one that holds the extractor fixed when this command doesn't, or the other way round.
-        (Some(record), Some((trust, _))) if replaces(&record, trust) => start_viewer(root, trust || record.trust, None).await?,
+        (Some(record), Some((trust, _))) if replaces(&record, trust, built_in.is_some()) => {
+            start_viewer(root, trust || record.trust, None, built_in).await?
+        }
         // One that refreshes or screenshots extracts with its own switches, which this command mustn't differ on; asking
         // what it shows extracts nothing.
         (Some(record), None) => usable(record, name)?,
         (Some(record), Some(_)) => record,
-        (None, Some((trust, port))) => start_viewer(root, trust, port).await?,
+        (None, Some((trust, port))) => start_viewer(root, trust, port, built_in).await?,
         (None, None) => bail!(
             "No viewer is running for this repository: start one with projections view, or show a projection with projections view show"
         ),
@@ -478,7 +484,9 @@ pub async fn view(directory: &Path, mut args: View) -> Result<()> {
         same_port(record, args.port)?;
     }
     match running {
-        Some(record) if replaces(&record, args.trust) => replace = Some(record),
+        Some(record) if replaces(&record, args.trust, seed.as_deref().is_some_and(crate::view::theme::is_built_in)) => {
+            replace = Some(record)
+        }
         Some(record) => {
             let mut url = record.url.clone();
             if asked {
@@ -546,6 +554,7 @@ pub async fn view(directory: &Path, mut args: View) -> Result<()> {
             trust,
             hold_extractor: crate::runtime::hold::held(),
             offline: crate::network::offline(),
+            theme_names: true,
         },
     )?;
     // A named viewer's page is the server's URL with its name.

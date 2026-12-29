@@ -1,13 +1,15 @@
 import {
   copilotCanvasThemeTokens,
   hostChromeVariables,
-  parseThemeSeedText,
+  parseThemeChoiceText,
   readCopilotCanvasTheme,
+  themeChoiceModes,
   themeSeedTokens,
   type EmbeddingStore,
   type EmbeddingTheme,
-  type ThemeSeed,
-  type ThemeSeedResult,
+  type ThemeChoice,
+  type ThemeChoiceModes,
+  type ThemeChoiceResult,
 } from '@githubnext/projections-host'
 import type {InspectorHost, InspectorHostTheme} from '../host.js'
 
@@ -76,59 +78,64 @@ export function applyAppTheme(
   }
 }
 
-/** A theme seed in the page URL's `?theme=` (`projections view --theme`), or why it was ignored; nothing without one. */
-export function urlThemeSeed(search: string = location.search): ThemeSeedResult | undefined {
+/**
+ * The theme in the page URL's `?theme=` (`projections view --theme`): a built-in theme's name or a theme seed, or why it
+ * was ignored; nothing without one.
+ */
+export function urlTheme(search: string = location.search): ThemeChoiceResult | undefined {
   const text = new URLSearchParams(search).get('theme')
-  return text === null ? undefined : parseThemeSeedText(text)
+  return text === null ? undefined : parseThemeChoiceText(text)
 }
+
+/** What the page reports of the theme in its link: the built-in theme it names, a seed, or why it was ignored. */
+export type ViewerThemeReport = {builtIn: string} | {seeded: true} | {ignored: string}
 
 /**
  * The viewer page's theme: the host's when it gives one (an embedding host's `host.theme`), else the page's own
- * (`pageTheme`), with the theme seed in its URL. Says what the page reports of the seed, and the notice for one it ignored.
+ * (`pageTheme`), with the theme in its URL. Says what the page reports of that theme, and the notice for one it ignored.
  */
 export function viewerTheme(hostTheme: InspectorHost['theme']): {
   theme: NonNullable<InspectorHost['theme']>
-  report?: {seeded: true} | {ignored: string}
+  report?: ViewerThemeReport
   notice?: {notice: string; noticeDetail: string}
 } {
   if (hostTheme) return {theme: hostTheme}
-  const seed = urlThemeSeed()
-  const theme = pageTheme(document, seed?.seed)
-  if (!seed) return {theme}
-  if (seed.seed) return {theme, report: {seeded: true}}
+  const linked = urlTheme()
+  const theme = pageTheme(document, linked?.choice)
+  if (!linked) return {theme}
+  else if (linked.choice?.name !== undefined) return {theme, report: {builtIn: linked.choice.name}}
+  else if (linked.choice) return {theme, report: {seeded: true}}
   return {
     theme,
-    report: {ignored: seed.error},
-    notice: {notice: "This link's theme isn't valid, so the page keeps its own", noticeDetail: seed.error},
+    report: {ignored: linked.error},
+    notice: {notice: "This link's theme isn't valid, so the page keeps its own", noticeDetail: linked.error},
   }
 }
 
 /**
- * The page's theme: a theme seed's (`?theme=`), in the color modes it colors; else the GitHub Copilot app's, when the
- * page is its canvas; else the system's. The app mirrors its theme tokens onto the canvas document
- * (`--background-color-default` and friends, `data-color-mode` on the root), maybe after the page loads. While a theme
- * is there the page marks its root `pi-app-theme` (the chrome takes its colors), follows the app's light or dark mode,
- * and sends renderer frames the token overrides the seed or the app's variables map to (`themeSeedTokens`,
- * `copilotCanvasThemeTokens`), so the stage is the app's too; otherwise the default themes follow
- * `prefers-color-scheme`. A seed decides only colors: the color mode is still the app's, else the system's. All of it
- * follows the app's theme as it changes.
+ * The page's theme: the one its link names (`?theme=`, a built-in theme or a seed), in the color modes it covers; else
+ * the GitHub Copilot app's, when the page is its canvas; else the system's. The app mirrors its theme tokens onto the
+ * canvas document (`--background-color-default` and friends, `data-color-mode` on the root), maybe after the page
+ * loads. While a theme is there the page marks its root `pi-app-theme` (the chrome takes its colors), follows the app's
+ * light or dark mode, and sends renderer frames the token overrides the link's theme or the app's variables map to
+ * (`themeChoiceModes`, `copilotCanvasThemeTokens`), so the stage is the app's too; otherwise the default themes follow
+ * `prefers-color-scheme`. `projector`, the default, covers both modes with the page's own theme, so the page draws in
+ * it even in the app's canvas. A theme decides only colors, fonts and radii: the color mode is still the app's, else
+ * the system's. All of it follows the app's theme as it changes.
  */
-export function pageTheme(doc: Document = document, seed?: ThemeSeed): NonNullable<InspectorHost['theme']> {
+export function pageTheme(doc: Document = document, choice?: ThemeChoice): NonNullable<InspectorHost['theme']> {
   const root = doc.documentElement
   const dark = matchMedia('(prefers-color-scheme: dark)')
-  const seeded: Partial<Record<ColorMode, Tokens>> = {}
-  for (const mode of ['light', 'dark'] as const) {
-    const tokens = seed && themeSeedTokens(seed, mode)
-    if (tokens) seeded[mode] = tokens
-  }
+  const chosen: ThemeChoiceModes = choice ? themeChoiceModes(choice) : {covers: [], tokens: {}}
   const read = (): InspectorHostTheme => {
     const app = readCopilotCanvasTheme(doc, dark.matches)
     const marked = root.getAttribute('data-color-mode') ?? (doc.body as HTMLElement | null)?.getAttribute('data-color-mode')
     const systemMode = dark.matches ? 'dark' : 'light'
     const markedMode = marked === 'dark' || marked === 'light' ? marked : systemMode
     const colorMode: ColorMode = app?.colorMode ?? markedMode
-    const tokens = seeded[colorMode] ?? (app && copilotCanvasThemeTokens(app.variables, app.colorMode))
-    return applyAppTheme(doc, {colorMode, tokens, modes: seeded}) ?? {colorMode}
+    const linked = chosen.covers.includes(colorMode)
+    const tokens = linked ? chosen.tokens[colorMode] : app && copilotCanvasThemeTokens(app.variables, app.colorMode)
+    return applyAppTheme(doc, {colorMode, tokens, modes: chosen.tokens}) ?? {colorMode}
   }
   let current = read()
   let key = JSON.stringify(current)

@@ -99,9 +99,11 @@ pub(super) async fn stop_replaced(root: &Path, replaced: Option<Replaced>) -> Re
 }
 
 /// Whether a viewer this command starts, with `trust` or not, replaces the running one `record` names: one without
-/// trust when it has it, and one whose `--hold-extractor` or `--offline` differs from this command's ([`mismatch`]).
-pub(super) fn replaces(record: &registry::Record, trust: bool) -> bool {
-    (trust && !record.trust) || mismatch(record).is_some()
+/// trust when it has it, one whose `--hold-extractor` or `--offline` differs from this command's ([`mismatch`]), and,
+/// when the command's link names a built-in theme (`named`), one an earlier version started, whose page can't resolve
+/// it.
+pub(super) fn replaces(record: &registry::Record, trust: bool, named: bool) -> bool {
+    (trust && !record.trust) || mismatch(record).is_some() || (named && !record.theme_names)
 }
 
 /// Why the running viewer `record` names can't run this command's extractions ([`registry::Record::mismatch`]).
@@ -139,8 +141,9 @@ fn matching(record: registry::Record) -> Result<registry::Record> {
 /// Starts `projections view` in the background for this project of `root`,
 /// stopping itself when idle, and returns its URL once it is recorded and
 /// answers, with the record that says how to reach it. With `trust`, it replaces a viewer running without trust. It
-/// listens on `port`, else the project's kept one.
-pub(super) async fn start_viewer(root: &Path, trust: bool, port: Option<u16>) -> Result<registry::Record> {
+/// listens on `port`, else the project's kept one. Given the built-in theme the command's link names (`named`), it
+/// replaces a viewer an earlier version started, whose page can't resolve it, as the command did.
+pub(super) async fn start_viewer(root: &Path, trust: bool, port: Option<u16>, named: Option<&str>) -> Result<registry::Record> {
     // Said here, since the viewer's own output goes nowhere.
     crate::view::frame_ancestors_from_environment()?;
     let mut command = std::process::Command::new(std::env::current_exe()?);
@@ -157,6 +160,9 @@ pub(super) async fn start_viewer(root: &Path, trust: bool, port: Option<u16>) ->
         .stderr(std::process::Stdio::null());
     if trust {
         command.arg("--trust");
+    }
+    if let Some(name) = named {
+        command.arg("--theme").arg(name);
     }
     // This command's switches, which the viewer's own runs need as much as its: the variables are inherited.
     if crate::runtime::hold::held() {
@@ -253,19 +259,26 @@ mod tests {
             trust: true,
             hold_extractor,
             offline,
+            theme_names: true,
         };
         assert!(mismatch(&record(false, false)).is_none());
-        assert!(!replaces(&record(false, false), true));
+        assert!(!replaces(&record(false, false), true, true));
         assert!(matching(record(false, false)).is_ok());
         let held = format!("{:#}", matching(record(true, false)).unwrap_err());
         assert!(
             held.contains("started with --hold-extractor") && held.contains("without it"),
             "{held}"
         );
-        assert!(replaces(&record(true, false), false));
+        assert!(replaces(&record(true, false), false, false));
         let offline = mismatch(&record(false, true)).unwrap();
         assert!(offline.contains("started with --offline"), "{offline}");
-        assert!(replaces(&record(false, true), false));
+        assert!(replaces(&record(false, true), false, false));
+        // A link naming a built-in theme replaces a viewer whose page takes only a seed's JSON, as an earlier version's.
+        let earlier = registry::Record {
+            theme_names: false,
+            ..record(false, false)
+        };
+        assert!(replaces(&earlier, false, true) && !replaces(&earlier, false, false));
         // Asking what it shows extracts nothing, so its switches needn't match; replacing it keeps its trust.
         assert!(!extracts("current_view") && extracts("refresh") && extracts("screenshot"));
         assert!(kept_trust(false, Some(&record(true, false))));

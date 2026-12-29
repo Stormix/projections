@@ -28,6 +28,9 @@ pub struct Record {
     pub hold_extractor: bool,
     /// It refuses every network access (`--offline`, [`crate::network::offline`]).
     pub offline: bool,
+    /// Its page resolves a built-in theme's name in `?theme=` (decision 0079); a viewer an earlier version started takes
+    /// only a seed's JSON there.
+    pub theme_names: bool,
 }
 
 impl Record {
@@ -57,6 +60,9 @@ impl Record {
         }
         if self.offline {
             value["offline"] = json!(true);
+        }
+        if self.theme_names {
+            value["themeNames"] = json!(true);
         }
         value
     }
@@ -91,6 +97,7 @@ impl Record {
             trust: value["trust"].as_bool()?,
             hold_extractor: value["holdExtractor"].as_bool().unwrap_or(false),
             offline: value["offline"].as_bool().unwrap_or(false),
+            theme_names: value["themeNames"].as_bool().unwrap_or(false),
         })
     }
 }
@@ -326,13 +333,17 @@ mod tests {
             trust: true,
             hold_extractor: false,
             offline: false,
+            theme_names: true,
         };
         assert_eq!(Record::parse(&record.json()), Some(record.clone()));
+        assert_eq!(record.json()["themeNames"], json!(true));
         // An earlier version's record, without a control key, still names its viewer.
         let earlier = Record {
             control: None,
+            theme_names: false,
             ..record.clone()
         };
+        assert!(earlier.json().get("themeNames").is_none());
         assert_eq!(Record::parse(&earlier.json()), Some(earlier));
         // One that holds the extractor fixed says so, and a record without it doesn't.
         let held = Record {
@@ -357,6 +368,7 @@ mod tests {
             trust: false,
             hold_extractor: false,
             offline: false,
+            theme_names: false,
         };
         assert_eq!(record("http://127.0.0.1:4100/ab12/").address(), Some((4100, "ab12".to_owned())));
         assert_eq!(record("http://127.0.0.1:4100/../").address(), None);
@@ -373,6 +385,7 @@ mod tests {
             trust: false,
             hold_extractor: false,
             offline: false,
+            theme_names: false,
         };
         // An earlier version's record has no control key: while its process runs, it is kept and nothing is sent.
         assert_eq!(verdict(&record(None, std::process::id()), limit).await, Verdict::Earlier);

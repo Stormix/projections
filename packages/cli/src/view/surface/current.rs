@@ -152,9 +152,12 @@ pub(super) async fn current(shared: &Shared, view_of: &NamedView, why: bool) -> 
     )
 }
 
-/// What colors the page, when its link has a theme seed (`?theme=`): the seed, or why the page ignored it.
+/// What colors the page, when its link has a theme (`?theme=`): the built-in theme it names, the seed, or why the page
+/// ignored it.
 fn theme_line(theme: &Value) -> Option<String> {
-    if theme["seeded"] == true {
+    if let Some(name) = theme["builtIn"].as_str() {
+        return Some(format!("Theme: the built-in theme {name}, which the page's link names (?theme=)."));
+    } else if theme["seeded"] == true {
         return Some("Theme: the theme seed in the page's link (?theme=) colors it.".to_owned());
     }
     theme["ignored"].as_str().map(|error| {
