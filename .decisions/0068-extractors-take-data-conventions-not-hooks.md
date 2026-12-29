@@ -42,7 +42,7 @@ paths:
   - "packages/extractors/sdk/**"
   - "packages/extractors/prisma/**"
   - "packages/extractors/prisma-schema/**"
-  - "packages/extractors/go-orm/**"
+  - "packages/extractors/sdk-go/goorm/**"
   - "packages/extractors/go-orm-schema/**"
   - packages/schemas/src/typebox/conventions.ts
   - docs/contracts/conventions.md

@@ -52,9 +52,11 @@ paths:
   - "packages/extractors/django-migrations/**"
   - "packages/extractors/django/**"
   - "packages/extractors/go-orm-schema/**"
-  - "packages/extractors/go-orm/**"
+  - "packages/extractors/sdk-go/goorm/**"
+  - "packages/extractors/sdk-go/cmd/go-orm-schema/**"
   - "packages/extractors/jpa-schema/**"
-  - "packages/extractors/jpa/**"
+  - "packages/extractors/sdk-java/jpa/**"
+  - "packages/extractors/java-support/**"
   - "packages/extractors/prisma-schema/**"
   - "packages/extractors/prisma/**"
   - docs/design/proposals/extractor-sdks.md
