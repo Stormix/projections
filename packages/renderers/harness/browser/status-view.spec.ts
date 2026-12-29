@@ -41,6 +41,10 @@ test('the status-text probe finds status words a box scrolls or clips out of vie
       <div style="width:300px;transform:scale(0.5);transform-origin:0 0"><div data-entity-id="fixture-scaled-ellipsis" style="display:flex;width:280px"><span style="flex:none;width:80px">name</span><span class="pk-change-status" title="Modified" style="display:inline-block;width:30px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><span data-change-status="modified">Modified</span></span></div></div>
       <div style="width:300px"><div data-entity-id="fixture-hidden-ellipsis" style="display:flex;width:280px"><span style="flex:none;width:80px">name</span><span style="display:inline-block;width:20px;overflow:hidden;white-space:nowrap"><span class="pk-change-status" title="Modified" style="display:inline-block;width:50px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><span data-change-status="modified">Modified</span></span></span></div></div>
       <div style="width:300px;height:60px;overflow:auto"><div style="height:40px"></div><div data-entity-id="fixture-foot-edge" style="width:200px">foot name<br><span class="pk-change-status" data-change-status="added">Added</span></div></div>
+      <div style="width:300px;height:60px;overflow:auto"><div style="height:40px"></div><div style="overflow-x:auto;width:280px"><div data-entity-id="fixture-outer-foot" style="width:200px">outer foot name<br><span class="pk-change-status" data-change-status="added">Added</span></div></div></div>
+      <div style="width:300px;height:60px;overflow:hidden"><div style="height:40px"></div><div style="overflow:auto;height:40px;width:280px"><div data-entity-id="fixture-stuck-foot" style="width:200px;height:40px;line-height:20px">stuck foot name<br><span class="pk-change-status" data-change-status="added">Added</span></div></div></div>
+      <div style="width:300px;height:60px;overflow:hidden"><div style="height:20px"></div><div style="overflow:auto;height:60px;width:280px"><div style="height:20px"></div><div data-entity-id="fixture-short-scroll" style="width:200px;height:50px;line-height:20px">short scroll name<br><span class="pk-change-status" data-change-status="added">Added</span></div></div></div>
+      <div style="width:300px;overflow-x:auto;display:flex;flex-direction:row-reverse;direction:rtl"><div style="flex:none;width:150px"></div><div data-entity-id="fixture-reversed-twice" style="flex:none;display:flex;width:200px;direction:ltr"><span style="flex:none;width:80px">name</span><span class="pk-change-status" data-change-status="added" style="flex:none;margin-left:90px">Added</span></div></div>
       <div style="width:300px;height:60px;overflow-x:hidden;overflow-y:auto"><div data-entity-id="fixture-side-cut" style="display:flex;width:200px;margin-left:150px"><span style="flex:none;width:80px">name</span><span class="pk-change-status" data-change-status="added" style="flex:none;margin-left:90px">Added</span></div></div>
       <div style="width:300px"><div data-entity-id="fixture-scrolls-down" style="display:flex;width:280px"><span style="flex:none;width:80px">name</span><span class="pk-change-status" style="display:inline-block;width:30px;overflow-x:hidden;overflow-y:auto;white-space:nowrap"><span data-change-status="modified">Modified</span></span></div></div>
       <style>.fixture-generated::before { content: 'Added' }</style>
@@ -96,6 +100,14 @@ test('the status-text probe finds status words a box scrolls or clips out of vie
   expect(texts.get('fixture-hidden-ellipsis')?.outOfView).toEqual(['Modified'])
   // An item the foot of the box that scrolls it cuts, though it would fit there whole, is the reader's to scroll to.
   expect(texts.get('fixture-foot-edge')?.outOfView).toBeUndefined()
+  // So is one the foot of a box further out cuts, past a nearer box that scrolls but doesn't cut it.
+  expect(texts.get('fixture-outer-foot')?.outOfView).toBeUndefined()
+  // Not one a box that only clips cuts, inside it a box that would scroll but has nowhere to: nothing brings it in.
+  expect(texts.get('fixture-stuck-foot')?.outOfView).toEqual(['Added'])
+  // Nor one whose box scrolls, but not far enough to bring it inside the box that clips round it.
+  expect(texts.get('fixture-short-scroll')?.outOfView).toEqual(['Added'])
+  // Right to left in a reversed row, the two reversals cancel: the box scrolls right from 0, out to the item's status.
+  expect(texts.get('fixture-reversed-twice')?.outOfView).toBeUndefined()
   // Cut across by a box that only scrolls down, it isn't: the reader can't scroll across to its status.
   expect(texts.get('fixture-side-cut')?.outOfView).toEqual(['Added'])
   // A box that scrolls only down still cuts across, out of a reader's reach.

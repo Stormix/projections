@@ -118,7 +118,7 @@ function nameOf(element: Element, parts: readonly Element[], labels: readonly st
 /**
  * An entity's status texts drawn out of view while its name (`nameOf`, by its `labels`) is wholly in view: a row whose
  * status column was pushed past the edge of the box that scrolls it. An item only partly in view is the reader's to
- * scroll: its name cut (a card at a canvas's edge), or the item cut by the edge of the box that scrolls it though it
+ * scroll: its name cut (a card at a canvas's edge), or the item cut only by edges of boxes that scroll it, though it
  * would fit there whole (`scrollsWhole`, a card whose footer a canvas's foot cuts).
  */
 export function outOfViewStatus(element: Element, parts: readonly Element[], labels: readonly string[] = []): string[] {
