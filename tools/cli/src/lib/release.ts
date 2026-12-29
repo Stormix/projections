@@ -6,7 +6,8 @@
 // crates come from the root package.json's `workspaces` and Cargo.toml's `members`, the Python packages from the
 // `pyproject.toml` manifests `.sdks/` names and the distributions of the Python libraries `.built-ins/` declares, the
 // .NET packages from the `Directory.Build.props` manifest `.sdks/` names, the Maven artifacts from the `pom.xml` files of
-// an SDK whose manifest is one, and the Hex packages from the `mix.exs` manifests `.sdks/` names, so nothing here lists
+// an SDK whose manifest is one, the Hex packages from the `mix.exs` manifests `.sdks/` names and the Ruby gems from its
+// `version.rb` manifests, so nothing here lists
 // paths.
 import {existsSync, readdirSync} from 'node:fs'
 import {join} from 'node:path'
@@ -121,6 +122,9 @@ export interface PythonPackage extends VersionedManifest {
   dependencies: {name: string; value: string; index: number}[]
 }
 
+/** The Ruby gems in `packages/`: their `version.rb`, and the `VERSION` in it, which the gemspec builds at. */
+export type RubyPackage = VersionedManifest
+
 /** The .NET packages in `packages/`: their `Directory.Build.props`, and the `<Version>` in it, which every project shares. */
 export type DotnetPackages = VersionedManifest
 
@@ -148,6 +152,7 @@ export interface Release {
   maven: MavenPackage[]
   composer: ComposerPackage[]
   mix: MixPackage[]
+  ruby: RubyPackage[]
 }
 
 const isSdkDeclaration = shape({manifest: optional(isString), root: optional(isString)})
@@ -343,6 +348,24 @@ export function mixPackages(root: string): MixPackage[] {
   })
 }
 
+/** `VERSION = "…"` in a Ruby file: its value and the index of the value in the file. */
+export function rubyVersion(text: string): {value: string; index: number} | undefined {
+  const match = /^\s*VERSION = "([^"]*)"$/mu.exec(text)
+  const value = match?.[1]
+  if (!match || value === undefined) return undefined
+  return {value, index: match.index + match[0].length - value.length - 1}
+}
+
+/** The Ruby gems that release: each `version.rb` in `packages/` an extractor SDK (`.sdks/`) names as its manifest. */
+export function rubyPackages(root: string): RubyPackage[] {
+  return sdkManifests(root, 'version.rb').flatMap(file => {
+    if (!isReleased(file)) return []
+    const text = readText(root, file)
+    if (text === undefined) return []
+    return [{file, text, version: rubyVersion(text)}]
+  })
+}
+
 /** The release version in a Cargo.toml's text: its `[workspace.package] version`. */
 export function cargoVersion(cargo: string): string | undefined {
   const workspaceVersion = tableVersion(cargo, 'workspace.package')
@@ -375,5 +398,6 @@ export function readRelease(root: string): Release {
     maven: mavenPackages(root),
     composer: composerPackages(root),
     mix: mixPackages(root),
+    ruby: rubyPackages(root),
   }
 }

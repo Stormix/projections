@@ -72,6 +72,11 @@ exclude:
     - 'packages/extractors/sdk-php/src/TokenWeights.php'
     - 'packages/extractors/sdk-php/src/Schema/**'
     - 'packages/extractors/sdk-php/src/Domains/**'
+    - 'packages/extractors/sdk-ruby/lib/githubnext/projections/contract.rb'
+    - 'packages/extractors/sdk-ruby/lib/githubnext/projections/token_weights.rb'
+    - 'packages/extractors/sdk-ruby/lib/githubnext/projections/schema.rb'
+    - 'packages/extractors/sdk-ruby/lib/githubnext/projections/domains.rb'
+    - 'packages/extractors/sdk-ruby/lib/githubnext/projections/domains/**'
     - '.github/workflows/release.yml'
     - '.github/ci-rules.schema.json'
     - 'tools/cli/test/ci-plan.cases.schema.json'
@@ -118,6 +123,12 @@ variances:
     metrics:
       scc.code_lines:
         max: 512
+  docs/contracts/extractors.md:
+    kind: declarative
+    reason: "The extractor contract, with the SDK concept table tools/sdkgen writes from packages/schemas/src/sdk-concepts.ts: a row names a concept in every SDK, one column each, and a Markdown table row can't wrap."
+    metrics:
+      filesystem.longest_line:
+        max: 428
   packages/cli/src/tools/catalog.rs:
     kind: declarative
     reason: "Agent tool descriptions: each tool's description is one literal that MCP clients and the VS Code extension's language model tools receive verbatim (packages/integrations/vscode/package.json is generated from it). rustfmt can't wrap a literal."
@@ -262,6 +273,12 @@ variances:
     metrics:
       filesystem.longest_line:
         max: 410
+  tools/cli/src/lib/gates.ts:
+    kind: declarative
+    reason: "The check gates, in the order `tools check` runs them: one declarative entry each, a name, a description and the plan a module of its own makes (each SDK's in its own file), so a gate an SDK adds is a few lines here."
+    metrics:
+      scc.code_lines:
+        max: 507
   tools/scripts/reference-docs/agents.mjs:
     kind: declarative
     reason: "The agent prompt files' task steps: each step is one string, written verbatim as one list item of docs/agents/*.md. oxfmt can't wrap a string."

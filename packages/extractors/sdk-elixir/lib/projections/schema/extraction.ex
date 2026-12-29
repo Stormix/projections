@@ -32,6 +32,11 @@ defmodule Projections.Schema.Extraction do
     reported, which is unknown, never present; v1 will require it. Part of the digest when
     written.
   * `:metadata` (`"metadata"`): Data about the extraction as a whole.
+  * `:correspondence` (`"correspondence"`): The identity claims the projection's `correspondence`
+    makes, by item ID, which the runner writes when it applies it: each key an item of the
+    extraction, and each claim one of that item's `previousIds`. Comparators match these claims
+    before the item's other `previousIds`, so a claim the projection configures wins over one the
+    extractor wrote. Extractors don't write it. Not part of the digest, like `previousIds`.
   """
 
   use Projections.Record,
@@ -45,7 +50,8 @@ defmodule Projections.Schema.Extraction do
       {:presentation, "presentation", {:list, Projections.Schema.Presentation}},
       {:missing_inputs, "missingInputs", {:list, :value}},
       {:presence, "presence", :value},
-      {:metadata, "metadata", :value}
+      {:metadata, "metadata", :value},
+      {:correspondence, "correspondence", {:map, {:list, :value}}}
     ],
     required: [:protocol_version, :schema, :entities, :relationships]
 
@@ -60,6 +66,7 @@ defmodule Projections.Schema.Extraction do
           missing_inputs: [String.t()] | nil,
           presence: Projections.Schema.Presence.t() | nil,
           metadata: %{optional(String.t()) => term()} | nil,
+          correspondence: %{optional(String.t()) => [String.t()]} | nil,
           extra: %{optional(String.t()) => term()}
         }
 end

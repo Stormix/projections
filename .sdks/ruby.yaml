@@ -1,0 +1,12 @@
+# yaml-language-server: $schema=../packages/schemas/internal/sdks.json
+# The Ruby extractor SDK (docs/contracts/extractors.md#conformance), the githubnext-projections gem, for Ruby 3.3 with its
+# standard library alone.
+language: ruby
+title: Ruby
+root: packages/extractors/sdk-ruby
+packages: [packages/extractors/sdk-ruby/lib]
+published: githubnext-projections
+manifest: packages/extractors/sdk-ruby/lib/githubnext/projections/version.rb
+driver:
+  run: {argv: [ruby, packages/extractors/sdk-ruby/conformance/driver.rb]}
+tiers: [core]

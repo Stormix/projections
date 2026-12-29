@@ -122,6 +122,11 @@ runs:
       run: |
         brew install php
         echo "$(brew --prefix php)/bin" >> "$GITHUB_PATH"
+    # The Ruby SDK's checks (checks: the ruby gate) and tests and conformance driver (node) run on Ruby 3.3, its floor.
+    - if: contains(inputs.part, 'checks') || contains(inputs.part, 'node')
+      uses: ruby/setup-ruby@v1.349.0
+      with:
+        ruby-version: '3.3'
     - if: inputs.native == 'true' || contains(inputs.part, 'upgrade')
       uses: actions/setup-python@v7.0.0
       with:
@@ -217,6 +222,7 @@ runs:
           npm run test:go
           npm run test:java
           npm run test:elixir
+          npm run test:ruby
           # The PHP SDK's tests: on Ubuntu 24.04's PHP 8.3, the SDK's floor, and on macOS Homebrew's.
           npm run test:php
           # Every extractor SDK against the shared conformance cases (.sdks/, docs/contracts/extractors.md#conformance).

@@ -17,7 +17,7 @@ import {sdkConcepts} from './sdk-concepts.js'
 import {sdkFamilies, sdkTiers} from './sdk-conformance.js'
 
 /** A language an SDK of this repository is written in, as `.sdks/` and the emitters name it. */
-export type SdkLanguage = 'typescript' | 'python' | 'rust' | 'go' | 'dotnet' | 'java' | 'elixir' | 'php'
+export type SdkLanguage = 'typescript' | 'python' | 'rust' | 'go' | 'dotnet' | 'java' | 'elixir' | 'php' | 'ruby'
 
 /** The SDKs, in the concept table's column order, each with the name its column shows. */
 export const sdkLanguages: readonly {language: SdkLanguage; title: string}[] = [
@@ -29,6 +29,7 @@ export const sdkLanguages: readonly {language: SdkLanguage; title: string}[] = [
   {language: 'java', title: 'Java'},
   {language: 'elixir', title: 'Elixir'},
   {language: 'php', title: 'PHP'},
+  {language: 'ruby', title: 'Ruby'},
 ]
 
 /** A size in bytes, written as a multiple of its unit in each language so a reader sees `64 * 1024 * 1024`. */

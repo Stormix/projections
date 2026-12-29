@@ -14,7 +14,7 @@ import {toolchains} from '../lib/toolchains.ts'
 import {areaDescriptionLength, contextCommitLength, contextPackagesListed, purposeLength, relatedTestsListed} from '../constants.ts'
 
 /** The kinds of unit whose tests `tools test <unit>` runs with the language's own runner. */
-const testedByTools: ReadonlySet<Kind> = new Set(['go', 'dotnet', 'java', 'elixir', 'php'])
+const testedByTools: ReadonlySet<Kind> = new Set(['go', 'dotnet', 'java', 'elixir', 'php', 'ruby'])
 
 /** The repository's invariants: its accepted `kind: invariant` decision records (.decisions/), never this CLI. */
 export function invariants(root: string): string[] {

@@ -9,6 +9,7 @@ import {goPlan} from './go-modules.ts'
 import {elixirPlan} from './elixir.ts'
 import {javaPlan} from './java.ts'
 import {phpPlan} from './php.ts'
+import {rubyPlan} from './ruby.ts'
 import {pythonDistsPlan} from './python-dists.ts'
 import {affectedCrates, serdeJsonGate} from './rust-gates.ts'
 import {inDependencyOrder, npmName, readmeProblems, type Unit, unitsAt} from './packages.ts'
@@ -309,6 +310,12 @@ export const gates: Gate[] = [
     fast: true,
     description: 'PHP projects parse, every file checked by php -l; the Composer archive packs and proves (npm run check:php)',
     plan: phpPlan,
+  },
+  {
+    name: 'ruby',
+    fast: true,
+    description: 'Ruby projects parse, and their libraries load, without a warning (npm run check:ruby)',
+    plan: rubyPlan,
   },
   {
     name: 'python-dists',

@@ -160,6 +160,11 @@ export const generators: Generator[] = [
       'packages/extractors/sdk-php/src/Schema/*.php',
       'packages/extractors/sdk-php/src/Domains/*.php',
       'packages/extractors/sdk-php/src/Domains/*/*.php',
+      'packages/extractors/sdk-ruby/lib/githubnext/projections/contract.rb',
+      'packages/extractors/sdk-ruby/lib/githubnext/projections/token_weights.rb',
+      'packages/extractors/sdk-ruby/lib/githubnext/projections/schema.rb',
+      'packages/extractors/sdk-ruby/lib/githubnext/projections/domains.rb',
+      'packages/extractors/sdk-ruby/lib/githubnext/projections/domains/*.rb',
       'docs/contracts/extractors.md',
     ],
     // The contract's and the schemas' sources too: `tools fix --affected` plans once, before the schemas generator

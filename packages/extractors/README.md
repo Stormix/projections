@@ -22,6 +22,7 @@ first.
 | `sdk-java/` | The public [Java extractor SDK](sdk-java/README.md), for custom extractors written in Java, built with the JDK alone |
 | `sdk-elixir/` | The public [Elixir extractor SDK](sdk-elixir/README.md), for custom extractors written in Elixir, with Elixir and OTP alone |
 | `sdk-php/` | The public [PHP extractor SDK](sdk-php/README.md), for custom extractors written in PHP, with PHP's bundled extensions alone |
+| `sdk-ruby/` | The public [Ruby extractor SDK](sdk-ruby/README.md), the `githubnext-projections` gem, for custom extractors written in Ruby, with Ruby's standard library alone |
 | `catalog/` | The registry of the built-in extractors, in published order ([catalog](catalog/README.md)) |
 | `dotnet-support/` | The shared .NET helper and build orchestration for `dotnet-public-api`, `dotnet-di` and `efcore-schema`, and what runs `aspire-app-model`'s program ([.NET support](dotnet-support/README.md)) |
 | `typescript-support/` | Builds the self-contained Node helper for `typescript-public-api`, `effect-di`, `nestjs-di` and `nestjs-routes`, and the Rust code that runs it ([TypeScript support](typescript-support/README.md)) |

@@ -36,7 +36,7 @@ function editJson(text: string, edits: {key: string; within?: string; value: str
 export function setReleaseVersion(root: string, next: string): string[] {
   if (!isVersion(next)) throw new Error(`${next} is not a release version such as 0.2.0`)
   const changed: string[] = []
-  const {crates, workspaces, python, dotnet, maven, composer, mix} = readRelease(root)
+  const {crates, workspaces, python, dotnet, maven, composer, mix, ruby} = readRelease(root)
 
   const cargo = readText(root, 'Cargo.toml') ?? ''
   const found = tableVersion(cargo, 'workspace.package')
@@ -62,7 +62,7 @@ export function setReleaseVersion(root: string, next: string): string[] {
     const after = at.reduce((edited, {index, value}) => edited.slice(0, index) + next + edited.slice(index + value.length), text)
     update(root, file, text, after, changed)
   }
-  for (const {file, text, version} of [...dotnet, ...composer, ...mix]) {
+  for (const {file, text, version} of [...dotnet, ...composer, ...mix, ...ruby]) {
     if (version) update(root, file, text, text.slice(0, version.index) + next + text.slice(version.index + version.value.length), changed)
   }
 

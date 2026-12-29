@@ -1,0 +1,27 @@
+# frozen_string_literal: true
+
+# The SDK's development tasks: `rake check` (every file parses, and the library loads, without a warning), `rake test`
+# (its tests, `TESTOPTS=--name=/pattern/` for some), and `rake` for both.
+
+require "open3"
+require "rake/testtask"
+require "rbconfig"
+
+Rake::TestTask.new(:test) do |task|
+  task.libs = %w[lib test]
+  task.test_files = FileList["test/**/*_test.rb"]
+  task.warning = true
+end
+
+desc "Check that every Ruby file parses and the library loads, each without a warning"
+task :check do
+  problems = FileList["lib/**/*.rb", "test/**/*.rb", "conformance/**/*.rb", "*.gemspec", "Rakefile"].filter_map do |file|
+    _, said, status = Open3.capture3(RbConfig.ruby, "-wc", file)
+    "#{file}: #{said.strip}" unless status.success? && said.empty?
+  end
+  _, said, status = Open3.capture3(RbConfig.ruby, "-w", "-Ilib", "-e", 'require "githubnext/projections"')
+  problems << "lib/githubnext/projections.rb loads with: #{said.strip}" unless status.success? && said.empty?
+  abort(problems.join("\n")) unless problems.empty?
+end
+
+task default: %i[check test]

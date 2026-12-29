@@ -1119,6 +1119,11 @@ One aspect of the code at one revision, as produced by an extractor on stdout.
   reported, which is unknown, never present; v1 will require it. Part of the digest when
   written.
 * `:metadata` (`"metadata"`): Data about the extraction as a whole.
+* `:correspondence` (`"correspondence"`): The identity claims the projection's `correspondence`
+  makes, by item ID, which the runner writes when it applies it: each key an item of the
+  extraction, and each claim one of that item's `previousIds`. Comparators match these claims
+  before the item's other `previousIds`, so a claim the projection configures wins over one the
+  extractor wrote. Extractors don't write it. Not part of the digest, like `previousIds`.
 
 
 | Member | Signature | Description |

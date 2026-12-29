@@ -74,6 +74,20 @@ const languages = {
       ]
     },
   },
+  ruby: {
+    source: name => name.endsWith('.rb'),
+    declares: name => {
+      const quoted = name.replaceAll(/[.*+?^${}()|[\]\\]/gu, '\\$&')
+      return [
+        new RegExp(`^\\s*(?:class|module)\\s+(?:\\w+::)*${quoted}\\b`, 'mu'),
+        // A method, the module's own or an instance's.
+        new RegExp(`^\\s*def\\s+(?:self\\.)?${quoted}(?=[\\s(;=]|$)`, 'mu'),
+        // A constant, or a reader.
+        new RegExp(`^\\s*${quoted}\\s*=[^=]`, 'mu'),
+        new RegExp(`^\\s*attr_(?:reader|accessor)\\s[^\\n]*:${quoted}\\b`, 'mu'),
+      ]
+    },
+  },
   java: {
     source: name => name.endsWith('.java'),
     declares: name => [
@@ -145,8 +159,8 @@ test('every SDK declares each name the consistency table gives it, or says why i
       const names = [...cell.matchAll(/\x60([^\x60]+)\x60/gu)].map(match => match[1])
       assert.ok(names.length, `${concept} in ${sdk}: name it, or write "— why" for a deliberate gap`)
       for (const name of names) {
-        // `Owner.member`, `Owner::member` or `name()`: the owner and the member are each declared.
-        for (const part of name.replace(/\(\)$/u, '').split(/::|\./u)) {
+        // `Owner.member`, `Owner::member`, Ruby's `Owner#member` or `name()`: the owner and the member are each declared.
+        for (const part of name.replace(/\(\)$/u, '').split(/::|\.|#/u)) {
           assert.ok(
             sdks[sdk].declares(part).some(pattern => pattern.test(text[sdk])),
             `${concept}: the ${sdk} SDK declares no ${part} (${name}), which docs/contracts/extractors.md#sdk-consistency names`,

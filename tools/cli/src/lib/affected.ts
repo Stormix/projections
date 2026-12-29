@@ -13,11 +13,23 @@ export interface Affected {
   unowned: string[]
   /** Generators whose inputs changed: their outputs may need regenerating. */
   regenerate: {name: string; outputs: string[]; generate: string}[]
-  /** Kinds of change, which select checks: TypeScript, Rust, Go, .NET, Java, Elixir, PHP, Markdown, comparator files and manifests. */
+  /** Kinds of change, which select checks: TypeScript, Rust, Go, .NET, Java, Elixir, PHP, Ruby, Markdown, comparator files and manifests. */
   kinds: ChangeKind[]
 }
 
-export type ChangeKind = 'ts' | 'rust' | 'go' | 'dotnet' | 'java' | 'elixir' | 'php' | 'docs' | 'comparators' | 'manifests' | 'workflows'
+export type ChangeKind =
+  | 'ts'
+  | 'rust'
+  | 'go'
+  | 'dotnet'
+  | 'java'
+  | 'elixir'
+  | 'php'
+  | 'ruby'
+  | 'docs'
+  | 'comparators'
+  | 'manifests'
+  | 'workflows'
 
 export function kindsOf(paths: readonly string[]): ChangeKind[] {
   const kinds = new Set<ChangeKind>()
@@ -29,6 +41,7 @@ export function kindsOf(paths: readonly string[]): ChangeKind[] {
     if (path.endsWith('.java')) kinds.add('java')
     if (/\.exs?$/u.test(path)) kinds.add('elixir')
     if (path.endsWith('.php') || path.endsWith('/composer.json')) kinds.add('php')
+    if (/\.(?:rb|gemspec)$|(?:^|\/)Rakefile$/u.test(path)) kinds.add('ruby')
     if (path.endsWith('.md')) kinds.add('docs')
     if (
       /(?:^|[/.])comparator(?:\.test)?\.ya?ml$/u.test(path) ||
