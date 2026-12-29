@@ -1,5 +1,5 @@
 // The scope opening page's script (scope-opening.spec.ts bundles it): a renderer on the `ContentView` stage, as the
-// shell draws it, opened on a changed item far down the page (`useOpeningReveal`) and gliding across the host's
+// shell draws it, opened on a changed item far down the page that a host's focus names (`useOpeningReveal`) and gliding across the host's
 // switches between Changes and All (`useScopeGlide`). It draws one kit `DataTable` that folds what Changes leaves out,
 // as wide as its frame or wider, or groups of cards drawn only for the items the scope holds (a subset layout). The
 // host's messages are the test's (`send`), and `show` mounts the page anew, a scope the host replays before the first

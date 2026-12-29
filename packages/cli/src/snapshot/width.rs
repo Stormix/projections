@@ -4,7 +4,7 @@
 //! Once the image is captured at the width asked for (or `NARROWEST`), the page's estimate of the width its content
 //! asks for (`data-requested-width`, each pane's reported aspect times the height it asks for, see the Inspector's
 //! `requestedWidth`) tells whether it may have been cut off, and so does content running into a frame's edge, which the
-//! estimate misses for a renderer that opens on part of its content (a diff's changes) and reports that part's shape.
+//! estimate misses for a renderer that opens on part of its content (what a focus names) and reports that part's shape.
 //! The estimate can overstate it (a renderer can keep a frame taller than its content), so the page is then opened
 //! again wider (`measure_at`), where its renderer draws the content whole at its own size, and the content's drawn box
 //! measured from the page's pixels there and at the first width (`measure`): its height gives the scale it opened at,
@@ -122,7 +122,7 @@ pub(super) fn fitted_url(url: &str, focusable: bool) -> String {
     if url.contains("&fit=1") {
         url.to_owned()
     } else if focusable {
-        // A comparison asked only to fit opens on its changes.
+        // Asked for no focus, everything: said outright, as `--focus all --fit` would.
         format!("{url}&focus=all&fit=1")
     } else {
         format!("{url}&fit=1")
@@ -353,9 +353,9 @@ fn needed(
     let page = f64::from(start);
     // One pixel of the first capture, CSS px.
     let pixel = 1.0 / (options.scale * zoom);
-    // An estimate within the page can still leave content cut off: a renderer that opens on part of it (a diff's
-    // changes) reports that part's shape, and cuts what is around it off at the frame's edges. A focus the request asks
-    // for (`--focus`, `--entity`) frames part of it on purpose, so then only the estimate tells.
+    // An estimate within the page can still leave content cut off: a renderer that opens on part of it (a graph at its
+    // smallest readable text, from its start) cuts what is around that part off at the frame's edges. A focus the
+    // request asks for (`--focus`, `--entity`) frames part of it on purpose, so then only the estimate tells.
     let Some(estimate) = estimate(browser, session, deadline)?.filter(|estimate| *estimate > page || options.focusable) else {
         return Ok(None);
     };

@@ -40,6 +40,8 @@ test('the status-text probe finds status words a box scrolls or clips out of vie
       <div style="width:300px"><div data-entity-id="fixture-outer-cut" style="display:flex;width:280px"><span style="flex:none;width:80px">name</span><span class="pk-change-status" style="display:inline-block;width:30px;overflow:hidden;white-space:nowrap"><span data-change-status="modified" style="display:inline-block;width:200px;overflow:hidden;text-overflow:ellipsis">Modified</span></span></div></div>
       <div style="width:300px;transform:scale(0.5);transform-origin:0 0"><div data-entity-id="fixture-scaled-ellipsis" style="display:flex;width:280px"><span style="flex:none;width:80px">name</span><span class="pk-change-status" title="Modified" style="display:inline-block;width:30px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><span data-change-status="modified">Modified</span></span></div></div>
       <div style="width:300px"><div data-entity-id="fixture-hidden-ellipsis" style="display:flex;width:280px"><span style="flex:none;width:80px">name</span><span style="display:inline-block;width:20px;overflow:hidden;white-space:nowrap"><span class="pk-change-status" title="Modified" style="display:inline-block;width:50px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><span data-change-status="modified">Modified</span></span></span></div></div>
+      <div style="width:300px;height:60px;overflow:auto"><div style="height:40px"></div><div data-entity-id="fixture-foot-edge" style="width:200px">foot name<br><span class="pk-change-status" data-change-status="added">Added</span></div></div>
+      <div style="width:300px;height:60px;overflow-x:hidden;overflow-y:auto"><div data-entity-id="fixture-side-cut" style="display:flex;width:200px;margin-left:150px"><span style="flex:none;width:80px">name</span><span class="pk-change-status" data-change-status="added" style="flex:none;margin-left:90px">Added</span></div></div>
       <div style="width:300px"><div data-entity-id="fixture-scrolls-down" style="display:flex;width:280px"><span style="flex:none;width:80px">name</span><span class="pk-change-status" style="display:inline-block;width:30px;overflow-x:hidden;overflow-y:auto;white-space:nowrap"><span data-change-status="modified">Modified</span></span></div></div>
       <style>.fixture-generated::before { content: 'Added' }</style>
       <div style="width:300px"><div data-entity-id="fixture-generated" style="width:280px">generated name <span class="pk-change-status fixture-generated" data-change-status="added" aria-label="Added"></span></div></div>`
@@ -92,6 +94,10 @@ test('the status-text probe finds status words a box scrolls or clips out of vie
   // An ellipsis drawn at half its size still counts; one a box further out clips away doesn't.
   expect(texts.get('fixture-scaled-ellipsis')?.outOfView).toBeUndefined()
   expect(texts.get('fixture-hidden-ellipsis')?.outOfView).toEqual(['Modified'])
+  // An item the foot of the box that scrolls it cuts, though it would fit there whole, is the reader's to scroll to.
+  expect(texts.get('fixture-foot-edge')?.outOfView).toBeUndefined()
+  // Cut across by a box that only scrolls down, it isn't: the reader can't scroll across to its status.
+  expect(texts.get('fixture-side-cut')?.outOfView).toEqual(['Added'])
   // A box that scrolls only down still cuts across, out of a reader's reach.
   expect(texts.get('fixture-scrolls-down')?.outOfView).toEqual(['Modified'])
   // Words only generated (\`::before\`) can't be measured, so they are never called out of view.

@@ -76,8 +76,8 @@ multiple lines between words (after `_`, `.`, `/`, `-`, `,` or a space, and at
 case and digit changes); a single word wider than its card is cut with an
 ellipsis and shown whole in its tooltip. The diagram opens fitted to the
 viewport unless doing so would shrink the smallest text below 8 px, in which
-case it opens at 8 px on its first table (a diff on its first change) so you can
-scroll.
+case it opens at 8 px on its first table, a diff included, so you can scroll.
+Asked for the changes (`--focus changes`), it opens on the first change instead.
 
 ## The extraction it reads
 

@@ -1,5 +1,5 @@
-// What a graph's opening view frames when the host asks for a focus (see `RendererFocus`), or diff mode opens on its
-// changes: their bounds, from every layout the transition passes through.
+// What a graph's opening view frames when the host asks for a focus (see `RendererFocus`): its bounds, from every layout
+// the transition passes through.
 import {isScopeChange} from '@githubnext/projections-renderer-sdk/presentation'
 import type {RendererFocus} from '@githubnext/projections-renderer-sdk/protocol'
 import {isChanged} from '../emphasis.js'
@@ -29,12 +29,12 @@ export interface FocusArea {
 }
 
 /**
- * The area a focus request frames in a laid-out graph: the item it names with the cards it connects to, or every
- * changed card and relationship (with the cards at their ends) that this graph draws, and in the Changes scope
- * (`shown`) its identity changes, the members of its changed containment links, and the context cards one relationship
- * away from a changed card, not the rest of the scope's context (a path that pulls a change in can be far wider than
- * the change); undefined for everything (`all`, or nothing it names is drawn). Without a request, diff mode frames the
- * changes; other modes everything.
+ * The area a focus request frames in a laid-out graph: the item it names with the cards it connects to, or, asked for
+ * a comparison's changes (`on: 'changes'`), every changed card and relationship (with the cards at their ends) that
+ * this graph draws, and in the Changes scope (`shown`) its identity changes, the members of its changed containment
+ * links, and the context cards one relationship away from a changed card, not the rest of the scope's context (a path
+ * that pulls a change in can be far wider than the change). Undefined for everything: no request, `all`, only `fit`,
+ * or nothing it names is drawn. `diff` reads the diff's layout rather than each revision's.
  */
 export function focusArea(
   transition: GraphTransition,
@@ -43,7 +43,7 @@ export function focusArea(
   request: RendererFocus | undefined,
   shown?: ReadonlySet<string>,
 ): FocusArea | undefined {
-  if (request?.id === undefined && (request?.on === 'all' || (!request && !diff) || model.mode !== 'comparison')) return undefined
+  if (!request || (request.id === undefined && (request.on !== 'changes' || model.mode !== 'comparison'))) return undefined
   // In the Changes scope, an identity change (a split's or merge's further part, which can keep `unchanged`) is one too.
   const focusesOn = (row: ComparisonModel['entities'][number] | TransitionEdge) =>
     isChanged(row) || (shown?.has(row.id) === true && isScopeChange(row))
@@ -53,7 +53,7 @@ export function focusArea(
   const wanted = new Set<string>()
   // The changed cards themselves, as opposed to the cards at the ends of changed relationships.
   const own = new Set<string>()
-  if (request?.id !== undefined) {
+  if (request.id !== undefined) {
     wanted.add(request.id)
     for (const edge of edges) {
       if (edge.id === request.id || edge.fromId === request.id || edge.toId === request.id) wanted.add(edge.fromId).add(edge.toId)
@@ -75,7 +75,7 @@ export function focusArea(
       }
     }
   }
-  const routes = edges.filter(edge => (request?.id === undefined ? focusesOn(edge) : edge.id === request.id))
+  const routes = edges.filter(edge => (request.id === undefined ? focusesOn(edge) : edge.id === request.id))
   for (const edge of routes) wanted.add(edge.fromId).add(edge.toId)
   const boxOf = (node: {x: number; y: number; width: number; height: number}) => ({
     x: node.x - node.width / 2,
@@ -96,7 +96,7 @@ export function focusArea(
     top = Math.min(...ys) - focusMargin
   const drawn = [...nodes.values()].map(boxOf)
   const item =
-    request?.id === undefined
+    request.id === undefined
       ? undefined
       : itemBox(boxesOf(nodes.has(request.id) ? [request.id] : routes.flatMap(edge => [edge.fromId, edge.toId])))
   return {

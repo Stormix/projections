@@ -28,6 +28,7 @@ export type CheckId =
   | 'scope-switch'
   | 'content-top'
   | 'opens-fitted'
+  | 'opens-at-start'
   | 'relationships'
   | 'palette'
   | 'stage-surface'

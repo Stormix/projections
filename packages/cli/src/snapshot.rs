@@ -390,7 +390,7 @@ struct Capture {
     /// off may then suggest `--focus changes`, and one cut at its top or bottom is captured taller (`height`) unless the
     /// image is `framed` on an item.
     focusable: bool,
-    /// Whether the request opens the image on all of the content (no `--focus` or `--fit`, or `--focus all`), whose own
+    /// Whether the request opens the image on all of the content (anything but `--focus changes`), whose own
     /// width a hugging image then takes (`size::measure`).
     whole: bool,
     /// Whether the document draws nothing: no entities or relationships, on either side of a comparison. Its renderers'

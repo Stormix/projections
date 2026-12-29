@@ -391,10 +391,22 @@ export interface OpeningCanvas {
   smallestText: number | null
 }
 
-/** The zoomable canvases a renderer opens with, and the frame's viewport, CSS px. */
+/**
+ * Where a renderer opens: its zoomable canvases, the frame's viewport (CSS px), how far the document is scrolled, the
+ * other scroll containers scrolled away from their start, and the changed entities drawn outside a zoomable canvas.
+ */
 export interface OpeningMeasurement {
   viewport: {width: number; height: number}
   canvases: OpeningCanvas[]
+  /** The document's scroll offsets (its scrolling element's), CSS px. */
+  scroll: {top: number; left: number}
+  /** Scroll containers other than the document and a zoomable canvas scrolled away from their start, described with their offsets (at most a few). */
+  scrolled: string[]
+  /**
+   * The changed entities drawn outside a zoomable canvas (marked `data-change`, as the kit's diff marks them): how
+   * many, and how many show at least in part in the viewport.
+   */
+  changes: {count: number; inView: number}
 }
 
 /** The theme's token values as this document resolves them, for the styling checks. */

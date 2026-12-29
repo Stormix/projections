@@ -5,13 +5,14 @@ import type {OpeningCanvas, OpeningMeasurement} from '../../types.js'
 import {Skip, Passed, limit, label, type Checks} from '../support.js'
 import {floorReach, floorTolerance, openingFrame, openingListed, pxQuoteScale} from '../../constants.js'
 
-type Finding = {failure: string} | {note: string}
+/** What a check found of one canvas's opening: a failure, or a note of how it opened. */
+export type Finding = {failure: string} | {note: string}
 
 /**
- * How one canvas opens, at `where`; `opening` when this is the first progress the presentation shows, `diff` in diff
- * mode, which may open on its changes instead of its start.
+ * How one canvas opens, at `where`; `opening` when this is the first progress the presentation shows. A diff opens as
+ * any view does: only a focus the host asks for moves it, and this check asks for none.
  */
-function canvasFinding(canvas: OpeningCanvas, where: string, opening: boolean, diff = false): Finding {
+export function canvasFinding(canvas: OpeningCanvas, where: string, opening: boolean): Finding {
   const text = canvas.smallestText === null ? 'no text' : `smallest text ${canvas.smallestText}px`
   if (!(canvas.zoom >= 1)) {
     return {
@@ -19,36 +20,7 @@ function canvasFinding(canvas: OpeningCanvas, where: string, opening: boolean, d
     }
   }
   if (canvas.zoom === 1) return fittedFinding(canvas, where, text)
-  return diff && canvas.changes.count ? changesFinding(canvas, where, text) : zoomedFinding(canvas, where, text, opening)
-}
-
-/**
- * A diff opened zoomed on its changes (see `RendererFocus`): text no smaller than the floor, a change in view, and
- * zoomed past the floor only when every change fits the view.
- */
-function changesFinding(canvas: OpeningCanvas, where: string, text: string): Finding {
-  const {count, inView, whole} = canvas.changes
-  if (canvas.smallestText !== null && canvas.smallestText < openingFloorPx - floorTolerance) {
-    return {
-      failure: `${where}, ${canvas.element} opens zoomed (${canvas.zoom}) with ${text}, below the ${openingFloorPx}px floor; open at the scale where the smallest text is ${openingFloorPx}px (the kit's useOpeningFloor).`,
-    }
-  }
-  if (canvas.smallestText !== null && canvas.smallestText / canvas.zoom >= openingFloorPx - floorTolerance) {
-    return {
-      failure: `${where}, ${canvas.element} opens zoomed (${canvas.zoom}) although fitted its smallest text would be ${Math.round((canvas.smallestText / canvas.zoom) * pxQuoteScale) / pxQuoteScale}px, at least the ${openingFloorPx}px floor; open fitted.`,
-    }
-  }
-  if (!inView) {
-    return {
-      failure: `${where}, ${canvas.element} opens zoomed (${canvas.zoom}) with none of its ${count} changes in view; a diff that doesn't fit opens on its changes (the graph canvas's focusArea).`,
-    }
-  }
-  if (canvas.smallestText !== null && canvas.smallestText > openingFloorPx * floorReach && whole < count) {
-    return {
-      failure: `${where}, ${canvas.element} opens zoomed (${canvas.zoom}) further than the ${openingFloorPx}px floor (${text}) with ${count - whole} of its ${count} changes not wholly in view; zoom past the floor only to fit every change.`,
-    }
-  }
-  return {note: `${where}: on its changes (zoom ${canvas.zoom}), ${whole} of ${count} wholly in view, ${text}.`}
+  return zoomedFinding(canvas, where, text, opening)
 }
 
 /** Opened fitted (zoom 1): everything it draws must be in view. */
@@ -140,7 +112,7 @@ export const openingChecks: Pick<Checks, 'opens-fitted'> = {
           const where = `At ${width !== undefined && width !== 0 ? `${width}px` : 'full width'} (${size}), ${presentation.name}${presentation.progress.length > 1 ? ` at ${label(progress)}` : ''}`
           for (const canvas of measured.canvases) {
             zoomable = true
-            const finding = canvasFinding(canvas, where, progress === first, presentation.comparisonMode === 'diff')
+            const finding = canvasFinding(canvas, where, progress === first)
             if ('failure' in finding) failures.push(finding.failure)
             else notes.push(finding.note)
           }

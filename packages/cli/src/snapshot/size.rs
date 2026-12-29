@@ -294,14 +294,10 @@ pub(super) fn with_room(url: &str, zoom: f64) -> String {
     if room > 1 { format!("{base}{ROOM}{room}") } else { base }
 }
 
-/// Whether `focus` opens the image on all of the content: no focus at all, or `--focus all` (with `--fit` or not), but not
-/// a comparison's changes, nor `--fit` alone, which opens a comparison on them.
+/// Whether `focus` opens the image on all of the content: anything but `--focus changes`. With no focus, or only `--fit`,
+/// every view opens at its start (a diff included), and `--fit` fits all of it.
 pub(super) fn whole(focus: &super::Focus) -> bool {
-    match focus.on {
-        Some(super::FocusOn::All) => true,
-        Some(super::FocusOn::Changes) => false,
-        None => !focus.fit,
-    }
+    focus.on != Some(super::FocusOn::Changes)
 }
 
 /// The room, CSS px, a page captured at `zoom` keeps around the card frame: a whole pixel of the image's.
@@ -449,7 +445,7 @@ mod tests {
         assert!(whole(&focus(Some(super::super::FocusOn::All), false)));
         assert!(whole(&focus(Some(super::super::FocusOn::All), true)));
         assert!(!whole(&focus(Some(super::super::FocusOn::Changes), false)));
-        assert!(!whole(&focus(None, true)), "--fit alone opens a comparison on its changes");
+        assert!(whole(&focus(None, true)), "--fit alone fits all of the content");
     }
 
     #[test]

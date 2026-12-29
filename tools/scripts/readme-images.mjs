@@ -48,14 +48,14 @@ const images = [
       execution: {timeoutMs: 240000},
     },
     trust: true,
-    image: {width: 980, height: 560, scale: 2},
+    image: {width: 980, height: 560, scale: 2, focus: 'changes'},
     animated: true,
   },
   {
     name: 'database',
     example: 'docs/images/sources/billing-to-organizations',
     definition: {extractor: 'prisma-schema', renderer: 'database', inputs: {schema: 'app/schema.prisma'}},
-    image: {width: 660, height: 640, scale: 2},
+    image: {width: 660, height: 640, scale: 2, focus: 'changes'},
   },
   {
     // The same schema at the after revision alone: the system as it is.
@@ -123,7 +123,7 @@ const images = [
     name: 'dag',
     example: 'docs/images/sources/deploy-pipeline-split',
     definition: {extractor: 'github-actions-jobs', renderer: 'dag', inputs: {workflowPath: 'app/ci.yml'}},
-    image: {width: 560, height: 440, scale: 2},
+    image: {width: 560, height: 440, scale: 2, focus: 'changes'},
   },
   {
     name: 'api',
@@ -137,21 +137,21 @@ const images = [
       presentation: {rendererOptions: {breakingOnly: true}},
     },
     trust: true,
-    image: {width: 760, height: 432, scale: 2},
+    image: {width: 760, height: 432, scale: 2, focus: 'changes'},
   },
   {
     // A Rails migration that adds user accounts, read from db/schema.rb without Ruby.
     name: 'rails-schema',
     example: 'docs/images/sources/account-recovery',
     definition: {extractor: 'rails-schema', renderer: 'database', inputs: {schema: 'app/db/schema.rb'}},
-    image: {width: 760, height: 720, scale: 2},
+    image: {width: 760, height: 720, scale: 2, focus: 'changes'},
   },
   {
     // The same change's routes, from config/routes.rb.
     name: 'rails-routes',
     example: 'docs/images/sources/account-recovery',
     definition: {extractor: 'rails-routes', renderer: 'api', inputs: {routes: 'app/config/routes.rb'}},
-    image: {width: 760, height: 960, scale: 2},
+    image: {width: 760, height: 960, scale: 2, focus: 'changes'},
   },
   {
     name: 'text-diff',
@@ -162,7 +162,7 @@ const images = [
       inputs: {commands: [{id: 'help', label: 'ship --help', command: ['node', 'app/cli.mjs']}]},
     },
     trust: true,
-    image: {width: 640, height: 900, scale: 2},
+    image: {width: 640, height: 900, scale: 2, focus: 'changes'},
   },
   {
     // fish shell's port from C++ to Rust, 3.7.0 to 4.0.0, in lines of code.
@@ -175,7 +175,7 @@ const images = [
       renderer: 'code-statistics',
       inputs: {include: ['src/**', 'tests/**', 'cmake/**', 'CMakeLists.txt', 'Cargo.toml', 'build.rs']},
     },
-    image: {width: 700, height: 390, scale: 2},
+    image: {width: 700, height: 390, scale: 2, focus: 'changes'},
   },
   {
     // Every file in fish shell 4.0.0, at one revision.
@@ -192,7 +192,7 @@ const images = [
     comparator: 'packages/comparators/runtime-policy/runtime-policy.comparator.yaml',
     definition: {extractor: 'tetragon-policies', renderer: 'runtime-policy', inputs: {paths: ['app/*.yaml']}},
     trust: true,
-    image: {width: 820, height: 1400, scale: 2},
+    image: {width: 820, height: 1400, scale: 2, focus: 'changes'},
   },
   {
     // A group of gh-aw documentation workflows widened by a pull request, and a guardrail dropped.
@@ -204,7 +204,7 @@ const images = [
       renderer: 'agentic-workflows',
       inputs: {paths: ['app/.github/workflows/*.md'], groups: 'prefix', classes: {guardrail: ['skills/check-*']}},
     },
-    image: {width: 1240, height: 1700, scale: 2},
+    image: {width: 1240, height: 1700, scale: 2, focus: 'changes'},
   },
 ]
 

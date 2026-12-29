@@ -232,7 +232,7 @@ pub fn catalog() -> Vec<Tool> {
                     "height": {"type": "integer", "minimum": 240, "maximum": 1600, "description": "The image's height in CSS pixels, exactly: the card fills it, and taller content is scaled down to fit. Not with maxHeight"},
                     "maxHeight": {"type": "integer", "minimum": 240, "maximum": 1600, "description": "The most the image's height is, in CSS pixels: it hugs the content up to this; default the current view's, else as tall as the content. Not with height"},
                     "definitionRevision": revision("The revision whose definition extracts every side; default the current view's, else working-tree"),
-                    "focus": {"type": "string", "enum": ["changes", "all"], "description": "Open the image on a comparison's changes or on everything; default the renderer's choice (a diff opens on its changes when they don't all fit)"},
+                    "focus": {"type": "string", "enum": ["changes", "all"], "description": "Open the image on a comparison's changes or on everything; default the start of the view, a diff included"},
                     "entity": {"type": "string", "description": "Open the image on one item, by its ID, centred with what it connects to"},
                     "fit": {"type": "boolean", "description": "Fit what the image opens on whole, even when its text is drawn smaller than the renderer would open at"},
                     "scenario": {"type": "string", "minLength": 1, "maxLength": 200, "description": "A scenario from the projection's renderer scenarios (scenarios.json) to render instead of revisions; with neither before nor after, default the one the current view shows"},

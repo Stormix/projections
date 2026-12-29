@@ -80,7 +80,7 @@ item apart.
 The `wrap-before-cut` check reports text cut with an ellipsis where it could
 have wrapped: HTML text cut on one line, with CSS or in script, and SVG text cut
 on fewer than three lines, unless it is a density cut with its title
-([renderer checks](../../packages/renderers/testing/README.md#check-every-scenario)).
+([renderer checks](../../packages/renderers/testing/checks.md)).
 
 ## Subject icons
 

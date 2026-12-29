@@ -1,7 +1,8 @@
-// How a zoomable canvas opens: fitted, or at the readable text floor.
+// Where a renderer opens: a zoomable canvas fitted, or at the readable text floor; everything else at its start.
 import type {OpeningCanvas, OpeningMeasurement} from '../types.js'
 import {visuallyHidden, effectiveOpacity, visible, describe} from './paint.js'
 import {openingListed, paintedAlpha, pxQuoteScale, roughPxQuoteScale} from '../constants.js'
+import {changeShown, documentChanges, scrolledAway} from './opening-start.js'
 
 /**
  * The zoomable canvases the renderer draws (scroll containers marked `data-zoom`), as they are now: for each, whether
@@ -33,9 +34,10 @@ export function opening(root: Element = document.body, relationships: readonly s
         const rect = entity.getBoundingClientRect()
         const edges: [number, number, number, number] = [rect.left, rect.top, rect.right, rect.bottom]
         if (entity.hasAttribute('data-change')) {
+          const shown = changeShown(entity, rect, area)
           changes.count++
-          if (edges[2] > area[0] && edges[0] < area[2] && edges[3] > area[1] && edges[1] < area[3]) changes.inView++
-          if (edges[0] >= area[0] - 1 && edges[1] >= area[1] - 1 && edges[2] <= area[2] + 1 && edges[3] <= area[3] + 1) changes.whole++
+          if (shown.inView) changes.inView++
+          if (shown.whole) changes.whole++
         }
         content = content
           ? [Math.min(content[0], edges[0]), Math.min(content[1], edges[1]), Math.max(content[2], edges[2]), Math.max(content[3], edges[3])]
@@ -59,7 +61,14 @@ export function opening(root: Element = document.body, relationships: readonly s
         smallestText: smallestText(element),
       }
     })
-  return {viewport: {width: innerWidth, height: innerHeight}, canvases}
+  const scroller = document.scrollingElement ?? document.documentElement
+  return {
+    viewport: {width: innerWidth, height: innerHeight},
+    canvases,
+    scroll: {top: Math.round(scroller.scrollTop), left: Math.round(scroller.scrollLeft)},
+    scrolled: scrolledAway(root),
+    changes: documentChanges(root),
+  }
 }
 
 /**

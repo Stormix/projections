@@ -1,5 +1,6 @@
-// The view a kit renderer opens on: the first item it was asked to focus scrolled into view, placed again for the
-// frame's final size until the view is moved otherwise (`useOpeningReveal`), its lifecycle `openingMachine`'s.
+// The view a kit renderer opens on when its host asks for a focus: the first item it names scrolled into view, placed
+// again for the frame's final size until the view is moved otherwise (`useOpeningReveal`), its lifecycle
+// `openingMachine`'s. Without a focus request nothing here runs, and the view opens at its start.
 import {useEffect, useMemo, type RefObject} from 'react'
 import {createActor} from '@githubnext/projections-machine'
 import {afterPaint, type RendererClient} from '@githubnext/projections-renderer-sdk/client'
@@ -17,7 +18,8 @@ const takeovers = [...inputEvents, 'focusin'] as const
 export type HostMessages = Pick<RendererClient, 'subscribe'>
 
 /**
- * Opens a list on what it was asked to focus: once a document (or a new focus request) is painted, the first focused
+ * Opens a list on what the host's focus request names (`ids`: an item, or a comparison's changes when it asks for
+ * them; see `focusedIds`), and on nothing without one: once a document (or a new focus request) is painted, the first focused
  * element in document order that is out of view is scrolled to, a fifth of the way down its scroll container, so the
  * rows before it give it context. Where no focused item is drawn, the first of `containers` that is (`focusContainers`:
  * the items that hold a focused one, nearest first) is scrolled to instead. Content in a container that places its own

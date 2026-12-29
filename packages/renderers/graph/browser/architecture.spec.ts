@@ -755,9 +755,16 @@ test('in the diff a modified card lists its changed data fields and marks the ba
   await expect(renderer.frame.locator('[data-entity-id="unit:server"] .node-field-key')).toHaveCount(0)
 })
 
-test('a large architecture collapses unchanged boundaries, and its diff opens on the changes', async ({page}) => {
+test('a large architecture collapses unchanged boundaries, and its diff asked for its changes opens on every one', async ({page}) => {
   const [before, after] = [fixture('large-architecture-before'), fixture('large-architecture-after')]
-  const renderer = await openRenderer(page, {renderer: 'architecture', before, after, comparisonMode: 'diff', height: 650})
+  const renderer = await openRenderer(page, {
+    renderer: 'architecture',
+    before,
+    after,
+    comparisonMode: 'diff',
+    height: 650,
+    focus: {on: 'changes'},
+  })
   const frame = renderer.frame
   // Unchanged boundaries are summary cards; billing, where everything changed, is open.
   const extractors = frame.locator('[data-graph-synthetic="boundary:extractors"]')
@@ -766,7 +773,8 @@ test('a large architecture collapses unchanged boundaries, and its diff opens on
   // Joined links name the boundary, not the summary card's ID.
   await expect(frame.getByRole('button', {name: /^Inspect relationship extractors → sdk/u})).toHaveCount(1)
   await expect(frame.locator('[data-entity-id="extractors/extractor-01"]')).toHaveCount(0)
-  // Collapsed into compact cards, it fits at the text floor, so the diff opens on all of it with every change in view.
+  // Collapsed into compact cards, the changes fit the view, so the diff asked for them (`--focus changes`) opens with
+  // every one in view: at full width, the whole drawing fits at the text floor; on a phone, the changed region does.
   const measured = await renderer.measure<{canvases: {zoom: number; changes: {count: number; inView: number}}[]}>('opening')
   const changes = measured.canvases[0]?.changes
   expect(changes?.count ?? 0).toBeGreaterThan(0)

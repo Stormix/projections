@@ -5,8 +5,8 @@ fixtures workbench runs them when you press **Run checks**
 ([develop a renderer](develop-a-renderer.md#3-run-the-checks)), and so do
 `projections check` and `@githubnext/projections-sdk/testing`. Each check
 reports as passed, failed (with what broke and where), or skipped.
-[Renderer testing](../../packages/renderers/testing/README.md#check-every-scenario)
-lists them by ID.
+[The built-in checks](../../packages/renderers/testing/checks.md) lists them by
+ID.
 
 - **Says what it draws with every paint** — Before acknowledging a document's
   first paint, the renderer sends `drawn`: what it lays out after its folds and

@@ -1338,8 +1338,8 @@ The smallest text, in CSS px, a zoomable canvas (a scroll container marked
 `data-zoom`) opens with. It opens fitted, everything in view, unless that
 draws its smallest text below this: then it opens zoomed until that text is
 this size, at the content's start (its top left, or the top centre of a
-centred layout), and the person scrolls and pans the rest; a diff, or a host's
-focus (`RendererFocus`), opens on its changes instead. Fit to view still
+centred layout), and the person scrolls and pans the rest; a host's focus
+(`RendererFocus`) opens on what it names instead. Fit to view still
 shows everything, however small. The kit's `useStageZoom` applies it and the
 built-in `opens-fitted` check verifies it. Added on 2026-11-10, the day
 always fitting was adopted, after fitting drew the largest graphs' text at
@@ -3676,8 +3676,8 @@ interface RendererFocus
 
 What a host wants a renderer's opening view to show, for example an image of a comparison's changes or of one item.
 Content that doesn't fit its frame opens on it instead of at the renderer's reading start; the person can still zoom
-and scroll. A renderer that fits everything anyway may ignore it. Without it, a renderer opens as it chooses: a
-comparison in diff mode opens on its changes when they don't all fit.
+and scroll. A renderer that fits everything anyway may ignore it. Without it, a renderer opens at its start, a
+comparison in diff mode included: only a focus moves the opening view.
 
 | Member | Signature | Description |
 |---|---|---|

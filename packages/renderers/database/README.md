@@ -93,9 +93,9 @@ sweeps behind a card that moves. The layout's rules are `layoutPlan` in
 frame (scaled down to fit both dimensions) and centred, unless that draws its
 text below the kit's 8 px opening floor: then it opens at the floor on its top
 row of tables (the kit's `contentStart`, so a stack's gutter of link lanes can't
-fill the view), a diff on its first change, an item the host focuses
-(`--entity`) centred, and scrolls. Zoom in enlarges it and Fit to view returns
-to all of it.
+fill the view), a diff included; on its first change when the host asks for the
+changes (`--focus changes`), or on an item the host focuses (`--entity`)
+centred; and scrolls. Zoom in enlarges it and Fit to view returns to all of it.
 
 ## Comparisons
 

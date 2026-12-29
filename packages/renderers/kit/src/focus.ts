@@ -1,6 +1,6 @@
-// Where a kit renderer's opening view looks: the host's focus request, or a comparison's changes while the host shows
-// changes only.
-import type {FilterPayload, InitPayload, RendererFocus} from '@githubnext/projections-renderer-sdk/protocol'
+// Where a kit renderer's opening view looks: only where the host's focus request asks. Without one, a view opens at its
+// start.
+import type {RendererFocus} from '@githubnext/projections-renderer-sdk/protocol'
 import {isChanged} from './emphasis.js'
 import type {ComparisonModel} from './model.js'
 
@@ -14,21 +14,14 @@ export const placedAttribute = 'data-projections-placed'
  */
 export const opensFocusAttribute = 'data-projections-opens-focus'
 
-const changesFocus: RendererFocus = {on: 'changes'}
-
-/** The host's focus request, else the comparison's changes while it shows changes only. */
-export function focusRequest(init: InitPayload | undefined, filter: FilterPayload | undefined): RendererFocus | undefined {
-  if (init?.focus) return init.focus
-  return init?.mode === 'comparison' && filter?.changesOnly ? changesFocus : undefined
-}
-
 /**
- * The selection IDs a focus request names, in a model: its item, or every changed entity and relationship. Undefined
- * when it names none (`all`, or no request); in diff mode without a request, the changes.
+ * The selection IDs a focus request names, in a model: its item, or a comparison's changed entities and relationships
+ * when it asks for its changes (`on: 'changes'`). Undefined when it names none (no request, `all`, or only `fit`), so
+ * the view opens at its start: a diff, or the host's Changes scope, never moves it on its own.
  */
-export function focusedIds(model: ComparisonModel | undefined, focus: RendererFocus | undefined, diff: boolean): Set<string> | undefined {
+export function focusedIds(model: ComparisonModel | undefined, focus: RendererFocus | undefined): Set<string> | undefined {
   if (focus?.id !== undefined) return new Set([focus.id])
-  if (model?.mode !== 'comparison' || focus?.on === 'all' || (!focus && !diff)) return undefined
+  if (model?.mode !== 'comparison' || focus?.on !== 'changes') return undefined
   return new Set([...model.entities, ...model.relationships].filter(isChanged).map(row => row.id))
 }
 

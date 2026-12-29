@@ -3490,11 +3490,6 @@
       "count": 3
     }
   },
-  "packages/renderers/kit/src/focus.ts": {
-    "ternaries/no-returned-after-if": {
-      "count": 1
-    }
-  },
   "packages/renderers/kit/src/graph-canvas/badges.ts": {
     "ternaries/no-returned-after-if": {
       "count": 2
@@ -3892,11 +3887,6 @@
     "@typescript-eslint/no-non-null-assertion": {
       "count": 14
     },
-    "ternaries/no-returned-after-if": {
-      "count": 1
-    }
-  },
-  "packages/renderers/kit/src/react/graph-canvas/framing.ts": {
     "ternaries/no-returned-after-if": {
       "count": 1
     }
@@ -4516,7 +4506,7 @@
       "count": 2
     },
     "ternaries/no-returned-after-if": {
-      "count": 2
+      "count": 1
     }
   },
   "packages/renderers/testing/src/checks/frame/summary-figures.ts": {

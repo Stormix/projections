@@ -146,10 +146,10 @@ export interface FocusCards {
 }
 
 /**
- * The opening on part of the content, `focus.cards` (a diff's changes, or what a host focuses on): `contentStart`'s on
+ * The opening on part of the content, `focus.cards` (what a host's focus names: an item, or a comparison's changes): `contentStart`'s on
  * them, with its `inset`, `margin` and `align`, where the view holds them all from there; else the corner of the window
  * of the view's size that holds the most of them whole, the most of `focus.changed` first (`busiestWindow`, by
- * `orientation`), as the graph canvas opens on its changes. So changes spread wider or taller than the view (a column
+ * `orientation`). So changes a focus asks for, spread wider or taller than the view (a column
  * of jobs beside the trigger that starts them, on a phone) open on the most of them, not on the corner of all of them,
  * which can be empty canvas.
  */
@@ -188,7 +188,7 @@ export function focusStart(
  * at the ends of changed relationships shows no change; one with a changed card in it does. Of equally full ones, the
  * one where the most cards start (their top left corner in it: cards wider than the window, as on a phone, start in
  * view though none is whole), then the first along the layers (down a layout of `orientation` `'vertical'`, across one
- * of `'horizontal'`), then across them. A view that opens on part of its content (a diff's changes) opens there.
+ * of `'horizontal'`), then across them. A view that opens on part of its content (the changes a focus asks for) opens there.
  */
 export function busiestWindow(
   focus: FocusCards,

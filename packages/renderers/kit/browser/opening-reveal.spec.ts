@@ -4,10 +4,11 @@ import {fileURLToPath} from 'node:url'
 import type {RevealPage} from './opening-reveal-page.js'
 
 /**
- * A list opens on what it was asked to focus (`useOpeningReveal`) at the height its frame settles to, not the height it
- * had as it loaded: a frame that starts short (a hugging card's, before its renderer asks for its height) hides a row
- * its final height shows, and the scroll made for it, clamped as the frame grew, left the list opened at its end, now
- * and then, in `--png` images of the API renderer's diff.
+ * A list the host asks to focus on a row (`RendererFocus`: `--entity`, `--focus changes`, an agent's focus) opens on it
+ * (`useOpeningReveal`) at the height its frame settles to, not the height it had as it loaded: a frame that starts
+ * short (a hugging card's, before its renderer asks for its height) hides a row its final height shows, and the scroll
+ * made for it, clamped as the frame grew, left the list opened at its end. Without a focus nothing here runs: a view
+ * opens at its start (the renderer checks' `opens-at-start`).
  */
 const kit = fileURLToPath(new URL('../', import.meta.url))
 

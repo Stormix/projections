@@ -110,10 +110,10 @@ via `client.error`), and passes `RendererProps` to your component:
   disabled by the host) plus the exact mode announced by `init`.
 - `focusRequest` — Where the host wants the view to open (`InitPayload.focus`
   for changes, everything, or a specific item—honoring `fit` even below the text
-  floor—or changes while the host filters to changes only). The shell scrolls
-  the first focused item of a list into view automatically (about a fifth down,
-  defaulting to the first change in diff mode), while spatial renderers using
-  `useStageZoom` frame it as `GraphCanvas` does.
+  floor), or undefined, when the view opens at its start: a diff and the Changes
+  scope never move it on their own. The shell scrolls the first focused item of
+  a list into view automatically (about a fifth down), while spatial renderers
+  using `useStageZoom` frame it as `GraphCanvas` does.
 - `progress`, `highlighting`, and `direction` — Current host playback position
   (single extractions pass 1, 0, 1).
 - `emphasis(row, id?)` — Change emphasis for a row (`stepEmphasis`): 0 until its

@@ -1426,7 +1426,7 @@
               "type": "boolean"
             },
             "focus": {
-              "description": "Open the image on a comparison's changes or on everything; default the renderer's choice (a diff opens on its changes when they don't all fit)",
+              "description": "Open the image on a comparison's changes or on everything; default the start of the view, a diff included",
               "enum": [
                 "changes",
                 "all"

@@ -59,7 +59,7 @@ export function useLayouts(graph: Graph, sizes: Map<string, Size> | undefined, s
       layoutGraph(nodes, graph.edges, options(orientation))
         .then(result => {
           // In a comparison, laid out again with each layer's changed jobs first (at a column's top, or a row's left),
-          // so a tall or wide workflow opens on its changes rather than with them scattered past the view's edge.
+          // so a tall or wide workflow's changes are drawn first along each layer rather than scattered past the view's edge.
           const ordered = graph.comparing ? changesFirst(result, graph.nodes, sizes, orientation) : undefined
           return ordered ? layoutGraph(nodes, graph.edges, {...options(orientation), hints: ordered.hints}) : result
         })

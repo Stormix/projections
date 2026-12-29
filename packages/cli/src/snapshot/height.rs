@@ -1,5 +1,5 @@
 //! A hugging card as tall as its renderer's content. A renderer asks for the height it expects to draw its content at,
-//! but can draw it larger than that: a diff that opens on its changes at its smallest readable text, while the height
+//! but can draw it larger than that: a graph that opens at its smallest readable text, while the height
 //! it asked for fits the whole content at its width's fit, cuts the rest off at the frame's top and bottom. The page
 //! is grown to the height the renderer asks for (`hugging::open`) and as wide as the content (`width::fit`); then content
 //! running into a frame's top or bottom edge (`width::measure`) is cut off there. The page is opened again with its stage as tall as the tallest page lets it be (`tall`), where

@@ -42,8 +42,8 @@ export type InitPayload<X extends Extraction = Extraction> = RendererEnvironment
 /**
  * What a host wants a renderer's opening view to show, for example an image of a comparison's changes or of one item.
  * Content that doesn't fit its frame opens on it instead of at the renderer's reading start; the person can still zoom
- * and scroll. A renderer that fits everything anyway may ignore it. Without it, a renderer opens as it chooses: a
- * comparison in diff mode opens on its changes when they don't all fit.
+ * and scroll. A renderer that fits everything anyway may ignore it. Without it, a renderer opens at its start, a
+ * comparison in diff mode included: only a focus moves the opening view.
  */
 export interface RendererFocus {
   /**

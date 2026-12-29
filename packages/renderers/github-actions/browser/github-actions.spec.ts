@@ -1,6 +1,7 @@
 import {readFileSync} from 'node:fs'
 import {expect, test, type Page} from '@playwright/test'
 import type {Extraction} from '@githubnext/projections-schemas'
+import type {RendererFocus} from '@githubnext/projections-renderer-sdk/protocol'
 import {openStage} from '@githubnext/projections-renderer-testing/playwright'
 import {compare, harnessInspector, openRenderer, type RendererHandle} from '@githubnext/projections-renderer-harness/playwright'
 
@@ -15,7 +16,7 @@ function fixture(name: string): Extraction {
   return value
 }
 
-async function open(page: Page, before: Extraction, after: Extraction, mode: 'diff' | 'before' | 'after' | 'one') {
+async function open(page: Page, before: Extraction, after: Extraction, mode: 'diff' | 'before' | 'after' | 'one', focus?: RendererFocus) {
   if (mode === 'one') return openRenderer(page, {renderer: 'github-actions', extraction: after})
   const comparison = await compare(before, after)
   return openRenderer(page, {
@@ -23,6 +24,7 @@ async function open(page: Page, before: Extraction, after: Extraction, mode: 'di
     before,
     after,
     comparison,
+    ...(focus ? {focus} : {}),
     ...(mode === 'diff'
       ? {comparisonMode: 'diff' as const}
       : {comparisonMode: 'side-by-side' as const, progress: mode === 'before' ? 0 : 1}),
@@ -212,9 +214,9 @@ test('a view opens on the job the host asks it to focus', async ({page}) => {
   expect(await visible(focused), `${last.id} is in the opening view`).toBe(true)
 })
 
-test('a wide workflow’s diff opens on its changed jobs, each column’s changes first', async ({page}) => {
+test('a wide workflow’s diff asked for its changes opens on its changed jobs, each column’s changes first', async ({page}) => {
   await page.setViewportSize({width: 1280, height: 800})
-  const renderer = await open(page, fixture('wide/before'), fixture('wide/after'), 'diff')
+  const renderer = await open(page, fixture('wide/before'), fixture('wide/after'), 'diff', {on: 'changes'})
   await layout(renderer)
   const changed = ['job:docs', 'job:types-legacy', 'job:unit']
   const seen = await renderer.frame.locator('.gha-scroll').evaluate((scroller, ids) => {

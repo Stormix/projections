@@ -94,8 +94,9 @@ export function WorkflowView(props: RendererProps<typeof accepts>) {
   const drawnPadding = useScrolledPadding(padding, drawnScale, fit.scale, bounds && {content: bounds.height, view: fit.height})
   // A view that opens at the text floor opens with no card cut at its edges (the kit's `contentStart`): left to right on
   // its top left corner, the first column in view and the top row too; top to bottom on its top row, centred across, as
-  // the kit's graph canvas opens. Of the cards the host's focus request names (a job, or a need's two jobs) or a diff's
-  // changes, where the view holds them all, else on the most of them, changed jobs first (`focusStart`); else of them all.
+  // the kit's graph canvas opens. Of the cards the host's focus request names (a job, a need's two jobs, or a
+  // comparison's changes), where the view holds them all, else on the most of them, changed jobs first (`focusStart`);
+  // with no focus, of them all, a diff included.
   const focus = props.focusRequest
   const start = useMemo((): ScrollStart => {
     if (!ready) return {x: centredAcross, y: 0}
@@ -103,8 +104,7 @@ export function WorkflowView(props: RendererProps<typeof accepts>) {
       const size = ready.sizes.get(id)
       return size ? [{id, x: point.x - size.width / 2, y: point.y - size.height / 2, ...size}] : []
     })
-    // A diff opens on its changes, unless the host names something to focus.
-    const named = focusedIds(model, focus, side === 'diff')
+    const named = focusedIds(model, focus)
     const cards =
       named &&
       new Set(
@@ -122,7 +122,7 @@ export function WorkflowView(props: RendererProps<typeof accepts>) {
     return focused.length
       ? focusStart({cards: focused, changed}, area, drawnPadding, openingMargin, align, orientation)
       : contentStart(boxes, area, drawnPadding, openingMargin, align)
-  }, [ready, drawnPadding, model, focus, side, orientation])
+  }, [ready, drawnPadding, model, focus, orientation])
   // Across a scope switch the stage keeps its scale, and a card in view stays where it was (`useKeptView`).
   // The scope whose layout the cards were moving to, as of the last render: switched back mid-move, the render the new
   // layout lands in still has the last switch's move, which isn't this one's.

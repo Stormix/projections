@@ -47,6 +47,7 @@ export const checkGroups = {
   'stage-frame': 'behavior',
   'foot-clear': 'behavior',
   'opens-fitted': 'behavior',
+  'opens-at-start': 'behavior',
   relationships: 'behavior',
   palette: 'look',
   'stage-surface': 'look',

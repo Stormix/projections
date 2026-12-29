@@ -61,11 +61,10 @@ function addedItem(subject: StageSubject): string {
 }
 
 /**
- * A host draws every item before it chooses its scope, then sends the Changes scope (and with it a focus on the
- * changes), which the graph lays out again in the background. Until that layout arrives the graph draws the old one,
- * and keeps the view it opened: framing the new scope's changes within the old drawing zoomed it past its stage for
- * as long as the new layout took, and dropping a focus it opened on (one item, from the host) jumped back to the
- * whole graph's fit until the focus was framed again. The stage is narrow enough that the old layout opens fitted
+ * A host draws every item before it chooses its scope, then sends the Changes scope, which the graph lays out again in
+ * the background. Until that layout arrives the graph draws the old one, and keeps the view it opened: the scope never
+ * moves the view on its own (only a focus the host asks for does), and dropping a focus it opened on (one item, from
+ * the host) jumped back to the whole graph's fit until the focus was framed again. The stage is narrow enough that the old layout opens fitted
  * below full size (and above the text floor), so the changes alone, or one item, would fill it larger.
  */
 for (const focused of [false, true]) {

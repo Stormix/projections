@@ -1,5 +1,5 @@
 // The opening reveal page's script (opening-reveal.spec.ts bundles it): a list of rows in a scroll container that opens
-// on one of them (`useOpeningReveal`), in a frame that starts short, as a hugging card's frame is before its renderer
+// on the one a host's focus names (`useOpeningReveal`), in a frame that starts short, as a hugging card's frame is before its renderer
 // asks for its height, and grows when the test says (`globalThis.openingReveal.grow`); the host's messages to it are
 // the test's (`send`).
 import {createElement as h, useRef} from 'react'

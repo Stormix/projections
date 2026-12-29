@@ -205,7 +205,7 @@ pub struct Png {
     /// Comparisons: how to present them [default: the renderer's default, its diff when it has one; animated with --progress]
     #[arg(long, value_enum, requires = "image")]
     pub mode: Option<ImageMode>,
-    /// Open the image on a comparison's changes or on everything [default: the renderer's choice; a diff opens on its changes when they don't all fit]
+    /// Open the image on a comparison's changes or on everything [default: the start of the view, a diff included]
     #[arg(long, value_enum, value_name = "WHAT", requires = "image")]
     pub focus: Option<FocusOn>,
     /// Open the image on one item, by its ID, centred with what it connects to (an unchanged item the Changes scope

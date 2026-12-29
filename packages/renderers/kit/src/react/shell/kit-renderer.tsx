@@ -45,7 +45,7 @@ import {
   usePaintAcknowledgement,
   useStepsReport,
 } from './reports.js'
-import {focusContainers, focusedIds, focusRequest} from '../../focus.js'
+import {focusContainers, focusedIds} from '../../focus.js'
 import {showsNoChanges} from '../../scope.js'
 import type {ComparisonModel} from '../../model.js'
 import {partOwners} from '../../scope-filter.js'
@@ -192,8 +192,8 @@ export function KitRenderer({component: Renderer, options}: {component: Componen
   useEffect(() => {
     if (model?.model instanceof Error) onError(model.model.message)
   }, [model, onError])
-  const focus = useMemo(() => focusRequest(init, filter), [init, filter])
-  const focused = useMemo(() => focusedIds(resolved, focus, diff), [resolved, focus, diff])
+  const focus = init?.focus
+  const focused = useMemo(() => focusedIds(resolved, focus), [resolved, focus])
   const containers = useMemo(
     () => (focus?.id !== undefined && resolved ? focusContainers(resolved, focus.id) : undefined),
     [resolved, focus],

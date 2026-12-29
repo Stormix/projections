@@ -139,13 +139,13 @@ pub(super) fn empty(document: &Value) -> bool {
     }
 }
 
-/// Whether `--focus changes` opens a document presented in `mode` (the snapshot page's) on something else: a comparison
-/// in any mode but a diff, which opens on its changes anyway when they don't all fit (the renderers' own focus).
+/// Whether `--focus changes` opens a document presented in `mode` (the snapshot page's) on something else: a comparison,
+/// in any mode, which without it opens at its start.
 pub(super) fn focusable(mode: &str) -> bool {
-    !matches!(mode, "diff" | "extraction" | "")
+    !matches!(mode, "extraction" | "")
 }
 
-/// Whether a snapshot asked for no focus, neither `--focus` nor `--fit` (which opens a comparison on its changes): only
+/// Whether a snapshot asked for no focus, neither `--focus` nor `--fit` (which fits all of the content): only
 /// then may its notice suggest one. `--entity` is left to the renderer: an item it opens on frames the image
 /// (`Capture::framed`), and one it doesn't leaves the image as unfocused as without it.
 pub(super) fn unfocused(focus: &super::Focus) -> bool {

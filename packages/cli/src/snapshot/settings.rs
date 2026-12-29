@@ -93,8 +93,7 @@ pub fn matte(value: &str) -> Result<String> {
 /// What a snapshot's renderers open their view on (`RendererFocus` in the renderer protocol).
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Focus {
-    /// `changes` (a comparison's changed items) or `all`; omitted, the renderer's choice (a diff opens on its changes
-    /// when they don't all fit).
+    /// `changes` (a comparison's changed items) or `all`; omitted, the view opens at its start, a diff included.
     pub on: Option<FocusOn>,
     /// The selection ID of one item to open on, centred with what it connects to.
     pub entity: Option<String>,

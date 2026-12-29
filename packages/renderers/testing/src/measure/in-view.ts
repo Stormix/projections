@@ -4,6 +4,7 @@ import {visible, visuallyHidden} from './paint.js'
 import {wholeInView, noneInView} from '../constants.js'
 import {labelRuns} from './names.js'
 import {endsInEllipsis, scrolls, scaleOf} from './ellipsis.js'
+import {scrollsWhole} from './scrolls-whole.js'
 
 /** Whether a part, or anything around it up to `element`, is shown only to assistive technology (`sr-only`). */
 export function hiddenWithin(part: Element, element: Element): boolean {
@@ -28,6 +29,17 @@ function shownOf(box: DOMRect, from: Element | null): number {
  * shows.
  */
 function clippedOf(box: DOMRect, from: Element | null, withinScroller = false): {area: number; across: number} {
+  const [left, top, right, bottom] = clippedRect(box, from, withinScroller)
+  const area = box.width * box.height
+  const [wide, tall] = [Math.max(0, right - left), Math.max(0, bottom - top)]
+  return {area: area > 0 ? (wide * tall) / area : 0, across: box.width > 0 && tall > 0 ? wide / box.width : 0}
+}
+
+/**
+ * A box's edges (left, top, right, bottom) cut to every box from `from` out that clips or scrolls its overflow, at that
+ * box's padding edge (`withinScroller`: up to the nearest that scrolls). The viewport doesn't cut.
+ */
+export function clippedRect(box: DOMRect, from: Element | null, withinScroller = false): [number, number, number, number] {
   let [left, top, right, bottom] = [box.left, box.top, box.right, box.bottom]
   for (let node = from; node && node !== document.documentElement; node = node.parentElement) {
     const style = getComputedStyle(node)
@@ -46,9 +58,7 @@ function clippedOf(box: DOMRect, from: Element | null, withinScroller = false): 
       bottom = Math.min(bottom, outer.top + (node.clientTop + node.clientHeight) * sy)
     }
   }
-  const area = box.width * box.height
-  const [wide, tall] = [Math.max(0, right - left), Math.max(0, bottom - top)]
-  return {area: area > 0 ? (wide * tall) / area : 0, across: box.width > 0 && tall > 0 ? wide / box.width : 0}
+  return [left, top, right, bottom]
 }
 
 /** How much of a run of text shows where it is (`shownOf`): its own box, clipped by its element and those around it. */
@@ -107,11 +117,13 @@ function nameOf(element: Element, parts: readonly Element[], labels: readonly st
 
 /**
  * An entity's status texts drawn out of view while its name (`nameOf`, by its `labels`) is wholly in view: a row whose
- * status column was pushed past the edge of the box that scrolls it. An item only partly in view (a card at a canvas's edge) is the reader's to scroll.
+ * status column was pushed past the edge of the box that scrolls it. An item only partly in view is the reader's to
+ * scroll: its name cut (a card at a canvas's edge), or the item cut by the edge of the box that scrolls it though it
+ * would fit there whole (`scrollsWhole`, a card whose footer a canvas's foot cuts).
  */
 export function outOfViewStatus(element: Element, parts: readonly Element[], labels: readonly string[] = []): string[] {
   const name = parts.length ? nameOf(element, parts, labels) : []
-  if (!name.length || name.some(run => textShown(run) < wholeInView)) return []
+  if (!name.length || name.some(run => textShown(run) < wholeInView) || scrollsWhole(element)) return []
   return parts.flatMap(hiddenWords)
 }
 

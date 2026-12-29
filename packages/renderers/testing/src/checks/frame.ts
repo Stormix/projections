@@ -4,6 +4,7 @@ import {contentChecks} from './frame/content.js'
 import {drawnChecks} from './frame/drawn.js'
 import {insetChecks} from './frame/insets.js'
 import {openingChecks} from './frame/opening.js'
+import {opensAtStartChecks} from './frame/opens-at-start.js'
 import {routeChecks} from './frame/routes.js'
 import {summaryChecks} from './frame/summary.js'
 import {statusRoomChecks} from './frame/status-room.js'
@@ -27,6 +28,7 @@ export const frameChecks: Pick<
   | 'stage-frame'
   | 'foot-clear'
   | 'opens-fitted'
+  | 'opens-at-start'
   | 'identifiers'
   | 'extraction-status'
   | 'card-insets'
@@ -44,6 +46,7 @@ export const frameChecks: Pick<
   ...insetChecks,
   ...summaryChecks,
   ...openingChecks,
+  ...opensAtStartChecks,
   ...routeChecks,
   ...statusRoomChecks,
   ...cardInsetChecks,

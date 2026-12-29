@@ -2,8 +2,11 @@ import {expect, test, type Page} from '@playwright/test'
 import {openRenderer} from '@githubnext/projections-renderer-harness/playwright'
 import {before as invoicing} from '../test/fixtures.mjs'
 
-/** A diff in a frame too small to fit it, so it opens at the text floor on its first change. */
-async function openDiff(page: Page, before: unknown, after: unknown, reuse = false) {
+/**
+ * A diff in a frame too small to fit it, so it opens at the text floor: asked for its changes (`--focus changes`, an
+ * agent's focus), on its first change; else at its start.
+ */
+async function openDiff(page: Page, before: unknown, after: unknown, reuse = false, focused = true) {
   await page.setViewportSize({width: 390, height: 320})
   const renderer = await openRenderer(page, {
     renderer: 'database',
@@ -12,6 +15,7 @@ async function openDiff(page: Page, before: unknown, after: unknown, reuse = fal
     comparisonMode: 'diff',
     width: 390,
     height: 320,
+    ...(focused ? {focus: {on: 'changes'}} : {}),
     ...(reuse ? {reuse} : {}),
   } as Parameters<typeof openRenderer>[1])
   await renderer.measure('settle')
@@ -19,7 +23,7 @@ async function openDiff(page: Page, before: unknown, after: unknown, reuse = fal
   return renderer
 }
 
-test('a diff whose only change is a relationship opens on the row the link leaves', async ({page}) => {
+test('a diff asked for its changes whose only change is a relationship opens on the row the link leaves', async ({page}) => {
   // The last table in the stack gains its foreign key; its column and both tables are unchanged.
   const key = 'relation:FK_InvoiceLines_Invoices_InvoiceId'
   const before = {...invoicing, relationships: invoicing.relationships.filter(row => row.id !== key)}
@@ -52,14 +56,19 @@ const changedTagShown = (renderer: Awaited<ReturnType<typeof openDiff>>) =>
     return x >= area.left && x <= area.right && y >= area.top && y <= area.bottom
   })
 
-test('a diff whose only change is a tag lines below the others opens on it, not on the hidden copies tags are measured from', async ({
+test('a diff asked for its changes whose only change is a tag lines below the others opens on it, not on the hidden copies tags are measured from', async ({
   page,
 }) => {
   const renderer = await openDiff(page, revision('1.0', '1.0'), revision('1.0', '2.0'))
   expect(await changedTagShown(renderer), 'the changed tag is in view').toBe(true)
 })
 
-test('another comparison presented in the same frame opens on its own changes', async ({page}) => {
+test('a diff asked for no focus opens at its start, its change lines below out of view', async ({page}) => {
+  const renderer = await openDiff(page, revision('1.0', '1.0'), revision('1.0', '2.0'), false, false)
+  expect(await changedTagShown(renderer), 'the changed tag is out of view').toBe(false)
+})
+
+test('another comparison asked for its changes in the same frame opens on its own changes', async ({page}) => {
   // The same size and text floor, so nothing but the comparison changes: the view must still move to its change.
   await openDiff(page, revision('1.0', '1.0'), revision('1.0', '2.0'), true)
   const renderer = await openDiff(page, revision('1.0', '1.0'), revision('2.0', '1.0'), true)

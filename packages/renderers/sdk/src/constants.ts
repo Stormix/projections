@@ -113,8 +113,8 @@ export const pulseMs = 900
  * `data-zoom`) opens with. It opens fitted, everything in view, unless that
  * draws its smallest text below this: then it opens zoomed until that text is
  * this size, at the content's start (its top left, or the top centre of a
- * centred layout), and the person scrolls and pans the rest; a diff, or a host's
- * focus (`RendererFocus`), opens on its changes instead. Fit to view still
+ * centred layout), and the person scrolls and pans the rest; a host's focus
+ * (`RendererFocus`) opens on what it names instead. Fit to view still
  * shows everything, however small. The kit's `useStageZoom` applies it and the
  * built-in `opens-fitted` check verifies it. Added on 2026-11-10, the day
  * always fitting was adopted, after fitting drew the largest graphs' text at

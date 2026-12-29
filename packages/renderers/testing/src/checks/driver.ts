@@ -1,6 +1,6 @@
 // The driver the built-in checks present and measure a renderer through, and the options of a run.
 import type {Comparison, Extraction} from '@githubnext/projections-schemas'
-import type {ComparisonMode, FilterPayload, RendererOptions} from '@githubnext/projections-renderer-sdk/protocol'
+import type {ComparisonMode, FilterPayload, RendererFocus, RendererOptions} from '@githubnext/projections-renderer-sdk/protocol'
 import type {CheckId, CheckResult, ProbeCall, StageHighlighting, StageSeek, StageState, StageSubject} from '../types.js'
 
 /**
@@ -33,6 +33,8 @@ export interface CheckDriver {
       filter?: FilterPayload
       /** Theme tokens the host adds, such as what it overlays at the frame's foot (see `StageLoad.tokens`). */
       tokens?: Record<string, string>
+      /** The host's focus for the opening view, sent in `init` (see `StageLoad.focus`); none by default. */
+      focus?: RendererFocus
     },
   ) => Promise<StageState>
   seek: (progress: number, options?: StageSeek) => Promise<StageState>

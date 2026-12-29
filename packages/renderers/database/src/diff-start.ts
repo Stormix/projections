@@ -1,10 +1,11 @@
-// Where a schema that opens zoomed starts: on the item the host asked it to focus; else a diff on its first change, so a
-// change is in view even when it is far from the top; otherwise on its first table.
+// Where a schema that opens zoomed starts: on the item the host asked it to focus, or on its first change when the host
+// asks for a comparison's changes, so a change is in view even when it is far from the top; otherwise on its first
+// table.
 import {contentStart, type ContentBox} from '@githubnext/projections-renderer-kit'
 import {diffStartMargin} from './constants.js'
 
 /**
- * The scroll offsets, at `scale`, that put the diff's first change (the topmost, then leftmost, of the cards, rows, tags and links it
+ * The scroll offsets, at `scale`, that put the first change (the topmost, then leftmost, of the cards, rows, tags and links it
  * marks with `data-change`, a link at the row it leaves) at the view's top left, `diffStartMargin` clear of it: read from
  * `drawn` (the drawn schema, scaled by a transform) in content units, so the start is the same at every scale. The
  * hidden copies tags are measured from don't count, and a tag waiting for its slot counts as the tag block. Nothing

@@ -136,6 +136,9 @@ try {
         `${height}`,
         '--scale',
         '2',
+        // A view opens at its start: these images show the change, so they ask for it.
+        '--focus',
+        'changes',
       )
       console.log(`Wrote docs/images/comparators/${id}.png`)
     }

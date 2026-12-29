@@ -891,9 +891,9 @@ fn a_tall_card_grows_to_its_content_unless_the_height_is_given() {
     let noted = |notes: &str| notes.lines().filter(|line| line.contains("note:")).collect::<Vec<_>>().join("\n");
     let (_, notes) = draw(300, &[]);
     assert!(notes.contains("more than the tallest page a snapshot lays out"), "{notes}");
-    // A diff opens on its changes already, so `--focus changes` would draw the same image.
+    // A diff opens at its start, so `--focus changes` opens on less of it too.
     assert!(
-        noted(&notes).contains("--entity ID opens on less of it") && !noted(&notes).contains("--focus"),
+        noted(&notes).contains("--focus changes or --entity ID opens on less of it"),
         "{notes}"
     );
     let (_, notes) = draw(300, &["--mode", "side-by-side"]);
@@ -904,7 +904,7 @@ fn a_tall_card_grows_to_its_content_unless_the_height_is_given() {
         framed <= 800 && noted(&notes).is_empty() && !notes.contains("--entity"),
         "{framed} px: {notes}"
     );
-    // Asked for already, it isn't suggested again, nor with `--fit`, which opens on the changes too.
+    // Asked for already, it isn't suggested again, nor with `--fit`, which asks for all of it.
     for focused in [&["--focus", "changes"][..], &["--fit"]] {
         let (_, notes) = draw(300, &[&["--mode", "side-by-side"][..], focused].concat());
         assert!(
