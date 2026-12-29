@@ -63,6 +63,7 @@ impl Runner {
             let keys = self.prepare_keys(examined, &install.environment)?;
             let due = install.due(&keys, records);
             // A missing package manager is said as such, whatever the network allows.
+            // As each step's run, which is trusted, finds its package manager.
             let unavailable = install.unavailable(path.as_deref(), &keys, records);
             // Installing may download from the registry, so it needs remote use; a workspace that holds the
             // commit's install already needs nothing.

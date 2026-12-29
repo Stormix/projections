@@ -327,7 +327,15 @@ pub fn prepare(
         progress(start);
         let started = Instant::now();
         let at = crate::runtime::utc_now();
-        let outcome = runner.run_logged(&step.run, &cwd, &variables, Duration::from_millis(step.timeout_ms), &log, LOG_LIMIT);
+        let outcome = runner.run_logged(
+            &step.run,
+            &cwd,
+            root,
+            &variables,
+            Duration::from_millis(step.timeout_ms),
+            &log,
+            LOG_LIMIT,
+        );
         let duration = started.elapsed().as_millis() as u64;
         let failure = match &outcome {
             Ok(status) if status.success() => None,

@@ -185,7 +185,8 @@ fn unavailable_in(root: &Path, directory: &Path) -> Option<String> {
                     .and_then(|declared| declared.strip_prefix("yarn@"))
                     .is_some_and(|version| !version.starts_with("1."));
             let program = super::install::command(name, berry).swap_remove(0);
-            let found = path.as_deref().is_some_and(|path| super::which_in(&program, path).is_some());
+            // As the install, which is trusted, finds it ([`super::trusted`]).
+            let found = path.as_deref().is_some_and(|path| super::trusted(&program, path).is_some());
             return (!found).then(|| unavailable(&program, declared.as_deref()));
         }
         if current == root {

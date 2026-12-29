@@ -6,7 +6,7 @@ import tempfile
 import unittest
 
 from projections_python._toml import TomlError, loads
-from projections_python.api.interpreter import InterpreterError, _checkouts, _config_value, _split_path, resolve
+from projections_python.api.interpreter import InterpreterError, _absolute, _checkouts, _config_value, _split_path, resolve
 from projections_python.api.requires import Requirement, declared, oldest, unmet
 
 
@@ -155,21 +155,34 @@ class InterpreterTest(unittest.TestCase):
         )
         self.assertEqual(_split_path('/usr/bin:"/opt/x"', False), ["/usr/bin", '"/opt/x"'])
 
-    def test_a_relative_path_entry_is_checked_and_returned_as_the_absolute_file_it_names(self):
+    def test_an_absolute_directory_is_one_rust_takes_for_absolute(self):
+        self.assertTrue(_absolute("C:\\Tools", True))
+        self.assertTrue(_absolute("\\\\server\\share\\Tools", True))
+        # Relative to the current drive, or to the drive's current directory: not absolute.
+        self.assertFalse(_absolute("\\Tools", True))
+        self.assertFalse(_absolute("C:Tools", True))
+        self.assertFalse(_absolute("tools", True))
+        self.assertTrue(_absolute("/usr/bin", False))
+        self.assertFalse(_absolute("bin", False))
+
+    def test_a_relative_path_entry_is_passed_over_and_an_absolute_one_after_it_found(self):
         with tempfile.TemporaryDirectory() as scratch:
             scratch = os.path.realpath(scratch)
-            os.makedirs(os.path.join(scratch, "tools"))
-            with open(os.path.join(scratch, "tools", "python3"), "w", encoding="utf-8") as file:
-                file.write("#!/bin/sh\n")
+            for directory in ("tools", "machine"):
+                os.makedirs(os.path.join(scratch, directory))
+                with open(os.path.join(scratch, directory, "python3"), "w", encoding="utf-8") as file:
+                    file.write("#!/bin/sh\n")
+            machine = os.path.join(scratch, "machine")
             caller = os.getcwd()
             os.chdir(scratch)
             # Back out before the directory goes: Windows won't remove the working directory.
             try:
-                found = resolve("python3", "tools", [])
+                found = resolve("python3", os.pathsep.join(["tools", machine]), [])
+                with self.assertRaises(InterpreterError):
+                    resolve("python3", "tools", [])
             finally:
                 os.chdir(caller)
-            self.assertEqual(found, os.path.join(scratch, "tools", "python3"))
-
+            self.assertEqual(found, os.path.join(machine, "python3"))
 
 if __name__ == "__main__":
     unittest.main()

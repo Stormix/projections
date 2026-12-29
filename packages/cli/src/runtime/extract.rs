@@ -327,6 +327,8 @@ impl Runner {
             memory: memory.as_ref().map(|(ceiling, source)| (*ceiling, source.as_str())),
             running,
             result: result.as_ref(),
+            workspace: Some(root),
+            own: false,
         };
         let output = if let Some((engine, image)) = &self.isolation {
             self.run_container(

@@ -170,20 +170,20 @@ impl Pin {
 
 /// The SDK versions `dotnet --list-sdks` reports, or `None` when it can't tell: it fails or runs past a few seconds.
 /// The host lists every installed SDK, whatever `global.json` says.
-fn listed(dotnet: &Path) -> Option<Vec<String>> {
-    Some(sdks(&host_list(dotnet, "--list-sdks")?))
+fn listed(dotnet: &Path, root: &Path) -> Option<Vec<String>> {
+    Some(sdks(&host_list(dotnet, "--list-sdks", root)?))
 }
 
 /// What `dotnet <flag>` prints, or `None` when it fails or runs past a few seconds. Remembered for the life of the
 /// process.
-fn host_list(dotnet: &Path, flag: &'static str) -> Option<String> {
+fn host_list(dotnet: &Path, flag: &'static str, root: &Path) -> Option<String> {
     type Found = Mutex<HashMap<(PathBuf, &'static str), Option<String>>>;
     static FOUND: OnceLock<Found> = OnceLock::new();
     let key = (dotnet.to_owned(), flag);
     if let Some(found) = FOUND.get_or_init(Found::default).lock().expect("SDK lock").get(&key) {
         return found.clone();
     }
-    let found = run_host(dotnet, flag);
+    let found = run_host(dotnet, flag, root);
     FOUND
         .get_or_init(Found::default)
         .lock()
@@ -192,18 +192,25 @@ fn host_list(dotnet: &Path, flag: &'static str) -> Option<String> {
     found
 }
 
-fn run_host(dotnet: &Path, flag: &str) -> Option<String> {
+/// What `dotnet <flag>` prints, asked in the temporary directory, with a `PATH` without the checkout at `root` or a
+/// relative directory ([`crate::runtime::probe_path`]); `None` for a batch-file `dotnet`, which doctor never runs
+/// ([`super::lookup::asked`]).
+fn run_host(dotnet: &Path, flag: &str, root: &Path) -> Option<String> {
+    let environment: std::collections::BTreeMap<String, String> = ["PATH", "SystemRoot"]
+        .into_iter()
+        .filter_map(|name| Some((name.to_owned(), std::env::var(name).ok()?)))
+        .collect();
+    // What it runs by a bare name is never found in the checkout or a relative directory.
+    let searched = crate::runtime::probe_path(&environment, &[root]);
+    // Away from any checkout, so no global.json is in the way: in a temporary directory outside it, or not at all.
+    let away = crate::runtime::away(&[root])?;
     super::lookup::asked(
         Command::new(dotnet)
             .arg(flag)
-            // Away from any checkout, so no global.json is in the way.
-            .current_dir(std::env::temp_dir())
+            .current_dir(away)
             .env_clear()
-            .envs(
-                ["PATH", "SystemRoot"]
-                    .into_iter()
-                    .filter_map(|name| Some((name, std::env::var_os(name)?))),
-            )
+            .envs(environment)
+            .envs(searched)
             .env("DOTNET_CLI_TELEMETRY_OPTOUT", "1")
             .env("DOTNET_NOLOGO", "1"),
     )
@@ -291,7 +298,7 @@ pub(crate) fn need(root: &Path, project: &Path, definition: &Value) -> Option<St
         .filter(|pin| seen.insert(pin.file.clone()))
         .find_map(|pin| {
             let shown = pin.file.strip_prefix(project).unwrap_or(&pin.file).display().to_string();
-            unmet(&pin, &shown, &dotnet.display().to_string(), || listed(&dotnet))
+            unmet(&pin, &shown, &dotnet.display().to_string(), || listed(&dotnet, root))
         })
 }
 
@@ -324,13 +331,15 @@ fn executable(root: &Path, inputs: &Value) -> Option<Result<PathBuf, String>> {
             .then(|| path.to_owned())
             .ok_or_else(|| format!("inputs.dotnet names {configured}, which doesn't exist"))
     } else {
-        crate::runtime::which_in(configured, &std::env::var_os("PATH")?).ok_or_else(|| {
+        // Found as the extractor starts it: on Windows, as an `.exe`, and never in the checkout or a relative directory.
+        super::lookup::built_in_program(configured, &std::env::var_os("PATH")?, root).ok_or_else(|| {
             format!("{configured} isn't on PATH: .NET extractors build with the project's own .NET SDK, which Projections never installs")
         })
     };
-    let checkout = root.canonicalize().ok()?;
+    // Named or found, only the file that starts as it is, outside the checkout ([`crate::runtime::admissible`]): on
+    // Windows, a path Rust would start `<path>.exe` for instead isn't probed.
     match &found {
-        Ok(path) if path.canonicalize().ok().is_none_or(|path| path.starts_with(&checkout)) => None,
+        Ok(path) if !crate::runtime::admissible(path, &[root]) => None,
         _ => Some(found),
     }
 }
@@ -484,5 +493,19 @@ mod tests {
         let restore = json!({"extractor": "nuget-dependencies", "inputs": {"projects": ["src/App/App.csproj"], "dotnet": dotnet.display().to_string()}});
         let missing = super::need(checkout, checkout, &restore).unwrap();
         assert!(missing.starts_with("src/App/global.json pins .NET SDK 9.0.100"), "{missing}");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_named_dotnet_is_asked_only_when_it_would_start_as_named_outside_the_checkout() {
+        use std::os::unix::fs::PermissionsExt;
+        let (checkout, machine) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+        let named = |dotnet: &std::path::Path| json!({"dotnet": dotnet.display().to_string()});
+        let dotnet = machine.path().join("dotnet");
+        std::fs::write(&dotnet, "").unwrap();
+        std::fs::set_permissions(&dotnet, std::fs::Permissions::from_mode(0o755)).unwrap();
+        assert_eq!(super::executable(checkout.path(), &named(&dotnet)), Some(Ok(dotnet.clone())));
+        std::fs::set_permissions(&dotnet, std::fs::Permissions::from_mode(0o644)).unwrap();
+        assert_eq!(super::executable(checkout.path(), &named(&dotnet)), None);
     }
 }

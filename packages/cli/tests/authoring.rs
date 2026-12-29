@@ -5676,3 +5676,77 @@ fn the_java_starter_runs_as_scaffolded() {
         "{saved}"
     );
 }
+
+/// `doctor` reports a custom extractor's program as the trusted run will find it, the repository's own
+/// `node_modules/.bin` included, but never starts it: it runs without `--trust`.
+#[test]
+#[cfg(unix)]
+fn doctor_reports_a_trusted_commands_program_in_the_repository_without_running_it() {
+    let repo = repository(None);
+    let root = repo.path();
+    let bin = root.join("node_modules/.bin");
+    fs::create_dir_all(&bin).unwrap();
+    let ran = root.join("ran.txt");
+    {
+        use std::os::unix::fs::PermissionsExt;
+        fs::write(bin.join("tool"), format!("#!/bin/sh\necho ran > '{}'\n", ran.display())).unwrap();
+        fs::set_permissions(bin.join("tool"), fs::Permissions::from_mode(0o755)).unwrap();
+    }
+    fs::create_dir_all(root.join(".github/projections")).unwrap();
+    fs::write(root.join("extract.mjs"), "").unwrap();
+    fs::write(
+        root.join(".github/projections/tooled.json"),
+        serde_json::to_vec(&json!({"id": "tooled", "renderer": "graph", "extractor": {"command": ["tool", "extract.mjs"]}})).unwrap(),
+    )
+    .unwrap();
+    git(root, &["add", "-A"]);
+    git(root, &["commit", "--quiet", "-m", "Start"]);
+    let path = std::env::join_paths(std::iter::once(bin.clone()).chain(std::env::split_paths(&std::env::var_os("PATH").unwrap()))).unwrap();
+    let output = cli_with(root, &["doctor", "--json", "-p", "tooled"], &path);
+    let doctor: Value = serde_json::from_slice(&output.stdout).unwrap();
+    let items = doctor["projections"][0]["items"].as_array().unwrap_or_else(|| panic!("{doctor}"));
+    let extractor = items
+        .iter()
+        .find(|item| item["title"] == "Extractor")
+        .unwrap_or_else(|| panic!("{items:?}"));
+    assert_eq!(extractor["status"], "pass", "{extractor}");
+    assert!(
+        extractor["message"]
+            .as_str()
+            .is_some_and(|message| message.contains("node_modules/.bin/tool")),
+        "{extractor}"
+    );
+    assert!(!ran.exists(), "doctor ran the repository's tool");
+}
+
+/// `doctor` checks a built-in that runs under `--trust` (`command-output`) for its programs as that run finds them,
+/// the repository's own `node_modules/.bin` included, and never starts them.
+#[test]
+#[cfg(unix)]
+fn doctor_checks_a_trusted_built_ins_program_as_its_run_finds_it_without_running_it() {
+    use std::os::unix::fs::PermissionsExt;
+    let repo = repository(None);
+    let root = repo.path();
+    let bin = root.join("node_modules/.bin");
+    fs::create_dir_all(&bin).unwrap();
+    let ran = root.join("ran.txt");
+    fs::write(bin.join("report-tool"), format!("#!/bin/sh\necho ran > '{}'\n", ran.display())).unwrap();
+    fs::set_permissions(bin.join("report-tool"), fs::Permissions::from_mode(0o755)).unwrap();
+    fs::create_dir_all(root.join(".github/projections")).unwrap();
+    let commands = json!([{"id": "a", "label": "A", "command": ["report-tool"]}]);
+    fs::write(
+        root.join(".github/projections/reported.json"),
+        serde_json::to_vec(
+            &json!({"id": "reported", "renderer": "graph", "extractor": "command-output", "inputs": {"commands": commands}}),
+        )
+        .unwrap(),
+    )
+    .unwrap();
+    git(root, &["add", "-A"]);
+    git(root, &["commit", "--quiet", "-m", "Start"]);
+    let path = std::env::join_paths(std::iter::once(bin.clone()).chain(std::env::split_paths(&std::env::var_os("PATH").unwrap()))).unwrap();
+    let doctor: Value = serde_json::from_slice(&cli_with(root, &["doctor", "--json", "-p", "reported"], &path).stdout).unwrap();
+    let items = doctor["projections"][0]["items"].as_array().unwrap_or_else(|| panic!("{doctor}"));
+    assert!(items.iter().all(|item| item["title"] != "Extractor tools"), "{items:?}");
+    assert!(!ran.exists(), "doctor ran the repository's tool");
+}

@@ -10,8 +10,12 @@ use std::time::{Duration, Instant};
 const ASK_LIMIT: Duration = Duration::from_secs(10);
 
 /// What `command` prints on stdout when it exits successfully within [`ASK_LIMIT`]; `None` when it can't start, fails
-/// or runs past it, and is killed.
+/// or runs past it, and is killed, or is a batch file, which doctor and explore never run
+/// ([`crate::runtime::runs_as_batch`]).
 pub(super) fn asked(command: &mut Command) -> Option<String> {
+    if crate::runtime::runs_as_batch(&command.get_program().to_string_lossy()) {
+        return None;
+    }
     let mut child = command
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
@@ -35,16 +39,35 @@ pub(super) fn asked(command: &mut Command) -> Option<String> {
     status.success().then_some(output)
 }
 
-/// `program` resolved like a shell would, without running it: a path in the
-/// checkout, or the first match on `PATH`.
-pub(super) fn find_program(root: &Path, program: &str) -> Option<PathBuf> {
-    search(root, program, Path::is_file)
+/// The file a command that runs only under `--trust` (a custom extractor, a renderer build) would start for `program`,
+/// without running it: a path from `directory`, or a name as a trusted run finds it on `PATH`, the checkout's own
+/// directories included ([`crate::runtime::trusted`]). Nothing runs, so a report needs no trust to say it.
+pub(super) fn find_trusted(directory: &Path, program: &str) -> Option<PathBuf> {
+    if program.contains('/') || program.contains('\\') {
+        let path = directory.join(program);
+        return path.is_file().then_some(path);
+    }
+    crate::runtime::trusted(program, &std::env::var_os("PATH")?)
 }
 
-/// `program` resolved as a process starts it: like [`find_program`], but only a file it may execute (on Unix, one with
+/// A bare `name` on the search path `path` as a built-in extractor's own runtime starts it, never in the checkout at `root`: on Windows,
+/// Rust's `Command` finds a bare name only as an `.exe`, so only `<name>.exe` counts there, not a `.com` or a batch file
+/// the runner's own search would take first ([`crate::runtime::spawned`]). A name with a directory or an extension is
+/// looked for as it is.
+pub(super) fn built_in_program(name: &str, path: &std::ffi::OsStr, root: &Path) -> Option<PathBuf> {
+    let name = if cfg!(windows) && crate::runtime::is_bare(name) {
+        format!("{name}.exe")
+    } else {
+        name.to_owned()
+    };
+    crate::runtime::spawned(&name, path, &[root])
+}
+
+/// `program` resolved as a process without `--trust` starts it, never in the checkout at `checkout`, `directory` or a
+/// relative directory ([`search`]), and only a file it may execute (on Unix, one with
 /// an execute bit set), as a launch skips any other on `PATH` and fails on a path to one.
-pub(super) fn find_executable(root: &Path, program: &str) -> Option<PathBuf> {
-    search(root, program, executable)
+pub(super) fn find_executable(directory: &Path, checkout: &Path, program: &str) -> Option<PathBuf> {
+    search(directory, checkout, program, executable)
 }
 
 /// Whether `path` is a file this process may start.
@@ -61,29 +84,39 @@ pub(super) fn executable(path: &Path) -> bool {
     }
 }
 
-/// `program`, as a path from `root` or a name on `PATH`, where `accept` takes it.
-fn search(root: &Path, program: &str, accept: fn(&Path) -> bool) -> Option<PathBuf> {
+/// `program`, as a path from `root` or a name on `PATH`, where `accept` takes it. A name is found as a process the
+/// runner starts without `--trust` finds it, on every platform: never in the checkout, `root` or a relative directory,
+/// and by its absolute path; on Windows a bare one with its pinned extension order ([`crate::runtime::spawned`]).
+fn search(root: &Path, checkout: &Path, program: &str, accept: fn(&Path) -> bool) -> Option<PathBuf> {
     if program.contains('/') || program.contains('\\') {
         let path = root.join(program);
         return accept(&path).then_some(path);
     }
-    let path = std::env::var_os("PATH")?;
-    let extensions: Vec<String> = if cfg!(windows) {
-        std::env::var("PATHEXT")
-            .unwrap_or_else(|_| ".EXE;.CMD;.BAT".into())
-            .split(';')
-            .map(str::to_owned)
-            .chain([String::new()])
-            .collect()
-    } else {
-        vec![String::new()]
-    };
-    std::env::split_paths(&path).find_map(|directory| {
-        // A relative entry, an empty one included, is from where the program starts.
-        let directory = if directory.is_relative() { root.join(directory) } else { directory };
-        extensions.iter().find_map(|extension| {
-            let candidate = directory.join(format!("{program}{extension}"));
-            accept(&candidate).then_some(candidate)
-        })
-    })
+    crate::runtime::spawned(program, &std::env::var_os("PATH")?, &[checkout, root]).filter(|found| accept(found))
+}
+
+#[cfg(test)]
+mod tests {
+    #[cfg(windows)]
+    #[test]
+    fn a_built_in_programs_bare_name_is_found_only_as_the_exe_it_starts() {
+        let scratch = tempfile::tempdir().unwrap();
+        let (first, second, repository) = (
+            scratch.path().join("first"),
+            scratch.path().join("second"),
+            scratch.path().join("repository"),
+        );
+        for directory in [&first, &second, &repository] {
+            std::fs::create_dir_all(directory).unwrap();
+        }
+        // The runner's own search would take `dotnet.com` or `dotnet.cmd` first; the extractor starts `dotnet.exe`.
+        std::fs::write(first.join("dotnet.com"), "").unwrap();
+        std::fs::write(first.join("dotnet.cmd"), "").unwrap();
+        std::fs::write(second.join("dotnet.exe"), "").unwrap();
+        let path = std::env::join_paths([&first, &second]).unwrap();
+        assert_eq!(
+            super::built_in_program("dotnet", &path, &repository),
+            Some(second.join("dotnet.exe"))
+        );
+    }
 }

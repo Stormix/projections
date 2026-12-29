@@ -21,9 +21,9 @@ fn fake_dotnet(directory: &std::path::Path, sdks: &str, runtimes: &[&str]) -> st
 #[cfg(unix)]
 #[test]
 fn a_built_in_whose_program_only_reads_files_needs_the_dotnet_10_runtime_on_path() {
-    let tools = tempfile::tempdir().unwrap();
+    let (tools, checkout) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
     let eight = fake_dotnet(tools.path(), "8.0.400", &["Microsoft.NETCore.App 8.0.12"]);
-    let missing = super::reading_runtime_missing(&eight).unwrap();
+    let missing = super::reading_runtime_missing(&eight, checkout.path()).unwrap();
     assert!(
         missing.starts_with("aspire-app-model runs on the .NET 10 runtime, but "),
         "{missing}"
@@ -31,7 +31,7 @@ fn a_built_in_whose_program_only_reads_files_needs_the_dotnet_10_runtime_on_path
     assert!(missing.contains("has only Microsoft.NETCore.App 8.0.12"), "{missing}");
     let ten = tempfile::tempdir().unwrap();
     let ten = fake_dotnet(ten.path(), "8.0.400", &["Microsoft.NETCore.App 10.0.1"]);
-    assert_eq!(super::reading_runtime_missing(&ten), None);
+    assert_eq!(super::reading_runtime_missing(&ten, checkout.path()), None);
 }
 
 #[cfg(unix)]

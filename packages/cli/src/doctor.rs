@@ -21,7 +21,7 @@ pub(crate) mod python;
 mod renderer;
 pub(crate) mod toolchains;
 
-use lookup::find_program;
+use lookup::find_trusted;
 
 fn item(status: &str, title: &str, message: impl Into<String>) -> Value {
     json!({"status": status, "title": title, "message": message.into()})
@@ -45,7 +45,7 @@ fn projection(
     if let Some(builtin) = extractor.as_str() {
         items.push(builtin_extractor(builtin, catalog));
     } else if let Some(command) = extractor["command"].as_array() {
-        items.push(command_extractor(&project, command));
+        items.push(command_extractor(root, &project, command));
     }
     items.push(timeout(definition));
     items.extend(prepare::item(definition, steps));
@@ -69,7 +69,7 @@ fn projection(
     items.extend(python::need(root, &project, definition).map(|message| item("fail", "Python", message)));
     items.extend(lockfiles::unsupported(root, files, definition).map(|message| item("fail", "Lockfile", message)));
     items.extend(
-        programs::missing(&project, definition, variable)
+        programs::missing(root, &project, definition, variable)
             .into_iter()
             .map(|message| item("fail", "Extractor tools", message)),
     );
@@ -137,7 +137,7 @@ fn builtin_extractor(builtin: &str, catalog: &Value) -> Value {
 
 /// Whether the extractor command's program is on `PATH` and the files it
 /// names exist.
-fn command_extractor(root: &Path, command: &[Value]) -> Value {
+fn command_extractor(root: &Path, project: &Path, command: &[Value]) -> Value {
     let program = command.first().and_then(Value::as_str).unwrap_or_default();
     let files: Vec<&str> = command
         .iter()
@@ -147,8 +147,8 @@ fn command_extractor(root: &Path, command: &[Value]) -> Value {
             !argument.starts_with('-') && (argument.contains('/') || argument.contains('.')) && Path::new(argument).extension().is_some()
         })
         .collect();
-    let missing: Vec<&&str> = files.iter().filter(|file| !root.join(file).is_file()).collect();
-    match (extractor_program(root, program), missing.is_empty()) {
+    let missing: Vec<&&str> = files.iter().filter(|file| !project.join(file).is_file()).collect();
+    match (extractor_program(root, project, program), missing.is_empty()) {
         (Err(message), _) => item("fail", "Extractor", message),
         (Ok(_), false) => item(
             "fail",
@@ -166,17 +166,18 @@ fn command_extractor(root: &Path, command: &[Value]) -> Value {
     }
 }
 
-/// What an extractor command's `program` runs, or why it can't run. A bare
-/// python3 or python runs whichever Python 3 the machine has (crate::python::launch).
-fn extractor_program(root: &Path, program: &str) -> Result<PathBuf, String> {
+/// What an extractor command's `program` runs from the project at `project`, in the checkout at `root`, or why it can't
+/// run. A bare python3 or python runs whichever Python 3 the machine has (crate::python::launch).
+fn extractor_program(root: &Path, project: &Path, program: &str) -> Result<PathBuf, String> {
     if crate::python::launches_python(program) {
-        return crate::python::find(program)
+        // The command runs under --trust: its interpreter is the trusted run's, one in the checkout reported unverified.
+        return crate::python::find_trusted(program, root)
             .map(|prefix| PathBuf::from(prefix.join(" ")))
             .ok_or_else(|| {
                 format!("{program} needs Python 3, but none of python3, python or py -3 on PATH runs it; Projections never installs it")
             });
     }
-    find_program(root, program).ok_or_else(|| {
+    find_trusted(project, program).ok_or_else(|| {
         format!("{program} is not on PATH; the extractor runs with this project's own toolchain, which Projections never installs")
     })
 }

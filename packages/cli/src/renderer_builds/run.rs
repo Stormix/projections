@@ -106,8 +106,21 @@ impl RendererBuilds {
         let mut command = if let Some(argv) = &plan.command {
             // The team's own toolchain, run as a custom extractor is: from its argv, never through a shell. Whatever
             // it needs installed, it says it's missing in its own words.
-            let mut command = Command::new(program(&argv[0]));
-            command.args(&argv[1..]).env_clear().envs(command_environment(definition));
+            let environment = command_environment(definition);
+            let path = environment
+                .iter()
+                .find(|(name, _)| name.eq_ignore_ascii_case("PATH"))
+                .map(|(_, path)| std::ffi::OsString::from(path));
+            let found = match program(&argv[0], path.as_deref()) {
+                Ok(found) => found,
+                Err(error) => {
+                    self.set(projection, failed(format!("`{shown}` didn't start: {error}")));
+                    return;
+                }
+            };
+            let batch = crate::runtime::batch_environment(&found, &environment, &[]);
+            let mut command = Command::new(&found);
+            command.args(&argv[1..]).env_clear().envs(environment).envs(batch);
             command
         } else {
             // Node resolves a package's dependencies from its own node_modules or any ancestor's: an npm workspace
@@ -119,8 +132,23 @@ impl RendererBuilds {
                 );
                 return;
             }
-            let mut command = Command::new(if cfg!(windows) { "npm.cmd" } else { "npm" });
-            command.args(["run", script]).env("FORCE_COLOR", "0").env("NO_COLOR", "1");
+            let inherited: std::collections::BTreeMap<String, String> = std::env::var_os("PATH")
+                .map(|path| ("PATH".to_owned(), path.to_string_lossy().into_owned()))
+                .into_iter()
+                .collect();
+            let npm = match program("npm", std::env::var_os("PATH").as_deref()) {
+                Ok(npm) => npm,
+                Err(error) => {
+                    self.set(projection, failed(format!("`{shown}` didn't start: {error}")));
+                    return;
+                }
+            };
+            let mut command = Command::new(&npm);
+            command
+                .args(["run", script])
+                .env("FORCE_COLOR", "0")
+                .env("NO_COLOR", "1")
+                .envs(crate::runtime::batch_environment(&npm, &inherited, &[]));
             command
         };
         // Offline, the build's tools download nothing where they can help it, whichever way it runs.

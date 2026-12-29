@@ -115,12 +115,21 @@ pub(super) fn build_once_in(records: Option<&Path>, root: &Path, definition: &Va
 fn run(root: &Path, definition: &Value, plan: &Plan) -> Result<(), String> {
     let argv = plan.command.as_deref().unwrap_or_default();
     let shown = plan.display("build");
-    let mut command = Command::new(program(&argv[0]));
+    let directory = root.join(&plan.package);
+    let environment = command_environment(definition);
+    let path = environment
+        .iter()
+        .find(|(name, _)| name.eq_ignore_ascii_case("PATH"))
+        .map(|(_, path)| std::ffi::OsString::from(path));
+    let found = program(&argv[0], path.as_deref()).map_err(|error| format!("`{shown}` didn't start: {error}"))?;
+    let batch = crate::runtime::batch_environment(&found, &environment, &[]);
+    let mut command = Command::new(&found);
     command
         .args(&argv[1..])
-        .current_dir(root.join(&plan.package))
+        .current_dir(&directory)
         .env_clear()
-        .envs(command_environment(definition))
+        .envs(environment)
+        .envs(batch)
         .envs(
             crate::network::declared::offline_in(root)
                 .then(crate::network::declared::offline_variables)

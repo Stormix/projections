@@ -9,8 +9,9 @@ pub use crate::constants::DEFAULT_LAUNCHERS;
 use anyhow::{Result, bail};
 use std::path::{Path, PathBuf};
 
-/// The interpreter file `program` names: an absolute path as it is, or the first `program` on `path` outside the
-/// repository. One inside `repositories` (canonical directories), or linking into one, is refused, and on `path` passed
+/// The interpreter file `program` names: an absolute path as it is, or the first `program` in an absolute directory of
+/// `path` outside the repository (a relative one names a directory from wherever the caller runs, which may be the
+/// repository, so it is passed over). One inside `repositories` (canonical directories), or linking into one, is refused, and on `path` passed
 /// over, so a virtual environment the repository holds never runs. A relative path with a separator
 /// (`.venv/bin/python`) names a file inside the repository, so it is refused without looking.
 pub fn resolve(program: &str, path: Option<&str>, repositories: &[PathBuf]) -> Result<PathBuf> {
@@ -45,7 +46,7 @@ fn inside(file: &Path, repositories: &[PathBuf]) -> bool {
         .any(|file| repositories.iter().any(|repository| file.starts_with(repository)))
 }
 
-/// Every file named `program` (or, on Windows, `program.exe`) in the directories of `path`, in order.
+/// Every file named `program` (or, on Windows, `program.exe`) in the absolute directories of `path`, in order.
 fn on_path(program: &str, path: Option<&str>) -> Vec<PathBuf> {
     let mut names = vec![program.to_owned()];
     let executable = format!("{program}{}", std::env::consts::EXE_SUFFIX);
@@ -56,6 +57,7 @@ fn on_path(program: &str, path: Option<&str>) -> Vec<PathBuf> {
         return Vec::new();
     };
     std::env::split_paths(path)
+        .filter(|directory| directory.is_absolute())
         .flat_map(|directory| names.iter().map(move |name| directory.join(name)))
         .filter(|candidate| candidate.is_file())
         .collect()
@@ -88,6 +90,18 @@ mod tests {
         let outside = std::env::join_paths([tools.clone()]).unwrap();
         assert_eq!(resolve("python3", outside.to_str(), &repositories).unwrap(), tools.join("python3"));
         assert!(resolve("python9", outside.to_str(), &repositories).is_err());
+        // A relative directory on PATH, which names a directory from wherever the caller runs, is passed over, even
+        // one that names the machine's from here.
+        #[cfg(unix)]
+        {
+            let up = "../".repeat(std::env::current_dir().unwrap().components().count() - 1);
+            let relative = format!(
+                "{up}{}",
+                tools.canonicalize().unwrap().display().to_string().trim_start_matches('/')
+            );
+            assert!(Path::new(&relative).join("python3").is_file());
+            assert!(resolve("python3", Some(&relative), &repositories).is_err());
+        }
         // A link outside the repository to an interpreter inside it is refused too.
         #[cfg(unix)]
         {

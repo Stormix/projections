@@ -215,15 +215,9 @@ error messages, enforced by `packages/schemas/fixtures/sdk/protocol.json`. The
 [Go extractor SDK](../../packages/extractors/sdk-go/README.md), a Go module an
 extractor depends on rather than one the runner injects, runs the same cases.
 
-When a command starts with the bare program name `python3` or `python`, the
-runner resolves this machine's Python 3 regardless of how the launcher is named:
-it tries the name as written, then the other name, and finally the Windows
-`py -3` launcher, running the first one that reports Python 3. That way
-`["python3", "extract.py"]` works on macOS, Linux, and Windows machines that
-only have `python` or `py`, while skipping a `python` that points to Python 2.
-Any other program—including an explicit path like `.venv/bin/python`—runs as
-written, and commands inside a container (`--isolation container`) always run as
-written.
+How the runner finds a command's program, a bare `python3` or `python` and any
+other name with or without `--trust` included, is in
+[how the runner finds a command's program](../runner/program-search.md).
 
 Extractors may spawn child tools such as a language compiler. Those children
 remain under the extractor's supervision—a single process group on Unix or a Job

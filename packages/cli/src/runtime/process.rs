@@ -21,9 +21,11 @@ use program::found_from;
 mod failure;
 mod paths;
 mod permitted;
+pub(super) use checkout::enclosing_checkout;
 pub use failure::ProcessFailure;
 pub(super) use failure::SHOWN_BYTES;
 pub(super) use program::has_directory;
+pub(crate) use program::{Finding, admissible, away, batch_environment, is_bare, located, probe_path, runs_as_batch, spawned, trusted};
 
 /// How long one Git command may run.
 pub(super) const GIT_TIMEOUT_MS: u64 = 30_000;
@@ -49,6 +51,11 @@ pub(super) struct Bounds<'a> {
     /// The file the process may publish its result to instead of stdout ([`super::result_file`]): stdout is then only
     /// log, never stopped for its length, and read as the result only when nothing was published.
     pub(super) result: Option<&'a super::result_file::ResultFile>,
+    /// The root of the revision's workspace the process runs in, when that isn't the checkout: on Windows, a bare
+    /// program is never found there either.
+    pub(super) workspace: Option<&'a Path>,
+    /// Whether the process is the runner's own (its `git`), found as without `--trust` whatever the run's trust.
+    pub(super) own: bool,
 }
 
 impl Bounds<'_> {
@@ -61,6 +68,8 @@ impl Bounds<'_> {
             memory: None,
             running: None,
             result: None,
+            workspace: None,
+            own: false,
         }
     }
 }
@@ -121,6 +130,16 @@ impl Runner {
         Ok(ProcessOutput { stdout, stderr, printed })
     }
 
+    /// How a process this runner starts finds its program: as under `--trust` when the run has it and the process isn't
+    /// the runner's `own`, else never in `excluded` ([`Finding`]).
+    fn finding<'a>(&self, excluded: &'a [&'a Path], own: bool) -> Finding<'a> {
+        if self.trust && !own {
+            Finding::Trusted
+        } else {
+            Finding::Untrusted(excluded)
+        }
+    }
+
     fn run_bytes(
         &self,
         argv: &[String],
@@ -130,7 +149,11 @@ impl Runner {
         environment: &BTreeMap<String, String>,
         maximum: usize,
     ) -> Result<(Vec<u8>, Vec<u8>)> {
-        self.run_within(argv, cwd, input, timeout_ms, environment, &Bounds::stdout(maximum))
+        let bounds = Bounds {
+            own: true,
+            ..Bounds::stdout(maximum)
+        };
+        self.run_within(argv, cwd, input, timeout_ms, environment, &bounds)
             .map(|(stdout, stderr, _)| (stdout, stderr))
     }
 
@@ -153,8 +176,21 @@ impl Runner {
             !argv.is_empty() && !argv[0].is_empty() && argv.iter().all(|part| !part.contains('\0')),
             "Invalid executable argv"
         );
-        // A bare `python3` or `python` runs this machine's Python 3, whatever its launcher is called.
-        let argv = &crate::python::launch(argv, environment)?;
+        // A bare `python3` or `python` runs this machine's Python 3, whatever its launcher is called, and any other
+        // name without a directory is found on PATH as the run's trust allows ([`Finding`]). The runner's own `git`
+        // is found as without trust, even before the checkout's root is known.
+        let excluded: Vec<&Path> = [&*self.repo, cwd].into_iter().chain(bounds.workspace).collect();
+        let finding = self.finding(&excluded, bounds.own);
+        let own = program::own_program(argv, bounds.own, cfg!(windows));
+        let launched = crate::python::launch(&own, environment, finding, cwd)?;
+        // Named in a failure as written, not as the file found for it (`node` or `git`, never `node.exe`): a bare
+        // Python as the interpreter it runs as, as before.
+        let shown = program_name(if bounds.own { argv } else { &launched });
+        let found = program::found_bare(&launched, environment, finding).map_err(|error| super::StartFailure {
+            program: launched[0].clone(),
+            error,
+        })?;
+        let argv: &[String] = &found;
         let mut group = Group::new()?;
         #[cfg(unix)]
         if let Some(directory) = bounds.running {
@@ -166,6 +202,7 @@ impl Runner {
             .current_dir(cwd)
             .env_clear()
             .envs(environment)
+            .envs(batch_environment(&argv[0], environment, finding.excluded()))
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped());
@@ -203,11 +240,11 @@ impl Runner {
                 failure = Some(anyhow!(super::constants::CANCELLED));
             }
             if start.elapsed() > Duration::from_millis(timeout_ms) {
-                failure = Some(anyhow!("{} timed out after {timeout_ms} ms", program_name(argv)));
+                failure = Some(anyhow!("{shown} timed out after {timeout_ms} ms"));
                 timed_out = true;
             }
             if failure.is_none() {
-                failure = watch.check(&child.0, || program_name(argv));
+                failure = watch.check(&child.0, || shown.clone());
             }
             failure = failure.or(overrun.check(argv));
             if let Some(status) = child.0.try_wait()? {
@@ -232,7 +269,7 @@ impl Runner {
         // Once the process and every one it started have ended, nothing writes its result any more.
         let succeeded = status.success() && failure.is_none();
         let (printed, unpublished) =
-            super::result_file::settle(bounds.result, &mut read, bounds.log, (stopped, succeeded), || program_name(argv));
+            super::result_file::settle(bounds.result, &mut read, bounds.log, (stopped, succeeded), || shown.clone());
         if let Some(error) = unpublished {
             failure.get_or_insert(error);
         }
@@ -247,7 +284,7 @@ impl Runner {
             failure.get_or_insert(anyhow!(error));
         }
         if !status.success() {
-            failure.get_or_insert(anyhow!("{} exited with {status}", program_name(argv)));
+            failure.get_or_insert(anyhow!("{shown} exited with {status}"));
         }
         if let Some(error) = failure {
             return Err(ProcessFailure {
@@ -273,11 +310,14 @@ impl Runner {
     /// the same supervision as an extractor (its whole process tree is stopped
     /// on timeout or cancellation), writing stdout and stderr to `log` (the
     /// first `log_limit` bytes; the rest is counted, not kept). For long
-    /// commands whose output isn't data, such as an environment's prepare steps.
+    /// commands whose output isn't data, such as an environment's prepare steps. `workspace` is the root of the
+    /// revision's workspace `cwd` is in: on Windows, a bare program is never found there either.
+    #[expect(clippy::too_many_arguments, reason = "the prepare step's one runner")]
     pub fn run_logged(
         &self,
         argv: &[String],
         cwd: &Path,
+        workspace: &Path,
         environment: &BTreeMap<String, String>,
         timeout: Duration,
         log: &Path,
@@ -289,8 +329,15 @@ impl Runner {
             "Invalid argv"
         );
         let file = Arc::new(Mutex::new((fs::File::create(log)?, 0u64)));
-        // A bare `python3` or `python` runs this machine's Python 3, whatever its launcher is called.
-        let argv = &crate::python::launch(argv, environment)?;
+        // As for an extractor ([`Runner::run_within`]).
+        let excluded: [&Path; 3] = [&self.repo, workspace, cwd];
+        let finding = self.finding(&excluded, false);
+        let launched = crate::python::launch(argv, environment, finding, cwd)?;
+        let found = program::found_bare(&launched, environment, finding).map_err(|error| super::StartFailure {
+            program: launched[0].clone(),
+            error,
+        })?;
+        let argv: &[String] = &found;
         let mut group = Group::new()?;
         let mut command = Command::new(found_from(cwd, &argv[0]));
         command
@@ -298,6 +345,7 @@ impl Runner {
             .current_dir(cwd)
             .env_clear()
             .envs(environment)
+            .envs(batch_environment(&argv[0], environment, finding.excluded()))
             .stdin(Stdio::null())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped());
@@ -426,22 +474,10 @@ pub fn which(program: &str) -> Option<PathBuf> {
     which_in(program, &std::env::var_os("PATH")?)
 }
 
-/// The executable `program` resolves to on the search path `path`, if any.
+/// The executable `program` resolves to on the search path `path`, if any: on Windows, a bare name with one of the
+/// extensions Windows runs a program by, in a pinned order ([`program::search`]).
 pub fn which_in(program: &str, path: &std::ffi::OsStr) -> Option<PathBuf> {
-    std::env::split_paths(path).find_map(|directory| {
-        let candidate = directory.join(program);
-        if candidate.is_file() {
-            return Some(candidate);
-        }
-        #[cfg(windows)]
-        for extension in ["exe", "cmd", "bat"] {
-            let candidate = directory.join(format!("{program}.{extension}"));
-            if candidate.is_file() {
-                return Some(candidate);
-            }
-        }
-        None
-    })
+    program::search(program, path, cfg!(windows), None)
 }
 
 struct ChildGuard(std::process::Child, bool, Group);
@@ -475,6 +511,7 @@ pub(super) fn program_name(argv: &[String]) -> String {
         .map_or_else(|| argv[0].clone(), |name| name.to_string_lossy().into_owned())
 }
 
+mod checkout;
 mod program;
 #[cfg(test)]
 mod tests;

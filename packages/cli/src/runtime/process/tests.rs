@@ -53,6 +53,8 @@ fn run(ceiling: u64, environment: &[(&str, &str)]) -> anyhow::Result<()> {
         memory: Some((ceiling, "as the test sets")),
         running: None,
         result: None,
+        workspace: None,
+        own: false,
     };
     runner
         .run_within(&argv, directory.path(), None, 120_000, &environment, &bounds)
@@ -97,7 +99,15 @@ fn a_step_s_relative_program_is_found_from_its_directory() {
         .collect();
     let log = directory.path().join("log");
     let status = runner
-        .run_logged(&argv, directory.path(), &environment, Duration::from_secs(120), &log, MIB)
+        .run_logged(
+            &argv,
+            directory.path(),
+            directory.path(),
+            &environment,
+            Duration::from_secs(120),
+            &log,
+            MIB,
+        )
         .unwrap();
     assert!(status.success(), "{}", std::fs::read_to_string(&log).unwrap());
 }
@@ -115,4 +125,27 @@ fn paths_are_split_into_command_lines_within_the_budget_in_order() {
     let long = "x".repeat(budget);
     let paths = ["a", long.as_str(), "b"];
     assert_eq!(path_chunks(&paths, budget), [&paths[..1], &paths[1..2], &paths[2..]]);
+}
+
+#[test]
+fn a_failure_names_a_bare_program_as_written_not_as_the_file_found_for_it() {
+    let (repository, machine) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::write(machine.path().join("tool"), "#!/bin/sh\nexit 1\n").unwrap();
+        std::fs::set_permissions(machine.path().join("tool"), std::fs::Permissions::from_mode(0o755)).unwrap();
+    }
+    #[cfg(windows)]
+    std::fs::write(machine.path().join("tool.cmd"), "@exit /b 1\r\n").unwrap();
+    let mut environment = BTreeMap::from([("PATH".to_owned(), machine.path().to_string_lossy().into_owned())]);
+    if let Ok(root) = std::env::var("SystemRoot") {
+        environment.insert("SystemRoot".to_owned(), root);
+    }
+    let runner = Runner::new(repository.path().to_path_buf(), false);
+    let error = runner
+        .run_argv(&["tool".to_owned()], repository.path(), None, 30_000, &environment)
+        .unwrap_err();
+    let message = format!("{error:#}");
+    assert!(message.starts_with("tool exited with "), "{message}");
 }

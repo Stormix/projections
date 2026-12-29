@@ -5,7 +5,7 @@ use std::path::Path;
 
 use serde_json::Value;
 
-use super::{item, lookup::find_program};
+use super::{item, lookup::find_trusted};
 use crate::{
     dev_server,
     renderer_source::{self, Location, Output, SOURCE_FILE},
@@ -77,7 +77,7 @@ pub(super) fn package(root: &Path, definition: &Value) -> Value {
         };
     };
     let program = &build.command[0];
-    if find_program(&root.join(&package), program).is_none() {
+    if find_trusted(&root.join(&package), program).is_none() {
         return item(
             "fail",
             "Renderer",
@@ -121,7 +121,7 @@ fn custom_renderer(root: &Path, definition: &Value, bundle: &str) -> Value {
             format!(
                 "The custom renderer {bundle} isn't built: run npm install && npm run build in {}{}",
                 package.strip_prefix(root).unwrap_or(package).display(),
-                if find_program(root, "npm").is_none() {
+                if find_trusted(root, "npm").is_none() {
                     " (npm isn't on PATH: custom renderers are built with Node and npm)"
                 } else {
                     ""

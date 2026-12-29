@@ -7,7 +7,9 @@ use anyhow::Result;
 use super::{Bounds, ProcessOutput, Runner};
 
 impl Runner {
-    /// [`Runner::run_argv`] for a command that reaches the network, which the gate allowed ([`crate::network`]).
+    /// [`Runner::run_argv`] for a command that reaches the network, which the gate allowed ([`crate::network`]). Its
+    /// program (the GitHub CLI, Git's fetch) is the runner's own: found as without trust whatever the run's trust, and on
+    /// Windows only as its `.exe` ([`Bounds::own`]).
     pub(crate) fn run_permitted(
         &self,
         _permit: &crate::network::Permit,
@@ -17,7 +19,11 @@ impl Runner {
         timeout_ms: u64,
         environment: &BTreeMap<String, String>,
     ) -> Result<ProcessOutput> {
-        self.run_bounded(argv, cwd, input, timeout_ms, environment, &Bounds::stdout(8 * 1024 * 1024))
+        let bounds = Bounds {
+            own: true,
+            ..Bounds::stdout(8 * 1024 * 1024)
+        };
+        self.run_bounded(argv, cwd, input, timeout_ms, environment, &bounds)
     }
 
     /// [`Runner::git`] for a command that reaches a remote, which the gate allowed ([`crate::network`]), with
@@ -33,3 +39,7 @@ impl Runner {
         self.git_supervised(root, args, input, 1024 * 1024, &[], timeout_ms, Some(permit))
     }
 }
+
+#[cfg(test)]
+#[path = "permitted_tests.rs"]
+mod tests;
