@@ -17,7 +17,7 @@ import {fileURLToPath} from 'node:url'
 
 const sdk = fileURLToPath(new URL('..', import.meta.url))
 
-/** The group every artifact is published under (.decisions/0058-java-sdk-jdk-alone.md). */
+/** The group every artifact is published under (packages/extractors/sdk-java/README.md). */
 export const groupId = 'com.githubnext.projections'
 
 /**

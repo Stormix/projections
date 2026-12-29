@@ -29,7 +29,7 @@ paths:
   - 'packages/extractors/sdk-java/Build.java'
 links:
   - 'https://github.com/githubnext/projections/issues/1787'
-  - '.decisions/0058-java-sdk-jdk-alone.md'
+  - '.decisions/0111-extractor-sdks-language-alone-and-idiomatic.md'
 ---
 
 # From Java 22 the Java SDK reads without following links through the operating system's own calls; before it, Windows and older macOS fail closed

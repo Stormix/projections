@@ -10,7 +10,7 @@ namespace GitHubNext\Projections\Extractor;
  * can't open a file relative to a held directory, so a read checks each component without following it, opens the
  * file by its path, and reads it only when Linux says the file it opened is at that path: a component swapped for a
  * link in between leads to a file at another path, and the read is refused. Other platforms can't say, so there a read
- * is refused (decision 0086), unless the runner gave a copy with no links in it (`repository.linkFree.root`, decision
+ * is refused (the SDK's README), unless the runner gave a copy with no links in it (`repository.linkFree.root`, decision
  * 0072), which is read by path on every platform.
  *
  * @internal

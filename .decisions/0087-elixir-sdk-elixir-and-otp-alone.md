@@ -1,11 +1,11 @@
 ---
 id: '0087'
 title: The Elixir extractor SDK is built with Elixir and OTP alone, for Elixir 1.16, with idiomatic Elixir names
-status: accepted
+status: superseded
 date: 2026-12-27
 kind: decision
 supersedes: []
-superseded_by: []
+superseded_by: ['0111']
 keywords:
   - Elixir
   - Elixir SDK

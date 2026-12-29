@@ -46,7 +46,7 @@ links:
   - docs/contracts/extractors.md
   - '.decisions/0035-sdk-functions-for-built-ins.md'
   - '.decisions/0048-deprecation-optional-before-1-0.md'
-  - '.decisions/0058-java-sdk-jdk-alone.md'
+  - '.decisions/0111-extractor-sdks-language-alone-and-idiomatic.md'
 ---
 
 # An extractor process's entry is run, its pure function is extract, and a language's own entry point stays main

@@ -1,11 +1,11 @@
 ---
 id: '0086'
 title: The PHP extractor SDK uses PHP's bundled extensions alone, for PHP 8.3, with idiomatic PHP names
-status: accepted
+status: superseded
 date: 2026-12-27
 kind: decision
 supersedes: []
-superseded_by: []
+superseded_by: ['0111']
 keywords:
   - PHP
   - PHP SDK

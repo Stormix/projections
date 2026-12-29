@@ -103,7 +103,7 @@ runs:
           17
           25
     # The Elixir SDK's checks (checks: the elixir gate) and tests and conformance driver (node) on its floor, Elixir 1.16
-    # on OTP 25 (.decisions/0087). hex.pm builds OTP 25 for Ubuntu 24.04 and not later, and its build runs on later
+    # on OTP 25 (packages/extractors/sdk-elixir/README.md). hex.pm builds OTP 25 for Ubuntu 24.04 and not later, and its build runs on later
     # Ubuntus, so Linux asks for that one (setup-beam picks builds by ImageOS).
     - if: (contains(inputs.part, 'checks') || contains(inputs.part, 'node')) && runner.os == 'Linux'
       uses: erlef/setup-beam@v1.24.1

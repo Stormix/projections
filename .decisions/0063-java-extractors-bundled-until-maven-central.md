@@ -30,7 +30,7 @@ links:
   - ".decisions/0036-dotnet-extractors-bundled-until-nuget.md"
   - ".decisions/0030-bundled-extractors.md"
   - ".decisions/0018-integrations-as-extractors.md"
-  - ".decisions/0058-java-sdk-jdk-alone.md"
+  - ".decisions/0111-extractor-sdks-language-alone-and-idiomatic.md"
   - docs/design/proposals/extractor-sdks.md
 ---
 

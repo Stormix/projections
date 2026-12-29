@@ -40,7 +40,7 @@ paths:
   - "packages/cli/build.rs"
 links:
   - "https://github.com/githubnext/projections/pull/1806"
-  - ".decisions/0058-java-sdk-jdk-alone.md"
+  - ".decisions/0111-extractor-sdks-language-alone-and-idiomatic.md"
   - ".decisions/0060-java-sdk-native-reads-from-java-22.md"
   - ".decisions/0102-built-ins-bundled-until-their-package-publishes.md"
   - ".decisions/0040-no-surprise-network-use.md"

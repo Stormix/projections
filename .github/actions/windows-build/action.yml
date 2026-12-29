@@ -42,7 +42,7 @@ runs:
         java-version: |
           17
           25
-    # The Elixir extractor SDK's tests (windows-node), on its floor (.decisions/0087).
+    # The Elixir extractor SDK's tests (windows-node), on its floor (packages/extractors/sdk-elixir/README.md).
     - uses: erlef/setup-beam@v1.24.1
       with:
         otp-version: '25'

@@ -449,7 +449,7 @@ pub fn packages(id: &str) -> Packages {
 /// systems (`linux`, `macos`, `windows`, as `extractor.linkFree` names them): on those, wherever the revision is on disk,
 /// the runner gives each a copy with no links in it, as it does for a definition's `extractor.linkFree`
 /// (`.decisions/0072-runner-gives-a-link-free-copy.md`). A built-in in PHP reads one on macOS and Windows, where PHP
-/// can't tell a file it opened from one a link led to (`.decisions/0086-php-sdk-bundled-extensions-alone.md`).
+/// can't tell a file it opened from one a link led to (`packages/extractors/sdk-php/README.md`).
 const LINK_FREE: &[(&str, &[&str])] = &[];
 
 /// The operating systems on which the built-in extractor `id` reads the revision's files from a copy with no links in

@@ -17,7 +17,7 @@ import {gzipSync} from 'node:zlib'
 
 const sdk = fileURLToPath(new URL('..', import.meta.url))
 
-/** The package's name on Hex, and its OTP application's (.decisions/0087-elixir-sdk-elixir-and-otp-alone.md). */
+/** The package's name on Hex, and its OTP application's (packages/extractors/sdk-elixir/README.md). */
 export const packageName = 'githubnext_projections'
 
 /** The package tarball format's version, its VERSION file. */

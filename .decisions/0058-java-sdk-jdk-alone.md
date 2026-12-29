@@ -1,11 +1,11 @@
 ---
 id: '0058'
 title: The Java extractor SDK is built with the JDK alone, for Java 17, with idiomatic Java names
-status: accepted
+status: superseded
 date: 2026-12-24
 kind: decision
 supersedes: []
-superseded_by: []
+superseded_by: ['0111']
 keywords:
   - Java
   - Java SDK

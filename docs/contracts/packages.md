@@ -107,9 +107,9 @@ Central is approved: every release attaches
 CLI's version, which a team unzips and adds as a file repository
 ([installing](../../packages/extractors/sdk-java/README.md#installing)). Its
 artifacts depend on the JDK alone, from Java 17
-([decision 0058](../../.decisions/0058-java-sdk-jdk-alone.md)). The `java` gate
-packs and proves the repository on every change, and the release proof does it
-again on the attached zip.
+([why](../../packages/extractors/sdk-java/README.md#why-it-is-built-this-way)).
+The `java` gate packs and proves the repository on every change, and the release
+proof does it again on the attached zip.
 
 ## The PHP extractor SDK
 
@@ -120,7 +120,7 @@ mirror repository: every release attaches
 Composer `artifact` repository, or unzips and adds as a `path` repository
 ([installing](../../packages/extractors/sdk-php/README.md#installing)). It
 depends on PHP 8.3 and its bundled extensions alone
-([decision 0086](../../.decisions/0086-php-sdk-bundled-extensions-alone.md)).
+([why](../../packages/extractors/sdk-php/README.md#why-it-is-built-this-way)).
 The `php` gate packs and proves the archive on every change, and the release
 proof does it again on the attached zip
 ([Packagist publishing](../maintainers/packagist-publishing.md)).
@@ -129,7 +129,7 @@ proof does it again on the attached zip
 
 The Elixir extractor SDK is the Hex package `githubnext_projections`, at the
 CLI's version, which depends on Elixir and OTP alone, from Elixir 1.16
-([decision 0087](../../.decisions/0087-elixir-sdk-elixir-and-otp-alone.md)).
+([why](../../packages/extractors/sdk-elixir/README.md#why-it-is-built-this-way)).
 Until publishing to hex.pm is configured
 ([Hex publishing](../maintainers/hex-publishing.md)), every release attaches
 `githubnext_projections-<version>.tar`, the package tarball Hex would publish,

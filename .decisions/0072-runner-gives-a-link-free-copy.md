@@ -36,7 +36,7 @@ paths:
   - 'packages/extractors/sdk-java/Build.java'
 links:
   - 'https://github.com/githubnext/projections/issues/1787'
-  - '.decisions/0058-java-sdk-jdk-alone.md'
+  - '.decisions/0111-extractor-sdks-language-alone-and-idiomatic.md'
   - '.decisions/0060-java-sdk-native-reads-from-java-22.md'
 ---
 

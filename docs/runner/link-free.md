@@ -39,10 +39,10 @@ system gets the same copy there, without any declaration in its definition: the
 built-in itself says which systems need it, and its page says so. The built-ins
 written in PHP read from a copy on macOS and Windows, where PHP can't tell a
 file it opened from one a link led to
-([0086](../../.decisions/0086-php-sdk-bundled-extensions-alone.md)). On Linux,
-and for a commit read from Git objects, nothing changes. The limits above hold:
-a copy over 50,000 files or the copy limit's bytes fails, saying to narrow it
-with `execution.scope`.
+([the PHP SDK](../../packages/extractors/sdk-php/README.md#reading-the-revision)).
+On Linux, and for a commit read from Git objects, nothing changes. The limits
+above hold: a copy over 50,000 files or the copy limit's bytes fails, saying to
+narrow it with `execution.scope`.
 
 ## In the request
 

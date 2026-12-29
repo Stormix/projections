@@ -16,7 +16,7 @@ JDK alone, from Java 17.
 
 It isn't published: no release ships it, and `jpa-schema` doesn't run it. When
 it publishes, its artifact will be `com.githubnext.projections:projections-jpa`
-([decision 0058](../../../../.decisions/0058-java-sdk-jdk-alone.md)).
+([the Java SDK's names](../README.md#why-it-is-built-this-way)).
 
 The built-in is the Rust [`jpa`](../../jpa/README.md) crate, and this library
 draws exactly what it draws, byte for byte (`GoldenTest` holds it to the Rust
