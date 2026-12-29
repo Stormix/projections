@@ -73,6 +73,8 @@ export interface PartOptions {
   compatibility: Compatibility | undefined
   onSelect: (id: string) => void
   selectedId: string | null
+  /** The host's selection count (`RendererProps.selectionVersion`): each host selection counts, even of the same item. */
+  selectionVersion: number
   /** The comparison's presentation fields (`presentationFields`), which a part's changes never show. */
   presentation: PresentationFields
 }
@@ -88,14 +90,15 @@ export interface RoutePartsDisclosure {
 /**
  * Whether a route's parts disclosure is open. It opens at first when a part is modified in place, changes while its route
  * doesn't, is classified, or is selected; so a part added or removed with its route, which the route's own signature
- * already shows, waits to be opened. Then it stays as last toggled, until the selection changes: then it opens when the
- * new selection is one of its parts. Closed, its route's row presents its parts (`presents`, the row's
+ * already shows, waits to be opened. Then it stays as last toggled, until the selection changes or the host selects
+ * again (`selectionVersion`, which counts selections drawn together, or of the same item): then it opens when the
+ * selection is one of its parts. Closed, its route's row presents its parts (`presents`, the row's
  * `data-entity-aliases`), so the host's selection, hover and filter of one find the row that holds it.
  */
 export function useRoutePartsDisclosure(
   route: EntityChange<Entity>,
   parts: RouteParts,
-  {selectedId, compatibility}: Pick<PartOptions, 'selectedId' | 'compatibility'>,
+  {selectedId, selectionVersion, compatibility}: Pick<PartOptions, 'selectedId' | 'selectionVersion' | 'compatibility'>,
 ): RoutePartsDisclosure {
   const all = useMemo(() => parts.of.get(route.id) ?? [], [parts, route.id])
   const changed = all.filter(isChanged)
@@ -105,9 +108,9 @@ export function useRoutePartsDisclosure(
     (!isChanged(route) && changed.length > 0) ||
     changed.some(row => compatibility?.changes.has(row.id)) ||
     hasSelection
-  const [state, setState] = useState({selection: selectedId, open: initialOpen})
-  const selectionChanged = state.selection !== selectedId
-  if (selectionChanged) setState({selection: selectedId, open: hasSelection || state.open})
+  const [state, setState] = useState({selection: selectedId, version: selectionVersion, open: initialOpen})
+  const selectionChanged = state.selection !== selectedId || state.version !== selectionVersion
+  if (selectionChanged) setState({selection: selectedId, version: selectionVersion, open: hasSelection || state.open})
   const open = selectionChanged ? hasSelection || state.open : state.open
   const toggle = useCallback((next: boolean) => setState(previous => (previous.open === next ? previous : {...previous, open: next})), [])
   const presents = useMemo(() => (open ? [] : all.map(row => row.id)), [open, all])

@@ -282,6 +282,7 @@ export function KitRenderer({component: Renderer, options}: {component: Componen
                                       schedule={schedule}
                                       rendererName={init.projection.renderer}
                                       selectedId={selected}
+                                      selectionVersion={selectionVersion}
                                       hoveredId={renderer.hovered}
                                       onSelect={onSelect}
                                       onOpen={onOpen}

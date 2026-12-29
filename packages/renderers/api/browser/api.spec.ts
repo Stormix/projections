@@ -109,6 +109,40 @@ test('selecting a part again after closing its disclosure opens it again', async
   await expect(renderer.frame.locator('[data-entity-id="parameter:filter"]')).toBeVisible()
 })
 
+test('every host selection of a part opens its closed disclosure, even of the same part or with others in one task', async ({page}) => {
+  const document = (type: string) =>
+    extraction(
+      'api/v0',
+      [
+        {...declaration('operation:list', 'list(filter)', 'operation'), label: 'GET /items'},
+        {...declaration('parameter:filter', `query filter?: ${type}`, 'parameter'), label: 'filter'},
+        declaration('other', 'other(): void'),
+      ],
+      [{id: 'contains:filter', kind: 'contains', from: 'operation:list', to: 'parameter:filter'}],
+    )
+  const renderer = await openRenderer(page, {
+    renderer: 'api',
+    before: document('string'),
+    after: document('number'),
+    comparisonMode: 'diff',
+  })
+  const details = renderer.frame.locator('.api-route-parts')
+  await renderer.select('parameter:filter')
+  await expect(details).toHaveAttribute('open', '')
+  await details.locator('summary').click()
+  await expect(details).not.toHaveAttribute('open', '')
+  await renderer.select('parameter:filter')
+  await expect(details).toHaveAttribute('open', '')
+  await details.locator('summary').click()
+  await expect(details).not.toHaveAttribute('open', '')
+  // Both reach the frame before it draws either, so it draws them once, with the last.
+  await page.evaluate(() => {
+    globalThis.projectionsStage.select('other')
+    globalThis.projectionsStage.select('parameter:filter')
+  })
+  await expect(details).toHaveAttribute('open', '')
+})
+
 test('collapsed parameters have no hover targets and opened changes state their status', async ({page}) => {
   const document = (signature: string, name: string) =>
     extraction(

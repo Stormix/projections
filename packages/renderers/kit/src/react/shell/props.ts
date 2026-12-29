@@ -123,6 +123,12 @@ export interface RendererProps<T extends DomainSchema | readonly RendererAccepts
   /** The selected item's ID (an entity row ID, or a part's `data-entity-id`), or `null` when nothing is selected. */
   selectedId: string | null
   /**
+   * Increments for every host `select` message, so a renderer can tell the host selected again: the same item, or one
+   * it left and came back to before the renderer drew in between. `selectedId` alone can't say so, since React draws
+   * selections that arrive together once, with the last.
+   */
+  selectionVersion: number
+  /**
    * The entity the host says is hovered, in this frame or another pane, or
    * `null`. The shell already marks its elements with
    * `data-projections-hovered`; use this only for richer hover presentation.
