@@ -37,8 +37,8 @@ runtime the command starts, so name only the systems that need it
 A built-in whose runtime can't read without following a link on some operating
 system gets the same copy there, without any declaration in its definition: the
 built-in itself says which systems need it, and its page says so. The built-ins
-written in PHP (`php-public-api`) read from a copy on macOS and Windows, where
-PHP can't tell a file it opened from one a link led to
+written in PHP (`php-public-api` and `laravel-schema`) read from a copy on macOS
+and Windows, where PHP can't tell a file it opened from one a link led to
 ([the PHP SDK](../../packages/extractors/sdk-php/README.md#reading-the-revision)),
 and so does `jpa-schema`, written in Java, whose program the machine's Java
 runs, which may be 17 to 21. On Linux, and for a commit read from Git objects,

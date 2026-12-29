@@ -35,7 +35,7 @@ const required = [
   'src/Request.php',
   'src/Schema/Extraction.php',
 ]
-const excluded = ['tests/', 'conformance/', 'scripts/', 'cmd/', 'php-api/']
+const excluded = ['tests/', 'conformance/', 'scripts/', 'cmd/', 'php-api/', 'laravel/']
 
 /** Whether `name` is a relative path of `/`-separated segments, none empty, `.` or `..`: one unpacking keeps within. */
 const packageRelative = name =>

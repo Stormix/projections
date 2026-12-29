@@ -89,6 +89,12 @@ pub(crate) const TOOLS: &[(&str, Programs, Reaches)] = &[
         projections_extractor_php_public_api::programs,
         reaches_nothing,
     ),
+    // Its program reads the migrations and schema dumps with PHP's built-in extensions alone.
+    (
+        projections_extractor_laravel_schema::ID,
+        projections_extractor_laravel_schema::programs,
+        reaches_nothing,
+    ),
     (
         projections_extractor_django_migrations::ID,
         projections_extractor_django_migrations::programs,

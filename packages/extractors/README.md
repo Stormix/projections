@@ -120,7 +120,7 @@ verifies it on every use (see
 | `helpers/python-sdk` | `packages/cli/python/projections`, the Python SDK's module, which the Python built-ins' programs import |
 | `helpers/python-extractors` | `sdk-python`'s programs (`cmd`) and its libraries' packages (`django/projections_django`, `django-schema`'s with its helper and `django-migrations`', and `python/projections_python`, with the `python-public-api` helper, which uses only Python's standard library), until they publish ([0102](../../.decisions/0102-built-ins-bundled-until-their-package-publishes.md)) |
 | `helpers/elixir-extractors` | `sdk-elixir`'s sources the Elixir built-ins' programs run with, which the machine's Elixir compiles in memory: the SDK's (`lib`), the programs (`cmd`) and the libraries' (`elixir/lib`, the reader of Elixir source, and `ecto/lib` and `phoenix/lib`, the built-ins'), until they publish ([0102](../../.decisions/0102-built-ins-bundled-until-their-package-publishes.md)) |
-| `helpers/php-extractors` | `sdk-php`'s `autoload.php` and `src`, the PHP SDK, its programs (`cmd`) and its libraries' (`php-api`, `php-public-api`'s, with its `autoload.php`), which use only PHP's built-in extensions, until they publish ([0102](../../.decisions/0102-built-ins-bundled-until-their-package-publishes.md)) |
+| `helpers/php-extractors` | `sdk-php`'s `autoload.php` and `src`, the PHP SDK, its programs (`cmd`) and its libraries' (`php-api`, `php-public-api`'s, and `laravel`, `laravel-schema`'s, each with its `autoload.php`), which use only PHP's built-in extensions, until they publish ([0102](../../.decisions/0102-built-ins-bundled-until-their-package-publishes.md)) |
 | `helpers/java-programs` | The Java built-ins' programs, first-party code only, built by `sdk-java/scripts/publish.mjs`: `projections-spring-di.jar` (the Java SDK, `projections-spring`, whose resources hold the helper's source, and the entry), run with the project's own JDK, and `projections-jpa-schema.jar` (the Java SDK, `jpa` and the entry), run with the machine's Java |
 | `helpers/node/extractor.mjs` | `typescript-support/dist/extractor.mjs` (one bundled file) |
 
@@ -136,12 +136,12 @@ ecosystem's language, on its SDK, including those that read source statically
 and need nothing today. From the release that moves one, it needs that
 ecosystem's runtime on `PATH`: Python 3.9 or newer for `django-migrations`,
 Elixir 1.16 or newer for `ecto-schema` and `phoenix-routes`, Go 1.24 or newer
-for `go-orm-schema`, PHP 8.3 or newer for `php-public-api`, a JDK 17 or newer
-for `jpa-schema`, and Node.js for `prisma-schema` (Node.js 20 or newer for
-`nestjs-routes`). Projections assumes the runtime is already there, on CI
-machines and dev boxes, and never installs it. A moved built-in that still only
-reads files still needs no `--trust`. It's a deliberate trade: a team customizes
-the extractor in the language it already writes
+for `go-orm-schema`, PHP 8.3 or newer for `php-public-api` and `laravel-schema`,
+a JDK 17 or newer for `jpa-schema`, and Node.js for `prisma-schema` (Node.js 20
+or newer for `nestjs-routes`). Projections assumes the runtime is already there,
+on CI machines and dev boxes, and never installs it. A moved built-in that still
+only reads files still needs no `--trust`. It's a deliberate trade: a team
+customizes the extractor in the language it already writes
 ([decision 0092](../../.decisions/0092-built-ins-may-require-ecosystem-runtimes.md)).
 The table below says what each needs in this release.
 
@@ -162,6 +162,7 @@ The table below says what each needs in this release.
 | `jpa-schema` | Java 17 or newer (a JDK or a JRE) on `PATH`, outside the repository, which runs its program, except for a snapshot: it reads the sources as text, so it needs no `--trust` ([JPA schema](jpa-schema/README.md), [Java support](java-support/README.md)). Before this release it needed nothing ([0092][0092]) |
 | `spring-di` | A JDK 17+ with `javac`, which runs its prebuilt program and compiles the helper, and the project's Gradle or Maven (wrapper or on PATH); Spring Boot 3.0+ ([Spring](spring-di/README.md), [Java support](java-support/README.md)) |
 | `php-public-api` | PHP 8.3 or newer on `PATH`, outside the repository, which runs its program (`php -n`), except at a revision without `composer.json`. It reads the sources as text, so it needs no `--trust`; on macOS and Windows from a copy with no links in it ([PHP public API](php-public-api/README.md)). Before this release it needed nothing ([0092][0092]) |
+| `laravel-schema` | PHP 8.3 or newer on `PATH`, outside the repository, which runs its program (`php -n`), except at a revision without migrations or a schema dump. It reads them as text, so it needs no `--trust`; on macOS and Windows from a copy with no links in it ([Laravel schema](laravel-schema/README.md)). Before this release it needed nothing ([0092][0092]) |
 | `cargo-dependencies`, `nuget-dependencies`, `terraform-infrastructure`, `azure-what-if` | The ecosystem's tool when not importing a pre-exported model |
 | `swift-package-dependencies` | Nothing; a Swift toolchain only with `manifest: "dump-package"` ([Swift package dependencies](swift-package-dependencies/README.md)) |
 | `python-public-api` | Python 3.9 or newer, only its standard library: it parses the sources with `ast` and never imports them ([Python public API](python-public-api/README.md)) |

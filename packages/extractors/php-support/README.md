@@ -5,14 +5,17 @@ description: "Shared support for the PHP extractors: a reader for PHP source and
 # PHP support
 
 `projections-extractor-php-support` is shared by
-[`laravel-database`](../laravel-database/README.md) and
-[`laravel-routing`](../laravel-routing/README.md), the libraries the
-[`laravel-schema`](../laravel-schema/README.md) and
-[`laravel-routes`](../laravel-routes/README.md) built-ins are composed from; it
-registers no extractor itself. It reads the PHP that Laravel's route files,
-migrations, service providers and a library's classes are written in without
-running PHP, so extraction needs no PHP, Composer, `vendor/` directory or
-database and works on any revision, however old its dependencies.
+[`laravel-routing`](../laravel-routing/README.md), the library the
+[`laravel-routes`](../laravel-routes/README.md) built-in is composed from, and
+by `projections explore`, which finds Laravel applications with it; it registers
+no extractor itself. The [`laravel-schema`](../laravel-schema/README.md)
+built-in reads PHP with its port in PHP,
+[`githubnext/projections-laravel`](../sdk-php/laravel/README.md), and finds
+applications with this crate only to tell, without PHP, a revision that has
+none. It reads the PHP that Laravel's route files, migrations, service providers
+and a library's classes are written in without running PHP, so extraction needs
+no PHP, Composer, `vendor/` directory or database and works on any revision,
+however old its dependencies.
 
 ```rust
 let statements = projections_extractor_php_support::parse(source, "routes/web.php")?;
@@ -76,3 +79,7 @@ macros it reads as before.
 ```sh
 npm run tools -- test projections-extractor-php-support
 ```
+
+`tests/agreement.rs` runs this crate's Laravel application discovery and `Str`
+names, and the PHP library's copies, over the same cases, with the PHP on
+`PATH`, and fails when they differ.

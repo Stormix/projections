@@ -14,6 +14,8 @@ import {fileURLToPath} from 'node:url'
 const root = fileURLToPath(new URL('../../', import.meta.url))
 const api = 'https://api.osv.dev/v1'
 const batchSize = 1000
+// How much of `git ls-files -z` to read: the file list of a large tree outgrows Node's 1 MiB default for execFileSync.
+const maxFileListBytes = 64 * 1024 * 1024
 
 /** Registry packages in an npm v2/v3 lockfile; workspace links and the root aren't published packages. */
 export function npmPackages(lock) {
@@ -184,7 +186,9 @@ async function summary(id) {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const allowed = new Set(process.argv.flatMap((argument, index, argv) => (argv[index - 1] === '--allow' ? [argument] : [])))
-  const tracked = execFileSync('git', ['ls-files', '-z'], {cwd: root, encoding: 'utf8'}).split('\0').filter(Boolean)
+  const tracked = execFileSync('git', ['ls-files', '-z'], {cwd: root, encoding: 'utf8', maxBuffer: maxFileListBytes})
+    .split('\0')
+    .filter(Boolean)
   const files = scanned(tracked)
   const found = [
     ...npmPackages(JSON.parse(await readFile(`${root}package-lock.json`, 'utf8'))),

@@ -195,6 +195,16 @@ fn helpers(destination: &Path) -> String {
             "The Phoenix built-in's library (phoenix-routes')",
         ),
         (
+            "helpers/php-extractors/laravel/autoload.php",
+            "../extractors/sdk-php/laravel/autoload.php",
+            "laravel-schema's library's autoloader",
+        ),
+        (
+            "helpers/php-extractors/laravel/src",
+            "../extractors/sdk-php/laravel/src",
+            "laravel-schema's library (githubnext/projections-laravel)",
+        ),
+        (
             "helpers/java-programs",
             "../extractors/sdk-java/cmd/publish",
             // Interim, until the Java extractors publish to Maven Central (.decisions/0102-built-ins-bundled-until-their-package-publishes.md).

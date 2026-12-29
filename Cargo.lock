@@ -2773,17 +2773,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "projections-extractor-laravel-database"
-version = "0.14.0"
-dependencies = [
- "anyhow",
- "projections-extractor-php-support",
- "projections-extractor-sdk",
- "serde_json",
- "tempfile",
-]
-
-[[package]]
 name = "projections-extractor-laravel-routes"
 version = "0.14.0"
 dependencies = [
@@ -2812,7 +2801,8 @@ version = "0.14.0"
 dependencies = [
  "anyhow",
  "projections-engine",
- "projections-extractor-laravel-database",
+ "projections-extractor-php-runtime",
+ "projections-extractor-php-support",
  "projections-extractor-sdk",
  "serde_json",
  "tempfile",

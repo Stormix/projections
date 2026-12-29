@@ -1,11 +1,12 @@
 # Laravel schema
 
-This extractor applies a Laravel application's migrations, without running PHP
-or a database, and maps out the tables a new database would have: columns with
-their Blueprint types, primary keys, indexes, unique keys and foreign keys.
-Compared across a pull request, it shows what the change's migrations do to your
-schema: which tables and columns are added, dropped or renamed, and how types,
-defaults, nullability, indexes and relations shift.
+This extractor applies a Laravel application's migrations, reading them as text
+with its own PHP reader written in PHP, without running them or a database, and
+maps out the tables a new database would have: columns with their Blueprint
+types, primary keys, indexes, unique keys and foreign keys. Compared across a
+pull request, it shows what the change's migrations do to your schema: which
+tables and columns are added, dropped or renamed, and how types, defaults,
+nullability, indexes and relations shift.
 
 <!-- generated: facts -->
 
@@ -31,14 +32,33 @@ components instead, so they aren't proposed.
 Use this extractor in any Laravel application to review migrations as an
 entity-relationship diagram rather than as a list of Blueprint calls. Every
 application commits its migrations, so the schema is already in the repository:
-Projections reads it without PHP, Composer, the application's dependencies, its
-`.env` or a database, and without `--trust`. It runs in seconds, works safely on
-pull requests from forks, and reads any commit in your history, even one whose
-dependencies no longer install.
+Projections reads it without running the application, Composer, its
+dependencies, its `.env` or a database, and without `--trust`. It runs in
+seconds, works safely on pull requests from forks, and reads any commit in your
+history, even one whose dependencies no longer install.
+
+It needs PHP 8.3 or newer on `PATH`, outside the repository, which runs its
+program with PHP's built-in extensions alone (`php -n`); it installs nothing. A
+revision without a Laravel application's migrations or schema dump needs no PHP.
 
 Pair it with [`laravel-routes`](laravel-routes.md) to review your routes
 alongside your schema, and [`composer-dependencies`](composer-dependencies.md)
 for the packages you depend on.
+
+## Requirements
+
+- **PHP 8.3 or newer** on `PATH`, outside the repository: `projections doctor`
+  checks it. Before this release it needed nothing; it moved to PHP so a team
+  extends it in the language it writes
+  ([0092](../../../.decisions/0092-built-ins-may-require-ecosystem-runtimes.md)).
+- **macOS and Windows** read the working tree from a copy with no links in it,
+  which the runner makes in a private directory, because PHP there can't tell a
+  file it opened from one a link led to. The copy holds the files in the
+  definition's scope, at most 50,000 files and 256 MiB
+  (`PROJECTIONS_MAX_COPY_BYTES`): narrow a larger revision with
+  `execution.scope`. A link it leaves out is named among the extraction's
+  limitations ([a copy with no links in it](../../runner/link-free.md)). On
+  Linux, and for a commit read from Git objects, it reads the revision directly.
 
 ## What it reads
 
@@ -122,12 +142,12 @@ the changes your migrations make, marked `external`.
 
 ## Extending it with your conventions
 
-The built-in is composable: it is composed from the public
-[`laravel-database`](../../../packages/extractors/laravel-database/README.md)
-library. When your migrations use `Blueprint::macro`s of your own, such as
+The built-in is composable: it is composed from the public PHP library
+[`githubnext/projections-laravel`](../../../packages/extractors/sdk-php/laravel/README.md).
+When your migrations use `Blueprint::macro`s of your own, such as
 `$table->auditColumns()` for who created and last changed a row, teach the
 extractor each one as the PHP a call to it stands for, with the Blueprint as
-`$table`. You write this in a small typed program, run as a custom extractor,
+`$table`. You write this in a small PHP program, run as a custom extractor,
 without forking the built-in; it keeps every table, column and key the built-in
 draws, under the same IDs. See
 [Extending](../../../packages/extractors/laravel-schema/README.md#extending).

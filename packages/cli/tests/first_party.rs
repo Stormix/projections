@@ -58,7 +58,7 @@ fn python_toolchain() -> bool {
     })
 }
 
-/// Whether PHP 8.3 or newer, which runs `php-public-api`'s program, is on PATH.
+/// Whether PHP 8.3 or newer, which runs `php-public-api`'s and `laravel-schema`'s programs, is on PATH.
 fn php() -> bool {
     Command::new("php")
         .args(["-n", "-r", "exit(PHP_VERSION_ID < 80300 ? 1 : 0);"])
@@ -283,7 +283,6 @@ fn cases(root: &Path) -> Vec<(&'static str, Value)> {
             json!({"paths": ["phoenix/lib"], "migrations": "phoenix/priv/repo/migrations"}),
         ),
         ("phoenix-routes", json!({"router": "phoenix/lib/storefront_web/router.ex"})),
-        ("laravel-schema", json!({"application": "laravel"})),
         ("laravel-routes", json!({"application": "laravel"})),
         ("sql-schema", json!({"migrations": "sql/db/migrations"})),
         ("drizzle-schema", json!({"out": "drizzle/migrations"})),
@@ -350,8 +349,9 @@ fn cases(root: &Path) -> Vec<(&'static str, Value)> {
     if php() {
         copy(&fixtures("php-public-api").join("ledgerkit/v2"), &root.join("php-api"));
         cases.push(("php-public-api", json!({"root": "php-api"})));
+        cases.push(("laravel-schema", json!({"application": "laravel"})));
     } else {
-        eprintln!("php-public-api is not compared: it needs PHP 8.3 or newer on PATH, which runs its program");
+        eprintln!("php-public-api and laravel-schema are not compared: they need PHP 8.3 or newer on PATH, which runs their programs");
     }
     if aspire_program() {
         cases.push(("aspire-app-model", json!({"include": ["aspire/**/*.cs"]})));
@@ -450,7 +450,7 @@ fn every_built_in_extractor_runs_identically_as_a_custom_extractor_command() {
         .filter(|id| cfg!(unix) || !["go-public-api", "go-request-flows", "command-output"].contains(id))
         .filter(|id| node_toolchain() || !["typescript-public-api", "effect-di", "nestjs-routes"].contains(id))
         .filter(|id| python_toolchain() || *id != "python-public-api")
-        .filter(|id| php() || *id != "php-public-api")
+        .filter(|id| php() || !["php-public-api", "laravel-schema"].contains(id))
         .filter(|id| go() || *id != "go-orm-schema")
         .filter(|id| java || *id != "jpa-schema")
         .filter(|id| node() || *id != "mcp-server")

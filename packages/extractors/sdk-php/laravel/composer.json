@@ -1,0 +1,36 @@
+{
+  "name": "githubnext/projections-laravel",
+  "version": "0.14.0",
+  "description": "The Laravel built-ins' library for the Projections PHP extractor SDK: the tables a Laravel application's migrations build, read statically, as stages a team composes its own conventions with",
+  "type": "library",
+  "license": "MIT",
+  "homepage": "https://github.com/githubnext/projections/tree/main/packages/extractors/sdk-php/laravel",
+  "keywords": [
+    "projections",
+    "extractor",
+    "php",
+    "laravel",
+    "migrations",
+    "schema"
+  ],
+  "support": {
+    "issues": "https://github.com/githubnext/projections/issues",
+    "source": "https://github.com/githubnext/projections"
+  },
+  "require": {
+    "php": ">=8.3",
+    "ext-json": "*",
+    "ext-pcre": "*",
+    "githubnext/projections-php": "*"
+  },
+  "archive": {
+    "exclude": [
+      "/tests"
+    ]
+  },
+  "autoload": {
+    "psr-4": {
+      "GitHubNext\\Projections\\Laravel\\": "src/"
+    }
+  }
+}

@@ -8,7 +8,8 @@ rust-version.workspace = true
 
 [dependencies]
 anyhow = "1"
-projections-extractor-laravel-database = { path = "../laravel-database" }
+projections-extractor-php-runtime = { path = "../php-runtime" }
+projections-extractor-php-support = { path = "../php-support" }
 projections-extractor-sdk = { path = "../sdk" }
 serde_json = { version = "1", features = ["float_roundtrip"] }
 

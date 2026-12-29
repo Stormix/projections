@@ -58,6 +58,8 @@ paths:
   - "packages/extractors/php-runtime/**"
   - "packages/extractors/sdk-php/cmd/**"
   - "packages/extractors/sdk-php/php-api/**"
+  - "packages/extractors/laravel-schema/**"
+  - "packages/extractors/sdk-php/laravel/**"
   - "packages/extractors/sdk-dotnet/**"
   - "packages/extractors/sdk-python/**"
   - "packages/extractors/sdk-java/cmd/**"
@@ -140,9 +142,11 @@ every ecosystem keeps the bridges alike, so each can be deleted the same way.
     reader `githubnext_projections_elixir` (`Projections.Elixir`); hex.pm;
     Elixir 1.16 or newer on Erlang/OTP 25 or newer, which compiles the embedded
     sources in memory; `helpers/elixir-extractors`.
-  - **PHP**: `php-public-api`; `githubnext/projections-php-api`
-    (`GitHubNext\Projections\PhpApi`); Packagist; PHP 8.3 or newer, run without
-    php.ini (`php -n`); `helpers/php-extractors`.
+  - **PHP**: `php-public-api` and `laravel-schema`;
+    `githubnext/projections-php-api` (`GitHubNext\Projections\PhpApi`) and
+    `githubnext/projections-laravel` (`GitHubNext\Projections\Laravel`);
+    Packagist; PHP 8.3 or newer, run without php.ini (`php -n`);
+    `helpers/php-extractors`.
 - A pull request that moves an ecosystem's built-in edits that ecosystem's
   entry, or adds one.
 - Each bridge stays thin and is marked interim in code (`dotnet-support`'s

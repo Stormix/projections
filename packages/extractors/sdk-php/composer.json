@@ -23,6 +23,7 @@
     "exclude": [
       "/cmd",
       "/conformance",
+      "/laravel",
       "/php-api",
       "/scripts",
       "/tests"
