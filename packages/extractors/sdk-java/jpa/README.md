@@ -4,28 +4,26 @@ description: "jpa-schema's library in Java: the JPA mapping parser, its options 
 
 # JPA
 
-A port of the `jpa-schema` built-in's library to Java, on the
-[Java extractor SDK](../README.md): the database schema that JPA
-(`javax.persistence` or `jakarta.persistence`) and Hibernate annotations on Java
-and Kotlin entity classes describe, read statically and drawn as `database/v0`,
-as named stages a team composes its own schema conventions on rather than fork
-it. It parses Java and Kotlin itself, so extraction needs no build, no compiled
-classes and no trust. Its package is
+The `jpa-schema` built-in's library, on the [Java extractor SDK](../README.md):
+the database schema that JPA (`javax.persistence` or `jakarta.persistence`) and
+Hibernate annotations on Java and Kotlin entity classes describe, read
+statically and drawn as `database/v0`, as named stages a team composes its own
+schema conventions on rather than fork it. It parses Java and Kotlin itself, so
+extraction needs no build, no compiled classes and no trust. Its package is
 `com.githubnext.projections.extractors.jpa`, and it depends on the SDK and the
 JDK alone, from Java 17.
 
-It isn't published: no release ships it, and `jpa-schema` doesn't run it. When
-it publishes, its artifact will be `com.githubnext.projections:projections-jpa`
+It isn't published to a Maven repository yet; when it is, its artifact will be
+`com.githubnext.projections:projections-jpa`
 ([the Java SDK's names](../README.md#why-it-is-built-this-way)).
 
-The built-in is the Rust [`jpa`](../../jpa/README.md) crate, and this library
-draws exactly what it draws, byte for byte (`GoldenTest` holds it to the Rust
-built-in's output). The built-in's extraction is this library's default
-composition:
-
-```java
-JpaSchema.extract(request, JpaSchema::defaults)
-```
+The `jpa-schema` built-in is this library's default composition: its program,
+[`cmd/jpa-schema`](../cmd/jpa-schema), is `JpaSchema.run(JpaSchema::defaults)`,
+which the CLI embeds as a jar (`../scripts/publish.mjs`) and runs with the
+machine's Java, needing no trust ([`jpa-schema`](../../jpa-schema/README.md)
+describes the built-in). It draws exactly what the built-in's Rust
+implementation drew before it moved here, byte for byte: `GoldenTest` holds it
+to that output.
 
 ## The core
 
@@ -150,7 +148,7 @@ java packages/extractors/sdk-java/Build.java test GoldenTest
 `GoldenTest` runs each case of
 [`fixtures/cases.json`](src/test/resources/jpa/fixtures/cases.json) (the
 revision it examines and the definition's inputs) and compares what the library
-writes with the Rust built-in's output for the case
+writes with the output of the built-in's Rust implementation for the case
 ([`fixtures/goldens`](src/test/resources/jpa/fixtures/goldens)), in canonical
 JSON. Items in order of ID, which the Java SDK writes them in and the Rust
 built-in doesn't, and a failure the SDKs summarize in their own words (an anchor

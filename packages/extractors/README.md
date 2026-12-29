@@ -119,7 +119,7 @@ verifies it on every use (see
 | `helpers/python-sdk` | `packages/cli/python/projections`, the Python SDK's module, which the Python built-ins' programs import |
 | `helpers/python-extractors` | `sdk-python`'s programs (`cmd`) and its libraries' packages (`django/projections_django`, `django-schema`'s with its helper and `django-migrations`', and `python/projections_python`, with the `python-public-api` helper, which uses only Python's standard library), until they publish ([0102](../../.decisions/0102-built-ins-bundled-until-their-package-publishes.md)) |
 | `helpers/elixir-extractors` | `sdk-elixir`'s sources the Elixir built-ins' programs run with, which the machine's Elixir compiles in memory: the SDK's (`lib`), the programs (`cmd`) and the libraries' (`elixir/lib`, the reader of Elixir source, and `ecto/lib` and `phoenix/lib`, the built-ins'), until they publish ([0102](../../.decisions/0102-built-ins-bundled-until-their-package-publishes.md)) |
-| `helpers/java-programs` | The Java built-ins' programs (`projections-spring-di.jar`, first-party code only: the Java SDK, `projections-spring`, whose resources hold the helper's Java source the project's own JDK compiles, and the entry), built by `sdk-java/scripts/publish.mjs` and run with the project's own JDK |
+| `helpers/java-programs` | The Java built-ins' programs, first-party code only, built by `sdk-java/scripts/publish.mjs`: `projections-spring-di.jar` (the Java SDK, `projections-spring`, whose resources hold the helper's source, and the entry), run with the project's own JDK, and `projections-jpa-schema.jar` (the Java SDK, `jpa` and the entry), run with the machine's Java |
 | `helpers/node/extractor.mjs` | `typescript-support/dist/extractor.mjs` (one bundled file) |
 
 ## Runtime requirements
@@ -157,6 +157,7 @@ The table below says what each needs in this release.
 | `aspire-app-model` | The .NET 10 runtime (no SDK) on `PATH`, outside the repository, which runs its prebuilt program, except at a revision without C#: it reads the AppHost's C# and project files as text and never builds or runs them, so it needs no `--trust` ([Aspire app model](aspire-app-model/README.md)). Before this release it needed nothing ([0092][0092]) |
 | `django-schema` | Python with the project's Django, and Python 3.9 or newer on `PATH`, outside the repository, which runs its program ([Django](django-schema/README.md)) |
 | `django-migrations` | Python 3.9 or newer on `PATH`, outside the repository, which runs its program, except at a revision without migrations: it reads the migrations as text and never imports them or the project, so it needs no `--trust` ([Django migrations](django-migrations/README.md)). Before this release it needed nothing ([0092][0092]) |
+| `jpa-schema` | Java 17 or newer (a JDK or a JRE) on `PATH`, outside the repository, which runs its program, except for a snapshot: it reads the sources as text, so it needs no `--trust` ([JPA schema](jpa-schema/README.md), [Java support](java-support/README.md)). Before this release it needed nothing ([0092][0092]) |
 | `spring-di` | A JDK 17+ with `javac`, which runs its prebuilt program and compiles the helper, and the project's Gradle or Maven (wrapper or on PATH); Spring Boot 3.0+ ([Spring](spring-di/README.md), [Java support](java-support/README.md)) |
 | `cargo-dependencies`, `nuget-dependencies`, `terraform-infrastructure`, `azure-what-if` | The ecosystem's tool when not importing a pre-exported model |
 | `swift-package-dependencies` | Nothing; a Swift toolchain only with `manifest: "dump-package"` ([Swift package dependencies](swift-package-dependencies/README.md)) |
@@ -181,11 +182,12 @@ The table below says what each needs in this release.
 `prisma-schema` parses Prisma schemas itself instead of using the project's
 `prisma` installation, a deliberate exception: Prisma has no stable public API
 for its schema ([Prisma](prisma-schema/README.md)). `jpa-schema` reads the JPA
-annotations of Java and Kotlin entity classes itself, without a JDK or a build
-([JPA schema](jpa-schema/README.md)). `rails-schema` and `rails-routes` read
-`db/schema.rb` (or `db/structure.sql`, with sqlparser) and `config/routes.rb`
-themselves instead of booting the application, so every revision can be
-extracted without its gems ([Rails schema](rails-schema/README.md),
+annotations of Java and Kotlin entity classes itself, with its own Java program
+and no build ([JPA schema](jpa-schema/README.md)). `rails-schema` and
+`rails-routes` read `db/schema.rb` (or `db/structure.sql`, with sqlparser) and
+`config/routes.rb` themselves instead of booting the application, so every
+revision can be extracted without its gems
+([Rails schema](rails-schema/README.md),
 [Rails routes](rails-routes/README.md)). `phoenix-routes` reads a Phoenix router
 as text too, with the machine's Elixir, instead of compiling the application
 with its dependencies ([Phoenix routes](phoenix-routes/README.md)), and

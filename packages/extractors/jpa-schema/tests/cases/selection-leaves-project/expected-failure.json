@@ -1,0 +1,5 @@
+{
+  "code": "EXTRACTOR_FAILED",
+  "summary": "inputs.sources isn't a list of sources: set it to Java or Kotlin files, folders or globs.",
+  "first": "The anchor \"src/../src/main/java\" isn't within the project; name it relative to the project"
+}

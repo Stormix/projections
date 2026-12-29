@@ -35,7 +35,8 @@ runs:
         cache-dependency-path: package-lock.json
     # The Java extractor SDK's tests (windows-node) on Windows' own file APIs: JDK 25 builds its Java 17 classes and the
     # jar's Java 22 ones (.decisions/0060), whose Windows reads run nowhere else; on Java 17 they run again, refused.
-    # JDK 25 also builds the Java built-ins' programs (spring-di's, for --release 17), which the installed proof requires.
+    # JDK 25 also builds the Java built-ins' programs (spring-di's and jpa-schema's, for --release 17), which the
+    # installed proof requires.
     - uses: actions/setup-java@v6.2.0
       with:
         distribution: temurin

@@ -24,13 +24,18 @@ Use this extractor in a Java or Kotlin application that maps its data with JPA
 (`jakarta.persistence` or `javax.persistence`), such as a Spring Boot, Quarkus,
 Micronaut, or Jakarta EE application using Hibernate, when you want to review
 entity changes as an entity-relationship diagram instead of a diff of annotated
-classes. Projections parses the sources itself, so it needs no JDK, no Gradle or
-Maven build, no database, and no `--trust`. It runs quickly and is safe on any
-pull request, including forks. Reformatting sources, editing comments, or
-renaming a field while keeping its `@Column(name)` produces no diff.
-`projections explore` proposes it only when a Java or Kotlin source it scans
-(outside test source sets) declares a JPA `@Entity`, not for every file the
-patterns above match.
+classes. Projections parses the sources itself with a Java program of its own,
+so it needs no Gradle or Maven build, no database, and no `--trust`: it runs
+none of your code. It needs Java 17 or newer (a JDK or a JRE) on `PATH`, outside
+the repository, which runs that program; Projections never installs it, and
+`projections doctor` says when it's missing. A Java project's CI machines and
+dev boxes usually have one
+([decision 0092](../../../.decisions/0092-built-ins-may-require-ecosystem-runtimes.md)).
+Until it moved to Java, this extractor needed no Java. It is safe on any pull
+request, including forks. Reformatting sources, editing comments, or renaming a
+field while keeping its `@Column(name)` produces no diff. `projections explore`
+proposes it only when a Java or Kotlin source it scans (outside test source
+sets) declares a JPA `@Entity`, not for every file the patterns above match.
 
 Keep in mind that this models what your annotations declare, not a live
 database. It never connects, runs migrations, or detects drift against
@@ -43,8 +48,8 @@ production, and it doesn't read `orm.xml` mappings. For EF Core use
 
 - Every `.java` and `.kt` file in the repository except test sources (files in a
   `test`, `tests` or `testFixtures` directory, or in one ending in `Test`, such
-  as `src/integrationTest`), unless `sources` selects files, folders, or globs;
-  `exclude` leaves globs out.
+  as `src/integrationTest`), unless `sources` selects files, folders, or globs
+  (each relative to the project, without `..`); `exclude` leaves globs out.
 - Classes annotated `@Entity`, `@MappedSuperclass`, and `@Embeddable`, with the
   annotations that shape the schema: `@Table`, `@Column`, `@Id`, `@EmbeddedId`,
   `@IdClass`, `@GeneratedValue`, `@Enumerated`, `@Lob`, `@Version`,
@@ -84,8 +89,13 @@ strategy. Primary keys, indexes, unique constraints, and foreign keys become
 listing its constants.
 
 If you prefer, pass `snapshot` to read a previously exported `database/v0`
-extraction instead. Snapshot files are read from each revision being extracted,
-so every compared revision needs its own.
+extraction instead, which needs no Java. Snapshot files are read from each
+revision being extracted, so every compared revision needs its own.
+
+On macOS and Windows, Projections gives the program a copy of the revision's
+files with no links in it, which it reads instead of following a link
+([how](../../runner/link-free.md#built-ins)); a link or special file left out of
+the copy reads as missing, and the extraction's limitations name it.
 
 ## Options
 
@@ -102,13 +112,13 @@ so every compared revision needs its own.
 
 ## Extending it with your conventions
 
-The built-in is composable: it is composed from the public
-[`jpa`](../../../packages/extractors/jpa/README.md) library. When your
+The built-in is composable: it is composed from the public Java
+[`jpa`](../../../packages/extractors/sdk-java/jpa/README.md) library. When your
 application names tables and columns with a `PhysicalNamingStrategy` of its own,
 such as one that prefixes every table or keeps a legacy naming for one schema,
 describe that strategy as the library's `Naming`: how it names tables, columns,
 schemas and join tables, on top of `jpa` or `spring-boot`. You write this in a
-small typed program, run as a custom extractor, without forking the built-in; it
+small Java program, run as a custom extractor, without forking the built-in; it
 keeps every column, key and foreign key the built-in maps, on tables named your
 way. See
 [Extending](../../../packages/extractors/jpa-schema/README.md#extending).
@@ -184,7 +194,7 @@ it as a rename instead.
 ## How it works
 
 See the [package README](../../../packages/extractors/jpa-schema/README.md) for
-details on the parser, the mapping rules, and the extraction model.
+details on how it runs, the parser, the mapping rules, and the extraction model.
 
 ## Build your own
 

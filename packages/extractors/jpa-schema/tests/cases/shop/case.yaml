@@ -1,0 +1,6 @@
+description: >-
+  A Spring Boot shop's entities, in Java and Kotlin, read by the built-in's Java program with the machine's Java and no
+  trust: tables named as Spring Boot names them, a foreign key from a many-to-one, an index, an enum stored by name and
+  a Kotlin primary-constructor property. The test source set's entity isn't discovered.
+requires: [java>=17]
+inputs: {naming: spring-boot}

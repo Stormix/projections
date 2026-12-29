@@ -19,14 +19,20 @@ fn a_definition_declares_the_copy_for_the_operating_systems_it_names() {
     assert!(declared(&json!({"extractor": {"command": ["x"], "linkFree": [here]}})));
     assert!(!declared(&json!({"extractor": {"command": ["x"], "linkFree": []}})));
     assert!(!declared(&json!({"extractor": {"command": ["x"]}})));
-    assert!(!declared(&json!({"extractor": "jpa-schema"})));
+    // jpa-schema's Java program reads from a copy on macOS and Windows, where the machine's Java may be 17 to 21.
+    assert_eq!(declared(&json!({"extractor": "jpa-schema"})), here != "linux");
+    // A snapshot it reads in Rust, with no copy.
+    assert!(!declared(
+        &json!({"extractor": "jpa-schema", "inputs": {"snapshot": "schema.json"}})
+    ));
+    assert!(!declared(&json!({"extractor": "cargo-dependencies"})));
     let elsewhere: Vec<_> = ["linux", "macos", "windows"].into_iter().filter(|system| *system != here).collect();
     assert!(!declared(&json!({"extractor": {"command": ["x"], "linkFree": elsewhere}})));
 }
 
 #[test]
 fn a_built_in_declares_the_copy_for_the_operating_systems_the_catalog_names() {
-    fn catalog(id: &str) -> &'static [&'static str] {
+    fn catalog(id: &str, _inputs: &serde_json::Value) -> &'static [&'static str] {
         if id == "reads-through-a-copy" { &["macos", "windows"] } else { &[] }
     }
     let builtin = json!({"extractor": "reads-through-a-copy"});

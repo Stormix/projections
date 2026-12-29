@@ -1,0 +1,4 @@
+description: >-
+  A selection with a `..` segment is refused as an invalid input before the program starts, even one that comes back
+  into the project: the Java SDK refuses such an anchor as it reads.
+inputs: {sources: ['src/../src/main/java']}

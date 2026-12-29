@@ -78,11 +78,14 @@ and installs nothing.
 The programs a built-in runs in its ecosystem's language to read files reach
 nothing, and the catalog declares so (`reaches_nothing` in
 `packages/extractors/catalog/src/tools.rs`): `django-migrations`' and
-`python-public-api`'s with the machine's Python, and `ecto-schema`'s and
+`python-public-api`'s with the machine's Python, `ecto-schema`'s and
 `phoenix-routes`' with the machine's Elixir
 (`packages/extractors/elixir-support/src/program.rs`), which compiles the
 bundled sources in memory and reads the revision's files through the SDK,
-fetching no package.
+fetching no package, and `jpa-schema`'s with the machine's Java
+(`packages/extractors/java-support/src/machine.rs`), which reads the revision's
+files and starts only `git`, to read the local repository's objects for a commit
+that isn't checked out.
 
 ## Outside the gate
 

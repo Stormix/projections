@@ -1,8 +1,9 @@
 // Builds what the CLI embeds of the Java SDK:
 //
-// - the Java built-ins' programs: for spring-di, one runnable jar of the Java extractor SDK, the projections-spring
-//   library (with the helper sources it ships as resources) and the built-in's entry (cmd/spring-di), compiled for
-//   Java 17 with the JDK alone. The CLI runs it with the repository's own JDK.
+// - the Java built-ins' programs: for each of spring-di and jpa-schema, one runnable jar of the Java extractor SDK, the
+//   built-in's library (projections-spring, with the helper sources it ships as resources; jpa) and the built-in's
+//   entry (cmd/<built-in>), compiled for Java 17 with the JDK alone. The CLI runs spring-di's with the repository's own
+//   JDK and jpa-schema's with the machine's Java.
 // - the Java extractor SDK's jar, projections-extractor.jar, which the runner puts on a custom Java extractor's class
 //   path, so a team's Extract.java runs with nothing of the SDK in its repository. A multi-release jar like the one
 //   the release's Maven repository holds (.decisions/0060), so it needs a JDK 22 or newer. Interim, until the SDK
@@ -11,7 +12,7 @@
 //   node packages/extractors/sdk-java/scripts/publish.mjs [--only programs|sdk]
 //
 // The JDK is JAVA_HOME's, else javac and jar on PATH. Without a new enough JDK, a build omits what it can't build with
-// a warning (spring-di then reports that the distribution was built without its program, and a Java extractor that
+// a warning (spring-di and jpa-schema then report that the distribution was built without their program, and a Java extractor that
 // the CLI was built without the SDK), unless PROJECTIONS_REQUIRE_HELPERS=1, which every release and CI build sets, or
 // this script is run directly.
 import {spawnSync} from 'node:child_process'
@@ -34,6 +35,12 @@ export const programs = [
     jar: 'projections-spring-di.jar',
     main: 'com.githubnext.projections.cmd.springdi.Main',
     projects: ['extractor', 'spring', 'cmd/spring-di'],
+  },
+  {
+    builtIn: 'jpa-schema',
+    jar: 'projections-jpa-schema.jar',
+    main: 'com.githubnext.projections.cmd.jpaschema.Main',
+    projects: ['extractor', 'jpa', 'cmd/jpa-schema'],
   },
 ]
 

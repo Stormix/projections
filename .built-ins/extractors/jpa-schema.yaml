@@ -1,7 +1,10 @@
 parts:
   extractors/jpa-schema:
-    library: [packages/extractors/jpa]
-    entry: [packages/extractors/jpa-schema/src/lib.rs]
-    composition: defaults
-    conformance: packages/extractors/jpa/tests/extend.rs
+    library: [packages/extractors/sdk-java/jpa]
+    entry:
+      - packages/extractors/jpa-schema/src/lib.rs
+      - packages/extractors/sdk-java/cmd/jpa-schema/src/main/java/com/githubnext/projections/cmd/jpaschema/Main.java
+    runtime: packages/extractors/java-support
+    composition: JpaSchema.defaults()
+    conformance: packages/extractors/sdk-java/jpa/src/test/java/com/githubnext/projections/extractors/jpa/extend/ExtendTest.java
 pending: []

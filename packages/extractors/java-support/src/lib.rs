@@ -1,8 +1,15 @@
 //! Runs the Java built-ins' programs: each a built-in's library's default composition, its entry in
 //! `packages/extractors/sdk-java/cmd/<built-in>`, prebuilt into one jar of first-party code with the Java extractor SDK
 //! (`node packages/extractors/sdk-java/scripts/publish.mjs`), which the CLI embeds. A built-in's Rust crate describes
-//! it and runs its program with [`program`]: with the repository's own JDK (`JAVA_HOME`, else `java` on PATH), the
-//! request on stdin and the extraction on stdout. The program reports its own failures, in its library's words.
+//! it and runs its program, the request on stdin and the extraction on stdout: one that runs the repository's code
+//! (`spring-di`) with [`program`], with the repository's own JDK (`JAVA_HOME`, else `java` on PATH), once it has
+//! required trust; one that only reads files (`jpa-schema`) with [`run_machine_program`], with the machine's Java, which
+//! needs no trust. The program reports its own failures, in its library's words.
+
+pub mod entities;
+mod machine;
+
+pub use machine::{JAVA, machine_java, machine_path, run_machine_program};
 
 use anyhow::{Context as _, Result};
 use projections_extractor_sdk::{Context, Diagnostic, Failed, Failure, exported, fail, parse_json, take_warnings, tool_failure};
@@ -13,7 +20,7 @@ use std::path::{Path, PathBuf};
 const SOURCE_PROGRAMS: &str = "../sdk-java/cmd/publish";
 
 /// Where an installed distribution keeps them, in its helper directory.
-const INSTALLED_PROGRAMS: &str = "helpers/java-programs";
+pub(crate) const INSTALLED_PROGRAMS: &str = "helpers/java-programs";
 
 /// The variables a program, and the tools it runs, are given beside the definition's grants: the repository's JDK and
 /// Gradle's home, as the project's own build reads them.
@@ -24,7 +31,7 @@ const JDK_MISSING: &str =
     "The repository's JDK can't be run: set JAVA_HOME, or put java and javac (17 or newer) on PATH, as the project's own build does";
 
 /// What the JVM says when it can't load a class compiled for a newer Java than it runs.
-const TOO_OLD: &str = "UnsupportedClassVersionError";
+pub(crate) const TOO_OLD: &str = "UnsupportedClassVersionError";
 
 /// A Java built-in's program: the built-in it runs, its jar in the directory of the Java built-ins' programs, and the
 /// schema of its extraction.
@@ -129,7 +136,7 @@ fn failure(id: &str, java: &str, error: anyhow::Error) -> anyhow::Error {
 }
 
 /// Whether `error` is a failure to start a tool: it isn't there, or can't be run.
-fn missing(error: &anyhow::Error) -> bool {
+pub(crate) fn missing(error: &anyhow::Error) -> bool {
     error.chain().any(|cause| {
         cause
             .downcast_ref::<std::io::Error>()
@@ -139,7 +146,7 @@ fn missing(error: &anyhow::Error) -> bool {
 
 /// `program`'s jar: in `collectors/helpers/java-programs` in an installed distribution, or the published output in a
 /// source checkout.
-fn jar(cx: &Context, program: &Program) -> Result<PathBuf> {
+pub(crate) fn jar(cx: &Context, program: &Program) -> Result<PathBuf> {
     let installed = cx.helper_directory()?.is_some();
     let directory = cx.helper(INSTALLED_PROGRAMS, Path::new(env!("CARGO_MANIFEST_DIR")).join(SOURCE_PROGRAMS))?;
     let id = program.id;

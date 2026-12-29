@@ -219,10 +219,9 @@ Java the command starts
 ([`contract.json`](../../schemas/fixtures/sdk/contract.json)) and the published
 schemas; don't edit them, `tools fix --only sdkgen` regenerates them. Everything
 else is written by hand. `extractor-testing/` is the harness, `spring/` the
-`spring-di` built-in's library, `jpa/` a port of the `jpa-schema` built-in's
-library (not published; the built-in is still Rust), `cmd/` the built-ins'
-programs, `conformance/` the suite's driver, and `extractor/src/test/` the SDK's
-own tests.
+`spring-di` built-in's library, `jpa/` the `jpa-schema` built-in's library (not
+published yet), `cmd/` the built-ins' programs, `conformance/` the suite's
+driver, and `extractor/src/test/` the SDK's own tests.
 
 ## Built-ins in Java
 
@@ -239,14 +238,16 @@ inputs.
 
 The built-in's program is a project of its own under `cmd/<built-in>`, its one
 entry in a package of its own (`com.githubnext.projections.cmd.springdi.Main`
-for `spring-di`) that runs the library's default composition.
-`scripts/publish.mjs` builds each program, with its library and the SDK, into
-one jar of first-party code, for Java 17 with the JDK alone, in the gitignored
-`cmd/publish/`, which the CLI embeds; `npm run build` runs it, and omits the
-programs with a warning without a JDK 17 or newer, unless
-`PROJECTIONS_REQUIRE_HELPERS=1`, which releases and CI set. The built-in's Rust
-crate describes it and runs its jar with the repository's own JDK
-([`java-support`](../java-support/README.md)).
+for `spring-di`, `com.githubnext.projections.cmd.jpaschema.Main` for
+`jpa-schema`) that runs the library's default composition. `scripts/publish.mjs`
+builds each program, with its library and the SDK, into one jar of first-party
+code, for Java 17 with the JDK alone, in the gitignored `cmd/publish/`, which
+the CLI embeds; `npm run build` runs it, and omits the programs with a warning
+without a JDK 17 or newer, unless `PROJECTIONS_REQUIRE_HELPERS=1`, which
+releases and CI set. The built-in's Rust crate describes it and runs its jar
+([`java-support`](../java-support/README.md)): `spring-di`'s with the
+repository's own JDK, once it has required trust, and `jpa-schema`'s, which only
+reads files, with the machine's Java, untrusted.
 
 ## Why it is built this way
 

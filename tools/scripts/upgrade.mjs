@@ -75,6 +75,20 @@ const defaultTo = () => join(root, 'packages/cli/dist', process.platform === 'wi
 /** An executable option as the cases' commands run it, from their own directories: a path made absolute, a bare name as is. */
 const commandPath = given => (given.includes('/') || given.includes(sep) ? absolute(given) : given)
 
+/** The oldest Java the Java built-ins' programs run on: the Java SDK's floor. */
+const JAVA_FLOOR = 17
+
+/** The feature release of the `java` on PATH (`17` for `17.0.2`, `8` for `1.8.0`), or 0 when it doesn't run. */
+function javaFeature() {
+  const result = spawnSync('java', ['-version'], {encoding: 'utf8'})
+  const version = result.status === 0 ? /version "([^"]+)"/u.exec(`${result.stderr}${result.stdout}`)?.[1] : undefined
+  if (!version) return 0
+  const [first, second] = version.split(/[._+-]/u).map(Number)
+  // Before Java 9, the feature release came second: 1.8.0.
+  if (first === 1) return second
+  else return first
+}
+
 /** Whether each toolchain a case may need runs here; `dotnet-programs`: the new CLI holds the .NET built-ins' programs. */
 function toolchains(to) {
   const runs = argv => spawnSync(argv[0], argv.slice(1), {stdio: 'ignore'}).status === 0
@@ -85,6 +99,7 @@ function toolchains(to) {
     sh: process.platform !== 'win32',
     python: runs(['python3', '-c', 'import sys; sys.exit(sys.version_info < (3, 9))']),
     go: runs(['go', 'version']),
+    java: javaFeature() >= JAVA_FLOOR,
     dotnet: runs(['dotnet', '--version']),
     'dotnet-programs': programs,
   }

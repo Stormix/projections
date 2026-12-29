@@ -1445,6 +1445,11 @@ fn explore_proposes_jpa_schema_only_where_sources_declare_entities() {
     assert_eq!(jpa["basis"]["examples"], json!(["src/main/java/shop/Order.java"]));
     assert_eq!(jpa["requiresTrust"], false);
     assert_eq!(jpa["definition"]["inputs"], json!({"naming": "spring-boot"}));
+    // It runs its program with the machine's Java, untrusted.
+    assert!(
+        crate::support::java_programs(),
+        "jpa-schema's program can't be built: it needs a JDK 17 or newer"
+    );
     let runner = crate::support::runner(root.to_path_buf(), false)
         .with_executable(env!("CARGO_BIN_EXE_projections"))
         .with_trials(vec![jpa["definition"].clone()])
@@ -3088,8 +3093,8 @@ printf '%s' '{"protocolVersion":0,"schema":"graph/v0","presence":"absent","missi
 /// fails with the helper's diagnosis, not with what the application logged before it, cut to its end, or the compiler
 /// warnings and notes the build wrote, which come after it (a synthetic JDK and Gradle wrapper write what the real
 /// ones do). The synthetic JDK's `java` runs spring-di's program with the real JDK's `java` (the program is built here
-/// first, with `packages/extractors/sdk-java/scripts/publish.mjs`, which needs a JDK 17 or newer), and answers as the
-/// helper does otherwise.
+/// first, with `packages/extractors/sdk-java/scripts/publish.mjs`, which needs a JDK 17 or newer: `java_programs`), and
+/// answers as the helper does otherwise.
 #[test]
 #[cfg(unix)]
 fn a_spring_di_failure_is_summarized_by_its_diagnosis_not_the_builds_warnings() {
@@ -3099,13 +3104,8 @@ fn a_spring_di_failure_is_summarized_by_its_diagnosis_not_the_builds_warnings() 
         fs::write(path, script).unwrap();
         fs::set_permissions(path, fs::Permissions::from_mode(0o755)).unwrap();
     };
-    let published = Command::new(std::env::var("PROJECTIONS_NODE").unwrap_or_else(|_| "node".into()))
-        .arg(Path::new(env!("CARGO_MANIFEST_DIR")).join("../extractors/sdk-java/scripts/publish.mjs"))
-        .args(["--only", "programs"])
-        .status()
-        .unwrap();
     assert!(
-        published.success(),
+        crate::support::java_programs(),
         "spring-di's program can't be built: it needs a JDK 17 or newer"
     );
     let java = std::env::var_os("JAVA_HOME")

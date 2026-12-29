@@ -33,3 +33,19 @@ pub fn policy() -> ExecutionPolicy {
         ..ExecutionPolicy::default()
     }
 }
+
+/// Whether the Java built-ins' programs are published for this source checkout, publishing them first with
+/// `packages/extractors/sdk-java/scripts/publish.mjs --only programs`, which needs Node and a JDK 17 or newer and
+/// rewrites them only when they changed. Tests publish one at a time, holding a lock under Cargo's temporary directory,
+/// so none rewrites a program while another runs it.
+pub fn java_programs() -> bool {
+    let lock = std::fs::File::create(PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("java-programs.lock")).unwrap();
+    lock.lock().unwrap();
+    let published = Command::new(std::env::var("PROJECTIONS_NODE").unwrap_or_else(|_| "node".into()))
+        .arg(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../extractors/sdk-java/scripts/publish.mjs"))
+        .args(["--only", "programs"])
+        .status()
+        .is_ok_and(|status| status.success());
+    lock.unlock().unwrap();
+    published
+}

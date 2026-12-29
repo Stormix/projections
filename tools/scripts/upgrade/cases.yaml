@@ -145,6 +145,7 @@ cases:
     after:
       'prisma/schema.prisma': packages/extractors/prisma-schema/tests/fixtures/schema.prisma
   - extractor: jpa-schema
+    toolchains: ['java']
     inputs: {'sources': ['jpa']}
     after:
       'jpa': packages/extractors/jpa-schema/tests/fixtures/clinic/src/main

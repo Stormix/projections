@@ -56,6 +56,12 @@ pub(crate) const TOOLS: &[(&str, Programs, Reaches)] = &[
         projections_extractor_go_orm_schema::programs,
         reaches_nothing,
     ),
+    // Its program is a prebuilt jar of first-party code, which reads the revision's files and fetches nothing.
+    (
+        projections_extractor_jpa_schema::ID,
+        projections_extractor_jpa_schema::programs,
+        reaches_nothing,
+    ),
     (
         projections_extractor_swift_package_dependencies::ID,
         projections_extractor_swift_package_dependencies::programs,

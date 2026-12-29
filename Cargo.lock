@@ -2353,6 +2353,7 @@ dependencies = [
  "projections-extractor-go-request-flows",
  "projections-extractor-go-support",
  "projections-extractor-graphql-schema",
+ "projections-extractor-java-support",
  "projections-extractor-jpa-schema",
  "projections-extractor-kubernetes-resources",
  "projections-extractor-laravel-routes",
@@ -2723,21 +2724,11 @@ dependencies = [
 ]
 
 [[package]]
-name = "projections-extractor-jpa"
-version = "0.14.0"
-dependencies = [
- "anyhow",
- "projections-extractor-sdk",
- "serde_json",
- "tempfile",
-]
-
-[[package]]
 name = "projections-extractor-jpa-schema"
 version = "0.14.0"
 dependencies = [
  "anyhow",
- "projections-extractor-jpa",
+ "projections-extractor-java-support",
  "projections-extractor-sdk",
  "serde_json",
  "tempfile",

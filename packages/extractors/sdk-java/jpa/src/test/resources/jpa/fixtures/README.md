@@ -7,11 +7,11 @@ description: "The Rust jpa-schema's outputs the Java jpa library is held to, byt
 `GoldenTest` runs the Java library on every case in `cases.json` and compares
 what it writes, as the canonical JSON the Engine hashes (RFC 8785), with the
 golden of the same name in `goldens/`. Each golden is what the Rust
-`jpa-schema` built-in wrote to stdout for that case: its extraction, or its
+`jpa-schema` built-in, before it moved to this library, wrote to stdout for that case: its extraction, or its
 failure report. Two differences are accepted, and `GoldenTest` applies each
 explicitly to the golden, after checking the golden says what it replaces:
 
-- Item order, in every case: the Rust built-in writes items in the order it maps
+- Item order, in every case: the Rust built-in wrote items in the order it mapped
   them, and the Java SDK's `finish` sorts them by ID. The Engine sorts them the
   same way as it reads either (`sort_items`), so the saved extraction is the
   same.
@@ -26,20 +26,22 @@ own JSON parser's or UTF-8 decoder's: a snapshot that isn't JSON
 
 One difference is the Java SDK's, and no case pins it: the Java SDK refuses an
 anchor with a `..` segment, and the Rust SDK accepts one that stays in the
-project. A selection such as `src/../src/main/java` selects nothing in Rust (no
+project. A selection such as `src/../src/main/java` selected nothing in Rust (no
 file starts with it) and fails in Java; a snapshot such as
-`exports/../schema.json` is read in Rust and refused in Java.
+`exports/../schema.json` is read in Rust and refused in Java. The built-in
+refuses such a selection as an invalid input before its program starts, and
+reads a snapshot in Rust.
 
 The inputs:
 
 - `cases.json`: each case's name, the revision it examines (a directory in
   `revisions/`) and its definition's inputs.
 - `revisions/`, the examined revisions:
-  - `clinic` is the Rust crate's own fixture
+  - `clinic` is the built-in's own fixture
     (`packages/extractors/jpa-schema/tests/fixtures/clinic`).
   - `names`, `ids`, `inheritance`, `joined`, `collections`, `embeddables`,
     `extras`, `owners`, `quoted`, `quoted-joins`, `templates` and `unresolved`
-    are the scenarios of its pinned output test (`tests/output.rs`).
+    are the scenarios of the Rust crate's pinned output test (`tests/output.rs`).
   - Each `mapping-*`, `parse-*` and `lex-*` revision holds the sources one of
     the Rust library's unit tests reads (`jpa/src/tests.rs`,
     `parse/tests.rs` and `lex/tests.rs`). A `parse-*` or `lex-*` source ends
@@ -53,8 +55,9 @@ The inputs:
 ## Producing the goldens again
 
 The goldens came from the Rust crates at commit
-`ae8a95f59480fbec257f8bb35ab875032dfebe97`. To produce them again from a
-checkout where the Rust `jpa` crate still exists, save this scratch example as
+`ae8a95f59480fbec257f8bb35ab875032dfebe97`, before the built-in moved to this
+library and they were removed. To produce them again, check out that commit and
+save this scratch example as
 `packages/extractors/jpa/examples/zz_java_goldens.rs`:
 
 ```rust

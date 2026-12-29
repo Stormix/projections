@@ -44,9 +44,9 @@ jobs:
           # The helper builds with any SDK from 8; the built-ins' programs with the one sdk-dotnet's global.json pins.
           dotnet-version: 8.0.x
           global-json-file: packages/extractors/sdk-dotnet/global.json
-      # The Java built-ins' programs (spring-di's) and the Java extractor SDK's jar build for Java 17, the Java SDK's
-      # floor, with the JDK alone. The SDK's jar also keeps classes for Java 22 (.decisions/0060), so it builds with
-      # JDK 25, the newest long-term release, as CI does.
+      # The Java built-ins' programs (spring-di's and jpa-schema's) and the Java extractor SDK's jar build for Java 17,
+      # the Java SDK's floor, with the JDK alone. The SDK's jar also keeps classes for Java 22 (.decisions/0060), so it
+      # builds with JDK 25, the newest long-term release, as CI does.
       - if: steps.needed.outputs.build == 'true'
         uses: actions/setup-java@v6.2.0
         with:

@@ -91,9 +91,10 @@ runs:
       uses: actions/setup-dotnet@v6.0.0
       with:
         global-json-file: ${{ inputs.workspace }}/packages/extractors/sdk-dotnet/global.json
-    # The Java SDK's checks (checks: the java gate), tests and conformance driver (node), and spring-di's program, which
-    # the Rust suites build and run, build with JDK 25, the newest long-term release: every class for --release 17, its
-    # floor, and the jar's Java 22 classes (.decisions/0060). The java gate also runs the packed jar on Java 17, and
+    # The Java SDK's checks (checks: the java gate), tests and conformance driver (node), and the Java built-ins'
+    # programs, which the Rust suites build and run (jpa-schema's with the machine's Java), build with JDK 25, the
+    # newest long-term release: every class for --release 17, its floor, and the jar's Java 22 classes
+    # (.decisions/0060). The java gate also runs the packed jar on Java 17, and
     # `tools test` the tests: each finds it by setup-java's x64 or Arm name (floorJdk in
     # packages/extractors/sdk-java/scripts/check-maven.mjs and in tools/cli/src/lib/java.ts).
     - uses: actions/setup-java@v6.2.0

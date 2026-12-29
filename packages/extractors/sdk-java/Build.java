@@ -52,6 +52,7 @@ public final class Build {
                 sdk.resolve("spring/src/main/java"),
                 sdk.resolve("cmd/spring-di/src/main/java"),
                 sdk.resolve("jpa/src/main/java"),
+                sdk.resolve("cmd/jpa-schema/src/main/java"),
                 sdk.resolve("conformance/src/main/java")));
         copy(sdk.resolve("spring/src/main/resources"), classes);
         overlay(classes, out.resolve("classes-" + VERSIONED), List.of(classes), sdk.resolve("extractor/src/main/java" + VERSIONED));

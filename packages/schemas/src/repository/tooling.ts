@@ -328,6 +328,7 @@ export const UpgradeCasesSchema = Closed({
             Type.Literal('sh'),
             Type.Literal('python'),
             Type.Literal('go'),
+            Type.Literal('java'),
             Type.Literal('dotnet'),
             Type.Literal('dotnet-programs'),
           ]),

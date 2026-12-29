@@ -120,10 +120,14 @@ every ecosystem keeps the bridges alike, so each can be deleted the same way.
     `githubnext-projections-python` (`projections_python`); PyPI; Python 3.9 or
     newer, the first of `python3`, `python` and `py -3` on `PATH` outside the
     repository; `helpers/python-sdk` and `helpers/python-extractors`.
-  - **Java**: `spring-di`; `com.githubnext.projections:projections-spring`
-    (`com.githubnext.projections.extractors.spring`); Maven Central; the
-    repository's JDK 17 or newer (`JAVA_HOME`, else `java` on `PATH`), behind
-    `--trust`; `helpers/java-programs`.
+  - **Java**: `spring-di` and `jpa-schema`;
+    `com.githubnext.projections:projections-spring`
+    (`com.githubnext.projections.extractors.spring`) and
+    `com.githubnext.projections:projections-jpa`
+    (`com.githubnext.projections.extractors.jpa`); Maven Central; for
+    `spring-di`, the repository's JDK 17 or newer (`JAVA_HOME`, else `java` on
+    `PATH`), behind `--trust`, and for `jpa-schema`, the first `java` 17 or
+    newer on `PATH` outside the repository; `helpers/java-programs`.
   - **Elixir**: `ecto-schema` and `phoenix-routes`;
     `githubnext_projections_ecto` (`Projections.Ecto`) and
     `githubnext_projections_phoenix` (`Projections.Phoenix`), over the shared

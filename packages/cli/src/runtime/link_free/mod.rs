@@ -32,10 +32,11 @@ pub(super) fn declared(definition: &Value) -> bool {
     declared_on(definition, std::env::consts::OS, projections_extractor_catalog::link_free)
 }
 
-/// Whether `definition` declares a link-free copy for the operating system `os`, a built-in's systems as `builtin` says.
-fn declared_on(definition: &Value, os: &str, builtin: fn(&str) -> &'static [&'static str]) -> bool {
+/// Whether `definition` declares a link-free copy for the operating system `os`, a built-in's systems, given its inputs,
+/// as `builtin` says.
+fn declared_on(definition: &Value, os: &str, builtin: fn(&str, &Value) -> &'static [&'static str]) -> bool {
     match &definition["extractor"] {
-        Value::String(id) => builtin(id).contains(&os),
+        Value::String(id) => builtin(id, &definition["inputs"]).contains(&os),
         extractor => extractor["linkFree"]
             .as_array()
             .is_some_and(|systems| systems.iter().any(|system| system == os)),

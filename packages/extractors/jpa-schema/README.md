@@ -20,35 +20,67 @@ describes, not a live database, migrations or generated DDL.
 }
 ```
 
-- `inputs.sources`: a repository-relative file, folder or glob, or an array of
-  them, to scan. Without it, every `.java` and `.kt` file is scanned except
-  those in test source sets (a `test`, `tests` or `testFixtures` directory, or
-  one ending in `Test`, such as `src/integrationTest`).
+- `inputs.sources`: a project-relative file, folder or glob, or an array of
+  them, to scan; one with a `..` segment is refused. Without it, every `.java`
+  and `.kt` file is scanned except those in test source sets (a `test`, `tests`
+  or `testFixtures` directory, or one ending in `Test`, such as
+  `src/integrationTest`).
 - `inputs.exclude`: globs of sources to leave out.
 - `inputs.naming`: `jpa` (the default) or `spring-boot`; see below.
 - `inputs.snapshot`: a pre-exported `database/v0` extraction, read as
   `prisma-schema` reads one.
 
-The built-in is composable: it is the default composition of the public
-[`jpa`](../jpa/README.md) library's stages, and this crate only describes it. A
-team's own physical naming strategy is a `Naming` it sets in a small custom
-extractor; see [Extending](#extending).
+The built-in is composable: it is the default composition of the public Java
+[`jpa`](../sdk-java/jpa/README.md) library's stages. A team's own physical
+naming strategy is a `Naming` it sets in a small custom extractor in Java; see
+[Extending](#extending).
+
+## How it runs
+
+The built-in is a Java program: the `jpa` library's default composition,
+[`cmd/jpa-schema`](../sdk-java/cmd/jpa-schema), which the CLI embeds as a jar of
+first-party code (the Java extractor SDK and the library, compiled for Java 17)
+and runs with the machine's Java: the first `java` on `PATH` outside the
+repository, 17 or newer, a JDK or a JRE
+([decision 0092](../../../.decisions/0092-built-ins-may-require-ecosystem-runtimes.md)).
+Projections never installs it; without one, the extraction fails saying so, and
+`projections doctor` says so before it runs. Until it moved to Java, the
+built-in was Rust and needed no Java.
+
+It runs none of the repository's code, so it needs no `--trust`: the program
+reads the sources as text, in a directory of its own, with none of the user's
+Java options (`JAVA_TOOL_OPTIONS`, `JDK_JAVA_OPTIONS`) and a `PATH` without the
+repository's directories ([Java support](../java-support/README.md)), and
+reaches nothing over the network. This crate describes it, checks its inputs as
+the library does (so an invalid one fails without Java), reads a snapshot
+itself, and starts the program for everything else.
+
+On macOS and Windows, where the Java SDK reads a file without following links
+only from Java 22, the runner gives the program a copy of the revision's files
+with no links in it
+([decision 0072](../../../.decisions/0072-runner-gives-a-link-free-copy.md)),
+whatever Java runs it. A link or special file the copy leaves out reads as
+absent, and the extraction's limitations name it. A commit read from Git objects
+needs no copy.
+
+`projections explore` proposes the built-in without running it: a cheap check of
+each source's tokens finds JPA's `@Entity`, written qualified or imported, and
+the extraction decides.
 
 ## How sources are read
 
-Projections parses the sources itself, in Rust, without a JDK, Kotlin, a build
-or the application's dependencies, so extraction needs no trust and every
-revision can be read. The parser skims declarations rather than compiling: it
-reads packages, imports, classes, interfaces, enums, records, Kotlin objects and
-companion objects, their annotations with their arguments, fields, Kotlin
-properties and primary constructor properties, and enum constants. Method
-bodies, initializers and other expressions are skipped by balancing brackets.
-Its lexer knows Java and Kotlin comments (Kotlin's nest), strings, text blocks,
-raw strings and string templates, and character literals, so nothing in them is
-read as an annotation. A source that names `javax.persistence` or
-`jakarta.persistence` and doesn't parse fails the extraction with its file and
-line; any other source that doesn't parse is skipped, since it can only
-contribute enums and constants.
+The library parses the sources itself, without Kotlin, a build or the
+application's dependencies, so every revision can be read. The parser skims
+declarations rather than compiling: it reads packages, imports, classes,
+interfaces, enums, records, Kotlin objects and companion objects, their
+annotations with their arguments, fields, Kotlin properties and primary
+constructor properties, and enum constants. Method bodies, initializers and
+other expressions are skipped by balancing brackets. Its lexer knows Java and
+Kotlin comments (Kotlin's nest), strings, text blocks, raw strings and string
+templates, and character literals, so nothing in them is read as an annotation.
+A source that names `javax.persistence` or `jakarta.persistence` and doesn't
+parse fails the extraction with its file and line; any other source that doesn't
+parse is skipped, since it can only contribute enums and constants.
 
 An annotation is JPA's when it resolves to `javax.persistence` or
 `jakarta.persistence`: written qualified, imported by name (or under a Kotlin
@@ -210,50 +242,38 @@ missing one is a missing input, and when every one is missing the revision is
 
 Names follow JPA's defaults or Spring Boot's: a `PhysicalNamingStrategy` of your
 own, such as one that prefixes every table, isn't applied, since the reader
-can't run the Java that implements it. Apply it instead as a `Naming` of your
-own, given to the schema stage (`schema_stage(naming)`) in place of the
-built-in's. The extension is a custom extractor: a small Rust program that runs
+doesn't run the code that implements it. Apply it instead as a `Naming` of your
+own, given to the schema stage (`JpaSchema.schemaStage(naming)`) in place of the
+built-in's. The extension is a custom extractor: a small Java program that runs
 the library's `run` with the default composition and your schema stage. It draws
 the built-in's columns, keys and foreign keys, on tables named your way:
 
-```rust
-use projections_extractor_jpa::{STAGE_SCHEMA, defaults, schema_stage};
-
-fn main() -> std::process::ExitCode {
-    projections_extractor_jpa::run(|options| {
-        let base = options.naming.clone();
-        let naming = base.clone().tables(move |logical| format!("shop_{}", base.table(logical)));
-        defaults(options).replace(STAGE_SCHEMA, schema_stage(naming))
-    })
+```java
+public static void main(String[] args) {
+    JpaSchema.run(options -> {
+        Naming base = options.naming();
+        Naming naming = base.tables(logical -> "shop_" + base.table(logical)).named("shop");
+        return JpaSchema.defaults(options).replace(JpaSchema.STAGE_SCHEMA, JpaSchema.schemaStage(naming));
+    });
 }
 ```
 
-```json
-{
-  "id": "database",
-  "extractor": {
-    "command": ["cargo", "run", "--quiet", "--manifest-path", "tools/database/Cargo.toml"],
-    "sources": ["tools/database"]
-  },
-  "inputs": { "naming": "spring-boot" },
-  "renderer": "database"
-}
-```
-
-The [`jpa` README](../jpa/README.md) describes the core (the parser, the
-mapping, `Naming` and the drawing), the stages, and the example its extension
-conformance test runs.
+The [`jpa` README](../sdk-java/jpa/README.md) describes the core (the parser,
+the mapping, `Naming` and the drawing), the stages, and the example its
+extension conformance test runs, and the
+[Java extractor SDK](../sdk-java/README.md) how a custom extractor in Java runs.
 
 ## Tests
 
 ```sh
 cargo test -p projections-extractor-jpa-schema
+java packages/extractors/sdk-java/Build.java test GoldenTest
+node tools/scripts/extractor-cases.mjs --extractor jpa-schema
 ```
 
-`tests/fixtures/clinic` is a synthetic veterinary clinic's entities in Java
-(`jakarta.persistence` and `javax.persistence`) and Kotlin; its golden
-extraction is `tests/fixtures/clinic.expected.json`. `tests/output.rs` pins the
-extraction (or failure) the built-in writes for the clinic, scenarios of the
-mapping's rules, both namings and invalid inputs in `tests/fixtures/goldens`,
-byte for byte. The `jpa` library's unit tests cover the lexer, the parsers and
-the mapping.
+The crate's tests check the inputs, the snapshot and the programs it declares,
+without Java. The `jpa` library's `GoldenTest` holds its extraction, for the
+clinic (`tests/fixtures/clinic`, a synthetic veterinary clinic's entities in
+Java and Kotlin), scenarios of the mapping's rules, both namings and invalid
+inputs, byte for byte to what the built-in's Rust implementation wrote. The
+end-to-end cases in `tests/cases` run the built-in through the CLI.

@@ -24,6 +24,7 @@
                 {"type": "string", "const": "sh"},
                 {"type": "string", "const": "python"},
                 {"type": "string", "const": "go"},
+                {"type": "string", "const": "java"},
                 {"type": "string", "const": "dotnet"},
                 {"type": "string", "const": "dotnet-programs"}
               ]
