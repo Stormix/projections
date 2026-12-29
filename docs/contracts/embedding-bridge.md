@@ -193,6 +193,12 @@ keeping its change colors and their contrast, so a theme can only ever recolor
 it. From the first valid `theme` on, the embedder's color mode replaces the
 reader's system preference, which the artifact otherwise follows.
 
+An `--html` page written or linked with a
+[theme](../runner/html-pages.md#theme), a built-in theme's name or a seed, keeps
+it under the message: a `theme` with a color mode alone shows that mode in that
+theme's colors, and one with colors replaces its colors in that mode but keeps
+its font families, which the message doesn't carry.
+
 ## Caps
 
 | What                                             | At most                                   |

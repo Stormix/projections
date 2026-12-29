@@ -36,6 +36,17 @@ pub fn is_built_in(theme: &str) -> bool {
     built_in().contains_key(theme)
 }
 
+/// `argument`, a `--theme`, as the -C directory `directory` has it: a seed file's path joined to it, since the command
+/// may run elsewhere; a built-in theme's name or inline JSON as it is.
+pub fn in_directory(argument: &str, directory: &Path) -> String {
+    let trimmed = argument.trim();
+    if is_built_in(trimmed) || trimmed.starts_with('{') {
+        return argument.to_owned();
+    }
+    let path = directory.join(argument);
+    std::path::absolute(&path).unwrap_or(path).to_string_lossy().into_owned()
+}
+
 /// The built-in themes' names.
 pub fn built_in_names() -> Vec<&'static str> {
     built_in().keys().map(String::as_str).collect()

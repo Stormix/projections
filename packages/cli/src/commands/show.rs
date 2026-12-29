@@ -194,7 +194,8 @@ fn saved_renderer(runner: &Runner, document: &Value, file: &Path, projections: O
     Ok(crate::document_renderer::locate(document, Some(file), None).ok().flatten())
 }
 
-pub async fn show(directory: &Path, args: Show) -> Result<()> {
+pub async fn show(directory: &Path, mut args: Show) -> Result<()> {
+    args.png.resolve_theme(directory)?;
     ready_to_draw(&args.png, args.from.is_none().then_some(false))?;
     if let Some(file) = &args.from {
         let document = Runner::at_checkout(directory.to_path_buf(), false).extraction_input(
@@ -294,7 +295,8 @@ async fn present_and_draw(
     draw(document).await?.outcome()
 }
 
-pub async fn compare(directory: &Path, args: Compare) -> Result<()> {
+pub async fn compare(directory: &Path, mut args: Compare) -> Result<()> {
+    args.png.resolve_theme(directory)?;
     if let Some(before) = &args.before_extraction {
         return compare_saved(directory, &args, before).await;
     }

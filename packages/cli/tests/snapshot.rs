@@ -2367,16 +2367,21 @@ fn custom_renderers_run_from_their_revision_and_others_need_trust() {
     );
 }
 
-/// The custom renderer an exported page holds (its document, inflated), and the built-in renderers it offers.
-fn exported(page: &Path) -> (Option<String>, Vec<String>) {
-    use std::io::Read;
+/// The data an exported page holds, as the CLI wrote it.
+fn export_data(page: &Path) -> serde_json::Value {
     let html = fs::read_to_string(page).unwrap();
     let data = html
         .split(r#"<script type="application/json" id="projections-export">"#)
         .nth(1)
         .and_then(|rest| rest.split("</script>").next())
         .expect("the page holds its data");
-    let data: serde_json::Value = serde_json::from_str(data).unwrap();
+    serde_json::from_str(data).unwrap()
+}
+
+/// The custom renderer an exported page holds (its document, inflated), and the built-in renderers it offers.
+fn exported(page: &Path) -> (Option<String>, Vec<String>) {
+    use std::io::Read;
+    let data = export_data(page);
     let custom = data["custom"].as_str().map(|packed| {
         let mut text = String::new();
         flate2::read::GzDecoder::new(&browser::base64_decode(packed).unwrap()[..])
@@ -2782,7 +2787,9 @@ fn arguments_are_checked_before_any_work() {
         "{former}"
     );
     assert!(former.contains("use --color-mode"), "{former}");
-    assert!(run(&["show", "-p", "files", "--png", "x.png", "--theme", "dark", "--color-mode", "light"]).contains("cannot be used with"));
+    assert!(
+        run(&["show", "-p", "files", "--png", "x.png", "--theme", "dark", "--color-mode", "light"]).contains("give --color-mode alone")
+    );
     assert!(run(&["view", "screenshot", "--out", "x.png", "--theme", "dark", "--color-mode", "light"]).contains("cannot be used with"));
     assert!(
         run(&[
@@ -3157,6 +3164,108 @@ fn a_pr_artifact_path_is_checked_before_anything_is_written() {
         "--pr-artifact never overwrites files",
     );
     assert_eq!(fs::read_to_string(&page).unwrap(), "kept");
+}
+
+/// `--theme` takes a theme for the `--html` page, as `view --theme` does: a built-in theme's name or a seed, checked and
+/// trimmed, which the page holds; a `--pr-artifact` page written beside it is drawn in `github`. A theme beside an image
+/// or without the page, `--theme light|dark` (`--color-mode`'s former name) beside a theme or without an image, and a
+/// theme the page would refuse are refused before anything is written. Writing a page runs no browser.
+#[test]
+fn a_theme_colors_the_html_page_alone() {
+    if !assets().join("renderers/index.json").is_file() {
+        assert!(std::env::var_os("CI").is_none(), "build the Inspector client first (npm run build)");
+        eprintln!("skipping theme seeds: the Inspector client is not built (npm run build -w @githubnext/projections-inspector)");
+        return;
+    }
+    let (repo, base, head) = repository();
+    let range = format!("{base}..{head}");
+    let output = tempfile::tempdir().unwrap();
+    let file = |name: &str| output.path().join(name).to_string_lossy().into_owned();
+    let run = |args: &[&str]| {
+        cli(
+            repo.path(),
+            Path::new("no-browser"),
+            &[&["compare", range.as_str(), "-p", "files"][..], args].concat(),
+        )
+    };
+    let refused = |args: &[&str], words: &str| {
+        let result = run(args);
+        assert!(!result.status.success(), "{args:?}");
+        let stderr = String::from_utf8_lossy(&result.stderr);
+        assert!(stderr.contains(words), "{args:?}: {stderr}");
+    };
+    let page = file("page.html");
+    refused(
+        &["--html", &page, "--png", &file("page.png"), "--theme", "claude"],
+        "write the image in another run",
+    );
+    refused(
+        &["--pr-artifact", &page, "--theme", "claude"],
+        "the --pr-artifact page is drawn in GitHub's theme",
+    );
+    refused(&["--theme", "claude"], "needs --html FILE");
+    refused(&["--html", &page, "--theme", "dark"], "needs --png, --apng or --frames");
+    refused(
+        &["--html", &page, "--png", &file("page.png"), "--theme", "claude", "--theme", "dark"],
+        "--theme takes one theme",
+    );
+    refused(
+        &["--png", &file("page.png"), "--theme", "dark", "--color-mode", "light"],
+        "give --color-mode alone",
+    );
+    refused(&["--html", &page, "--theme", "sepia"], "neither a built-in theme");
+    refused(
+        &["--html", &page, "--theme", r#"{"dark": {"background": "var(--surface)"}}"#],
+        "theme.dark.background isn't a color",
+    );
+    assert!(fs::read_dir(output.path()).unwrap().next().is_none(), "nothing was written");
+
+    let artifact = file("page.artifact.html");
+    succeeded(&run(&[
+        "--html",
+        &page,
+        "--pr-artifact",
+        &artifact,
+        "--theme",
+        r##"{"dark": {"background": " #1f1e1c ", "sans": "Inter, sans-serif"}}"##,
+    ]));
+    assert_eq!(
+        export_data(Path::new(&page))["theme"],
+        json!({"seed": {"dark": {"background": "#1f1e1c", "sans": "Inter, sans-serif"}}})
+    );
+    assert_eq!(export_data(Path::new(&artifact))["theme"], json!({"name": "github"}));
+    // A built-in theme by its name, which the page resolves, and a page without one holds none.
+    let named = file("named.html");
+    succeeded(&run(&["--html", &named, "--theme", "t3code"]));
+    assert_eq!(export_data(Path::new(&named))["theme"], json!({"name": "t3code"}));
+    let plain = file("plain.html");
+    succeeded(&run(&["--html", &plain]));
+    assert!(export_data(Path::new(&plain)).get("theme").is_none());
+    // A seed file's path is the -C directory's, wherever the command runs.
+    fs::write(repo.path().join("site.json"), r##"{"light": {"background": "#eef6ff"}}"##).unwrap();
+    let elsewhere = file("elsewhere.html");
+    let from_elsewhere = crate::support::projections()
+        .arg("-C")
+        .arg(repo.path())
+        .args([
+            "compare",
+            range.as_str(),
+            "-p",
+            "files",
+            "--html",
+            &elsewhere,
+            "--theme",
+            "site.json",
+        ])
+        .current_dir(output.path())
+        .env("PROJECTIONS_INSPECTOR_ASSETS", assets())
+        .output()
+        .unwrap();
+    succeeded(&from_elsewhere);
+    assert_eq!(
+        export_data(Path::new(&elsewhere))["theme"],
+        json!({"seed": {"light": {"background": "#eef6ff"}}})
+    );
 }
 
 /// A bare frame drawn unfitted (a pull request artifact's still) is the stage at exactly its size, as a viewer opens it:

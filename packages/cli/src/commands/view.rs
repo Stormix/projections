@@ -226,11 +226,12 @@ impl ViewShow {
         self.theme.as_deref().map(crate::view::theme::read).transpose()
     }
 
-    /// Its paths as the -C directory has them: the viewer may run elsewhere.
+    /// Its paths as the -C directory has them, a theme seed's file among them: the viewer may run elsewhere.
     fn resolve(&mut self, directory: &Path) {
         for path in [&mut self.document, &mut self.projections].into_iter().flatten() {
             *path = std::path::absolute(directory.join(&path)).unwrap_or_else(|_| directory.join(&path));
         }
+        self.theme = self.theme.take().map(|theme| crate::view::theme::in_directory(&theme, directory));
     }
 
     /// `open_projection`'s input.

@@ -667,3 +667,132 @@ test("a pull request artifact's renderer shares the page script's fonts, and its
     )
     .toBe(true)
 })
+
+test.describe('an --html page with a theme', () => {
+  /** A seed in both color modes, each told apart by its surface and text, with a family every browser has. */
+  const seed = {
+    light: {background: '#f7f6f3', text: '#2f2e2b', muted: '#75736d', border: '#e4e2dd', accent: '#c96442', sans: 'Georgia, serif'},
+    dark: {background: '#1f1e1c', text: '#ecebe7', border: '#3a3935', accent: '#d97757', sans: 'Georgia, serif'},
+  }
+  let seeded: string
+
+  test.beforeAll(() => {
+    seeded = join(root, 'seeded.html')
+    const written = spawnSync(
+      cli,
+      [
+        'compare',
+        '--before-extraction',
+        join(fixtures, 'npm-workspace-v1.json'),
+        '--after-extraction',
+        join(fixtures, 'npm-workspace-v2.json'),
+        '-p',
+        'deps',
+        '--html',
+        seeded,
+        '--theme',
+        JSON.stringify(seed),
+      ],
+      {cwd: join(root, 'repo'), encoding: 'utf8', maxBuffer: 64 * 1024 * 1024},
+    )
+    if (written.status !== 0) throw new Error(`projections compare --html --theme failed: ${written.stderr}`)
+  })
+
+  /** The page's surface, its text color and its family, as its chrome draws them, once the renderer has drawn. */
+  async function drawn(tab: Page) {
+    await expect(tab.locator('iframe.ph-frame').first().contentFrame().locator('[data-entity-id^="package:"]').first()).toBeVisible({
+      timeout: 30_000,
+    })
+    return tab.evaluate(() => {
+      const style = getComputedStyle(document.querySelector('.pj-root') ?? document.body)
+      return {
+        themed: document.documentElement.classList.contains('pi-app-theme'),
+        background: style.backgroundColor,
+        text: style.getPropertyValue('--pj-foreground').trim(),
+        family: style.getPropertyValue('--pj-font-family').trim(),
+      }
+    })
+  }
+
+  /** The renderer frame's own surface: the seed reaches the stage, not only the chrome around it. */
+  const stage = (tab: Page) =>
+    tab
+      .locator('iframe.ph-frame')
+      .first()
+      .contentFrame()
+      .locator('body')
+      .evaluate(body => getComputedStyle(body).backgroundColor)
+
+  test("it takes the seed written into it in the reader's color mode, on its chrome and its renderer's stage", async ({page: tab}) => {
+    const errors: string[] = []
+    tab.on('pageerror', error => errors.push(error.message))
+    await tab.emulateMedia({colorScheme: 'dark'})
+    await tab.goto(pathToFileURL(seeded).href)
+    expect(await drawn(tab)).toEqual({themed: true, background: 'rgb(31, 30, 28)', text: '#ecebe7', family: 'Georgia, serif'})
+    await expect.poll(() => stage(tab)).toBe('rgb(31, 30, 28)')
+    // The reader's preference still chooses the mode, and the seed colors it too.
+    await tab.emulateMedia({colorScheme: 'light'})
+    await expect.poll(async () => (await drawn(tab)).background).toBe('rgb(247, 246, 243)')
+    expect((await drawn(tab)).text).toBe('#2f2e2b')
+    await expect.poll(() => stage(tab)).toBe('rgb(247, 246, 243)')
+    expect(errors).toEqual([])
+  })
+
+  test("a theme in its URL overrides the written one, mode by mode, and one that isn't valid is ignored", async ({page: tab}) => {
+    const linked = {dark: {background: '#000000', text: '#f5f5f5', accent: '#346bf1'}}
+    await tab.emulateMedia({colorScheme: 'dark'})
+    await tab.goto(`${pathToFileURL(seeded).href}?theme=${encodeURIComponent(JSON.stringify(linked))}`)
+    const linkedLook = await drawn(tab)
+    expect(linkedLook).toMatchObject({background: 'rgb(0, 0, 0)', text: '#f5f5f5'})
+    // The URL's seed replaces the written one in its mode whole: its family is the page's own again.
+    expect(linkedLook.family).not.toBe(seed.dark.sans)
+    // The mode the URL's seed leaves out keeps the written seed's.
+    await tab.emulateMedia({colorScheme: 'light'})
+    await expect.poll(async () => (await drawn(tab)).background).toBe('rgb(247, 246, 243)')
+    await tab.goto(`${pathToFileURL(seeded).href}?theme=${encodeURIComponent('{"dark": {"background": "url(x)"}}')}`)
+    await tab.emulateMedia({colorScheme: 'dark'})
+    await expect.poll(async () => (await drawn(tab)).background).toBe('rgb(31, 30, 28)')
+    // A built-in theme's name covers both modes: GitHub's dark default background, `bgColor-default`, over the seed's.
+    await tab.goto(`${pathToFileURL(seeded).href}?theme=github`)
+    await expect.poll(async () => (await drawn(tab)).background).toBe('rgb(13, 17, 23)')
+    await tab.emulateMedia({colorScheme: 'light'})
+    await expect.poll(async () => (await drawn(tab)).background).toBe('rgb(255, 255, 255)')
+  })
+
+  test("a framing page's theme message overrides the seed's color mode and colors, keeping its families", async ({page: tab}) => {
+    const embedder = `<!doctype html><html><body style="margin:0">
+<iframe id="artifact" sandbox="allow-scripts" src="https://artifact.test/page.html?theme=${encodeURIComponent(JSON.stringify({light: {background: '#eef6ff'}}))}" style="width:1000px;height:700px;border:0"></iframe>
+</body></html>`
+    await tab.route('https://embedder.test/**', route => route.fulfill({contentType: 'text/html; charset=utf-8', body: embedder}))
+    await tab.route(/^https:\/\/artifact\.test\/page\.html/u, route =>
+      route.fulfill({contentType: 'text/html; charset=utf-8', body: readFileSync(seeded, 'utf8')}),
+    )
+    await tab.emulateMedia({colorScheme: 'light'})
+    await tab.goto('https://embedder.test/')
+    const framed = tab.frameLocator('#artifact')
+    await expect(framed.locator('iframe.ph-frame').first().contentFrame().locator('[data-entity-id^="package:"]').first()).toBeVisible({
+      timeout: 30_000,
+    })
+    const frame = tab.frames().find(candidate => candidate.url().startsWith('https://artifact.test/'))
+    if (!frame) throw new Error('The artifact frame is missing')
+    const look = () =>
+      frame.evaluate(() => {
+        const style = getComputedStyle(document.querySelector('.pj-root') ?? document.body)
+        return {background: style.backgroundColor, seedFamily: style.getPropertyValue('--pj-font-family').trim() === 'Georgia, serif'}
+      })
+    // The URL's light seed, over the written one.
+    await expect.poll(look).toEqual({background: 'rgb(238, 246, 255)', seedFamily: false})
+    const send = (message: Record<string, unknown>) =>
+      tab.evaluate(
+        posted => document.querySelector('iframe')?.contentWindow?.postMessage({protocol: 'projections-embed', version: 1, ...posted}, '*'),
+        message,
+      )
+    await send({type: 'hello'})
+    // A color mode alone: the page shows that mode, in the seed's colors for it.
+    await send({type: 'theme', colorMode: 'dark'})
+    await expect.poll(look).toEqual({background: 'rgb(31, 30, 28)', seedFamily: true})
+    // Colors too: they replace the seed's in that mode, and its families stay.
+    await send({type: 'theme', colorMode: 'dark', tokens: {'bgColor-default': '#102030', 'fgColor-default': '#e0e8f0'}})
+    await expect.poll(look).toEqual({background: 'rgb(16, 32, 48)', seedFamily: true})
+  })
+})

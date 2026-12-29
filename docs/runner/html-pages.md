@@ -72,3 +72,41 @@ cross-origin frame (`sandbox="allow-scripts"`) can put its comments on the
 projection's items, follow the selection and theme it with the
 [embedding bridge](../contracts/embedding-bridge.md), a small `postMessage`
 protocol the page speaks only once the framing page says `hello`.
+
+## Theme
+
+To match the site you publish the page on, give `--theme` a theme, as
+`projections view --theme` takes one: a
+[built-in theme](agent-tools.md#built-in-themes)'s name (`projector`, the
+default; `github`; `claude`; `chatgpt`; `t3code`), or a
+[theme seed](agent-tools.md#a-theme-seed-for-another-apps-browser-pane), inline
+JSON or a JSON file (write `./github` for a file named `github`). The CLI checks
+it and writes it into the page, which derives its whole theme from it in the
+color modes it covers: both for a built-in theme, the modes it names for a seed.
+The reader's light or dark preference still chooses the mode, and a mode the
+seed leaves out keeps the default theme.
+
+```sh
+projections compare main...feature -p files --html change.html --theme site-theme.json
+```
+
+A seed's `sans` and `mono` are font family names: they apply where the reader
+has those fonts, since the page loads none. One file can take different colors
+wherever it is linked from: a theme in the page's URL, `?theme=` holding a
+built-in theme's name or a seed's percent-encoded JSON as in the viewer's link,
+overrides the written one mode by mode, and an invalid one is ignored. A page
+that frames the file can also theme it with the
+[embedding bridge](../contracts/embedding-bridge.md#theme). From highest to
+lowest, the page takes:
+
+1. a framing page's `theme` message: its color mode, and its colors in that
+   mode, over the theme's colors (a seed's font families stay, since the message
+   carries none);
+2. the theme in the page's URL;
+3. the theme written with `--theme`;
+4. the default theme, `projector`.
+
+A theme colors only the `--html` page: images draw in Projections' own theme in
+the color modes `--color-mode` names, so draw them in another run. The
+[pull request artifact page](../setup/pull-request-artifacts.md)
+(`--pr-artifact`) is drawn in `github`, so it takes no `--theme`.

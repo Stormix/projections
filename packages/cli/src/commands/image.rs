@@ -19,9 +19,12 @@ use crate::{
 
 mod color_mode;
 mod pages;
+mod theme;
 
 pub use color_mode::ColorMode;
 pub(super) use color_mode::chosen_color_mode;
+pub use theme::ThemeArgument;
+use theme::theme_argument;
 
 #[derive(Clone, Copy, ValueEnum)]
 pub enum Side {
@@ -76,9 +79,13 @@ impl Png {
         })
     }
 
-    /// The color modes images draw in, in order: `--color-mode`'s, or the deprecated `--theme`'s.
-    fn color_modes(&self) -> &[ColorMode] {
-        color_mode::given(&self.color_mode, &self.theme)
+    /// The color modes images draw in, in order: `--color-mode`'s, or the deprecated `--theme`'s; light without either.
+    fn color_modes(&self) -> Vec<ColorMode> {
+        let former = self.former_color_modes();
+        match color_mode::given(&self.color_mode, &former) {
+            [] => vec![ColorMode::Light],
+            modes => modes.to_vec(),
+        }
     }
 
     /// The images `--png` writes: one for each color mode, in its order, at FILE itself for one mode, else at
@@ -93,7 +100,7 @@ impl Png {
         let Some(path) = path else {
             return Vec::new();
         };
-        match self.color_modes() {
+        match self.color_modes().as_slice() {
             [theme] => vec![(*theme, path.to_owned())],
             themes => themes.iter().map(|theme| (*theme, themed_path(path, *theme))).collect(),
         }
@@ -159,25 +166,19 @@ pub struct Png {
     /// the first, and redraws it in the second at the same size rather than drawing it again from scratch; --png FILE
     /// then writes one image for each, the color mode before FILE's extension (--png files.png writes files.light.png and
     /// files.dark.png), and --apng FILE and --frames DIR likewise record the playback in each, on the same page
-    #[arg(
-        long,
-        value_enum,
-        value_name = "MODE",
-        value_delimiter = ',',
-        default_value = "light",
-        requires = "image"
-    )]
+    /// [default: light]
+    #[arg(long, value_enum, value_name = "MODE", value_delimiter = ',', requires = "image")]
     pub color_mode: Vec<ColorMode>,
-    /// Deprecated: --color-mode replaces it
-    #[arg(
-        long,
-        value_enum,
-        value_delimiter = ',',
-        hide = true,
-        requires = "image",
-        conflicts_with = "color_mode"
-    )]
-    pub theme: Vec<ColorMode>,
+    /// The theme the --html page is drawn in, as the site that shows it: a built-in theme's name (`projector`,
+    /// Projections' own; `github`, GitHub's; `claude`; `chatgpt`; `t3code`), or a theme seed, inline JSON or a JSON file
+    /// (`./github` for a file named github), `{"light": {"background": …, "border": …}, "dark": {…}}`, as `view --theme`
+    /// takes one. The page takes it in the color modes it covers (the reader's light or dark preference still chooses
+    /// the mode), a theme in its URL's `?theme=` overrides it mode by mode, and a framing page's `theme` message overrides
+    /// both. A seed's fonts are family names the reader already has: the page loads none. The --pr-artifact page is
+    /// drawn in `github`. `light`, `dark` and `light,dark` are --color-mode's former form, deprecated [default: the
+    /// page's own theme, projector]
+    #[arg(long, value_name = "THEME", value_parser = theme_argument)]
+    pub theme: Vec<ThemeArgument>,
     /// How the image frames the renderer's content
     #[arg(long, value_enum, default_value = "card", requires = "image")]
     pub frame: ImageFrame,
@@ -311,7 +312,7 @@ pub(super) async fn draw_with(
     let exported = document.clone();
     let export = {
         let (document, revision, bundle) = (document.clone(), override_revision.clone(), renderer_bundle.clone());
-        let (repo, trust) = (runner.repo.clone(), runner.trust);
+        let (repo, trust, theme) = (runner.repo.clone(), runner.trust, png.page_theme().map(str::to_owned));
         move |target: html_export::Target| html_export::Request {
             document: document.clone(),
             repo: repo.clone(),
@@ -320,6 +321,7 @@ pub(super) async fn draw_with(
             definition_revision: revision.clone(),
             renderer_bundle: bundle.clone(),
             withhold: None,
+            theme: theme.clone(),
             target,
         }
     };
@@ -532,6 +534,7 @@ fn check_drawing(png: &Png, comparison: bool) -> Result<()> {
 /// Fails before any extraction when `--png` can't be written or drawn.
 /// `comparison` is unknown for a saved document until it is read.
 pub(super) fn ready_to_draw(png: &Png, comparison: Option<bool>) -> Result<()> {
+    png.check_theme()?;
     pages::ready(png)?;
     let images: Vec<PathBuf> = [png.png.as_deref(), png.frames.as_deref(), png.apng.as_deref()]
         .into_iter()

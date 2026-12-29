@@ -10,6 +10,7 @@ import {
   type ThemeChoice,
   type ThemeChoiceModes,
   type ThemeChoiceResult,
+  type ThemeSeedColors,
 } from '@githubnext/projections-host'
 import type {InspectorHost, InspectorHostTheme} from '../host.js'
 
@@ -189,26 +190,40 @@ export function markStatusBar() {
   if (root.style.getPropertyValue('--status-bar-color') !== color) root.style.setProperty('--status-bar-color', color)
 }
 
+/** What a page another site frames draws one color mode in: its token overrides, and the font families it keeps. */
+export interface BundledMode {
+  /** Renderer token overrides; none for the page's own theme. */
+  tokens?: Tokens
+  /** The font families colors from a framing page keep, since the embedding bridge carries none. */
+  families: Pick<ThemeSeedColors, 'sans' | 'mono'>
+}
+
 /**
- * The theme of a page another site frames, such as an HTML export: the page's own for both color modes, if it brings one
- * (`tokensFor`, renderer token overrides for a mode, as GitHub's in a pull request artifact), applied as an app's theme
- * (`applyAppTheme`), with the system's color mode. A page that another site frames hears nothing of that site's theme
- * but `prefers-color-scheme`, and its own root's `data-color-mode` may be the framing document's rather than the
- * person's, so it is not read. Unless the framing page says otherwise over the embedding bridge (`embedder`): then its
- * color mode, and its colors where it sent them, are the page's, for that mode.
+ * The theme of a page another site frames, such as an HTML export: the theme it brings for each color mode it decides
+ * (`own`, as `exportPageTheme` resolves the one written into it and its URL's, GitHub's on a pull request artifact),
+ * applied as an app's theme (`applyAppTheme`), with the system's color mode. A page that another site frames hears
+ * nothing of that site's theme but `prefers-color-scheme`, and its own root's `data-color-mode` may be the framing
+ * document's rather than the person's, so it is not read. Unless the framing page says otherwise over the embedding
+ * bridge (`embedder`): then its color mode, and its colors where it sent them, are the page's, for that mode, over its
+ * own theme's colors but not its font families, which the bridge doesn't carry.
  */
 export function bundledTheme(
   doc: Document,
-  tokensFor?: (colorMode: ColorMode) => Tokens,
+  own: Partial<Record<ColorMode, BundledMode>> = {},
   embedder?: EmbeddingStore<EmbeddingTheme | undefined>,
 ): NonNullable<InspectorHost['theme']> {
-  const own: Partial<Record<ColorMode, Tokens>> = tokensFor ? {light: tokensFor('light'), dark: tokensFor('dark')} : {}
+  const ownTokens: Partial<Record<ColorMode, Tokens>> = {}
+  for (const mode of ['light', 'dark'] as const) {
+    const tokens = own[mode]?.tokens
+    if (tokens) ownTokens[mode] = tokens
+  }
   const dark = matchMedia('(prefers-color-scheme: dark)')
   const read = (): InspectorHostTheme => {
     const asked = embedder?.get()
     const colorMode: ColorMode = asked?.colorMode ?? (dark.matches ? 'dark' : 'light')
-    const seeded = asked?.colors && themeSeedTokens({[colorMode]: asked.colors}, colorMode)
-    const modes: Partial<Record<ColorMode, Tokens>> = seeded ? {...own, [colorMode]: seeded} : own
+    const colors: ThemeSeedColors | undefined = asked?.colors && {...own[colorMode]?.families, ...asked.colors}
+    const seeded = colors && themeSeedTokens({[colorMode]: colors}, colorMode)
+    const modes: Partial<Record<ColorMode, Tokens>> = seeded ? {...ownTokens, [colorMode]: seeded} : ownTokens
     const tokens = modes[colorMode]
     const theme = applyAppTheme(doc, {colorMode, tokens, modes}) ?? {colorMode}
     const accent = tokens?.['color-accent']

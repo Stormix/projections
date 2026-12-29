@@ -146,7 +146,7 @@ breaking—and flags drift across surfaces such as a stale VS Code manifest. Run
 ## The viewer
 
 ```sh
-projections view [--open] [--trust] [--port N] [-p ID] [--choice CHOICE | --before REV --after REV] [--mode MODE] [--viewer NAME] [--theme SEED]
+projections view [--open] [--trust] [--port N] [-p ID] [--choice CHOICE | --before REV --after REV] [--mode MODE] [--viewer NAME] [--theme THEME]
 projections view show|current|screenshot|refresh [--viewer NAME]
 projections view stop [--rotate]
 ```
@@ -361,6 +361,9 @@ it does for the Copilot app.
   applied).
 - Precedence is: a theme in the URL, a seed or a built-in theme's name,
   overrides the Copilot app's theme, which overrides the default theme.
+- The self-contained page `projections show|compare --html FILE` writes takes a
+  theme too, with `--theme THEME`, written into the file, and from its own
+  `?theme=` (see [HTML pages](html-pages.md#theme)).
 
 #### Built-in themes
 

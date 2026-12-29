@@ -25,7 +25,8 @@ follow `--color-mode`; for a README, draw both with `--color-mode light,dark`
 and switch between them using `<picture>` and `prefers-color-scheme`.
 `--theme light|dark` is `--color-mode`'s former name, deprecated: it still
 works, with a warning, until a later minor release
-([#1935](https://github.com/githubnext/projections/issues/1935)).
+([#1935](https://github.com/githubnext/projections/issues/1935)). `--theme`
+itself names a theme, which colors the [`--html` page](html-pages.md#theme).
 
 <!-- prettier-ignore -->
 | Option | Default | Meaning |

@@ -8,7 +8,7 @@ use clap::ValueEnum;
 use crate::snapshot;
 
 /// Light or dark: which of a theme's two variants an image draws in.
-#[derive(Clone, Copy, PartialEq, Eq, ValueEnum)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, ValueEnum)]
 pub enum ColorMode {
     Light,
     Dark,

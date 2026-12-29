@@ -243,7 +243,7 @@ export type {ThemeSeed, ThemeSeedColors, ThemeSeedResult} from './theme-seed.js'
 export {githubThemeSeed, githubThemeTokens} from './github-theme.js'
 export {builtInThemeNames, builtInThemes, isBuiltInThemeName} from './built-in-themes.js'
 export type {BuiltInTheme, BuiltInThemeName} from './built-in-themes.js'
-export {builtInThemeTokens, parseThemeChoiceText, themeChoiceModes} from './theme-choice.js'
+export {builtInThemeTokens, parseThemeChoiceText, themeChoiceFamilies, themeChoiceModes} from './theme-choice.js'
 export type {ThemeChoice, ThemeChoiceModes, ThemeChoiceResult} from './theme-choice.js'
 export {
   rendererContentSecurityPolicy,

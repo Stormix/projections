@@ -51,6 +51,9 @@ pub struct Request {
     /// Why the page leaves its custom renderer out, when the caller decided it does (a pull request artifact page too
     /// large with it): the page draws with the built-in renderer for its schema and says this.
     pub withhold: Option<String>,
+    /// The theme the page is drawn in (`--theme THEME`, as `view::theme::read` gives it): a built-in theme's name, or a
+    /// seed's compact JSON. A pull request artifact page is drawn in GitHub's, `github`, and takes none.
+    pub theme: Option<String>,
     /// Where the page is shown.
     pub target: Target,
 }
@@ -287,6 +290,15 @@ fn title(document: &Value) -> String {
     format!("{name} · {}", if comparison { "Comparison" } else { "Projection" })
 }
 
+/// The theme a page is written with, as its data holds it: `{"name": …}` for a built-in theme, else `{"seed": …}`.
+fn written_theme(theme: &str) -> Result<Value> {
+    if crate::view::theme::is_built_in(theme) {
+        Ok(json!({"name": theme}))
+    } else {
+        Ok(json!({"seed": serde_json::from_str::<Value>(theme).context("The theme seed isn't JSON")?}))
+    }
+}
+
 /// Builds the page for `request`'s document.
 pub fn export(request: &Request) -> Result<Exported> {
     ensure!(
@@ -340,8 +352,12 @@ pub fn export(request: &Request) -> Result<Exported> {
         // The page says why its renderer is the built-in one, in its own words rather than a generic notice.
         data["withheld"] = json!(reason);
     }
+    if let (Some(theme), None) = (&request.theme, artifact) {
+        data["theme"] = written_theme(theme)?;
+    }
     if artifact.is_some() {
-        data["theme"] = json!("github");
+        data["theme"] = json!({"name": "github"});
+        data["revisionsNamed"] = json!(true);
         data["frames"] = json!("srcdoc");
         data["details"] = json!("panel");
     }
