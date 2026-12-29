@@ -75,6 +75,14 @@ and installs nothing.
 | 25 | `command-output`, `command-results`, `mcp-server` (`packages/extractors/mcp/src/session.rs`), `scip-file-references` and custom extractors | Whatever the command does (`npx -y` and `uvx` download packages) | R2: the definition declares `execution.network` | The definition's `execution.network`; `--offline` refuses `true` and sets the offline variables otherwise |
 | 26 | `django-schema` and Python extractors that import the project | Whatever the project does on import | R2 | No; offline variables under `--offline` |
 
+The programs a built-in runs in its ecosystem's language to read files reach
+nothing, and the catalog declares so (`reaches_nothing` in
+`packages/extractors/catalog/src/tools.rs`): `django-migrations`' and
+`python-public-api`'s with the machine's Python, and `ecto-schema`'s with the
+machine's Elixir (`packages/extractors/elixir-support/src/program.rs`), which
+compiles the bundled sources in memory and reads the revision's files through
+the SDK, fetching no package.
+
 ## Outside the gate
 
 - **The GitHub Action** (`action.yml`,

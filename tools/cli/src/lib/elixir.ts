@@ -1,5 +1,6 @@
 // Elixir in the repository's tools: the Mix projects in the package map (each directory under packages/ with a
-// `mix.exs` that isn't inside a workspace, a crate or another project's directory), their tests and the `elixir` gate.
+// `mix.exs` that isn't inside a workspace or a crate; a Mix project inside another's, as the Elixir built-ins' libraries
+// are beside the SDK, is one of its own), their tests and the `elixir` gate.
 import {existsSync} from 'node:fs'
 import {join} from 'node:path'
 import type {GateContext, Plan} from './gates.ts'
@@ -8,7 +9,7 @@ import {git, onPath} from './repo.ts'
 /** A Mix project's manifest. */
 export const mixManifest = 'mix.exs'
 
-/** Directories of the Mix projects under packages/ that Git tracks or would add, outside `inside`. */
+/** Directories of the Mix projects under packages/ that Git tracks or would add, outside `inside`, nested ones included. */
 export function elixirProjects(root: string, inside: readonly string[]): string[] {
   const listed = git(root, [
     '-c',
@@ -27,7 +28,7 @@ export function elixirProjects(root: string, inside: readonly string[]): string[
     .filter(path => path.endsWith(`/${mixManifest}`) && existsSync(join(root, path)))
     .map(path => path.slice(0, -`/${mixManifest}`.length))
   const within = (path: string, parents: readonly string[]) => parents.some(parent => path.startsWith(`${parent}/`))
-  return [...new Set(directories)].filter(path => !within(path, inside) && !within(path, directories)).toSorted()
+  return [...new Set(directories)].filter(path => !within(path, inside)).toSorted()
 }
 
 /**

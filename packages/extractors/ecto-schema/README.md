@@ -28,17 +28,40 @@ keys, and the indexes and check constraints its migrations create, in the shapes
 The subject is the files that declare a schema: a revision without any (before
 the application had one) is `absent`.
 
-The built-in is composable: it is the default composition of the public
-[`ecto`](../ecto/README.md) library's stages, and this crate only describes it.
+The built-in is composable: it is the default composition of the public Elixir
+library [`githubnext_projections_ecto`](../sdk-elixir/ecto/README.md)'s stages,
+run by its program
+([`cmd/ecto-schema/main.exs`](../sdk-elixir/cmd/ecto-schema/main.exs)). This
+crate describes it and runs the program with
+[`elixir-support`](../elixir-support/README.md), until the Elixir extractors
+publish to hex.pm
+([0102](../../../.decisions/0102-built-ins-bundled-until-their-package-publishes.md)).
 A team's own field macros are macros it adds to the library's schema DSL in a
 small custom extractor; see [Extending](#extending).
 
+## Requirements
+
+Elixir 1.16 or newer, on Erlang/OTP 25 or newer, on `PATH` outside the examined
+repository: the machine's Elixir runs the program. Before this release the
+built-in needed nothing; built-ins for a code ecosystem are written in its
+language and may need its runtime
+([0092](../../../.decisions/0092-built-ins-may-require-ecosystem-runtimes.md)).
+A revision with no Elixir source in a `lib` directory and no migration has no
+schema, which the built-in says without Elixir. Nothing is installed, and a
+missing or older Elixir fails the extraction, saying what it found.
+
+It reads the sources as text and never runs the application, so it needs no
+`--trust`, no network, no Mix, no dependencies and no database. Because Erlang
+can't open a file without following a link, it reads the revision's files from a
+copy with no links in it that the runner makes on every operating system; a link
+or special file the copy leaves out is named in the extraction's limitations.
+
 ## How schemas are read
 
-Projections reads the source with
-[`elixir-support`](../elixir-support/README.md)'s reader and interprets Ecto's
-macros as `Ecto.Schema` defines them: no Elixir, Mix, dependencies, compile or
-database, and no trust.
+The library reads the source with
+[`githubnext_projections_elixir`](../sdk-elixir/elixir/README.md)'s reader, the
+same whichever Elixir runs it, and interprets Ecto's macros as `Ecto.Schema`
+defines them, without compiling or running anything.
 
 - `schema "table"` and `embedded_schema`, in modules at any nesting depth, with
   the module's `@primary_key` (default `{:id, :id, autogenerate: true}`, or
@@ -103,43 +126,48 @@ A field macro of your own, such as `money :balance` for an amount and its
 currency or `soft_delete()` for the column every soft-deleted table has, is
 listed in the table's `data.unread`: the reader can't know which columns it
 declares. Teach it the macro instead, as a macro of the schema DSL the `schemas`
-stage is made with. The extension is a custom extractor: a small Rust program
+stage is made with. The extension is a custom extractor: a small Elixir script
 that runs the library's `run` with the default composition, its schemas stage
 made with your DSL. It draws every table, column and key the built-in draws,
 under the same IDs, plus your macros' columns:
 
-```rust
-use projections_extractor_ecto::{Dsl, Macro, STAGE_SCHEMAS, defaults, schemas_stage};
+```elixir
+alias Projections.Ecto
+alias Projections.Ecto.{Dsl, Reader, Schema}
 
-fn main() -> std::process::ExitCode {
-    let mut macros = Dsl::ecto();
-    // `soft_delete()` stands for one line of Ecto, in the schema it is in.
-    macros.define(
-        "soft_delete",
-        Macro::new(|reader, schema, call, within| {
-            if reader.expand(schema, call.statement, "field :deleted_at, :utc_datetime", within).is_err() {
-                schema.unread.push((call.statement.line, call.statement.compact()));
-            }
-        }),
-    );
-    projections_extractor_ecto::run(|options| defaults(options).replace(STAGE_SCHEMAS, schemas_stage(macros)))
-}
+# `soft_delete()` stands for one line of Ecto, in the schema it is in.
+macros =
+  Dsl.define(Dsl.ecto(), "soft_delete", fn reader, schema, call, within ->
+    case Reader.expand(reader, schema, call.statement, "field :deleted_at, :utc_datetime", within) do
+      {:ok, read} -> read
+      {:error, _} -> {reader, Schema.unread(schema, call.statement)}
+    end
+  end)
+
+Ecto.run(fn options ->
+  options |> Ecto.defaults() |> Projections.Pipeline.replace(Ecto.stage_schemas(), Ecto.schemas_stage(macros))
+end)
 ```
 
 ```json
 {
   "id": "database",
   "extractor": {
-    "command": ["cargo", "run", "--quiet", "--manifest-path", "tools/database/Cargo.toml"],
+    "command": ["elixir", "tools/database/extract.exs"],
+    "access": "files",
+    "linkFree": ["linux", "macos", "windows"],
     "sources": ["tools/database"]
   },
   "renderer": "database"
 }
 ```
 
-The [`ecto` README](../ecto/README.md) describes the core (the `Reader`, the
-`Dsl` and what a macro uses: `expand`, `Within`, `Column`), the stages, and the
-complete example its extension conformance test runs.
+The script is `tools/database/extract.exs`, which the machine's `elixir` runs
+from the project root. The [library's README](../sdk-elixir/ecto/README.md) says
+how it installs the library, from a checkout of the release's tag and offline,
+and describes the core (the `Reader`, the `Dsl` and what a macro uses: `expand`,
+`Within`, `Column`), the stages, and the complete example its extension
+conformance test runs.
 
 ## Tests
 
@@ -149,7 +177,10 @@ cargo test -p projections-extractor-ecto-schema
 
 `tests/output.rs` pins the extraction (or failure) and the diagnostics the
 built-in writes for each fixture and input in `tests/fixtures/goldens`, byte for
-byte.
+byte, with the machine's Elixir, and checks that a revision with nothing to read
+needs no Elixir; the library's own tests hold it to the same goldens. The
+library's behavior is tested in Elixir
+([`sdk-elixir/ecto`](../sdk-elixir/ecto/README.md#tests)).
 
 The tests keep the `database` renderer's Ecto scenario
 (`packages/renderers/database/fixtures/ecto-storefront-{before,after}.json`)

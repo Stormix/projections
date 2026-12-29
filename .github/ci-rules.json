@@ -152,9 +152,12 @@
   },
   "conditions": {
     "rust": {
-      "description": "Rust: a Rust source, manifest, lockfile or toolchain, or any file of a crate",
+      "description": "Rust: a Rust source, manifest, lockfile or toolchain, any file of a crate, or the Elixir SDK and libraries, whose programs the Elixir built-ins' crates run",
       "when": {
-        "any": [{"changes": ["**/*.rs", "**/Cargo.toml", "**/Cargo.lock", "rust-toolchain.toml"]}, {"touches": "crates"}]
+        "any": [
+          {"changes": ["**/*.rs", "**/Cargo.toml", "**/Cargo.lock", "rust-toolchain.toml", "packages/extractors/sdk-elixir/**"]},
+          {"touches": "crates"}
+        ]
       }
     },
     "java-os-specific": {

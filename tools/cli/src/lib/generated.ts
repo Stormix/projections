@@ -32,6 +32,12 @@ export interface Generator {
 const npm = (...argv: string[]): Command => ({argv: ['npm', ...argv]})
 const node = (...argv: string[]): Command => ({argv: ['node', ...argv]})
 
+/** A Rust test that writes its committed file with the variable `update` set to `1`, and checks it without. */
+const cargoTest = (crate: string, test: string, update: string): Pick<Generator, 'generate' | 'check' | 'needs' | 'fix'> => {
+  const argv = ['cargo', 'test', '--locked', '-p', crate, '--test', test]
+  return {generate: [{argv, env: {[update]: '1'}}], check: {mode: 'script', commands: [{argv}]}, needs: ['rust'], fix: true}
+}
+
 export const generators: Generator[] = [
   {
     name: 'reference-docs',
@@ -295,30 +301,14 @@ export const generators: Generator[] = [
     description: "packages/comparators/rules/language.json, the rules language's manifest (the interpreter's identity)",
     outputs: ['packages/comparators/rules/language.json'],
     inputs: ['packages/comparators/rules/src/**'],
-    generate: [
-      {argv: ['cargo', 'test', '--locked', '-p', 'projections-comparator-rules', '--test', 'language'], env: {UPDATE_LANGUAGE: '1'}},
-    ],
-    check: {mode: 'script', commands: [{argv: ['cargo', 'test', '--locked', '-p', 'projections-comparator-rules', '--test', 'language']}]},
-    needs: ['rust'],
-    fix: true,
+    ...cargoTest('projections-comparator-rules', 'language', 'UPDATE_LANGUAGE'),
   },
   {
     name: 'verification-fixtures',
     description: "packages/schemas/fixtures/verifications.json: verification documents the rules evaluator made, for their readers' tests",
     outputs: ['packages/schemas/fixtures/verifications.json'],
     inputs: ['packages/comparators/rules/src/**', 'packages/comparators/rules/tests/verifications.rs'],
-    generate: [
-      {
-        argv: ['cargo', 'test', '--locked', '-p', 'projections-comparator-rules', '--test', 'verifications'],
-        env: {UPDATE_VERIFICATIONS: '1'},
-      },
-    ],
-    check: {
-      mode: 'script',
-      commands: [{argv: ['cargo', 'test', '--locked', '-p', 'projections-comparator-rules', '--test', 'verifications']}],
-    },
-    needs: ['rust'],
-    fix: true,
+    ...cargoTest('projections-comparator-rules', 'verifications', 'UPDATE_VERIFICATIONS'),
   },
   {
     name: 'python-identifiers',
@@ -326,18 +316,15 @@ export const generators: Generator[] = [
       "The Python library's table of an import name's letters and digits (projections_python/api/_identifiers.py), from the pinned Rust toolchain's char::is_alphabetic and char::is_alphanumeric",
     outputs: ['packages/extractors/sdk-python/python/projections_python/api/_identifiers.py'],
     inputs: ['rust-toolchain.toml', 'packages/extractors/python-api/tests/identifiers.rs'],
-    generate: [
-      {
-        argv: ['cargo', 'test', '--locked', '-p', 'projections-extractor-python-api', '--test', 'identifiers'],
-        env: {UPDATE_IDENTIFIERS: '1'},
-      },
-    ],
-    check: {
-      mode: 'script',
-      commands: [{argv: ['cargo', 'test', '--locked', '-p', 'projections-extractor-python-api', '--test', 'identifiers']}],
-    },
-    needs: ['rust'],
-    fix: true,
+    ...cargoTest('projections-extractor-python-api', 'identifiers', 'UPDATE_IDENTIFIERS'),
+  },
+  {
+    name: 'elixir-characters',
+    description:
+      "The Elixir reader's table of character classes and lowercase mapping (sdk-elixir/elixir/lib/projections/elixir/unicode.ex), from the pinned Rust toolchain's char",
+    outputs: ['packages/extractors/sdk-elixir/elixir/lib/projections/elixir/unicode.ex'],
+    inputs: ['rust-toolchain.toml', 'packages/extractors/elixir-support/tests/characters.rs'],
+    ...cargoTest('projections-extractor-elixir-support', 'characters', 'UPDATE_CHARACTERS'),
   },
   {
     name: 'ci-schemas',

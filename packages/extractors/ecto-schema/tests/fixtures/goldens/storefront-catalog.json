@@ -3,26 +3,6 @@
     {
       "confidence": "authoritative",
       "data": {
-        "database": null,
-        "module": "Storefront.Catalog.Product",
-        "name": "products"
-      },
-      "evidence": [
-        {
-          "kind": "ecto-schema",
-          "location": {
-            "line": 4
-          },
-          "source": "lib/storefront/catalog/product.ex"
-        }
-      ],
-      "id": "table:/products",
-      "kind": "table",
-      "label": "products"
-    },
-    {
-      "confidence": "authoritative",
-      "data": {
         "default": null,
         "hasDefault": false,
         "nullable": false,
@@ -49,6 +29,51 @@
     {
       "confidence": "authoritative",
       "data": {
+        "association": "timestamps",
+        "default": null,
+        "hasDefault": false,
+        "primaryKey": false,
+        "table": "table:/products",
+        "type": ":utc_datetime_usec"
+      },
+      "evidence": [
+        {
+          "kind": "ecto-schema",
+          "location": {
+            "line": 10
+          },
+          "source": "lib/storefront/catalog/product.ex"
+        }
+      ],
+      "id": "column:table%3A%2Fproducts/inserted_at",
+      "kind": "column",
+      "label": "inserted_at"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "default": null,
+        "hasDefault": false,
+        "primaryKey": false,
+        "table": "table:/products",
+        "type": ":integer"
+      },
+      "evidence": [
+        {
+          "kind": "ecto-schema",
+          "location": {
+            "line": 8
+          },
+          "source": "lib/storefront/catalog/product.ex"
+        }
+      ],
+      "id": "column:table%3A%2Fproducts/price_cents",
+      "kind": "column",
+      "label": "price_cents"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
         "default": null,
         "hasDefault": false,
         "primaryKey": false,
@@ -67,28 +92,6 @@
       "id": "column:table%3A%2Fproducts/sku",
       "kind": "column",
       "label": "sku"
-    },
-    {
-      "confidence": "authoritative",
-      "data": {
-        "default": null,
-        "hasDefault": false,
-        "primaryKey": false,
-        "table": "table:/products",
-        "type": ":string"
-      },
-      "evidence": [
-        {
-          "kind": "ecto-schema",
-          "location": {
-            "line": 6
-          },
-          "source": "lib/storefront/catalog/product.ex"
-        }
-      ],
-      "id": "column:table%3A%2Fproducts/title",
-      "kind": "column",
-      "label": "title"
     },
     {
       "confidence": "authoritative",
@@ -119,43 +122,20 @@
         "hasDefault": false,
         "primaryKey": false,
         "table": "table:/products",
-        "type": ":integer"
+        "type": ":string"
       },
       "evidence": [
         {
           "kind": "ecto-schema",
           "location": {
-            "line": 8
+            "line": 6
           },
           "source": "lib/storefront/catalog/product.ex"
         }
       ],
-      "id": "column:table%3A%2Fproducts/price_cents",
+      "id": "column:table%3A%2Fproducts/title",
       "kind": "column",
-      "label": "price_cents"
-    },
-    {
-      "confidence": "authoritative",
-      "data": {
-        "association": "timestamps",
-        "default": null,
-        "hasDefault": false,
-        "primaryKey": false,
-        "table": "table:/products",
-        "type": ":utc_datetime_usec"
-      },
-      "evidence": [
-        {
-          "kind": "ecto-schema",
-          "location": {
-            "line": 10
-          },
-          "source": "lib/storefront/catalog/product.ex"
-        }
-      ],
-      "id": "column:table%3A%2Fproducts/inserted_at",
-      "kind": "column",
-      "label": "inserted_at"
+      "label": "title"
     },
     {
       "confidence": "authoritative",
@@ -179,6 +159,30 @@
       "id": "column:table%3A%2Fproducts/updated_at",
       "kind": "column",
       "label": "updated_at"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "columns": [
+          "tags"
+        ],
+        "databaseName": "products_tags_index",
+        "table": "table:/products",
+        "type": "index",
+        "using": ":gin"
+      },
+      "evidence": [
+        {
+          "kind": "ecto-schema",
+          "location": {
+            "line": 14
+          },
+          "source": "priv/repo/migrations/20250101090000_create_catalog.exs"
+        }
+      ],
+      "id": "constraint:table%3A%2Fproducts/index/products_tags_index",
+      "kind": "constraint",
+      "label": "products_tags_index"
     },
     {
       "confidence": "authoritative",
@@ -228,26 +232,22 @@
     {
       "confidence": "authoritative",
       "data": {
-        "columns": [
-          "tags"
-        ],
-        "databaseName": "products_tags_index",
-        "table": "table:/products",
-        "type": "index",
-        "using": ":gin"
+        "database": null,
+        "module": "Storefront.Catalog.Product",
+        "name": "products"
       },
       "evidence": [
         {
           "kind": "ecto-schema",
           "location": {
-            "line": 14
+            "line": 4
           },
-          "source": "priv/repo/migrations/20250101090000_create_catalog.exs"
+          "source": "lib/storefront/catalog/product.ex"
         }
       ],
-      "id": "constraint:table%3A%2Fproducts/index/products_tags_index",
-      "kind": "constraint",
-      "label": "products_tags_index"
+      "id": "table:/products",
+      "kind": "table",
+      "label": "products"
     }
   ],
   "metadata": {
@@ -317,127 +317,15 @@
         {
           "kind": "ecto-schema",
           "location": {
-            "line": 4
+            "line": 14
           },
-          "source": "lib/storefront/catalog/product.ex"
+          "source": "priv/repo/migrations/20250101090000_create_catalog.exs"
         }
       ],
-      "from": "table:/products",
-      "id": "contains:table%3A%2Fproducts/column%3Atable%253A%252Fproducts%2Fid/",
-      "kind": "contains",
-      "to": "column:table%3A%2Fproducts/id"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "ecto-schema",
-          "location": {
-            "line": 5
-          },
-          "source": "lib/storefront/catalog/product.ex"
-        }
-      ],
-      "from": "table:/products",
-      "id": "contains:table%3A%2Fproducts/column%3Atable%253A%252Fproducts%2Fsku/",
-      "kind": "contains",
-      "to": "column:table%3A%2Fproducts/sku"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "ecto-schema",
-          "location": {
-            "line": 6
-          },
-          "source": "lib/storefront/catalog/product.ex"
-        }
-      ],
-      "from": "table:/products",
-      "id": "contains:table%3A%2Fproducts/column%3Atable%253A%252Fproducts%2Ftitle/",
-      "kind": "contains",
-      "to": "column:table%3A%2Fproducts/title"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "ecto-schema",
-          "location": {
-            "line": 7
-          },
-          "source": "lib/storefront/catalog/product.ex"
-        }
-      ],
-      "from": "table:/products",
-      "id": "contains:table%3A%2Fproducts/column%3Atable%253A%252Fproducts%2Ftags/",
-      "kind": "contains",
+      "from": "constraint:table%3A%2Fproducts/index/products_tags_index",
+      "id": "constrains:constraint%3Atable%253A%252Fproducts%2Findex%2Fproducts_tags_index/column%3Atable%253A%252Fproducts%2Ftags/",
+      "kind": "constrains",
       "to": "column:table%3A%2Fproducts/tags"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "ecto-schema",
-          "location": {
-            "line": 8
-          },
-          "source": "lib/storefront/catalog/product.ex"
-        }
-      ],
-      "from": "table:/products",
-      "id": "contains:table%3A%2Fproducts/column%3Atable%253A%252Fproducts%2Fprice_cents/",
-      "kind": "contains",
-      "to": "column:table%3A%2Fproducts/price_cents"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "ecto-schema",
-          "location": {
-            "line": 10
-          },
-          "source": "lib/storefront/catalog/product.ex"
-        }
-      ],
-      "from": "table:/products",
-      "id": "contains:table%3A%2Fproducts/column%3Atable%253A%252Fproducts%2Finserted_at/",
-      "kind": "contains",
-      "to": "column:table%3A%2Fproducts/inserted_at"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "ecto-schema",
-          "location": {
-            "line": 10
-          },
-          "source": "lib/storefront/catalog/product.ex"
-        }
-      ],
-      "from": "table:/products",
-      "id": "contains:table%3A%2Fproducts/column%3Atable%253A%252Fproducts%2Fupdated_at/",
-      "kind": "contains",
-      "to": "column:table%3A%2Fproducts/updated_at"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "ecto-schema",
-          "location": {
-            "line": 4
-          },
-          "source": "lib/storefront/catalog/product.ex"
-        }
-      ],
-      "from": "table:/products",
-      "id": "contains:table%3A%2Fproducts/constraint%3Atable%253A%252Fproducts%2Fprimary-key%2F%255B%2522id%2522%255D/",
-      "kind": "contains",
-      "to": "constraint:table%3A%2Fproducts/primary-key/%5B%22id%22%5D"
     },
     {
       "confidence": "authoritative",
@@ -466,10 +354,10 @@
           "source": "priv/repo/migrations/20250101090000_create_catalog.exs"
         }
       ],
-      "from": "table:/products",
-      "id": "contains:table%3A%2Fproducts/constraint%3Atable%253A%252Fproducts%2Funique%2Fproducts_sku_index/",
-      "kind": "contains",
-      "to": "constraint:table%3A%2Fproducts/unique/products_sku_index"
+      "from": "constraint:table%3A%2Fproducts/unique/products_sku_index",
+      "id": "constrains:constraint%3Atable%253A%252Fproducts%2Funique%2Fproducts_sku_index/column%3Atable%253A%252Fproducts%2Fsku/",
+      "kind": "constrains",
+      "to": "column:table%3A%2Fproducts/sku"
     },
     {
       "confidence": "authoritative",
@@ -477,15 +365,111 @@
         {
           "kind": "ecto-schema",
           "location": {
-            "line": 13
+            "line": 4
           },
-          "source": "priv/repo/migrations/20250101090000_create_catalog.exs"
+          "source": "lib/storefront/catalog/product.ex"
         }
       ],
-      "from": "constraint:table%3A%2Fproducts/unique/products_sku_index",
-      "id": "constrains:constraint%3Atable%253A%252Fproducts%2Funique%2Fproducts_sku_index/column%3Atable%253A%252Fproducts%2Fsku/",
-      "kind": "constrains",
+      "from": "table:/products",
+      "id": "contains:table%3A%2Fproducts/column%3Atable%253A%252Fproducts%2Fid/",
+      "kind": "contains",
+      "to": "column:table%3A%2Fproducts/id"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "ecto-schema",
+          "location": {
+            "line": 10
+          },
+          "source": "lib/storefront/catalog/product.ex"
+        }
+      ],
+      "from": "table:/products",
+      "id": "contains:table%3A%2Fproducts/column%3Atable%253A%252Fproducts%2Finserted_at/",
+      "kind": "contains",
+      "to": "column:table%3A%2Fproducts/inserted_at"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "ecto-schema",
+          "location": {
+            "line": 8
+          },
+          "source": "lib/storefront/catalog/product.ex"
+        }
+      ],
+      "from": "table:/products",
+      "id": "contains:table%3A%2Fproducts/column%3Atable%253A%252Fproducts%2Fprice_cents/",
+      "kind": "contains",
+      "to": "column:table%3A%2Fproducts/price_cents"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "ecto-schema",
+          "location": {
+            "line": 5
+          },
+          "source": "lib/storefront/catalog/product.ex"
+        }
+      ],
+      "from": "table:/products",
+      "id": "contains:table%3A%2Fproducts/column%3Atable%253A%252Fproducts%2Fsku/",
+      "kind": "contains",
       "to": "column:table%3A%2Fproducts/sku"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "ecto-schema",
+          "location": {
+            "line": 7
+          },
+          "source": "lib/storefront/catalog/product.ex"
+        }
+      ],
+      "from": "table:/products",
+      "id": "contains:table%3A%2Fproducts/column%3Atable%253A%252Fproducts%2Ftags/",
+      "kind": "contains",
+      "to": "column:table%3A%2Fproducts/tags"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "ecto-schema",
+          "location": {
+            "line": 6
+          },
+          "source": "lib/storefront/catalog/product.ex"
+        }
+      ],
+      "from": "table:/products",
+      "id": "contains:table%3A%2Fproducts/column%3Atable%253A%252Fproducts%2Ftitle/",
+      "kind": "contains",
+      "to": "column:table%3A%2Fproducts/title"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "ecto-schema",
+          "location": {
+            "line": 10
+          },
+          "source": "lib/storefront/catalog/product.ex"
+        }
+      ],
+      "from": "table:/products",
+      "id": "contains:table%3A%2Fproducts/column%3Atable%253A%252Fproducts%2Fupdated_at/",
+      "kind": "contains",
+      "to": "column:table%3A%2Fproducts/updated_at"
     },
     {
       "confidence": "authoritative",
@@ -509,15 +493,31 @@
         {
           "kind": "ecto-schema",
           "location": {
-            "line": 14
+            "line": 4
+          },
+          "source": "lib/storefront/catalog/product.ex"
+        }
+      ],
+      "from": "table:/products",
+      "id": "contains:table%3A%2Fproducts/constraint%3Atable%253A%252Fproducts%2Fprimary-key%2F%255B%2522id%2522%255D/",
+      "kind": "contains",
+      "to": "constraint:table%3A%2Fproducts/primary-key/%5B%22id%22%5D"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "ecto-schema",
+          "location": {
+            "line": 13
           },
           "source": "priv/repo/migrations/20250101090000_create_catalog.exs"
         }
       ],
-      "from": "constraint:table%3A%2Fproducts/index/products_tags_index",
-      "id": "constrains:constraint%3Atable%253A%252Fproducts%2Findex%2Fproducts_tags_index/column%3Atable%253A%252Fproducts%2Ftags/",
-      "kind": "constrains",
-      "to": "column:table%3A%2Fproducts/tags"
+      "from": "table:/products",
+      "id": "contains:table%3A%2Fproducts/constraint%3Atable%253A%252Fproducts%2Funique%2Fproducts_sku_index/",
+      "kind": "contains",
+      "to": "constraint:table%3A%2Fproducts/unique/products_sku_index"
     }
   ],
   "schema": "database/v0"

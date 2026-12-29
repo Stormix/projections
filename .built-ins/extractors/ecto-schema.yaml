@@ -1,7 +1,8 @@
 parts:
   extractors/ecto-schema:
-    library: [packages/extractors/ecto]
-    entry: [packages/extractors/ecto-schema/src/lib.rs]
+    library: [packages/extractors/sdk-elixir/ecto, packages/extractors/sdk-elixir/elixir]
+    entry: [packages/extractors/ecto-schema/src/lib.rs, packages/extractors/sdk-elixir/cmd/ecto-schema/main.exs]
+    runtime: packages/extractors/elixir-support
     composition: defaults
-    conformance: packages/extractors/ecto/tests/extend.rs
+    conformance: packages/extractors/sdk-elixir/ecto/test/extend_test.exs
 pending: []

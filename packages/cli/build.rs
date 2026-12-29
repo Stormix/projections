@@ -141,6 +141,28 @@ fn helpers(destination: &Path) -> String {
             "../extractors/sdk-python/python/projections_python",
             "The Python built-ins' library, with python-public-api's helper",
         ),
+        // Interim, until the Elixir extractors publish to hex.pm (.decisions/0102-built-ins-bundled-until-their-package-publishes.md):
+        // their sources, which the machine's Elixir compiles in memory to run a program.
+        (
+            "helpers/elixir-extractors/lib",
+            "../extractors/sdk-elixir/lib",
+            "The Elixir SDK's sources, which the Elixir built-ins' programs run with",
+        ),
+        (
+            "helpers/elixir-extractors/cmd",
+            "../extractors/sdk-elixir/cmd",
+            "The Elixir built-ins' programs",
+        ),
+        (
+            "helpers/elixir-extractors/elixir/lib",
+            "../extractors/sdk-elixir/elixir/lib",
+            "The Elixir built-ins' reader of Elixir source",
+        ),
+        (
+            "helpers/elixir-extractors/ecto/lib",
+            "../extractors/sdk-elixir/ecto/lib",
+            "The Ecto built-in's library (ecto-schema's)",
+        ),
         (
             "helpers/java-programs",
             "../extractors/sdk-java/cmd/publish",

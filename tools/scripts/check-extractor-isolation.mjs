@@ -56,6 +56,15 @@ const exceptions = new Map([
       'The program reads the migrations as text through the SDK, never importing them, and runs nothing else. The loopback canary skips it for the same reason.',
   ],
   [
+    'ecto-schema:packages/extractors/elixir-support/src/program.rs',
+    "Its one tool run is the machine's Elixir, found outside the repository, running the built-in's program, which ships with Projections: " +
+      'in a directory of its own, without the variables that load code into the VM, it compiles the bundled SDK and library in memory and reads the sources as text through the SDK, never compiling or running the application, and runs nothing else. The loopback canary skips it for the same reason.',
+  ],
+  [
+    'phoenix-routes:packages/extractors/elixir-support/src/program.rs',
+    "The Elixir built-ins' bridge, beside the reader of Elixir source phoenix-routes uses; phoenix-routes reads its router with the reader alone and never calls program::run, which runs ecto-schema's program.",
+  ],
+  [
     'aspire-app-model:packages/extractors/dotnet-support/src/lib.rs',
     "Its one tool run is its program, the .NET SDK's, which ships with Projections and reads the revision's files through the .NET SDK (reading_program): " +
       "run with the machine's dotnet, found outside the repository, from a scratch directory outside it, with only the granted environment and .NET's telemetry and first-run off, " +

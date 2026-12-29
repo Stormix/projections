@@ -1,9 +1,12 @@
 //! ecto-schema's output, pinned: the extraction (or failure) and the diagnostics it writes for each fixture and input,
-//! byte for byte, so a change to how it is built can prove its output unchanged.
+//! byte for byte, so a change to how it is built can prove its output unchanged. The library's own tests
+//! (`packages/extractors/sdk-elixir/ecto/test/output_test.exs`) hold it to the same goldens.
 
-use projections_extractor_ecto_schema::collect;
-use projections_extractor_sdk::{repository_files, testing};
+use projections_extractor_ecto_schema::{ID, collect};
+use projections_extractor_sdk::testing::{self, golden as golden_value};
+use projections_extractor_sdk::{Context, normalize_extraction, repository_files};
 use serde_json::{Value, json};
+use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -44,14 +47,26 @@ fn golden(path: &Path, actual: &str) {
     );
 }
 
+/// A context examining `root` with `inputs`, read from itself as the runner's copy with no links in it (a fixture holds
+/// none), with only `path`, the search path on which the built-in finds the machine's Elixir to run its program.
+fn context(root: &Path, inputs: Value, path: &str) -> Context {
+    let root = root.canonicalize().unwrap();
+    let files = repository_files(&root).unwrap();
+    let definition = json!({"id": "database", "extractor": ID, "inputs": inputs});
+    let mut request = testing::request(&root, definition, false);
+    request["repository"]["linkFree"] = json!({"root": root});
+    Context::new(ID, request)
+        .unwrap()
+        .with_environment(BTreeMap::from([("PATH".to_owned(), path.to_owned())]))
+        .with_files(files)
+}
+
 /// Pins what collecting `root` with `inputs` writes: the extraction as `<name>.json` (or the failure as `<name>.txt`),
 /// and its diagnostics as `<name>.diagnostics.txt` when it has any.
 fn check(name: &str, root: &Path, inputs: Value) {
     let goldens = fixtures().join("goldens");
     fs::create_dir_all(&goldens).unwrap();
-    let files = repository_files(root).unwrap();
-    let definition = json!({"id": "database", "extractor": "ecto-schema", "inputs": inputs});
-    let cx = testing::context(root, definition).with_files(files);
+    let cx = context(root, inputs, &std::env::var("PATH").unwrap_or_default());
     match testing::extract(&cx, collect) {
         Ok(extraction) => golden(
             &goldens.join(format!("{name}.json")),
@@ -214,4 +229,54 @@ fn ecto_schema_output_is_pinned() {
     let empty = root("empty");
     write(&empty, "lib/shop/application.ex", "defmodule Shop.Application do\nend\n");
     check("absent", &empty, json!({}));
+
+    // Nothing the library would read, which the built-in says without Elixir, as the library does.
+    let nothing = root("nothing");
+    write(&nothing, "README.md", "No Elixir yet\n");
+    check("absent-nothing", &nothing, json!({}));
+}
+
+/// A revision without Elixir sources or migrations has no schema, which the built-in says without Elixir.
+#[test]
+fn an_absent_revision_needs_no_elixir() {
+    let scratch = tempfile::tempdir().unwrap();
+    write(scratch.path(), "README.md", "No Elixir yet\n");
+    write(scratch.path(), "test/support/schema.ex", "defmodule Shop.TestSchema do\nend\n");
+    write(scratch.path(), "priv/repo/seeds.exs", "IO.puts(:seeded)\n");
+    for inputs in [json!({}), json!({"migrations": false})] {
+        let cx = context(scratch.path(), inputs.clone(), "");
+        let extraction = testing::extract(&cx, collect).unwrap_or_else(|error| panic!("{inputs}: {error:#}"));
+        assert_eq!(extraction["presence"], "absent", "{inputs}");
+    }
+}
+
+/// A declared path that leaves the project is an invalid input, which the built-in says without Elixir, as the
+/// library does.
+#[test]
+fn a_path_that_leaves_the_project_is_invalid_without_elixir() {
+    let scratch = tempfile::tempdir().unwrap();
+    write(scratch.path(), "lib/shop.ex", "defmodule Shop do\nend\n");
+    for (inputs, path) in [
+        (json!({"paths": ["lib/../../shared"]}), "inputs.paths"),
+        (json!({"migrations": "../priv/repo/migrations"}), "inputs.migrations"),
+    ] {
+        let cx = context(scratch.path(), inputs.clone(), "");
+        let error = format!("{:#}", testing::extract(&cx, collect).unwrap_err());
+        assert!(
+            error.contains(&format!("{path} must stay inside the project, and `")),
+            "{inputs}: {error}"
+        );
+    }
+}
+
+/// The `database` renderer's scenario fixtures are the storefront revisions' extractions, as the runner normalizes them.
+#[test]
+fn the_database_renderer_scenario_is_this_extractor_s_output() {
+    let renderer = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../renderers/database/fixtures");
+    let path = std::env::var("PATH").unwrap_or_default();
+    for (revision, name) in [("v1", "ecto-storefront-before.json"), ("v2", "ecto-storefront-after.json")] {
+        let cx = context(&fixtures().join("storefront").join(revision), json!({}), &path);
+        let extraction = normalize_extraction(&testing::extract(&cx, collect).unwrap()).unwrap();
+        golden_value(&renderer.join(name), &extraction);
+    }
 }

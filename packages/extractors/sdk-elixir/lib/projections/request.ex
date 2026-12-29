@@ -461,6 +461,15 @@ defmodule Projections.Request do
   def subject_matches?(request, pattern), do: Subject.matches?(request, pattern)
 
   @doc """
+  `subject_matches?/2` among `files`, those of the project's `files/1` that hold the subject, as the
+  extractor finds it: whether `pattern` matches one of them. For a subject that only some files
+  matching a pattern hold, such as Elixir sources that declare a schema among every `lib/**/*.ex`.
+  """
+  @spec subject_matches?(t(), String.t(), [String.t()]) :: boolean()
+  def subject_matches?(request, pattern, files) when is_list(files),
+    do: Subject.matches?(request, pattern, files)
+
+  @doc """
   `subject_matches?/2` for alternative globs an extractor discovers its subject with when its
   inputs don't name it, such as `**/mix.exs` and `**/rebar.config`: whether any matches one of the
   project's `files/1`. Those that match are the anchors, so an alternative the revision doesn't use

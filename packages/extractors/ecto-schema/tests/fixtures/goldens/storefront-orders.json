@@ -3,22 +3,46 @@
     {
       "confidence": "authoritative",
       "data": {
-        "database": null,
-        "module": "Storefront.Orders.LineItem",
-        "name": "line_items"
+        "default": null,
+        "hasDefault": false,
+        "primaryKey": false,
+        "table": "embedded:Storefront.Orders.Order.Adjustment",
+        "type": ":integer"
       },
       "evidence": [
         {
           "kind": "ecto-schema",
           "location": {
-            "line": 7
+            "line": 18
           },
-          "source": "lib/storefront/orders/line_item.ex"
+          "source": "lib/storefront/orders/order.ex"
         }
       ],
-      "id": "table:/line_items",
-      "kind": "table",
-      "label": "line_items"
+      "id": "column:embedded%3AStorefront.Orders.Order.Adjustment/amount_cents",
+      "kind": "column",
+      "label": "amount_cents"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "default": null,
+        "hasDefault": false,
+        "primaryKey": false,
+        "table": "embedded:Storefront.Orders.Order.Adjustment",
+        "type": ":string"
+      },
+      "evidence": [
+        {
+          "kind": "ecto-schema",
+          "location": {
+            "line": 17
+          },
+          "source": "lib/storefront/orders/order.ex"
+        }
+      ],
+      "id": "column:embedded%3AStorefront.Orders.Order.Adjustment/reason",
+      "kind": "column",
+      "label": "reason"
     },
     {
       "confidence": "authoritative",
@@ -43,29 +67,6 @@
       "id": "column:table%3A%2Fline_items/order_id",
       "kind": "column",
       "label": "order_id"
-    },
-    {
-      "confidence": "authoritative",
-      "data": {
-        "default": null,
-        "hasDefault": false,
-        "nullable": false,
-        "primaryKey": true,
-        "table": "table:/line_items",
-        "type": ":string"
-      },
-      "evidence": [
-        {
-          "kind": "ecto-schema",
-          "location": {
-            "line": 9
-          },
-          "source": "lib/storefront/orders/line_item.ex"
-        }
-      ],
-      "id": "column:table%3A%2Fline_items/sku",
-      "kind": "column",
-      "label": "sku"
     },
     {
       "confidence": "authoritative",
@@ -117,6 +118,29 @@
       "data": {
         "default": null,
         "hasDefault": false,
+        "nullable": false,
+        "primaryKey": true,
+        "table": "table:/line_items",
+        "type": ":string"
+      },
+      "evidence": [
+        {
+          "kind": "ecto-schema",
+          "location": {
+            "line": 9
+          },
+          "source": "lib/storefront/orders/line_item.ex"
+        }
+      ],
+      "id": "column:table%3A%2Fline_items/sku",
+      "kind": "column",
+      "label": "sku"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "default": null,
+        "hasDefault": false,
         "primaryKey": false,
         "table": "table:/line_items",
         "type": ":integer"
@@ -137,32 +161,15 @@
     {
       "confidence": "authoritative",
       "data": {
-        "columns": [
-          "order_id",
-          "sku"
-        ],
-        "table": "table:/line_items",
-        "type": "primary-key"
-      },
-      "evidence": [
-        {
-          "kind": "ecto-schema",
-          "location": {
-            "line": 7
-          },
-          "source": "lib/storefront/orders/line_item.ex"
-        }
-      ],
-      "id": "constraint:table%3A%2Fline_items/primary-key/%5B%22order_id%22%2C%22sku%22%5D",
-      "kind": "constraint",
-      "label": "primary-key (order_id, sku)"
-    },
-    {
-      "confidence": "authoritative",
-      "data": {
-        "database": null,
-        "embedded": true,
-        "module": "Storefront.Orders.Order.Adjustment"
+        "association": "adjustments",
+        "default": null,
+        "hasDefault": false,
+        "options": {
+          "embeds": "Storefront.Orders.Order.Adjustment"
+        },
+        "primaryKey": false,
+        "table": "table:/orders",
+        "type": "embeds_many Adjustment"
       },
       "evidence": [
         {
@@ -173,73 +180,80 @@
           "source": "lib/storefront/orders/order.ex"
         }
       ],
-      "id": "embedded:Storefront.Orders.Order.Adjustment",
-      "kind": "table",
-      "label": "Adjustment (embedded)"
+      "id": "column:table%3A%2Forders/adjustments",
+      "kind": "column",
+      "label": "adjustments"
     },
     {
       "confidence": "authoritative",
       "data": {
         "default": null,
+        "field": "currency",
         "hasDefault": false,
         "primaryKey": false,
-        "table": "embedded:Storefront.Orders.Order.Adjustment",
+        "table": "table:/orders",
         "type": ":string"
       },
       "evidence": [
         {
           "kind": "ecto-schema",
           "location": {
-            "line": 17
+            "line": 11
           },
           "source": "lib/storefront/orders/order.ex"
         }
       ],
-      "id": "column:embedded%3AStorefront.Orders.Order.Adjustment/reason",
+      "id": "column:table%3A%2Forders/currency_code",
       "kind": "column",
-      "label": "reason"
+      "label": "currency_code"
     },
     {
       "confidence": "authoritative",
       "data": {
+        "association": "customer",
         "default": null,
         "hasDefault": false,
         "primaryKey": false,
-        "table": "embedded:Storefront.Orders.Order.Adjustment",
-        "type": ":integer"
+        "table": "table:/orders",
+        "type": ":binary_id"
       },
       "evidence": [
         {
           "kind": "ecto-schema",
           "location": {
-            "line": 18
+            "line": 13
           },
           "source": "lib/storefront/orders/order.ex"
         }
       ],
-      "id": "column:embedded%3AStorefront.Orders.Order.Adjustment/amount_cents",
+      "id": "column:table%3A%2Forders/customer_id",
       "kind": "column",
-      "label": "amount_cents"
+      "label": "customer_id"
     },
     {
       "confidence": "authoritative",
       "data": {
-        "database": null,
-        "module": "Storefront.Orders.Order",
-        "name": "orders"
+        "conditions": [
+          "if Application.compile_env(:storefront, :gift_cards, false)"
+        ],
+        "default": null,
+        "hasDefault": false,
+        "primaryKey": false,
+        "table": "table:/orders",
+        "type": ":string"
       },
       "evidence": [
         {
           "kind": "ecto-schema",
           "location": {
-            "line": 7
+            "line": 22
           },
           "source": "lib/storefront/orders/order.ex"
         }
       ],
-      "id": "table:/orders",
-      "kind": "table",
-      "label": "orders"
+      "id": "column:table%3A%2Forders/gift_card_code",
+      "kind": "column",
+      "label": "gift_card_code"
     },
     {
       "confidence": "authoritative",
@@ -266,6 +280,29 @@
       "id": "column:table%3A%2Forders/id",
       "kind": "column",
       "label": "id"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "association": "timestamps",
+        "default": null,
+        "hasDefault": false,
+        "primaryKey": false,
+        "table": "table:/orders",
+        "type": ":utc_datetime"
+      },
+      "evidence": [
+        {
+          "kind": "ecto-schema",
+          "location": {
+            "line": 25
+          },
+          "source": "lib/storefront/orders/order.ex"
+        }
+      ],
+      "id": "column:table%3A%2Forders/inserted_at",
+      "kind": "column",
+      "label": "inserted_at"
     },
     {
       "confidence": "authoritative",
@@ -337,148 +374,6 @@
     {
       "confidence": "authoritative",
       "data": {
-        "default": null,
-        "field": "currency",
-        "hasDefault": false,
-        "primaryKey": false,
-        "table": "table:/orders",
-        "type": ":string"
-      },
-      "evidence": [
-        {
-          "kind": "ecto-schema",
-          "location": {
-            "line": 11
-          },
-          "source": "lib/storefront/orders/order.ex"
-        }
-      ],
-      "id": "column:table%3A%2Forders/currency_code",
-      "kind": "column",
-      "label": "currency_code"
-    },
-    {
-      "confidence": "authoritative",
-      "data": {
-        "association": "customer",
-        "default": null,
-        "hasDefault": false,
-        "primaryKey": false,
-        "table": "table:/orders",
-        "type": ":binary_id"
-      },
-      "evidence": [
-        {
-          "kind": "ecto-schema",
-          "location": {
-            "line": 13
-          },
-          "source": "lib/storefront/orders/order.ex"
-        }
-      ],
-      "id": "column:table%3A%2Forders/customer_id",
-      "kind": "column",
-      "label": "customer_id"
-    },
-    {
-      "confidence": "authoritative",
-      "data": {
-        "association": "adjustments",
-        "default": null,
-        "hasDefault": false,
-        "options": {
-          "embeds": "Storefront.Orders.Order.Adjustment"
-        },
-        "primaryKey": false,
-        "table": "table:/orders",
-        "type": "embeds_many Adjustment"
-      },
-      "evidence": [
-        {
-          "kind": "ecto-schema",
-          "location": {
-            "line": 16
-          },
-          "source": "lib/storefront/orders/order.ex"
-        }
-      ],
-      "id": "column:table%3A%2Forders/adjustments",
-      "kind": "column",
-      "label": "adjustments"
-    },
-    {
-      "confidence": "authoritative",
-      "data": {
-        "conditions": [
-          "if Application.compile_env(:storefront, :gift_cards, false)"
-        ],
-        "default": null,
-        "hasDefault": false,
-        "primaryKey": false,
-        "table": "table:/orders",
-        "type": ":string"
-      },
-      "evidence": [
-        {
-          "kind": "ecto-schema",
-          "location": {
-            "line": 22
-          },
-          "source": "lib/storefront/orders/order.ex"
-        }
-      ],
-      "id": "column:table%3A%2Forders/gift_card_code",
-      "kind": "column",
-      "label": "gift_card_code"
-    },
-    {
-      "confidence": "authoritative",
-      "data": {
-        "association": "timestamps",
-        "default": null,
-        "hasDefault": false,
-        "primaryKey": false,
-        "table": "table:/orders",
-        "type": ":utc_datetime"
-      },
-      "evidence": [
-        {
-          "kind": "ecto-schema",
-          "location": {
-            "line": 25
-          },
-          "source": "lib/storefront/orders/order.ex"
-        }
-      ],
-      "id": "column:table%3A%2Forders/inserted_at",
-      "kind": "column",
-      "label": "inserted_at"
-    },
-    {
-      "confidence": "authoritative",
-      "data": {
-        "columns": [
-          "id"
-        ],
-        "table": "table:/orders",
-        "type": "primary-key"
-      },
-      "evidence": [
-        {
-          "kind": "ecto-schema",
-          "location": {
-            "line": 7
-          },
-          "source": "lib/storefront/orders/order.ex"
-        }
-      ],
-      "id": "constraint:table%3A%2Forders/primary-key/%5B%22id%22%5D",
-      "kind": "constraint",
-      "label": "primary-key (id)"
-    },
-    {
-      "confidence": "authoritative",
-      "data": {
         "association": "belongs_to :order",
         "columns": [
           "order_id"
@@ -535,6 +430,51 @@
     {
       "confidence": "authoritative",
       "data": {
+        "columns": [
+          "order_id",
+          "sku"
+        ],
+        "table": "table:/line_items",
+        "type": "primary-key"
+      },
+      "evidence": [
+        {
+          "kind": "ecto-schema",
+          "location": {
+            "line": 7
+          },
+          "source": "lib/storefront/orders/line_item.ex"
+        }
+      ],
+      "id": "constraint:table%3A%2Fline_items/primary-key/%5B%22order_id%22%2C%22sku%22%5D",
+      "kind": "constraint",
+      "label": "primary-key (order_id, sku)"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "columns": [],
+        "databaseName": "total_cents_not_negative",
+        "expression": "total_cents >= 0",
+        "table": "table:/orders",
+        "type": "check"
+      },
+      "evidence": [
+        {
+          "kind": "ecto-schema",
+          "location": {
+            "line": 15
+          },
+          "source": "priv/repo/migrations/20250103090000_create_orders.exs"
+        }
+      ],
+      "id": "constraint:table%3A%2Forders/check/total_cents_not_negative",
+      "kind": "constraint",
+      "label": "total_cents_not_negative"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
         "association": "belongs_to :customer",
         "columns": [
           "customer_id"
@@ -587,29 +527,6 @@
       "confidence": "authoritative",
       "data": {
         "columns": [
-          "number"
-        ],
-        "databaseName": "orders_number_index",
-        "table": "table:/orders",
-        "type": "unique"
-      },
-      "evidence": [
-        {
-          "kind": "ecto-schema",
-          "location": {
-            "line": 13
-          },
-          "source": "priv/repo/migrations/20250103090000_create_orders.exs"
-        }
-      ],
-      "id": "constraint:table%3A%2Forders/unique/orders_number_index",
-      "kind": "constraint",
-      "label": "orders_number_index"
-    },
-    {
-      "confidence": "authoritative",
-      "data": {
-        "columns": [
           "status"
         ],
         "databaseName": "orders_status_index",
@@ -633,24 +550,107 @@
     {
       "confidence": "authoritative",
       "data": {
-        "columns": [],
-        "databaseName": "total_cents_not_negative",
-        "expression": "total_cents >= 0",
+        "columns": [
+          "id"
+        ],
         "table": "table:/orders",
-        "type": "check"
+        "type": "primary-key"
       },
       "evidence": [
         {
           "kind": "ecto-schema",
           "location": {
-            "line": 15
+            "line": 7
+          },
+          "source": "lib/storefront/orders/order.ex"
+        }
+      ],
+      "id": "constraint:table%3A%2Forders/primary-key/%5B%22id%22%5D",
+      "kind": "constraint",
+      "label": "primary-key (id)"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "columns": [
+          "number"
+        ],
+        "databaseName": "orders_number_index",
+        "table": "table:/orders",
+        "type": "unique"
+      },
+      "evidence": [
+        {
+          "kind": "ecto-schema",
+          "location": {
+            "line": 13
           },
           "source": "priv/repo/migrations/20250103090000_create_orders.exs"
         }
       ],
-      "id": "constraint:table%3A%2Forders/check/total_cents_not_negative",
+      "id": "constraint:table%3A%2Forders/unique/orders_number_index",
       "kind": "constraint",
-      "label": "total_cents_not_negative"
+      "label": "orders_number_index"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "database": null,
+        "embedded": true,
+        "module": "Storefront.Orders.Order.Adjustment"
+      },
+      "evidence": [
+        {
+          "kind": "ecto-schema",
+          "location": {
+            "line": 16
+          },
+          "source": "lib/storefront/orders/order.ex"
+        }
+      ],
+      "id": "embedded:Storefront.Orders.Order.Adjustment",
+      "kind": "table",
+      "label": "Adjustment (embedded)"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "database": null,
+        "module": "Storefront.Orders.LineItem",
+        "name": "line_items"
+      },
+      "evidence": [
+        {
+          "kind": "ecto-schema",
+          "location": {
+            "line": 7
+          },
+          "source": "lib/storefront/orders/line_item.ex"
+        }
+      ],
+      "id": "table:/line_items",
+      "kind": "table",
+      "label": "line_items"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "database": null,
+        "module": "Storefront.Orders.Order",
+        "name": "orders"
+      },
+      "evidence": [
+        {
+          "kind": "ecto-schema",
+          "location": {
+            "line": 7
+          },
+          "source": "lib/storefront/orders/order.ex"
+        }
+      ],
+      "id": "table:/orders",
+      "kind": "table",
+      "label": "orders"
     }
   ],
   "metadata": {
@@ -711,26 +711,10 @@
           "source": "lib/storefront/orders/line_item.ex"
         }
       ],
-      "from": "table:/line_items",
-      "id": "contains:table%3A%2Fline_items/column%3Atable%253A%252Fline_items%2Forder_id/",
-      "kind": "contains",
+      "from": "constraint:table%3A%2Fline_items/foreign-key/%5B%22order_id%22%5D%2Ftable%3A%2Forders",
+      "id": "constrains:constraint%3Atable%253A%252Fline_items%2Fforeign-key%2F%255B%2522order_id%2522%255D%252Ftable%253A%252Forders/column%3Atable%253A%252Fline_items%2Forder_id/",
+      "kind": "constrains",
       "to": "column:table%3A%2Fline_items/order_id"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "ecto-schema",
-          "location": {
-            "line": 9
-          },
-          "source": "lib/storefront/orders/line_item.ex"
-        }
-      ],
-      "from": "table:/line_items",
-      "id": "contains:table%3A%2Fline_items/column%3Atable%253A%252Fline_items%2Fsku/",
-      "kind": "contains",
-      "to": "column:table%3A%2Fline_items/sku"
     },
     {
       "confidence": "authoritative",
@@ -743,58 +727,10 @@
           "source": "lib/storefront/orders/line_item.ex"
         }
       ],
-      "from": "table:/line_items",
-      "id": "contains:table%3A%2Fline_items/column%3Atable%253A%252Fline_items%2Fproduct_sku/",
-      "kind": "contains",
+      "from": "constraint:table%3A%2Fline_items/foreign-key/%5B%22product_sku%22%5D%2FStorefront.Catalog.Product",
+      "id": "constrains:constraint%3Atable%253A%252Fline_items%2Fforeign-key%2F%255B%2522product_sku%2522%255D%252FStorefront.Catalog.Product/column%3Atable%253A%252Fline_items%2Fproduct_sku/",
+      "kind": "constrains",
       "to": "column:table%3A%2Fline_items/product_sku"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "ecto-schema",
-          "location": {
-            "line": 11
-          },
-          "source": "lib/storefront/orders/line_item.ex"
-        }
-      ],
-      "from": "table:/line_items",
-      "id": "contains:table%3A%2Fline_items/column%3Atable%253A%252Fline_items%2Fquantity/",
-      "kind": "contains",
-      "to": "column:table%3A%2Fline_items/quantity"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "ecto-schema",
-          "location": {
-            "line": 12
-          },
-          "source": "lib/storefront/orders/line_item.ex"
-        }
-      ],
-      "from": "table:/line_items",
-      "id": "contains:table%3A%2Fline_items/column%3Atable%253A%252Fline_items%2Funit_price_cents/",
-      "kind": "contains",
-      "to": "column:table%3A%2Fline_items/unit_price_cents"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "ecto-schema",
-          "location": {
-            "line": 7
-          },
-          "source": "lib/storefront/orders/line_item.ex"
-        }
-      ],
-      "from": "table:/line_items",
-      "id": "contains:table%3A%2Fline_items/constraint%3Atable%253A%252Fline_items%2Fprimary-key%2F%255B%2522order_id%2522%252C%2522sku%2522%255D/",
-      "kind": "contains",
-      "to": "constraint:table%3A%2Fline_items/primary-key/%5B%22order_id%22%2C%22sku%22%5D"
     },
     {
       "confidence": "authoritative",
@@ -834,15 +770,79 @@
         {
           "kind": "ecto-schema",
           "location": {
-            "line": 17
+            "line": 13
           },
           "source": "lib/storefront/orders/order.ex"
         }
       ],
-      "from": "embedded:Storefront.Orders.Order.Adjustment",
-      "id": "contains:embedded%3AStorefront.Orders.Order.Adjustment/column%3Aembedded%253AStorefront.Orders.Order.Adjustment%2Freason/",
-      "kind": "contains",
-      "to": "column:embedded%3AStorefront.Orders.Order.Adjustment/reason"
+      "from": "constraint:table%3A%2Forders/foreign-key/%5B%22customer_id%22%5D%2FStorefront.Accounts.Customer",
+      "id": "constrains:constraint%3Atable%253A%252Forders%2Fforeign-key%2F%255B%2522customer_id%2522%255D%252FStorefront.Accounts.Customer/column%3Atable%253A%252Forders%2Fcustomer_id/",
+      "kind": "constrains",
+      "to": "column:table%3A%2Forders/customer_id"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "ecto-schema",
+          "location": {
+            "line": 14
+          },
+          "source": "priv/repo/migrations/20250103090000_create_orders.exs"
+        }
+      ],
+      "from": "constraint:table%3A%2Forders/index/orders_customer_id_index",
+      "id": "constrains:constraint%3Atable%253A%252Forders%2Findex%2Forders_customer_id_index/column%3Atable%253A%252Forders%2Fcustomer_id/",
+      "kind": "constrains",
+      "to": "column:table%3A%2Forders/customer_id"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "ecto-schema",
+          "location": {
+            "line": 11
+          },
+          "source": "priv/repo/migrations/20250210090000_order_status_and_segments.exs"
+        }
+      ],
+      "from": "constraint:table%3A%2Forders/index/orders_status_index",
+      "id": "constrains:constraint%3Atable%253A%252Forders%2Findex%2Forders_status_index/column%3Atable%253A%252Forders%2Fstatus/",
+      "kind": "constrains",
+      "to": "column:table%3A%2Forders/status"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "ecto-schema",
+          "location": {
+            "line": 7
+          },
+          "source": "lib/storefront/orders/order.ex"
+        }
+      ],
+      "from": "constraint:table%3A%2Forders/primary-key/%5B%22id%22%5D",
+      "id": "constrains:constraint%3Atable%253A%252Forders%2Fprimary-key%2F%255B%2522id%2522%255D/column%3Atable%253A%252Forders%2Fid/",
+      "kind": "constrains",
+      "to": "column:table%3A%2Forders/id"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "ecto-schema",
+          "location": {
+            "line": 13
+          },
+          "source": "priv/repo/migrations/20250103090000_create_orders.exs"
+        }
+      ],
+      "from": "constraint:table%3A%2Forders/unique/orders_number_index",
+      "id": "constrains:constraint%3Atable%253A%252Forders%2Funique%2Forders_number_index/column%3Atable%253A%252Forders%2Fnumber/",
+      "kind": "constrains",
+      "to": "column:table%3A%2Forders/number"
     },
     {
       "confidence": "authoritative",
@@ -866,6 +866,214 @@
         {
           "kind": "ecto-schema",
           "location": {
+            "line": 17
+          },
+          "source": "lib/storefront/orders/order.ex"
+        }
+      ],
+      "from": "embedded:Storefront.Orders.Order.Adjustment",
+      "id": "contains:embedded%3AStorefront.Orders.Order.Adjustment/column%3Aembedded%253AStorefront.Orders.Order.Adjustment%2Freason/",
+      "kind": "contains",
+      "to": "column:embedded%3AStorefront.Orders.Order.Adjustment/reason"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "ecto-schema",
+          "location": {
+            "line": 8
+          },
+          "source": "lib/storefront/orders/line_item.ex"
+        }
+      ],
+      "from": "table:/line_items",
+      "id": "contains:table%3A%2Fline_items/column%3Atable%253A%252Fline_items%2Forder_id/",
+      "kind": "contains",
+      "to": "column:table%3A%2Fline_items/order_id"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "ecto-schema",
+          "location": {
+            "line": 10
+          },
+          "source": "lib/storefront/orders/line_item.ex"
+        }
+      ],
+      "from": "table:/line_items",
+      "id": "contains:table%3A%2Fline_items/column%3Atable%253A%252Fline_items%2Fproduct_sku/",
+      "kind": "contains",
+      "to": "column:table%3A%2Fline_items/product_sku"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "ecto-schema",
+          "location": {
+            "line": 11
+          },
+          "source": "lib/storefront/orders/line_item.ex"
+        }
+      ],
+      "from": "table:/line_items",
+      "id": "contains:table%3A%2Fline_items/column%3Atable%253A%252Fline_items%2Fquantity/",
+      "kind": "contains",
+      "to": "column:table%3A%2Fline_items/quantity"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "ecto-schema",
+          "location": {
+            "line": 9
+          },
+          "source": "lib/storefront/orders/line_item.ex"
+        }
+      ],
+      "from": "table:/line_items",
+      "id": "contains:table%3A%2Fline_items/column%3Atable%253A%252Fline_items%2Fsku/",
+      "kind": "contains",
+      "to": "column:table%3A%2Fline_items/sku"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "ecto-schema",
+          "location": {
+            "line": 12
+          },
+          "source": "lib/storefront/orders/line_item.ex"
+        }
+      ],
+      "from": "table:/line_items",
+      "id": "contains:table%3A%2Fline_items/column%3Atable%253A%252Fline_items%2Funit_price_cents/",
+      "kind": "contains",
+      "to": "column:table%3A%2Fline_items/unit_price_cents"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "ecto-schema",
+          "location": {
+            "line": 8
+          },
+          "source": "lib/storefront/orders/line_item.ex"
+        }
+      ],
+      "from": "table:/line_items",
+      "id": "contains:table%3A%2Fline_items/constraint%3Atable%253A%252Fline_items%2Fforeign-key%2F%255B%2522order_id%2522%255D%252Ftable%253A%252Forders/",
+      "kind": "contains",
+      "to": "constraint:table%3A%2Fline_items/foreign-key/%5B%22order_id%22%5D%2Ftable%3A%2Forders"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "ecto-schema",
+          "location": {
+            "line": 10
+          },
+          "source": "lib/storefront/orders/line_item.ex"
+        }
+      ],
+      "from": "table:/line_items",
+      "id": "contains:table%3A%2Fline_items/constraint%3Atable%253A%252Fline_items%2Fforeign-key%2F%255B%2522product_sku%2522%255D%252FStorefront.Catalog.Product/",
+      "kind": "contains",
+      "to": "constraint:table%3A%2Fline_items/foreign-key/%5B%22product_sku%22%5D%2FStorefront.Catalog.Product"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "ecto-schema",
+          "location": {
+            "line": 7
+          },
+          "source": "lib/storefront/orders/line_item.ex"
+        }
+      ],
+      "from": "table:/line_items",
+      "id": "contains:table%3A%2Fline_items/constraint%3Atable%253A%252Fline_items%2Fprimary-key%2F%255B%2522order_id%2522%252C%2522sku%2522%255D/",
+      "kind": "contains",
+      "to": "constraint:table%3A%2Fline_items/primary-key/%5B%22order_id%22%2C%22sku%22%5D"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "ecto-schema",
+          "location": {
+            "line": 16
+          },
+          "source": "lib/storefront/orders/order.ex"
+        }
+      ],
+      "from": "table:/orders",
+      "id": "contains:table%3A%2Forders/column%3Atable%253A%252Forders%2Fadjustments/",
+      "kind": "contains",
+      "to": "column:table%3A%2Forders/adjustments"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "ecto-schema",
+          "location": {
+            "line": 11
+          },
+          "source": "lib/storefront/orders/order.ex"
+        }
+      ],
+      "from": "table:/orders",
+      "id": "contains:table%3A%2Forders/column%3Atable%253A%252Forders%2Fcurrency_code/",
+      "kind": "contains",
+      "to": "column:table%3A%2Forders/currency_code"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "ecto-schema",
+          "location": {
+            "line": 13
+          },
+          "source": "lib/storefront/orders/order.ex"
+        }
+      ],
+      "from": "table:/orders",
+      "id": "contains:table%3A%2Forders/column%3Atable%253A%252Forders%2Fcustomer_id/",
+      "kind": "contains",
+      "to": "column:table%3A%2Forders/customer_id"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "ecto-schema",
+          "location": {
+            "line": 22
+          },
+          "source": "lib/storefront/orders/order.ex"
+        }
+      ],
+      "from": "table:/orders",
+      "id": "contains:table%3A%2Forders/column%3Atable%253A%252Forders%2Fgift_card_code/",
+      "kind": "contains",
+      "to": "column:table%3A%2Forders/gift_card_code"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "ecto-schema",
+          "location": {
             "line": 7
           },
           "source": "lib/storefront/orders/order.ex"
@@ -875,6 +1083,22 @@
       "id": "contains:table%3A%2Forders/column%3Atable%253A%252Forders%2Fid/",
       "kind": "contains",
       "to": "column:table%3A%2Forders/id"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "ecto-schema",
+          "location": {
+            "line": 25
+          },
+          "source": "lib/storefront/orders/order.ex"
+        }
+      ],
+      "from": "table:/orders",
+      "id": "contains:table%3A%2Forders/column%3Atable%253A%252Forders%2Finserted_at/",
+      "kind": "contains",
+      "to": "column:table%3A%2Forders/inserted_at"
     },
     {
       "confidence": "authoritative",
@@ -930,207 +1154,15 @@
         {
           "kind": "ecto-schema",
           "location": {
-            "line": 11
+            "line": 15
           },
-          "source": "lib/storefront/orders/order.ex"
+          "source": "priv/repo/migrations/20250103090000_create_orders.exs"
         }
       ],
       "from": "table:/orders",
-      "id": "contains:table%3A%2Forders/column%3Atable%253A%252Forders%2Fcurrency_code/",
+      "id": "contains:table%3A%2Forders/constraint%3Atable%253A%252Forders%2Fcheck%2Ftotal_cents_not_negative/",
       "kind": "contains",
-      "to": "column:table%3A%2Forders/currency_code"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "ecto-schema",
-          "location": {
-            "line": 13
-          },
-          "source": "lib/storefront/orders/order.ex"
-        }
-      ],
-      "from": "table:/orders",
-      "id": "contains:table%3A%2Forders/column%3Atable%253A%252Forders%2Fcustomer_id/",
-      "kind": "contains",
-      "to": "column:table%3A%2Forders/customer_id"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "ecto-schema",
-          "location": {
-            "line": 16
-          },
-          "source": "lib/storefront/orders/order.ex"
-        }
-      ],
-      "from": "table:/orders",
-      "id": "contains:table%3A%2Forders/column%3Atable%253A%252Forders%2Fadjustments/",
-      "kind": "contains",
-      "to": "column:table%3A%2Forders/adjustments"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "ecto-schema",
-          "location": {
-            "line": 22
-          },
-          "source": "lib/storefront/orders/order.ex"
-        }
-      ],
-      "from": "table:/orders",
-      "id": "contains:table%3A%2Forders/column%3Atable%253A%252Forders%2Fgift_card_code/",
-      "kind": "contains",
-      "to": "column:table%3A%2Forders/gift_card_code"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "ecto-schema",
-          "location": {
-            "line": 25
-          },
-          "source": "lib/storefront/orders/order.ex"
-        }
-      ],
-      "from": "table:/orders",
-      "id": "contains:table%3A%2Forders/column%3Atable%253A%252Forders%2Finserted_at/",
-      "kind": "contains",
-      "to": "column:table%3A%2Forders/inserted_at"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "ecto-schema",
-          "location": {
-            "line": 7
-          },
-          "source": "lib/storefront/orders/order.ex"
-        }
-      ],
-      "from": "table:/orders",
-      "id": "contains:table%3A%2Forders/constraint%3Atable%253A%252Forders%2Fprimary-key%2F%255B%2522id%2522%255D/",
-      "kind": "contains",
-      "to": "constraint:table%3A%2Forders/primary-key/%5B%22id%22%5D"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "ecto-schema",
-          "location": {
-            "line": 7
-          },
-          "source": "lib/storefront/orders/order.ex"
-        }
-      ],
-      "from": "constraint:table%3A%2Forders/primary-key/%5B%22id%22%5D",
-      "id": "constrains:constraint%3Atable%253A%252Forders%2Fprimary-key%2F%255B%2522id%2522%255D/column%3Atable%253A%252Forders%2Fid/",
-      "kind": "constrains",
-      "to": "column:table%3A%2Forders/id"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "ecto-schema",
-          "location": {
-            "line": 8
-          },
-          "source": "lib/storefront/orders/line_item.ex"
-        }
-      ],
-      "from": "table:/line_items",
-      "id": "contains:table%3A%2Fline_items/constraint%3Atable%253A%252Fline_items%2Fforeign-key%2F%255B%2522order_id%2522%255D%252Ftable%253A%252Forders/",
-      "kind": "contains",
-      "to": "constraint:table%3A%2Fline_items/foreign-key/%5B%22order_id%22%5D%2Ftable%3A%2Forders"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "ecto-schema",
-          "location": {
-            "line": 8
-          },
-          "source": "lib/storefront/orders/line_item.ex"
-        }
-      ],
-      "from": "constraint:table%3A%2Fline_items/foreign-key/%5B%22order_id%22%5D%2Ftable%3A%2Forders",
-      "id": "constrains:constraint%3Atable%253A%252Fline_items%2Fforeign-key%2F%255B%2522order_id%2522%255D%252Ftable%253A%252Forders/column%3Atable%253A%252Fline_items%2Forder_id/",
-      "kind": "constrains",
-      "to": "column:table%3A%2Fline_items/order_id"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "ecto-schema",
-          "location": {
-            "line": 8
-          },
-          "source": "lib/storefront/orders/line_item.ex"
-        }
-      ],
-      "from": "constraint:table%3A%2Fline_items/foreign-key/%5B%22order_id%22%5D%2Ftable%3A%2Forders",
-      "id": "references:constraint%3Atable%253A%252Fline_items%2Fforeign-key%2F%255B%2522order_id%2522%255D%252Ftable%253A%252Forders/table%3A%2Forders/",
-      "kind": "references",
-      "to": "table:/orders"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "ecto-schema",
-          "location": {
-            "line": 8
-          },
-          "source": "lib/storefront/orders/line_item.ex"
-        }
-      ],
-      "from": "column:table%3A%2Fline_items/order_id",
-      "id": "foreign-key:column%3Atable%253A%252Fline_items%2Forder_id/column%3Atable%253A%252Forders%2Fid/constraint%3Atable%253A%252Fline_items%2Fforeign-key%2F%255B%2522order_id%2522%255D%252Ftable%253A%252Forders",
-      "kind": "foreign-key",
-      "to": "column:table%3A%2Forders/id"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "ecto-schema",
-          "location": {
-            "line": 10
-          },
-          "source": "lib/storefront/orders/line_item.ex"
-        }
-      ],
-      "from": "table:/line_items",
-      "id": "contains:table%3A%2Fline_items/constraint%3Atable%253A%252Fline_items%2Fforeign-key%2F%255B%2522product_sku%2522%255D%252FStorefront.Catalog.Product/",
-      "kind": "contains",
-      "to": "constraint:table%3A%2Fline_items/foreign-key/%5B%22product_sku%22%5D%2FStorefront.Catalog.Product"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "ecto-schema",
-          "location": {
-            "line": 10
-          },
-          "source": "lib/storefront/orders/line_item.ex"
-        }
-      ],
-      "from": "constraint:table%3A%2Fline_items/foreign-key/%5B%22product_sku%22%5D%2FStorefront.Catalog.Product",
-      "id": "constrains:constraint%3Atable%253A%252Fline_items%2Fforeign-key%2F%255B%2522product_sku%2522%255D%252FStorefront.Catalog.Product/column%3Atable%253A%252Fline_items%2Fproduct_sku/",
-      "kind": "constrains",
-      "to": "column:table%3A%2Fline_items/product_sku"
+      "to": "constraint:table%3A%2Forders/check/total_cents_not_negative"
     },
     {
       "confidence": "authoritative",
@@ -1154,22 +1186,6 @@
         {
           "kind": "ecto-schema",
           "location": {
-            "line": 13
-          },
-          "source": "lib/storefront/orders/order.ex"
-        }
-      ],
-      "from": "constraint:table%3A%2Forders/foreign-key/%5B%22customer_id%22%5D%2FStorefront.Accounts.Customer",
-      "id": "constrains:constraint%3Atable%253A%252Forders%2Fforeign-key%2F%255B%2522customer_id%2522%255D%252FStorefront.Accounts.Customer/column%3Atable%253A%252Forders%2Fcustomer_id/",
-      "kind": "constrains",
-      "to": "column:table%3A%2Forders/customer_id"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "ecto-schema",
-          "location": {
             "line": 14
           },
           "source": "priv/repo/migrations/20250103090000_create_orders.exs"
@@ -1179,54 +1195,6 @@
       "id": "contains:table%3A%2Forders/constraint%3Atable%253A%252Forders%2Findex%2Forders_customer_id_index/",
       "kind": "contains",
       "to": "constraint:table%3A%2Forders/index/orders_customer_id_index"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "ecto-schema",
-          "location": {
-            "line": 14
-          },
-          "source": "priv/repo/migrations/20250103090000_create_orders.exs"
-        }
-      ],
-      "from": "constraint:table%3A%2Forders/index/orders_customer_id_index",
-      "id": "constrains:constraint%3Atable%253A%252Forders%2Findex%2Forders_customer_id_index/column%3Atable%253A%252Forders%2Fcustomer_id/",
-      "kind": "constrains",
-      "to": "column:table%3A%2Forders/customer_id"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "ecto-schema",
-          "location": {
-            "line": 13
-          },
-          "source": "priv/repo/migrations/20250103090000_create_orders.exs"
-        }
-      ],
-      "from": "table:/orders",
-      "id": "contains:table%3A%2Forders/constraint%3Atable%253A%252Forders%2Funique%2Forders_number_index/",
-      "kind": "contains",
-      "to": "constraint:table%3A%2Forders/unique/orders_number_index"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "ecto-schema",
-          "location": {
-            "line": 13
-          },
-          "source": "priv/repo/migrations/20250103090000_create_orders.exs"
-        }
-      ],
-      "from": "constraint:table%3A%2Forders/unique/orders_number_index",
-      "id": "constrains:constraint%3Atable%253A%252Forders%2Funique%2Forders_number_index/column%3Atable%253A%252Forders%2Fnumber/",
-      "kind": "constrains",
-      "to": "column:table%3A%2Forders/number"
     },
     {
       "confidence": "authoritative",
@@ -1250,15 +1218,15 @@
         {
           "kind": "ecto-schema",
           "location": {
-            "line": 11
+            "line": 7
           },
-          "source": "priv/repo/migrations/20250210090000_order_status_and_segments.exs"
+          "source": "lib/storefront/orders/order.ex"
         }
       ],
-      "from": "constraint:table%3A%2Forders/index/orders_status_index",
-      "id": "constrains:constraint%3Atable%253A%252Forders%2Findex%2Forders_status_index/column%3Atable%253A%252Forders%2Fstatus/",
-      "kind": "constrains",
-      "to": "column:table%3A%2Forders/status"
+      "from": "table:/orders",
+      "id": "contains:table%3A%2Forders/constraint%3Atable%253A%252Forders%2Fprimary-key%2F%255B%2522id%2522%255D/",
+      "kind": "contains",
+      "to": "constraint:table%3A%2Forders/primary-key/%5B%22id%22%5D"
     },
     {
       "confidence": "authoritative",
@@ -1266,15 +1234,47 @@
         {
           "kind": "ecto-schema",
           "location": {
-            "line": 15
+            "line": 13
           },
           "source": "priv/repo/migrations/20250103090000_create_orders.exs"
         }
       ],
       "from": "table:/orders",
-      "id": "contains:table%3A%2Forders/constraint%3Atable%253A%252Forders%2Fcheck%2Ftotal_cents_not_negative/",
+      "id": "contains:table%3A%2Forders/constraint%3Atable%253A%252Forders%2Funique%2Forders_number_index/",
       "kind": "contains",
-      "to": "constraint:table%3A%2Forders/check/total_cents_not_negative"
+      "to": "constraint:table%3A%2Forders/unique/orders_number_index"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "ecto-schema",
+          "location": {
+            "line": 8
+          },
+          "source": "lib/storefront/orders/line_item.ex"
+        }
+      ],
+      "from": "column:table%3A%2Fline_items/order_id",
+      "id": "foreign-key:column%3Atable%253A%252Fline_items%2Forder_id/column%3Atable%253A%252Forders%2Fid/constraint%3Atable%253A%252Fline_items%2Fforeign-key%2F%255B%2522order_id%2522%255D%252Ftable%253A%252Forders",
+      "kind": "foreign-key",
+      "to": "column:table%3A%2Forders/id"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "ecto-schema",
+          "location": {
+            "line": 8
+          },
+          "source": "lib/storefront/orders/line_item.ex"
+        }
+      ],
+      "from": "constraint:table%3A%2Fline_items/foreign-key/%5B%22order_id%22%5D%2Ftable%3A%2Forders",
+      "id": "references:constraint%3Atable%253A%252Fline_items%2Fforeign-key%2F%255B%2522order_id%2522%255D%252Ftable%253A%252Forders/table%3A%2Forders/",
+      "kind": "references",
+      "to": "table:/orders"
     }
   ],
   "schema": "database/v0"

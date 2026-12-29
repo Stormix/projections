@@ -25,10 +25,23 @@ Use this extractor in any Elixir application that uses Ecto (a Phoenix
 application, typically) to review data-model changes as an entity-relationship
 diagram instead of reading schema modules and migrations side by side.
 
-Because Projections reads the source itself, it needs no Elixir, no Mix, no
-dependencies, no database connection, and no `--trust`. It runs quickly, works
-safely on pull requests from forks, and handles any commit in your history, even
-older ones whose dependencies you no longer have.
+It needs Elixir 1.16 or newer, on Erlang/OTP 25 or newer, on `PATH`: the
+built-in is written in Elixir, and the machine's Elixir runs it. A revision with
+no Elixir source in a `lib` directory and no migration needs no Elixir. Earlier
+releases needed nothing; built-ins for a code ecosystem are written in its
+language, so a team extends them in the language it already writes
+([decision 0092](../../../.decisions/0092-built-ins-may-require-ecosystem-runtimes.md)).
+Projections never installs Elixir: one missing or too old fails the extraction,
+saying what it found.
+
+It reads the source as text and never compiles or runs your application, so it
+needs no Mix, no dependencies, no database connection, and no `--trust`. It
+works safely on pull requests from forks, and handles any commit in your
+history, even older ones whose dependencies you no longer have. It reads the
+revision's files from a copy with no links in it, which the runner makes for it
+on every operating system, since Erlang can't open a file without following a
+link; a link or special file the copy leaves out is named in the extraction's
+limitations.
 
 Keep in mind that it reflects what the schema modules declare, not a live
 database: it won't connect, run migrations, or detect drift. For other
@@ -117,14 +130,14 @@ extractor them (see
 
 ## Extending it with your conventions
 
-The built-in is composable: it is composed from the public
-[`ecto`](../../../packages/extractors/ecto/README.md) library. When your schemas
-use field macros of your own or a library's, such as `money :balance` for an
-amount and its currency or `soft_delete()` for a `deleted_at` column, teach the
-extractor each one as a macro of its schema DSL: say which Ecto fields it stands
-for. You write this in a small typed program, run as a custom extractor, without
-forking the built-in; it keeps every table, column and key the built-in draws,
-under the same IDs. See
+The built-in is composable: it is composed from the public Elixir library
+[`githubnext_projections_ecto`](../../../packages/extractors/sdk-elixir/ecto/README.md).
+When your schemas use field macros of your own or a library's, such as
+`money :balance` for an amount and its currency or `soft_delete()` for a
+`deleted_at` column, teach the extractor each one as a macro of its schema DSL:
+say which Ecto fields it stands for. You write this in a small Elixir script,
+run as a custom extractor, without forking the built-in; it keeps every table,
+column and key the built-in draws, under the same IDs. See
 [Extending](../../../packages/extractors/ecto-schema/README.md#extending).
 
 ## What a comparison shows

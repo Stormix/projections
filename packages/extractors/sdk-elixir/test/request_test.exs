@@ -38,6 +38,26 @@ defmodule Projections.RequestTest do
     assert Request.files(request) == ["lib/a.ex", "lib/nested/b.ex", "mix.exs"]
   end
 
+  test "a glob anchor among the files that hold the subject is absent when none of them matches",
+       %{tmp_dir: root} do
+    listing = Path.join(root, "files.json")
+    File.write!(listing, JSON.encode!(["lib/shop/application.ex", "lib/shop/user.ex"]))
+
+    request = fn ->
+      Projections.Test.Requests.request(root)
+      |> then(&%{&1 | json: put_in(&1.json, ["repository", "files"], %{"file" => listing})})
+    end
+
+    absent = request.()
+    refute Request.subject_matches?(absent, "**/lib/**/*.ex", [])
+    assert Request.finish(absent, [])["presence"] == "absent"
+    assert Request.finish(absent, [])["missingInputs"] == ["**/lib/**/*.ex"]
+
+    present = request.()
+    assert Request.subject_matches?(present, "**/lib/**/*.ex", ["lib/shop/user.ex"])
+    assert Request.finish(present, [])["presence"] == "present"
+  end
+
   test "git objects listing ignores replacement trees", %{tmp_dir: root} do
     git = fn args ->
       {output, 0} = System.cmd("git", args, cd: root)

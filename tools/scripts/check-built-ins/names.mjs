@@ -27,5 +27,8 @@ export const extendingHeading = /^##\s+Extending\b/mu
 /** The Python extractors' directory, whose distributions publish the Python built-ins' libraries and programs. */
 export const pythonExtractors = 'packages/extractors/sdk-python'
 
+/** The Elixir SDK's directory, beside which the Mix projects of the Elixir built-ins' libraries and programs are. */
+export const elixirSdk = 'packages/extractors/sdk-elixir'
+
 export const languages = {go: '.go', rust: '.rs', csharp: '.cs', java: '.java', python: '.py'}
 export const scriptFile = /\.[cm]?[jt]sx?$/u

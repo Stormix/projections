@@ -11,3 +11,5 @@ driver:
   build: {argv: [mix, compile], cwd: packages/extractors/sdk-elixir, env: {MIX_ENV: conformance, MIX_BUILD_PATH: '{out}/build'}}
   run: {argv: [elixir, -pa, '{out}/build/lib/githubnext_projections/ebin', -e, 'Projections.Conformance.Driver.main()']}
 tiers: [core, paths-and-processes, generated-values, tokens, pipeline]
+# The built-ins check reads a library, an entry and a conformance test in this language with this.
+gate: tools/scripts/check-built-ins/languages/elixir.mjs

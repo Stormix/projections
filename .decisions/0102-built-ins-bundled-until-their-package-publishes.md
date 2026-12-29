@@ -56,6 +56,9 @@ paths:
   - "packages/extractors/sdk-python/**"
   - "packages/extractors/sdk-java/cmd/**"
   - "packages/extractors/sdk-java/scripts/publish.mjs"
+  - "packages/extractors/ecto-schema/**"
+  - "packages/extractors/sdk-elixir/ecto/**"
+  - "packages/extractors/elixir-support/**"
   - "packages/cli/build.rs"
 links:
   - ".decisions/0030-bundled-extractors.md"
@@ -119,6 +122,11 @@ every ecosystem keeps the bridges alike, so each can be deleted the same way.
     (`com.githubnext.projections.extractors.spring`); Maven Central; the
     repository's JDK 17 or newer (`JAVA_HOME`, else `java` on `PATH`), behind
     `--trust`; `helpers/java-programs`.
+  - **Elixir**: `ecto-schema`; `githubnext_projections_ecto`
+    (`Projections.Ecto`), over the shared reader `githubnext_projections_elixir`
+    (`Projections.Elixir`); hex.pm; Elixir 1.16 or newer on Erlang/OTP 25 or
+    newer, which compiles the embedded sources in memory;
+    `helpers/elixir-extractors`.
 - A pull request that moves an ecosystem's built-in edits that ecosystem's
   entry, or adds one.
 - Each bridge stays thin and is marked interim in code (`dotnet-support`'s

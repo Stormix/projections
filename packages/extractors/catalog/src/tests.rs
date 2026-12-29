@@ -223,7 +223,9 @@ fn files_only_extractors_leave_repository_urls_inert() {
         // repository with the sources on stdin. django-migrations runs its program with the same Python, isolated, and the
         // program reads the migrations as text through the SDK and runs nothing else. That one tool run is each one's
         // exception, in the isolation check too.
-        if matches!(extractor.id, "python-public-api" | "django-migrations") {
+        // ecto-schema runs its program with the machine's Elixir, which compiles the SDK and its libraries in memory and
+        // reads the sources as text through the SDK, from the runner's copy with no links in it, and runs nothing else.
+        if matches!(extractor.id, "python-public-api" | "django-migrations" | "ecto-schema") {
             continue;
         }
         // go-orm-schema reads every source through its program, the Go SDK's, which uses only Go's standard library and

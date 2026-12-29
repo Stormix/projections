@@ -67,6 +67,9 @@ exclude:
     - 'packages/extractors/sdk-elixir/lib/projections/token_weights.ex'
     - 'packages/extractors/sdk-elixir/lib/projections/schema/**'
     - 'packages/extractors/sdk-elixir/lib/projections/domains/**'
+    # The Elixir reader's character table, written by packages/extractors/elixir-support/tests/characters.rs, which is
+    # measured.
+    - 'packages/extractors/sdk-elixir/elixir/lib/projections/elixir/unicode.ex'
     - 'packages/extractors/sdk-php/src/Contract.php'
     - 'packages/extractors/sdk-php/src/Messages.php'
     - 'packages/extractors/sdk-php/src/TokenWeights.php'

@@ -1,5 +1,6 @@
-//! Reads Elixir source (a Phoenix router, Ecto schema modules and migrations)
-//! without running Elixir, Mix or the compiler.
+//! Reads Elixir source (a Phoenix router) without running Elixir, Mix or the compiler, for `phoenix-routes` until it
+//! moves to Elixir too; and runs the Elixir built-ins' programs ([`program`]), interim, until the Elixir extractors
+//! publish to hex.pm.
 //!
 //! [`parse`] turns source into expressions: calls with their arguments and
 //! `do`/`end` blocks, keyword lists, literals, aliases, module attributes and
@@ -10,6 +11,8 @@
 mod ast;
 mod lex;
 mod parse;
+pub mod paths;
+pub mod program;
 
 pub use ast::{Arg, Block, Call, Expr, Kind, keyword};
 pub use parse::parse;

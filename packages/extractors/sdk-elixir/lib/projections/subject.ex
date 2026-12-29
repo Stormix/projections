@@ -20,13 +20,18 @@ defmodule Projections.Subject do
   end
 
   @doc false
-  # Projections.Request.subject_matches?/2.
-  @spec matches?(Request.t(), String.t()) :: boolean()
-  def matches?(request, pattern) do
+  # Projections.Request.subject_matches?/2 and /3.
+  @spec matches?(Request.t(), String.t(), [String.t()] | nil) :: boolean()
+  def matches?(request, pattern, files \\ nil) do
     name = anchor_name(pattern, true)
     require_in_scope!(name, Request.project(request), Request.repository(request), true)
     expression = glob(name)
-    anchor(request, name, Enum.any?(Request.files(request), &Regex.match?(expression, &1)))
+
+    anchor(
+      request,
+      name,
+      Enum.any?(files || Request.files(request), &Regex.match?(expression, &1))
+    )
   end
 
   @doc false

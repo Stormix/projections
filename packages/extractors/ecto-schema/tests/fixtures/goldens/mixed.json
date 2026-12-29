@@ -3,26 +3,6 @@
     {
       "confidence": "authoritative",
       "data": {
-        "database": null,
-        "embedded": true,
-        "module": "Shop.Accounts.User.Settings.Shortcut"
-      },
-      "evidence": [
-        {
-          "kind": "ecto-schema",
-          "location": {
-            "line": 32
-          },
-          "source": "lib/shop/models.ex"
-        }
-      ],
-      "id": "embedded:Shop.Accounts.User.Settings.Shortcut",
-      "kind": "table",
-      "label": "Shortcut (embedded)"
-    },
-    {
-      "confidence": "authoritative",
-      "data": {
         "default": null,
         "hasDefault": false,
         "nullable": false,
@@ -71,48 +51,6 @@
     {
       "confidence": "authoritative",
       "data": {
-        "columns": [
-          "id"
-        ],
-        "table": "embedded:Shop.Accounts.User.Settings.Shortcut",
-        "type": "primary-key"
-      },
-      "evidence": [
-        {
-          "kind": "ecto-schema",
-          "location": {
-            "line": 32
-          },
-          "source": "lib/shop/models.ex"
-        }
-      ],
-      "id": "constraint:embedded%3AShop.Accounts.User.Settings.Shortcut/primary-key/%5B%22id%22%5D",
-      "kind": "constraint",
-      "label": "primary-key (id)"
-    },
-    {
-      "confidence": "authoritative",
-      "data": {
-        "database": null,
-        "embedded": true,
-        "module": "Shop.Accounts.User.Settings"
-      },
-      "evidence": [
-        {
-          "kind": "ecto-schema",
-          "location": {
-            "line": 30
-          },
-          "source": "lib/shop/models.ex"
-        }
-      ],
-      "id": "embedded:Shop.Accounts.User.Settings",
-      "kind": "table",
-      "label": "Settings (embedded)"
-    },
-    {
-      "confidence": "authoritative",
-      "data": {
         "default": null,
         "hasDefault": false,
         "nullable": false,
@@ -135,28 +73,6 @@
       "id": "column:embedded%3AShop.Accounts.User.Settings/id",
       "kind": "column",
       "label": "id"
-    },
-    {
-      "confidence": "authoritative",
-      "data": {
-        "default": null,
-        "hasDefault": false,
-        "primaryKey": false,
-        "table": "embedded:Shop.Accounts.User.Settings",
-        "type": ":string"
-      },
-      "evidence": [
-        {
-          "kind": "ecto-schema",
-          "location": {
-            "line": 31
-          },
-          "source": "lib/shop/models.ex"
-        }
-      ],
-      "id": "column:embedded%3AShop.Accounts.User.Settings/theme",
-      "kind": "column",
-      "label": "theme"
     },
     {
       "confidence": "authoritative",
@@ -187,448 +103,24 @@
     {
       "confidence": "authoritative",
       "data": {
-        "columns": [
-          "id"
-        ],
+        "default": null,
+        "hasDefault": false,
+        "primaryKey": false,
         "table": "embedded:Shop.Accounts.User.Settings",
-        "type": "primary-key"
-      },
-      "evidence": [
-        {
-          "kind": "ecto-schema",
-          "location": {
-            "line": 30
-          },
-          "source": "lib/shop/models.ex"
-        }
-      ],
-      "id": "constraint:embedded%3AShop.Accounts.User.Settings/primary-key/%5B%22id%22%5D",
-      "kind": "constraint",
-      "label": "primary-key (id)"
-    },
-    {
-      "confidence": "authoritative",
-      "data": {
-        "database": "accounts",
-        "module": "Shop.Accounts.User",
-        "name": "users",
-        "namespace": "accounts",
-        "unread": [
-          "money :balance",
-          "soft_delete()"
-        ]
-      },
-      "evidence": [
-        {
-          "kind": "ecto-schema",
-          "location": {
-            "line": 19
-          },
-          "source": "lib/shop/models.ex"
-        }
-      ],
-      "id": "table:accounts/users",
-      "kind": "table",
-      "label": "users"
-    },
-    {
-      "confidence": "authoritative",
-      "data": {
-        "default": null,
-        "field": "uuid",
-        "hasDefault": false,
-        "nullable": false,
-        "options": {
-          "autogenerate": "true"
-        },
-        "primaryKey": true,
-        "table": "table:accounts/users",
-        "type": ":binary_id"
-      },
-      "evidence": [
-        {
-          "kind": "ecto-schema",
-          "location": {
-            "line": 19
-          },
-          "source": "lib/shop/models.ex"
-        }
-      ],
-      "id": "column:table%3Aaccounts%2Fusers/user_uuid",
-      "kind": "column",
-      "label": "user_uuid"
-    },
-    {
-      "confidence": "authoritative",
-      "data": {
-        "default": null,
-        "field": "email",
-        "hasDefault": false,
-        "options": {
-          "redact": "true"
-        },
-        "primaryKey": false,
-        "table": "table:accounts/users",
         "type": ":string"
       },
       "evidence": [
         {
           "kind": "ecto-schema",
           "location": {
-            "line": 20
+            "line": 31
           },
           "source": "lib/shop/models.ex"
         }
       ],
-      "id": "column:table%3Aaccounts%2Fusers/email_address",
+      "id": "column:embedded%3AShop.Accounts.User.Settings/theme",
       "kind": "column",
-      "label": "email_address"
-    },
-    {
-      "confidence": "authoritative",
-      "data": {
-        "default": ":member",
-        "hasDefault": true,
-        "primaryKey": false,
-        "table": "table:accounts/users",
-        "type": "Ecto.Enum",
-        "values": "[:admin, :member]"
-      },
-      "evidence": [
-        {
-          "kind": "ecto-schema",
-          "location": {
-            "line": 21
-          },
-          "source": "lib/shop/models.ex"
-        }
-      ],
-      "id": "column:table%3Aaccounts%2Fusers/role",
-      "kind": "column",
-      "label": "role"
-    },
-    {
-      "confidence": "authoritative",
-      "data": {
-        "default": "0",
-        "hasDefault": true,
-        "primaryKey": false,
-        "table": "table:accounts/users",
-        "type": ":integer"
-      },
-      "evidence": [
-        {
-          "kind": "ecto-schema",
-          "location": {
-            "line": 22
-          },
-          "source": "lib/shop/models.ex"
-        }
-      ],
-      "id": "column:table%3Aaccounts%2Fusers/age",
-      "kind": "column",
-      "label": "age"
-    },
-    {
-      "confidence": "authoritative",
-      "data": {
-        "association": "team",
-        "default": null,
-        "hasDefault": false,
-        "primaryKey": false,
-        "table": "table:accounts/users",
-        "type": ":id"
-      },
-      "evidence": [
-        {
-          "kind": "ecto-schema",
-          "location": {
-            "line": 25
-          },
-          "source": "lib/shop/models.ex"
-        }
-      ],
-      "id": "column:table%3Aaccounts%2Fusers/team_id",
-      "kind": "column",
-      "label": "team_id"
-    },
-    {
-      "confidence": "authoritative",
-      "data": {
-        "association": "settings",
-        "default": null,
-        "hasDefault": false,
-        "options": {
-          "embeds": "Shop.Accounts.User.Settings"
-        },
-        "primaryKey": false,
-        "table": "table:accounts/users",
-        "type": "embeds_one Settings"
-      },
-      "evidence": [
-        {
-          "kind": "ecto-schema",
-          "location": {
-            "line": 30
-          },
-          "source": "lib/shop/models.ex"
-        }
-      ],
-      "id": "column:table%3Aaccounts%2Fusers/settings",
-      "kind": "column",
-      "label": "settings"
-    },
-    {
-      "confidence": "authoritative",
-      "data": {
-        "conditions": [
-          "if Mix.env() == :dev"
-        ],
-        "default": null,
-        "hasDefault": false,
-        "primaryKey": false,
-        "table": "table:accounts/users",
-        "type": ":map"
-      },
-      "evidence": [
-        {
-          "kind": "ecto-schema",
-          "location": {
-            "line": 37
-          },
-          "source": "lib/shop/models.ex"
-        }
-      ],
-      "id": "column:table%3Aaccounts%2Fusers/debug",
-      "kind": "column",
-      "label": "debug"
-    },
-    {
-      "confidence": "authoritative",
-      "data": {
-        "conditions": [
-          "unless Mix.env() == :dev"
-        ],
-        "default": null,
-        "hasDefault": false,
-        "primaryKey": false,
-        "table": "table:accounts/users",
-        "type": ":string"
-      },
-      "evidence": [
-        {
-          "kind": "ecto-schema",
-          "location": {
-            "line": 39
-          },
-          "source": "lib/shop/models.ex"
-        }
-      ],
-      "id": "column:table%3Aaccounts%2Fusers/trace",
-      "kind": "column",
-      "label": "trace"
-    },
-    {
-      "confidence": "authoritative",
-      "data": {
-        "conditions": [
-          "within feature :billing"
-        ],
-        "default": null,
-        "hasDefault": false,
-        "primaryKey": false,
-        "table": "table:accounts/users",
-        "type": ":string"
-      },
-      "evidence": [
-        {
-          "kind": "ecto-schema",
-          "location": {
-            "line": 42
-          },
-          "source": "lib/shop/models.ex"
-        }
-      ],
-      "id": "column:table%3Aaccounts%2Fusers/plan",
-      "kind": "column",
-      "label": "plan"
-    },
-    {
-      "confidence": "authoritative",
-      "data": {
-        "conditions": [
-          "within feature :billing else"
-        ],
-        "default": null,
-        "hasDefault": false,
-        "primaryKey": false,
-        "table": "table:accounts/users",
-        "type": ":string"
-      },
-      "evidence": [
-        {
-          "kind": "ecto-schema",
-          "location": {
-            "line": 44
-          },
-          "source": "lib/shop/models.ex"
-        }
-      ],
-      "id": "column:table%3Aaccounts%2Fusers/legacy_plan",
-      "kind": "column",
-      "label": "legacy_plan"
-    },
-    {
-      "confidence": "authoritative",
-      "data": {
-        "association": "timestamps",
-        "default": null,
-        "hasDefault": false,
-        "primaryKey": false,
-        "table": "table:accounts/users",
-        "type": ":utc_datetime"
-      },
-      "evidence": [
-        {
-          "kind": "ecto-schema",
-          "location": {
-            "line": 46
-          },
-          "source": "lib/shop/models.ex"
-        }
-      ],
-      "id": "column:table%3Aaccounts%2Fusers/inserted_at",
-      "kind": "column",
-      "label": "inserted_at"
-    },
-    {
-      "confidence": "authoritative",
-      "data": {
-        "columns": [
-          "user_uuid"
-        ],
-        "table": "table:accounts/users",
-        "type": "primary-key"
-      },
-      "evidence": [
-        {
-          "kind": "ecto-schema",
-          "location": {
-            "line": 19
-          },
-          "source": "lib/shop/models.ex"
-        }
-      ],
-      "id": "constraint:table%3Aaccounts%2Fusers/primary-key/%5B%22user_uuid%22%5D",
-      "kind": "constraint",
-      "label": "primary-key (user_uuid)"
-    },
-    {
-      "confidence": "authoritative",
-      "data": {
-        "database": null,
-        "module": "Shop.Accounts.User.Profile",
-        "name": "profiles"
-      },
-      "evidence": [
-        {
-          "kind": "ecto-schema",
-          "location": {
-            "line": 52
-          },
-          "source": "lib/shop/models.ex"
-        }
-      ],
-      "id": "table:/profiles",
-      "kind": "table",
-      "label": "profiles"
-    },
-    {
-      "confidence": "authoritative",
-      "data": {
-        "default": null,
-        "hasDefault": false,
-        "nullable": false,
-        "primaryKey": true,
-        "table": "table:/profiles",
-        "type": ":binary_id"
-      },
-      "evidence": [
-        {
-          "kind": "ecto-schema",
-          "location": {
-            "line": 54
-          },
-          "source": "lib/shop/models.ex"
-        }
-      ],
-      "id": "column:table%3A%2Fprofiles/owner",
-      "kind": "column",
-      "label": "owner"
-    },
-    {
-      "confidence": "authoritative",
-      "data": {
-        "default": null,
-        "hasDefault": false,
-        "primaryKey": false,
-        "table": "table:/profiles",
-        "type": ":string"
-      },
-      "evidence": [
-        {
-          "kind": "ecto-schema",
-          "location": {
-            "line": 55
-          },
-          "source": "lib/shop/models.ex"
-        }
-      ],
-      "id": "column:table%3A%2Fprofiles/bio",
-      "kind": "column",
-      "label": "bio"
-    },
-    {
-      "confidence": "authoritative",
-      "data": {
-        "columns": [
-          "owner"
-        ],
-        "table": "table:/profiles",
-        "type": "primary-key"
-      },
-      "evidence": [
-        {
-          "kind": "ecto-schema",
-          "location": {
-            "line": 52
-          },
-          "source": "lib/shop/models.ex"
-        }
-      ],
-      "id": "constraint:table%3A%2Fprofiles/primary-key/%5B%22owner%22%5D",
-      "kind": "constraint",
-      "label": "primary-key (owner)"
-    },
-    {
-      "confidence": "authoritative",
-      "data": {
-        "database": null,
-        "module": "Shop.Billing.Invoice",
-        "name": "invoices"
-      },
-      "evidence": [
-        {
-          "kind": "ecto-schema",
-          "location": {
-            "line": 62
-          },
-          "source": "lib/shop/models.ex"
-        }
-      ],
-      "id": "table:/invoices",
-      "kind": "table",
-      "label": "invoices"
+      "label": "theme"
     },
     {
       "confidence": "authoritative",
@@ -659,24 +151,25 @@
     {
       "confidence": "authoritative",
       "data": {
+        "association": "timestamps",
         "default": null,
         "hasDefault": false,
         "primaryKey": false,
         "table": "table:/invoices",
-        "type": ":binary_id"
+        "type": ":utc_datetime"
       },
       "evidence": [
         {
           "kind": "ecto-schema",
           "location": {
-            "line": 63
+            "line": 65
           },
           "source": "lib/shop/models.ex"
         }
       ],
-      "id": "column:table%3A%2Finvoices/user_id",
+      "id": "column:table%3A%2Finvoices/inserted_at",
       "kind": "column",
-      "label": "user_id"
+      "label": "inserted_at"
     },
     {
       "confidence": "authoritative",
@@ -719,9 +212,149 @@
           "source": "lib/shop/models.ex"
         }
       ],
-      "id": "column:table%3A%2Finvoices/inserted_at",
+      "id": "column:table%3A%2Finvoices/updated_at",
       "kind": "column",
-      "label": "inserted_at"
+      "label": "updated_at"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "default": null,
+        "hasDefault": false,
+        "primaryKey": false,
+        "table": "table:/invoices",
+        "type": ":binary_id"
+      },
+      "evidence": [
+        {
+          "kind": "ecto-schema",
+          "location": {
+            "line": 63
+          },
+          "source": "lib/shop/models.ex"
+        }
+      ],
+      "id": "column:table%3A%2Finvoices/user_id",
+      "kind": "column",
+      "label": "user_id"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "default": null,
+        "hasDefault": false,
+        "primaryKey": false,
+        "table": "table:/profiles",
+        "type": ":string"
+      },
+      "evidence": [
+        {
+          "kind": "ecto-schema",
+          "location": {
+            "line": 55
+          },
+          "source": "lib/shop/models.ex"
+        }
+      ],
+      "id": "column:table%3A%2Fprofiles/bio",
+      "kind": "column",
+      "label": "bio"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "default": null,
+        "hasDefault": false,
+        "nullable": false,
+        "primaryKey": true,
+        "table": "table:/profiles",
+        "type": ":binary_id"
+      },
+      "evidence": [
+        {
+          "kind": "ecto-schema",
+          "location": {
+            "line": 54
+          },
+          "source": "lib/shop/models.ex"
+        }
+      ],
+      "id": "column:table%3A%2Fprofiles/owner",
+      "kind": "column",
+      "label": "owner"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "default": "0",
+        "hasDefault": true,
+        "primaryKey": false,
+        "table": "table:accounts/users",
+        "type": ":integer"
+      },
+      "evidence": [
+        {
+          "kind": "ecto-schema",
+          "location": {
+            "line": 22
+          },
+          "source": "lib/shop/models.ex"
+        }
+      ],
+      "id": "column:table%3Aaccounts%2Fusers/age",
+      "kind": "column",
+      "label": "age"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "conditions": [
+          "if Mix.env() == :dev"
+        ],
+        "default": null,
+        "hasDefault": false,
+        "primaryKey": false,
+        "table": "table:accounts/users",
+        "type": ":map"
+      },
+      "evidence": [
+        {
+          "kind": "ecto-schema",
+          "location": {
+            "line": 37
+          },
+          "source": "lib/shop/models.ex"
+        }
+      ],
+      "id": "column:table%3Aaccounts%2Fusers/debug",
+      "kind": "column",
+      "label": "debug"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "default": null,
+        "field": "email",
+        "hasDefault": false,
+        "options": {
+          "redact": "true"
+        },
+        "primaryKey": false,
+        "table": "table:accounts/users",
+        "type": ":string"
+      },
+      "evidence": [
+        {
+          "kind": "ecto-schema",
+          "location": {
+            "line": 20
+          },
+          "source": "lib/shop/models.ex"
+        }
+      ],
+      "id": "column:table%3Aaccounts%2Fusers/email_address",
+      "kind": "column",
+      "label": "email_address"
     },
     {
       "confidence": "authoritative",
@@ -730,58 +363,130 @@
         "default": null,
         "hasDefault": false,
         "primaryKey": false,
-        "table": "table:/invoices",
+        "table": "table:accounts/users",
         "type": ":utc_datetime"
       },
       "evidence": [
         {
           "kind": "ecto-schema",
           "location": {
-            "line": 65
+            "line": 46
           },
           "source": "lib/shop/models.ex"
         }
       ],
-      "id": "column:table%3A%2Finvoices/updated_at",
+      "id": "column:table%3Aaccounts%2Fusers/inserted_at",
       "kind": "column",
-      "label": "updated_at"
+      "label": "inserted_at"
     },
     {
       "confidence": "authoritative",
       "data": {
-        "columns": [
-          "id"
+        "conditions": [
+          "within feature :billing else"
         ],
-        "table": "table:/invoices",
-        "type": "primary-key"
+        "default": null,
+        "hasDefault": false,
+        "primaryKey": false,
+        "table": "table:accounts/users",
+        "type": ":string"
       },
       "evidence": [
         {
           "kind": "ecto-schema",
           "location": {
-            "line": 62
+            "line": 44
           },
           "source": "lib/shop/models.ex"
         }
       ],
-      "id": "constraint:table%3A%2Finvoices/primary-key/%5B%22id%22%5D",
-      "kind": "constraint",
-      "label": "primary-key (id)"
+      "id": "column:table%3Aaccounts%2Fusers/legacy_plan",
+      "kind": "column",
+      "label": "legacy_plan"
     },
     {
       "confidence": "authoritative",
       "data": {
-        "association": "belongs_to :team",
-        "columns": [
-          "team_id"
+        "conditions": [
+          "within feature :billing"
         ],
-        "references": [
-          "id"
-        ],
+        "default": null,
+        "hasDefault": false,
+        "primaryKey": false,
         "table": "table:accounts/users",
-        "target": null,
-        "targetModule": "Shop.Accounts.Team",
-        "type": "foreign-key"
+        "type": ":string"
+      },
+      "evidence": [
+        {
+          "kind": "ecto-schema",
+          "location": {
+            "line": 42
+          },
+          "source": "lib/shop/models.ex"
+        }
+      ],
+      "id": "column:table%3Aaccounts%2Fusers/plan",
+      "kind": "column",
+      "label": "plan"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "default": ":member",
+        "hasDefault": true,
+        "primaryKey": false,
+        "table": "table:accounts/users",
+        "type": "Ecto.Enum",
+        "values": "[:admin, :member]"
+      },
+      "evidence": [
+        {
+          "kind": "ecto-schema",
+          "location": {
+            "line": 21
+          },
+          "source": "lib/shop/models.ex"
+        }
+      ],
+      "id": "column:table%3Aaccounts%2Fusers/role",
+      "kind": "column",
+      "label": "role"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "association": "settings",
+        "default": null,
+        "hasDefault": false,
+        "options": {
+          "embeds": "Shop.Accounts.User.Settings"
+        },
+        "primaryKey": false,
+        "table": "table:accounts/users",
+        "type": "embeds_one Settings"
+      },
+      "evidence": [
+        {
+          "kind": "ecto-schema",
+          "location": {
+            "line": 30
+          },
+          "source": "lib/shop/models.ex"
+        }
+      ],
+      "id": "column:table%3Aaccounts%2Fusers/settings",
+      "kind": "column",
+      "label": "settings"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "association": "team",
+        "default": null,
+        "hasDefault": false,
+        "primaryKey": false,
+        "table": "table:accounts/users",
+        "type": ":id"
       },
       "evidence": [
         {
@@ -792,37 +497,127 @@
           "source": "lib/shop/models.ex"
         }
       ],
-      "id": "constraint:table%3Aaccounts%2Fusers/foreign-key/%5B%22team_id%22%5D%2FShop.Accounts.Team",
-      "kind": "constraint",
-      "label": "foreign-key (team_id)"
+      "id": "column:table%3Aaccounts%2Fusers/team_id",
+      "kind": "column",
+      "label": "team_id"
     },
     {
       "confidence": "authoritative",
       "data": {
-        "association": "belongs_to :user",
-        "columns": [
-          "owner"
+        "conditions": [
+          "unless Mix.env() == :dev"
         ],
-        "references": [
-          "user_uuid"
-        ],
-        "table": "table:/profiles",
-        "target": "table:accounts/users",
-        "targetModule": "Shop.Accounts.User",
-        "type": "foreign-key"
+        "default": null,
+        "hasDefault": false,
+        "primaryKey": false,
+        "table": "table:accounts/users",
+        "type": ":string"
       },
       "evidence": [
         {
           "kind": "ecto-schema",
           "location": {
-            "line": 53
+            "line": 39
           },
           "source": "lib/shop/models.ex"
         }
       ],
-      "id": "constraint:table%3A%2Fprofiles/foreign-key/%5B%22owner%22%5D%2Ftable%3Aaccounts%2Fusers",
+      "id": "column:table%3Aaccounts%2Fusers/trace",
+      "kind": "column",
+      "label": "trace"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "default": null,
+        "field": "uuid",
+        "hasDefault": false,
+        "nullable": false,
+        "options": {
+          "autogenerate": "true"
+        },
+        "primaryKey": true,
+        "table": "table:accounts/users",
+        "type": ":binary_id"
+      },
+      "evidence": [
+        {
+          "kind": "ecto-schema",
+          "location": {
+            "line": 19
+          },
+          "source": "lib/shop/models.ex"
+        }
+      ],
+      "id": "column:table%3Aaccounts%2Fusers/user_uuid",
+      "kind": "column",
+      "label": "user_uuid"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "columns": [
+          "id"
+        ],
+        "table": "embedded:Shop.Accounts.User.Settings.Shortcut",
+        "type": "primary-key"
+      },
+      "evidence": [
+        {
+          "kind": "ecto-schema",
+          "location": {
+            "line": 32
+          },
+          "source": "lib/shop/models.ex"
+        }
+      ],
+      "id": "constraint:embedded%3AShop.Accounts.User.Settings.Shortcut/primary-key/%5B%22id%22%5D",
       "kind": "constraint",
-      "label": "foreign-key (owner)"
+      "label": "primary-key (id)"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "columns": [
+          "id"
+        ],
+        "table": "embedded:Shop.Accounts.User.Settings",
+        "type": "primary-key"
+      },
+      "evidence": [
+        {
+          "kind": "ecto-schema",
+          "location": {
+            "line": 30
+          },
+          "source": "lib/shop/models.ex"
+        }
+      ],
+      "id": "constraint:embedded%3AShop.Accounts.User.Settings/primary-key/%5B%22id%22%5D",
+      "kind": "constraint",
+      "label": "primary-key (id)"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "columns": [],
+        "databaseName": "total_positive",
+        "expression": "total > 0",
+        "table": "table:/invoices",
+        "type": "check"
+      },
+      "evidence": [
+        {
+          "kind": "ecto-schema",
+          "location": {
+            "line": 10
+          },
+          "source": "priv/repo/migrations/20250101000000_create_users.exs"
+        }
+      ],
+      "id": "constraint:table%3A%2Finvoices/check/total_positive",
+      "kind": "constraint",
+      "label": "total_positive"
     },
     {
       "confidence": "authoritative",
@@ -879,24 +674,124 @@
     {
       "confidence": "authoritative",
       "data": {
-        "columns": [],
-        "databaseName": "total_positive",
-        "expression": "total > 0",
+        "columns": [
+          "id"
+        ],
         "table": "table:/invoices",
-        "type": "check"
+        "type": "primary-key"
       },
       "evidence": [
         {
           "kind": "ecto-schema",
           "location": {
-            "line": 10
+            "line": 62
           },
-          "source": "priv/repo/migrations/20250101000000_create_users.exs"
+          "source": "lib/shop/models.ex"
         }
       ],
-      "id": "constraint:table%3A%2Finvoices/check/total_positive",
+      "id": "constraint:table%3A%2Finvoices/primary-key/%5B%22id%22%5D",
       "kind": "constraint",
-      "label": "total_positive"
+      "label": "primary-key (id)"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "association": "belongs_to :user",
+        "columns": [
+          "owner"
+        ],
+        "references": [
+          "user_uuid"
+        ],
+        "table": "table:/profiles",
+        "target": "table:accounts/users",
+        "targetModule": "Shop.Accounts.User",
+        "type": "foreign-key"
+      },
+      "evidence": [
+        {
+          "kind": "ecto-schema",
+          "location": {
+            "line": 53
+          },
+          "source": "lib/shop/models.ex"
+        }
+      ],
+      "id": "constraint:table%3A%2Fprofiles/foreign-key/%5B%22owner%22%5D%2Ftable%3Aaccounts%2Fusers",
+      "kind": "constraint",
+      "label": "foreign-key (owner)"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "columns": [
+          "owner"
+        ],
+        "table": "table:/profiles",
+        "type": "primary-key"
+      },
+      "evidence": [
+        {
+          "kind": "ecto-schema",
+          "location": {
+            "line": 52
+          },
+          "source": "lib/shop/models.ex"
+        }
+      ],
+      "id": "constraint:table%3A%2Fprofiles/primary-key/%5B%22owner%22%5D",
+      "kind": "constraint",
+      "label": "primary-key (owner)"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "association": "belongs_to :team",
+        "columns": [
+          "team_id"
+        ],
+        "references": [
+          "id"
+        ],
+        "table": "table:accounts/users",
+        "target": null,
+        "targetModule": "Shop.Accounts.Team",
+        "type": "foreign-key"
+      },
+      "evidence": [
+        {
+          "kind": "ecto-schema",
+          "location": {
+            "line": 25
+          },
+          "source": "lib/shop/models.ex"
+        }
+      ],
+      "id": "constraint:table%3Aaccounts%2Fusers/foreign-key/%5B%22team_id%22%5D%2FShop.Accounts.Team",
+      "kind": "constraint",
+      "label": "foreign-key (team_id)"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "columns": [
+          "user_uuid"
+        ],
+        "table": "table:accounts/users",
+        "type": "primary-key"
+      },
+      "evidence": [
+        {
+          "kind": "ecto-schema",
+          "location": {
+            "line": 19
+          },
+          "source": "lib/shop/models.ex"
+        }
+      ],
+      "id": "constraint:table%3Aaccounts%2Fusers/primary-key/%5B%22user_uuid%22%5D",
+      "kind": "constraint",
+      "label": "primary-key (user_uuid)"
     },
     {
       "confidence": "authoritative",
@@ -920,6 +815,111 @@
       "id": "constraint:table%3Aaccounts%2Fusers/unique/users_email_address_index",
       "kind": "constraint",
       "label": "users_email_address_index"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "database": null,
+        "embedded": true,
+        "module": "Shop.Accounts.User.Settings"
+      },
+      "evidence": [
+        {
+          "kind": "ecto-schema",
+          "location": {
+            "line": 30
+          },
+          "source": "lib/shop/models.ex"
+        }
+      ],
+      "id": "embedded:Shop.Accounts.User.Settings",
+      "kind": "table",
+      "label": "Settings (embedded)"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "database": null,
+        "embedded": true,
+        "module": "Shop.Accounts.User.Settings.Shortcut"
+      },
+      "evidence": [
+        {
+          "kind": "ecto-schema",
+          "location": {
+            "line": 32
+          },
+          "source": "lib/shop/models.ex"
+        }
+      ],
+      "id": "embedded:Shop.Accounts.User.Settings.Shortcut",
+      "kind": "table",
+      "label": "Shortcut (embedded)"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "database": null,
+        "module": "Shop.Billing.Invoice",
+        "name": "invoices"
+      },
+      "evidence": [
+        {
+          "kind": "ecto-schema",
+          "location": {
+            "line": 62
+          },
+          "source": "lib/shop/models.ex"
+        }
+      ],
+      "id": "table:/invoices",
+      "kind": "table",
+      "label": "invoices"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "database": null,
+        "module": "Shop.Accounts.User.Profile",
+        "name": "profiles"
+      },
+      "evidence": [
+        {
+          "kind": "ecto-schema",
+          "location": {
+            "line": 52
+          },
+          "source": "lib/shop/models.ex"
+        }
+      ],
+      "id": "table:/profiles",
+      "kind": "table",
+      "label": "profiles"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "database": "accounts",
+        "module": "Shop.Accounts.User",
+        "name": "users",
+        "namespace": "accounts",
+        "unread": [
+          "money :balance",
+          "soft_delete()"
+        ]
+      },
+      "evidence": [
+        {
+          "kind": "ecto-schema",
+          "location": {
+            "line": 19
+          },
+          "source": "lib/shop/models.ex"
+        }
+      ],
+      "id": "table:accounts/users",
+      "kind": "table",
+      "label": "users"
     }
   ],
   "metadata": {
@@ -979,6 +979,182 @@
         {
           "kind": "ecto-schema",
           "location": {
+            "line": 30
+          },
+          "source": "lib/shop/models.ex"
+        }
+      ],
+      "from": "constraint:embedded%3AShop.Accounts.User.Settings/primary-key/%5B%22id%22%5D",
+      "id": "constrains:constraint%3Aembedded%253AShop.Accounts.User.Settings%2Fprimary-key%2F%255B%2522id%2522%255D/column%3Aembedded%253AShop.Accounts.User.Settings%2Fid/",
+      "kind": "constrains",
+      "to": "column:embedded%3AShop.Accounts.User.Settings/id"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "ecto-schema",
+          "location": {
+            "line": 32
+          },
+          "source": "lib/shop/models.ex"
+        }
+      ],
+      "from": "constraint:embedded%3AShop.Accounts.User.Settings.Shortcut/primary-key/%5B%22id%22%5D",
+      "id": "constrains:constraint%3Aembedded%253AShop.Accounts.User.Settings.Shortcut%2Fprimary-key%2F%255B%2522id%2522%255D/column%3Aembedded%253AShop.Accounts.User.Settings.Shortcut%2Fid/",
+      "kind": "constrains",
+      "to": "column:embedded%3AShop.Accounts.User.Settings.Shortcut/id"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "ecto-schema",
+          "location": {
+            "line": 27
+          },
+          "source": "lib/shop/models.ex"
+        }
+      ],
+      "from": "constraint:table%3A%2Finvoices/foreign-key/%5B%22user_id%22%5D%2Ftable%3Aaccounts%2Fusers",
+      "id": "constrains:constraint%3Atable%253A%252Finvoices%2Fforeign-key%2F%255B%2522user_id%2522%255D%252Ftable%253Aaccounts%252Fusers/column%3Atable%253A%252Finvoices%2Fuser_id/",
+      "kind": "constrains",
+      "to": "column:table%3A%2Finvoices/user_id"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "ecto-schema",
+          "location": {
+            "line": 9
+          },
+          "source": "priv/repo/migrations/20250101000000_create_users.exs"
+        }
+      ],
+      "from": "constraint:table%3A%2Finvoices/index/invoices_by_user",
+      "id": "constrains:constraint%3Atable%253A%252Finvoices%2Findex%2Finvoices_by_user/column%3Atable%253A%252Finvoices%2Finserted_at/",
+      "kind": "constrains",
+      "to": "column:table%3A%2Finvoices/inserted_at"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "ecto-schema",
+          "location": {
+            "line": 9
+          },
+          "source": "priv/repo/migrations/20250101000000_create_users.exs"
+        }
+      ],
+      "from": "constraint:table%3A%2Finvoices/index/invoices_by_user",
+      "id": "constrains:constraint%3Atable%253A%252Finvoices%2Findex%2Finvoices_by_user/column%3Atable%253A%252Finvoices%2Fuser_id/",
+      "kind": "constrains",
+      "to": "column:table%3A%2Finvoices/user_id"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "ecto-schema",
+          "location": {
+            "line": 62
+          },
+          "source": "lib/shop/models.ex"
+        }
+      ],
+      "from": "constraint:table%3A%2Finvoices/primary-key/%5B%22id%22%5D",
+      "id": "constrains:constraint%3Atable%253A%252Finvoices%2Fprimary-key%2F%255B%2522id%2522%255D/column%3Atable%253A%252Finvoices%2Fid/",
+      "kind": "constrains",
+      "to": "column:table%3A%2Finvoices/id"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "ecto-schema",
+          "location": {
+            "line": 53
+          },
+          "source": "lib/shop/models.ex"
+        }
+      ],
+      "from": "constraint:table%3A%2Fprofiles/foreign-key/%5B%22owner%22%5D%2Ftable%3Aaccounts%2Fusers",
+      "id": "constrains:constraint%3Atable%253A%252Fprofiles%2Fforeign-key%2F%255B%2522owner%2522%255D%252Ftable%253Aaccounts%252Fusers/column%3Atable%253A%252Fprofiles%2Fowner/",
+      "kind": "constrains",
+      "to": "column:table%3A%2Fprofiles/owner"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "ecto-schema",
+          "location": {
+            "line": 52
+          },
+          "source": "lib/shop/models.ex"
+        }
+      ],
+      "from": "constraint:table%3A%2Fprofiles/primary-key/%5B%22owner%22%5D",
+      "id": "constrains:constraint%3Atable%253A%252Fprofiles%2Fprimary-key%2F%255B%2522owner%2522%255D/column%3Atable%253A%252Fprofiles%2Fowner/",
+      "kind": "constrains",
+      "to": "column:table%3A%2Fprofiles/owner"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "ecto-schema",
+          "location": {
+            "line": 25
+          },
+          "source": "lib/shop/models.ex"
+        }
+      ],
+      "from": "constraint:table%3Aaccounts%2Fusers/foreign-key/%5B%22team_id%22%5D%2FShop.Accounts.Team",
+      "id": "constrains:constraint%3Atable%253Aaccounts%252Fusers%2Fforeign-key%2F%255B%2522team_id%2522%255D%252FShop.Accounts.Team/column%3Atable%253Aaccounts%252Fusers%2Fteam_id/",
+      "kind": "constrains",
+      "to": "column:table%3Aaccounts%2Fusers/team_id"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "ecto-schema",
+          "location": {
+            "line": 19
+          },
+          "source": "lib/shop/models.ex"
+        }
+      ],
+      "from": "constraint:table%3Aaccounts%2Fusers/primary-key/%5B%22user_uuid%22%5D",
+      "id": "constrains:constraint%3Atable%253Aaccounts%252Fusers%2Fprimary-key%2F%255B%2522user_uuid%2522%255D/column%3Atable%253Aaccounts%252Fusers%2Fuser_uuid/",
+      "kind": "constrains",
+      "to": "column:table%3Aaccounts%2Fusers/user_uuid"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "ecto-schema",
+          "location": {
+            "line": 8
+          },
+          "source": "priv/repo/migrations/20250101000000_create_users.exs"
+        }
+      ],
+      "from": "constraint:table%3Aaccounts%2Fusers/unique/users_email_address_index",
+      "id": "constrains:constraint%3Atable%253Aaccounts%252Fusers%2Funique%2Fusers_email_address_index/column%3Atable%253Aaccounts%252Fusers%2Femail_address/",
+      "kind": "constrains",
+      "to": "column:table%3Aaccounts%2Fusers/email_address"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "ecto-schema",
+          "location": {
             "line": 32
           },
           "source": "lib/shop/models.ex"
@@ -1027,22 +1203,6 @@
         {
           "kind": "ecto-schema",
           "location": {
-            "line": 32
-          },
-          "source": "lib/shop/models.ex"
-        }
-      ],
-      "from": "constraint:embedded%3AShop.Accounts.User.Settings.Shortcut/primary-key/%5B%22id%22%5D",
-      "id": "constrains:constraint%3Aembedded%253AShop.Accounts.User.Settings.Shortcut%2Fprimary-key%2F%255B%2522id%2522%255D/column%3Aembedded%253AShop.Accounts.User.Settings.Shortcut%2Fid/",
-      "kind": "constrains",
-      "to": "column:embedded%3AShop.Accounts.User.Settings.Shortcut/id"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "ecto-schema",
-          "location": {
             "line": 30
           },
           "source": "lib/shop/models.ex"
@@ -1052,22 +1212,6 @@
       "id": "contains:embedded%3AShop.Accounts.User.Settings/column%3Aembedded%253AShop.Accounts.User.Settings%2Fid/",
       "kind": "contains",
       "to": "column:embedded%3AShop.Accounts.User.Settings/id"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "ecto-schema",
-          "location": {
-            "line": 31
-          },
-          "source": "lib/shop/models.ex"
-        }
-      ],
-      "from": "embedded:Shop.Accounts.User.Settings",
-      "id": "contains:embedded%3AShop.Accounts.User.Settings/column%3Aembedded%253AShop.Accounts.User.Settings%2Ftheme/",
-      "kind": "contains",
-      "to": "column:embedded%3AShop.Accounts.User.Settings/theme"
     },
     {
       "confidence": "authoritative",
@@ -1091,6 +1235,22 @@
         {
           "kind": "ecto-schema",
           "location": {
+            "line": 31
+          },
+          "source": "lib/shop/models.ex"
+        }
+      ],
+      "from": "embedded:Shop.Accounts.User.Settings",
+      "id": "contains:embedded%3AShop.Accounts.User.Settings/column%3Aembedded%253AShop.Accounts.User.Settings%2Ftheme/",
+      "kind": "contains",
+      "to": "column:embedded%3AShop.Accounts.User.Settings/theme"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "ecto-schema",
+          "location": {
             "line": 30
           },
           "source": "lib/shop/models.ex"
@@ -1100,294 +1260,6 @@
       "id": "contains:embedded%3AShop.Accounts.User.Settings/constraint%3Aembedded%253AShop.Accounts.User.Settings%2Fprimary-key%2F%255B%2522id%2522%255D/",
       "kind": "contains",
       "to": "constraint:embedded%3AShop.Accounts.User.Settings/primary-key/%5B%22id%22%5D"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "ecto-schema",
-          "location": {
-            "line": 30
-          },
-          "source": "lib/shop/models.ex"
-        }
-      ],
-      "from": "constraint:embedded%3AShop.Accounts.User.Settings/primary-key/%5B%22id%22%5D",
-      "id": "constrains:constraint%3Aembedded%253AShop.Accounts.User.Settings%2Fprimary-key%2F%255B%2522id%2522%255D/column%3Aembedded%253AShop.Accounts.User.Settings%2Fid/",
-      "kind": "constrains",
-      "to": "column:embedded%3AShop.Accounts.User.Settings/id"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "ecto-schema",
-          "location": {
-            "line": 19
-          },
-          "source": "lib/shop/models.ex"
-        }
-      ],
-      "from": "table:accounts/users",
-      "id": "contains:table%3Aaccounts%2Fusers/column%3Atable%253Aaccounts%252Fusers%2Fuser_uuid/",
-      "kind": "contains",
-      "to": "column:table%3Aaccounts%2Fusers/user_uuid"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "ecto-schema",
-          "location": {
-            "line": 20
-          },
-          "source": "lib/shop/models.ex"
-        }
-      ],
-      "from": "table:accounts/users",
-      "id": "contains:table%3Aaccounts%2Fusers/column%3Atable%253Aaccounts%252Fusers%2Femail_address/",
-      "kind": "contains",
-      "to": "column:table%3Aaccounts%2Fusers/email_address"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "ecto-schema",
-          "location": {
-            "line": 21
-          },
-          "source": "lib/shop/models.ex"
-        }
-      ],
-      "from": "table:accounts/users",
-      "id": "contains:table%3Aaccounts%2Fusers/column%3Atable%253Aaccounts%252Fusers%2Frole/",
-      "kind": "contains",
-      "to": "column:table%3Aaccounts%2Fusers/role"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "ecto-schema",
-          "location": {
-            "line": 22
-          },
-          "source": "lib/shop/models.ex"
-        }
-      ],
-      "from": "table:accounts/users",
-      "id": "contains:table%3Aaccounts%2Fusers/column%3Atable%253Aaccounts%252Fusers%2Fage/",
-      "kind": "contains",
-      "to": "column:table%3Aaccounts%2Fusers/age"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "ecto-schema",
-          "location": {
-            "line": 25
-          },
-          "source": "lib/shop/models.ex"
-        }
-      ],
-      "from": "table:accounts/users",
-      "id": "contains:table%3Aaccounts%2Fusers/column%3Atable%253Aaccounts%252Fusers%2Fteam_id/",
-      "kind": "contains",
-      "to": "column:table%3Aaccounts%2Fusers/team_id"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "ecto-schema",
-          "location": {
-            "line": 30
-          },
-          "source": "lib/shop/models.ex"
-        }
-      ],
-      "from": "table:accounts/users",
-      "id": "contains:table%3Aaccounts%2Fusers/column%3Atable%253Aaccounts%252Fusers%2Fsettings/",
-      "kind": "contains",
-      "to": "column:table%3Aaccounts%2Fusers/settings"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "ecto-schema",
-          "location": {
-            "line": 37
-          },
-          "source": "lib/shop/models.ex"
-        }
-      ],
-      "from": "table:accounts/users",
-      "id": "contains:table%3Aaccounts%2Fusers/column%3Atable%253Aaccounts%252Fusers%2Fdebug/",
-      "kind": "contains",
-      "to": "column:table%3Aaccounts%2Fusers/debug"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "ecto-schema",
-          "location": {
-            "line": 39
-          },
-          "source": "lib/shop/models.ex"
-        }
-      ],
-      "from": "table:accounts/users",
-      "id": "contains:table%3Aaccounts%2Fusers/column%3Atable%253Aaccounts%252Fusers%2Ftrace/",
-      "kind": "contains",
-      "to": "column:table%3Aaccounts%2Fusers/trace"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "ecto-schema",
-          "location": {
-            "line": 42
-          },
-          "source": "lib/shop/models.ex"
-        }
-      ],
-      "from": "table:accounts/users",
-      "id": "contains:table%3Aaccounts%2Fusers/column%3Atable%253Aaccounts%252Fusers%2Fplan/",
-      "kind": "contains",
-      "to": "column:table%3Aaccounts%2Fusers/plan"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "ecto-schema",
-          "location": {
-            "line": 44
-          },
-          "source": "lib/shop/models.ex"
-        }
-      ],
-      "from": "table:accounts/users",
-      "id": "contains:table%3Aaccounts%2Fusers/column%3Atable%253Aaccounts%252Fusers%2Flegacy_plan/",
-      "kind": "contains",
-      "to": "column:table%3Aaccounts%2Fusers/legacy_plan"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "ecto-schema",
-          "location": {
-            "line": 46
-          },
-          "source": "lib/shop/models.ex"
-        }
-      ],
-      "from": "table:accounts/users",
-      "id": "contains:table%3Aaccounts%2Fusers/column%3Atable%253Aaccounts%252Fusers%2Finserted_at/",
-      "kind": "contains",
-      "to": "column:table%3Aaccounts%2Fusers/inserted_at"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "ecto-schema",
-          "location": {
-            "line": 19
-          },
-          "source": "lib/shop/models.ex"
-        }
-      ],
-      "from": "table:accounts/users",
-      "id": "contains:table%3Aaccounts%2Fusers/constraint%3Atable%253Aaccounts%252Fusers%2Fprimary-key%2F%255B%2522user_uuid%2522%255D/",
-      "kind": "contains",
-      "to": "constraint:table%3Aaccounts%2Fusers/primary-key/%5B%22user_uuid%22%5D"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "ecto-schema",
-          "location": {
-            "line": 19
-          },
-          "source": "lib/shop/models.ex"
-        }
-      ],
-      "from": "constraint:table%3Aaccounts%2Fusers/primary-key/%5B%22user_uuid%22%5D",
-      "id": "constrains:constraint%3Atable%253Aaccounts%252Fusers%2Fprimary-key%2F%255B%2522user_uuid%2522%255D/column%3Atable%253Aaccounts%252Fusers%2Fuser_uuid/",
-      "kind": "constrains",
-      "to": "column:table%3Aaccounts%2Fusers/user_uuid"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "ecto-schema",
-          "location": {
-            "line": 54
-          },
-          "source": "lib/shop/models.ex"
-        }
-      ],
-      "from": "table:/profiles",
-      "id": "contains:table%3A%2Fprofiles/column%3Atable%253A%252Fprofiles%2Fowner/",
-      "kind": "contains",
-      "to": "column:table%3A%2Fprofiles/owner"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "ecto-schema",
-          "location": {
-            "line": 55
-          },
-          "source": "lib/shop/models.ex"
-        }
-      ],
-      "from": "table:/profiles",
-      "id": "contains:table%3A%2Fprofiles/column%3Atable%253A%252Fprofiles%2Fbio/",
-      "kind": "contains",
-      "to": "column:table%3A%2Fprofiles/bio"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "ecto-schema",
-          "location": {
-            "line": 52
-          },
-          "source": "lib/shop/models.ex"
-        }
-      ],
-      "from": "table:/profiles",
-      "id": "contains:table%3A%2Fprofiles/constraint%3Atable%253A%252Fprofiles%2Fprimary-key%2F%255B%2522owner%2522%255D/",
-      "kind": "contains",
-      "to": "constraint:table%3A%2Fprofiles/primary-key/%5B%22owner%22%5D"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "ecto-schema",
-          "location": {
-            "line": 52
-          },
-          "source": "lib/shop/models.ex"
-        }
-      ],
-      "from": "constraint:table%3A%2Fprofiles/primary-key/%5B%22owner%22%5D",
-      "id": "constrains:constraint%3Atable%253A%252Fprofiles%2Fprimary-key%2F%255B%2522owner%2522%255D/column%3Atable%253A%252Fprofiles%2Fowner/",
-      "kind": "constrains",
-      "to": "column:table%3A%2Fprofiles/owner"
     },
     {
       "confidence": "authoritative",
@@ -1411,15 +1283,15 @@
         {
           "kind": "ecto-schema",
           "location": {
-            "line": 63
+            "line": 65
           },
           "source": "lib/shop/models.ex"
         }
       ],
       "from": "table:/invoices",
-      "id": "contains:table%3A%2Finvoices/column%3Atable%253A%252Finvoices%2Fuser_id/",
+      "id": "contains:table%3A%2Finvoices/column%3Atable%253A%252Finvoices%2Finserted_at/",
       "kind": "contains",
-      "to": "column:table%3A%2Finvoices/user_id"
+      "to": "column:table%3A%2Finvoices/inserted_at"
     },
     {
       "confidence": "authoritative",
@@ -1449,9 +1321,9 @@
         }
       ],
       "from": "table:/invoices",
-      "id": "contains:table%3A%2Finvoices/column%3Atable%253A%252Finvoices%2Finserted_at/",
+      "id": "contains:table%3A%2Finvoices/column%3Atable%253A%252Finvoices%2Fupdated_at/",
       "kind": "contains",
-      "to": "column:table%3A%2Finvoices/inserted_at"
+      "to": "column:table%3A%2Finvoices/updated_at"
     },
     {
       "confidence": "authoritative",
@@ -1459,15 +1331,63 @@
         {
           "kind": "ecto-schema",
           "location": {
-            "line": 65
+            "line": 63
           },
           "source": "lib/shop/models.ex"
         }
       ],
       "from": "table:/invoices",
-      "id": "contains:table%3A%2Finvoices/column%3Atable%253A%252Finvoices%2Fupdated_at/",
+      "id": "contains:table%3A%2Finvoices/column%3Atable%253A%252Finvoices%2Fuser_id/",
       "kind": "contains",
-      "to": "column:table%3A%2Finvoices/updated_at"
+      "to": "column:table%3A%2Finvoices/user_id"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "ecto-schema",
+          "location": {
+            "line": 10
+          },
+          "source": "priv/repo/migrations/20250101000000_create_users.exs"
+        }
+      ],
+      "from": "table:/invoices",
+      "id": "contains:table%3A%2Finvoices/constraint%3Atable%253A%252Finvoices%2Fcheck%2Ftotal_positive/",
+      "kind": "contains",
+      "to": "constraint:table%3A%2Finvoices/check/total_positive"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "ecto-schema",
+          "location": {
+            "line": 27
+          },
+          "source": "lib/shop/models.ex"
+        }
+      ],
+      "from": "table:/invoices",
+      "id": "contains:table%3A%2Finvoices/constraint%3Atable%253A%252Finvoices%2Fforeign-key%2F%255B%2522user_id%2522%255D%252Ftable%253Aaccounts%252Fusers/",
+      "kind": "contains",
+      "to": "constraint:table%3A%2Finvoices/foreign-key/%5B%22user_id%22%5D%2Ftable%3Aaccounts%2Fusers"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "ecto-schema",
+          "location": {
+            "line": 9
+          },
+          "source": "priv/repo/migrations/20250101000000_create_users.exs"
+        }
+      ],
+      "from": "table:/invoices",
+      "id": "contains:table%3A%2Finvoices/constraint%3Atable%253A%252Finvoices%2Findex%2Finvoices_by_user/",
+      "kind": "contains",
+      "to": "constraint:table%3A%2Finvoices/index/invoices_by_user"
     },
     {
       "confidence": "authoritative",
@@ -1491,31 +1411,15 @@
         {
           "kind": "ecto-schema",
           "location": {
-            "line": 62
+            "line": 55
           },
           "source": "lib/shop/models.ex"
         }
       ],
-      "from": "constraint:table%3A%2Finvoices/primary-key/%5B%22id%22%5D",
-      "id": "constrains:constraint%3Atable%253A%252Finvoices%2Fprimary-key%2F%255B%2522id%2522%255D/column%3Atable%253A%252Finvoices%2Fid/",
-      "kind": "constrains",
-      "to": "column:table%3A%2Finvoices/id"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "ecto-schema",
-          "location": {
-            "line": 25
-          },
-          "source": "lib/shop/models.ex"
-        }
-      ],
-      "from": "table:accounts/users",
-      "id": "contains:table%3Aaccounts%2Fusers/constraint%3Atable%253Aaccounts%252Fusers%2Fforeign-key%2F%255B%2522team_id%2522%255D%252FShop.Accounts.Team/",
+      "from": "table:/profiles",
+      "id": "contains:table%3A%2Fprofiles/column%3Atable%253A%252Fprofiles%2Fbio/",
       "kind": "contains",
-      "to": "constraint:table%3Aaccounts%2Fusers/foreign-key/%5B%22team_id%22%5D%2FShop.Accounts.Team"
+      "to": "column:table%3A%2Fprofiles/bio"
     },
     {
       "confidence": "authoritative",
@@ -1523,15 +1427,15 @@
         {
           "kind": "ecto-schema",
           "location": {
-            "line": 25
+            "line": 54
           },
           "source": "lib/shop/models.ex"
         }
       ],
-      "from": "constraint:table%3Aaccounts%2Fusers/foreign-key/%5B%22team_id%22%5D%2FShop.Accounts.Team",
-      "id": "constrains:constraint%3Atable%253Aaccounts%252Fusers%2Fforeign-key%2F%255B%2522team_id%2522%255D%252FShop.Accounts.Team/column%3Atable%253Aaccounts%252Fusers%2Fteam_id/",
-      "kind": "constrains",
-      "to": "column:table%3Aaccounts%2Fusers/team_id"
+      "from": "table:/profiles",
+      "id": "contains:table%3A%2Fprofiles/column%3Atable%253A%252Fprofiles%2Fowner/",
+      "kind": "contains",
+      "to": "column:table%3A%2Fprofiles/owner"
     },
     {
       "confidence": "authoritative",
@@ -1555,15 +1459,15 @@
         {
           "kind": "ecto-schema",
           "location": {
-            "line": 53
+            "line": 52
           },
           "source": "lib/shop/models.ex"
         }
       ],
-      "from": "constraint:table%3A%2Fprofiles/foreign-key/%5B%22owner%22%5D%2Ftable%3Aaccounts%2Fusers",
-      "id": "constrains:constraint%3Atable%253A%252Fprofiles%2Fforeign-key%2F%255B%2522owner%2522%255D%252Ftable%253Aaccounts%252Fusers/column%3Atable%253A%252Fprofiles%2Fowner/",
-      "kind": "constrains",
-      "to": "column:table%3A%2Fprofiles/owner"
+      "from": "table:/profiles",
+      "id": "contains:table%3A%2Fprofiles/constraint%3Atable%253A%252Fprofiles%2Fprimary-key%2F%255B%2522owner%2522%255D/",
+      "kind": "contains",
+      "to": "constraint:table%3A%2Fprofiles/primary-key/%5B%22owner%22%5D"
     },
     {
       "confidence": "authoritative",
@@ -1571,15 +1475,239 @@
         {
           "kind": "ecto-schema",
           "location": {
-            "line": 53
+            "line": 22
           },
           "source": "lib/shop/models.ex"
         }
       ],
-      "from": "constraint:table%3A%2Fprofiles/foreign-key/%5B%22owner%22%5D%2Ftable%3Aaccounts%2Fusers",
-      "id": "references:constraint%3Atable%253A%252Fprofiles%2Fforeign-key%2F%255B%2522owner%2522%255D%252Ftable%253Aaccounts%252Fusers/table%3Aaccounts%2Fusers/",
-      "kind": "references",
-      "to": "table:accounts/users"
+      "from": "table:accounts/users",
+      "id": "contains:table%3Aaccounts%2Fusers/column%3Atable%253Aaccounts%252Fusers%2Fage/",
+      "kind": "contains",
+      "to": "column:table%3Aaccounts%2Fusers/age"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "ecto-schema",
+          "location": {
+            "line": 37
+          },
+          "source": "lib/shop/models.ex"
+        }
+      ],
+      "from": "table:accounts/users",
+      "id": "contains:table%3Aaccounts%2Fusers/column%3Atable%253Aaccounts%252Fusers%2Fdebug/",
+      "kind": "contains",
+      "to": "column:table%3Aaccounts%2Fusers/debug"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "ecto-schema",
+          "location": {
+            "line": 20
+          },
+          "source": "lib/shop/models.ex"
+        }
+      ],
+      "from": "table:accounts/users",
+      "id": "contains:table%3Aaccounts%2Fusers/column%3Atable%253Aaccounts%252Fusers%2Femail_address/",
+      "kind": "contains",
+      "to": "column:table%3Aaccounts%2Fusers/email_address"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "ecto-schema",
+          "location": {
+            "line": 46
+          },
+          "source": "lib/shop/models.ex"
+        }
+      ],
+      "from": "table:accounts/users",
+      "id": "contains:table%3Aaccounts%2Fusers/column%3Atable%253Aaccounts%252Fusers%2Finserted_at/",
+      "kind": "contains",
+      "to": "column:table%3Aaccounts%2Fusers/inserted_at"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "ecto-schema",
+          "location": {
+            "line": 44
+          },
+          "source": "lib/shop/models.ex"
+        }
+      ],
+      "from": "table:accounts/users",
+      "id": "contains:table%3Aaccounts%2Fusers/column%3Atable%253Aaccounts%252Fusers%2Flegacy_plan/",
+      "kind": "contains",
+      "to": "column:table%3Aaccounts%2Fusers/legacy_plan"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "ecto-schema",
+          "location": {
+            "line": 42
+          },
+          "source": "lib/shop/models.ex"
+        }
+      ],
+      "from": "table:accounts/users",
+      "id": "contains:table%3Aaccounts%2Fusers/column%3Atable%253Aaccounts%252Fusers%2Fplan/",
+      "kind": "contains",
+      "to": "column:table%3Aaccounts%2Fusers/plan"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "ecto-schema",
+          "location": {
+            "line": 21
+          },
+          "source": "lib/shop/models.ex"
+        }
+      ],
+      "from": "table:accounts/users",
+      "id": "contains:table%3Aaccounts%2Fusers/column%3Atable%253Aaccounts%252Fusers%2Frole/",
+      "kind": "contains",
+      "to": "column:table%3Aaccounts%2Fusers/role"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "ecto-schema",
+          "location": {
+            "line": 30
+          },
+          "source": "lib/shop/models.ex"
+        }
+      ],
+      "from": "table:accounts/users",
+      "id": "contains:table%3Aaccounts%2Fusers/column%3Atable%253Aaccounts%252Fusers%2Fsettings/",
+      "kind": "contains",
+      "to": "column:table%3Aaccounts%2Fusers/settings"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "ecto-schema",
+          "location": {
+            "line": 25
+          },
+          "source": "lib/shop/models.ex"
+        }
+      ],
+      "from": "table:accounts/users",
+      "id": "contains:table%3Aaccounts%2Fusers/column%3Atable%253Aaccounts%252Fusers%2Fteam_id/",
+      "kind": "contains",
+      "to": "column:table%3Aaccounts%2Fusers/team_id"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "ecto-schema",
+          "location": {
+            "line": 39
+          },
+          "source": "lib/shop/models.ex"
+        }
+      ],
+      "from": "table:accounts/users",
+      "id": "contains:table%3Aaccounts%2Fusers/column%3Atable%253Aaccounts%252Fusers%2Ftrace/",
+      "kind": "contains",
+      "to": "column:table%3Aaccounts%2Fusers/trace"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "ecto-schema",
+          "location": {
+            "line": 19
+          },
+          "source": "lib/shop/models.ex"
+        }
+      ],
+      "from": "table:accounts/users",
+      "id": "contains:table%3Aaccounts%2Fusers/column%3Atable%253Aaccounts%252Fusers%2Fuser_uuid/",
+      "kind": "contains",
+      "to": "column:table%3Aaccounts%2Fusers/user_uuid"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "ecto-schema",
+          "location": {
+            "line": 25
+          },
+          "source": "lib/shop/models.ex"
+        }
+      ],
+      "from": "table:accounts/users",
+      "id": "contains:table%3Aaccounts%2Fusers/constraint%3Atable%253Aaccounts%252Fusers%2Fforeign-key%2F%255B%2522team_id%2522%255D%252FShop.Accounts.Team/",
+      "kind": "contains",
+      "to": "constraint:table%3Aaccounts%2Fusers/foreign-key/%5B%22team_id%22%5D%2FShop.Accounts.Team"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "ecto-schema",
+          "location": {
+            "line": 19
+          },
+          "source": "lib/shop/models.ex"
+        }
+      ],
+      "from": "table:accounts/users",
+      "id": "contains:table%3Aaccounts%2Fusers/constraint%3Atable%253Aaccounts%252Fusers%2Fprimary-key%2F%255B%2522user_uuid%2522%255D/",
+      "kind": "contains",
+      "to": "constraint:table%3Aaccounts%2Fusers/primary-key/%5B%22user_uuid%22%5D"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "ecto-schema",
+          "location": {
+            "line": 8
+          },
+          "source": "priv/repo/migrations/20250101000000_create_users.exs"
+        }
+      ],
+      "from": "table:accounts/users",
+      "id": "contains:table%3Aaccounts%2Fusers/constraint%3Atable%253Aaccounts%252Fusers%2Funique%2Fusers_email_address_index/",
+      "kind": "contains",
+      "to": "constraint:table%3Aaccounts%2Fusers/unique/users_email_address_index"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "ecto-schema",
+          "location": {
+            "line": 27
+          },
+          "source": "lib/shop/models.ex"
+        }
+      ],
+      "from": "column:table%3A%2Finvoices/user_id",
+      "id": "foreign-key:column%3Atable%253A%252Finvoices%2Fuser_id/column%3Atable%253Aaccounts%252Fusers%2Fuser_uuid/constraint%3Atable%253A%252Finvoices%2Fforeign-key%2F%255B%2522user_id%2522%255D%252Ftable%253Aaccounts%252Fusers",
+      "kind": "foreign-key",
+      "to": "column:table%3Aaccounts%2Fusers/user_uuid"
     },
     {
       "confidence": "authoritative",
@@ -1608,38 +1736,6 @@
           "source": "lib/shop/models.ex"
         }
       ],
-      "from": "table:/invoices",
-      "id": "contains:table%3A%2Finvoices/constraint%3Atable%253A%252Finvoices%2Fforeign-key%2F%255B%2522user_id%2522%255D%252Ftable%253Aaccounts%252Fusers/",
-      "kind": "contains",
-      "to": "constraint:table%3A%2Finvoices/foreign-key/%5B%22user_id%22%5D%2Ftable%3Aaccounts%2Fusers"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "ecto-schema",
-          "location": {
-            "line": 27
-          },
-          "source": "lib/shop/models.ex"
-        }
-      ],
-      "from": "constraint:table%3A%2Finvoices/foreign-key/%5B%22user_id%22%5D%2Ftable%3Aaccounts%2Fusers",
-      "id": "constrains:constraint%3Atable%253A%252Finvoices%2Fforeign-key%2F%255B%2522user_id%2522%255D%252Ftable%253Aaccounts%252Fusers/column%3Atable%253A%252Finvoices%2Fuser_id/",
-      "kind": "constrains",
-      "to": "column:table%3A%2Finvoices/user_id"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "ecto-schema",
-          "location": {
-            "line": 27
-          },
-          "source": "lib/shop/models.ex"
-        }
-      ],
       "from": "constraint:table%3A%2Finvoices/foreign-key/%5B%22user_id%22%5D%2Ftable%3Aaccounts%2Fusers",
       "id": "references:constraint%3Atable%253A%252Finvoices%2Fforeign-key%2F%255B%2522user_id%2522%255D%252Ftable%253Aaccounts%252Fusers/table%3Aaccounts%2Fusers/",
       "kind": "references",
@@ -1651,111 +1747,15 @@
         {
           "kind": "ecto-schema",
           "location": {
-            "line": 27
+            "line": 53
           },
           "source": "lib/shop/models.ex"
         }
       ],
-      "from": "column:table%3A%2Finvoices/user_id",
-      "id": "foreign-key:column%3Atable%253A%252Finvoices%2Fuser_id/column%3Atable%253Aaccounts%252Fusers%2Fuser_uuid/constraint%3Atable%253A%252Finvoices%2Fforeign-key%2F%255B%2522user_id%2522%255D%252Ftable%253Aaccounts%252Fusers",
-      "kind": "foreign-key",
-      "to": "column:table%3Aaccounts%2Fusers/user_uuid"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "ecto-schema",
-          "location": {
-            "line": 9
-          },
-          "source": "priv/repo/migrations/20250101000000_create_users.exs"
-        }
-      ],
-      "from": "table:/invoices",
-      "id": "contains:table%3A%2Finvoices/constraint%3Atable%253A%252Finvoices%2Findex%2Finvoices_by_user/",
-      "kind": "contains",
-      "to": "constraint:table%3A%2Finvoices/index/invoices_by_user"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "ecto-schema",
-          "location": {
-            "line": 9
-          },
-          "source": "priv/repo/migrations/20250101000000_create_users.exs"
-        }
-      ],
-      "from": "constraint:table%3A%2Finvoices/index/invoices_by_user",
-      "id": "constrains:constraint%3Atable%253A%252Finvoices%2Findex%2Finvoices_by_user/column%3Atable%253A%252Finvoices%2Fuser_id/",
-      "kind": "constrains",
-      "to": "column:table%3A%2Finvoices/user_id"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "ecto-schema",
-          "location": {
-            "line": 9
-          },
-          "source": "priv/repo/migrations/20250101000000_create_users.exs"
-        }
-      ],
-      "from": "constraint:table%3A%2Finvoices/index/invoices_by_user",
-      "id": "constrains:constraint%3Atable%253A%252Finvoices%2Findex%2Finvoices_by_user/column%3Atable%253A%252Finvoices%2Finserted_at/",
-      "kind": "constrains",
-      "to": "column:table%3A%2Finvoices/inserted_at"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "ecto-schema",
-          "location": {
-            "line": 10
-          },
-          "source": "priv/repo/migrations/20250101000000_create_users.exs"
-        }
-      ],
-      "from": "table:/invoices",
-      "id": "contains:table%3A%2Finvoices/constraint%3Atable%253A%252Finvoices%2Fcheck%2Ftotal_positive/",
-      "kind": "contains",
-      "to": "constraint:table%3A%2Finvoices/check/total_positive"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "ecto-schema",
-          "location": {
-            "line": 8
-          },
-          "source": "priv/repo/migrations/20250101000000_create_users.exs"
-        }
-      ],
-      "from": "table:accounts/users",
-      "id": "contains:table%3Aaccounts%2Fusers/constraint%3Atable%253Aaccounts%252Fusers%2Funique%2Fusers_email_address_index/",
-      "kind": "contains",
-      "to": "constraint:table%3Aaccounts%2Fusers/unique/users_email_address_index"
-    },
-    {
-      "confidence": "authoritative",
-      "evidence": [
-        {
-          "kind": "ecto-schema",
-          "location": {
-            "line": 8
-          },
-          "source": "priv/repo/migrations/20250101000000_create_users.exs"
-        }
-      ],
-      "from": "constraint:table%3Aaccounts%2Fusers/unique/users_email_address_index",
-      "id": "constrains:constraint%3Atable%253Aaccounts%252Fusers%2Funique%2Fusers_email_address_index/column%3Atable%253Aaccounts%252Fusers%2Femail_address/",
-      "kind": "constrains",
-      "to": "column:table%3Aaccounts%2Fusers/email_address"
+      "from": "constraint:table%3A%2Fprofiles/foreign-key/%5B%22owner%22%5D%2Ftable%3Aaccounts%2Fusers",
+      "id": "references:constraint%3Atable%253A%252Fprofiles%2Fforeign-key%2F%255B%2522owner%2522%255D%252Ftable%253Aaccounts%252Fusers/table%3Aaccounts%2Fusers/",
+      "kind": "references",
+      "to": "table:accounts/users"
     }
   ],
   "schema": "database/v0"
