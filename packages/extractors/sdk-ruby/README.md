@@ -12,8 +12,9 @@ Ruby still maintained upstream, and depends on Ruby's standard library alone. It
 passes every tier of the
 [conformance suite](../../../docs/contracts/extractors.md#conformance)
 (`.sdks/ruby.yaml`; the cases Ruby rules out are declared in
-[`gaps.json`](../../schemas/fixtures/sdk/gaps.json)). It isn't published yet.
-Why it is built this way is [below](#why-it-is-built-this-way).
+[`gaps.json`](../../schemas/fixtures/sdk/gaps.json)). Every release attaches it
+as a gem ([installing](#installing)). Why it is built this way is
+[below](#why-it-is-built-this-way).
 
 ```ruby
 require "githubnext/projections"
@@ -48,6 +49,24 @@ leads the summary with it
 (`Listing the routes failed: bin/rails exited with exit code 1`). A command
 `Kernel#system` ran with `exception: true` is said by how it ended
 (`A command exited with exit code 1`), never by its command line.
+
+## Installing
+
+Until rubygems.org publishing is approved, every release attaches the gem,
+`githubnext-projections-<version>.gem`, with its `.sha256`. Use the version of
+the Projections that runs your extractor (`projections --version`). With
+Bundler, take it from the release's tag:
+
+```ruby
+gem "githubnext-projections", git: "https://github.com/githubnext/projections",
+                              tag: "vVERSION", glob: "packages/extractors/sdk-ruby/*.gemspec"
+```
+
+or install the attached gem, `gem install ./githubnext-projections-VERSION.gem`.
+It needs Ruby 3.3 or later, and nothing but what Ruby installs: its standard
+library and Fiddle. The release proof installs the gem and runs an extractor and
+an extension test on it before the release attaches it
+([RubyGems publishing](../../../docs/maintainers/rubygems-publishing.md)).
 
 ## What's in it
 

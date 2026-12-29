@@ -152,3 +152,16 @@ a team installs the wheels with pip from a directory of its own
 The `python-dists` gate builds and proves them on every change to them, and the
 release proof does it again, installing the wheels it attaches into a fresh
 virtual environment and running extractors from them.
+
+## The Ruby extractor SDK
+
+The Ruby extractor SDK ships as a release asset too, until rubygems.org
+publishing is approved: every release attaches
+`githubnext-projections-<version>.gem`, at the CLI's version, which a team
+installs from the release or adds with Bundler's `git:` and `glob:`
+([installing](../../packages/extractors/sdk-ruby/README.md#installing)). It
+depends on what Ruby installs alone, from Ruby 3.3
+([why it is built this way](../../packages/extractors/sdk-ruby/README.md#why-it-is-built-this-way)).
+The `ruby` gate builds and proves the gem on every change, and the release proof
+does it again on the attached gem
+([RubyGems publishing](../maintainers/rubygems-publishing.md)).

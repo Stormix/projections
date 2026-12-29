@@ -35,9 +35,13 @@ export function rubyProjects(root: string, inside: readonly string[]): string[] 
 const rubyUnits = (context: GateContext) =>
   context.units.filter(unit => unit.kinds.includes('ruby') && (!context.affected || context.affected.changed.includes(unit.path)))
 
+/** The script that builds the Ruby SDK's gem and proves it, as the release does. */
+const gemCheck = 'packages/extractors/sdk-ruby/scripts/check-gem.mjs'
+
 /**
- * Each Ruby project's files parse, and its library loads, each without a warning (`rake check`); without Ruby, a
- * problem in CI and a skip elsewhere.
+ * Each Ruby project's files parse, and its library loads, each without a warning (`rake check`), and the Ruby SDK's gem
+ * built and proved as the release builds it, except in `check --fast`, which builds nothing and may run on a runner's own
+ * Ruby, older than the gem's floor; without Ruby, a problem in CI and a skip elsewhere.
  */
 export function rubyPlan(context: GateContext): Plan {
   const units = rubyUnits(context)
@@ -46,5 +50,8 @@ export function rubyPlan(context: GateContext): Plan {
     if (!process.env.CI) return {skip: 'needs Ruby, 3.3 or newer (https://www.ruby-lang.org/en/downloads/)'}
     return {internal: () => [{file: undefined, line: undefined, message: 'No Ruby is installed, so the Ruby projects went unchecked'}]}
   }
-  return {commands: units.map(unit => ({argv: rake('check'), cwd: unit.path}))}
+  const sdk = !context.fast && units.some(unit => existsSync(join(context.root, unit.path, 'scripts/check-gem.mjs')))
+  return {
+    commands: [...units.map(unit => ({argv: rake('check'), cwd: unit.path})), ...(sdk ? [{argv: ['node', gemCheck]}] : [])],
+  }
 }

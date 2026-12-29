@@ -27,7 +27,9 @@ name: Release proof
 # until PyPI publishing is configured (docs/maintainers/pypi-publishing.md), proves them on Python 3.9, the SDK's floor,
 # by installing the wheels into a fresh virtual environment and running extractors from them, and attaches each with
 # its .sha256.
-# dist hosts and announces the release only
+# The gem-package job builds the Ruby extractor SDK's gem, proves it on Ruby 3.3, the SDK's floor, and attaches it as
+# githubnext-projections-<version>.gem with its .sha256; teams install it from the release until rubygems.org publishing
+# is approved (docs/maintainers/rubygems-publishing.md). dist hosts and announces the release only
 # after every proof passes and a person approves it (release-approval.yml, which
 # attests every asset); a dry run runs the proofs without publishing.
 on:
@@ -423,3 +425,48 @@ jobs:
           path: |
             release/*.nupkg
             release/*.nupkg.sha256
+  gem-package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v6.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6.5.0
+        with:
+          node-version-file: .node-version
+      # The SDK's floor, which the gem is built and proved on.
+      - uses: ruby/setup-ruby@v1.349.0
+        with:
+          ruby-version: '3.3'
+      - name: Check the version
+        shell: bash
+        # Only the tag, not the plan, which can exceed Linux's 128 KiB limit on one environment variable.
+        env:
+          TAG: ${{ inputs.plan && fromJson(inputs.plan).announcement_tag || '' }}
+        run: |
+          set -euo pipefail
+          npm ci --ignore-scripts --no-audit --no-fund
+          # Every shipped manifest, the gem's version.rb among them, carries the tag's version. A dry run has no tag.
+          tag="$TAG"
+          npm run --silent tools -- version ${tag:+--tag "$tag"}
+      - name: Build and prove the gem
+        shell: bash
+        run: |
+          set -euo pipefail
+          node packages/extractors/sdk-ruby/scripts/release-asset.mjs release
+          asset="$(cat release/asset-name)"
+          echo "ASSET=$asset" >> "$GITHUB_ENV"
+          rm release/asset-name
+          # The SDK's library alone at the release's version, installed by RubyGems into an empty directory, running an
+          # extractor and an extension test outside the repository.
+          node packages/extractors/sdk-ruby/scripts/check-gem.mjs --gem "release/$asset"
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: artifacts-gem-package
+          if-no-files-found: error
+          path: |
+            release/${{ env.ASSET }}
+            release/${{ env.ASSET }}.sha256

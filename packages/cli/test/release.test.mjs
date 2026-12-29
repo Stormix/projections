@@ -86,7 +86,7 @@ test('dist releases every target natively with attestations, no source tarball a
   assert.equal(setting(toml, 'publish-prereleases'), 'true')
   assert.equal(
     setting(toml, 'post-announce-jobs'),
-    '["./schemas-pages", "./publish-schemas", "./publish-npm", "./publish-nuget", "./publish-packagist", "./publish-hex", "./publish-pypi", "./tag-go-module", "./move-major-tag"]',
+    '["./schemas-pages", "./publish-schemas", "./publish-npm", "./publish-nuget", "./publish-packagist", "./publish-hex", "./publish-pypi", "./publish-rubygems", "./tag-go-module", "./move-major-tag"]',
   )
 })
 
@@ -96,7 +96,7 @@ test('the generated workflow pins every action and announces only after every pr
     if (job.uses) {
       assert.match(
         job.uses,
-        /^\$\/\.github\/workflows\/(release-inputs|release-proof|release-approval|schemas-pages|publish-schemas|publish-npm|publish-nuget|publish-packagist|publish-hex|publish-pypi|tag-go-module|move-major-tag)\.yml$/u,
+        /^\$\/\.github\/workflows\/(release-inputs|release-proof|release-approval|schemas-pages|publish-schemas|publish-npm|publish-nuget|publish-packagist|publish-hex|publish-pypi|publish-rubygems|tag-go-module|move-major-tag)\.yml$/u,
         name,
       )
     }
@@ -134,6 +134,7 @@ test('the generated workflow pins every action and announces only after every pr
     ['custom-publish-packagist', {actions: 'write', attestations: 'read', contents: 'read'}],
     ['custom-publish-hex', {actions: 'write', attestations: 'read', contents: 'read', 'id-token': 'write'}],
     ['custom-publish-pypi', {actions: 'write', attestations: 'read', contents: 'read', 'id-token': 'write'}],
+    ['custom-publish-rubygems', {actions: 'write', attestations: 'read', contents: 'read', 'id-token': 'write'}],
   ]) {
     assert.deepEqual(release.jobs[job].needs, ['plan', 'announce'], job)
     assert.deepEqual(release.jobs[job].permissions, permissions, job)
@@ -1250,6 +1251,104 @@ process.exit(Number(process.env.TWINE_STATUS || 0))
     audience.calls.some(call => call.url.startsWith('https://oidc.example/')),
     false,
     'no OIDC token for an audience the server chose',
+  )
+})
+
+test('every release attaches the Ruby SDK as a gem, built and proved on Ruby 3.3, its floor', async () => {
+  const {steps, permissions} = (await workflow('release-proof.yml')).jobs['gem-package']
+  assert.deepEqual(permissions, {contents: 'read'})
+  assert.equal(steps.find(step => step.uses?.startsWith('ruby/setup-ruby@')).with['ruby-version'], '3.3', "the SDK's floor")
+  const check = steps.find(step => step.name === 'Check the version')
+  assert.match(check.env.TAG, /fromJson\(inputs\.plan\)\.announcement_tag/u)
+  assert.match(check.run, /tools -- version \$\{tag:\+--tag "\$tag"\}/u)
+  const build = steps.find(step => step.name === 'Build and prove the gem').run
+  assert.match(build, /node packages\/extractors\/sdk-ruby\/scripts\/release-asset\.mjs release\n/u)
+  assert.match(build, /node packages\/extractors\/sdk-ruby\/scripts\/check-gem\.mjs --gem "release\/\$asset"/u)
+  const upload = steps.at(-1)
+  assert.equal(upload.with.name, 'artifacts-gem-package', 'announce publishes every artifacts-* artifact')
+  assert.deepEqual(upload.with.path.trim().split('\n'), ['release/${{ env.ASSET }}', 'release/${{ env.ASSET }}.sha256'])
+})
+
+test('rubygems.org publishing is inert until configured, needs a protected environment, and publishes only the attested gem', async t => {
+  const rubygems = await workflow('publish-rubygems.yml')
+  assert.deepEqual(rubygems.permissions, {})
+  assert.deepEqual(Object.keys(rubygems.on).toSorted(), ['workflow_call', 'workflow_dispatch'])
+  const {configured, dispatch, publish} = rubygems.jobs
+  assert.equal(configured.steps[0].env.METHOD, '${{ vars.RUBYGEMS_PUBLISHING }}')
+  assert.match(configured.steps[0].run, /^\s+trusted\)$/mu, 'trusted publishing is the only method')
+  assert.equal(configured.steps[0].env.OWNER, '${{ vars.RUBYGEMS_OWNER }}')
+  assert.match(configured.steps[0].run, /if \[ -z "\$OWNER" \]; then\n.*\n\s+exit 1/u, 'no owner, no publish')
+  assert.deepEqual(configured.permissions, {actions: 'read'})
+  const protection = configured.steps[1]
+  assert.equal(protection.if, "steps.check.outputs.ready == 'true'")
+  assert.deepEqual(protection.env, {GH_TOKEN: '${{ github.token }}', ENVIRONMENT: 'rubygems', TAGS: 'v*.*.*'})
+  await assertEnvironmentCheck(t, protection.run, 'rubygems')
+  assert.match(dispatch.if, /needs\.configured\.outputs\.ready == 'true'/u)
+  assert.match(dispatch.steps[0].run, /gh workflow run publish-rubygems\.yml --repo "\$REPOSITORY" --ref "\$TAG" -f tag="\$TAG"/u)
+  assert.match(publish.if, /needs\.configured\.outputs\.ready == 'true' && inputs\.tag != ''/u)
+  assert.equal(publish.environment, 'rubygems')
+  assert.deepEqual(publish.permissions, {contents: 'read', attestations: 'read', 'id-token': 'write'})
+  for (const step of publish.steps) {
+    assert.equal(step.uses, undefined, 'it uses no action, so no action sees the key')
+    if (step.run) assert.equal(step.run.includes('${{'), false, 'Expressions must enter through environment, not shell text')
+  }
+  const names = publish.steps.map(step => step.name ?? step.id)
+  assert.ok(
+    names.indexOf("Download and verify the release's gem") < names.indexOf('Publish with trusted publishing'),
+    'verified before a key exists',
+  )
+  const verify = publish.steps.find(step => step.name === "Download and verify the release's gem").run
+  assert.match(verify, /sha256sum --check --strict/u)
+  assert.match(verify, /githubnext-projections-"\$VERSION"\.gem\)/u, "only this release's version")
+  assert.match(verify, /gh attestation verify "\$package" --repo "\$REPOSITORY"/u)
+  const push = publish.steps.at(-1).run
+  assert.match(push, /audience=rubygems\.org/u)
+  assert.match(push, /\/api\/v1\/oidc\/trusted_publisher\/exchange_token/u)
+  assert.equal(publish.steps.at(-1).env.OWNER, '${{ vars.RUBYGEMS_OWNER }}')
+  assert.match(push, /--arg owner "\$OWNER" '\{jwt: \$jwt, owner: \$owner\}'/u, "a first push needs the pending publisher's owner")
+  assert.match(push, /GEM_HOST_API_KEY="\$key" gem push "\$package"/u)
+  assert.match(push, /any\(\.\[\]\?; \.number == \$version\)/u, 'a version already published is left as it is')
+})
+
+test('the gem proof expects the files Git tracks, less any deleted but not yet staged', async t => {
+  const {trackedFiles} = await import('../../extractors/sdk-ruby/scripts/check-gem.mjs')
+  const repository = await mkdtemp(path.join(tmpdir(), 'projections-ruby-tracked-'))
+  t.after(() => rm(repository, {recursive: true, force: true}))
+  await mkdir(path.join(repository, 'lib/x'), {recursive: true})
+  for (const file of ['README.md', 'LICENSE', 'lib/x.rb', 'lib/x/unused.rb', 'lib/x/untracked.rb']) {
+    await writeFile(path.join(repository, file), '')
+  }
+  const git = (...args) => spawnSync('git', args, {cwd: repository, encoding: 'utf8'})
+  git('init', '-q')
+  git('add', 'README.md', 'LICENSE', 'lib/x.rb', 'lib/x/unused.rb')
+  await rm(path.join(repository, 'lib/x/unused.rb'))
+  assert.deepEqual(trackedFiles(repository), ['LICENSE', 'README.md', 'lib/x.rb'])
+})
+
+test("the gem proof refuses a gem whose version, Ruby, dependencies or files aren't the release's", async () => {
+  const {expected, gemProblems} = await import('../../extractors/sdk-ruby/scripts/check-gem.mjs')
+  const files = ['LICENSE', 'README.md', 'lib/githubnext/projections.rb', 'lib/githubnext/projections/version.rb']
+  const facts = {...expected, version: '1.2.3', files}
+  assert.deepEqual(gemProblems(facts, '1.2.3', files), [])
+  assert.deepEqual(
+    gemProblems(
+      {
+        ...facts,
+        version: '1.2.2',
+        requiredRuby: '>= 3.2',
+        dependencies: [...expected.dependencies, ['json', '>= 0']],
+        files: [...files.slice(0, 3), 'test/run_test.rb'],
+      },
+      '1.2.3',
+      files,
+    ),
+    [
+      'requiredRuby is ">= 3.2", not ">= 3.3"',
+      'dependencies is [["fiddle","~> 1.1, >= 1.1.1"],["json",">= 0"]], not [["fiddle","~> 1.1, >= 1.1.1"]]',
+      'version is "1.2.2", not "1.2.3"',
+      "the gem holds test/run_test.rb, which isn't the SDK's library, README or license",
+      'the gem lacks lib/githubnext/projections/version.rb',
+    ],
   )
 })
 

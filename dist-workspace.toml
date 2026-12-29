@@ -65,7 +65,10 @@ publish-jobs = ["./release-approval"]
 # through hex.pm's workload identity, or an API key for the first release), the Python distributions the release
 # attached to PyPI (publish-pypi.yml, docs/maintainers/pypi-publishing.md; inert until PyPI publishing is configured,
 # then it dispatches itself as publish-nuget.yml does, verifies the release's attestations and publishes through PyPI's
-# trusted publishing), the Go extractor SDK is tagged
+# trusted publishing), the Ruby
+# extractor SDK's gem the release attached to rubygems.org (publish-rubygems.yml, docs/maintainers/rubygems-publishing.md;
+# inert until rubygems.org publishing is approved, then it dispatches itself and verifies the release's attestation as
+# publish-nuget.yml does), the Go extractor SDK is tagged
 # packages/extractors/sdk-go/<tag> so `go get` resolves it (tag-go-module.yml), and a stable release moves its major
 # version tag, v0, which `uses: githubnext/projections@v0` follows (move-major-tag.yml).
 post-announce-jobs = [
@@ -76,6 +79,7 @@ post-announce-jobs = [
   "./publish-packagist",
   "./publish-hex",
   "./publish-pypi",
+  "./publish-rubygems",
   "./tag-go-module",
   "./move-major-tag",
 ]
@@ -90,6 +94,7 @@ publish-nuget = { actions = "write", attestations = "read", contents = "read", i
 publish-packagist = { actions = "write", attestations = "read", contents = "read" }
 publish-hex = { actions = "write", attestations = "read", contents = "read", id-token = "write" }
 publish-pypi = { actions = "write", attestations = "read", contents = "read", id-token = "write" }
+publish-rubygems = { actions = "write", attestations = "read", contents = "read", id-token = "write" }
 tag-go-module = { contents = "write" }
 move-major-tag = { contents = "read" }
 
