@@ -17,7 +17,8 @@ pub const STAGE_DIRECTIVES: &str = "graphql-schema/directives";
 
 /// One declaration of the schema, an `api/v0` entity, with the directives applied to it and its description, as the
 /// documents write them, so a stage reads a convention kept there (an `@internal` directive, an owner in a
-/// description).
+/// description). The entity's `data` is in the form [`projections_extractor_sdk::numbers::parse`] reads, which the
+/// extraction's writer writes.
 pub struct Declaration {
     pub entity: Value,
     pub directives: Vec<Directive>,

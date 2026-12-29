@@ -47,6 +47,8 @@ mod options;
 mod parser;
 mod print;
 mod schema;
+#[cfg(feature = "scripts")]
+pub mod script;
 mod syntax;
 mod values;
 

@@ -4228,6 +4228,47 @@ fn sql_schema_composed_by_a_script_runs_with_trust() {
 }
 
 #[test]
+fn graphql_schema_composed_by_a_script_runs_with_trust() {
+    let root = tempfile::tempdir().unwrap();
+    git(root.path(), &["init", "--template=", "--quiet"]);
+    fs::write(
+        root.path().join("schema.graphql"),
+        "directive @internal on FIELD_DEFINITION\n\ntype Query {\n  me: String\n  debug: String @internal\n}\n",
+    )
+    .unwrap();
+    fs::create_dir_all(root.path().join(".projections")).unwrap();
+    fs::write(
+        root.path().join(".projections/graphql.json"),
+        serde_json::to_vec(&json!({"id": "graphql", "renderer": "api",
+            "extractor": {"builtin": "graphql-schema", "script": "scripts/graphql.star"}}))
+        .unwrap(),
+    )
+    .unwrap();
+    fs::create_dir_all(root.path().join("scripts")).unwrap();
+    fs::write(
+        root.path().join("scripts/graphql.star"),
+        "load('@projections/graphql', 'graphql')\nload('@projections/sdk/extractor', 'stage')\n\ndef pipeline(options, inputs):\n    return graphql.defaults(options).after(graphql.DIRECTIVES, stage('acme/internal', internal))\n\ndef internal(context):\n    for declaration in context.declarations(kind = 'field'):\n        if [d for d in declaration['directives'] if d['name'] == 'internal']:\n            context.remove(declaration['id'])\n",
+    )
+    .unwrap();
+    let head = commit(root.path());
+    let untrusted = crate::support::runner(root.path().into(), false).with_executable(env!("CARGO_BIN_EXE_projections"));
+    let refused = untrusted.show("graphql", &head, None).unwrap_err();
+    assert!(format!("{refused:#}").contains("--trust"), "{refused:#}");
+
+    let runner = crate::support::runner(root.path().into(), true).with_executable(env!("CARGO_BIN_EXE_projections"));
+    let shown = runner.show("graphql", &head, None).unwrap_or_else(|error| panic!("{error:#}"));
+    let ids: Vec<&str> = shown["extraction"]["entities"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|entity| entity["id"].as_str())
+        .collect();
+    assert!(ids.contains(&"type:Query.me"), "{ids:?}");
+    assert!(!ids.contains(&"type:Query.debug"), "{ids:?}");
+    assert_eq!(shown["provenance"]["extractor"]["id"], "graphql-schema");
+}
+
+#[test]
 fn a_failing_script_points_at_its_line() {
     let root = scripted_repository("operation['data']['verb'] == 'POST'");
     let head = commit(root.path());

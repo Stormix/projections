@@ -7,7 +7,7 @@ use crate::api::Declaration;
 use crate::print::{argument_list_text, arguments_text, directive_text, input_value_text, type_text, value_text};
 use crate::schema::Schema;
 use crate::syntax::{Directive, DirectiveDefinition, EnumValue, Field, InputValue, Location, TypeDefinition, TypeKind};
-use projections_extractor_sdk::relationship;
+use projections_extractor_sdk::{numbers, relationship};
 use serde_json::{Map, Value, json};
 
 /// The ID of the `schema` declaration.
@@ -145,9 +145,14 @@ fn repeated_order(directives: &[Directive]) -> Option<Value> {
 
 /// A declaration, with the directives applied to it in order (`data.directives`) when one is applied more than once:
 /// its attribute holds every application, but not how they interleave with the others, which can matter to a server.
+/// Its `data` is in the form [`numbers::parse`] reads, which the extraction's writer writes: a description that starts
+/// with the integer mark is written as the schema wrote it, never as a number.
 fn declaration(mut entity: Value, directives: &[Directive], description: Option<&String>) -> Declaration {
     if let Some(order) = repeated_order(directives) {
         entity["data"]["directives"] = order;
+    }
+    if let Ok(data) = numbers::parse(&entity["data"].to_string()) {
+        entity["data"] = data;
     }
     Declaration {
         entity,
