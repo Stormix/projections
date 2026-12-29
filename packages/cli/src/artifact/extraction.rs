@@ -35,7 +35,7 @@ pub(super) fn sha256_digest(value: &Value, label: &str) -> Result<String> {
 
 /// The extractor identity a definition records in provenance.
 pub fn extractor_id(definition: &Value) -> &str {
-    definition["extractor"].as_str().unwrap_or("executable")
+    crate::extractors::builtin(definition).unwrap_or("executable")
 }
 
 /// Validates a saved extraction (`projections.extraction` version 0).

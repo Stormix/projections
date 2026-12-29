@@ -27,7 +27,7 @@ export function extractorOptions(ownDefinition: Definition, others: readonly Def
   const extractorOrigin = (item: Definition) =>
     typeof item.extractor === 'string'
       ? `Built-in · ${item.extractor}`
-      : code(partPath(item, 'extractor'), item.extractor.command.join(' '))
+      : code(partPath(item, 'extractor'), 'script' in item.extractor ? item.extractor.script : item.extractor.command.join(' '))
   const builtinExtractors = new Set<string>()
   return [
     {value: 'own', label: "This projection's extractor", origin: extractorOrigin(ownDefinition), group: 'Definition'},

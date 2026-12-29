@@ -20,6 +20,9 @@ test('the files a definition declares', () => {
   assert.deepEqual(declaredFiles({id: 'x', extractor: 'a', comparator: 'x.comparator.yaml', renderer: 'graph'}), ['x.comparator.yaml'])
   // Never outside the repository.
   assert.deepEqual(declaredFiles({id: 'x', extractor: {command: ['node', '../escape.js']}, renderer: 'graph'}), [])
+  // A Starlark script is a path even when it starts with a hyphen; a command's option isn't a file.
+  assert.deepEqual(declaredFiles({id: 'x', extractor: {builtin: 'openapi-spec', script: '-rules.star'}, renderer: 'api'}), ['-rules.star'])
+  assert.deepEqual(declaredFiles({id: 'x', extractor: {command: ['python', '-m', 'tool']}, renderer: 'graph'}), [])
 })
 
 test("a nested project's files, repository-relative: its paths are relative to it", () => {

@@ -13,7 +13,7 @@ definitions into [`packages/schemas/schemas/definition/v0.json`](../../../packag
 | `id` | [`identifier`](#identifier) | Yes |  |
 | `title` | string |  | At least 1 character. |
 | `description` | string |  | At least 1 character. |
-| `extractor` | string or object | Yes |  |
+| `extractor` | string or [`commandExtractor`](#commandextractor) or [`scriptedExtractor`](#scriptedextractor) | Yes | A built-in extractor's ID, a command extractor, or a built-in composed by a Starlark script. |
 | `comparator` | [`builtinComparator`](#builtincomparator) or [`comparatorFile`](#comparatorfile) or object or object or object |  | How changes are matched, explained and ordered. A built-in comparator's ID (`api-compatibility`) or an object with `builtin` names a comparator that ships with the CLI; a path or an object with `file` names a custom comparator file (`comparator.yaml` or `<name>.comparator.yaml`); an object with neither is the default comparator, with its options. Omitted, the default comparator with no options. |
 | `renderer` | [`renderer`](#renderer) | Yes |  |
 | `inputs` | [`data`](extraction.md#data) |  |  |
@@ -59,6 +59,31 @@ Type: array of [`path`](#path). At most 256 items. Items are unique.
 | `order` | object |  |  |
 | `order.by` | string | Yes | Pattern `^(?:dependents\|data\..+)$`. |
 | `order.direction` | `"ascending"` or `"descending"` |  |  |
+
+No other properties are allowed.
+
+### `commandExtractor`
+
+A custom extractor: a command the runner starts, which reads the request on stdin and writes the extraction.
+
+| Property | Type | Required | Description |
+|---|---|---|---|
+| `command` | array of string | Yes | At least 1 item. At most 256 items. |
+| `access` | `"files"` or `"checkout"` |  | What the command reads of the revision. `files`: only its files, so another commit is a temporary copy with nothing prepared, and the environment's prepare steps never run for it. `checkout` (the default): it may read what they install or generate, so another commit is extracted in a workspace they prepare. |
+| `linkFree` | array of `"linux"` or `"macos"` or `"windows"` |  | The operating systems on which the runner gives the command a private copy of the files it may read with every link left out (`repository.linkFree` in its request), for a runtime that can't read without following links there: the Java SDK on Java 17 to 21 on Windows and macOS. The copy is made for every run on those systems that has files on disk, so declare only the systems that need it. Items are unique. |
+| `sources` | [`sources`](#sources) |  |  |
+
+No other properties are allowed.
+
+### `scriptedExtractor`
+
+A built-in extractor composed by a Starlark script (experimental): docs/guides/starlark-scripts.md.
+
+| Property | Type | Required | Description |
+|---|---|---|---|
+| `builtin` | string | Yes | The built-in extractor the script composes, which must offer scripts: `openapi-spec`, for now. At least 1 character. |
+| `script` | [`path`](#path) | Yes | The Starlark script, relative to the definition's project, such as `.github/projections/<id>/extract.star`: its `pipeline(options, inputs)` returns the built-in's pipeline with stages of its own. Experimental: it runs only with `--trust`, and its surface may change in any release. |
+| `sources` | [`sources`](#sources) |  |  |
 
 No other properties are allowed.
 

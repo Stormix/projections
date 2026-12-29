@@ -184,6 +184,7 @@ impl Runner {
                 scope: None,
             });
         }
+        let scripted = crate::extractors::script(definition).is_some();
         // The definition's program, from another revision: a copy of its own files, which nothing installs for, so the
         // extractor's imports resolve the working tree's installed packages, lent to it.
         let program_directory = |held: &mut Vec<Revision>, lent: &mut Vec<Lent>, notes: &mut Vec<String>| -> Result<PathBuf> {
@@ -195,7 +196,9 @@ impl Runner {
             }
             let copy = self.materialize_noting(program, Some(&program_paths(definition)), Some(definition), notes)?;
             let root = copy.root().to_path_buf();
-            lent.push(lending::lend(&repository, &root, &copy.files, None)?);
+            if !scripted {
+                lent.push(lending::lend(&repository, &root, &copy.files, None)?);
+            }
             held.push(copy);
             Ok(root)
         };
@@ -253,8 +256,11 @@ impl Runner {
             let holds_program = (examined.repository == program.repository).then_some(definition);
             let copy = self.materialize_noting(examined, scoped_paths(examined, definition).as_deref(), holds_program, &mut notes)?;
             let (root, files) = (copy.root().to_path_buf(), listing::files_list(&copy.files)?);
-            // Nothing is installed in it, so it borrows the working tree's installed packages for the extractor's imports.
-            lent.push(lending::lend(&repository, &root, &copy.files, None)?);
+            // Nothing is installed in it, so it borrows the working tree's installed packages for the extractor's imports;
+            // a built-in composed by a script imports none.
+            if !scripted {
+                lent.push(lending::lend(&repository, &root, &copy.files, None)?);
+            }
             held.push(copy);
             let cwd = program_directory(&mut held, &mut lent, &mut notes)?;
             return Ok(super::files_access::placement(examined, root, files, cwd, held, lent, notes));

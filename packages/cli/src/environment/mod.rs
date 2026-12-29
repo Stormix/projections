@@ -50,10 +50,12 @@ pub fn selected<'a>(definition: &Value, steps: &'a [Step]) -> Vec<&'a Step> {
     }
 }
 
-/// Whether a definition's custom extractor declares that it only reads the revision's files (`access: files`): it
-/// needs nothing the environment prepares.
+/// Whether a definition's custom extractor declares that it only reads the revision's files (`access: files`), or is a
+/// built-in that does, composed by a script: it needs nothing the environment prepares.
 pub fn reads_files(definition: &Value) -> bool {
     definition["extractor"]["access"] == "files"
+        || crate::extractors::script(definition).is_some()
+            && crate::extractors::builtin(definition).is_some_and(|id| crate::extractors::reads_files_only(id, &definition["inputs"]))
 }
 
 /// A validated environment file.

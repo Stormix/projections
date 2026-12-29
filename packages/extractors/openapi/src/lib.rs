@@ -49,6 +49,8 @@ mod messages;
 mod operations;
 mod options;
 mod schemas;
+#[cfg(feature = "scripts")]
+pub mod script;
 mod security;
 mod shared;
 mod text;

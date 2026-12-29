@@ -49,6 +49,8 @@ pub(crate) fn declared_files(definition: &Value) -> Vec<String> {
             (script || crate::project::path_argument(argument)).then_some(argument)
         }));
         files.extend(strings(&extractor["sources"]));
+        // A built-in's Starlark script (experimental).
+        files.extend(extractor["script"].as_str());
     }
     // A custom comparator's file, but not a built-in comparator's ID (`"comparator": "api-compatibility"`).
     files.extend(crate::artifact::custom_comparator(definition));
@@ -258,6 +260,11 @@ mod tests {
         assert_eq!(
             declared_files(&json!({"extractor": {"command": ["./tools/extract.sh"]}})),
             ["tools/extract.sh"]
+        );
+        // A built-in's Starlark script, whatever its name.
+        assert_eq!(
+            declared_files(&json!({"extractor": {"builtin": "openapi-spec", "script": "-rules.star"}})),
+            ["-rules.star"]
         );
     }
 

@@ -20,7 +20,8 @@ impl Runner {
         if self.held_for(examined, program, definition)? {
             return Ok(true);
         }
-        if definition["extractor"].is_string() {
+        // A built-in, a scripted one included, imports nothing from installed packages.
+        if crate::extractors::builtin(definition).is_some() {
             return Ok(false);
         }
         let root = self.repository_root()?;

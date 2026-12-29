@@ -118,6 +118,9 @@ pub fn check(definition: &Value) -> Result<()> {
     } else if let Some(file) = comparator.get("file") {
         paths.push(("/comparator/file".into(), file));
     }
+    if let Some(script) = definition["extractor"].get("script") {
+        paths.push(("/extractor/script".into(), script));
+    }
     if let Some(bundle) = definition["renderer"].get("bundle") {
         paths.push(("/renderer/bundle".into(), bundle));
     }

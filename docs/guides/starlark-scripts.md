@@ -1,0 +1,174 @@
+# Customize a built-in with a Starlark script
+
+> **Experimental.** Starlark scripts are an experiment
+> ([decision 0100](../../.decisions/0100-how-a-built-in-is-customized.md)),
+> offered only by `openapi-spec` for now. What a script can call may change in
+> any release; the changelog says when it does.
+
+Some built-in extractors read formats that belong to no programming language:
+OpenAPI documents, and later others such as Kubernetes manifests or Dockerfiles.
+They're bundled with the CLI, in Rust. Until now, a team that wanted its own
+conventions on top of one (leave out internal operations, name the team that
+owns each one) had to write a custom extractor in Rust: a toolchain and a build
+for a few lines of house rules.
+
+A **Starlark script** does the same in a few lines the CLI runs itself.
+[Starlark](https://github.com/bazelbuild/starlark/blob/master/spec.md) is the
+small, deterministic dialect of Python that Bazel and Buck2 use for their build
+files. A script composes the built-in's pipeline exactly as a custom extractor
+in Rust or TypeScript does: it starts from the built-in's `defaults(options)`
+and puts stages of its own `before` or `after` one of the built-in's, `replace`s
+one or leaves one out (`without`), by the built-in's stage names
+([named stages](../../.decisions/0019-extractors-are-stage-pipelines.md)).
+
+## A script
+
+The worked example,
+[`examples/extractors/openapi-house-rules`](../../examples/extractors/openapi-house-rules/README.md),
+leaves out internal operations, names the team that owns each operation and
+warns about a `DELETE` anyone may call:
+
+```python
+load("@projections/openapi", "openapi")
+load("@projections/sdk/extractor", "stage")
+
+def pipeline(options, inputs):
+    rules = house_rules(include_internal = inputs.get("includeInternal", False))
+    return openapi.defaults(options).after(openapi.OPERATIONS, rules)
+
+def house_rules(include_internal):
+    def run(context):
+        for operation in context.declarations(kind = "operation"):
+            if not include_internal and context.object(operation["id"]).get("x-internal") == True:
+                context.remove(operation["id"])
+    return stage("acme/house-rules", run)
+```
+
+The definition names the built-in and the script, a path relative to the
+definition's project:
+
+```json
+{
+  "id": "public-api",
+  "title": "Public API",
+  "extractor": {"builtin": "openapi-spec", "script": ".github/projections/public-api/extract.star"},
+  "renderer": "api",
+  "inputs": {"document": "openapi.yaml", "includeInternal": false}
+}
+```
+
+`inputs` holds the built-in's own inputs, checked as usual, and any the script
+reads for its own settings (`includeInternal` here), passed through untouched.
+
+A script runs only with **`--trust`**, like any custom extractor. It's code from
+the repository, and the evaluator isn't a security boundary: its maintainers say
+it shouldn't be considered secure against malicious code, and its memory
+management uses `unsafe` Rust. Running scripts in a sandbox the operating system
+enforces is what would let them run without `--trust`
+([0053](../../.decisions/0053-a-definition-names-its-script-and-built-in.md)).
+
+## What a script has
+
+- **`pipeline(options, inputs)`**, which the script defines, returns the
+  pipeline. `options` are the built-in's own options as it read them (for
+  `openapi-spec`, `document` and `extensions`), and `inputs` all of the
+  definition's inputs.
+- **`load("@projections/openapi", "openapi")`** gives the built-in's module:
+  - `openapi.defaults(options)`, the built-in's pipeline.
+  - The stage names: `openapi.EXTENSIONS`, `openapi.OPERATIONS`,
+    `openapi.SHARED`, `openapi.SCHEMAS` and `openapi.SECURITY`
+    (`"openapi-spec/operations"` and so on).
+  - A factory for each stage: `openapi.extensions(patterns)`,
+    `openapi.operations()`, `openapi.shared()`, `openapi.schemas()` and
+    `openapi.security()`, to rebuild one with other options:
+    `openapi.defaults(options).replace(openapi.EXTENSIONS, openapi.extensions(["x-acme-*"]))`.
+  - `openapi.VERSION`, the version of this module (`0` while it's experimental).
+    `load("@projections/openapi@0", "openapi")` fails before the script runs
+    when the CLI's is another.
+- **`load("@projections/sdk/extractor", "stage")`** gives `stage(name, run)`: a
+  stage named `name` (stable and namespaced, such as `"acme/house-rules"`) that
+  calls `run(context)`.
+- **A pipeline** has `before(name, *stages)`, `after(name, *stages)`,
+  `replace(name, stage)`, `without(name)` and `names()`. Naming a stage the
+  pipeline doesn't have, or adding a second stage with a name it has, fails
+  where the script calls it, listing the stages it has.
+
+### The context
+
+A stage's `run(context)` reads and changes what the built-in's stages share.
+What it reads are plain dicts and lists, copies: changing one changes nothing
+until the script writes it back through a method.
+
+| Method                            | What it does                                                                                                                                                                                                                 |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `declarations(kind = None)`       | The declarations read so far, in order, each an `api/v0` entity (`id`, `kind`, `label`, `data`, `evidence`). With `kind`, only those of it: `operation`, `webhook`, `type`, `member`, …                                      |
+| `declaration(id)`                 | One declaration, or `None`.                                                                                                                                                                                                  |
+| `object(id)`                      | The object of the document a declaration was read from (an operation, a parameter, a schema), where a convention such as `x-internal` is written; `{}` for one without its own.                                              |
+| `remove(id)`                      | Removes a declaration, the members it contains and every relationship to them, so nothing is left pointing at it.                                                                                                            |
+| `attribute(id, name, value)`      | Adds an attribute to a declaration, where the built-in writes the `x-` extensions it keeps.                                                                                                                                  |
+| `add(entity, evidence_from = [])` | Adds a declaration: a dict with at least `id`, `kind` and `label`. Use an ID prefix of your own (`team:`). Its evidence is that of the declarations `evidence_from` names, then the script's line; its confidence `derived`. |
+| `relate(kind, source, target)`    | Relates two declarations, such as `"contains"`.                                                                                                                                                                              |
+| `warn(message, at = None)`        | Reports one of the extraction's warnings, at the declaration `at` names (where the document declares it), else at the script's line.                                                                                         |
+
+A method given an ID no declaration has fails, so a misspelled ID can't pass
+silently.
+
+What a script writes is JSON: `None`, bools, `int`s of any size, finite
+`float`s, strings, lists and dicts with string keys, nested at most 48 deep. An
+added declaration's `data` is a dict. Anything else, such as a `struct`,
+`float("inf")` or a list that contains itself, fails at the script's line rather
+than being written differently. An ID is never shared: `add` and `relate` fail
+on one a declaration or relationship already has.
+
+## What a script can't do
+
+A script is deterministic: the same script, inputs and revision give the same
+extraction on every machine, so its extractions are cached like the built-in's.
+
+- **No files, network, processes, clock, randomness or environment.** It loads
+  only the bundled modules above, and has no `print`. It reads the revision only
+  through the context.
+- **Bounded.** A script has an execution budget (ten million steps, each a
+  function call or loop iteration) across its whole run, and a call depth of
+  100, and it runs in the built-in's own process under its memory ceiling and
+  timeout. A script that runs past them fails its extraction, the same way on
+  every machine.
+- **Standard Starlark.** No `while`, no classes, no `try`; strings aren't
+  iterable (use `.elems()`). Type annotations and keyword-only arguments are
+  allowed, and `struct`, `json` and `set` are there besides the standard
+  library.
+
+## When it fails
+
+A script's failure is the extraction's, with its first diagnostic at the
+script's line and column and a code that says what kind it is:
+
+| Code              | When                                                                                   |
+| ----------------- | -------------------------------------------------------------------------------------- |
+| `script/syntax`   | It doesn't parse.                                                                      |
+| `script/load`     | It loads a module the CLI doesn't bundle, or a version of one it doesn't have.         |
+| `script/pipeline` | It defines no `pipeline`, returns something else, or names a stage the pipeline lacks. |
+| `script/runtime`  | It fails while it runs: a missing key, a wrong type, a misspelled name, `fail()`.      |
+| `script/limit`    | It ran past its budget or call depth.                                                  |
+
+The script is checked when it loads, before anything runs: a misspelled name of
+a module it loads (`openapi.defualts`) fails there, even in a function no stage
+calls yet. A misspelled key of a declaration (`operation["data"]["verb"]`) fails
+when the stage reads it. `projections check -p <id> --trust` runs the
+projection's extraction, so it shows either before CI does.
+
+## Where it fits
+
+- **Options first.** If the built-in has an input for what you want (for
+  `openapi-spec`, `extensions` keeps `x-` extensions as attributes), use it.
+- **A script** when a convention needs code: a loop, a lookup table, a decision
+  across declarations.
+- **A custom extractor** when a script isn't enough, in Rust on the
+  [`openapi`](../../packages/extractors/openapi/README.md) library, or in any
+  language if you read the document yourself.
+
+A single expression in an option (a predicate, a value) is CEL's job where an
+extractor offers it; anything that needs a stage is code
+([0039](../../.decisions/0039-cel-and-starlark-boundary.md)). The
+[proposal](../design/proposals/embedded-transform-language.md) explains why
+Starlark, and what's still open.

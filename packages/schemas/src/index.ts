@@ -8,6 +8,7 @@ import type {
   DefaultComparatorSchema,
   DefaultComparatorOptionsSchema,
   CommandExtractorSchema,
+  ScriptedExtractorSchema,
   DefinitionSchema,
   CustomComparatorSchema,
   FieldPresentationSchema,
@@ -318,6 +319,8 @@ export interface DefaultComparatorOptions extends Static<typeof DefaultComparato
  * project.
  */
 export interface CommandExtractor extends Static<typeof CommandExtractorSchema> {}
+/** A built-in extractor composed by a Starlark script (experimental). */
+export interface ScriptedExtractor extends Static<typeof ScriptedExtractorSchema> {}
 /**
  * The default comparator in a definition's object form, `{}` or `{options}`: an object without `file`, which always
  * means the default comparator.
@@ -374,7 +377,7 @@ export interface Definition extends Omit<
   Static<typeof DefinitionSchema>,
   '$schema' | 'extractor' | 'comparator' | 'renderer' | 'presentation'
 > {
-  extractor: string | CommandExtractor
+  extractor: string | CommandExtractor | ScriptedExtractor
   /**
    * A built-in comparator's ID or `{builtin, ...}` names a comparator that ships with the CLI; a comparator file's path
    * or `{file, ...}` is a custom comparator; an object with neither is the default comparator.

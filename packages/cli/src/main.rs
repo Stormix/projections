@@ -156,6 +156,9 @@ enum Commands {
         /// The cache base the embedded helpers are unpacked into
         #[arg(long)]
         cache_dir: Option<PathBuf>,
+        /// A Starlark script that composes the built-in's pipeline (experimental)
+        #[arg(long)]
+        script: Option<PathBuf>,
     },
     /// Print the directory of the `projections` Python module, which custom
     /// extractors find on PYTHONPATH, to run a Python extractor by hand
@@ -238,13 +241,20 @@ fn main() -> std::process::ExitCode {
     let cli = Cli::parse();
     // An extractor process stays small: no async runtime, no signal handling;
     // the runner supervises and stops it.
-    if let Commands::Extract { id, helpers, cache_dir } = cli.command {
+    if let Commands::Extract {
+        id,
+        helpers,
+        cache_dir,
+        script,
+    } = cli.command
+    {
         return projections_cli::extract::main(
             &id,
             projections_cli::extract::Helpers {
                 directory: helpers,
                 cache: cache_dir,
             },
+            script,
         );
     }
     projections_cli::network::set_offline(cli.offline);

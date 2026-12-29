@@ -115,7 +115,8 @@ impl Runner {
     /// not the configuration files, which a scope can leave out of what it
     /// covers, nor the definition's `configuration`.
     pub(super) fn record_producer(&self, provenance: &mut Value, examined: &Revision, definition: &Value) -> Result<()> {
-        if definition["extractor"].is_string() {
+        // A built-in's release, a scripted one's too: the CLI is what produced it.
+        if crate::extractors::builtin(definition).is_some() {
             provenance["extractor"]["release"] = json!(RELEASE);
         }
         provenance["configuration"] = self.configuration_record(examined, definition)?;

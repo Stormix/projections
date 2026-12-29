@@ -247,6 +247,37 @@ The [`openapi` README](../openapi/README.md) describes the core (`Document`, the
 `Api` stages share, `Declaration`), the stages, and the complete example its
 extension conformance test runs.
 
+**Without Rust (experimental):** the same stage can be a
+[Starlark script](../../../docs/guides/starlark-scripts.md) the CLI runs itself,
+with no toolchain or build. The definition names the built-in and the script,
+and runs with `--trust`:
+
+```python
+load("@projections/openapi", "openapi")
+load("@projections/sdk/extractor", "stage")
+
+def pipeline(options, inputs):
+    return openapi.defaults(options).after(openapi.SECURITY, stage("acme/internal", internal))
+
+def internal(context):
+    hidden = [d["id"] for d in context.declarations() if context.object(d["id"]).get("x-internal") == True]
+    for id in hidden:
+        context.remove(id)
+```
+
+```json
+{
+  "id": "api",
+  "extractor": { "builtin": "openapi-spec", "script": ".github/projections/api/extract.star" },
+  "renderer": "api",
+  "inputs": { "document": "api/openapi.yaml" }
+}
+```
+
+[`tests/script.rs`](tests/script.rs) checks that a script's conventions give
+exactly the extraction the same stage in Rust does, and runs the worked example,
+[`examples/extractors/openapi-house-rules`](../../../examples/extractors/openapi-house-rules/README.md).
+
 ## Tests
 
 ```sh

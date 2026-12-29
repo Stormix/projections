@@ -13,6 +13,7 @@ mod missing;
 mod prepare_fields;
 mod presentation;
 mod relevance;
+mod scripted;
 mod tokens;
 mod values;
 

@@ -27,6 +27,10 @@ required.
 sample: a team's extractor that imports an installed extractor package,
 [`@githubnext/projections-prisma`](../../packages/extractors/prisma-typescript/README.md),
 and adds one stage of its own to the package's `database` build.
+[`openapi-house-rules`](openapi-house-rules/README.md) does the same for the
+built-in `openapi-spec` with a
+[Starlark script](../../docs/guides/starlark-scripts.md) the CLI runs itself
+(experimental).
 
 These were built-in extractors. They became samples because each encodes one
 team's conventions (which API registers a route, which function checks a flag),

@@ -11,8 +11,8 @@ others, joins, other files, state), a team writes code in its own language:
 stages of its own in a custom extractor, on top of the built-in's library, which
 needs `--trust`. Conventions take no expression language: there is one way to
 customize beyond data, and it's a stage in the team's own language, or, for a
-format with no language of its own, a Starlark script: experimental, run only
-with `--trust`, and not implemented yet
+format with no language of its own, a Starlark script (experimental, and run
+only with `--trust`)
 ([decision 0100](../../.decisions/0100-how-a-built-in-is-customized.md)). See
 [built-ins from public parts](../design/built-ins-from-public-parts.md).
 

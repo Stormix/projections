@@ -1,14 +1,17 @@
 # Proposal: an embedded transform language for built-in extractors
 
-Status: **decisions 1 to 5 taken, 6 to 8 proposed; nothing here is
-implemented.** Built-ins for formats with no language of their own offer
-Starlark scripts, `openapi-spec` first, experimental and only with `--trust`,
-once a built-in's library exports a factory for each stage
-([0100](../../../.decisions/0100-how-a-built-in-is-customized.md)). Where CEL
-ends and a script begins is
-[0039](../../../.decisions/0039-cel-and-starlark-boundary.md). Decisions 6 to 8
-are [open](#decisions-for-the-owner). It builds on the extractor model in
-[#1309](https://github.com/githubnext/projections/pull/1309) (the
+Status: **decisions taken; `openapi-spec` offers scripts, experimentally.**
+Built-ins for formats with no language of their own offer Starlark scripts,
+`openapi-spec` first, experimental and only with `--trust`, once a built-in's
+library exports a factory for each stage
+([0100](../../../.decisions/0100-how-a-built-in-is-customized.md));
+[customize a built-in with a Starlark script](../../guides/starlark-scripts.md)
+documents what's implemented, and
+[0053](../../../.decisions/0053-a-definition-names-its-script-and-built-in.md)
+records how a definition names a script. Where CEL ends and a script begins is
+[0039](../../../.decisions/0039-cel-and-starlark-boundary.md). Every
+[decision](#decisions-for-the-owner) is taken. It builds on the extractor model
+in [#1309](https://github.com/githubnext/projections/pull/1309) (the
 [extractor SDKs proposal](extractor-sdks.md), revised there). Whether an
 extractor offers an expression or scripting language is that extractor's choice,
 with optional utilities from the platform to help. This proposal designs one
@@ -1058,9 +1061,10 @@ a custom language (above).
 
 ## Decisions for the owner
 
-One at a time, in order; each later one assumes the earlier ones. Decisions 1 to
-5 are taken ([0100](../../../.decisions/0100-how-a-built-in-is-customized.md));
-6 to 8 are open.
+One at a time, in order; each later one assumes the earlier ones. All are taken:
+1 to 5 by [0100](../../../.decisions/0100-how-a-built-in-is-customized.md), and
+6 to 8 by
+[0053](../../../.decisions/0053-a-definition-names-its-script-and-built-in.md).
 
 1. **Provide an embedded scripting utility at all**, for extractors written in
    Rust to offer, or leave customizing a built-in extractor to a local extractor
@@ -1083,15 +1087,17 @@ One at a time, in order; each later one assumes the earlier ones. Decisions 1 to
    under the extractor's limits; running scripts in an OS-sandboxed worker is
    the condition for lifting it.
 
-Open: 6. **Versioning.** Proposed: the handle and stage names are under the
-extractor's semantic version, and a script may name a major version in its
-`load`, which fails before running on a mismatch. 7. **Checking at load.**
-Proposed: starlark-rust's static type checking is on for scripts, so a script
-calling a changed or removed handle method fails in `projections check`; a
-record's missing key still fails only when the script runs, with its
-location. 8. **Editor support at launch.** Proposed: generated type stubs, docs
-and `projections check` first; an LSP (`projections lsp`, on `starlark_lsp`)
-when scripts are in use.
+6. **Versioning.** **Taken**: the script surface is under the extractor's
+   semantic version, and a script may name the major version it was written for
+   in its `load` (`@projections/openapi@0`), which fails before running on a
+   mismatch
+   ([0053](../../../.decisions/0053-a-definition-names-its-script-and-built-in.md)).
+7. **Checking at load.** **Taken**: starlark-rust's static type checking is on,
+   so a script calling a changed or removed method fails when it loads; a
+   record's missing key still fails only when the script runs, with its
+   location.
+8. **Editor support at launch.** **Taken**: docs only, with GitHub's `.star`
+   highlighting; type stubs and an LSP wait for wider use.
 
 ## Appendix: how the spikes measured
 

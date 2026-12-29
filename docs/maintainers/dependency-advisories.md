@@ -50,6 +50,38 @@ plan. Remove both the flag and the entry once the fix lands.
   dependency. **Exit plan:** wait for a tokei release whose build script drops
   tera or disables its default features. Don't fork tokei for this.
 
+- [RUSTSEC-2026-0574](https://rustsec.org/advisories/RUSTSEC-2026-0574),
+  [RUSTSEC-2026-0575](https://rustsec.org/advisories/RUSTSEC-2026-0575),
+  [RUSTSEC-2026-0576](https://rustsec.org/advisories/RUSTSEC-2026-0576),
+  [RUSTSEC-2026-0577](https://rustsec.org/advisories/RUSTSEC-2026-0577),
+  [RUSTSEC-2026-0578](https://rustsec.org/advisories/RUSTSEC-2026-0578),
+  [RUSTSEC-2026-0579](https://rustsec.org/advisories/RUSTSEC-2026-0579),
+  [RUSTSEC-2026-0580](https://rustsec.org/advisories/RUSTSEC-2026-0580),
+  [RUSTSEC-2026-0581](https://rustsec.org/advisories/RUSTSEC-2026-0581),
+  [RUSTSEC-2026-0582](https://rustsec.org/advisories/RUSTSEC-2026-0582) mark
+  functions of `heapless` 0.7.17 unsound (fixed in 0.9.4), and
+  [RUSTSEC-2023-0089](https://rustsec.org/advisories/RUSTSEC-2023-0089) flags
+  its `atomic-polyfill` as unmaintained. `starlark` 0.14.3, the latest release,
+  which runs Starlark scripts (experimental), depends on `pagable`, which
+  depends on `postcard` 1 with its default features, which turn on `heapless`
+  0.7; Cargo doesn't let us disable a transitive dependency's default features.
+  The advisories concern `heapless`'s sorted linked list, SPSC queue, index map,
+  deque, history buffer, memory pools and `vec::IntoIter`'s drop. `postcard`
+  uses only `heapless::Vec` and `heapless::String`, for its `to_vec` serializer
+  and the size of those types, and `pagable` serializes through a flavor of its
+  own, so none of the affected functions runs. **Exit plan:** a `starlark`
+  release whose `pagable` drops `postcard`'s default features or moves to
+  `postcard` 2. Don't fork starlark-rust for this.
+- [RUSTSEC-2024-0388](https://rustsec.org/advisories/RUSTSEC-2024-0388)
+  (`derivative`),
+  [RUSTSEC-2025-0057](https://rustsec.org/advisories/RUSTSEC-2025-0057)
+  (`fxhash`) and
+  [RUSTSEC-2024-0436](https://rustsec.org/advisories/RUSTSEC-2024-0436)
+  (`paste`) flag crates as unmaintained (not vulnerabilities). `starlark` 0.14.3
+  and its `starlark_map` and `starlark_syntax` depend on them directly;
+  `derivative` and `paste` are proc macros that run only at build time. **Exit
+  plan:** a `starlark` release that replaces them.
+
 ## Overrides
 
 The root `package.json` `overrides` block pins transitive dependencies to

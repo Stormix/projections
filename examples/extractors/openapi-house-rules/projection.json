@@ -1,0 +1,8 @@
+{
+  "$schema": "https://schemas.projections.githubnext.com/definition/v0.json",
+  "id": "public-api",
+  "title": "Public API",
+  "extractor": {"builtin": "openapi-spec", "script": ".github/projections/public-api/extract.star"},
+  "renderer": "api",
+  "inputs": {"document": "openapi.yaml", "includeInternal": false}
+}

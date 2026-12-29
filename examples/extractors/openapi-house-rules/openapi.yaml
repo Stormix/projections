@@ -1,0 +1,48 @@
+openapi: 3.0.3
+info:
+  title: Pet store
+  version: '1'
+security:
+  - api_key: []
+paths:
+  /pets:
+    get:
+      operationId: listPets
+      tags: [pets, 'team:catalog']
+      responses:
+        '200':
+          description: The pets
+  /pets/{petId}:
+    delete:
+      operationId: deletePet
+      tags: [pets, 'team:catalog']
+      security: []
+      parameters:
+        - name: petId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '204':
+          description: Deleted
+  /orders:
+    post:
+      operationId: placeOrder
+      tags: ['team:checkout']
+      x-internal: true
+      responses:
+        '201':
+          description: Placed
+  /admin/reindex:
+    post:
+      operationId: reindex
+      responses:
+        '202':
+          description: Queued
+components:
+  securitySchemes:
+    api_key:
+      type: apiKey
+      in: header
+      name: X-API-Key

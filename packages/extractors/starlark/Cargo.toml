@@ -1,0 +1,18 @@
+[package]
+name = "projections-extractor-starlark"
+publish = false
+description = "Starlark scripts that compose a built-in extractor's pipeline: the evaluator, stage and pipeline values, and how a script's errors are reported"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+# What starlark's value derives expand to.
+allocative = "0.3.7"
+anyhow = "1"
+# The `int` an integer past 64 bits is, as starlark allocates it.
+num-bigint = "0.4"
+projections-extractor-sdk = { path = "../sdk" }
+serde_json = { version = "1", features = ["float_roundtrip"] }
+starlark = "0.14.3"

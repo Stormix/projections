@@ -1,9 +1,9 @@
 # starlark 0.14.3, patched
 
 [starlark](https://crates.io/crates/starlark) 0.14.3, the Starlark evaluator
-built-in extractors run scripts with (`projections-extractor-starlark`), with
-three upstream changes backported. The root `Cargo.toml` puts it in place of the
-crates.io release with `[patch.crates-io]`.
+[`projections-extractor-starlark`](../../extractors/starlark/README.md) runs
+scripts with, with three upstream changes backported. The root `Cargo.toml` puts
+it in place of the crates.io release with `[patch.crates-io]`.
 
 ## Why
 

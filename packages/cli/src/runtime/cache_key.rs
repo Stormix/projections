@@ -58,9 +58,7 @@ impl Producer<'_> {
 /// A definition's extractor identity version: a built-in's from the catalog,
 /// `unversioned` for a custom program.
 pub fn identity_version(definition: &Value) -> &'static str {
-    definition["extractor"]
-        .as_str()
-        .map_or(UNVERSIONED, projections_extractor_catalog::identity_version)
+    crate::extractors::builtin(definition).map_or(UNVERSIONED, projections_extractor_catalog::identity_version)
 }
 
 /// Every part of an extraction's persistent cache key. Two extractions share

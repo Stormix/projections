@@ -18,6 +18,7 @@ export function partPath(definition: Definition | undefined, part: 'extractor' |
   if (part === 'extractor') {
     const extractor = definition.extractor
     if (typeof extractor === 'string') return undefined
+    if ('script' in extractor) return extractor.script
     return extractor.sources?.[0] ?? extractor.command.slice(1).find(arg => /\.[a-z0-9]+$/iu.test(arg) && !arg.startsWith('-'))
   }
   if (part === 'renderer') return typeof definition.renderer === 'string' ? undefined : customRendererPath(definition.renderer)
@@ -101,9 +102,10 @@ export function projectionTrust(definitions: InspectorDefinitionList | undefined
   const needsTrust = runPolicy.requiresTrust || (usesOwnRenderer && rendererPolicy.rendererRequiresTrust)
   const runDefinition = definitions?.definitions.find(item => item.id === extractorFrom)
   // What runs to extract a revision, as a person would type it.
+  const runExtractor = runDefinition?.extractor
   const runCommand =
-    runDefinition && typeof runDefinition.extractor !== 'string'
-      ? runDefinition.extractor.command.map(arg => (/\s/u.test(arg) ? JSON.stringify(arg) : arg)).join(' ')
+    typeof runExtractor === 'object' && 'command' in runExtractor
+      ? runExtractor.command.map(arg => (/\s/u.test(arg) ? JSON.stringify(arg) : arg)).join(' ')
       : undefined
   return {policy, extractorFrom, runPolicy, rendererPolicy, usesOwnRenderer, authorized, trusted, needsTrust, runCommand}
 }

@@ -18,11 +18,35 @@
   ],
   "notices": [
     {
+      "directory": "allocative",
+      "crates": {"allocative": ["0.3.7"]},
+      "repository": "https://github.com/facebook/buck2",
+      "tag": "allocative-v0.3.7",
+      "files": {"LICENSE-APACHE": "LICENSE-APACHE", "LICENSE-MIT": "LICENSE-MIT"},
+      "note": "A dependency of `starlark`. buck2's `NOTICE` covers only other directories of the repository."
+    },
+    {
+      "directory": "allocative_derive",
+      "crates": {"allocative_derive": ["0.3.6"]},
+      "repository": "https://github.com/facebookexperimental/allocative",
+      "tag": "fc41670cf9cfebd86ba597925081577897112c51",
+      "files": {"LICENSE-APACHE": "LICENSE-APACHE"},
+      "note": "The archived mirror of buck2's `allocative/` has no `0.3.6` tag: this is its 0.3.6 commit (buck2's `1209cd7`). The package declares Apache-2.0 alone, so only that text."
+    },
+    {
       "directory": "cel",
       "crates": {"cel": ["0.15.0"]},
       "repository": "https://github.com/cel-rust/cel-rust",
       "tag": "v0.15.0",
       "files": {"LICENSE": "LICENSE"}
+    },
+    {
+      "directory": "clipboard-win",
+      "crates": {"clipboard-win": ["5.5.0"]},
+      "repository": "https://github.com/DoumanAsh/clipboard-win",
+      "tag": "a71229f8eab05000491982a0e6b4b3e66b3e0c6c",
+      "files": {"LICENSE": "LICENSE"},
+      "note": "A Windows dependency of `rustyline`, `starlark`'s REPL line editor. The repository has no tags; this is the commit 5.5.0 was published from."
     },
     {
       "directory": "convert_case",
@@ -33,12 +57,120 @@
       "note": "A dependency of `verus_builtin_macros`. Its repository has no license file at `0.4.0`; this is the MIT text it added at `0.5.0`."
     },
     {
+      "directory": "crc-catalog",
+      "crates": {"crc-catalog": ["2.5.0"]},
+      "repository": "https://github.com/akhilles/crc-catalog",
+      "tag": "2.5.0",
+      "files": {"LICENSE-APACHE": "LICENSES/Apache-2.0.txt", "LICENSE-MIT": "LICENSES/MIT.txt"},
+      "note": "A dependency of `crc`, which `postcard` uses for `pagable`'s serialization."
+    },
+    {
+      "directory": "debugserver-types",
+      "crates": {"debugserver-types": ["0.5.0"]},
+      "repository": "https://github.com/Marwes/debugserver-types",
+      "tag": "0.5.0",
+      "files": {"LICENSE": "LICENSE"},
+      "note": "`starlark`'s Debug Adapter Protocol types. Its Cargo.toml declares MIT with Markus Westerlind as author, but neither crate nor repository has a license file; this is the standard MIT text with that name, as `pratt/` has."
+    },
+    {
+      "directory": "display_container",
+      "crates": {"display_container": ["0.9.0"]},
+      "repository": "https://github.com/facebookincubator/gazebo",
+      "tag": "13efb6d415c4729178dfccc36fa9c87491f0813d",
+      "files": {"LICENSE-APACHE": "LICENSE-APACHE", "LICENSE-MIT": "LICENSE-MIT"},
+      "note": "A dependency of `starlark`. The repository has no `v0.9.0` tag and the package records no commit; this is the commit that prepared the release, whose files match the package."
+    },
+    {
+      "directory": "fxhash",
+      "crates": {"fxhash": ["0.2.1"]},
+      "repository": "https://github.com/rust-lang/rust",
+      "tag": "1.19.0",
+      "files": {"LICENSE-APACHE": "LICENSE-APACHE", "LICENSE-MIT": "LICENSE-MIT"},
+      "note": "Neither the crate nor its repository has a license file; its code comes from rustc, whose license files its header names: these, at Rust 1.19.0, the last release before fxhash 0.2.1."
+    },
+    {
+      "directory": "Inflector",
+      "crates": {"Inflector": ["0.11.4"]},
+      "repository": "https://github.com/whatisinternet/inflector",
+      "tag": "a4a95eac75043f4bffb127c7c8ec886b5b106053",
+      "files": {"LICENSE.md": "LICENSE.md"},
+      "note": "A dependency of `schemafy`, which generates `debugserver-types`' types. The repository has no `0.11.4` tag; this is the commit 0.11.4 was published from."
+    },
+    {
+      "directory": "lock_free_hashtable",
+      "crates": {"lock_free_hashtable": ["0.1.4"]},
+      "repository": "https://github.com/facebook/buck2",
+      "tag": "48ae5c61c93c808e0831b27104d3bc7262f06bd4",
+      "files": {"LICENSE-APACHE": "LICENSE-APACHE", "LICENSE-MIT": "LICENSE-MIT"},
+      "note": "A dependency of `static_interner`. buck2 has no tag for it and the package records no commit; this is the last commit to change it before 0.1.4 was published, and its files match the package."
+    },
+    {
+      "directory": "pagable",
+      "crates": {
+        "pagable": ["0.4.2"],
+        "pagable_derive": ["0.4.2"]
+      },
+      "repository": "https://github.com/facebook/starlark-rust",
+      "tag": "7764eea4c3c99d6a9b416131435d0dfa16e78420",
+      "files": {"LICENSE": "LICENSE"},
+      "note": "Dependencies of `starlark`; `pagable_derive`'s Cargo.toml names no repository. The repository has no `pagable` tags; this is the commit both were published from."
+    },
+    {
       "directory": "pratt",
       "crates": {"pratt": ["0.4.0"]},
       "repository": "https://github.com/segeljakt/pratt",
       "tag": "4a00d5eaf44aabc0856ae4e1d05fcd8eab646a94",
       "files": {"LICENSE": "LICENSE"},
       "note": "A dependency of `hcl-edit`, `terraform-modules`' HCL parser. Its Cargo.toml declares MIT with Klas Segeljakt as author, but neither crate nor repository has a license file; this is the standard MIT text with that name. The repository has no tags; this is 0.4.0's commit."
+    },
+    {
+      "directory": "schemafy",
+      "crates": {
+        "schemafy_core": ["0.5.2"],
+        "schemafy_lib": ["0.5.2"]
+      },
+      "repository": "https://github.com/Marwes/schemafy",
+      "tag": "5f835025d16d691f168315dda93efc52ae1e4e5e",
+      "files": {"LICENSE": "LICENSE"},
+      "note": "Dependencies of `debugserver-types`. The repository has no `0.5.2` tag; this is the commit both were published from."
+    },
+    {
+      "directory": "sorted_vector_map",
+      "crates": {"sorted_vector_map": ["0.2.1"]},
+      "repository": "https://github.com/facebookexperimental/rust-shed",
+      "tag": "756ae7daba100d194aa0260131937b7d96672549",
+      "files": {"LICENSE-APACHE": "LICENSE-APACHE", "LICENSE-MIT": "LICENSE-MIT"},
+      "note": "A dependency of `pagable`. The repository has no tags; this is the commit 0.2.1 was published from."
+    },
+    {
+      "directory": "starlark_syntax",
+      "crates": {
+        "starlark_derive": ["0.14.2"],
+        "starlark_map": ["0.14.2"],
+        "starlark_syntax": ["0.14.2"]
+      },
+      "repository": "https://github.com/facebook/starlark-rust",
+      "tag": "v0.14.2",
+      "files": {"LICENSE": "LICENSE"}
+    },
+    {
+      "directory": "static_interner",
+      "crates": {"static_interner": ["0.1.3"]},
+      "repository": "https://github.com/facebook/buck2",
+      "tag": "77ab09e80c2b5e8d7645a4b99f401f089984105b",
+      "files": {"LICENSE-APACHE": "LICENSE-APACHE", "LICENSE-MIT": "LICENSE-MIT"},
+      "note": "A dependency of `pagable`. buck2 has no tag for it; it was published from `f90bfd1` with uncommitted Cargo.toml changes, which this release commit adds, and its files match the package. The license files are the same at both."
+    },
+    {
+      "directory": "strong_hash",
+      "crates": {
+        "strong_hash": ["0.1.0"],
+        "strong_hash_derive": ["0.1.0"]
+      },
+      "repository": "https://github.com/facebook/buck2",
+      "tag": "e70bc31b87465f74ded2feacf2937b32597b3659",
+      "files": {"LICENSE-APACHE": "LICENSE-APACHE", "LICENSE-MIT": "LICENSE-MIT"},
+      "note": "Dependencies of `pagable` and `starlark`. buck2 has no tag for them and the packages record no commit; this is buck2's head when both were published, and its files match the packages."
     },
     {
       "directory": "verus_builtin_macros",

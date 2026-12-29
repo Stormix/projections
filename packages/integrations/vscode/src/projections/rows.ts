@@ -89,18 +89,17 @@ export function statusText({
   return 'not compared'
 }
 
+/** A definition's extractor as the tree shows it: a built-in's ID, a script with the built-in it composes, or a command. */
+function extractorPart(extractor: Definition['extractor']): {part: 'extractor'; label: string; file?: string} {
+  if (typeof extractor === 'string') return {part: 'extractor', label: extractor}
+  if ('script' in extractor) return {part: 'extractor', label: `${extractor.builtin} + ${extractor.script}`, file: extractor.script}
+  const file = extractor.command[1]
+  return {part: 'extractor', label: extractor.command.join(' '), ...(file && !file.startsWith('-') ? {file} : {})}
+}
+
 /** A definition's parts as the tree shows them: what each is, and the repository file it names, if any. */
 export function parts(definition: Definition): {part: 'extractor' | 'comparator' | 'renderer'; label: string; file?: string}[] {
-  const extractor =
-    typeof definition.extractor === 'string'
-      ? {part: 'extractor' as const, label: definition.extractor}
-      : {
-          part: 'extractor' as const,
-          label: definition.extractor.command.join(' '),
-          ...(definition.extractor.command[1] && !definition.extractor.command[1].startsWith('-')
-            ? {file: definition.extractor.command[1]}
-            : {}),
-        }
+  const extractor = extractorPart(definition.extractor)
   const comparatorFile = customComparator(definition.comparator)?.file
   const builtin = builtinComparator(definition.comparator)?.builtin
   const comparator = comparatorFile

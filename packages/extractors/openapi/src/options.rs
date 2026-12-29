@@ -30,6 +30,16 @@ pub fn options(definition: &Value) -> Result<Options> {
     })
 }
 
+/// The definition's inputs as a Starlark script's `pipeline(options, inputs)` receives them (experimental): all of them,
+/// the built-in's own and any the script reads for its own settings, untouched.
+#[cfg(feature = "scripts")]
+pub fn script_inputs(definition: &Value) -> Value {
+    match &definition["inputs"] {
+        Value::Null => json!({}),
+        inputs => inputs.clone(),
+    }
+}
+
 /// `inputs.extensions`: the `x-` extensions to keep, each a name (`x-permission`) or a prefix ending in `*` (`x-acme-*`).
 fn extensions(definition: &Value) -> Result<Vec<String>> {
     let Some(value) = definition["inputs"].get("extensions").filter(|value| !value.is_null()) else {

@@ -124,6 +124,16 @@ fn main() -> std::process::ExitCode {
 test: it composes these conventions on top of the default and checks that every
 other declaration the built-in reads is there, unchanged.
 
+## Scripts
+
+With the `scripts` feature (experimental), [`script`](src/script.rs) is the
+module a [Starlark script](../../../docs/guides/starlark-scripts.md) loads,
+`@projections/openapi`: the stage names, a factory for each stage and
+`defaults(options)`, and the context a script's stage gets over the `Api`, whose
+methods (`declarations`, `object`, `remove`, `attribute`, `add`, `relate`,
+`warn`) are the operations above. `collect_script(cx, script)` runs the pipeline
+a script composes; `openapi-spec` runs it when a definition names a script.
+
 ## Tests
 
 ```sh

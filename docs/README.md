@@ -58,7 +58,10 @@ the same tasks: [explore](agents/explore.md), [install](agents/install.md),
   [write an extractor in TypeScript](guides/write-an-extractor.md) as a pipeline
   of named stages that teams can add to, and
   [test it](guides/test-an-extractor.md) with fixtures and golden files, and
-  [share it](guides/share-an-extractor.md) as a package or a built-in. Keep the
+  [share it](guides/share-an-extractor.md) as a package or a built-in. To add a
+  team's conventions to `openapi-spec` without a toolchain,
+  [customize it with a Starlark script](guides/starlark-scripts.md)
+  (experimental). Keep the
   [TypeScript extractor SDK API](reference/typescript-extractor-sdk.md), the
   [extractor SDK API](reference/extractor-sdk.md) (Rust), the
   [Go extractor SDK API](reference/go-extractor-sdk.md), the

@@ -89,30 +89,61 @@ const builtinConventionChecks = [
 
 /**
  * The JSON Schema of a `CommandExtractor`: a `command` of 1 to 256 arguments without NUL, the first nonempty; what it
- * `access`es; and up to 256 `sources`.
+ * `access`es; and up to 256 `sources`. The definition schema's `$defs/commandExtractor`.
  */
-export const CommandExtractorSchema = Closed({
-  command: Type.Array(Type.String({pattern: '^[^\\u0000]*$'}), {
-    minItems: 1,
-    maxItems: maxCommandArguments,
-    prefixItems: [{type: 'string', minLength: 1, pattern: '^[^\\u0000]+$'}],
-  }),
-  access: Type.Optional(
-    Type.Enum(['files', 'checkout'], {
-      description:
-        "What the command reads of the revision. `files`: only its files, so another commit is a temporary copy with nothing prepared, and the environment's prepare steps never run for it. `checkout` (the default): it may read what they install or generate, so another commit is extracted in a workspace they prepare.",
-    }),
+export const CommandExtractorSchema = define(
+  document,
+  'commandExtractor',
+  Closed(
+    {
+      command: Type.Array(Type.String({pattern: '^[^\\u0000]*$'}), {
+        minItems: 1,
+        maxItems: maxCommandArguments,
+        prefixItems: [{type: 'string', minLength: 1, pattern: '^[^\\u0000]+$'}],
+      }),
+      access: Type.Optional(
+        Type.Enum(['files', 'checkout'], {
+          description:
+            "What the command reads of the revision. `files`: only its files, so another commit is a temporary copy with nothing prepared, and the environment's prepare steps never run for it. `checkout` (the default): it may read what they install or generate, so another commit is extracted in a workspace they prepare.",
+        }),
+      ),
+      linkFree: Type.Optional(
+        Type.Array(Type.Enum(['linux', 'macos', 'windows']), {
+          uniqueItems: true,
+          description:
+            'The operating systems on which the runner gives the command a private copy of the files it may read with every link left out (`repository.linkFree` in its request), ' +
+            "for a runtime that can't read without following links there: the Java SDK on Java 17 to 21 on Windows and macOS. The copy is made for every run on those systems that has files on disk, so declare only the systems that need it.",
+        }),
+      ),
+      sources: Type.Optional(Sources),
+    },
+    {description: 'A custom extractor: a command the runner starts, which reads the request on stdin and writes the extraction.'},
   ),
-  linkFree: Type.Optional(
-    Type.Array(Type.Enum(['linux', 'macos', 'windows']), {
-      uniqueItems: true,
-      description:
-        'The operating systems on which the runner gives the command a private copy of the files it may read with every link left out (`repository.linkFree` in its request), ' +
-        "for a runtime that can't read without following links there: the Java SDK on Java 17 to 21 on Windows and macOS. The copy is made for every run on those systems that has files on disk, so declare only the systems that need it.",
-    }),
+)
+/**
+ * The JSON Schema of a `ScriptedExtractor` (experimental): a `builtin` extractor that offers Starlark scripts, composed
+ * by the `script` at a path in the project, with up to 256 more `sources`. The definition schema's
+ * `$defs/scriptedExtractor`.
+ */
+export const ScriptedExtractorSchema = define(
+  document,
+  'scriptedExtractor',
+  Closed(
+    {
+      builtin: Type.String({
+        minLength: 1,
+        description: 'The built-in extractor the script composes, which must offer scripts: `openapi-spec`, for now.',
+      }),
+      script: Type.Unsafe<string>({
+        description:
+          "The Starlark script, relative to the definition's project, such as `.github/projections/<id>/extract.star`: its `pipeline(options, inputs)` returns the built-in's pipeline with stages of its own. Experimental: it runs only with `--trust`, and its surface may change in any release.",
+        allOf: [RepositoryPath],
+      }),
+      sources: Type.Optional(Sources),
+    },
+    {description: 'A built-in extractor composed by a Starlark script (experimental): docs/guides/starlark-scripts.md.'},
   ),
-  sources: Type.Optional(Sources),
-})
+)
 /** The JSON Schema of a `DefaultComparator`, `{options?}`. */
 export const DefaultComparatorSchema = Closed(
   {options: Type.Optional(DefaultComparatorOptionsSchema)},
@@ -415,7 +446,9 @@ export const DefinitionSchema = define(
       id: Identifier,
       title: Type.Optional(NonEmpty),
       description: Type.Optional(NonEmpty),
-      extractor: Type.Union([NonEmpty, CommandExtractorSchema]),
+      extractor: Type.Union([NonEmpty, CommandExtractorSchema, ScriptedExtractorSchema], {
+        description: "A built-in extractor's ID, a command extractor, or a built-in composed by a Starlark script.",
+      }),
       comparator: Type.Optional(
         Type.Union([BuiltinComparatorId, ComparatorFilePath, BuiltinComparatorSchema, CustomComparatorSchema, DefaultComparatorSchema], {
           description:

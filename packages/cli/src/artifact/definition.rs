@@ -83,6 +83,7 @@ fn component_sources(definition: &Value, components: &[&str]) -> Vec<String> {
         .filter_map(|component| definition[component]["sources"].as_array())
         .flatten()
         .chain(definition["comparator"].get("file"))
+        .chain(super::scripted::script_source(definition, components))
         .filter_map(|path| crate::project::resolve(path.as_str()?).ok())
         .collect();
     paths.sort();
@@ -115,7 +116,7 @@ pub fn validate_definition(value: &Value) -> Result<Value> {
     )?;
     let id = identifier(&value["id"], "projection.id")?;
     let renderer = normalized_renderer(value)?;
-    let extractor = normalized_extractor(value)?;
+    let extractor = super::scripted::normalized_or(value, normalized_extractor)?;
     let mut result = json!({"id": id, "renderer": renderer, "extractor": extractor});
     for key in ["title", "description"] {
         if let Some(value) = value.get(key) {
@@ -128,7 +129,7 @@ pub fn validate_definition(value: &Value) -> Result<Value> {
     if let Some(inputs) = value.get("inputs") {
         let inputs = parse(&serde_json::to_string(inputs)?)?;
         object(&inputs, "inputs")?;
-        if let Some(id) = result["extractor"].as_str() {
+        if let Some(id) = crate::extractors::builtin(&result) {
             super::builtin_inputs::check(id, &inputs, "")?;
         }
         result["inputs"] = inputs;
@@ -163,7 +164,8 @@ fn normalized_renderer(value: &Value) -> Result<Value> {
     Ok(normalized)
 }
 
-/// A definition's `extractor`: a built-in extractor's ID, or a command.
+/// A definition's `extractor`: a built-in extractor's ID, or a command. One composed by a Starlark script is
+/// [`super::scripted::normalized`]'s.
 fn normalized_extractor(value: &Value) -> Result<Value> {
     Ok(if value["extractor"].is_string() {
         json!(text(&value["extractor"], "extractor")?)

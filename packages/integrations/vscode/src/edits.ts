@@ -25,11 +25,13 @@ export interface StatusEntry {
 export function declaredFiles(definition: Definition, prefix = ''): string[] {
   const {extractor, renderer} = definition
   const comparator = customComparator(definition.comparator)
-  const command = typeof extractor === 'string' ? undefined : extractor
-  const script = command?.command[1]
+  const custom = typeof extractor === 'string' ? undefined : extractor
+  // A command's second argument is its script unless it's an option; a Starlark script is always a path.
+  const program = custom && !('script' in custom) ? custom.command[1] : undefined
   const files = [
-    ...(script && !script.startsWith('-') ? [script] : []),
-    ...(command?.sources ?? []),
+    ...(custom && 'script' in custom ? [custom.script] : []),
+    ...(program && !program.startsWith('-') ? [program] : []),
+    ...(custom?.sources ?? []),
     ...(comparator ? [comparator.file, ...(comparator.sources ?? [])] : []),
     ...(typeof renderer === 'string' ? [] : [customRendererPath(renderer), ...(renderer.sources ?? [])]),
   ]
