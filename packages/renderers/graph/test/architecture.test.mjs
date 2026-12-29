@@ -15,6 +15,7 @@ import {
 import {reachOnSide, reachTable} from '../node_modules/.cache/test/architecture/reach.js'
 import {unionGraph} from '../node_modules/.cache/test/architecture/union.js'
 import {aspireSubtitle} from '../node_modules/.cache/test/architecture/conditions.js'
+import {moreNoun} from '../node_modules/.cache/test/architecture/more-noun.js'
 import {colorValue} from '../node_modules/.cache/test/facts/fields.js'
 import {loneAliases, loneBoundaries, standIn, withoutLoneBoundaries} from '../node_modules/.cache/test/architecture/lone-boundaries.js'
 
@@ -696,4 +697,41 @@ test("a lone boundary's card presents it to the host", () => {
   const aliases = loneAliases(new Map([['routes:/healthz', 'route:GET /healthz']]))
   assert.deepEqual(aliases('route:GET /healthz'), ['routes:/healthz'])
   assert.equal(aliases('routes:/healthz'), undefined)
+})
+
+test("a kind's fold counts its components in the noun's form for the count, as a catalog of the frame's language gave it", async () => {
+  const {foldCards} = await import('../node_modules/.cache/test/architecture/folds.js')
+  const service = {
+    singular: 'usługa',
+    plural: 'usługi',
+    forms: {one: 'usługa', few: 'usługi', many: 'usług', other: 'usługi'},
+    locale: 'pl',
+  }
+  const ids = Array.from({length: 25}, (_, index) => `s${index}`)
+  const {cards: folded} = foldCards(
+    [['service', ids]],
+    () => false,
+    () => service,
+  )
+  assert.equal(folded[0].label, '25 usług')
+})
+
+test("the reach view's `more` reaches every form a reworded count message may select: each case and variant", () => {
+  const forms = {one: 'tabela', few: 'tabele', other: 'tabel'}
+  const noun = {
+    singular: 'tabela',
+    plural: 'tabele',
+    forms,
+    cases: {genitive: {one: 'tabeli', other: 'tabel'}},
+    variants: {definite: {forms: {other: 'tabellen'}, cases: {genitive: {other: 'tabellens'}}}},
+    gender: 'feminine',
+  }
+  assert.deepEqual(moreNoun(noun), {
+    singular: 'more tabela',
+    plural: 'more tabele',
+    forms: {one: 'more tabela', few: 'more tabele', other: 'more tabel'},
+    cases: {genitive: {one: 'more tabeli', other: 'more tabel'}},
+    variants: {definite: {forms: {other: 'more tabellen'}, cases: {genitive: {other: 'more tabellens'}}}},
+    gender: 'feminine',
+  })
 })

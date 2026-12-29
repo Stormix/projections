@@ -81,11 +81,12 @@ export function refinedNouns(base: SummaryNouns | undefined, refined: SummaryNou
 /**
  * A kind's declared words: the definition's noun (`presentation.kinds.<kind>.noun`), else the renderer's
  * (`SummaryNouns`); `undefined` when neither declares one. What the kit draws counts a kind in them, never in words
- * it derives (`kindCountText`).
+ * it derives (`kindCountText`). The definition's noun is given whole, with the forms, grammar and locale a catalog of
+ * the frame's language gave it (`localizedProjection`), so a message says its form for each count.
  */
 export function declaredKindNoun(kind: string, kinds?: RendererProjection['kinds'], nouns?: SummaryNouns): SummaryNoun | undefined {
   const defined = kinds !== undefined && Object.hasOwn(kinds, kind) ? kinds[kind]?.noun : undefined
-  if (defined !== undefined) return {singular: defined.singular, plural: defined.plural}
+  if (defined !== undefined) return defined
   // An entity kind's key names its collection (`entities:index`) where a relationship kind shares its name.
   const entry = nouns === undefined ? undefined : nounEntry(nouns, kind, 'entities')
   const entryWords = () => {

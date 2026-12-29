@@ -9,7 +9,7 @@ import {formatKitMessage, kitMessageWord, type KitMessages} from '../messages.js
 import {useKitMessages} from './messages.js'
 import {useDrawnItem} from './drawn-report.js'
 import {Interactive, useMedium} from './shell/frame.js'
-import {keyed, type MessageWord} from '@githubnext/projections-renderer-sdk/presentation'
+import {keyed, type MessageWord, type NounData} from '@githubnext/projections-renderer-sdk/presentation'
 import type {SummaryNoun} from '@githubnext/projections-renderer-sdk/protocol'
 import {entityAliasesAttribute} from '@githubnext/projections-renderer-sdk/interactions'
 
@@ -79,6 +79,7 @@ export function Fold({
   count,
   noun,
   singular,
+  nounData,
   kind,
   open = false,
   onToggle,
@@ -112,7 +113,7 @@ export function Fold({
   const hides = open && !still
   const action = still ? {} : {'data-projections-action': ''}
   const messages = useKitMessages()
-  const label = said === undefined ? foldWords(count, hides, noun, kind, singular, messages) : saidWords(said, hides, messages)
+  const label = said === undefined ? foldWords(count, hides, noun, kind, singular, messages, nounData) : saidWords(said, hides, messages)
   const button = (
     <Interactive
       still={
@@ -184,15 +185,24 @@ const warned = new Set<string>()
  * The fold adds "unchanged" itself: a `noun` of `unchanged declarations` would read "12 unchanged unchanged declarations".
  */
 export type FoldWords =
-  | {noun: string; singular?: string | undefined; kind?: undefined}
-  | {kind: string; noun?: undefined; singular?: undefined}
+  | {
+      noun: string
+      singular?: string | undefined
+      /**
+       * The noun whole, where it has more than `singular` and `plural`: the forms, grammar and locale a catalog of the
+       * frame's language gave it (`localizedProjection`), which the fold says its form for the count from.
+       */
+      nounData?: NounData | undefined
+      kind?: undefined
+    }
+  | {kind: string; noun?: undefined; singular?: undefined; nounData?: undefined}
 
 /** How a band names cards of `kinds`: one kind's declared plural, else that kind as written; cards of several, `items`. */
 export function bandWords(kinds: ReadonlySet<string>, noun: (kind: string) => SummaryNoun | undefined): FoldWords {
   const [kind, ...others] = kinds
   if (kind === undefined || others.length) return {noun: 'items'}
   const words = noun(kind)
-  return words ? {noun: words.plural, singular: words.singular} : {kind}
+  return words ? {noun: words.plural, singular: words.singular, nounData: words} : {kind}
 }
 
 /**
@@ -217,6 +227,7 @@ function foldWords(
   kind: string | undefined,
   singular: string | undefined,
   messages: KitMessages,
+  nounData: NounData | undefined,
 ): string {
   if (noun === undefined) {
     return formatKitMessage(open ? 'fold.hide-unchanged-kind' : 'fold.unchanged-kind', {count, kind: kind ?? ''}, messages)
@@ -224,7 +235,7 @@ function foldWords(
   warnUnchangedNoun(noun)
   return formatKitMessage(
     open ? 'fold.hide-unchanged' : 'fold.unchanged',
-    {count, noun: {singular: singular ?? noun, plural: noun}},
+    {count, noun: nounData ?? {singular: singular ?? noun, plural: noun}},
     messages,
   )
 }

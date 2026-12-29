@@ -4,11 +4,12 @@ import type {InitPayload, RendererCapabilities, RendererEnvironment} from '../pr
 /**
  * `init` with a newer environment, or as it is without one. The environment replaces the earlier one: what it omits of
  * the view's flags (`pane`, `medium`, `selectable`) returns to its default, a single live and selectable view, rather
- * than keeping the earlier `init`'s, and only `sizing` stays unless it says.
+ * than keeping the earlier `init`'s, one without catalogs (`messages`) leaves none, and only `sizing` stays unless it
+ * says.
  */
 export function withEnvironment(init: InitPayload, environment: RendererEnvironment | undefined): InitPayload {
   if (!environment) return init
-  const {pane: _pane, medium: _medium, selectable: _selectable, ...rest} = init
+  const {pane: _pane, medium: _medium, selectable: _selectable, messages: _messages, ...rest} = init
   return {...rest, ...environment, sizing: environment.sizing ?? init.sizing ?? 'fill'}
 }
 

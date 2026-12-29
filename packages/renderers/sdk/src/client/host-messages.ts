@@ -79,6 +79,23 @@ export function echoedGeneration(latest: HostMessage | undefined, painted?: Init
   return generation === undefined ? {} : {generation}
 }
 
+/**
+ * The renderer environment `source` carries (`RendererEnvironment`): an `environment` message's, or the one an `init`
+ * starts the frame with, the words from catalogs (`messages`) included.
+ */
+export function environmentOf(source: RendererEnvironment): RendererEnvironment {
+  return {
+    theme: source.theme,
+    reducedMotion: source.reducedMotion,
+    locale: source.locale,
+    ...(source.pane === undefined ? {} : {pane: source.pane}),
+    ...(source.sizing === undefined ? {} : {sizing: source.sizing}),
+    ...(source.selectable === undefined ? {} : {selectable: source.selectable}),
+    ...(source.medium === undefined ? {} : {medium: source.medium}),
+    ...(source.messages === undefined ? {} : {messages: source.messages}),
+  }
+}
+
 /** Hands a host message to its handler, as the handler's own payload. */
 export function dispatch(handlers: RendererHandlers, message: HostMessage) {
   switch (message.type) {
@@ -104,15 +121,7 @@ export function dispatch(handlers: RendererHandlers, message: HostMessage) {
       handlers.viewport?.({width: message.width, height: message.height})
       break
     case 'environment':
-      handlers.environment?.({
-        theme: message.theme,
-        reducedMotion: message.reducedMotion,
-        locale: message.locale,
-        ...(message.pane === undefined ? {} : {pane: message.pane}),
-        ...(message.sizing === undefined ? {} : {sizing: message.sizing}),
-        ...(message.selectable === undefined ? {} : {selectable: message.selectable}),
-        ...(message.medium === undefined ? {} : {medium: message.medium}),
-      })
+      handlers.environment?.(environmentOf(message))
       break
     case 'hover':
       handlers.hover?.({id: message.id})

@@ -25,6 +25,7 @@
     "src/architecture/boundary-kinds.ts",
     "src/architecture/union.ts",
     "src/architecture/nouns.ts",
+    "src/architecture/more-noun.ts",
     "src/declared-nouns.ts",
     "src/facts.ts",
     "src/facts/*.ts",

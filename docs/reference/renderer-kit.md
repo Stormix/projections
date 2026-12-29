@@ -1775,7 +1775,8 @@ declaredKindNoun(kind: string, kinds?: RendererProjection["kinds"], nouns?: Summ
 
 A kind's declared words: the definition's noun (`presentation.kinds.<kind>.noun`), else the renderer's
 (`SummaryNouns`); `undefined` when neither declares one. What the kit draws counts a kind in them, never in words
-it derives (`kindCountText`).
+it derives (`kindCountText`). The definition's noun is given whole, with the forms, grammar and locale a catalog of
+the frame's language gave it (`localizedProjection`), so a message says its form for each count.
 
 ### `defaultBorderWidths`
 
@@ -8609,7 +8610,7 @@ use `Facts` and `Fact`; for values in words (a description), `valueFont="text"`,
 ### `Fold`
 
 ```ts
-Fold({ count, noun, singular, kind, open, onToggle, as: Element, columns, className, id, presents, label: said }: { as?: ElementType; className?: string; columns?: number; count: number; id?: string | undefined; label?: string | undefined; onToggle: () => void; open?: boolean | undefined; presents?: ReadonlyArray<string> | undefined } & { kind: string; noun?: undefined; singular?: undefined } | { as?: ElementType; className?: string; columns?: number; count: number; id?: string | undefined; label?: string | undefined; onToggle: () => void; open?: boolean | undefined; presents?: ReadonlyArray<string> | undefined } & { kind?: undefined; noun: string; singular?: string | undefined }): Element
+Fold({ count, noun, singular, nounData, kind, open, onToggle, as: Element, columns, className, id, presents, label: said }: { as?: ElementType; className?: string; columns?: number; count: number; id?: string | undefined; label?: string | undefined; onToggle: () => void; open?: boolean | undefined; presents?: ReadonlyArray<string> | undefined } & { kind: string; noun?: undefined; nounData?: undefined; singular?: undefined } | { as?: ElementType; className?: string; columns?: number; count: number; id?: string | undefined; label?: string | undefined; onToggle: () => void; open?: boolean | undefined; presents?: ReadonlyArray<string> | undefined } & { kind?: undefined; noun: string; nounData?: NounData | undefined; singular?: string | undefined }): Element
 ```
 
 A fold: "12 unchanged declarations", a button that opens the run in place; `open`, "Hide 12 unchanged declarations"
@@ -8623,7 +8624,7 @@ was, with no glyph and no "Hide": nothing can open it there.
 ### `FoldWords`
 
 ```ts
-type FoldWords = { kind: string; noun?: undefined; singular?: undefined } | { kind?: undefined; noun: string; singular?: string | undefined }
+type FoldWords = { kind: string; noun?: undefined; nounData?: undefined; singular?: undefined } | { kind?: undefined; noun: string; nounData?: NounData | undefined; singular?: string | undefined }
 ```
 
 How a fold names what it folds: the bare plural noun for them (`noun`), for example `declarations`, with its declared
@@ -9292,7 +9293,7 @@ width on the same line, never wrapping below or clipping at the edge.
 ### `NoChanges`
 
 ```ts
-NoChanges({ projection }: { projection: NoChangesSubject }): Element
+NoChanges({ projection }: { projection: { noun?: ProjectionNoun | undefined; title: string; titleLocale?: string | undefined } }): Element
 ```
 
 What a kit renderer draws in the Changes scope of a comparison without changes (`showsNoChanges`), in place of its

@@ -13,3 +13,8 @@ test('the presented environment keeps a static medium and drops an interactive o
   assert.deepEqual(presentedEnvironment({...base, selectable: true, sizing: 'content'}), {...base, sizing: 'content'})
   assert.deepEqual(presentedEnvironment({...base, selectable: false}), {...base, selectable: false})
 })
+
+test("the environment a kit renderer presents in carries the host's words from catalogs", () => {
+  const messages = {definition: {pl: {'/title': 'Przepływy'}}}
+  assert.deepEqual(presentedEnvironment({...base, messages}).messages, messages)
+})

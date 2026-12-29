@@ -150,6 +150,14 @@ test("a fold counts in the definition's noun, else the renderer's, else the kind
   })
   assert.equal(declaredKindNoun('table'), undefined)
   assert.equal(massFoldLabel(1, 'added', 'table', undefined), 'table (1) added')
+  // A definition's noun in the frame's language keeps its forms and locale, so a fold says its form for each count.
+  const polish = {
+    singular: 'relacja',
+    plural: 'relacje',
+    forms: {one: 'relacja', few: 'relacje', many: 'relacji', other: 'relacji'},
+    locale: 'pl',
+  }
+  assert.equal(declaredKindNoun('table', {table: {noun: polish}}), polish)
 })
 
 // A graph: 14 removed packages, each depended on by a different app, and 14 removed reports one service ran.

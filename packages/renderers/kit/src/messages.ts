@@ -553,6 +553,11 @@ export interface KitMessageSources {
   locale?: string | undefined
   /** Catalogs by locale (`MountOptions.catalogs`), each word found in the frame's chain before the kit's English. */
   catalogs?: Readonly<Record<string, Readonly<Record<string, string | undefined>>>> | undefined
+  /**
+   * The definition's catalogs by locale, as the host sends them (`RendererEnvironment.messages.definition`): its
+   * rewording of the kit's words for its projection, found in each locale of the chain before the renderer's catalogs.
+   */
+  definition?: Readonly<Record<string, Readonly<Record<string, unknown>>>> | undefined
 }
 
 /**
@@ -586,13 +591,25 @@ function wellFormed(catalog: Readonly<Record<string, string | undefined>>, where
  * The catalog of `locale` with only the entries that word the kit's messages, each MessageFormat 2 taking its English's
  * arguments: a message without arguments is formatted here, in `locale`, since the kit says it as written.
  */
-function translation(catalog: Readonly<Record<string, string | undefined>>, locale: string, where: string): KitCatalog {
+function translation(catalog: Readonly<Record<string, unknown>>, locale: string, where: string): KitCatalog {
   return Object.fromEntries(
     kitMessageIds.flatMap(id => {
       const wording = catalog[id]
       if (!replaces(id, wording, where, true)) return []
       return [[id, takesArguments(id) ? wording : formatMessage(wording, locale, {})]]
     }),
+  )
+}
+
+/** Each catalog of `catalogs` keyed by a BCP 47 locale, with only its entries that word the kit's messages (`translation`). */
+function translations(
+  catalogs: Readonly<Record<string, Readonly<Record<string, unknown>>>> | undefined,
+  where: string,
+): Record<string, KitCatalog> {
+  return Object.fromEntries(
+    Object.entries(catalogs ?? {}).flatMap(([locale, catalog]) =>
+      isLocaleTag(locale) ? [[locale, translation(catalog, locale, `${where}.${locale}`)]] : [],
+    ),
   )
 }
 
@@ -603,7 +620,8 @@ function translation(catalog: Readonly<Record<string, string | undefined>>, loca
  * arguments than its English (`kitMessageProblems`), is reported as an error and keeps the English.
  *
  * With `sources`, a word without an override is found in the frame's locale chain (`pt-BR`, `pt`, then English) among
- * the `catalogs`, then in the kit's English: an override (`MountOptions.messages`) beats a catalog, message by message.
+ * the definition's catalogs (`definition`), then the renderer's (`catalogs`), then in the kit's English: an override
+ * (`MountOptions.messages`) beats a catalog, message by message.
  * A word found in another language than English keeps it, and `formatKitMessage` formats it there, its plurals and
  * numbers included. Every word in a catalog is MessageFormat 2, one without arguments included, which is formatted as
  * it is resolved; a catalog's word that doesn't parse, or takes other arguments than its English, keeps the English.
@@ -612,14 +630,11 @@ export function resolveKitMessages(
   overrides: Readonly<Record<string, string | undefined>> | undefined,
   sources: KitMessageSources = {},
 ): KitMessages {
-  if (!overrides && !sources.catalogs) return kitMessages
+  if (!overrides && !sources.catalogs && !sources.definition) return kitMessages
   const replaced = wellFormed(overrides ?? {}, 'MountOptions.messages')
-  const catalogs = Object.fromEntries(
-    Object.entries(sources.catalogs ?? {}).flatMap(([locale, catalog]) =>
-      isLocaleTag(locale) ? [[locale, translation(catalog, locale, `MountOptions.catalogs.${locale}`)]] : [],
-    ),
-  )
-  const resolve = messageResolver(localeChain(sources.locale), [catalogs, {[kitMessagesLocale]: kitMessages}])
+  const catalogs = translations(sources.catalogs, 'MountOptions.catalogs')
+  const definition = translations(sources.definition, 'messages.definition')
+  const resolve = messageResolver(localeChain(sources.locale), [definition, catalogs, {[kitMessagesLocale]: kitMessages}])
   const resolved: Record<KitMessageId, string> = {...kitMessages}
   const locales: Partial<Record<KitMessageId, string>> = {}
   for (const id of kitMessageIds) {

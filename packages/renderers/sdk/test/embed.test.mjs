@@ -164,12 +164,12 @@ test("embedRenderer can choose what to present from the nested renderer's capabi
   nested.dispose()
 })
 
-test('an environment without a pane, the static medium or the read-only flag replays a single, live, selectable init', async () => {
+test('an environment without a pane, the static medium, the read-only flag or catalogs replays a single, live, selectable init without them', async () => {
   const f = fixture()
   const nested = embedRenderer(f.client, f.container, {
     renderer: 'graph',
     title: 'Platform',
-    init: {...init, pane: 'before', medium: 'static', selectable: false},
+    init: {...init, pane: 'before', medium: 'static', selectable: false, messages: {definition: {fr: {'/title': 'Plateforme'}}}},
   })
   await new Promise(setImmediate)
   nested.setEnvironment({...environment, locale: 'fr-FR'})
@@ -180,6 +180,7 @@ test('an environment without a pane, the static medium or the read-only flag rep
   assert.equal(replayed.pane, undefined, 'no longer a held pane')
   assert.equal(replayed.medium, undefined, 'no longer static')
   assert.equal(replayed.selectable, undefined, 'no longer read-only')
+  assert.equal(replayed.messages, undefined, 'no catalogs left')
   nested.dispose()
 })
 

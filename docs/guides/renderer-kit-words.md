@@ -130,6 +130,19 @@ override of a word without arguments in `messages` is said as written. A
 translation that isn't MessageFormat 2, or takes other arguments than its
 English, is left out with an error, and the next locale's is said.
 
+A host may also send the definition's catalogs for the frame's chain (`messages`
+in `init` and `environment`, see the
+[frames contract](../contracts/renderer-frames.md)). At each locale of the
+chain, the definition's rewording of a kit or renderer message comes before the
+renderer's catalog, so a definition can say its own terms in its projection's
+views; an override in `messages` still comes first. The kit says the
+definition's own text in the viewer's language too: its title, its nouns, with
+their forms for each plural category, their cases and their gender, and its
+fields' phrases (`localizedProjection`, from the renderer SDK). A noun keeps the
+locale it was found in, so `:kit:noun` says its form by that language's plural
+rules: a Polish noun says `przepływ`, `przepływy` and `przepływów` for 1, 2
+and 5.
+
 These kit words with arguments still say their English, until the kit words them
 as messages too:
 

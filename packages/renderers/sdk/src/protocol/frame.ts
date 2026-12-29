@@ -1,5 +1,6 @@
 // The frame a renderer runs in: protocol version and limits, envelope, environment, fragment and content security policy.
 import type {KindColor} from '@githubnext/projections-schemas'
+import type {FrameMessages} from './frame-messages.js'
 export {rendererLimits} from '../constants.js'
 
 /**
@@ -137,6 +138,13 @@ export interface RendererEnvironment {
    * The SDK marks a static frame's document root `data-medium="static"`.
    */
   medium?: RendererMedium
+  /**
+   * Words from catalogs above the renderer's own, for the locales of the frame's chain (`localeChain(locale)`): the
+   * definition's own text in the viewer's language, and the kit's and renderer's messages it rewords for its
+   * projection. The kit resolves them with the renderer's catalogs; `localizedProjection` reads the definition's text.
+   * Absent from hosts that send none: the projection's English (`RendererProjection`) and the renderer's own words.
+   */
+  messages?: FrameMessages
 }
 
 /**

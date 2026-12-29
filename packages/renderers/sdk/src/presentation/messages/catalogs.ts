@@ -48,9 +48,9 @@ export function localeChain(locale: string | undefined): string[] {
 }
 
 /** One catalog under the locale it is keyed by: its full canonical tag, extensions included (`en-u-nu-arab`). */
-interface TaggedCatalog {
+interface TaggedCatalog<T> {
   tag: string
-  catalog: MessageCatalog
+  catalog: Readonly<Record<string, T>>
 }
 
 /**
@@ -58,8 +58,10 @@ interface TaggedCatalog {
  * its full canonical tag, which a message found in it is formatted in (its numbering system included); in the order
  * given. A key that isn't a BCP 47 tag is left out.
  */
-function byCanonicalLocale(catalogs: MessageCatalogs): ReadonlyMap<string, readonly TaggedCatalog[]> {
-  const found = new Map<string, TaggedCatalog[]>()
+function byCanonicalLocale<T>(
+  catalogs: Readonly<Record<string, Readonly<Record<string, T>>>>,
+): ReadonlyMap<string, readonly TaggedCatalog<T>[]> {
+  const found = new Map<string, TaggedCatalog<T>[]>()
   for (const [key, catalog] of Object.entries(catalogs)) {
     const base = canonical(key)
     if (base !== undefined) found.set(base, [...(found.get(base) ?? []), {tag: new Intl.Locale(key).toString(), catalog}])
@@ -82,6 +84,34 @@ export function messageResolver(chain: readonly string[], owners: readonly Messa
           const source = Object.hasOwn(catalog, id) ? catalog[id] : undefined
           if (typeof source === 'string') return {source, locale: tag}
         }
+      }
+    }
+    return undefined
+  }
+}
+
+/** An entry of a catalog as found for a viewer (`entryFinder`): the entry, and the locale it was found in. */
+export interface FoundEntry<T> {
+  /** The catalog's entry. */
+  entry: T
+  /** The BCP 47 locale whose catalog had it. */
+  locale: string
+}
+
+/**
+ * A finder of entries for a viewer's `chain` in one owner's `catalogs` (by locale): for a key, the first locale of the
+ * chain whose catalog has an entry of its own under it that `accepts` takes. Undefined when none does.
+ */
+export function entryFinder<C>(
+  chain: readonly string[],
+  catalogs: Readonly<Record<string, Readonly<Record<string, C>>>>,
+): <T extends C>(key: string, accepts: (entry: C) => entry is T) => FoundEntry<T> | undefined {
+  const layer = byCanonicalLocale(catalogs)
+  return <T extends C>(key: string, accepts: (entry: C) => entry is T) => {
+    for (const locale of chain) {
+      for (const {tag, catalog} of layer.get(locale) ?? []) {
+        const entry = Object.hasOwn(catalog, key) ? catalog[key] : undefined
+        if (entry !== undefined && accepts(entry)) return {entry, locale: tag}
       }
     }
     return undefined

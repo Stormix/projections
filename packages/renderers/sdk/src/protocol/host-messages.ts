@@ -4,6 +4,7 @@ import {comparisonModes, type ComparisonMode} from './comparison-modes.js'
 import type {RendererTheme} from './frame.js'
 import {focus, isComparisonReview, parseKinds, parseNoun} from './init-fields.js'
 import {environment} from './environment.js'
+import {parseFrameMessages, type FrameMessages} from './frame-messages.js'
 import type {HostMessage} from './messages.js'
 import {scrollPosition} from './positions.js'
 import {controlIdPattern, envelopeKeys, finite, isEnvelope, isPropertyPath, record, isGeneration} from './validation.js'
@@ -20,6 +21,12 @@ function withData(extraction: Record<string, unknown>): Record<string, unknown> 
     return list.map(item => (record(item) && item.data === undefined ? {...item, data: {}} : item))
   }
   return {...extraction, entities: fill(extraction.entities), relationships: fill(extraction.relationships)}
+}
+
+/** A message's well-formed words from catalogs (`RendererEnvironment.messages`), as a field to spread; none without. */
+function frameMessagesOf(value: unknown): {messages?: FrameMessages} {
+  const messages = parseFrameMessages(value)
+  return messages ? {messages} : {}
 }
 
 function init(message: Fields): HostMessage | undefined {
@@ -41,8 +48,9 @@ function init(message: Fields): HostMessage | undefined {
   const projection = {...rest, ...(kinds ? {kinds} : {}), ...(noun ? {noun} : {})}
   if (message.generation !== undefined && !isGeneration(message.generation)) return undefined
   if (message.paintSize !== undefined && message.paintSize !== true) return undefined
-  const {projections: _projections, channel: _channel, ...fields} = message
-  const payload = {...fields, projection}
+  const {projections: _projections, channel: _channel, messages: rawMessages, ...fields} = message
+  const messages = parseFrameMessages(rawMessages)
+  const payload = {...fields, projection, ...(messages ? {messages} : {})}
   if (message.mode === 'extraction' && record(message.extraction)) {
     return {...payload, extraction: withData(message.extraction)} as unknown as HostMessage
   }
@@ -107,6 +115,7 @@ const parsers: Record<string, (message: Fields) => HostMessage | undefined> = {
       ...(message.sizing === undefined ? {} : {sizing: message.sizing as 'content' | 'fill'}),
       ...(typeof message.selectable === 'boolean' ? {selectable: message.selectable} : {}),
       ...(message.medium === 'interactive' || message.medium === 'static' ? {medium: message.medium} : {}),
+      ...frameMessagesOf(message.messages),
     }
   },
 }

@@ -557,6 +557,14 @@ type BasisValue = Readonly<Record<string, string>>
 
 A basis value as the extraction records it: named parts.
 
+### `catalogNounData`
+
+```ts
+catalogNounData(noun: CatalogNoun, locale: string): NounData
+```
+
+A catalog's noun (`CatalogNoun`) as a message words it (`NounData`), in the `locale` its entry was found in.
+
 ### `categoryOf`
 
 ```ts
@@ -788,6 +796,14 @@ defaultCodeStatisticsOptions: Readonly<CodeStatisticsOptions>
 ```
 
 Lines of code per language, as bars, over all files.
+
+### `definitionPointer`
+
+```ts
+definitionPointer(path: ReadonlyArray<string>): string
+```
+
+The JSON Pointer (RFC 6901) to a definition's field at `path`: `['presentation', 'kinds', 'a/b']` is `/presentation/kinds/a~1b`.
 
 ### `diffEmphasis`
 
@@ -1248,6 +1264,51 @@ localeChain(locale: string | undefined): Array<string>
 The locales a viewer of `locale` reads, in order: the locale, each shorter tag of it, then English, the language
 every message has (`pt-BR`, `pt`, `en`). Each tag is canonical and said once; a tag that isn't BCP 47 is left out.
 
+### `LocalizedKind`
+
+```ts
+interface LocalizedKind extends Omit<RendererKind, "noun">
+```
+
+One kind's presentation in a frame's language (`LocalizedProjection.kinds`): its noun with its grammar.
+
+| Member | Signature | Description |
+|---|---|---|
+| `color` | `color?: "amber" \| "blue" \| "citron" \| "cyan" \| "danger" \| "emerald" \| "green" \| "indigo" \| "info" \| "lime" \| "neutral" \| "orange" \| "pink" \| "purple" \| "red" \| "rose" \| "sky" \| "success" \| "teal" \| "violet" \| "warning"` | The kind's color: a meaning or a categorical hue, which renderers paint with theme tokens. |
+| `fields` | `fields?: Record<string, RendererField>` | How its items' data fields read, keyed by field name (`presentation.kinds.<kind>.fields`): a relationship field's `phrase`, such as `{version: {phrase: 'requires'}}`, joins the card it comes from to the field's change on the card it points to, exactly as declared: `@acme/web requires ^5.1.0 → ^5.2.0`. |
+| `icon` | `icon?: string` | A bundled entry-point icon name. Unknown names use the kind's default. |
+| `noun` | `noun?: NounData` | The kind's noun, with the forms, grammar and locale a catalog gave it (`catalogNounData`), else its English. |
+
+### `localizedProjection`
+
+```ts
+localizedProjection(projection: RendererProjection, environment: Pick<RendererEnvironment, "locale" | "messages"> | undefined): LocalizedProjection
+```
+
+`projection` with the definition's own text in the frame's language: its title, its noun and each kind's noun as the
+first locale of the frame's chain (`localeChain(environment.locale)`) words them in the definition's catalogs
+(`environment.messages.definition`), and each field's phrase. A noun keeps the locale it was found in, so a message
+says its form by that language's plural rules, with its gender, cases and variants. Text no catalog of the chain has
+stays the projection's English, and a frame without catalogs gets `projection` itself. A title a catalog words says
+the locale it was found in (`titleLocale`), so it is drawn in that language's direction.
+
+### `LocalizedProjection`
+
+```ts
+interface LocalizedProjection extends Omit<RendererProjection, "kinds" | "noun">
+```
+
+A projection with the definition's own text in a frame's language (`localizedProjection`).
+
+| Member | Signature | Description |
+|---|---|---|
+| `id` | `id: string` | The projection definition's ID, stable across documents of the same projection. |
+| `kinds` | `kinds?: Record<string, LocalizedKind>` | Each kind's presentation, its noun in the frame's language. |
+| `noun` | `noun?: NounData` | What the projection tracks, with the forms, grammar and locale a catalog gave it, else its English. |
+| `renderer` | `renderer: string` | The definition's renderer: its renderer name (for example `graph-horizontal`), or the bundle path of a custom renderer. A bundle that handles several names uses it to choose a variant. |
+| `title` | `title: string` | The definition's title, for headings and accessible names. |
+| `titleLocale` | `titleLocale?: string` | The BCP 47 locale its title was found in, when a catalog worded it; absent for the definition's English. |
+
 ### `matchesFilter`
 
 ```ts
@@ -1519,11 +1580,14 @@ A noun's words and grammar, as a message reads them (see `MessageNoun`).
 
 | Member | Signature | Description |
 |---|---|---|
+| `cases` | `cases?: Readonly<Record<string, NounForms>> \| undefined` | Its forms in each case its language's messages use (`:kit:noun case=accusative`); a case it doesn't list says `forms`. |
+| `forms` | `forms?: NounForms \| undefined` | Its forms by CLDR plural category in its language (`one`, `few`, `many`, `other`), where it has more than English's two: `:kit:noun` says `forms[category] ?? forms.other`, and `singular` and `plural` aren't read. |
 | `gender` | `gender?: string \| undefined` | Its grammatical gender, as the language's messages name it (`masculine`, `feminine`). |
 | `locale` | `locale?: string \| undefined` | The BCP 47 locale its words are in, whose plural rules choose its form for a count: a noun keeps the language its entry came from, so a Japanese message with only an English noun says `1 workflow`. English by default. |
 | `plural` | `plural: string` | Its form for any other count, CLDR's `other`. |
 | `singular` | `singular: string` | Its form for one item, CLDR's `one`. |
 | `traits` | `traits?: Readonly<Record<string, string>> \| undefined` | Any other property its language's grammar selects on, by name: `{animacy: 'animate'}`. |
+| `variants` | `variants?: Readonly<Record<string, NounVariant>> \| undefined` | Other named sets of its forms (`:kit:noun variant=definite`); a variant it doesn't list says its own forms. |
 
 ### `numberValue`
 
@@ -2972,6 +3036,24 @@ Each drawn icon's bare glyph as an icon image: its badge's glyph drawn again on 
 stroke (`outlineIconStrokeWidth`), padding and optical size, Lucide's own drawing where Lucide has one. The default
 of `--projections-icon-<name>-bare`, which a host sets to draw its own, as it sets the disc and the ring.
 
+### `CatalogNoun`
+
+```ts
+interface CatalogNoun extends NounVariant
+```
+
+A noun as a catalog words it, with the grammar its language's messages need: its forms and cases, its gender
+(`:kit:gender`), named variants such as a Swedish definite noun (`:kit:noun variant=definite`), and other traits
+messages select on, such as animacy (`:kit:trait name=animacy`).
+
+| Member | Signature | Description |
+|---|---|---|
+| `cases` | `cases?: Readonly<Record<string, NounForms>>` | Its forms in each other case, by the case's name; a case it doesn't list says `forms`. |
+| `forms` | `forms: NounForms` | Its forms by plural category: the nominative, where the language has cases. |
+| `gender` | `gender?: string` | Its grammatical gender, as its language's messages name it (`masculine`, `feminine`). |
+| `traits` | `traits?: Readonly<Record<string, string>>` | Other properties its language's grammar selects on, by name: `{animacy: 'animate'}`. |
+| `variants` | `variants?: Readonly<Record<string, NounVariant>>` | Other named sets of its forms; a variant it doesn't list says its own `forms`. |
+
 ### `ColorMode`
 
 ```ts
@@ -3288,6 +3370,32 @@ type FontWeightStep = "bold" | "medium" | "normal" | "semibold"
 
 Font weights: `normal` (400), `medium` (500), `semibold` (600) and `bold` (700).
 
+### `FrameCatalog`
+
+```ts
+type FrameCatalog = Readonly<Record<string, CatalogNoun | string>>
+```
+
+One owner's words in one locale, as a frame receives them. A key that starts with `/` is a JSON Pointer to a
+definition's own text (`/title`, `/presentation/kinds/secret/noun`, `/presentation/kinds/dependency/fields/version/phrase`),
+worded as plain text or, for a noun, as a `CatalogNoun`. Any other key is a kit or renderer message ID the definition
+rewords for its own projection, worded in MessageFormat 2.
+
+### `FrameMessages`
+
+```ts
+interface FrameMessages
+```
+
+The words a host sends a frame from catalogs above the renderer's own (`RendererEnvironment.messages`), each a map
+from a BCP 47 locale to a catalog, for the locales of the frame's chain (`localeChain`) only. The kit finishes the
+resolution in the frame: an override in `MountOptions.messages` first, then, for each locale of the chain, the
+definition's catalog, the renderer's and the kit's. The protocol's English (`RendererProjection`) stays the fallback.
+
+| Member | Signature | Description |
+|---|---|---|
+| `definition` | `definition?: Readonly<Record<string, Readonly<Record<string, CatalogNoun \| string>>>>` | The definition's catalogs: its own text, and the kit's and renderer's messages it rewords for its projection. |
+
 ### `FrameSize`
 
 ```ts
@@ -3584,6 +3692,27 @@ How a legend item's swatch is drawn: a `square` or `circle` of color, or a
 short `line`, `dashed` line or `dotted` line. `dotted` came later: a host
 that can't draw it draws it `dashed`.
 
+### `NounForms`
+
+```ts
+type NounForms = Readonly<Partial<Record<LDMLPluralRule, string>>> & { readonly other: string }
+```
+
+A noun's forms by CLDR plural category in its language (`one`, `few`, `many`, `other`); `other` is required.
+
+### `NounVariant`
+
+```ts
+interface NounVariant
+```
+
+One set of a noun's forms: by plural category, and by each case its language's messages use (`accusative`).
+
+| Member | Signature | Description |
+|---|---|---|
+| `cases` | `cases?: Readonly<Record<string, NounForms>>` | Its forms in each other case, by the case's name; a case it doesn't list says `forms`. |
+| `forms` | `forms: NounForms` | Its forms by plural category: the nominative, where the language has cases. |
+
 ### `optionalThemeTokenNames`
 
 ```ts
@@ -3664,6 +3793,14 @@ optional `before`; a line its `text`, optional `change` and, only when modified,
 `value`, optional `font`, `change` and, only when modified, `before`. Text is at most `rendererLimits.textLength`
 characters, titles and labels non-blank and at most `rendererLimits.detailsLabel`. An item of an unknown `type` is
 dropped and the rest kept, so later types stay additive; anything else invalid refuses the whole message.
+
+### `parseFrameMessages`
+
+```ts
+parseFrameMessages(value: unknown): FrameMessages | undefined
+```
+
+A frame's words from catalogs (`FrameMessages`), keeping only well-formed entries; undefined when none are.
 
 ### `parseHostMessage`
 
@@ -3870,6 +4007,7 @@ The host's presentation context: theme, motion preference, locale and frame role
 |---|---|---|
 | `locale` | `locale: string` | BCP 47 locale for formatting, for example `en-US`. |
 | `medium` | `medium?: RendererMedium` | The medium the frame is drawn for. `static` while it is drawn as a static image or recording rather than shown to a person (the CLI's `--png`, `--apng` and `--frames`, and so a pull request's images): nothing can be clicked, zoomed or scrolled. The signal changes nothing by itself; a renderer can use it to leave out controls that only act (a "Show all", an expander), or to open at a readable size rather than fitted. Absent or `interactive`: a live view. The SDK marks a static frame's document root `data-medium="static"`. |
+| `messages` | `messages?: FrameMessages` | Words from catalogs above the renderer's own, for the locales of the frame's chain (`localeChain(locale)`): the definition's own text in the viewer's language, and the kit's and renderer's messages it rewords for its projection. The kit resolves them with the renderer's catalogs; `localizedProjection` reads the definition's text. Absent from hosts that send none: the projection's English (`RendererProjection`) and the renderer's own words. |
 | `pane` | `pane?: "after" \| "before"` | Set while the frame is one held pane of a two-pane comparison mode (side by side or swipe): it shows only the `before` (progress 0) or `after` (progress 1) revision, which the host labels. Narration of the transition, such as step captions, doesn't apply there; omit it. Absent for a single frame (animated, diff or an extraction). |
 | `reducedMotion` | `reducedMotion: boolean` | Whether the person prefers reduced motion: skip the renderer's own animations (pulses, eased transitions) and draw each `progress` as it arrives. `applyEnvironment` marks it as `data-reduced-motion`. |
 | `selectable` | `selectable?: boolean` | `false` while nothing can be selected in the host's view, such as a read-only embed or a picture: the host sends no `select` or `hover`, and the renderer neither selects nor reports hover, and keeps no room for what a selection would show. The host sets it for the whole view, so every pane of a comparison receives the same value. Absent or `true`: selectable. The SDK marks a read-only view's document root `data-selectable="false"`. |

@@ -23,6 +23,7 @@ import {
   type MessagePiece,
   type ResolvedMessage,
 } from '@githubnext/projections-renderer-sdk/presentation'
+import type {FrameMessages} from '@githubnext/projections-renderer-sdk/protocol'
 import {kitMessagesLocale} from '../constants/messages.js'
 import {statusLabels, statusMessageIds, type StatusPart} from '../emphasis.js'
 import {wideCharacterAdvance} from '../constants/react.js'
@@ -70,16 +71,18 @@ function sameArguments(english: string, override: unknown, where: string): overr
 
 /**
  * A renderer's own `words` (its English, `MountOptions.words`) for a frame of `locale`: each message's override
- * (`messages`) if it has one, else the first locale of the chain whose catalog (`catalogs`) has it, else its English.
+ * (`messages`) if it has one, else the first locale of the chain whose catalog has it (the definition's, as the host
+ * sends them, before the renderer's `catalogs`), else its English.
  */
 export function rendererMessages(
   words: RendererWords | undefined,
   overrides: Readonly<Record<string, string | undefined>> | undefined,
   catalogs: Readonly<Record<string, Readonly<Record<string, string | undefined>>>> | undefined,
   locale: string | undefined,
+  definition?: Readonly<Record<string, Readonly<Record<string, unknown>>>>,
 ): RendererMessages {
   if (!words) return noRendererMessages
-  const own = (catalog: Readonly<Record<string, string | undefined>> | undefined, where: string) =>
+  const own = (catalog: Readonly<Record<string, unknown>> | undefined, where: string) =>
     Object.fromEntries(
       Object.entries(words).flatMap(([id, english]) =>
         sameArguments(english, catalog?.[id], `${where}['${id}']`) ? [[id, catalog[id]]] : [],
@@ -89,7 +92,10 @@ export function rendererMessages(
   const translated = Object.fromEntries(
     Object.entries(catalogs ?? {}).map(([tag, catalog]) => [tag, own(catalog, `MountOptions.catalogs.${tag}`)]),
   )
-  const resolve = messageResolver(localeChain(locale), [translated, {[kitMessagesLocale]: words}])
+  const defined = Object.fromEntries(
+    Object.entries(definition ?? {}).map(([tag, catalog]) => [tag, own(catalog, `messages.definition.${tag}`)]),
+  )
+  const resolve = messageResolver(localeChain(locale), [defined, translated, {[kitMessagesLocale]: words}])
   return id => {
     const override = Object.hasOwn(replaced, id) ? replaced[id] : undefined
     return override === undefined ? resolve(id) : {source: override, locale: kitMessagesLocale}
@@ -104,21 +110,31 @@ interface FrameWords {
 }
 
 /**
- * The kit's words and the renderer's own for a frame: the renderer's overrides (`messages`) and catalogs (`catalogs`)
- * resolved in the chain of the frame's locale (`environment`'s, else `init`'s), over the kit's English and the
- * renderer's (`words`).
+ * The kit's words and the renderer's own for a frame: the renderer's overrides (`messages`), the definition's catalogs
+ * the host sends (`environment.messages.definition`) and the renderer's (`catalogs`), resolved in the chain of the
+ * frame's locale (`environment`'s, else `init`'s), over the kit's English and the renderer's (`words`).
  */
 export function useFrameMessages(
   options: FrameWords,
-  environment: {locale?: string | undefined} | undefined,
-  init: {locale?: string | undefined} | undefined,
+  environment: FrameLocale | undefined,
+  init: FrameLocale | undefined,
 ): {messages: KitMessages; rendererWords: RendererMessages} {
-  // The host's latest environment says the frame's locale, else its `init`.
-  const locale = (environment ?? init)?.locale
+  // The host's latest environment says the frame's locale and the definition's catalogs, else its `init`.
+  const {locale, messages: sent} = environment ?? init ?? {}
+  const definition = sent?.definition
   const {messages: overrides, catalogs, words} = options
-  const messages = useMemo(() => resolveKitMessages(overrides, {locale, catalogs}), [overrides, catalogs, locale])
-  const rendererWords = useMemo(() => rendererMessages(words, overrides, catalogs, locale), [words, overrides, catalogs, locale])
+  const messages = useMemo(() => resolveKitMessages(overrides, {locale, catalogs, definition}), [overrides, catalogs, locale, definition])
+  const rendererWords = useMemo(
+    () => rendererMessages(words, overrides, catalogs, locale, definition),
+    [words, overrides, catalogs, locale, definition],
+  )
   return {messages, rendererWords}
+}
+
+/** What a host's `init` or `environment` says of a frame's words: its locale, and the catalogs above the renderer's. */
+interface FrameLocale {
+  locale?: string | undefined
+  messages?: FrameMessages | undefined
 }
 
 /** A renderer's own English messages by ID, declared as `kitMessages` is: what `defineMessages` takes. */

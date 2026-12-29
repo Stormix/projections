@@ -167,6 +167,43 @@ test('an environment without a medium makes a static frame interactive again, th
   assert.equal(sent.findLast(message => message.type === 'environment').medium, 'interactive')
 })
 
+test("the words from catalogs an init carries are sent again with the frame's environment", () => {
+  const {frame, sent, answer, init} = setup()
+  answer({type: 'ready', capabilities: {changeHighlighting: 'supported'}})
+  const messages = {definition: {fr: {'/title': 'Flux'}}}
+  frame.setInit({...init(2), messages})
+  frame.setFill(!frame.sizeReport().fill)
+  assert.deepEqual(sent.findLast(message => message.type === 'environment').messages, messages)
+  // An environment without them clears them: a later resize doesn't send back what an earlier init said.
+  frame.setEnvironment({theme: {colorMode: 'light', tokens: {}}, reducedMotion: false, locale: 'en'})
+  frame.setFill(!frame.sizeReport().fill)
+  assert.equal(sent.findLast(message => message.type === 'environment').messages?.definition, undefined)
+  // A later init's new catalogs replace the none the environment held.
+  const refreshed = {definition: {fr: {'/title': 'Flux de travail'}}}
+  frame.setInit({...init(3), messages: refreshed})
+  assert.deepEqual(inits(sent).at(-1).messages, refreshed)
+})
+
+test("an init sent again with the catalogs it had keeps a newer environment's words", () => {
+  const {frame, sent, answer, init} = setup()
+  answer({type: 'ready', capabilities: {changeHighlighting: 'supported'}})
+  const english = {definition: {en: {'/title': 'Workflows'}}}
+  const polish = {definition: {pl: {'/title': 'Przepływy'}}}
+  frame.setInit({...init(2), messages: english})
+  frame.setEnvironment({theme: {colorMode: 'light', tokens: {}}, reducedMotion: false, locale: 'pl', messages: polish})
+  frame.setInit({...init(3), messages: english})
+  assert.equal(inits(sent).at(-1).locale, 'pl')
+  assert.deepEqual(inits(sent).at(-1).messages, polish)
+  // An init's new catalogs win, and stay through the same init sent again.
+  const czech = {definition: {cs: {'/title': 'Toky'}}}
+  frame.setInit({...init(4), messages: czech})
+  frame.setInit({...init(5), messages: czech})
+  assert.deepEqual(inits(sent).at(-1).messages, czech)
+  // An init without catalogs, after one with them (another definition's view), clears them.
+  frame.setInit(init(6))
+  assert.equal(inits(sent).at(-1).messages?.definition, undefined)
+})
+
 test("an init that changes whether the view is selectable clears or replays the selection, and the host's environment wins", () => {
   const {frame, sent, answer, init} = setup()
   answer({type: 'ready', capabilities: {changeHighlighting: 'supported'}})

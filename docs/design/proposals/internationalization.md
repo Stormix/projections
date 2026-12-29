@@ -340,6 +340,13 @@ contract and the protocol schema describe `messages`; an `init` with and without
 > run time ([0099](../../../.decisions/0099-catalogs-are-typed-data.md)). How a
 > definition, which a repository writes as data, brings its words under that
 > rule is decided with this slice.
+>
+> What doesn't depend on that answer comes first: the catalog's shape in memory
+> (`FrameCatalog`, keyed by JSON Pointer or message ID, with nouns as
+> `CatalogNoun`), its delivery to a frame (`messages` in `init` and
+> `environment`), the kit's resolution of its entries, and the readers of the
+> definition's text (`localizedProjection`). Where a repository keeps the
+> catalog, and the CLI's reader of it, follow the owner's answer.
 
 A definition's text is worded by catalog files beside it,
 `.github/projections/<id>/messages/<locale>.json`, keyed by field path. A path
