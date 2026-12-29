@@ -79,3 +79,11 @@ pub fn relevance(inputs: &Value) -> Vec<String> {
 pub fn collect(cx: &Context) -> Result<Value> {
     compose(cx, defaults)
 }
+
+/// The module a Starlark script loads to compose the built-in (experimental).
+pub use projections_extractor_kubernetes::script::SCRIPT_MODULE;
+
+/// The pipeline `script` composes from the `kubernetes` library's stages, and its own (experimental).
+pub fn collect_script(cx: &Context, script: &projections_extractor_kubernetes::script::Script) -> Result<Value> {
+    projections_extractor_kubernetes::script::collect_script(cx, script)
+}

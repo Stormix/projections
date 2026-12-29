@@ -653,11 +653,18 @@ struct Scripted {
 }
 
 /// The built-in extractors that offer scripts.
-const SCRIPTED: &[Scripted] = &[Scripted {
-    id: projections_extractor_openapi_spec::ID,
-    module: projections_extractor_openapi_spec::SCRIPT_MODULE,
-    collect: projections_extractor_openapi_spec::collect_script,
-}];
+const SCRIPTED: &[Scripted] = &[
+    Scripted {
+        id: projections_extractor_openapi_spec::ID,
+        module: projections_extractor_openapi_spec::SCRIPT_MODULE,
+        collect: projections_extractor_openapi_spec::collect_script,
+    },
+    Scripted {
+        id: projections_extractor_kubernetes_resources::ID,
+        module: projections_extractor_kubernetes_resources::SCRIPT_MODULE,
+        collect: projections_extractor_kubernetes_resources::collect_script,
+    },
+];
 
 /// The IDs of the built-in extractors that offer scripts.
 pub fn scripted() -> impl Iterator<Item = &'static str> {

@@ -2,15 +2,15 @@
 
 > **Experimental.** Starlark scripts are an experiment
 > ([decision 0100](../../.decisions/0100-how-a-built-in-is-customized.md)),
-> offered only by `openapi-spec` for now. What a script can call may change in
-> any release; the changelog says when it does.
+> offered by `openapi-spec` and `kubernetes-resources`. What a script can call
+> may change in any release; the changelog says when it does.
 
 Some built-in extractors read formats that belong to no programming language:
-OpenAPI documents, and later others such as Kubernetes manifests or Dockerfiles.
-They're bundled with the CLI, in Rust. Until now, a team that wanted its own
-conventions on top of one (leave out internal operations, name the team that
-owns each one) had to write a custom extractor in Rust: a toolchain and a build
-for a few lines of house rules.
+OpenAPI documents and Kubernetes manifests, and later others such as
+Dockerfiles. They're bundled with the CLI, in Rust. Until now, a team that
+wanted its own conventions on top of one (leave out internal operations, name
+the team that owns each one) had to write a custom extractor in Rust: a
+toolchain and a build for a few lines of house rules.
 
 A **Starlark script** does the same in a few lines the CLI runs itself.
 [Starlark](https://github.com/bazelbuild/starlark/blob/master/spec.md) is the
@@ -126,6 +126,59 @@ added declaration's `data` is a dict. Anything else, such as a `struct`,
 `float("inf")` or a list that contains itself, fails at the script's line rather
 than being written differently. An ID is never shared: `add` and `relate` fail
 on one a declaration or relationship already has.
+
+## Kubernetes manifests
+
+`kubernetes-resources` offers the same, as `@projections/kubernetes`:
+`"extractor": {"builtin": "kubernetes-resources", "script": "<path>.star"}`. Its
+`options` are `paths`, `exclude`, `renderedManifestsPath`, `namespace` and
+`helm`, as the built-in read them.
+
+- **`load("@projections/kubernetes", "kubernetes")`** gives
+  `kubernetes.defaults(options)`; the stage names `kubernetes.NAMESPACES`,
+  `kubernetes.NETWORKING`, `kubernetes.WORKLOADS`, `kubernetes.SCALING` and
+  `kubernetes.ACCESS` (`"kubernetes-resources/workloads"` and so on); a factory
+  for each (`kubernetes.workloads()`, …); and `kubernetes.VERSION`.
+- **The context** reads and changes the resources:
+
+| Method                            | What it does                                                                                                                                                                                                                                        |
+| --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `resources(type = None)`          | The resources read so far, in order, each an `architecture/v0` entity. With `type`, only those of it, as their `data["type"]` says: `apps/Deployment`, `Service`, `networking.k8s.io/Ingress`, …                                                    |
+| `resource(id)`                    | One resource, or `None`.                                                                                                                                                                                                                            |
+| `object(id)`                      | The object of the manifest a resource was read from, where a convention such as an owner label is written; `{}` for a namespace no manifest declares. A Secret's values, and its `last-applied-configuration` annotation, read `(sensitive value)`. |
+| `remove(id)`                      | Removes a resource, what it contains when it's a namespace, and every relationship to them.                                                                                                                                                         |
+| `value(id, name, value)`          | Sets one of a resource's values (`data["values"][name]`), where the built-in writes the object's fields: a string, number, bool or `None`.                                                                                                          |
+| `add(entity, evidence_from = [])` | Adds a resource: a dict with at least `id`, `kind` and `label`, as for OpenAPI.                                                                                                                                                                     |
+| `refer(source, target, field)`    | Refers one resource to another through a field, as the built-in's stages do: references between two resources are one `references` relationship that lists their fields.                                                                            |
+| `relate(kind, source, target)`    | Relates two resources with any other kind, such as `"contains"`.                                                                                                                                                                                    |
+| `warn(message, at = None)`        | Reports a warning, at the resource `at` names (where its manifest declares it), else at the script's line.                                                                                                                                          |
+
+A team's conventions for its cluster, which name each Deployment's team, warn
+about a container without a CPU limit and leave out ServiceAccounts:
+
+```python
+load("@projections/kubernetes", "kubernetes")
+load("@projections/sdk/extractor", "stage")
+
+def pipeline(options, inputs):
+    return kubernetes.defaults(options).after(kubernetes.ACCESS, rules(inputs["team"]))
+
+def rules(team):
+    def run(context):
+        for deployment in context.resources(type = "apps/Deployment"):
+            context.value(deployment["id"], "team", team)
+            containers = context.object(deployment["id"])["spec"]["template"]["spec"]["containers"]
+            for container in containers:
+                if "cpu" not in container.get("resources", {}).get("limits", {}):
+                    context.warn("{} has no CPU limit".format(container["name"]), at = deployment["id"])
+        for account in context.resources(type = "ServiceAccount"):
+            context.remove(account["id"])
+    return stage("acme/house-rules", run)
+```
+
+`kubernetes-resources`'
+[`tests/script.rs`](../../packages/extractors/kubernetes-resources/tests/script.rs)
+runs it on a shop's manifests.
 
 ## What a script can't do
 

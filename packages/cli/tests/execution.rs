@@ -4145,6 +4145,48 @@ fn a_built_in_composed_by_a_script_runs_with_trust_and_its_script_is_part_of_the
 }
 
 #[test]
+fn kubernetes_resources_composed_by_a_script_runs_with_trust() {
+    let root = tempfile::tempdir().unwrap();
+    git(root.path(), &["init", "--template=", "--quiet"]);
+    fs::create_dir_all(root.path().join("deploy")).unwrap();
+    fs::write(
+        root.path().join("deploy/app.yaml"),
+        "apiVersion: v1\nkind: ConfigMap\nmetadata: {name: settings, namespace: shop}\n---\napiVersion: v1\nkind: ConfigMap\nmetadata: {name: scratch, namespace: shop, labels: {acme.dev/internal: 'true'}}\n",
+    )
+    .unwrap();
+    fs::create_dir_all(root.path().join(".projections")).unwrap();
+    fs::write(
+        root.path().join(".projections/cluster.json"),
+        serde_json::to_vec(&json!({"id": "cluster", "renderer": "architecture",
+            "extractor": {"builtin": "kubernetes-resources", "script": "scripts/cluster.star"}}))
+        .unwrap(),
+    )
+    .unwrap();
+    fs::create_dir_all(root.path().join("scripts")).unwrap();
+    fs::write(
+        root.path().join("scripts/cluster.star"),
+        "load('@projections/kubernetes', 'kubernetes')\nload('@projections/sdk/extractor', 'stage')\n\ndef pipeline(options, inputs):\n    return kubernetes.defaults(options).after(kubernetes.ACCESS, stage('acme/internal', internal))\n\ndef internal(context):\n    for resource in context.resources(type = 'ConfigMap'):\n        if context.object(resource['id'])['metadata'].get('labels', {}).get('acme.dev/internal') == 'true':\n            context.remove(resource['id'])\n",
+    )
+    .unwrap();
+    let head = commit(root.path());
+    let untrusted = crate::support::runner(root.path().into(), false).with_executable(env!("CARGO_BIN_EXE_projections"));
+    let refused = untrusted.show("cluster", &head, None).unwrap_err();
+    assert!(format!("{refused:#}").contains("--trust"), "{refused:#}");
+
+    let runner = crate::support::runner(root.path().into(), true).with_executable(env!("CARGO_BIN_EXE_projections"));
+    let shown = runner.show("cluster", &head, None).unwrap_or_else(|error| panic!("{error:#}"));
+    let labels: Vec<&str> = shown["extraction"]["entities"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|entity| entity["label"].as_str())
+        .collect();
+    assert!(labels.contains(&"settings"), "{labels:?}");
+    assert!(!labels.contains(&"scratch"), "{labels:?}");
+    assert_eq!(shown["provenance"]["extractor"]["id"], "kubernetes-resources");
+}
+
+#[test]
 fn a_failing_script_points_at_its_line() {
     let root = scripted_repository("operation['data']['verb'] == 'POST'");
     let head = commit(root.path());

@@ -39,6 +39,8 @@ mod object;
 mod options;
 mod pipeline;
 mod references;
+#[cfg(feature = "scripts")]
+pub mod script;
 mod values;
 
 pub use cluster::{Cluster, Reference, Resource};

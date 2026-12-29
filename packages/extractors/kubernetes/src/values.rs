@@ -33,7 +33,7 @@ const UNREAD_METADATA: [&str; 9] = [
     "selfLink",
     "uid",
 ];
-const LAST_APPLIED: &str = "kubectl.kubernetes.io/last-applied-configuration";
+pub(crate) const LAST_APPLIED: &str = "kubectl.kubernetes.io/last-applied-configuration";
 
 /// The fields that name an item of a list, in the order they are tried.
 const ITEM_NAMES: [&str; 8] = ["name", "key", "mountPath", "containerPort", "port", "host", "path", "ip"];

@@ -41,7 +41,7 @@ pub(super) fn normalized(extractor: &Value) -> Result<Value> {
         return Err(FieldError {
             pointer: "/extractor/builtin".to_owned(),
             message: format!(
-                "`{builtin}` doesn't offer Starlark scripts (an experiment): only {} does. Name it, or write a custom extractor. See {SCRIPT_DOCS}",
+                "`{builtin}` doesn't offer Starlark scripts (an experiment); these do: {}. Name one, or write a custom extractor. See {SCRIPT_DOCS}",
                 offering.join(", ")
             ),
         }

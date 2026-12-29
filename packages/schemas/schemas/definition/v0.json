@@ -223,7 +223,7 @@
       "required": ["builtin", "script"],
       "properties": {
         "builtin": {
-          "description": "The built-in extractor the script composes, which must offer scripts: `openapi-spec`, for now.",
+          "description": "The built-in extractor the script composes, which must offer scripts: `openapi-spec` or `kubernetes-resources`.",
           "type": "string",
           "minLength": 1
         },
