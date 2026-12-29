@@ -2,11 +2,11 @@
 
 > **Experimental.** Starlark scripts are an experiment
 > ([decision 0100](../../.decisions/0100-how-a-built-in-is-customized.md)),
-> offered by `openapi-spec` and `kubernetes-resources`. What a script can call
-> may change in any release; the changelog says when it does.
+> offered by `openapi-spec`, `kubernetes-resources` and `sql-schema`. What a
+> script can call may change in any release; the changelog says when it does.
 
 Some built-in extractors read formats that belong to no programming language:
-OpenAPI documents and Kubernetes manifests, and later others such as
+OpenAPI documents, Kubernetes manifests and SQL DDL, and later others such as
 Dockerfiles. They're bundled with the CLI, in Rust. Until now, a team that
 wanted its own conventions on top of one (leave out internal operations, name
 the team that owns each one) had to write a custom extractor in Rust: a
@@ -179,6 +179,58 @@ def rules(team):
 `kubernetes-resources`'
 [`tests/script.rs`](../../packages/extractors/kubernetes-resources/tests/script.rs)
 runs it on a shop's manifests.
+
+## SQL schemas
+
+`sql-schema` offers the same, as `@projections/sql`:
+`"extractor": {"builtin": "sql-schema", "script": "<path>.star"}`. Its `options`
+are `schema`, `migrations`, `layout`, `dialect`, `exclude` and `types`, as the
+built-in read them.
+
+- **`load("@projections/sql", "sql")`** gives `sql.defaults(options)`; the stage
+  names `sql.FILES`, `sql.DIALECT`, `sql.APPLY`, `sql.TYPES` and `sql.TABLES`
+  (`"sql-schema/files"` and so on); a factory for each, which takes its inputs
+  as named arguments and checks them as the definition's are
+  (`sql.files(schema = None, migrations = None, layout = None)`,
+  `sql.dialect(name = None)`, `sql.apply(exclude = [])`,
+  `sql.types(names = [])`, `sql.tables()`); and `sql.VERSION`.
+- **The context** reads the schema the apply stage built and writes to it, so a
+  team's stage goes after `sql.APPLY`. The tables stage draws the schema as it
+  finds it: a stage after `sql.TABLES` can read it, but changing it there fails.
+
+| Method                                       | What it does                                                                                                                                                                                                                                                           |
+| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `tables()`                                   | The tables and views, in the order they were created, each a dict: `name`, `view`, `comments` (the lines above its `CREATE`), `columns` (each with `name`, `type`, `nullable`, `primaryKey`, `default`, `comments` and `options`), `constraints`, `data` and `origin`. |
+| `table(name)`                                | One table or view, or `None`.                                                                                                                                                                                                                                          |
+| `foreign_keys()`                             | The foreign keys: `from`, `to`, `columns`, `references`, `name`, `onDelete`, `onUpdate`, `data` and `origin`.                                                                                                                                                          |
+| `dialect()`                                  | The dialect the schema is read in: `postgresql`, `mysql`, `sqlite`, `sqlserver` or `oracle`.                                                                                                                                                                           |
+| `value(table, name, value, column = None)`   | Sets one of a table's values (its entity's `data[name]`), or with `column` one of that column's: a string, number, bool or `None`. A value the built-in draws from the SQL itself, such as a column's `type`, isn't a script's to set.                                 |
+| `remove(table)`                              | Leaves out a table or view, and every foreign key from or to it.                                                                                                                                                                                                       |
+| `warn(message, table = None, column = None)` | Reports a warning, at the table's or column's line in its SQL file, else at the script's line.                                                                                                                                                                         |
+
+A team's tags, `-- @owner <team>` above a table and `-- @pii` beside a column,
+which the `sql-schema` README writes as a Rust stage too:
+
+```python
+load("@projections/sql", "sql")
+load("@projections/sdk/extractor", "stage")
+
+def pipeline(options, inputs):
+    return sql.defaults(options).after(sql.APPLY, stage("acme/tags", tags))
+
+def tags(context):
+    for table in context.tables():
+        for comment in table["comments"]:
+            if comment.startswith("@owner "):
+                context.value(table["name"], "owner", comment[len("@owner "):])
+        for column in table["columns"]:
+            if "@pii" in column["comments"]:
+                context.value(table["name"], "pii", True, column = column["name"])
+```
+
+`sql-schema`'s
+[`tests/script.rs`](../../packages/extractors/sql-schema/tests/script.rs) checks
+that it gives exactly the extraction the Rust stage does.
 
 ## What a script can't do
 

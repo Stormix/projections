@@ -4187,6 +4187,47 @@ fn kubernetes_resources_composed_by_a_script_runs_with_trust() {
 }
 
 #[test]
+fn sql_schema_composed_by_a_script_runs_with_trust() {
+    let root = tempfile::tempdir().unwrap();
+    git(root.path(), &["init", "--template=", "--quiet"]);
+    fs::write(
+        root.path().join("schema.sql"),
+        "CREATE TABLE customers (id bigint PRIMARY KEY);\nCREATE TABLE scratch_imports (payload text);\n",
+    )
+    .unwrap();
+    fs::create_dir_all(root.path().join(".projections")).unwrap();
+    fs::write(
+        root.path().join(".projections/schema.json"),
+        serde_json::to_vec(&json!({"id": "schema", "renderer": "database", "inputs": {"schema": "schema.sql"},
+            "extractor": {"builtin": "sql-schema", "script": "scripts/schema.star"}}))
+        .unwrap(),
+    )
+    .unwrap();
+    fs::create_dir_all(root.path().join("scripts")).unwrap();
+    fs::write(
+        root.path().join("scripts/schema.star"),
+        "load('@projections/sql', 'sql')\nload('@projections/sdk/extractor', 'stage')\n\ndef pipeline(options, inputs):\n    return sql.defaults(options).after(sql.APPLY, stage('acme/scratch', scratch))\n\ndef scratch(context):\n    for table in context.tables():\n        if table['name'].startswith('scratch_'):\n            context.remove(table['name'])\n",
+    )
+    .unwrap();
+    let head = commit(root.path());
+    let untrusted = crate::support::runner(root.path().into(), false).with_executable(env!("CARGO_BIN_EXE_projections"));
+    let refused = untrusted.show("schema", &head, None).unwrap_err();
+    assert!(format!("{refused:#}").contains("--trust"), "{refused:#}");
+
+    let runner = crate::support::runner(root.path().into(), true).with_executable(env!("CARGO_BIN_EXE_projections"));
+    let shown = runner.show("schema", &head, None).unwrap_or_else(|error| panic!("{error:#}"));
+    let tables: Vec<&str> = shown["extraction"]["entities"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|entity| entity["kind"] == "table")
+        .filter_map(|entity| entity["label"].as_str())
+        .collect();
+    assert_eq!(tables, ["customers"], "{shown}");
+    assert_eq!(shown["provenance"]["extractor"]["id"], "sql-schema");
+}
+
+#[test]
 fn a_failing_script_points_at_its_line() {
     let root = scripted_repository("operation['data']['verb'] == 'POST'");
     let head = commit(root.path());

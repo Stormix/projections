@@ -274,7 +274,9 @@ fn a_definition_names_a_script_with_the_built_in_it_composes() {
     let error = scripted(json!({"builtin": "rust-public-api", "script": "x.star"})).unwrap_err();
     assert_eq!(error_pointer(&error).as_deref(), Some("/extractor/builtin"));
     assert!(
-        error.to_string().contains("these do: openapi-spec, kubernetes-resources"),
+        error
+            .to_string()
+            .contains("these do: openapi-spec, kubernetes-resources, sql-schema"),
         "{error}"
     );
     assert!(scripted(json!({"builtin": "openapi-spec"})).is_err());

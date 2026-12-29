@@ -664,6 +664,11 @@ const SCRIPTED: &[Scripted] = &[
         module: projections_extractor_kubernetes_resources::SCRIPT_MODULE,
         collect: projections_extractor_kubernetes_resources::collect_script,
     },
+    Scripted {
+        id: projections_extractor_sql_schema::ID,
+        module: projections_extractor_sql_schema::SCRIPT_MODULE,
+        collect: projections_extractor_sql_schema::collect_script,
+    },
 ];
 
 /// The IDs of the built-in extractors that offer scripts.
