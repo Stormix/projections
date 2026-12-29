@@ -7,6 +7,7 @@ import {
   decodeAnchor,
   embeddingLimits,
   embeddingTheme,
+  embeddingThemeColors,
   encodeAnchor,
   parseColor,
   parseEmbedderMessage,
@@ -64,6 +65,11 @@ test('each message of version 1 parses, and the envelope, the type and every fie
     colorMode: 'dark',
     tokens: {'bgColor-default': '#0d1117'},
   })
+  assert.deepEqual(parseEmbedderMessage(envelope('theme', {colorMode: 'dark', colors: {background: '#0d1117', focus: '#1f6feb'}})), {
+    type: 'theme',
+    colorMode: 'dark',
+    colors: {background: '#0d1117', focus: '#1f6feb'},
+  })
   const refused = [
     null,
     'hello',
@@ -86,6 +92,13 @@ test('each message of version 1 parses, and the envelope, the type and every fie
     envelope('annotations', {items: [{anchor, label: 'x'.repeat(65)}]}),
     envelope('theme', {colorMode: 'sepia'}),
     envelope('theme', {colorMode: 'dark', tokens: ['#000']}),
+    // colors takes a theme seed's color keys alone, never beside tokens.
+    envelope('theme', {colorMode: 'dark', colors: {background: '#000', surface: '#111'}}),
+    envelope('theme', {colorMode: 'dark', colors: {background: '#000', sans: 'Inter'}}),
+    envelope('theme', {colorMode: 'dark', colors: {background: 0}}),
+    envelope('theme', {colorMode: 'dark', colors: {background: '#000'}, tokens: {'bgColor-default': '#000'}}),
+    envelope('theme', {colorMode: 'dark', colors: {background: '#000'}, tokens: undefined}),
+    envelope('theme', {colorMode: 'dark', colors: {background: 'x'.repeat(embeddingLimits.themeTokenValueMaxLength + 1)}}),
     envelope('theme', {colorMode: 'dark', tokens: {'bgColor-default': 'x'.repeat(embeddingLimits.themeTokenValueMaxLength + 1)}}),
     envelope('hello', {capabilities: Array.from({length: embeddingLimits.capabilitiesMax + 1}, () => 'a')}),
   ]
@@ -131,6 +144,8 @@ test("a theme takes only colors, by design token names, as the numbers they reso
   ]) {
     assert.equal(embeddingTheme('light', {'bgColor-default': value}), undefined, value)
   }
+  // A token that isn't a color refuses the theme even when its other spelling, a color, comes after it.
+  assert.equal(embeddingTheme('dark', {'bgColor-default': 'url(x)', '--bgColor-default': '#0d1117'}), undefined)
 })
 
 test('a theme token is one CSS color in any CSS Color 4 form, never a reference, a computation or more than one color', () => {
@@ -332,7 +347,7 @@ test('the bridge says nothing until the framing page says hello, and hears only 
     protocol: 'projections-embed',
     version: 1,
     type: 'ready',
-    capabilities: ['selection', 'annotations', 'focus', 'query', 'theme'],
+    capabilities: ['selection', 'annotations', 'focus', 'query', 'theme', 'theme-colors'],
     projection: {id: 'deps', title: 'Dependencies'},
     revisions: {after: 'a'.repeat(40)},
   })
@@ -489,4 +504,38 @@ test('a translucent color reaches the seed at the precision it was sent, as the 
     [theme?.colors?.background, theme?.colors?.text].map(color => parseColor(color)),
     [parseColor('rgba(0, 0, 0, 0.5)'), parseColor('rgb(0.4 10.6 20)')],
   )
+})
+
+test("a theme's colors, keyed as a seed's mode is, resolve as its tokens do", () => {
+  assert.deepEqual(embeddingThemeColors('dark'), {colorMode: 'dark'})
+  assert.deepEqual(
+    embeddingThemeColors('dark', {background: ' #0d1117 ', text: 'rgb(240 246 252)', accent: '#4493f8'}),
+    embeddingTheme('dark', {'bgColor-default': '#0d1117', 'fgColor-default': 'rgb(240 246 252)', 'fgColor-accent': '#4493f8'}),
+  )
+  assert.deepEqual(embeddingThemeColors('light', {text: '#000'}), {colorMode: 'light'})
+  assert.equal(embeddingThemeColors('light', {background: 'var(--x)'}), undefined)
+  // A key the bridge refuses, such as a seed's font family, refuses the theme here too.
+  assert.equal(embeddingThemeColors('dark', {background: '#000', sans: 'Inter'}), undefined)
+})
+
+test('each token is resolved as it comes, though another has the same value', () => {
+  let calls = 0
+  const once = value => (++calls === 1 ? parseColor(value) : undefined)
+  assert.equal(embeddingTheme('dark', {'bgColor-default': '#000000', 'fgColor-default': '#000000'}, once), undefined)
+  assert.equal(calls, 2)
+})
+
+test('each color a resolver gives is kept as it was then, though the resolver gives the same object again', () => {
+  const shared = {r: 0, g: 0, b: 0, a: 1}
+  const reused = value => Object.assign(shared, parseColor(value))
+  assert.deepEqual(
+    embeddingTheme('dark', {'bgColor-default': '#000000', 'fgColor-default': '#ffffff'}, reused),
+    embeddingTheme('dark', {'bgColor-default': '#000000', 'fgColor-default': '#ffffff'}),
+  )
+})
+
+test("in a browser, a color it wouldn't take isn't one, though a lenient reading has numbers", () => {
+  const browser = supports => ({defaultView: {CSS: {supports: () => supports}}})
+  assert.equal(themeColor('rgb(12 34 56 1)', browser(false)), undefined)
+  assert.deepEqual(themeColor('rgb(12 34 56)', browser(true)), parseColor('rgb(12 34 56)'))
 })

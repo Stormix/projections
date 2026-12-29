@@ -1,7 +1,20 @@
 // The fields of the embedder's messages, each checked whole against its cap (parse.ts reads the messages).
 import {rendererLimits} from '@githubnext/projections-renderer-sdk/protocol'
-import {anchorMaxLength, requestIdMaxLength, themeTokenNameMaxLength, themeTokensMax, themeTokenValueMaxLength} from './constants.js'
-import {annotationStates, type AnnotationState, type EmbeddingAnnotation} from './protocol.js'
+import {
+  anchorMaxLength,
+  requestIdMaxLength,
+  themeColorKeys,
+  themeTokenNameMaxLength,
+  themeTokensMax,
+  themeTokenValueMaxLength,
+} from './constants.js'
+import {
+  annotationStates,
+  type AnnotationState,
+  type EmbeddingAnnotation,
+  type EmbeddingThemeColorKey,
+  type EmbeddingThemeColors,
+} from './protocol.js'
 
 /** A plain object: what a structured clone of an object literal is. */
 export function isRecord(value: unknown): value is Record<string, unknown> {
@@ -51,6 +64,22 @@ export function list<T>(value: unknown, max: number, item: (value: unknown) => T
     parsed.push(one)
   }
   return parsed
+}
+
+/**
+ * A `theme` message's colors: each a short string, keyed by one of the theme seed's color keys (`themeColorKeys`) and
+ * nothing else.
+ */
+export function themeColors(value: unknown): EmbeddingThemeColors | undefined {
+  if (!isRecord(value)) return undefined
+  const known = (name: string): name is EmbeddingThemeColorKey => (themeColorKeys as readonly string[]).includes(name)
+  const checked: [EmbeddingThemeColorKey, string][] = []
+  for (const [name, color] of Object.entries(value)) {
+    if (!known(name) || !isText(color, themeTokenValueMaxLength)) return undefined
+    checked.push([name, color])
+  }
+  // As own properties, so no name reaches a prototype.
+  return Object.fromEntries(checked)
 }
 
 /** A `theme` message's token map: at most `themeTokensMax` short string entries. Which names count is the theme's call. */

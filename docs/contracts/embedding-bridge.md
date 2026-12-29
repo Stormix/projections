@@ -59,10 +59,10 @@ partly applied.
   click would, and answers `anchorStatus` for it.
 - `query {anchors, id?}` answers `anchorStatus` for each anchor, with its digest
   when it is present.
-- `theme {colorMode, tokens?}` shows the artifact in that color mode (`light` or
-  `dark`) and, when `tokens` (token name to CSS color) has `bgColor-default`, in
-  those colors (see [theme](#theme)). A token the theme reads whose value isn't
-  a color refuses the whole message.
+- `theme {colorMode, colors?}` shows the artifact in that color mode (`light` or
+  `dark`) and, when `colors` has a `background`, in those colors (see
+  [theme](#theme)). A value that isn't a color refuses the whole message.
+  `tokens` in place of `colors` is its former, deprecated form.
 
 Messages other than `hello` are taken only after a `hello`; `focus` and `query`
 only once `ready` was sent.
@@ -71,8 +71,9 @@ only once `ready` was sent.
 
 - `ready {capabilities, projection {id, title}, revisions {before?, after}}`
   comes after `hello`, once a projection is presented. `capabilities` lists
-  `selection`, `annotations`, `focus`, `query` and `theme`. `revisions` are the
-  commits each side was extracted at: `after` alone for one revision.
+  `selection`, `annotations`, `focus`, `query`, `theme` and `theme-colors` (its
+  `theme` takes `colors`). `revisions` are the commits each side was extracted
+  at: `after` alone for one revision.
 - `selection {anchor, anchors, label, rect}` comes right after `ready`, then
   whenever the selection, or where it is drawn, changes (on scroll and resize
   too, at most once a frame). `anchor` is the item chosen (its `after` side
@@ -113,20 +114,21 @@ or whose `digest` differs from the stored one, marks the comment outdated, and
 
 ## Theme
 
-`theme` takes the embedder's color mode and, optionally, a few of its colors by
-design token names such as `fgColor-default`, with or without a leading `--`:
+`theme` takes the embedder's color mode and, optionally, a few of its colors in
+`colors`, keyed as a
+[theme seed](../runner/agent-tools.md#a-theme-seed-for-another-apps-browser-pane)'s
+mode is:
 
-| Token                 | What it colors                                                            |
-| --------------------- | ------------------------------------------------------------------------- |
-| `bgColor-default`     | the surface the projection sits on; needed for any of the others to apply |
-| `fgColor-default`     | text                                                                      |
-| `fgColor-muted`       | secondary text                                                            |
-| `borderColor-default` | rules and edges                                                           |
-| `fgColor-accent`      | selection, links and the accent                                           |
-| `focus-outlineColor`  | the focus ring                                                            |
+| Key          | What it colors                                                            |
+| ------------ | ------------------------------------------------------------------------- |
+| `background` | the surface the projection sits on; needed for any of the others to apply |
+| `text`       | text                                                                      |
+| `muted`      | secondary text                                                            |
+| `border`     | rules and edges                                                           |
+| `accent`     | selection, links and the accent                                           |
+| `focus`      | the focus ring                                                            |
 
-Other names are ignored, so an embedder may send its whole palette (up to the
-cap). Each value must be one CSS color in any
+Any other key refuses the message. Each value must be one CSS color in any
 [CSS Color 4](https://www.w3.org/TR/css-color-4/) form the reader's browser
 supports: `#rgb`, `#rgba`, `#rrggbb` or `#rrggbbaa`, `rgb()`/`rgba()`,
 `hsl()`/`hsla()`, `hwb()`, `lab()`/`lch()`, `oklab()`/`oklch()`,
@@ -137,17 +139,13 @@ artifact resolves each color to sRGB numbers in the browser (painting it and
 reading it back, which maps a color outside sRGB, such as a wide-gamut
 `oklch()`, into range) and uses only those numbers.
 
-So a host whose palette is shadcn-style `oklch()` tokens sends them as they are.
-For example, a page in Orca might map its `--orca-*` tokens:
+An artifact that takes `colors` lists `theme-colors` in `ready`. An artifact
+published before it refuses a `theme` with `colors`, since it refuses a field it
+doesn't know, so send `colors` only to an artifact whose `ready` lists
+`theme-colors`.
 
-| Token                 | Orca's                    |
-| --------------------- | ------------------------- |
-| `bgColor-default`     | `--orca-background`       |
-| `fgColor-default`     | `--orca-foreground`       |
-| `fgColor-muted`       | `--orca-muted-foreground` |
-| `borderColor-default` | `--orca-border`           |
-| `fgColor-accent`      | `--orca-ring`             |
-| `focus-outlineColor`  | `--orca-ring`             |
+So a host whose palette is shadcn-style `oklch()` tokens sends them as they are.
+For example, a page in Orca might send its `--orca-*` tokens:
 
 ```js
 const style = getComputedStyle(document.documentElement)
@@ -158,18 +156,36 @@ frame.contentWindow.postMessage(
     version: 1,
     type: 'theme',
     colorMode: 'dark',
-    tokens: {
-      'bgColor-default': read('--orca-background'), // oklch(0.145 0 0)
-      'fgColor-default': read('--orca-foreground'),
-      'fgColor-muted': read('--orca-muted-foreground'),
-      'borderColor-default': read('--orca-border'),
-      'fgColor-accent': read('--orca-ring'),
-      'focus-outlineColor': read('--orca-ring'),
+    colors: {
+      background: read('--orca-background'), // oklch(0.145 0 0)
+      text: read('--orca-foreground'),
+      muted: read('--orca-muted-foreground'),
+      border: read('--orca-border'),
+      accent: read('--orca-ring'),
+      focus: read('--orca-ring'),
     },
   },
   '*',
 )
 ```
+
+### `tokens`, deprecated
+
+Before `colors`, `theme` took `tokens`: the same colors by GitHub design token
+names, with or without a leading `--`, and other names ignored, so an embedder
+could send its whole palette. It still works, and is the form to send an
+artifact whose `ready` doesn't list `theme-colors`; it will be removed
+([#1956](https://github.com/githubnext/projections/issues/1956)). A `theme`
+never holds both.
+
+| `tokens` name         | `colors` key |
+| --------------------- | ------------ |
+| `bgColor-default`     | `background` |
+| `fgColor-default`     | `text`       |
+| `fgColor-muted`       | `muted`      |
+| `borderColor-default` | `border`     |
+| `fgColor-accent`      | `accent`     |
+| `focus-outlineColor`  | `focus`      |
 
 The artifact derives its whole theme from these colors as it does for a
 [theme seed](../runner/agent-tools.md#a-theme-seed-for-another-apps-browser-pane),
@@ -188,6 +204,7 @@ reader's system preference, which the artifact otherwise follows.
 | Anchors in one `query`                           | 1000                                      |
 | A request `id`                                   | 64 characters                             |
 | `capabilities` in a `hello`, and each one        | 16, of 32 characters                      |
+| A value in `colors`                              | 64 characters                             |
 | Entries in `tokens`, and each name and value     | 64, of 64 characters                      |
 | Messages from the embedder per second            | 120 (the rest are dropped)                |
 | A `selection`'s `label`                          | 200 characters (longer ones end with `…`) |

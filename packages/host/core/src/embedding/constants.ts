@@ -29,6 +29,8 @@ export const capabilityMaxLength = 32
 
 /** The most entries in a `theme` message's `tokens`. */
 export const themeTokensMax = 64
+/** The keys a `theme` message's `colors` may have: a theme seed's colors, without its font families. */
+export const themeColorKeys = ['background', 'text', 'muted', 'border', 'accent', 'focus'] as const
 /** The longest token name in a `theme` message's `tokens`, in characters. */
 export const themeTokenNameMaxLength = 64
 /** The longest token value in a `theme` message's `tokens`, in characters. */

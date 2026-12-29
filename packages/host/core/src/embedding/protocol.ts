@@ -2,10 +2,18 @@
 // Projections artifact sends it, and what the artifact sends back. Every message is one envelope,
 // `{protocol: 'projections-embed', version: 1, type, ...fields}`; `parseEmbedderMessage` (parse.ts) reads the embedder's.
 import type {AnnotationTone, ColorMode} from '@githubnext/projections-renderer-sdk/protocol'
-import {embeddingProtocol, embeddingVersion} from './constants.js'
+import {embeddingProtocol, embeddingVersion, type themeColorKeys} from './constants.js'
 
-/** What the artifact can do for an embedder, as its `ready` lists them. */
-export const embeddingCapabilities = ['selection', 'annotations', 'focus', 'query', 'theme'] as const
+/** A key of a `theme` message's `colors`: one of a theme seed's mode's colors. */
+export type EmbeddingThemeColorKey = (typeof themeColorKeys)[number]
+/** A `theme` message's `colors`, keyed as a theme seed's mode is (`background`, `text`, …). */
+export type EmbeddingThemeColors = Partial<Record<EmbeddingThemeColorKey, string>>
+
+/**
+ * What the artifact can do for an embedder, as its `ready` lists them. `theme-colors`: its `theme` takes `colors`, keyed
+ * as a theme seed's mode is, as well as the deprecated `tokens`.
+ */
+export const embeddingCapabilities = ['selection', 'annotations', 'focus', 'query', 'theme', 'theme-colors'] as const
 /** One of `embeddingCapabilities`. */
 export type EmbeddingCapability = (typeof embeddingCapabilities)[number]
 
@@ -37,7 +45,18 @@ export type EmbedderMessage =
   | {type: 'annotations'; items: EmbeddingAnnotation[]}
   | {type: 'focus'; anchor: string; id?: string}
   | {type: 'query'; anchors: string[]; id?: string}
-  | {type: 'theme'; colorMode: ColorMode; tokens?: Record<string, string>}
+  | ({type: 'theme'; colorMode: ColorMode} & (
+      | {
+          /** The embedder's colors, keyed as a theme seed's mode is (`background`, `text`, …); never beside `tokens`. */
+          colors?: EmbeddingThemeColors
+          tokens?: never
+        }
+      | {
+          colors?: never
+          /** @deprecated Its colors by design token names (`bgColor-default`, …): send `colors` instead. */
+          tokens?: Record<string, string>
+        }
+    ))
 
 /** A rectangle in the artifact's viewport, CSS px. */
 export interface EmbeddingRect {

@@ -134,7 +134,7 @@ for (const kind of ['html', 'artifact'] as const) {
     expect(ready).toMatchObject({
       protocol: 'projections-embed',
       version: 1,
-      capabilities: ['selection', 'annotations', 'focus', 'query', 'theme'],
+      capabilities: ['selection', 'annotations', 'focus', 'query', 'theme', 'theme-colors'],
       projection: {id: 'deps', title: 'Dependencies'},
     })
     expect(ready?.revisions).toEqual(expect.any(Object))
@@ -197,6 +197,15 @@ for (const kind of ['html', 'artifact'] as const) {
       )
     // The theme sent before the query, whose value isn't a color, changed nothing.
     expect(await background()).toBe('rgb(18, 52, 86)')
+    // colors, keyed as a seed's mode is, recolor it as tokens do.
+    await send(tab, envelope('theme', {colorMode: 'dark', colors: {background: '#204060', text: '#fafafa'}}))
+    await expect.poll(background).toBe('rgb(32, 64, 96)')
+    // A color the browser wouldn't take (no `/` before the alpha) changes nothing, though a lenient reading has numbers.
+    await send(tab, envelope('theme', {colorMode: 'dark', colors: {background: 'rgb(12 34 56 1)'}}))
+    // The bridge handles messages in order: once the query after it is answered, the theme was handled.
+    await send(tab, envelope('query', {anchors: [anchor], id: 'after-malformed'}))
+    await expect.poll(async () => (await sent(tab, 'anchorStatus')).some(message => message.id === 'after-malformed')).toBe(true)
+    expect(await background()).toBe('rgb(32, 64, 96)')
     expect(errors).toEqual([])
   })
 }

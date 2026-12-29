@@ -10,7 +10,7 @@ import {
   embeddingVersion,
   queryAnchorsMax,
 } from './constants.js'
-import {annotation, isRecord, isText, list, only, requestId, tokens} from './fields.js'
+import {annotation, isRecord, isText, list, only, requestId, themeColors, tokens} from './fields.js'
 import type {EmbedderMessage} from './protocol.js'
 
 const envelopeKeys = ['protocol', 'version', 'type'] as const
@@ -51,9 +51,16 @@ const parsers: Readonly<Record<EmbedderMessage['type'], {keys: readonly string[]
     },
   },
   theme: {
-    keys: ['colorMode', 'tokens'],
-    parse({colorMode, tokens: given}) {
-      if (colorMode !== 'light' && colorMode !== 'dark') return undefined
+    keys: ['colorMode', 'colors', 'tokens'],
+    parse(message) {
+      const {colorMode, colors, tokens: given} = message
+      // A message carries `colors` or `tokens`, never both, even one of them present as `undefined`.
+      const both = Object.hasOwn(message, 'colors') && Object.hasOwn(message, 'tokens')
+      if ((colorMode !== 'light' && colorMode !== 'dark') || both) return undefined
+      if (colors !== undefined) {
+        const checked = themeColors(colors)
+        return checked && {type: 'theme', colorMode, colors: checked}
+      }
       if (given === undefined) return {type: 'theme', colorMode}
       const parsed = tokens(given)
       return parsed && {type: 'theme', colorMode, tokens: parsed}
