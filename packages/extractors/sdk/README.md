@@ -173,6 +173,14 @@ example with tests.
   may use either.
 - `Scratch::temporary`: a private build directory in the system's temporary
   directory, removed on drop.
+- `programs`: how to find a program on a search path when the examined
+  repository mustn't choose what runs, as the runner finds the programs it
+  starts without `--trust`: `programs::search` passes over relative directories
+  and the ones you exclude (the repository, the directory it runs in), returns
+  an absolute path, and on Windows tries a bare name's extensions in a pinned
+  order; `programs::enclosing_checkout` says where the checkout a directory is
+  in begins, as Git finds it. The SDK finds the Git it reads the revision with
+  this way.
 - With the `testing` feature, `testing::context` and `testing::trusted` build a
   context for a directory without a runner, and `golden` compares JSON with a
   golden file. `Context::with_tools`, `with_environment` and `with_files`

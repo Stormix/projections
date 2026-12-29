@@ -194,8 +194,13 @@ fn host_list(dotnet: &Path, flag: &'static str, root: &Path) -> Option<String> {
 
 /// What `dotnet <flag>` prints, asked in the temporary directory, with a `PATH` without the checkout at `root` or a
 /// relative directory ([`crate::runtime::probe_path`]); `None` for a batch-file `dotnet`, which doctor never runs
-/// ([`super::lookup::asked`]).
+/// ([`super::lookup::asked`]), or one that wouldn't start as named outside the checkout.
 fn run_host(dotnet: &Path, flag: &str, root: &Path) -> Option<String> {
+    // Only the file that starts as named, outside the checkout ([`crate::runtime::admissible`]), whoever found it: the
+    // aspire-app-model check's `dotnet` comes from another resolver.
+    if !crate::runtime::admissible(dotnet, &[root]) {
+        return None;
+    }
     let environment: std::collections::BTreeMap<String, String> = ["PATH", "SystemRoot"]
         .into_iter()
         .filter_map(|name| Some((name.to_owned(), std::env::var(name).ok()?)))
@@ -507,5 +512,24 @@ mod tests {
         assert_eq!(super::executable(checkout.path(), &named(&dotnet)), Some(Ok(dotnet.clone())));
         std::fs::set_permissions(&dotnet, std::fs::Permissions::from_mode(0o644)).unwrap();
         assert_eq!(super::executable(checkout.path(), &named(&dotnet)), None);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn doctor_never_asks_a_dotnet_in_the_checkout_whoever_found_it() {
+        use std::os::unix::fs::PermissionsExt;
+        let (checkout, machine) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+        let ran = machine.path().join("ran.txt");
+        let script = format!("#!/bin/sh\necho ran >> '{}'\necho '10.0.100 [/opt/dotnet/sdk]'\n", ran.display());
+        let planted = checkout.path().join("dotnet");
+        let installed = machine.path().join("dotnet");
+        for dotnet in [&planted, &installed] {
+            std::fs::write(dotnet, &script).unwrap();
+            std::fs::set_permissions(dotnet, std::fs::Permissions::from_mode(0o755)).unwrap();
+        }
+        // As aspire-app-model's runtime check hands it a `dotnet` its own resolver found.
+        assert_eq!(super::run_host(&planted, "--list-sdks", checkout.path()), None);
+        assert!(!ran.exists(), "the checkout's dotnet ran");
+        assert!(super::run_host(&installed, "--list-sdks", checkout.path()).is_some());
     }
 }

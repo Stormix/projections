@@ -33,3 +33,9 @@ argument for `cmd.exe`, with `NoDefaultCurrentDirectoryInExePath` set and
 relative directories (and without trust, the repository's) left off its `PATH`.
 An explicit path like `.venv/bin/python` runs as written, and commands inside a
 container (`--isolation container`) always run as written.
+
+An extractor on the Rust SDK finds the Git it reads the revision with by the
+same rules, from the SDK's `programs` module, which the runner's search is:
+never in a relative or empty `PATH` entry, the Git directory, the directory it
+runs in or the checkout each of those is in, by its absolute path, and on
+Windows only as `git.exe`.

@@ -2,7 +2,7 @@
 //! the directory the process runs in or a relative directory, and never by the system's own lookup; a batch file's
 //! arguments escaped by Rust for `cmd.exe`, and its own bare commands never found in the directory it runs in.
 
-use super::{Finding, batch_environment_on, is_bare, located_on, own_program, resolve_bare, search, within};
+use super::{Finding, batch_environment_on, is_bare, located_on, own_program, resolve_bare, search};
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -17,18 +17,6 @@ fn file(directory: &Path, name: &str) -> PathBuf {
 
 fn path(directories: &[&Path]) -> std::ffi::OsString {
     std::env::join_paths(directories).unwrap()
-}
-
-#[test]
-fn a_path_is_within_a_root_by_its_components_and_on_windows_regardless_of_case() {
-    let (root, inside, folded) = (Path::new("/srv/repo"), Path::new("/srv/repo/bin"), Path::new("/SRV/Repo/bin"));
-    assert!(within(inside, root, false));
-    assert!(!within(folded, root, false));
-    assert!(within(folded, root, true));
-    assert!(within(root, root, true));
-    // A sibling whose name starts with the root's isn't inside it.
-    assert!(!within(Path::new("/srv/repository/bin"), root, true));
-    assert!(!within(Path::new("/srv"), root, true));
 }
 
 #[test]

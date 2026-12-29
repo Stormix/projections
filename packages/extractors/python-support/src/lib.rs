@@ -219,6 +219,22 @@ pub fn machine_program(cx: &Context, program: &str) -> Result<PathBuf> {
     interpreter::resolve(program, environment.get("PATH").map(String::as_str), &repositories(cx))
 }
 
+/// The `PATH` the machine's `program` ([`machine_program`]) runs with: the extractor's, without relative directories or
+/// one in the examined repository ([`projections_extractor_sdk::programs::kept_directories`]), so what it runs by a bare
+/// name is never found there either, as the runner's probes without trust run.
+pub fn machine_path(cx: &Context) -> Result<(String, String)> {
+    let environment = cx.environment(&cx.granted()?);
+    let path = environment.get("PATH").map(String::as_str).unwrap_or_default();
+    let repositories = repositories(cx);
+    let excluded: Vec<&Path> = repositories.iter().map(PathBuf::as_path).collect();
+    let kept = projections_extractor_sdk::programs::kept_directories(path.as_ref(), &excluded, cfg!(windows));
+    // A directory `PATH` can't hold leaves no search path rather than one that may hold a directory it shouldn't.
+    let kept = std::env::join_paths(kept)
+        .map(|kept| kept.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    Ok(("PATH".to_owned(), kept))
+}
+
 /// The directories holding the examined repository, canonical: its root and the working checkout, where there are any
 /// on disk, and, for a commit read from Git objects, its Git directory and every checkout of it. No interpreter inside
 /// them runs ([`interpreter::resolve`]).

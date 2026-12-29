@@ -19,6 +19,7 @@ pub mod numbers;
 mod paths;
 pub mod pipeline;
 mod process;
+pub mod programs;
 mod publish;
 pub mod redaction;
 pub mod relevance;

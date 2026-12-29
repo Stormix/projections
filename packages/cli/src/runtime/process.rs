@@ -21,11 +21,11 @@ use program::found_from;
 mod failure;
 mod paths;
 mod permitted;
-pub(super) use checkout::enclosing_checkout;
 pub use failure::ProcessFailure;
 pub(super) use failure::SHOWN_BYTES;
 pub(super) use program::has_directory;
 pub(crate) use program::{Finding, admissible, away, batch_environment, is_bare, located, probe_path, runs_as_batch, spawned, trusted};
+pub(super) use projections_extractor_sdk::programs::enclosing_checkout;
 
 /// How long one Git command may run.
 pub(super) const GIT_TIMEOUT_MS: u64 = 30_000;
@@ -511,7 +511,6 @@ pub(super) fn program_name(argv: &[String]) -> String {
         .map_or_else(|| argv[0].clone(), |name| name.to_string_lossy().into_owned())
 }
 
-mod checkout;
 mod program;
 #[cfg(test)]
 mod tests;

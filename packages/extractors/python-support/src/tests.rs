@@ -322,3 +322,22 @@ fn a_config_value_is_read_as_git_reads_it() {
         assert_eq!(config_value(raw.as_bytes()), read.as_bytes(), "{raw}");
     }
 }
+
+#[test]
+fn the_machines_program_runs_with_a_path_without_the_repository_or_a_relative_directory() {
+    let scratch = tempfile::tempdir().unwrap();
+    let root = scratch.path().join("repository");
+    let machine = scratch.path().join("machine");
+    fs::create_dir_all(root.join("bin")).unwrap();
+    fs::create_dir_all(&machine).unwrap();
+    let root = root.canonicalize().unwrap();
+    let path = std::env::join_paths([root.join("bin"), PathBuf::from("bin"), machine.clone()]).unwrap();
+    let cx = Context::new("echo", testing::request(&root, json!({"id": "echo", "extractor": "echo"}), false))
+        .unwrap()
+        .with_environment(BTreeMap::from([("PATH".to_owned(), path.to_string_lossy().into_owned())]));
+    // What `dotnet` runs by a bare name (its SDK resolver, a muxer it starts) is found on this PATH alone.
+    assert_eq!(
+        machine_path(&cx).unwrap(),
+        ("PATH".to_owned(), machine.to_string_lossy().into_owned())
+    );
+}

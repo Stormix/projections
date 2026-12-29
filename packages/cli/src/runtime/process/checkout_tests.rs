@@ -1,7 +1,8 @@
 //! Where the runner looks before it knows a checkout's root, and where a probe without trust runs.
 
-use super::super::program::{away_from, probe_path_on, search};
-use super::enclosing_checkout;
+use super::{away_from, probe_path_on};
+#[cfg(unix)]
+use projections_extractor_sdk::programs::enclosing_checkout;
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -24,50 +25,6 @@ fn git_directory_in(directory: &Path) {
     fs::create_dir_all(dot_git.join("objects")).unwrap();
     fs::create_dir_all(dot_git.join("refs")).unwrap();
     fs::write(dot_git.join("HEAD"), "ref: refs/heads/main\n").unwrap();
-}
-
-#[test]
-fn git_is_first_found_outside_the_checkout_a_subdirectory_is_in() {
-    let scratch = tempfile::tempdir().unwrap();
-    // As the SDK names a path, which on Windows drops the verbatim prefix `canonicalize` adds.
-    let root = projections_extractor_sdk::canonical(scratch.path()).unwrap().join("checkout");
-    git_directory_in(&root);
-    fs::create_dir_all(root.join("packages").join("app")).unwrap();
-    assert_eq!(enclosing_checkout(&root.join("packages").join("app")), root);
-    assert_eq!(enclosing_checkout(&root), root);
-    // Git passes over a `.git` it can't take for a checkout's, an empty one or one missing `objects`, and so does this.
-    fs::create_dir_all(root.join("packages").join(".git")).unwrap();
-    fs::create_dir_all(root.join("packages").join("app").join(".git").join("refs")).unwrap();
-    fs::write(root.join("packages").join("app").join(".git").join("HEAD"), "x").unwrap();
-    assert_eq!(enclosing_checkout(&root.join("packages").join("app")), root);
-    // A checkout's `.git` may be a file (a worktree, a submodule).
-    let worktree = projections_extractor_sdk::canonical(scratch.path()).unwrap().join("worktree");
-    fs::create_dir_all(worktree.join("src")).unwrap();
-    fs::write(worktree.join(".git"), "gitdir: elsewhere\n").unwrap();
-    assert_eq!(enclosing_checkout(&worktree.join("src")), worktree);
-}
-
-#[test]
-fn a_checkout_inside_a_home_directory_checkout_still_finds_the_homes_git() {
-    // A dotfiles checkout at the home directory, Git installed under it, and the checkout examined below it.
-    let scratch = tempfile::tempdir().unwrap();
-    let home = projections_extractor_sdk::canonical(scratch.path()).unwrap().join("home");
-    git_directory_in(&home);
-    let installed = home.join(".local").join("bin");
-    let git = file(&installed, "git");
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        fs::set_permissions(&git, fs::Permissions::from_mode(0o755)).unwrap();
-    }
-    let checkout = home.join("projects").join("app");
-    git_directory_in(&checkout);
-    fs::create_dir_all(checkout.join("src")).unwrap();
-    let root = enclosing_checkout(&checkout.join("src"));
-    assert_eq!(root, checkout);
-    // The pre-root probe excludes the checkout, not the home directory, so the home's Git is found.
-    let excluded: [&Path; 2] = [&root, &checkout.join("src")];
-    assert_eq!(search("git", &path(&[&installed]), false, Some(&excluded)), Some(git));
 }
 
 #[test]
@@ -97,60 +54,6 @@ fn a_probe_without_trust_never_runs_in_a_temporary_directory_inside_the_reposito
     assert_eq!(away_from(outside.clone(), &excluded), Some(outside));
     // One that can't be resolved is never used either.
     assert_eq!(away_from(scratch.path().join("absent"), &excluded), None);
-}
-
-#[cfg(unix)]
-#[test]
-fn a_checkouts_git_directory_reached_through_a_link_is_its() {
-    let scratch = tempfile::tempdir().unwrap();
-    let base = projections_extractor_sdk::canonical(scratch.path()).unwrap();
-    let (checkout, metadata) = (base.join("checkout"), base.join("metadata"));
-    git_directory_in(&metadata);
-    fs::create_dir_all(checkout.join("src")).unwrap();
-    std::os::unix::fs::symlink(metadata.join(".git"), checkout.join(".git")).unwrap();
-    assert_eq!(enclosing_checkout(&checkout.join("src")), checkout);
-}
-
-#[test]
-fn a_git_directory_is_one_git_takes_its_head_and_its_common_directory_as_git_does() {
-    let scratch = tempfile::tempdir().unwrap();
-    let base = projections_extractor_sdk::canonical(scratch.path()).unwrap();
-    let root = base.join("checkout");
-    git_directory_in(&root);
-    // A nested `.git` whose `HEAD` Git rejects is passed over, as Git passes it over.
-    let nested = root.join("vendor").join("lib");
-    fs::create_dir_all(nested.join(".git").join("objects")).unwrap();
-    fs::create_dir_all(nested.join(".git").join("refs")).unwrap();
-    fs::write(nested.join(".git").join("HEAD"), "junk\n").unwrap();
-    fs::create_dir_all(nested.join("src")).unwrap();
-    assert_eq!(enclosing_checkout(&nested.join("src")), root);
-    // An object ID is a `HEAD` too.
-    fs::write(nested.join(".git").join("HEAD"), format!("{}\n", "a".repeat(40))).unwrap();
-    assert_eq!(enclosing_checkout(&nested.join("src")), nested);
-    // A `.git` keeping its objects and refs in the directory its `commondir` names is a checkout's.
-    let linked = base.join("linked");
-    fs::create_dir_all(linked.join(".git")).unwrap();
-    fs::write(linked.join(".git").join("HEAD"), "ref: refs/heads/topic\n").unwrap();
-    fs::write(linked.join(".git").join("commondir"), "../../checkout/.git\n").unwrap();
-    fs::create_dir_all(linked.join("src")).unwrap();
-    assert_eq!(enclosing_checkout(&linked.join("src")), linked);
-}
-
-#[cfg(unix)]
-#[test]
-fn a_head_that_links_outside_refs_is_not_gits() {
-    let scratch = tempfile::tempdir().unwrap();
-    let base = projections_extractor_sdk::canonical(scratch.path()).unwrap();
-    let (outer, inner) = (base.join("outer"), base.join("outer").join("inner"));
-    git_directory_in(&outer);
-    fs::create_dir_all(inner.join(".git").join("objects")).unwrap();
-    fs::create_dir_all(inner.join(".git").join("refs")).unwrap();
-    std::os::unix::fs::symlink("/etc/hosts", inner.join(".git").join("HEAD")).unwrap();
-    assert_eq!(enclosing_checkout(&inner), outer);
-    // One that links into `refs/` is.
-    fs::remove_file(inner.join(".git").join("HEAD")).unwrap();
-    std::os::unix::fs::symlink("refs/heads/main", inner.join(".git").join("HEAD")).unwrap();
-    assert_eq!(enclosing_checkout(&inner), inner);
 }
 
 #[cfg(unix)]
@@ -216,16 +119,4 @@ fn a_checkout_on_a_branch_whose_name_isnt_utf8_is_still_the_boundary_and_its_git
         .unwrap_err();
     assert!(error.chain().any(|cause| cause.is::<crate::runtime::StartFailure>()), "{error:#}");
     assert!(!ran.exists(), "the checkout's git ran");
-}
-
-#[test]
-fn with_only_a_git_git_rejects_above_the_highest_one_is_the_boundary() {
-    let scratch = tempfile::tempdir().unwrap();
-    let base = projections_extractor_sdk::canonical(scratch.path()).unwrap();
-    let (outer, inner) = (base.join("outer"), base.join("outer").join("inner"));
-    fs::create_dir_all(outer.join(".git")).unwrap();
-    fs::create_dir_all(inner.join(".git")).unwrap();
-    fs::create_dir_all(inner.join("sub")).unwrap();
-    // Excluding too much is safe, and too little isn't.
-    assert_eq!(enclosing_checkout(&inner.join("sub")), outer);
 }
