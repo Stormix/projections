@@ -110,6 +110,13 @@ until the script writes it back through a method.
 | `relate(kind, source, target)`    | Relates two declarations, such as `"contains"`.                                                                                                                                                                              |
 | `warn(message, at = None)`        | Reports one of the extraction's warnings, at the declaration `at` names (where the document declares it), else at the script's line.                                                                                         |
 
+An operation's or webhook's dict also has `security`: what it requires, as
+OpenAPI writes it (its own `security`, else the document's). It's a list of
+alternatives, each a dict from a scheme's name to its scopes, such as
+`[{"petstore_auth": ["read:pets"]}]`; `{}` is an alternative anyone meets, `[]`
+requires nothing, and `None` means the document declares no security. It isn't
+part of the extraction, where the `security` attribute says the same as text.
+
 A method given an ID no declaration has fails, so a misspelled ID can't pass
 silently.
 

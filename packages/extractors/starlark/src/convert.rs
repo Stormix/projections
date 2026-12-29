@@ -34,11 +34,24 @@ pub fn to_starlark<'v>(heap: Heap<'v>, json: &Json) -> Value<'v> {
 /// An item of the state (an entity or relationship) as a Starlark dict: its free-form `data` in the form
 /// [`numbers::parse`] reads, which [`to_starlark`] reads, and its other fields (its ID and label among them) literal.
 pub fn item_to_starlark<'v>(heap: Heap<'v>, item: &Json) -> Value<'v> {
+    fields_to_starlark(heap, item, &["data"])
+}
+
+/// `item`, an object, as a Starlark dict: the fields `read` names in the form [`numbers::parse`] reads (values read
+/// from a document, such as an item's `data`), and its other fields literal.
+pub fn fields_to_starlark<'v>(heap: Heap<'v>, item: &Json, read: &[&str]) -> Value<'v> {
     match item {
         Json::Object(fields) => {
             let fields = fields
                 .iter()
-                .map(|(key, value)| (key.clone(), if key == "data" { value.clone() } else { parsed(value) }))
+                .map(|(key, value)| {
+                    let value = if read.contains(&key.as_str()) {
+                        value.clone()
+                    } else {
+                        parsed(value)
+                    };
+                    (key.clone(), value)
+                })
                 .collect();
             to_starlark(heap, &Json::Object(fields))
         }

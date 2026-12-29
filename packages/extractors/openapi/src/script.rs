@@ -16,7 +16,7 @@ use allocative::Allocative;
 use anyhow::{Result, anyhow, bail};
 use projections_extractor_sdk::{Context, Diagnostic, relationship};
 use projections_extractor_starlark::{
-    Binding, Composed, Runtime, builtin_stage, compose, item_to_starlark, new_pipeline, parsed, to_data, to_json, to_starlark,
+    Binding, Composed, Runtime, builtin_stage, compose, fields_to_starlark, new_pipeline, parsed, to_data, to_json, to_starlark,
 };
 use starlark::any::ProvidesStaticType;
 use starlark::environment::{GlobalsBuilder, Methods, MethodsBuilder};
@@ -187,7 +187,10 @@ struct Host<'a> {
 /// hold.
 trait State {
     fn entities(&self) -> Vec<&Json>;
+    /// Each declaration's entity and the document's object it was read from, if any, in order.
+    fn declarations(&self) -> Vec<(&Json, Option<&Json>)>;
     fn object(&self, id: &str) -> Option<Option<&Json>>;
+    fn security(&self, entity: &Json, object: Option<&Json>) -> Option<Json>;
     fn remove(&mut self, id: &str);
     fn attribute(&mut self, id: &str, name: &str, value: &str);
     fn add(&mut self, entity: Json);
@@ -205,6 +208,25 @@ impl State for Api<'_> {
             .iter()
             .find(|declaration| declaration.id() == id)
             .map(|declaration| declaration.object)
+    }
+
+    fn declarations(&self) -> Vec<(&Json, Option<&Json>)> {
+        self.declarations
+            .iter()
+            .map(|declaration| (&declaration.entity, declaration.object))
+            .collect()
+    }
+
+    /// An operation's or webhook's security, as OpenAPI writes it: its object's own, else the document's, else `null`.
+    /// One a script added has no object, so the document's applies.
+    fn security(&self, entity: &Json, object: Option<&Json>) -> Option<Json> {
+        if entity["kind"] != "operation" && entity["kind"] != "webhook" {
+            return None;
+        }
+        let declared = object
+            .and_then(|object| object.get("security"))
+            .or_else(|| self.document.root.get("security"));
+        Some(declared.cloned().unwrap_or(Json::Null))
     }
 
     fn remove(&mut self, id: &str) {
@@ -266,6 +288,21 @@ fn known(state: &dyn State, id: &str) -> anyhow::Result<()> {
     Ok(())
 }
 
+/// A declaration as `declarations()` and `declaration(id)` give it: a copy of its entity, its `data` as the document
+/// wrote it. An operation's or webhook's also carries `security`, what it requires as OpenAPI writes it (its own
+/// `security`, else the document's, or `None` when neither declares one), so a script needn't parse the `security`
+/// attribute's text.
+fn declaration_value<'v>(heap: Heap<'v>, state: &dyn State, entity: &Json, object: Option<&Json>) -> Value<'v> {
+    match state.security(entity, object) {
+        Some(security) => {
+            let mut entity = entity.clone();
+            entity["security"] = security;
+            fields_to_starlark(heap, &entity, &["data", "security"])
+        }
+        None => fields_to_starlark(heap, entity, &["data"]),
+    }
+}
+
 #[starlark_module]
 fn context_methods(builder: &mut MethodsBuilder) {
     /// The declarations read so far, in order, as dicts (copies): each an `api/v0` entity. With `kind`, only those of
@@ -280,10 +317,10 @@ fn context_methods(builder: &mut MethodsBuilder) {
         let kind = kind.into_option();
         let entities: Vec<Value<'v>> = host
             .api
-            .entities()
+            .declarations()
             .into_iter()
-            .filter(|entity| kind.is_none_or(|kind| entity["kind"] == kind))
-            .map(|entity| item_to_starlark(heap, entity))
+            .filter(|(entity, _)| kind.is_none_or(|kind| entity["kind"] == kind))
+            .map(|(entity, object)| declaration_value(heap, &*host.api, entity, object))
             .collect();
         Ok(heap.alloc(AllocList(entities)))
     }
@@ -296,8 +333,9 @@ fn context_methods(builder: &mut MethodsBuilder) {
     ) -> anyhow::Result<Value<'v>> {
         let heap = eval.heap();
         let host = host(eval)?;
-        let entity = host.api.entities().into_iter().find(|entity| entity["id"] == id);
-        Ok(item_to_starlark(heap, entity.unwrap_or(&Json::Null)))
+        let found = host.api.declarations().into_iter().find(|(entity, _)| entity["id"] == id);
+        let (entity, object) = found.unwrap_or((&Json::Null, None));
+        Ok(declaration_value(heap, &*host.api, entity, object))
     }
 
     /// The object of the document the declaration `id` was read from (an operation, a parameter, a schema, a
