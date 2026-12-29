@@ -126,6 +126,9 @@ let families: [String: (JSONObject) throws -> JSONValue] = [
     "contract": contract,
     "failures": failures,
     "result": result,
+    "tokens": tokens,
+    "composition": composition,
+    "preservation": preservation,
 ]
 
 if CommandLine.arguments.dropFirst().first == resultArgument {

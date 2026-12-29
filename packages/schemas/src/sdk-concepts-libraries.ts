@@ -4,8 +4,6 @@
 import type {SdkConcept} from './sdk.js'
 
 const scriptFail = {gap: '`fail()` writes it and exits'}
-const swiftGenerated = {gap: 'not yet: the generated-values tier comes next'}
-const swiftTokens = {gap: 'not yet: the tokens tier comes next'}
 
 /** The shared concepts past the request and its extraction, and each SDK's names for them. */
 export const libraryConcepts: readonly SdkConcept[] = [
@@ -33,7 +31,7 @@ export const libraryConcepts: readonly SdkConcept[] = [
       go: ['NewBasis'],
       dotnet: ['Basis.Of()'],
       java: ['Basis.of()'],
-      swift: swiftGenerated,
+      swift: ['Basis'],
       elixir: ['Basis.new()'],
       php: ['Basis::of()'],
       ruby: ['Projections.basis'],
@@ -48,7 +46,7 @@ export const libraryConcepts: readonly SdkConcept[] = [
       go: ['BasisDigest'],
       dotnet: ['Basis.Digest()'],
       java: ['Basis.digest()'],
-      swift: swiftGenerated,
+      swift: ['Basis.digest'],
       elixir: ['Basis.digest()'],
       php: ['Basis::digest()'],
       ruby: ['Projections.basis_digest'],
@@ -63,7 +61,7 @@ export const libraryConcepts: readonly SdkConcept[] = [
       go: ['LoadGenerations'],
       dotnet: ['Generations.Read()'],
       java: ['Generations.read()'],
-      swift: swiftGenerated,
+      swift: ['Generations.read()'],
       elixir: ['Generations.read()'],
       php: ['Generations::read()'],
       ruby: ['Generations.read'],
@@ -78,7 +76,7 @@ export const libraryConcepts: readonly SdkConcept[] = [
       go: ['Generate'],
       dotnet: ['Generations.Generate()'],
       java: ['Generations.generate()'],
-      swift: swiftGenerated,
+      swift: ['Generations.generate()'],
       elixir: ['Generations.generate()'],
       php: ['Generations::generate()'],
       ruby: ['Generations#generate'],
@@ -93,7 +91,7 @@ export const libraryConcepts: readonly SdkConcept[] = [
       go: ['CanonicalJSON'],
       dotnet: ['CanonicalJson.Write()'],
       java: ['CanonicalJson.write()'],
-      swift: swiftGenerated,
+      swift: ['JSONValue.canonicalJSON'],
       elixir: ['CanonicalJSON.encode!()'],
       php: ['CanonicalJson::encode()'],
       ruby: ['Projections.canonical_json'],
@@ -154,7 +152,7 @@ export const libraryConcepts: readonly SdkConcept[] = [
       go: ['pipeline.Preserve'],
       dotnet: ['Preservation.Compose()'],
       java: ['Preservation.compose()'],
-      swift: {gap: 'not yet: the pipeline tier comes next'},
+      swift: ['Preservation.compose()'],
       elixir: ['Preservation.compose()'],
       php: ['Preservation::compose()'],
       ruby: ['Testing.compose'],
@@ -245,7 +243,7 @@ export const libraryConcepts: readonly SdkConcept[] = [
       go: ['Request.EstimateTokens'],
       dotnet: ['Request.EstimateTokens()'],
       java: ['Request.estimateTokens()'],
-      swift: swiftTokens,
+      swift: ['Request.estimateTokens()'],
       elixir: ['Request.estimate_tokens()'],
       php: ['Request::estimateTokens()'],
       ruby: ['Request#estimate_tokens'],
@@ -260,7 +258,7 @@ export const libraryConcepts: readonly SdkConcept[] = [
       go: ['EstimateTokens'],
       dotnet: ['Tokens.Estimate()'],
       java: ['Tokens.estimate()'],
-      swift: swiftTokens,
+      swift: ['Tokens.estimate()'],
       elixir: ['Tokens.estimate()'],
       php: ['Tokens::estimate()'],
       ruby: ['Projections.estimate_tokens'],
@@ -275,7 +273,7 @@ export const libraryConcepts: readonly SdkConcept[] = [
       go: ['TokenEstimators'],
       dotnet: ['Tokens.Estimators'],
       java: ['Tokens.ESTIMATORS'],
-      swift: swiftTokens,
+      swift: ['Tokens.estimators'],
       elixir: ['Tokens.estimators()'],
       php: ['Tokens::estimators()'],
       ruby: ['TOKEN_ESTIMATORS'],

@@ -66,8 +66,11 @@ function platform() {
 
 /** Where the toolchain is installed: the user cache, by version. */
 function cacheDirectory() {
-  const cache =
-    process.platform === 'darwin' ? join(homedir(), 'Library', 'Caches') : (process.env['XDG_CACHE_HOME'] ?? join(homedir(), '.cache'))
+  const caches = {
+    darwin: join(homedir(), 'Library', 'Caches'),
+    win32: process.env['LOCALAPPDATA'] ?? join(homedir(), 'AppData', 'Local'),
+  }
+  const cache = caches[process.platform] ?? process.env['XDG_CACHE_HOME'] ?? join(homedir(), '.cache')
   return join(cache, 'projections', 'swift', version, platform())
 }
 
@@ -119,9 +122,7 @@ async function install() {
   if (!archive) {
     throw new Error(`No Swift ${version} toolchain is pinned for ${platform()}; these are: ${Object.keys(archives).join(', ')}`)
   }
-  if (process.platform === 'win32') {
-    throw new Error(`Install Swift ${version} on Windows with its installer: ${base}/${archive[0]}`)
-  }
+  if (process.platform === 'win32') return installWindows(archive)
   const staging = `${directory}.partial`
   rmSync(staging, {recursive: true, force: true})
   mkdirSync(staging, {recursive: true})
@@ -137,6 +138,42 @@ async function install() {
   renameSync(staging, directory)
   const bin = binIn(directory)
   if (!bin) throw new Error(`The Swift ${version} toolchain in ${directory} has no usr/bin/swift`)
+  return bin
+}
+
+/**
+ * A variable of the user's and the machine's environment, as the registry holds them (which this process may predate):
+ * each value found, the user's first.
+ */
+function registered(name) {
+  const keys = ['HKCU\\Environment', 'HKLM\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Environment']
+  return keys
+    .map(key => spawnSync('reg', ['query', key, '/v', name], {encoding: 'utf8'}).stdout ?? '')
+    .map(output => new RegExp(`^\\s*${name}\\s+REG_(?:EXPAND_)?SZ\\s+(.*)$`, 'mu').exec(output)?.[1]?.trim())
+    .filter(Boolean)
+    .map(value => value.replaceAll(/%([^%]+)%/gu, (whole, variable) => process.env[variable] ?? whole))
+}
+
+/**
+ * Installs the toolchain on Windows with swift.org's installer, quietly, for this user, and returns the directory of
+ * its `swift`; in CI the toolchain's and runtime's directories it adds to the user's `Path`, and its `SDKROOT`, carry to
+ * the job's later steps.
+ */
+async function installWindows(archive) {
+  const directory = cacheDirectory()
+  mkdirSync(directory, {recursive: true})
+  const file = join(directory, archive[0].split('/').at(-1))
+  await download(`${base}/${archive[0]}`, file, archive[1])
+  run(file, ['/quiet', '/norestart'])
+  rmSync(file)
+  const added = registered('Path')
+    .flatMap(value => value.split(';'))
+    .filter(entry => /swift/iu.test(entry))
+  const [sdk] = registered('SDKROOT')
+  const bin = added.find(entry => existsSync(join(entry, 'swift.exe')))
+  if (!bin || !sdk) throw new Error(`The Swift ${version} installer set no Path to swift.exe or no SDKROOT`)
+  if (process.env['GITHUB_PATH']) appendFileSync(process.env['GITHUB_PATH'], `${added.filter(entry => entry !== bin).join('\n')}\n`)
+  if (process.env['GITHUB_ENV']) appendFileSync(process.env['GITHUB_ENV'], `SDKROOT=${sdk}\n`)
   return bin
 }
 

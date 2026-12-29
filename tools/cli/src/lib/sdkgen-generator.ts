@@ -42,6 +42,7 @@ export const sdkgenGenerator: Generator = {
     'packages/extractors/sdk-java/extractor/src/main/java/com/githubnext/projections/extractor/domains/*.java',
     'packages/extractors/sdk-swift/Sources/ProjectionsExtractor/Generated/*.swift',
     'packages/extractors/sdk-swift/Sources/ProjectionsExtractor/Generated/Domains/*.swift',
+    'packages/extractors/sdk-swift/Sources/ProjectionsExtractorTesting/Generated/Messages.swift',
     'packages/extractors/sdk-elixir/lib/projections/contract.ex',
     'packages/extractors/sdk-elixir/lib/projections/messages.ex',
     'packages/extractors/sdk-elixir/lib/projections/token_weights.ex',

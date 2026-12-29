@@ -464,6 +464,21 @@
       }
     },
     {
+      "name": "The Swift SDK's OS-dependent code and the toolchain CI installs run the macOS checks, where Swift reads through openat, and windows-node, which installs the toolchain on Windows, but not the macOS Rust suites",
+      "each": true,
+      "files": [
+        "packages/extractors/sdk-swift/Sources/ProjectionsExtractor/Platform/Paths/RepositoryPaths.swift",
+        "packages/extractors/sdk-swift/Tests/ProjectionsExtractorTests/Platform/PathsTests.swift",
+        "tools/scripts/swift-toolchain.mjs"
+      ],
+      "expect": {
+        "jobs": {
+          "public-product": ["ubuntu-latest, checks", "ubuntu-latest, Node", "ubuntu-latest, Rust", "macos-latest, Node"],
+          "windows-node": true
+        }
+      }
+    },
+    {
       "name": "The Java libraries that read a revision, and spring's manifest, run macOS, Windows and WebKit without a label, macOS's Node part and windows-node among them, where on Java 17 to 21 the SDK refuses to read a revision on disk and their tests assert it",
       "each": true,
       "files": [

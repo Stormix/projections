@@ -7,6 +7,12 @@ import {commented, constantName, header, literal, weightsHeader} from '../contra
 export const swiftRoot = 'packages/extractors/sdk-swift/Sources/ProjectionsExtractor'
 export const swiftGenerated = `${swiftRoot}/Generated`
 
+/** Where the extension conformance harness's sources are: the `ProjectionsExtractorTesting` module. */
+const testingRoot = 'packages/extractors/sdk-swift/Sources/ProjectionsExtractorTesting'
+
+/** The messages the extension conformance harness says, in its own module. */
+const testingMessage = /^extension[A-Z]/u
+
 /** The widest a generated comment line is, as the repository's own code wraps them. */
 const COMMENT_WIDTH = 120
 
@@ -112,6 +118,20 @@ export function swift(contract, weights) {
           ...documentation(`Said when ${message.when}.`, '    '),
           ...stringConstant(`static let ${message.name}`, message.template, '    '),
         ]),
+      ),
+    ],
+    [`${testingRoot}/Generated/Messages.swift`]: [
+      `// ${header}`,
+      '',
+      ...caseless(
+        'enum Messages',
+        documentation('The shared protocol messages the extension conformance harness says, each with `{placeholder}`s.', ''),
+        contract.messages
+          .filter(message => testingMessage.test(message.name))
+          .map(message => [
+            ...documentation(`Said when ${message.when}.`, '    '),
+            ...stringConstant(`static let ${message.name}`, message.template, '    '),
+          ]),
       ),
     ],
     [`${swiftGenerated}/TokenWeights.swift`]: [

@@ -179,6 +179,10 @@
         ]
       }
     },
+    "swift-os-specific": {
+      "description": "The Swift SDK's OS-dependent sources and tests (under Platform/) and the toolchain CI installs: what macOS checks beyond Linux for Swift, whose reads there go through openat and whose tools run as macOS runs processes",
+      "when": {"changes": ["packages/extractors/sdk-swift/**/Platform/**", "tools/scripts/swift-toolchain.mjs"]}
+    },
     "os-specific": {
       "description": "Rust, the GitHub Action or the CLI's packaging scripts: what macOS checks beyond Linux",
       "when": {
@@ -186,7 +190,7 @@
       }
     },
     "platform-dependent": {
-      "description": "OS-dependent code: the CLI's OS layer (processes, supervision, streams, signals, executables, links, toolchain caches), the Rust, Java, PHP and Elixir SDKs' processes, tools and paths, Java's spring and jpa libraries and tests, the .NET SDK's no-follow reads, packaging, the GitHub Action and VS Code extension, files guarded for one OS, and edits to OS-conditional code",
+      "description": "OS-dependent code: the CLI's OS layer (processes, supervision, streams, signals, executables, links, toolchain caches), the Rust, Java, Swift, PHP and Elixir SDKs' processes, tools, paths, Java's spring and jpa libraries and tests, the .NET SDK's no-follow reads, packaging, the GitHub Action and VS Code extension, files guarded for one OS, and edits to OS-conditional code",
       "when": {
         "any": [
           {"if": "java-os-specific"},
@@ -226,6 +230,7 @@
               "**/*_unix*.go"
             ]
           },
+          {"if": "swift-os-specific"},
           {
             "contains": [
               "\\bcfg(?:_attr)?!?\\([^)]*?(?<![\\w\"-])(?:windows|unix)(?![\\w\"-])|\\btarget_(?:os|family)\\b\\s*=",
@@ -330,11 +335,12 @@
         },
         {
           "name": "macos-latest, Node",
-          "description": "Rust, the GitHub Action, the CLI's packaging scripts, the Java SDK's no-follow reads and processes and the Java libraries that read a revision, the PHP SDK, the Elixir SDK's reads and tool runner, or the Ruby SDK's OS-conditional code: the checks (the Java, PHP, Elixir and Ruby SDKs' tests among them), the Node suites and the installed CLI",
+          "description": "Rust, the GitHub Action, the CLI's packaging scripts, the Java SDK's no-follow reads and processes and the Java libraries that read a revision, the Swift SDK's OS-dependent code, the PHP SDK, the Elixir SDK's reads and tool runner, or the Ruby SDK's OS-conditional code: the checks (those SDKs' tests among them), the Node suites and the installed CLI",
           "when": {
             "any": [
               {"if": "os-specific"},
               {"if": "java-os-specific"},
+              {"if": "swift-os-specific"},
               {"changes": ["packages/extractors/sdk-elixir/**"]},
               {"contains": ["\\bGem\\.win_platform\\?"]}
             ]
@@ -370,8 +376,8 @@
       "shards": 2
     },
     "windows-node": {
-      "description": "The Node suites and file-system checks on Windows",
-      "when": {"if": "platform"}
+      "description": "The Node suites and file-system checks on Windows, and the Swift toolchain it installs there, which a change to the installer alone (code of no workspace) still runs",
+      "when": {"any": [{"if": "platform"}, {"if": "swift-os-specific"}]}
     },
     "windows-integration": {
       "description": "The CLI's browser suite, a renderer smoke test, the VS Code extension and the GitHub Action on Windows, as two parallel jobs",

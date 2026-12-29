@@ -147,9 +147,9 @@ struct SchemaError: Error, CustomStringConvertible {
 }
 
 @Suite(.watched) struct PipelineTests {
-    @Test func runsItsStagesInOrderAndNamesTheOneThatFailed() {
+    @Test func runsItsStagesInOrderAndNamesTheOneThatFailed() throws {
         var ran: [String] = []
-        let pipeline = Pipeline<[String]>([
+        let pipeline = try Pipeline<[String]>([
             Stage("read") { $0.append("read") },
             Stage("draw") { _ in throw SchemaError(description: "broken") },
             Stage("never") { $0.append("never") },

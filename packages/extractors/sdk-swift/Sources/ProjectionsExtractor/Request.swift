@@ -21,6 +21,8 @@ public final class Request: @unchecked Sendable {
     private var subject = Subject()
     private var listing: [String]?
     private var gitTree: GitTree?
+    private var gitBlobs: GitBlobs?
+    private var ownFiles: Set<ExactString>?
     /// Where warnings are written: the entry point's stderr, or this process's when the request is used alone.
     var log: (String) -> Void = Request.standardErrorLog
 
@@ -236,6 +238,31 @@ public final class Request: @unchecked Sendable {
             gitTree = opened
             return opened
         }
+    }
+
+    /// The examined commit's blobs, read with one `git cat-file --batch`, started once.
+    func blobs() throws -> GitBlobs {
+        let tree = try tree()
+        return lock.withLock {
+            if let gitBlobs {
+                return gitBlobs
+            }
+            let opened = GitBlobs(tree)
+            gitBlobs = opened
+            return opened
+        }
+    }
+
+    /// The revision's own files, repository-relative, with the build outputs the definition declares.
+    func revisionFiles() throws -> Set<ExactString> {
+        if let ownFiles = lock.withLock({ ownFiles }) {
+            return ownFiles
+        }
+        let outputs = try (json.object("repository")?.array("buildOutputs") ?? []).compactMap(\.stringValue)
+            .map(RepositoryPaths.normalize)
+        let files = Set(try (own() + outputs).map { ExactString(try RepositoryPaths.normalize($0)) })
+        lock.withLock { ownFiles = files }
+        return files
     }
 
     // MARK: The subject's anchors

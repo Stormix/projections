@@ -421,6 +421,10 @@ jobs:
           npm run --silent check:links
           npm run --silent check:versions
           npm run --silent check:comparators
+      # The Swift SDK's tests (test:swift, below; reads from a revision on disk refused) on the check action's toolchain.
+      - name: Swift
+        shell: bash
+        run: node tools/scripts/swift-toolchain.mjs install
       - name: Node suites
         shell: bash
         run: |
@@ -434,8 +438,8 @@ jobs:
             packages/cli/test/*.test.mjs || status=1
           # The .NET helper must be embedded, so its run on Windows is never skipped: the image has a .NET SDK.
           PROJECTIONS_REQUIRE_HELPERS=1 npm run test:installed || status=1
-          # The Java, Elixir, PHP and Ruby SDKs' tests, including their Windows reads and processes.
-          for sdk in java elixir php ruby; do npm run "test:$sdk" || status=1; done
+          # The Java, Swift, Elixir, PHP and Ruby SDKs' tests, including their Windows reads and processes.
+          for sdk in java swift elixir php ruby; do npm run "test:$sdk" || status=1; done
           exit $status
   # Native Windows, end to end, as two parallel jobs (windows-integration's matrix in .github/ci-rules.json). browser:
   # the CLI's browser suite (its view server, starter renderer and Inspector in Chromium) and one renderer's browser

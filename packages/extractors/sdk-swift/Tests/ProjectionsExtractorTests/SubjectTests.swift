@@ -98,9 +98,9 @@ import Testing
             #expect(ScopeGlob.withinDeclared([empty], "x"))
             #expect(!ScopeGlob.withinDeclared([empty], "y"))
         }
-        // Well under a second here in a debug build; a slow CI runner gets room, while rescanning each group's
-        // emptiness (quadratic in the depth) would take minutes.
-        #expect(elapsed < .seconds(3))
+        // Not a timing test: this takes well under a second in a debug build, but a shared runner's time varies. The
+        // bound only catches a blow-up: rescanning each group's emptiness, quadratic in the depth, would take minutes.
+        #expect(elapsed < .seconds(30))
         // Ones that write something compile 124 deep, as the runner's do; one deeper matches only itself, as a path.
         let nested = { (depth: Int) in
             String(repeating: "{a,", count: depth) + "x" + String(repeating: "}", count: depth)

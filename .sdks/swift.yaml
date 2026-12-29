@@ -3,10 +3,10 @@
 language: swift
 title: Swift
 root: packages/extractors/sdk-swift
-packages: [packages/extractors/sdk-swift/Sources/ProjectionsExtractor]
+packages: [packages/extractors/sdk-swift/Sources/ProjectionsExtractor, packages/extractors/sdk-swift/Sources/ProjectionsExtractorTesting]
 published: ProjectionsExtractor
 driver:
   build:
     argv: [swift, build, --package-path, packages/extractors/sdk-swift/Conformance, --scratch-path, '{out}/build', --quiet]
   run: {argv: ['{out}/build/debug/ProjectionsConformance']}
-tiers: [core]
+tiers: [core, paths-and-processes, generated-values, tokens, pipeline]

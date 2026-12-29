@@ -546,8 +546,8 @@ A pull request that adds a built-in extractor merges when it has:
 ## Related
 
 - [Write your first extractor](first-extractor.md), and the
-  [Rust](../reference/extractor-sdk.md) and
-  [Go](../reference/go-extractor-sdk.md) extractor SDK references
+  [Rust](../reference/extractor-sdk.md), [Go](../reference/go-extractor-sdk.md)
+  and [Swift](../reference/swift-extractor-sdk.md) extractor SDK references
 - [Built-ins from public parts](../design/built-ins-from-public-parts.md) and
   the [extractor stage contract](../design/extractor-stages.md)
 - [The extractor request contract](../contracts/extractors.md)

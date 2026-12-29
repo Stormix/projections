@@ -638,7 +638,7 @@
         "go": ["NewBasis"],
         "dotnet": ["Basis.Of()"],
         "java": ["Basis.of()"],
-        "swift": {"gap":"not yet: the generated-values tier comes next"},
+        "swift": ["Basis"],
         "elixir": ["Basis.new()"],
         "php": ["Basis::of()"],
         "ruby": ["Projections.basis"]
@@ -653,7 +653,7 @@
         "go": ["BasisDigest"],
         "dotnet": ["Basis.Digest()"],
         "java": ["Basis.digest()"],
-        "swift": {"gap":"not yet: the generated-values tier comes next"},
+        "swift": ["Basis.digest"],
         "elixir": ["Basis.digest()"],
         "php": ["Basis::digest()"],
         "ruby": ["Projections.basis_digest"]
@@ -668,7 +668,7 @@
         "go": ["LoadGenerations"],
         "dotnet": ["Generations.Read()"],
         "java": ["Generations.read()"],
-        "swift": {"gap":"not yet: the generated-values tier comes next"},
+        "swift": ["Generations.read()"],
         "elixir": ["Generations.read()"],
         "php": ["Generations::read()"],
         "ruby": ["Generations.read"]
@@ -683,7 +683,7 @@
         "go": ["Generate"],
         "dotnet": ["Generations.Generate()"],
         "java": ["Generations.generate()"],
-        "swift": {"gap":"not yet: the generated-values tier comes next"},
+        "swift": ["Generations.generate()"],
         "elixir": ["Generations.generate()"],
         "php": ["Generations::generate()"],
         "ruby": ["Generations#generate"]
@@ -698,7 +698,7 @@
         "go": ["CanonicalJSON"],
         "dotnet": ["CanonicalJson.Write()"],
         "java": ["CanonicalJson.write()"],
-        "swift": {"gap":"not yet: the generated-values tier comes next"},
+        "swift": ["JSONValue.canonicalJSON"],
         "elixir": ["CanonicalJSON.encode!()"],
         "php": ["CanonicalJson::encode()"],
         "ruby": ["Projections.canonical_json"]
@@ -759,7 +759,7 @@
         "go": ["pipeline.Preserve"],
         "dotnet": ["Preservation.Compose()"],
         "java": ["Preservation.compose()"],
-        "swift": {"gap":"not yet: the pipeline tier comes next"},
+        "swift": ["Preservation.compose()"],
         "elixir": ["Preservation.compose()"],
         "php": ["Preservation::compose()"],
         "ruby": ["Testing.compose"]
@@ -850,7 +850,7 @@
         "go": ["Request.EstimateTokens"],
         "dotnet": ["Request.EstimateTokens()"],
         "java": ["Request.estimateTokens()"],
-        "swift": {"gap":"not yet: the tokens tier comes next"},
+        "swift": ["Request.estimateTokens()"],
         "elixir": ["Request.estimate_tokens()"],
         "php": ["Request::estimateTokens()"],
         "ruby": ["Request#estimate_tokens"]
@@ -865,7 +865,7 @@
         "go": ["EstimateTokens"],
         "dotnet": ["Tokens.Estimate()"],
         "java": ["Tokens.estimate()"],
-        "swift": {"gap":"not yet: the tokens tier comes next"},
+        "swift": ["Tokens.estimate()"],
         "elixir": ["Tokens.estimate()"],
         "php": ["Tokens::estimate()"],
         "ruby": ["Projections.estimate_tokens"]
@@ -880,7 +880,7 @@
         "go": ["TokenEstimators"],
         "dotnet": ["Tokens.Estimators"],
         "java": ["Tokens.ESTIMATORS"],
-        "swift": {"gap":"not yet: the tokens tier comes next"},
+        "swift": ["Tokens.estimators"],
         "elixir": ["Tokens.estimators()"],
         "php": ["Tokens::estimators()"],
         "ruby": ["TOKEN_ESTIMATORS"]

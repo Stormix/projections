@@ -6,11 +6,14 @@ let package = Package(
     name: "projections-swift",
     platforms: [.macOS(.v15)],
     products: [
-        .library(name: "ProjectionsExtractor", targets: ["ProjectionsExtractor"])
+        .library(name: "ProjectionsExtractor", targets: ["ProjectionsExtractor"]),
+        .library(name: "ProjectionsExtractorTesting", targets: ["ProjectionsExtractorTesting"]),
     ],
     targets: [
         .target(name: "ProjectionsExtractor"),
-        .testTarget(name: "ProjectionsExtractorTests", dependencies: ["ProjectionsExtractor"]),
+        .target(name: "ProjectionsExtractorTesting", dependencies: ["ProjectionsExtractor"]),
+        .testTarget(
+            name: "ProjectionsExtractorTests", dependencies: ["ProjectionsExtractor", "ProjectionsExtractorTesting"]),
     ],
     swiftLanguageModes: [.v6]
 )
