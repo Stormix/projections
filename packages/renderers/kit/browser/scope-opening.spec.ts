@@ -713,7 +713,8 @@ for (const scale of [1, 0.5]) {
   test(`a departing block outside its narrow positioned root stays visible at scale ${scale}`, async ({page}) => {
     await page.setContent(await openingPage())
     await page.clock.install()
-    await page.clock.pauseAt(Date.now())
+    // Ahead of now: the page's clock keeps syncing to real time until the pause lands, and pausing behind it throws.
+    await page.clock.pauseAt(new Date(Date.now() + 60_000))
     const bounds = await page.evaluate(size => {
       const was = globalThis.scopeOpening.showOutsideGhost(size)
       const layer = document.querySelector('[data-projections-glide-ghosts]')
