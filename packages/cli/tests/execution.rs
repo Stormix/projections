@@ -3156,11 +3156,24 @@ fn build_outputs_written_before_the_checkout_moved_are_not_read_as_its_own() {
     for revision in ["working-tree", "HEAD"] {
         assert!(stale(revision).contains("(checkout: moving from feature to "));
     }
-    // Within one second: built, then checked out, they're another revision's; checked out, then built, its own.
+    // Within one second, at the file system's precision: built, then checked out, they're another revision's;
+    // checked out, then built, its own. The times are set in the second the move was recorded, since two writes in
+    // one tick of the file system's clock (a few milliseconds on Linux) get the same time, which orders neither.
     fs::write(&report, "built at the detached commit").unwrap();
     git(root, &["checkout", "--quiet", "feature"]);
+    let moved = git(root, &["reflog", "show", "--date=unix", "--format=%gd", "-n", "1", "HEAD"]);
+    let moved: u64 = moved.trim().trim_start_matches("HEAD@{").trim_end_matches('}').parse().unwrap();
+    let in_the_move = |path: &Path, millis: u64| {
+        let at = std::time::UNIX_EPOCH + std::time::Duration::from_secs(moved) + std::time::Duration::from_millis(millis);
+        fs::File::open(path).unwrap().set_modified(at).unwrap();
+    };
+    // An earlier move in that second may have removed probe/Probe.java, which dates probe/: earlier still.
+    in_the_move(&root.join("probe"), 100);
+    in_the_move(&report, 200);
+    in_the_move(&root.join("file.txt"), 400);
     stale("working-tree");
     fs::write(&report, "built at feature").unwrap();
+    in_the_move(&report, 600);
     current();
 }
 
