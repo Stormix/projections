@@ -143,8 +143,9 @@ test('a custom comparator is previewed against the fixture pair, with its steps 
 })
 
 test('the checks panel catches a deliberately broken renderer', async ({page, fixtures}) => {
-  // The built-in checks run one after another in their own frame: three times the default budget for slow CI browsers.
-  test.slow()
+  // Every built-in check, one after another in its own frame, as for the platform fixture above: about 30 s in WebKit
+  // on a workstation, and 172 s of a 180 s budget in Linux WebKit on a CI runner, so it gets that test's budget.
+  test.setTimeout(process.env.CI ? 600_000 : 90_000)
   await page.goto(at(fixtures, 'cases/broken'))
   await expect(page.locator('.ph[data-renderer-status="ready"]')).toBeVisible()
   await expect(page.locator('.pi-statusbar')).toContainText('fixture bundle')
