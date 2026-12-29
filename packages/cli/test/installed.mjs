@@ -319,7 +319,11 @@ try {
       assert.deepEqual((await readdir(programs)).toSorted(), programFiles)
       let programBytes = 0
       for (const file of programFiles) programBytes += (await stat(path.join(programs, file))).size
-      assert.ok(programBytes < 1024 * 1024, `The .NET built-ins' programs ship ${programBytes} bytes; they must hold only first-party code`)
+      // About 1.5 MB in all: the SDK, four libraries and their programs. A third-party dependency would add megabytes.
+      assert.ok(
+        programBytes < 2 * 1024 * 1024,
+        `The .NET built-ins' programs ship ${programBytes} bytes; they must hold only first-party code`,
+      )
     }
   }
   if (dotnetRuns) {
@@ -390,6 +394,25 @@ try {
           relationship => relationship.kind === 'dependsOn' && relationship.from === 'implementation:App:Installed.Greeter',
         ),
         JSON.stringify(registered.relationships),
+      )
+      // aspire-app-model's program reads an AppHost's C# as text, so it runs without --trust, on the runtime alone.
+      await mkdir(path.join(repo, 'aspire/Shop.AppHost'), {recursive: true})
+      await writeFile(path.join(repo, 'aspire/Shop.AppHost/Shop.AppHost.csproj'), '<Project Sdk="Aspire.AppHost.Sdk/13.0.0" />\n')
+      await writeFile(
+        path.join(repo, 'aspire/Shop.AppHost/AppHost.cs'),
+        'var builder = DistributedApplication.CreateBuilder(args);\nvar cache = builder.AddRedis("cache");\nbuilder.AddContainer("api", "shop/api").WithReference(cache);\nbuilder.Build().Run();\n',
+      )
+      cli('init', 'native-aspire', '--extractor', 'aspire-app-model')
+      const appModel = JSON.parse(cli('show', '-p', 'native-aspire', '--json')).extraction
+      assert.equal(appModel.schema, 'architecture/v0')
+      assert.ok(
+        appModel.relationships.some(
+          relationship =>
+            relationship.kind === 'references' &&
+            relationship.from === 'aspire/Shop.AppHost:api' &&
+            relationship.to === 'aspire/Shop.AppHost:cache',
+        ),
+        JSON.stringify(appModel.relationships),
       )
     }
   }

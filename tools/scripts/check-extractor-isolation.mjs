@@ -49,6 +49,24 @@ const exceptions = new Map([
     "Its one tool run is the host's Python running the built-in's program, which ships with Projections and imports only the Python SDK, its library and the standard library, run isolated (-I -S -B) outside the repository. " +
       'The program reads the migrations as text through the SDK, never importing them, and runs nothing else. The loopback canary skips it for the same reason.',
   ],
+  [
+    'aspire-app-model:packages/extractors/dotnet-support/src/lib.rs',
+    "Its one tool run is its program, the .NET SDK's, which ships with Projections and reads the revision's files through the .NET SDK (reading_program): " +
+      "run with the machine's dotnet, found outside the repository, from a scratch directory outside it, with only the granted environment and .NET's telemetry and first-run off, " +
+      "without trust and without the helper. The trusted .NET built-ins' runner (run_program) requires trust before it runs anything. The loopback canary skips it for the same reason.",
+  ],
+  [
+    'aspire-app-model:packages/extractors/dotnet-support/src/toolchain.rs',
+    "The trusted .NET built-ins' toolchain (the repository's dotnet, its SDK and build), which only run_program uses, after it requires trust; aspire-app-model calls only reading_program.",
+  ],
+  [
+    'aspire-app-model:packages/extractors/dotnet-support/src/testing.rs',
+    "What the .NET built-ins' native suites read the helper's facts with; aspire-app-model never calls it.",
+  ],
+  [
+    'aspire-app-model:packages/extractors/python-support/src/lib.rs',
+    "machine_program, which finds the machine's dotnet on PATH outside the repository, its checkout and its Git directory, as the Python built-ins find their interpreter; aspire-app-model runs nothing else of it.",
+  ],
 ])
 
 export function filesOnly(source) {

@@ -51,6 +51,13 @@ None of these run without `--trust`. A request's `capabilities.network`
 (`packages/cli/src/runtime/extract.rs:272`) carries the definition's
 `execution.network` today, and nothing reads it outside container isolation.
 
+The built-ins that run a program of their own without `--trust` contact nothing:
+`aspire-app-model`'s C# program on the machine's `dotnet`
+(`packages/extractors/dotnet-support/src/lib.rs`, `reading_program`), like the
+Python programs of `python-public-api` and `django-migrations`, only reads the
+revision's files the request lists, outside the repository, and restores, builds
+and installs nothing.
+
 <!-- prettier-ignore -->
 | # | Where | Contacts | Rule | Declares |
 |---|---|---|---|---|

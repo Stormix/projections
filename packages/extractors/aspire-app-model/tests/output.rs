@@ -1,26 +1,18 @@
 //! aspire-app-model's output, pinned: the extraction (or failure) and the diagnostics it writes for each fixture and
-//! input, byte for byte, so a change to how it is built can prove its output unchanged.
+//! input, byte for byte, so a change to how it is built can prove its output unchanged. The
+//! `GitHubNext.Projections.Extractors.Aspire` library's tests hold its own drawing to the same files.
+//!
+//! It runs the built-in's program, so it runs where the program is published and a .NET 10 runtime is on PATH, and
+//! always with the native .NET suites (`PROJECTIONS_NATIVE_DOTNET=1`).
 
+mod common;
+
+use common::{fixtures, ready};
 use projections_extractor_aspire_app_model::collect;
-use projections_extractor_sdk::testing::{self, Process};
+use projections_extractor_sdk::testing;
 use serde_json::{Value, json};
 use std::fs;
-use std::path::{Path, PathBuf};
-
-fn fixtures() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures")
-}
-
-fn listed(root: &Path, directory: &Path, files: &mut Vec<String>) {
-    for entry in fs::read_dir(directory).unwrap() {
-        let path = entry.unwrap().path();
-        if path.is_dir() {
-            listed(root, &path, files);
-        } else {
-            files.push(path.strip_prefix(root).unwrap().to_string_lossy().replace('\\', "/"));
-        }
-    }
-}
+use std::path::Path;
 
 /// Compares `actual` with the file at `path`, byte for byte, or writes it there with `PROJECTIONS_UPDATE_GOLDEN=1`.
 fn golden(path: &Path, actual: &str) {
@@ -42,19 +34,14 @@ fn golden(path: &Path, actual: &str) {
 fn check(name: &str, root: &Path, inputs: Value) {
     let goldens = fixtures().join("goldens");
     fs::create_dir_all(&goldens).unwrap();
-    let mut files = vec![];
-    if root.is_dir() {
-        listed(root, root, &mut files);
-    }
-    files.sort();
-    let definition = json!({"id": "app-model", "extractor": "aspire-app-model", "inputs": inputs});
-    let cx = Process::new(root).context(root, definition).with_files(files);
+    let cx = common::context(root, inputs);
     match testing::extract(&cx, collect) {
         Ok(extraction) => golden(
             &goldens.join(format!("{name}.json")),
             &format!("{}\n", serde_json::to_string_pretty(&extraction).unwrap()),
         ),
-        Err(error) => golden(&goldens.join(format!("{name}.txt")), &format!("{error:#}\n")),
+        // A failure's log is the program's own account of where it failed, its stack included: the failure is pinned.
+        Err(error) => return golden(&goldens.join(format!("{name}.txt")), &format!("{error:#}\n")),
     }
     let diagnostics = cx.diagnostics();
     let file = goldens.join(format!("{name}.diagnostics.txt"));
@@ -65,6 +52,9 @@ fn check(name: &str, root: &Path, inputs: Value) {
 
 #[test]
 fn every_fixture_and_input_writes_its_golden_output() {
+    if !ready() {
+        return;
+    }
     let revisions = [
         "branches/before",
         "branches/after",
@@ -110,4 +100,21 @@ fn every_fixture_and_input_writes_its_golden_output() {
     );
     check("invalid-include", &fixtures().join("shop/after"), json!({"include": "src/**"}));
     check("invalid-exclude", &fixtures().join("shop/after"), json!({"exclude": [1]}));
+}
+
+/// A revision without C# is absent without running the program: as the program draws one whose C# declares no AppHost.
+#[test]
+fn a_revision_without_csharp_is_absent_as_the_program_draws_it() {
+    let scratch = tempfile::tempdir().unwrap();
+    let root = scratch.path().canonicalize().unwrap();
+    fs::write(root.join("NOTES.txt"), "nothing to describe\n").unwrap();
+    let cx = common::context(&root, json!({})).with_tools(|call| panic!("{} ran", call.argv[0]));
+    let without = testing::extract(&cx, collect).unwrap();
+    assert_eq!(without["presence"], "absent");
+    if !ready() {
+        return;
+    }
+    fs::write(root.join("Notes.cs"), "namespace Notes;\n").unwrap();
+    let drawn = testing::extract(&common::context(&root, json!({})), collect).unwrap();
+    assert_eq!(without, drawn);
 }

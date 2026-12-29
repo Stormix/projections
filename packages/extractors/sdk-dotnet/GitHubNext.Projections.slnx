@@ -1,10 +1,12 @@
 <Solution>
   <Project Path="GitHubNext.Projections.Extractor/GitHubNext.Projections.Extractor.csproj" />
   <Project Path="GitHubNext.Projections.Extractor.Testing/GitHubNext.Projections.Extractor.Testing.csproj" />
+  <Project Path="GitHubNext.Projections.Extractors.Aspire/GitHubNext.Projections.Extractors.Aspire.csproj" />
   <Project Path="GitHubNext.Projections.Extractors.DotnetServices/GitHubNext.Projections.Extractors.DotnetServices.csproj" />
   <Project Path="GitHubNext.Projections.Extractors.EfCore/GitHubNext.Projections.Extractors.EfCore.csproj" />
   <Project Path="GitHubNext.Projections.Extractors.PublicApi/GitHubNext.Projections.Extractors.PublicApi.csproj" />
   <Folder Name="/cmd/">
+    <Project Path="cmd/aspire-app-model/Projections.AspireAppModel.csproj" />
     <Project Path="cmd/dotnet-di/Projections.DotnetDi.csproj" />
     <Project Path="cmd/dotnet-public-api/Projections.DotnetPublicApi.csproj" />
     <Project Path="cmd/efcore-schema/Projections.EfCoreSchema.csproj" />
@@ -14,6 +16,7 @@
   </Folder>
   <Folder Name="/test/">
     <Project Path="test/GitHubNext.Projections.Extractor.Tests/GitHubNext.Projections.Extractor.Tests.csproj" />
+    <Project Path="test/GitHubNext.Projections.Extractors.Aspire.Tests/GitHubNext.Projections.Extractors.Aspire.Tests.csproj" />
     <Project Path="test/GitHubNext.Projections.Extractors.Dotnet.Facts/GitHubNext.Projections.Extractors.Dotnet.Facts.csproj" />
     <Project Path="test/GitHubNext.Projections.Extractors.Dotnet.Recorder/GitHubNext.Projections.Extractors.Dotnet.Recorder.csproj" />
     <Project Path="test/GitHubNext.Projections.Extractors.Dotnet.Tests/GitHubNext.Projections.Extractors.Dotnet.Tests.csproj" />

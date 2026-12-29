@@ -8,7 +8,7 @@ request, it shows which resources the change adds or removes, which ones it
 reconfigures, and how their dependencies are rewired.
 
 It reads the source without building or running it, so it needs no .NET SDK,
-container runtime, or credentials.
+container runtime, credentials or `--trust`.
 
 <!-- generated: facts -->
 
@@ -49,6 +49,14 @@ beside a Postgres server) and resources added by helpers in packages or other
 projects aren't drawn. For what a service registers in its own dependency
 injection container, use [`dotnet-di`](dotnet-di.md); for the packages each
 project depends on, use [`nuget-dependencies`](nuget-dependencies.md).
+
+It needs the .NET 10 runtime on `PATH`, outside the repository (the runtime
+alone, not an SDK), except at a revision without C#: the built-in is a C#
+program that ships with Projections and reads the AppHost's files as text, so
+you customize it in the language your AppHost is written in. Projections never
+installs it, and `projections doctor` says when it is missing. Earlier releases
+needed no .NET
+([0092](../../../.decisions/0092-built-ins-may-require-ecosystem-runtimes.md)).
 
 ## What it reads
 
@@ -223,13 +231,13 @@ an operator).
 ## Extending it with your conventions
 
 The built-in is composable: it is composed from the public
-[`aspire`](../../../packages/extractors/aspire/README.md) library. When your
-AppHosts add resources through integration packages of your own
-(`builder.AddAcmeBus("bus")`), name the kind each of your `Add*` methods adds (a
-`broker`, a `database-server`), so they are drawn as what they are rather than
-as plain resources. You write this in a small typed program, run as a custom
-extractor, without forking the built-in; every resource keeps its ID and what
-the built-in reads of it. See
+[`GitHubNext.Projections.Extractors.Aspire`](../../../packages/extractors/sdk-dotnet/GitHubNext.Projections.Extractors.Aspire/README.md)
+C# library. When your AppHosts add resources through integration packages of
+your own (`builder.AddAcmeBus("bus")`), name the kind each of your `Add*`
+methods adds (a `broker`, a `database-server`), so they are drawn as what they
+are rather than as plain resources. You write this in a small C# program, run as
+a custom extractor, without forking the built-in; every resource keeps its ID
+and what the built-in reads of it. See
 [Extending](../../../packages/extractors/aspire-app-model/README.md#extending).
 
 For example, `"include": ["src/Shop.AppHost/**"]` reads one AppHost of a

@@ -8,34 +8,18 @@
 //! extractions are goldens (`PROJECTIONS_UPDATE_GOLDEN=1` rewrites them) and
 //! the graph renderer's Aspire scenario.
 
+mod common;
+
+use common::{fixtures, ready};
 use projections_extractor_aspire_app_model::collect;
-use projections_extractor_sdk::testing::{self, Process, golden};
+use projections_extractor_sdk::testing::{self, golden};
 use projections_extractor_sdk::{Diagnostic, Failed, Summaries};
 use serde_json::{Value, json};
-use std::path::{Path, PathBuf};
-
-fn fixtures() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures")
-}
-
-fn listed(root: &Path, directory: &Path, files: &mut Vec<String>) {
-    for entry in std::fs::read_dir(directory).unwrap() {
-        let path = entry.unwrap().path();
-        if path.is_dir() {
-            listed(root, &path, files);
-        } else {
-            files.push(path.strip_prefix(root).unwrap().to_string_lossy().replace('\\', "/"));
-        }
-    }
-}
+use std::path::Path;
 
 fn try_extract(revision: &str, inputs: Value) -> anyhow::Result<Value> {
     let root = fixtures().join(revision);
-    let mut files = vec![];
-    listed(&root, &root, &mut files);
-    files.sort();
-    let definition = json!({"id":"app-model","extractor":"aspire-app-model","inputs":inputs});
-    let extraction = testing::extract(&Process::new(&root).context(&root, definition).with_files(files), collect)?;
+    let extraction = testing::extract(&common::context(&root, inputs), collect)?;
     projections_engine::normalize(&extraction, "").unwrap();
     Ok(extraction)
 }
@@ -86,6 +70,9 @@ fn id(name: &str) -> String {
 
 #[test]
 fn an_app_host_is_its_resources_references_and_waits() {
+    if !ready() {
+        return;
+    }
     let base = extract("shop/before");
     let head = extract("shop/after");
     golden(&fixtures().join("shop/before.expected.json"), &base);
@@ -208,6 +195,9 @@ fn an_app_host_is_its_resources_references_and_waits() {
 /// scenario is this pair: two relationships of different kinds between the same two resources, modified together.
 #[test]
 fn a_front_end_added_under_a_switch_makes_its_references_and_waits_conditional() {
+    if !ready() {
+        return;
+    }
     let base = extract("frontend/before");
     let head = extract("frontend/after");
     let scenario = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../renderers/graph/fixtures");
@@ -229,6 +219,9 @@ fn a_front_end_added_under_a_switch_makes_its_references_and_waits_conditional()
 
 #[test]
 fn a_file_based_app_host_and_its_project_directives() {
+    if !ready() {
+        return;
+    }
     let extraction = extract("file-based");
     let host = entity(&extraction, "app-host:apphost");
     assert_eq!(host["label"], "apphost");
@@ -239,6 +232,9 @@ fn a_file_based_app_host_and_its_project_directives() {
 
 #[test]
 fn a_revision_without_an_app_host_is_absent() {
+    if !ready() {
+        return;
+    }
     let extraction = try_extract("shop/after", json!({"include": ["src/Shop.Catalog.Api/**"]})).unwrap();
     assert_eq!(extraction["presence"], "absent");
     assert_eq!(extraction["entities"], json!([]));
@@ -251,6 +247,9 @@ fn a_revision_without_an_app_host_is_absent() {
 /// build throwaway AppHosts in instance methods.
 #[test]
 fn names_from_referenced_constants_and_test_fixtures() {
+    if !ready() {
+        return;
+    }
     let extraction = extract("shared-names");
     let id = |name: &str| format!("src/AppHost:{name}");
     assert_eq!(extraction["metadata"]["appHosts"], 1, "test projects' AppHosts are skipped");
@@ -324,6 +323,9 @@ fn names_from_referenced_constants_and_test_fixtures() {
 /// initializer, another a positional record of the services, and one that loops over the databases.
 #[test]
 fn resources_added_by_helpers_in_other_files_of_the_project() {
+    if !ready() {
+        return;
+    }
     let extraction = extract("resource-helpers");
     let id = |name: &str| format!("AppHost:{name}");
     let names: Vec<&str> = extraction["entities"]
@@ -391,6 +393,9 @@ fn resources_added_by_helpers_in_other_files_of_the_project() {
 /// template's `#if` branches each add their own database, and a test AppHost beside it is skipped.
 #[test]
 fn names_from_a_referenced_shared_project() {
+    if !ready() {
+        return;
+    }
     let extraction = extract("layered");
     let id = |name: &str| format!("src/AppHost:{name}");
     assert_eq!(extraction["metadata"]["appHosts"], 1);
@@ -435,6 +440,9 @@ fn names_from_a_referenced_shared_project() {
 /// `Optimized` only a Release build defines and an `#if false` are decided or not as the compiler would.
 #[test]
 fn conditional_compilation_branches_are_each_their_own() {
+    if !ready() {
+        return;
+    }
     let base = extract("templated/before");
     let head = extract("templated/after");
     let id = |name: &str| format!("src/AppHost:{name}");
@@ -512,6 +520,9 @@ fn conditional_compilation_branches_are_each_their_own() {
 /// conditions changed. Its extractions are the graph renderer's Aspire branches scenario.
 #[test]
 fn deleting_a_branch_leaves_its_siblings_identities() {
+    if !ready() {
+        return;
+    }
     let base = extract("branches/before");
     let head = extract("branches/after");
     let scenario = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../renderers/graph/fixtures");
@@ -541,6 +552,9 @@ fn deleting_a_branch_leaves_its_siblings_identities() {
 /// is known statically, so the refactor draws no resource added or removed.
 #[test]
 fn names_from_catalogs_lambdas_and_custom_resources() {
+    if !ready() {
+        return;
+    }
     let base = extract("catalogs/before");
     let head = extract("catalogs/after");
     let id = |name: &str| format!("AppHost:{name}");
@@ -599,6 +613,9 @@ fn names_from_catalogs_lambdas_and_custom_resources() {
 /// `.` is, its edges drawn and none of it unresolved.
 #[test]
 fn null_conditional_calls_resolve_as_member_calls() {
+    if !ready() {
+        return;
+    }
     let extraction = extract("null-conditional");
     let id = |name: &str| format!("AppHost:{name}");
     let edge = |kind: &str, from: &str, to: &str| relationship(&extraction, kind, &id(from), &id(to));

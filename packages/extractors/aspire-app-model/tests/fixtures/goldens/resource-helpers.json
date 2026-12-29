@@ -3,25 +3,6 @@
     {
       "confidence": "authoritative",
       "data": {
-        "directory": "AppHost",
-        "files": [
-          "AppHost/AppHost.cs"
-        ],
-        "project": "AppHost/AppHost.csproj"
-      },
-      "evidence": [
-        {
-          "kind": "file",
-          "source": "AppHost/AppHost.cs"
-        }
-      ],
-      "id": "app-host:AppHost",
-      "kind": "app-host",
-      "label": "AppHost"
-    },
-    {
-      "confidence": "authoritative",
-      "data": {
         "arguments": [
           "accounts"
         ],
@@ -311,6 +292,25 @@
       "id": "AppHost:web",
       "kind": "executable",
       "label": "web"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "directory": "AppHost",
+        "files": [
+          "AppHost/AppHost.cs"
+        ],
+        "project": "AppHost/AppHost.csproj"
+      },
+      "evidence": [
+        {
+          "kind": "file",
+          "source": "AppHost/AppHost.cs"
+        }
+      ],
+      "id": "app-host:AppHost",
+      "kind": "app-host",
+      "label": "AppHost"
     }
   ],
   "metadata": {

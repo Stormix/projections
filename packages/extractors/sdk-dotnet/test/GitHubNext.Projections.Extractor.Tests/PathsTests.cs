@@ -286,6 +286,59 @@ public sealed class PathsTests : IDisposable
     }
 
     [Fact]
+    public void ACommitGivenAsGitObjectsIsReadFromThem()
+    {
+        Write("app/a.txt", "a");
+        Write("app/big.txt", "0123456789");
+        Write("app/c.txt", "c");
+        Write("other.txt", "other");
+        Git("init", "-q");
+        Git("add", ".");
+        // A symbolic link to a.txt, and a submodule: listed and skipped as Git lists them.
+        Write("link.target", "a.txt");
+        Git("update-index", "--add", "--cacheinfo", "120000," + Git("hash-object", "-w", "link.target").Trim() + ",app/link");
+        File.Delete(Path.Join(root, "link.target"));
+        Git("update-index", "--add", "--cacheinfo", "160000,0123456789012345678901234567890123456789,app/vendor");
+        var tree = Git("write-tree").Trim();
+        // Nothing of the revision is on disk: it is read from the objects alone.
+        foreach (var file in new[] { "app/a.txt", "app/big.txt", "app/c.txt", "other.txt" })
+        {
+            File.Delete(Path.Join(root, file));
+        }
+
+        var git = JsonSerializer.Serialize(new { directory = Path.Join(root, ".git"), tree });
+        var request = ObjectsRequest($$"""{"git": {{git}}, "project": "app", "scope": ["app"]}""");
+
+        Assert.Equal(["a.txt", "big.txt", "c.txt", "link"], request.Files());
+        Assert.Equal("a", request.ReadText("a.txt"));
+        var large = Assert.Throws<IOException>(() => request.ReadBytes("big.txt", maxBytes: 4));
+        Assert.Equal("Cannot read extractor input app/big.txt: exceeds 4 bytes", large.Message);
+        // The reads after it stay in step.
+        Assert.Equal("c", request.ReadText("c.txt"));
+        Assert.Equal("0123456789", request.ReadText("big.txt"));
+        var link = Assert.Throws<IOException>(() => request.ReadText("link"));
+        Assert.Equal("Not a regular file: app/link", link.Message);
+        var submodule = Assert.Throws<ExtractorInputException>(() => request.ReadText("vendor"));
+        Assert.Equal("app/vendor is not a file of the examined revision (it doesn't exist, or Git ignores it)", submodule.Message);
+        var outside = Assert.Throws<ExtractorInputException>(() => request.ReadText("../other.txt"));
+        Assert.StartsWith("The extractor read other.txt, outside its declared scope (app)", outside.Message, StringComparison.Ordinal);
+        Assert.True(request.SubjectExists("a.txt"));
+        Assert.False(request.SubjectExists("gone.txt"));
+    }
+
+    /// <summary>A request for a commit of the repository in <see cref="root" /> given as Git objects, its repository with <paramref name="repository" />'s fields.</summary>
+    private static Request ObjectsRequest(string repository)
+    {
+        var fields = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(repository)!;
+        fields["mode"] = JsonSerializer.SerializeToElement("git-objects");
+        fields["revision"] = JsonSerializer.SerializeToElement(new { kind = "commit", @ref = "HEAD", commit = "0123", dirty = false });
+        return JsonSerializer.Deserialize<Request>($$$"""
+            {"protocolVersion": 0, "projection": {"id": "p", "definition": {"id": "p"}},
+             "repository": {{{JsonSerializer.Serialize(fields)}}}, "capabilities": {"trusted": false, "network": false}}
+            """)!;
+    }
+
+    [Fact]
     public void ADanglingSymlinkIsASymlinkNotAMissingFile()
     {
         Symlink("gone", "nowhere");

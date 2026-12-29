@@ -45,6 +45,7 @@ paths:
   - "packages/extractors/efcore-schema/**"
   - "packages/extractors/dotnet-di/**"
   - "packages/extractors/dotnet-public-api/**"
+  - "packages/extractors/aspire-app-model/**"
   - "packages/extractors/django-schema/**"
   - "packages/extractors/django-migrations/**"
   - "packages/extractors/python-public-api/**"
@@ -101,11 +102,13 @@ every ecosystem keeps the bridges alike, so each can be deleted the same way.
 
 - Each ecosystem, its built-ins, its library and namespace, where the library
   publishes, the runtime the program runs with, and where the CLI embeds it:
-  - **.NET**: `efcore-schema`, `dotnet-di` and `dotnet-public-api`;
-    `GitHubNext.Projections.Extractors.EfCore`, `.DotnetServices` and
-    `.PublicApi`; NuGet.org; behind `--trust`, the `dotnet` the repository
-    selects (`inputs.dotnet`, else `dotnet` on `PATH`), with the .NET 10 runtime
-    beside the repository's .NET SDK 8.0.100 or newer;
+  - **.NET**: `efcore-schema`, `dotnet-di`, `dotnet-public-api` and
+    `aspire-app-model`; `GitHubNext.Projections.Extractors.EfCore`,
+    `.DotnetServices`, `.PublicApi` and `.Aspire`; NuGet.org; for the first
+    three, behind `--trust`, the `dotnet` the repository selects
+    (`inputs.dotnet`, else `dotnet` on `PATH`), with the .NET 10 runtime beside
+    the repository's .NET SDK 8.0.100 or newer, and for `aspire-app-model`,
+    without `--trust`, the .NET 10 runtime on `PATH` outside the repository;
     `helpers/dotnet-programs`.
   - **Python**: `django-schema`, `django-migrations` and `python-public-api`;
     `githubnext-projections-django` (`projections_django`) and

@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The aspire-app-model extractor: the app model an Aspire AppHost's C# source declares, read without building or running it, and the stages that draw it. -->
+  <PropertyGroup>
+    <RootNamespace>GitHubNext.Projections.Extractors.Aspire</RootNamespace>
+    <IsPackable>true</IsPackable>
+    <Description>The Projections aspire-app-model extractor's library: the resources an Aspire AppHost declares and how they depend on each other, read from its C# source without building or running it, and the stages that draw them.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../GitHubNext.Projections.Extractor/GitHubNext.Projections.Extractor.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Update="README.md" Pack="true" PackagePath="/" />
+  </ItemGroup>
+</Project>

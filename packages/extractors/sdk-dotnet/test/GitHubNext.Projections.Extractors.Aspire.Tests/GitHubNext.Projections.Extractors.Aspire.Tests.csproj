@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The Aspire library's tests: the reader, carried from the Rust library it replaced; every pinned output of the
+       aspire-app-model built-in (its crate's goldens), drawn by the library; and the README's Extending example as an
+       extension builds it, through the library and the SDK's public API alone. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <!-- Tests document themselves by their names. -->
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The built-in's fixtures and the outputs its crate pins for them (aspire-app-model/tests/output.rs), which the
+         library draws alike. -->
+    <None Include="../../../aspire-app-model/tests/fixtures/**" LinkBase="fixtures" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../GitHubNext.Projections.Extractor/GitHubNext.Projections.Extractor.csproj" />
+    <ProjectReference Include="../../GitHubNext.Projections.Extractors.Aspire/GitHubNext.Projections.Extractors.Aspire.csproj" />
+    <ProjectReference Include="../../GitHubNext.Projections.Extractor.Testing/GitHubNext.Projections.Extractor.Testing.csproj" />
+  </ItemGroup>
+</Project>

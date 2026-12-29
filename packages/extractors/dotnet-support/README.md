@@ -52,6 +52,18 @@ console output and diagnostics go to stderr. Failures exit nonzero; failed
 builds, failed source generators or incomplete Roslyn compilations never produce
 partial graphs.
 
+`aspire-app-model` runs a C# program too, but one that only reads files: the
+public
+[`Aspire`](../sdk-dotnet/GitHubNext.Projections.Extractors.Aspire/README.md)
+library reads the AppHost's C# and project files itself, with no SDK, build or
+helper. This crate starts that program with the machine's `dotnet` (found as the
+Python built-ins' interpreter is, never one the examined repository holds),
+outside the repository and without `--trust`, on the .NET 10 runtime alone, and
+gives it the revision's files (or Git objects) as the CLI lists them. Explore
+proposes `aspire-app-model` before any program runs, so the `aspire` module here
+reads AppHosts as the library does: whether C# declares one and what a
+projection of one reads. Both are interim, with the bridge.
+
 The rest of this documentation is in topic pages:
 
 - [Loading and running the application](loading.md): how the application's

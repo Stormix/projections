@@ -85,6 +85,9 @@ double `"1e+16"`. To keep such a double one, put it in the data as a value
   [`.DotnetServices`](GitHubNext.Projections.Extractors.DotnetServices/README.md),
   [`.EfCore`](GitHubNext.Projections.Extractors.EfCore/README.md) and
   [`.PublicApi`](GitHubNext.Projections.Extractors.PublicApi/README.md)).
+- [`GitHubNext.Projections.Extractors.Aspire`](GitHubNext.Projections.Extractors.Aspire/README.md):
+  the library of `aspire-app-model`, which reads an Aspire AppHost's C# and
+  project files itself, with no helper or SDK, its named stages and `Defaults`.
 - [`GitHubNext.Projections.Extractors.Dotnet/`](GitHubNext.Projections.Extractors.Dotnet/README.md):
   the orchestration the .NET built-ins' libraries will share around the prebuilt
   helper (the project's build, the helper in its own process and failure
@@ -107,8 +110,8 @@ hand. `conformance/` is the suite's driver, and `test/` the SDK's own tests.
 ## Installing
 
 The packages aren't on NuGet.org yet, and the CLI still bundles `dotnet-di`,
-`efcore-schema` and `dotnet-public-api`, so a definition names them as it always
-has
+`efcore-schema`, `dotnet-public-api` and `aspire-app-model`, so a definition
+names them as it always has
 ([0102](../../../.decisions/0102-built-ins-bundled-until-their-package-publishes.md)).
 To build on a library now, for a local extractor or a stage of your own, take
 its packages from a release. Each release attaches every package as

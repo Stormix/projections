@@ -22,6 +22,79 @@
     {
       "confidence": "authoritative",
       "data": {
+        "directory": "src/AppHost.Specs",
+        "files": [
+          "src/AppHost.Specs/HostFixture.cs"
+        ],
+        "project": "src/AppHost.Specs/AppHost.Specs.csproj"
+      },
+      "evidence": [
+        {
+          "kind": "file",
+          "source": "src/AppHost.Specs/HostFixture.cs"
+        }
+      ],
+      "id": "app-host:src/AppHost.Specs",
+      "kind": "app-host",
+      "label": "AppHost.Specs"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "directory": "tests/Integration",
+        "files": [
+          "tests/Integration/IntegrationFixture.cs"
+        ]
+      },
+      "evidence": [
+        {
+          "kind": "file",
+          "source": "tests/Integration/IntegrationFixture.cs"
+        }
+      ],
+      "id": "app-host:tests/Integration",
+      "kind": "app-host",
+      "label": "Integration"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "method": "AddRedis"
+      },
+      "evidence": [
+        {
+          "kind": "file",
+          "location": {
+            "line": 10
+          },
+          "source": "src/AppHost.Specs/HostFixture.cs"
+        }
+      ],
+      "id": "src/AppHost.Specs:fixture-cache",
+      "kind": "cache",
+      "label": "fixture-cache"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "method": "AddPostgres"
+      },
+      "evidence": [
+        {
+          "kind": "file",
+          "location": {
+            "line": 11
+          },
+          "source": "src/AppHost.Specs/HostFixture.cs"
+        }
+      ],
+      "id": "src/AppHost.Specs:fixture-postgres",
+      "kind": "database-server",
+      "label": "fixture-postgres"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
         "image": "shop/billing",
         "method": "AddContainer"
       },
@@ -157,79 +230,6 @@
     {
       "confidence": "authoritative",
       "data": {
-        "directory": "src/AppHost.Specs",
-        "files": [
-          "src/AppHost.Specs/HostFixture.cs"
-        ],
-        "project": "src/AppHost.Specs/AppHost.Specs.csproj"
-      },
-      "evidence": [
-        {
-          "kind": "file",
-          "source": "src/AppHost.Specs/HostFixture.cs"
-        }
-      ],
-      "id": "app-host:src/AppHost.Specs",
-      "kind": "app-host",
-      "label": "AppHost.Specs"
-    },
-    {
-      "confidence": "authoritative",
-      "data": {
-        "method": "AddRedis"
-      },
-      "evidence": [
-        {
-          "kind": "file",
-          "location": {
-            "line": 10
-          },
-          "source": "src/AppHost.Specs/HostFixture.cs"
-        }
-      ],
-      "id": "src/AppHost.Specs:fixture-cache",
-      "kind": "cache",
-      "label": "fixture-cache"
-    },
-    {
-      "confidence": "authoritative",
-      "data": {
-        "method": "AddPostgres"
-      },
-      "evidence": [
-        {
-          "kind": "file",
-          "location": {
-            "line": 11
-          },
-          "source": "src/AppHost.Specs/HostFixture.cs"
-        }
-      ],
-      "id": "src/AppHost.Specs:fixture-postgres",
-      "kind": "database-server",
-      "label": "fixture-postgres"
-    },
-    {
-      "confidence": "authoritative",
-      "data": {
-        "directory": "tests/Integration",
-        "files": [
-          "tests/Integration/IntegrationFixture.cs"
-        ]
-      },
-      "evidence": [
-        {
-          "kind": "file",
-          "source": "tests/Integration/IntegrationFixture.cs"
-        }
-      ],
-      "id": "app-host:tests/Integration",
-      "kind": "app-host",
-      "label": "Integration"
-    },
-    {
-      "confidence": "authoritative",
-      "data": {
         "method": "AddRabbitMQ"
       },
       "evidence": [
@@ -265,6 +265,20 @@
   "presence": "present",
   "protocolVersion": 0,
   "relationships": [
+    {
+      "confidence": "authoritative",
+      "from": "app-host:src/AppHost.Specs",
+      "id": "contains:app-host%3Asrc%2FAppHost.Specs:src%2FAppHost.Specs%3Afixture-cache",
+      "kind": "contains",
+      "to": "src/AppHost.Specs:fixture-cache"
+    },
+    {
+      "confidence": "authoritative",
+      "from": "app-host:src/AppHost.Specs",
+      "id": "contains:app-host%3Asrc%2FAppHost.Specs:src%2FAppHost.Specs%3Afixture-postgres",
+      "kind": "contains",
+      "to": "src/AppHost.Specs:fixture-postgres"
+    },
     {
       "confidence": "authoritative",
       "from": "app-host:src/AppHost",
@@ -313,6 +327,13 @@
       "id": "contains:app-host%3Asrc%2FAppHost:src%2FAppHost%3Awebfrontend",
       "kind": "contains",
       "to": "src/AppHost:webfrontend"
+    },
+    {
+      "confidence": "authoritative",
+      "from": "app-host:tests/Integration",
+      "id": "contains:app-host%3Atests%2FIntegration:tests%2FIntegration%3Aintegration-broker",
+      "kind": "contains",
+      "to": "tests/Integration:integration-broker"
     },
     {
       "confidence": "authoritative",
@@ -421,27 +442,6 @@
       "id": "waits-for:src%2FAppHost%3Awebfrontend:src%2FAppHost%3Awebapi",
       "kind": "waits-for",
       "to": "src/AppHost:webapi"
-    },
-    {
-      "confidence": "authoritative",
-      "from": "app-host:src/AppHost.Specs",
-      "id": "contains:app-host%3Asrc%2FAppHost.Specs:src%2FAppHost.Specs%3Afixture-cache",
-      "kind": "contains",
-      "to": "src/AppHost.Specs:fixture-cache"
-    },
-    {
-      "confidence": "authoritative",
-      "from": "app-host:src/AppHost.Specs",
-      "id": "contains:app-host%3Asrc%2FAppHost.Specs:src%2FAppHost.Specs%3Afixture-postgres",
-      "kind": "contains",
-      "to": "src/AppHost.Specs:fixture-postgres"
-    },
-    {
-      "confidence": "authoritative",
-      "from": "app-host:tests/Integration",
-      "id": "contains:app-host%3Atests%2FIntegration:tests%2FIntegration%3Aintegration-broker",
-      "kind": "contains",
-      "to": "tests/Integration:integration-broker"
     }
   ],
   "schema": "architecture/v0",

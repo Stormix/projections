@@ -210,6 +210,15 @@ fn version(output: &str) -> Option<(u64, u64)> {
     Some((major.parse().ok()?, minor.parse().ok()?))
 }
 
+/// The machine's `program` (`dotnet`): the first on the extractor's `PATH` outside the examined repository, as the
+/// Python built-ins' interpreter is found ([`interpreter::resolve`]), so a program the repository holds, which it
+/// controls, never runs without trust. The .NET built-ins that only read files run their program on the `dotnet` this
+/// finds. Interim, as the bridges that use it are.
+pub fn machine_program(cx: &Context, program: &str) -> Result<PathBuf> {
+    let environment = cx.environment(&cx.granted()?);
+    interpreter::resolve(program, environment.get("PATH").map(String::as_str), &repositories(cx))
+}
+
 /// The directories holding the examined repository, canonical: its root and the working checkout, where there are any
 /// on disk, and, for a commit read from Git objects, its Git directory and every checkout of it. No interpreter inside
 /// them runs ([`interpreter::resolve`]).

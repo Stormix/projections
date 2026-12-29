@@ -1,7 +1,8 @@
 parts:
   extractors/aspire-app-model:
-    library: [packages/extractors/aspire]
-    entry: [packages/extractors/aspire-app-model/src/lib.rs]
-    composition: defaults
-    conformance: packages/extractors/aspire/tests/extend.rs
+    library: [packages/extractors/sdk-dotnet/GitHubNext.Projections.Extractors.Aspire]
+    entry: [packages/extractors/aspire-app-model/src/lib.rs, packages/extractors/sdk-dotnet/cmd/aspire-app-model/Program.cs]
+    runtime: packages/extractors/dotnet-support
+    composition: AspireAppModel.Defaults
+    conformance: packages/extractors/sdk-dotnet/test/GitHubNext.Projections.Extractors.Aspire.Tests/ExtendTests.cs
 pending: []

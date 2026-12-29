@@ -1,5 +1,5 @@
-//! Shared .NET helper for `dotnet-public-api`, `dotnet-di` and `efcore-schema`, and the bridge that runs their C#
-//! programs; the repository's own `dotnet` ([`Dotnet`]) and how to read what it said, which `nuget-dependencies` shares.
+//! Shared .NET helper for `dotnet-public-api`, `dotnet-di` and `efcore-schema`, and the bridge that runs the .NET
+//! built-ins' C# programs (theirs, and `aspire-app-model`'s, which only reads files); the repository's own `dotnet` ([`Dotnet`]) and how to read what it said, which `nuget-dependencies` shares.
 //!
 //! `helper/` is the slim `Projections.Dotnet` program that reads the requested
 //! state. It ships no third-party code: it borrows Roslyn from the SDK that built
@@ -13,11 +13,13 @@
 use anyhow::{Context as _, Result, anyhow};
 use failure::{failing, invalid_input};
 use projections_extractor_sdk::{
-    Context, Diagnostic, Failure, exported, extraction, fail, input, numbers, parse_json, path, read_json, relative_path, take_warnings,
+    Context, Diagnostic, Failure, Scratch, exported, extraction, fail, input, numbers, parse_json, path, read_json, relative_path,
+    take_warnings,
 };
 use serde_json::Value;
 use std::path::{Path, PathBuf};
 
+pub mod aspire;
 mod failure;
 mod output;
 #[cfg(feature = "testing")]
@@ -211,6 +213,94 @@ fn run_program(cx: &Context, contract: &Contract, assembly: &str) -> Result<Valu
         }
     }
     checked(contract, value)
+}
+
+/// What a .NET built-in that only reads the revision's files produces: its program (`assembly`, published from
+/// `sdk-dotnet/cmd/<built-in>`) composing the library's `Defaults`, run on the machine's `dotnet`, the first on `PATH`
+/// outside the examined repository, with the request on stdin and the revision's files listed as this context lists
+/// them. The program reads files and starts nothing of the repository's, so it needs no `--trust`: the runtime runs
+/// the built-in itself (`.decisions/0098-programs-need-trust-per-input.md`). It needs .NET [`PROGRAM_RUNTIME`] to run on,
+/// and nothing of the helper.
+///
+/// Interim (`.decisions/0102-built-ins-bundled-until-their-package-publishes.md`): the bridge from a Rust built-in to its C#
+/// extractor, deleted when the .NET extractors publish to NuGet and move out of the CLI.
+pub fn reading_program(cx: &Context, contract: &Contract, assembly: &str) -> Result<Value> {
+    let program = program_path(cx, contract.id, assembly)?;
+    let dotnet = projections_extractor_python_support::machine_program(cx, "dotnet").map_err(|error| {
+        fail(
+            format!(
+                "{} needs the .NET {PROGRAM_RUNTIME} runtime on PATH, which runs its program: install it where extraction runs",
+                contract.id
+            ),
+            Some(Diagnostic::new(format!(
+                "`{}` runs its program on the machine's .NET {PROGRAM_RUNTIME} runtime, but {error:#}; install the .NET {PROGRAM_RUNTIME} runtime on PATH, outside the repository, where extraction runs (for example with actions/setup-dotnet, dotnet-version {PROGRAM_RUNTIME}.0.x)",
+                contract.id
+            ))),
+        )
+    })?;
+    let executable = dotnet.to_string_lossy().into_owned();
+    // The program reads the revision as this context does, whoever made the request: in its mode, from the files it
+    // lists. It runs in a directory of its own: the revision may have none on disk (a commit read from Git objects).
+    let scratch = Scratch::temporary("dotnet")?;
+    let listing = scratch.0.join(LISTING);
+    std::fs::write(&listing, serde_json::to_vec(cx.repository_files()?)?)?;
+    let mut request = cx.request().clone();
+    request["repository"]["mode"] = Value::String(cx.mode().to_owned());
+    request["repository"]["files"]["file"] = Value::String(listing.to_string_lossy().into_owned());
+    // The program writes its extraction to stdout, which this reads: the request's result file is this process's own.
+    if let Some(fields) = request.as_object_mut() {
+        fields.remove("result");
+    }
+    let mut environment = cx.environment(&cx.granted()?);
+    environment.extend([
+        ("DOTNET_CLI_TELEMETRY_OPTOUT".to_owned(), "1".to_owned()),
+        ("DOTNET_NOLOGO".to_owned(), "1".to_owned()),
+    ]);
+    environment.extend(FIRST_RUN.map(|(name, value)| (name.to_owned(), value.to_owned())));
+    let output = cx
+        .tool(&executable)
+        .args(["exec", "--roll-forward", PROGRAM_ROLL_FORWARD])
+        .arg(program.to_string_lossy())
+        .dir(&scratch.0)
+        .stdin(serde_json::to_string(&request)?)
+        .env_clear()
+        .envs(environment)
+        .skip_trust_check()
+        .run_reporting()
+        .map_err(|error| reading_failure(cx, contract.id, &executable, error))?;
+    let mut value = parse_json(&output.stdout).with_context(|| format!("The {} program did not write an extraction", contract.id))?;
+    if let Some(object) = value.as_object_mut() {
+        for warning in take_warnings(object) {
+            cx.warn(warning);
+        }
+    }
+    checked(contract, value)
+}
+
+/// The file, in the run's own directory, a reading program lists the revision's files from (`repository.files.file`).
+const LISTING: &str = "files.json";
+
+/// Why a reading program failed, when it didn't report the failure itself: as [`program_failure`] says it, but for the
+/// machine's `dotnet`, which no input names.
+fn reading_failure(cx: &Context, id: &str, executable: &str, error: anyhow::Error) -> anyhow::Error {
+    let Some(failure) = error.downcast_ref::<Failure>() else {
+        return error;
+    };
+    let stderr = String::from_utf8_lossy(&failure.stderr).into_owned();
+    if !stderr.contains(PROGRAM_ERROR)
+        && (stderr.contains("You must install or update .NET") || stderr.contains("The framework 'Microsoft.NETCore.App'"))
+    {
+        cx.diagnose(&stderr);
+        return fail(
+            format!(
+                "{id} needs the .NET {PROGRAM_RUNTIME} runtime, which the dotnet on PATH doesn't have: install it where extraction runs"
+            ),
+            Some(Diagnostic::new(format!(
+                "`{id}` runs its program on the .NET {PROGRAM_RUNTIME} runtime, which `{executable}` doesn't have: install the .NET {PROGRAM_RUNTIME} runtime where extraction runs (for example with actions/setup-dotnet, dotnet-version {PROGRAM_RUNTIME}.0.x)"
+            ))),
+        );
+    }
+    program_failure(cx, id, executable, error)
 }
 
 /// What the .NET assembly `assembly` (`id`'s program) writes to stdout, run with `args` on `executable` as a built-in's

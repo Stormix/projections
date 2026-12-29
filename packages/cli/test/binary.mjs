@@ -449,6 +449,36 @@ try {
         'Projections.Dotnet.dll',
         'Projections.Dotnet.runtimeconfig.json',
       ])
+      // aspire-app-model's program reads an AppHost's C# as text, so it runs without --trust, on the runtime alone.
+      await mkdir(path.join(repo, 'aspire/Shop.AppHost'), {recursive: true})
+      await writeFile(path.join(repo, 'aspire/Shop.AppHost/Shop.AppHost.csproj'), '<Project Sdk="Aspire.AppHost.Sdk/13.0.0" />\n')
+      await writeFile(
+        path.join(repo, 'aspire/Shop.AppHost/AppHost.cs'),
+        'var builder = DistributedApplication.CreateBuilder(args);\nvar cache = builder.AddRedis("cache");\nbuilder.AddContainer("api", "shop/api").WithReference(cache);\nbuilder.Build().Run();\n',
+      )
+      await mkdir(path.join(repo, '.github/projections/aspire'), {recursive: true})
+      await writeFile(
+        path.join(repo, '.github/projections/aspire/projection.json'),
+        JSON.stringify({id: 'aspire', renderer: 'architecture', extractor: 'aspire-app-model', inputs: {include: ['aspire/**']}}),
+      )
+      commit('Aspire')
+      const aspire = spawnSync(binary, ['show', '-p', 'aspire', '--json'], {
+        cwd: repo,
+        encoding: 'utf8',
+        maxBuffer: 64 * 1024 * 1024,
+        env: dotnetEnvironment,
+      })
+      assert.equal(aspire.status, 0, aspire.stderr)
+      const appModel = JSON.parse(aspire.stdout).extraction
+      assert.ok(
+        appModel.relationships.some(
+          relationship =>
+            relationship.kind === 'references' &&
+            relationship.from === 'aspire/Shop.AppHost:api' &&
+            relationship.to === 'aspire/Shop.AppHost:cache',
+        ),
+        JSON.stringify(appModel.relationships),
+      )
       proved.dotnet = true
     }
   }

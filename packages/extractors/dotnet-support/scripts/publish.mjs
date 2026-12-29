@@ -164,6 +164,7 @@ export const programsDirectory = path.join(sdkDirectory, 'cmd', 'publish')
  * embeds them until the .NET extractors publish to NuGet (.decisions/0102-built-ins-bundled-until-their-package-publishes.md).
  */
 export const programs = [
+  {builtIn: 'aspire-app-model', project: 'cmd/aspire-app-model/Projections.AspireAppModel.csproj'},
   {builtIn: 'dotnet-di', project: 'cmd/dotnet-di/Projections.DotnetDi.csproj'},
   {builtIn: 'dotnet-public-api', project: 'cmd/dotnet-public-api/Projections.DotnetPublicApi.csproj'},
   {builtIn: 'efcore-schema', project: 'cmd/efcore-schema/Projections.EfCoreSchema.csproj'},
@@ -178,6 +179,7 @@ const programsMajor = 10
  */
 export const programFiles = [
   'GitHubNext.Projections.Extractor.dll',
+  'GitHubNext.Projections.Extractors.Aspire.dll',
   'GitHubNext.Projections.Extractors.DotnetServices.dll',
   'GitHubNext.Projections.Extractors.EfCore.dll',
   'GitHubNext.Projections.Extractors.PublicApi.dll',

@@ -15,6 +15,8 @@ pub(crate) fn missing(project: &Path, definition: &Value, variable: impl Fn(&str
     crate::extractors::programs(definition)
         .into_iter()
         .filter(|program| seen.insert(program.program.clone()))
+        // aspire-app-model's `dotnet` is the first outside the checkout, which its runtime check finds and reports.
+        .filter(|program| !(program.program == "dotnet" && super::dotnet::checks_its_own_dotnet(extractor)))
         .filter_map(|program| unmet(project, extractor, &program, super::toolchains::granted(definition, variable)))
         .collect()
 }

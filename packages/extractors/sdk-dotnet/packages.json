@@ -65,6 +65,40 @@
       "</package>"
     ]
   },
+  "GitHubNext.Projections.Extractors.Aspire": {
+    "files": [
+      "GitHubNext.Projections.Extractors.Aspire.nuspec",
+      "README.md",
+      "[Content_Types].xml",
+      "_rels/.rels",
+      "lib/net10.0/GitHubNext.Projections.Extractors.Aspire.dll",
+      "lib/net10.0/GitHubNext.Projections.Extractors.Aspire.xml",
+      "package/services/metadata/core-properties/nuget.psmdcp"
+    ],
+    "nuspec": [
+      "<?xml version=\"1.0\" encoding=\"utf-8\"?>",
+      "<package xmlns=\"http://schemas.microsoft.com/packaging/2013/05/nuspec.xsd\">",
+      "  <metadata>",
+      "    <id>GitHubNext.Projections.Extractors.Aspire</id>",
+      "    <version>{version}</version>",
+      "    <authors>GitHub</authors>",
+      "    <license type=\"expression\">MIT</license>",
+      "    <licenseUrl>https://licenses.nuget.org/MIT</licenseUrl>",
+      "    <readme>README.md</readme>",
+      "    <projectUrl>https://github.com/githubnext/projections</projectUrl>",
+      "    <description>The Projections aspire-app-model extractor's library: the resources an Aspire AppHost declares and how they depend on each other, read from its C# source without building or running it, and the stages that draw them.</description>",
+      "    <copyright>Copyright (c) GitHub, Inc.</copyright>",
+      "    <tags>projections extractor code-review</tags>",
+      "    <repository type=\"git\" url=\"https://github.com/githubnext/projections\" commit=\"{commit}\" />",
+      "    <dependencies>",
+      "      <group targetFramework=\"net10.0\">",
+      "        <dependency id=\"GitHubNext.Projections.Extractor\" version=\"{version}\" exclude=\"Build,Analyzers\" />",
+      "      </group>",
+      "    </dependencies>",
+      "  </metadata>",
+      "</package>"
+    ]
+  },
   "GitHubNext.Projections.Extractors.DotnetServices": {
     "files": [
       "GitHubNext.Projections.Extractors.DotnetServices.nuspec",

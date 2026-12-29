@@ -47,9 +47,9 @@ public sealed partial class Request
             return Listed(listing);
         }
 
-        if (Repository.Git is { } git)
+        if (Repository.Git is not null)
         {
-            return Tree(git);
+            return GitObjects().Files;
         }
 
         var root = RepositoryRoot;
@@ -105,33 +105,6 @@ public sealed partial class Request
         // A tracked file deleted from the working tree is listed too, and a nested repository as `name/`.
         return listed.Where(name => !name.EndsWith('/') && IsFileOrLink(Path.Combine(directory, name)));
     }
-
-    /// <summary>
-    /// The files of the commit's tree the runner gave as Git objects: its blobs that are regular files, executables or
-    /// symlinks, not submodule gitlinks, and on Windows only names it can write, as the runner and the Rust SDK list them.
-    /// </summary>
-    private static string[] Tree(GitObjects git) =>
-        [.. GitNames(Environment.CurrentDirectory, ["--git-dir", git.Directory, "ls-tree", "-r", "-z", "--full-tree", git.Tree])
-            .Select(TreeFile)
-            .OfType<string>()];
-
-    /// <summary>The name of the <c>ls-tree</c> entry <paramref name="entry"/> (<c>mode type object\tname</c>) when it is a file.</summary>
-    private static string? TreeFile(string entry)
-    {
-        var tab = entry.IndexOf('\t', StringComparison.Ordinal);
-        var record = tab < 0 ? [] : entry[..tab].Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        if (record.Length != 3)
-        {
-            throw new InvalidDataException("Invalid Git tree entry");
-        }
-
-        var name = entry[(tab + 1)..];
-        var file = record[1] == "blob" && FileModes.Contains(record[0]) && !(OperatingSystem.IsWindows() && RepositoryPaths.WindowsReason(name) is not null);
-        return file ? name : null;
-    }
-
-    /// <summary>The tree entry modes of a file: regular, executable, symlink.</summary>
-    private static readonly string[] FileModes = ["100644", "100755", "120000"];
 
     private static bool IsFileOrLink(string path)
     {

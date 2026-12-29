@@ -35,18 +35,53 @@ public sealed partial class Request
     public byte[] ReadBytes(string relative, int maxBytes = RepositoryPaths.MaxReadBytes)
     {
         var normalized = ReadableInScope(relative);
-        // A symlink is refused before the listing is read, so the refusal says why.
-        _ = RepositoryPaths.Resolve(RevisionRoot(), normalized);
+        var objects = Repository.Mode == GitObjectsMode;
+        if (!objects)
+        {
+            // A symlink is refused before the listing is read, so the refusal says why; Git objects refuse one when read.
+            _ = RepositoryPaths.Resolve(RevisionRoot(), normalized);
+        }
+
         if (!RevisionFiles().Contains(normalized))
         {
             throw new ExtractorInputException(
                 $"{normalized} is not a file of the examined revision (it doesn't exist, or Git ignores it)", relative);
         }
 
+        if (objects)
+        {
+            return GitObjects().Read(normalized, maxBytes);
+        }
+
         // The checked path is opened from the revision's root down, so no component swapped for a symlink meanwhile is
         // followed.
         return RepositoryPaths.ReadFileBeneath(RevisionRoot(), normalized, maxBytes);
     }
+
+    /// <summary>The <c>repository.mode</c> in which the runner gives a commit as Git objects, with nothing on disk.</summary>
+    private const string GitObjectsMode = "git-objects";
+
+    /// <summary>The examined commit's Git objects, in <c>git-objects</c> mode, opened once.</summary>
+    private GitObjectReader? gitObjects;
+
+    /// <summary>The examined commit's Git objects (<see cref="Repository.Git"/>), opened when first read.</summary>
+    /// <exception cref="InvalidOperationException">The request names no Git objects, or Git can't list them.</exception>
+    private GitObjectReader GitObjects()
+    {
+        lock (_objectsLock)
+        {
+            if (gitObjects is null)
+            {
+                var git = Repository.Git ?? throw new InvalidOperationException("A git-objects request names no repository.git");
+                gitObjects = GitObjectReader.Open(git.Directory, git.Tree);
+            }
+
+            return gitObjects;
+        }
+    }
+
+    /// <summary>Held while the request opens its Git objects, so readers asking at once share one.</summary>
+    private readonly Lock _objectsLock = new();
 
     /// <summary>
     /// <paramref name="relative" />, a UTF-8 file of the revision (a path in the project, at most

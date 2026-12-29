@@ -3086,10 +3086,30 @@ fn an_aspire_proposal_reads_an_app_host_an_older_revision_holds_elsewhere() {
     // Git's own spelling of its directory: on Windows the canonical root is a verbatim path (`\\?\C:\…`), which Git
     // doesn't take as a repository.
     let directory = output(&["rev-parse", "--absolute-git-dir"]).trim().to_owned();
+    // The scope holds the older revision's AppHost, wherever it is.
+    let older: Vec<&String> = files.iter().filter(|file| file.starts_with("samples/shop/Shop.AppHost/")).collect();
+    assert!(!older.is_empty());
+    for file in older {
+        assert!(
+            scope.iter().any(|path| file == path || file.starts_with(&format!("{path}/"))),
+            "{file} is outside {scope:?}"
+        );
+    }
+    // Its extraction is drawn by the built-in's program, where it is published and a .NET 10 runtime is on PATH.
+    if !aspire_program_runs() {
+        return;
+    }
     let request = json!({
         "protocolVersion": 0,
         "projection": {"id": definition["id"], "definition": definition},
-        "repository": {"mode": "git-objects", "git": {"directory": directory, "tree": tree}, "scope": scope, "declaredScope": declared},
+        "repository": {
+            "mode": "git-objects",
+            "git": {"directory": directory, "tree": tree},
+            "scope": scope,
+            "declaredScope": declared,
+            "revision": {"kind": "commit", "ref": "HEAD~1", "commit": "0".repeat(40), "dirty": false},
+        },
+        "capabilities": {"trusted": false, "network": false},
     });
     let cx = projections_extractor_sdk::Context::new("aspire-app-model", request).unwrap();
     let extraction = projections_extractor_catalog::collect("aspire-app-model", &cx).unwrap();
@@ -3102,6 +3122,32 @@ fn an_aspire_proposal_reads_an_app_host_an_older_revision_holds_elsewhere() {
         .collect();
     // The older revision's AppHost, at its own path, so a comparison draws it moved rather than only the new one added.
     assert_eq!(ids, ["app-host:samples/shop/Shop.AppHost"], "{extraction}");
+}
+
+/// Whether `aspire-app-model`'s program can run here: published (`node packages/extractors/dotnet-support/scripts/publish.mjs`),
+/// with a .NET 10 runtime on PATH. The native .NET suites (`PROJECTIONS_NATIVE_DOTNET=1`) require it.
+fn aspire_program_runs() -> bool {
+    let published = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../extractors/sdk-dotnet/cmd/publish/Projections.AspireAppModel.dll")
+        .is_file();
+    let runtime = std::process::Command::new("dotnet")
+        .arg("--list-runtimes")
+        .output()
+        .is_ok_and(|output| {
+            String::from_utf8_lossy(&output.stdout).lines().any(|line| {
+                line.strip_prefix("Microsoft.NETCore.App ")
+                    .and_then(|version| version.split('.').next()?.parse::<u32>().ok())
+                    .is_some_and(|major| major >= 10)
+            })
+        });
+    let required = ["PROJECTIONS_NATIVE_DOTNET", "PROJECTIONS_NATIVE_TESTS"]
+        .iter()
+        .any(|name| std::env::var(name).as_deref() == Ok("1"));
+    assert!(
+        !required || (published && runtime),
+        "aspire-app-model's program needs publishing and a .NET 10 runtime"
+    );
+    published && runtime
 }
 
 #[test]

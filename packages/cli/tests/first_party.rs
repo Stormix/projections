@@ -80,6 +80,20 @@ fn go() -> bool {
             )
 }
 
+/// Whether `aspire-app-model`'s program, which the CLI's build embeds when it is published, runs here: on a .NET 10
+/// runtime on PATH.
+fn aspire_program() -> bool {
+    let published = extractors().join("sdk-dotnet/cmd/publish/Projections.AspireAppModel.dll").is_file();
+    published
+        && Command::new("dotnet").arg("--list-runtimes").output().is_ok_and(|output| {
+            String::from_utf8_lossy(&output.stdout).lines().any(|line| {
+                line.strip_prefix("Microsoft.NETCore.App ")
+                    .and_then(|version| version.split('.').next()?.parse::<u32>().ok())
+                    .is_some_and(|major| major >= 10)
+            })
+        })
+}
+
 fn node() -> bool {
     Command::new("node")
         .arg("--version")
@@ -228,7 +242,6 @@ fn cases(root: &Path) -> Vec<(&'static str, Value)> {
             json!({"whatIfJsonPath": "azure/what-if.json", "templateJsonPath": "azure/main.json"}),
         ),
         ("kubernetes-resources", json!({"paths": ["kubernetes/**/*.yaml"]})),
-        ("aspire-app-model", json!({"include": ["aspire/**/*.cs"]})),
         ("rust-public-api", json!({"rustdocJson": "rust/rustdoc.json"})),
         ("github-actions-jobs", json!({"workflowPath": "workflows/ci.yml"})),
         ("github-agentic-workflows", json!({"paths": ["agentic/.github/workflows/*.md"]})),
@@ -300,6 +313,11 @@ fn cases(root: &Path) -> Vec<(&'static str, Value)> {
         cases.push(("go-orm-schema", json!({"paths": ["go-orm"]})));
     } else {
         eprintln!("go-orm-schema is not compared: it needs Go on PATH, which runs its program");
+    }
+    if aspire_program() {
+        cases.push(("aspire-app-model", json!({"include": ["aspire/**/*.cs"]})));
+    } else {
+        eprintln!("aspire-app-model is not compared: its program needs publishing and a .NET 10 runtime on PATH");
     }
     if python_toolchain() {
         copy(&fixtures("python-public-api").join("tinyconf"), &root.join("python-api"));
@@ -386,6 +404,7 @@ fn every_built_in_extractor_runs_identically_as_a_custom_extractor_command() {
         .filter(|id| python_toolchain() || *id != "python-public-api")
         .filter(|id| go() || *id != "go-orm-schema")
         .filter(|id| node() || *id != "mcp-server")
+        .filter(|id| aspire_program() || *id != "aspire-app-model")
         .collect();
     assert_eq!(covered, expected, "every built-in extractor is compared");
 

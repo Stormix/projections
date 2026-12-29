@@ -116,6 +116,7 @@ cases:
     before:
       'azure': packages/extractors/azure-what-if/tests/fixtures/base
   - extractor: aspire-app-model
+    toolchains: ['dotnet', 'dotnet-programs']
     inputs: {'include': ['aspire/**/*.cs']}
     after:
       'aspire': packages/extractors/aspire-app-model/tests/fixtures/shop/after

@@ -66,6 +66,12 @@ pub(crate) const TOOLS: &[(&str, Programs, Reaches)] = &[
         projections_extractor_swift_public_api::programs,
         projections_extractor_swift_public_api::network,
     ),
+    // Its program only reads files, so it reaches nothing.
+    (
+        projections_extractor_aspire_app_model::ID,
+        projections_extractor_aspire_app_model::programs,
+        reaches_nothing,
+    ),
     (
         projections_extractor_python_public_api::ID,
         projections_extractor_python_public_api::programs,

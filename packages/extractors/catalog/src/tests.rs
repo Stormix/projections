@@ -32,7 +32,6 @@ fn canary_fixture(id: &str, root: &std::path::Path, url: &str) -> Option<&'stati
         "mix-dependencies" => Some(("phoenix-app/v1", "mix.exs", "#")),
         "composer-dependencies" => Some(("storefront/v1", "composer.json", "json")),
         "terraform-modules" => Some(("moves", "main.tf", "#")),
-        "aspire-app-model" => Some(("shop/before", "src/Shop.AppHost/AppHost.cs", "//")),
         "github-agentic-workflows" => Some(("public", ".github/workflows/firewall.md", "markdown")),
         "django-migrations" => Some(("bookshop", "bookshop/catalog/migrations/0001_initial.py", "#")),
         "prisma-schema" => Some((".", "schema.prisma", "//")),
@@ -231,6 +230,12 @@ fn files_only_extractors_leave_repository_urls_inert() {
         // is run with the machine's Go outside the repository, isolated from the user's Go settings, with no proxy. That
         // one tool run is its exception; its native test runs it.
         if extractor.id == "go-orm-schema" {
+            continue;
+        }
+        // aspire-app-model reads every source through its program, the .NET SDK's, run with the machine's `dotnet`
+        // outside the repository, with no trust and no network. That one tool run is its exception; its native test runs
+        // it.
+        if extractor.id == "aspire-app-model" {
             continue;
         }
         let subject_root = scratch.path().join(extractor.id);

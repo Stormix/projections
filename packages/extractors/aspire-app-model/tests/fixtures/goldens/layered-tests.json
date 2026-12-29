@@ -22,6 +22,25 @@
     {
       "confidence": "authoritative",
       "data": {
+        "directory": "tests/TestAppHost",
+        "files": [
+          "tests/TestAppHost/Program.cs"
+        ],
+        "project": "tests/TestAppHost/TestAppHost.csproj"
+      },
+      "evidence": [
+        {
+          "kind": "file",
+          "source": "tests/TestAppHost/Program.cs"
+        }
+      ],
+      "id": "app-host:tests/TestAppHost",
+      "kind": "app-host",
+      "label": "TestAppHost"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
         "condition": "UsePostgreSQL",
         "conditional": true,
         "method": "AddDatabase"
@@ -166,25 +185,6 @@
     {
       "confidence": "authoritative",
       "data": {
-        "directory": "tests/TestAppHost",
-        "files": [
-          "tests/TestAppHost/Program.cs"
-        ],
-        "project": "tests/TestAppHost/TestAppHost.csproj"
-      },
-      "evidence": [
-        {
-          "kind": "file",
-          "source": "tests/TestAppHost/Program.cs"
-        }
-      ],
-      "id": "app-host:tests/TestAppHost",
-      "kind": "app-host",
-      "label": "TestAppHost"
-    },
-    {
-      "confidence": "authoritative",
-      "data": {
         "method": "AddProject",
         "project": "src/Web/Web.csproj"
       },
@@ -267,6 +267,13 @@
       "id": "contains:app-host%3Asrc%2FAppHost:src%2FAppHost%3Awebfrontend",
       "kind": "contains",
       "to": "src/AppHost:webfrontend"
+    },
+    {
+      "confidence": "authoritative",
+      "from": "app-host:tests/TestAppHost",
+      "id": "contains:app-host%3Atests%2FTestAppHost:tests%2FTestAppHost%3Aweb-under-test",
+      "kind": "contains",
+      "to": "tests/TestAppHost:web-under-test"
     },
     {
       "confidence": "authoritative",
@@ -370,13 +377,6 @@
       "id": "waits-for:src%2FAppHost%3Awebfrontend:src%2FAppHost%3Awebapi",
       "kind": "waits-for",
       "to": "src/AppHost:webapi"
-    },
-    {
-      "confidence": "authoritative",
-      "from": "app-host:tests/TestAppHost",
-      "id": "contains:app-host%3Atests%2FTestAppHost:tests%2FTestAppHost%3Aweb-under-test",
-      "kind": "contains",
-      "to": "tests/TestAppHost:web-under-test"
     }
   ],
   "schema": "architecture/v0",
