@@ -82,9 +82,10 @@ export function Shell({
   const [layout, update] = useLayout(sidebarLabel, defaultSidebar)
   const narrow = useNarrow()
   const [palette, setPalette] = useState(false)
-  const toggleSidebar = useCallback(() => update({sidebar: !layout.sidebar}), [update, layout.sidebar])
-  const togglePanel = useCallback(() => update({panel: !layout.panel}), [update, layout.panel])
-  const toggleSecondary = useCallback(() => update({secondary: !layout.secondary}), [update, layout.secondary])
+  // Each toggles the layout as it is when it runs, not as the render that made it saw it.
+  const toggleSidebar = useCallback(() => update(current => ({sidebar: !current.sidebar})), [update])
+  const togglePanel = useCallback(() => update(current => ({panel: !current.panel})), [update])
+  const toggleSecondary = useCallback(() => update(current => ({secondary: !current.secondary})), [update])
   const showPanel = useCallback(
     (tab: string) => {
       onPanelTab(tab)

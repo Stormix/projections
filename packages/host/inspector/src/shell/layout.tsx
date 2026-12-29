@@ -42,9 +42,14 @@ const isNarrow = () => typeof matchMedia === 'function' && matchMedia(narrowQuer
 /**
  * The layout, persisted per browser and per kind of sidebar (`scope`): the sidebar, panel and docked panel sizes, and
  * whether the sidebar (`sidebar` until someone chooses) and the docked panel are open. Below the drawer width both
- * start closed, and opening them there (as sheets) isn't remembered.
+ * start closed, and opening them there (as sheets) isn't remembered. An update is the fields to change, or a function
+ * of the layout as it is then, for a toggle: a shortcut's listener may run before it is replaced with one that has
+ * read the latest render.
  */
-export function useLayout(scope: string, sidebar = defaults.sidebar): [Layout, (update: Partial<Layout>) => void] {
+export function useLayout(
+  scope: string,
+  sidebar = defaults.sidebar,
+): [Layout, (update: Partial<Layout> | ((current: Layout) => Partial<Layout>)) => void] {
   const key = `${storageKey}:${scope}`
   const [layout, setLayout] = useState<Layout>(() => {
     let saved: Partial<Layout> = {}
@@ -63,9 +68,9 @@ export function useLayout(scope: string, sidebar = defaults.sidebar): [Layout, (
     }
   })
   const update = useCallback(
-    (next: Partial<Layout>) =>
+    (next: Partial<Layout> | ((current: Layout) => Partial<Layout>)) =>
       setLayout(current => {
-        const merged = {...current, ...next}
+        const merged = {...current, ...(typeof next === 'function' ? next(current) : next)}
         try {
           const saved = JSON.parse(localStorage.getItem(key) ?? '{}') as Partial<Layout>
           const persisted = {
