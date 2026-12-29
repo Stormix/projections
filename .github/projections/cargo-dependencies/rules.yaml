@@ -8,9 +8,11 @@ recorded-with: {extractor: cargo-dependencies, version: '2'}
 selectors:
   entities:
     local-crates:
-      description: The crates of this workspace.
+      description: >-
+        The crates of this workspace: its members, not a third-party crate vendored as a path dependency outside them,
+        such as packages/vendor/starlark.
       kind: package
-      data: {source: local}
+      data: {source: local, workspaceMember: true}
   relationships:
     production:
       description: A normal or build dependency.

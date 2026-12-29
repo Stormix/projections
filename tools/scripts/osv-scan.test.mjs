@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import {readFile} from 'node:fs/promises'
 import {test} from 'node:test'
-import {goPackages, nugetPackages, pythonLockPackages, requirementsPackages, scanned} from './osv-scan.mjs'
+import {goPackages, nugetPackages, pythonLockPackages, requirementsPackages, scanned, vendoredCrate} from './osv-scan.mjs'
 
 const fixtures = new URL('../../packages/extractors/python-dependencies/tests/fixtures/', import.meta.url)
 const names = packages => packages.map(({name, version}) => `${name}@${version}`)
@@ -109,5 +109,15 @@ test('the scan reads dependency files outside test data', () => {
       'service/uv.lock',
       'service/poetry.lock',
     ],
+  )
+})
+
+test("a vendored crate is scanned as the crates.io package it was copied from, by its manifest's [package]", () => {
+  const manifest = '[package]\nedition = "2024"\nname = "starlark"\nversion = "0.14.3"\n\n[dependencies.serde]\nversion = "1.0"\n'
+  assert.deepEqual(vendoredCrate(manifest), [{ecosystem: 'crates.io', name: 'starlark', version: '0.14.3'}])
+  assert.deepEqual(vendoredCrate('[dependencies.serde]\nversion = "1.0"\n'), [])
+  assert.deepEqual(
+    scanned(['packages/vendor/starlark/Cargo.toml', 'packages/cli/Cargo.toml']).map(({path}) => path),
+    ['packages/vendor/starlark/Cargo.toml'],
   )
 })

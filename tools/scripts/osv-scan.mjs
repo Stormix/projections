@@ -36,6 +36,18 @@ export function cratePackages(text) {
   return found
 }
 
+/**
+ * A crate vendored under packages/vendor, as the crates.io package it was copied from: its manifest's `[package]` name
+ * and version. Cargo.lock records a vendored crate as a path dependency, with no registry source, so cratePackages
+ * leaves it out.
+ */
+export function vendoredCrate(text) {
+  const table = /^\[package\]$(?<body>[\s\S]*?)(?=^\[|(?![\s\S]))/mu.exec(text)?.groups?.body ?? ''
+  const field = name => new RegExp(`^${name} = "([^"]*)"$`, 'm').exec(table)?.[1]
+  const [name, version] = [field('name'), field('version')]
+  return name && version ? [{ecosystem: 'crates.io', name, version}] : []
+}
+
 /** NuGet packages in a packages.lock.json, for every target framework; project references aren't published packages. */
 export function nugetPackages(lock) {
   const found = []
@@ -124,6 +136,7 @@ export const readers = [
   {match: /(?:^|\/)go\.mod$/u, read: goPackages},
   {match: /(?:^|\/)requirements[^/]*\.txt$/u, read: requirementsPackages},
   {match: /(?:^|\/)(?:uv|poetry)\.lock$/u, read: pythonLockPackages},
+  {match: /^packages\/vendor\/[^/]+\/Cargo\.toml$/u, read: vendoredCrate},
 ]
 const testData = /(?:^|\/)(?:fixtures|testdata)\//u
 

@@ -7,6 +7,13 @@
       "license": "MIT",
       "path": "packages/extractors/sdk-python/python/projections_python/_vendor/tomli",
       "files": ["LICENSE"]
+    },
+    {
+      "name": "starlark",
+      "version": "0.14.3",
+      "license": "Apache-2.0",
+      "path": "packages/vendor/starlark",
+      "files": ["LICENSE"]
     }
   ],
   "notices": [

@@ -7,14 +7,29 @@ cases:
       protocolVersion: 0
       schema: graph/v0
       entities:
-        - {id: 'cargo:projections-extractor-x:local', kind: package, label: x, data: {name: projections-extractor-x, source: local}}
-        - {id: 'cargo:projections-extractor-sdk:local', kind: package, label: sdk, data: {name: projections-extractor-sdk, source: local}}
-        - {id: 'cargo:projections-engine:local', kind: package, label: engine, data: {name: projections-engine, source: local}}
+        - {
+            id: 'cargo:projections-extractor-x:local',
+            kind: package,
+            label: x,
+            data: {name: projections-extractor-x, source: local, workspaceMember: true},
+          }
+        - {
+            id: 'cargo:projections-extractor-sdk:local',
+            kind: package,
+            label: sdk,
+            data: {name: projections-extractor-sdk, source: local, workspaceMember: true},
+          }
+        - {
+            id: 'cargo:projections-engine:local',
+            kind: package,
+            label: engine,
+            data: {name: projections-engine, source: local, workspaceMember: true},
+          }
         - {
             id: 'cargo:projections-engine-verified:local',
             kind: package,
             label: verified,
-            data: {name: projections-engine-verified, source: local},
+            data: {name: projections-engine-verified, source: local, workspaceMember: true},
           }
         - {id: 'cargo:serde:registry', kind: package, label: serde, data: {name: serde, source: registry}}
       relationships:
@@ -61,9 +76,24 @@ cases:
       protocolVersion: 0
       schema: graph/v0
       entities:
-        - {id: 'cargo:projections-extractor-x:local', kind: package, label: x, data: {name: projections-extractor-x, source: local}}
-        - {id: 'cargo:projections-engine:local', kind: package, label: engine, data: {name: projections-engine, source: local}}
-        - {id: 'cargo:projections-new:local', kind: package, label: new, data: {name: projections-new, source: local}}
+        - {
+            id: 'cargo:projections-extractor-x:local',
+            kind: package,
+            label: x,
+            data: {name: projections-extractor-x, source: local, workspaceMember: true},
+          }
+        - {
+            id: 'cargo:projections-engine:local',
+            kind: package,
+            label: engine,
+            data: {name: projections-engine, source: local, workspaceMember: true},
+          }
+        - {
+            id: 'cargo:projections-new:local',
+            kind: package,
+            label: new,
+            data: {name: projections-new, source: local, workspaceMember: true},
+          }
       relationships:
         - {
             id: x-engine,
@@ -86,3 +116,26 @@ cases:
         violations:
           - {from: 'cargo:projections-new:local'}
           - {from: 'cargo:projections-extractor-x:local', to: 'cargo:projections-engine:local'}
+
+  - name: a vendored third-party crate, a path dependency outside the workspace, isn't a first-party crate
+    extraction:
+      protocolVersion: 0
+      schema: graph/v0
+      entities:
+        - {
+            id: 'cargo:projections-extractor-x:local',
+            kind: package,
+            label: x,
+            data: {name: projections-extractor-x, source: local, workspaceMember: true},
+          }
+        - {id: 'cargo:starlark:local', kind: package, label: starlark, data: {name: starlark, source: local, workspaceMember: false}}
+      relationships:
+        - {
+            id: x-starlark,
+            kind: depends-on,
+            from: 'cargo:projections-extractor-x:local',
+            to: 'cargo:starlark:local',
+            data: {kinds: [{kind: normal}]},
+          }
+    expect:
+      crates-use-public-sdks: {outcome: pass, selected: 0}

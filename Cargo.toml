@@ -21,8 +21,14 @@ exclude = [
   "packages/extractors/sdk-elixir",
   "packages/extractors/sdk-php",
   "packages/extractors/prisma-typescript",
+  "packages/vendor/starlark",
 ]
 resolver = "2"
+
+# starlark 0.14.3 with upstream's removal of serde_json's arbitrary_precision backported, until a release has it:
+# packages/vendor/starlark/README.md says why and when it goes.
+[patch.crates-io]
+starlark = { path = "packages/vendor/starlark" }
 
 [workspace.package]
 version = "0.14.0"

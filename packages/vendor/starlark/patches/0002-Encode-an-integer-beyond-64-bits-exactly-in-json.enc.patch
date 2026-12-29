@@ -1,0 +1,92 @@
+From 49af4ec73eaa39e5c5c09f65b972011fc685b867 Mon Sep 17 00:00:00 2001
+From: Dilshad Tanveer <dilshad@labs.digiscrypt.com>
+Date: Tue, 20 Oct 2026 08:12:12 -0700
+Subject: [PATCH 2/3] Encode an integer beyond 64 bits exactly in json.encode
+ (#253)
+
+Summary:
+`json.encode(1 << 64)` returns `1.8446744073709552e+19` and `json.encode(1 << 128)` returns `3.402823669209385e+38`: `StarlarkBigInt`'s `Serialize` passes an int outside i64/u64 through `serde_json::Number::from_str`, and without `arbitrary_precision` that parses the digits as an f64, so the encoded document holds a rounded float instead of the int. The existing 128-bit and 256-bit round-trip tests don't notice because `json.decode` and int/float `==` round the same way.
+
+Write the digits as a `RawValue` instead (the `raw_value` feature is already on). Ints that fit i64/u64 keep `serialize_i64`/`serialize_u64`, and `Value::to_json_value` is unchanged since `serde_json::Value` can't hold such an int anyway. This is the encode side of https://github.com/facebook/starlark-rust/issues/252; the new test checks the encoded string directly, so it fails on the old serializer.
+
+Pull Request resolved: https://github.com/facebook/starlark-rust/pull/253
+
+Reviewed By: 8Keep
+
+Differential Revision: D126378758
+
+fbshipit-source-id: 2b8cadef7d02ac9adfd7fdbf835fff7821930fc1
+(cherry picked from commit 98d95577013e963b1b23881c7032cbee1ab2e4b1)
+---
+ starlark/src/stdlib/json.rs         | 25 +++++++++++++++++++++++++
+ starlark/src/values/types/bigint.rs | 11 ++++++-----
+ 2 files changed, 31 insertions(+), 5 deletions(-)
+
+diff --git a/starlark/src/stdlib/json.rs b/starlark/src/stdlib/json.rs
+index b2e209eaf..98a10c014 100644
+--- a/starlark/src/stdlib/json.rs
++++ b/starlark/src/stdlib/json.rs
+@@ -413,6 +413,31 @@ mod tests {
+         );
+     }
+ 
++    #[test]
++    fn test_json_encode_int_beyond_64bit_exact() {
++        let a = Assert::new();
++        a.eq(
++            "'18446744073709551616'",
++            "json.encode(18446744073709551616)",
++        );
++        a.eq(
++            "'-9223372036854775809'",
++            "json.encode(-9223372036854775809)",
++        );
++        a.eq(
++            "'340282366920938463463374607431768211455'",
++            "json.encode(340282366920938463463374607431768211455)",
++        );
++        a.eq(
++            "'[115792089237316195423570985008687907853269984665640564039457584007913129639937]'",
++            "json.encode([(1 << 256) + 1])",
++        );
++        a.eq(
++            "'{\"k\":-1267650600228229401496703205377}'",
++            "json.encode({'k': -(1 << 100) - 1})",
++        );
++    }
++
+     #[test]
+     fn test_json_128bit_and_beyond() {
+         let a = Assert::new();
+diff --git a/starlark/src/values/types/bigint.rs b/starlark/src/values/types/bigint.rs
+index b63922842..306dba25f 100644
+--- a/starlark/src/values/types/bigint.rs
++++ b/starlark/src/values/types/bigint.rs
+@@ -21,7 +21,6 @@ mod convert;
+ 
+ use std::cmp::Ordering;
+ use std::hash::Hash;
+-use std::str::FromStr;
+ 
+ use allocative::Allocative;
+ use num_bigint::BigInt;
+@@ -146,10 +145,12 @@ impl Serialize for StarlarkBigInt {
+         } else if let Some(u) = self.value.to_u64() {
+             serializer.serialize_u64(u)
+         } else {
+-            let number_str = self.value.to_string();
+-            let number = serde_json::Number::from_str(&number_str).map_err(|e| {
+-                serde::ser::Error::custom(format!("Failed to create JSON number: {}", e))
+-            })?;
++            // `serde_json::Number` cannot hold an integer wider than 64 bits and would
++            // round it to the nearest `f64`, so write the exact digits as a raw JSON number.
++            let number =
++                serde_json::value::RawValue::from_string(self.value.to_string()).map_err(|e| {
++                    serde::ser::Error::custom(format!("Failed to create JSON number: {}", e))
++                })?;
+             number.serialize(serializer)
+         }
+     }
+-- 
+2.56.1
+

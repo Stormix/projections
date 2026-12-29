@@ -1,0 +1,66 @@
+From a6b28a083eb394b114f81aabdd0155897d93bc59 Mon Sep 17 00:00:00 2001
+From: Projections backport <noreply@example.invalid>
+Date: Mon, 21 Dec 2026 23:28:53 -0800
+Subject: [PATCH 3/3] Don't turn on serde_json's arbitrary_precision
+
+Cargo unifies features across a build, so a dependency on starlark changed how
+every other crate in the same binary parses and prints serde_json numbers. main
+dropped the feature in c5178abd2; with #252 and #253 (cherry-picked before
+this), json.decode and json.encode keep integers beyond 64 bits exact without
+it. A test fails if the feature comes back.
+
+test_json_decode_int_exact's float assertion is adapted to 0.14's str(float),
+which prints 7 significant digits.
+---
+ starlark/Cargo.toml         |  2 +-
+ starlark/src/stdlib/json.rs | 14 +++++++++++++-
+ 2 files changed, 14 insertions(+), 2 deletions(-)
+
+diff --git a/starlark/Cargo.toml b/starlark/Cargo.toml
+index f655bb235..800503637 100644
+--- a/starlark/Cargo.toml
++++ b/starlark/Cargo.toml
+@@ -44,7 +44,7 @@ paste = "1.0"
+ ref-cast = "1.0.18"
+ regex = "1.5.4"
+ serde = { version = "1.0", features = ["derive"] }
+-serde_json = { version = "1.0", features = ["arbitrary_precision"] }
++serde_json = { version = "1.0", features = ["raw_value"] }
+ starlark_derive = { version = "=0.14.2", path = "../starlark_derive" }
+ starlark_map = { version = "0.14.2", path = "../starlark_map", features = ["pagable_dep"] }
+ starlark_syntax = { version = "0.14.2", path = "../starlark_syntax" }
+diff --git a/starlark/src/stdlib/json.rs b/starlark/src/stdlib/json.rs
+index 98a10c014..9c7d0f4af 100644
+--- a/starlark/src/stdlib/json.rs
++++ b/starlark/src/stdlib/json.rs
+@@ -354,7 +354,8 @@ mod tests {
+         a.eq("'float'", "type(json.decode('1e3'))");
+         a.eq("'float'", "type(json.decode('1.0'))");
+         a.eq(
+-            "'1.8446744073709552e+19'",
++            // 0.14's `str` of a float prints 7 significant digits; the value itself is the f64.
++            "'1.844674e+19'",
+             "str(json.decode('1.8446744073709552e19'))",
+         );
+         a.eq("'int'", "type(json.decode('0'))");
+@@ -413,6 +414,17 @@ mod tests {
+         );
+     }
+ 
++    #[test]
++    fn test_dependents_keep_serde_json_numbers() {
++        // `starlark` must not turn on `serde_json`'s `arbitrary_precision`: Cargo unifies features across a build,
++        // so it would change how every crate linked beside it parses and prints JSON numbers.
++        let number: serde_json::Number = "18446744073709551616".parse().unwrap();
++        assert!(
++            number.is_f64(),
++            "serde_json's arbitrary_precision is on: {number:?}"
++        );
++    }
++
+     #[test]
+     fn test_json_encode_int_beyond_64bit_exact() {
+         let a = Assert::new();
+-- 
+2.56.1
+
