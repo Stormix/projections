@@ -11,7 +11,10 @@ import com.githubnext.projections.extractor.json.JsonNumber;
 import com.githubnext.projections.extractor.json.JsonObject;
 import com.githubnext.projections.extractor.json.JsonParseException;
 import com.githubnext.projections.extractor.json.JsonString;
+import java.math.BigDecimal;
+import java.math.BigInteger;
 import java.nio.charset.StandardCharsets;
+import java.util.Optional;
 
 /** The JDK-only JSON reader and writer: strict as the Engine reads JSON, and written as JavaScript writes it. */
 final class JsonTest {
@@ -52,6 +55,35 @@ final class JsonTest {
         assertEqual("6.189700196426902e+26", JsonNumber.of(Math.scalb(1.0, 89)).toJson());
         IllegalArgumentException infinite = assertThrows(IllegalArgumentException.class, () -> JsonNumber.of(Double.NaN));
         assertEqual("JSON numbers are finite, not NaN", infinite.getMessage());
+    }
+
+    @Test
+    void anExactNumbersTextKeepsAnIntegerApartFromADouble() {
+        assertEqual(Optional.empty(), JsonNumber.of(9007199254740991L).exactText());
+        assertEqual(Optional.of("9007199254740992"), JsonNumber.of(9007199254740992L).exactText());
+        assertEqual(Optional.of("18446744073709551615"), JsonNumber.of(new BigInteger("18446744073709551615")).exactText());
+        // JavaScript writes the double 1e16 as digits, which are still a double's.
+        assertEqual("10000000000000000", JsonNumber.of(1e16).toJson());
+        assertEqual(Optional.of("1e+16"), JsonNumber.of(1e16).exactText());
+        assertEqual(Optional.empty(), JsonNumber.of(1.5e300 / 1e300).exactText());
+        assertEqual(Optional.of("1e+400"), ((JsonNumber) Json.parse("10E399")).exactText());
+        // At BigDecimal's exponent limit, the exponent is still the number's.
+        assertEqual(Optional.of("1e+2147483648"), ((JsonNumber) Json.parse("10e2147483647")).exactText());
+        assertEqual(Optional.of("1e+2147483649"), ((JsonNumber) Json.parse("100e2147483647")).exactText());
+        assertEqual(Optional.of("1e+20"), JsonNumber.of(new BigDecimal("1E+20")).exactText());
+        assertEqual(Optional.of("100000000000000000000"), JsonNumber.of(new BigDecimal("100000000000000000000")).exactText());
+    }
+
+    @Test
+    void anExactNumberIsReadBackAsItWasWritten() {
+        assertEqual(Optional.of("-9223372036854775808"), JsonNumber.exact("-9223372036854775808").flatMap(JsonNumber::exactText));
+        assertEqual(JsonNumber.of(1e308), JsonNumber.exact("1e+308").orElseThrow());
+        JsonNumber held = JsonNumber.exact("1.00000000000000000001e+20").orElseThrow();
+        assertEqual(Optional.of("1.00000000000000000001e+20"), held.exactText());
+        assertEqual(JsonNumber.of(12), JsonNumber.exact("12").orElseThrow());
+        for (String text : new String[] {"n/a", "007", "+5", "1E+20", "1e20", "1.0e+20"}) {
+            assertEqual(Optional.empty(), JsonNumber.exact(text));
+        }
     }
 
     @Test

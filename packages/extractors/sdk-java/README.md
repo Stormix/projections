@@ -164,6 +164,16 @@ answers null for a field that is absent or JSON's null, and a setter given null
 removes the field. A list a getter answers is the record's own array, so
 `extraction.entities().add(entity)` adds to the extraction.
 
+A number past JavaScript's safe-integer range in an item's `data` or the
+`metadata` (`JsonNumber.of(Long.MAX_VALUE)`, a `BigInteger`, an integer-valued
+`double` such as `1e308`, or one read from a document) is written as an
+[exact number](../../../docs/contracts/extractions.md#exact-numbers),
+`{"exactNumber": "9223372036854775807"}`, and a real object that looks like one
+is escaped with `~`: `Request.write` does both, so an extractor never builds the
+form. `JsonNumber` remembers whether it's an integer or a double, so the two
+never share a text, and `Generations` reads a replayed value's exact numbers
+back as numbers.
+
 ## Stages over your own context
 
 A library's stages share a context of its own type: what it read and what it

@@ -6,6 +6,7 @@ import static com.githubnext.projections.extractor.TestRunner.assertTrue;
 
 import com.githubnext.projections.extractor.TestRunner.Test;
 import com.githubnext.projections.extractor.json.Json;
+import com.githubnext.projections.extractor.json.JsonNumber;
 import com.githubnext.projections.extractor.json.JsonObject;
 import com.githubnext.projections.extractor.schema.Entity;
 import com.githubnext.projections.extractor.schema.Extraction;
@@ -57,6 +58,23 @@ final class ExtractorTest {
                 "{\"protocolVersion\":0,\"schema\":\"graph/v0\",\"entities\":[{\"id\":\"file:a.txt\",\"kind\":\"file\",\"label\":\"a.txt\"},"
                         + "{\"id\":\"file:b.txt\",\"kind\":\"file\",\"label\":\"b.txt\"}],\"relationships\":[]}",
                 ran.stdout().toJson());
+    }
+
+    @Test
+    void writingAnExtractionLeavesItAsItWas() {
+        Request request = Request.read(String.format(REQUEST, "/repo"));
+        JsonObject data = new JsonObject().with("max", JsonNumber.of(Long.MAX_VALUE)).with("tag", new JsonObject().with("exactNumber", "12"));
+        Extraction extraction = request.finish(new Extraction().entities(List.of(new Entity().id("a").kind("k").label("A").data(data))));
+        String before = extraction.json().toJson();
+        for (int time = 0; time < 2; time++) {
+            ByteArrayOutputStream written = new ByteArrayOutputStream();
+            request.write(extraction, written);
+            JsonObject entity = (JsonObject) ((JsonObject) Json.parse(written.toByteArray())).array("entities").get(0);
+            assertEqual(
+                    "{\"max\":{\"exactNumber\":\"9223372036854775807\"},\"tag\":{\"~exactNumber\":\"12\"}}",
+                    entity.object("data").toJson());
+        }
+        assertEqual(before, extraction.json().toJson());
     }
 
     @Test

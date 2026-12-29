@@ -1,5 +1,6 @@
 package com.githubnext.projections.extractor;
 
+import com.githubnext.projections.extractor.json.JsonNumber;
 import com.githubnext.projections.extractor.json.JsonObject;
 import com.githubnext.projections.extractor.schema.Extraction;
 import com.githubnext.projections.extractor.schema.Repository;
@@ -487,12 +488,16 @@ public final class Request {
     /**
      * Writes {@code extraction} to {@code output} as the protocol's JSON, with the warnings {@link #warn} reported
      * beside it (the runner takes them off before reading it). Call {@link #finish} first; the entry point does both.
+     * In its items' {@code data} and its {@code metadata}, each number past JavaScript's safe-integer range is written as
+     * an exact number, {@code {"exactNumber": "<text>"}} ({@link JsonNumber#exactText()}), and a real object that looks
+     * like one is escaped with {@code ~} ("Exact numbers" and "Reserved forms" in the extractions contract). The
+     * extraction itself is unchanged.
      *
      * @param extraction the extraction
      * @param output where to write it
      */
     public void write(Extraction extraction, OutputStream output) {
-        JsonObject document = new JsonObject(extraction.json());
+        JsonObject document = ExactNumbers.written(extraction.json());
         if (!warnings.isEmpty()) {
             document.put("warnings", Output.diagnostics(warnings));
         }

@@ -20,7 +20,9 @@ import java.util.function.Supplier;
 /**
  * Earlier generated values, by a generated declaration's path and a {@link Basis}: the snapshot of the generation store
  * a request names. Reusing a stored value for an equal basis keeps an extraction's text byte-identical while what it
- * was generated from is unchanged.
+ * was generated from is unchanged. A stored value is read back as the extractor held it: each exact number as a
+ * {@link com.githubnext.projections.extractor.json.JsonNumber} and each escaped key with one {@code ~} less, so
+ * {@link Request#write} writes it as it was stored ("Reserved forms" in the extractions contract).
  */
 public final class Generations {
     private final Map<Key, JsonValue> values;
@@ -144,7 +146,8 @@ public final class Generations {
                 && entry.get("path") instanceof JsonString path
                 && entry.get("basis") instanceof JsonString digest
                 && entry.containsKey("value")) {
-            values.put(new Key(path.value(), digest.value()), entry.get("value"));
+            // As the extractor wrote it: the store holds what Request.write wrote ("Reserved forms").
+            values.put(new Key(path.value(), digest.value()), ExactNumbers.decoded(entry.get("value")));
         }
     }
 }
