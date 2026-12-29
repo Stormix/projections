@@ -261,8 +261,10 @@ impl Asking<'_> {
     }
 }
 
-/// The argv prefix that runs Python 3 for `program` on `path`, found as `finding` allows, by its absolute path,
-/// remembered for the life of the process. Each candidate is asked its version as `asking` says.
+/// The argv prefix that runs Python 3 for `program` on `path`, found as `finding` allows, by its absolute path. Found
+/// again on each launch, which starts nothing, so a virtual environment a `prepare` step makes earlier on `PATH` is
+/// used next, and an interpreter installed after a miss is found; only each candidate's answer is remembered
+/// ([`answers_python3`]). Each candidate is asked its version as `asking` says.
 fn interpreter(
     program: &str,
     path: &OsStr,
@@ -274,31 +276,8 @@ fn interpreter(
         crate::runtime::Finding::Untrusted(excluded) => Some(excluded),
         crate::runtime::Finding::Trusted => None,
     };
-    type Found = Mutex<HashMap<(String, OsString, Option<Vec<PathBuf>>, (bool, Option<PathBuf>)), Option<Vec<String>>>>;
-    static FOUND: OnceLock<Found> = OnceLock::new();
-    let key = (
-        program.to_owned(),
-        path.to_owned(),
-        excluded.map(|excluded| excluded.iter().map(|path| path.to_path_buf()).collect()),
-        asking.key(),
-    );
-    let cached = FOUND
-        .get_or_init(Found::default)
-        .lock()
-        .expect("interpreter lock")
-        .get(&key)
-        .cloned();
-    // One found earlier is used again only while the runner would still start it ([`crate::runtime::admissible`]): under
-    // --trust, while it is still there, so one a prepare step removed is looked for again.
-    if let Some(found) = cached
-        && found
-            .as_ref()
-            .is_none_or(|prefix| crate::runtime::admissible(Path::new(&prefix[0]), excluded.unwrap_or_default()))
-    {
-        return found;
-    }
     let other = if program == "python3" { "python" } else { "python3" };
-    let found = [(program, None), (other, None), ("py", Some("-3"))]
+    [(program, None), (other, None), ("py", Some("-3"))]
         .into_iter()
         .find_map(|(name, argument)| {
             let executable = match excluded {
@@ -311,16 +290,69 @@ fn interpreter(
                 .collect();
             match asking {
                 Asking::Report if crate::runtime::runs_as_batch(&prefix[0]) => Some(prefix),
-                Asking::In(directory) => is_python3(&prefix, environment, finding.excluded(), Some(directory)).then_some(prefix),
-                Asking::Away | Asking::Report => is_python3(&prefix, environment, finding.excluded(), None).then_some(prefix),
+                _ => answers_python3(&prefix, environment, finding.excluded(), asking).then_some(prefix),
             }
-        });
-    FOUND
-        .get_or_init(Found::default)
+        })
+}
+
+/// Whether `prefix` runs Python 3 ([`is_python3`]), asked as `asking` says with `environment`, remembered for the life
+/// of the process by all of those, the exclusions and the file it starts as it is now ([`file_identity`]), so a probe
+/// with another environment (another `PYENV_VERSION`), asked another way, or of a file since replaced is asked again.
+/// Only a Python 3 answer is remembered: one that isn't is asked again on the next launch.
+/// At most [`constants::MAX_INTERPRETER_ANSWERS`] are kept.
+fn answers_python3(prefix: &[String], environment: &BTreeMap<String, String>, excluded: &[&Path], asking: Asking<'_>) -> bool {
+    type Key = (
+        Vec<String>,
+        FileIdentity,
+        BTreeMap<String, String>,
+        Vec<PathBuf>,
+        (bool, Option<PathBuf>),
+    );
+    type Answered = Mutex<std::collections::HashSet<Key>>;
+    static ANSWERED: OnceLock<Answered> = OnceLock::new();
+    let directory = match asking {
+        Asking::In(directory) => Some(directory),
+        Asking::Away | Asking::Report => None,
+    };
+    let Some(identity) = file_identity(&prefix[0]) else {
+        return false;
+    };
+    let key = (
+        prefix.to_vec(),
+        identity,
+        environment.clone(),
+        excluded.iter().map(|path| path.to_path_buf()).collect(),
+        asking.key(),
+    );
+    if ANSWERED
+        .get_or_init(Answered::default)
         .lock()
         .expect("interpreter lock")
-        .insert(key, found.clone());
-    found
+        .contains(&key)
+    {
+        return true;
+    }
+    // Only a yes is kept: a shim that can't find its Python yet may find one a `prepare` step installs, unchanged itself.
+    if !is_python3(prefix, environment, excluded, directory) {
+        return false;
+    }
+    let mut answers = ANSWERED.get_or_init(Answered::default).lock().expect("interpreter lock");
+    // Each extraction's own temporary directories make its environment, and so its key, its own: kept to a bound in a
+    // long-lived host, at the cost of asking again.
+    if answers.len() >= constants::MAX_INTERPRETER_ANSWERS {
+        answers.clear();
+    }
+    answers.insert(key);
+    true
+}
+
+/// A file as it is now: its size and modification time, which a file replaced at the same path changes.
+type FileIdentity = (u64, Option<std::time::SystemTime>);
+
+/// `file`'s [`FileIdentity`], following links; `None` when it can't be read.
+fn file_identity(file: &str) -> Option<FileIdentity> {
+    let metadata = std::fs::metadata(file).ok()?;
+    Some((metadata.len(), metadata.modified().ok()))
 }
 
 /// Whether `prefix` runs Python 3, by its `--version` (Python 3 prints it on
@@ -343,7 +375,13 @@ pub fn version(prefix: &[String], excluded: &[&Path]) -> Option<String> {
 /// [`version`], asked with `environment`, and remembered by it too, and by the way it was asked ([`Asking::Report`]), so
 /// no probe asked another way (a trusted one where its command runs) is ever taken for it.
 fn version_with(prefix: &[String], environment: &BTreeMap<String, String>, excluded: &[&Path]) -> Option<String> {
-    type Key = (Vec<String>, Vec<PathBuf>, BTreeMap<String, String>, (bool, Option<PathBuf>));
+    type Key = (
+        Vec<String>,
+        FileIdentity,
+        Vec<PathBuf>,
+        BTreeMap<String, String>,
+        (bool, Option<PathBuf>),
+    );
     type Reported = Mutex<HashMap<Key, Option<String>>>;
     static REPORTED: OnceLock<Reported> = OnceLock::new();
     // Only the file a lookup without trust would start, outside `excluded`: a path from another resolver may name one
@@ -353,6 +391,7 @@ fn version_with(prefix: &[String], environment: &BTreeMap<String, String>, exclu
     }
     let key = (
         prefix.to_vec(),
+        file_identity(&prefix[0])?,
         excluded.iter().map(|path| path.to_path_buf()).collect(),
         environment.clone(),
         Asking::Report.key(),
@@ -432,6 +471,8 @@ fn reported_version(
         .is_some_and(|mut stdout| stdout.read_to_string(&mut output).is_ok());
     (status.success() && read).then(|| output.trim().to_owned())
 }
+
+mod constants;
 
 #[cfg(test)]
 mod tests;

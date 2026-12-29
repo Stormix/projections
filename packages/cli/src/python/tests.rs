@@ -659,3 +659,77 @@ fn after_a_trusted_probe_an_untrusted_launch_and_a_report_each_ask_again_away_fr
         "{directories}"
     );
 }
+
+#[cfg(unix)]
+#[test]
+fn a_trusted_launch_takes_a_virtual_environment_made_after_it_and_an_interpreter_installed_after_a_miss() {
+    let (project, machine) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+    let venv = project.path().join(".venv").join("bin");
+    let path = std::env::join_paths([&venv, machine.path()]).unwrap();
+    let environment = BTreeMap::from([("PATH".to_owned(), path.to_string_lossy().into_owned())]);
+    let written = argv(&["python3", "x.py"]);
+    // None yet: a miss, which isn't kept.
+    assert!(launch(&written, &environment, Finding::Trusted, project.path()).is_err());
+    crate::test_support::write_executable(&machine.path().join("python3"), "#!/bin/sh\necho Python 3.12.0\n");
+    let first = launch(&written, &environment, Finding::Trusted, project.path()).unwrap();
+    assert_eq!(first[0], machine.path().join("python3").to_string_lossy());
+    // A prepare step makes a virtual environment earlier on PATH: the next launch runs it.
+    std::fs::create_dir_all(&venv).unwrap();
+    crate::test_support::write_executable(&venv.join("python3"), "#!/bin/sh\necho Python 3.12.1\n");
+    let second = launch(&written, &environment, Finding::Trusted, project.path()).unwrap();
+    assert_eq!(second[0], venv.join("python3").to_string_lossy());
+}
+
+#[cfg(unix)]
+#[test]
+fn a_launch_with_another_environment_asks_the_interpreter_again() {
+    let (project, machine) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+    // A version manager's shim that runs Python 3 only for the version a variable selects.
+    crate::test_support::write_executable(
+        &machine.path().join("python3"),
+        "#!/bin/sh\n[ \"$PYENV_VERSION\" = 3 ] && echo Python 3.12.0\n",
+    );
+    let path = machine.path().to_string_lossy().into_owned();
+    let with = |version: &str| BTreeMap::from([("PATH".to_owned(), path.clone()), ("PYENV_VERSION".to_owned(), version.to_owned())]);
+    let written = argv(&["python3", "x.py"]);
+    // Same PATH and directory, another variable: the second isn't given the first's answer, either way.
+    assert!(launch(&written, &with("2"), Finding::Trusted, project.path()).is_err());
+    assert!(launch(&written, &with("3"), Finding::Trusted, project.path()).is_ok());
+    assert!(launch(&written, &with("2"), Finding::Trusted, project.path()).is_err());
+}
+
+#[cfg(unix)]
+#[test]
+fn a_report_asks_again_once_the_interpreter_is_replaced_at_the_same_path() {
+    let (checkout, machine) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+    let python = machine.path().join("python");
+    // Python 2 says its version on stderr.
+    crate::test_support::write_executable(&python, "#!/bin/sh\necho 'Python 2.7.18' >&2\n");
+    let path = machine.path().as_os_str();
+    let environment = BTreeMap::from([("PATH".to_owned(), path.to_string_lossy().into_owned())]);
+    assert_eq!(trusted_interpreter("python", path, &environment, checkout.path()), None);
+    // Replaced by a Python 3 at the same path, in a host that runs on: found.
+    crate::test_support::write_executable(&python, "#!/bin/sh\necho 'Python 3.12.0'\n");
+    assert_eq!(
+        trusted_interpreter("python", path, &environment, checkout.path()),
+        Some(vec![python.to_string_lossy().into_owned()])
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn a_shim_whose_python_is_installed_after_a_launch_runs_on_the_next() {
+    let (project, machine) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+    let installed = machine.path().join("installed");
+    // A version manager's shim that runs Python 3 once the version it selects is installed, and is never changed.
+    crate::test_support::write_executable(
+        &machine.path().join("python3"),
+        &format!("#!/bin/sh\n[ -e '{}' ] && echo Python 3.12.0\n", installed.display()),
+    );
+    let environment = BTreeMap::from([("PATH".to_owned(), machine.path().to_string_lossy().into_owned())]);
+    let written = argv(&["python3", "x.py"]);
+    assert!(launch(&written, &environment, Finding::Trusted, project.path()).is_err());
+    // A prepare step installs it.
+    std::fs::write(&installed, "").unwrap();
+    assert!(launch(&written, &environment, Finding::Trusted, project.path()).is_ok());
+}
