@@ -257,7 +257,6 @@ fn cases(root: &Path) -> Vec<(&'static str, Value)> {
         ("phoenix-routes", json!({"router": "phoenix/lib/storefront_web/router.ex"})),
         ("laravel-schema", json!({"application": "laravel"})),
         ("laravel-routes", json!({"application": "laravel"})),
-        ("nestjs-routes", json!({"sources": "nestjs/src"})),
         ("sql-schema", json!({"migrations": "sql/db/migrations"})),
         ("drizzle-schema", json!({"out": "drizzle/migrations"})),
         ("openapi-spec", json!({"document": "openapi/openapi.yaml"})),
@@ -352,8 +351,11 @@ fn cases(root: &Path) -> Vec<(&'static str, Value)> {
         ));
         copy(&extractors().join("typescript-support/test/fixtures/effect"), &root.join("effects"));
         cases.push(("effect-di", json!({"tsconfig": "effects/tsconfig.json"})));
+        cases.push(("nestjs-routes", json!({"sources": "nestjs/src"})));
     } else {
-        eprintln!("typescript-public-api and effect-di are not compared: they need Node.js and the built Node helper (npm run build)");
+        eprintln!(
+            "typescript-public-api, effect-di and nestjs-routes are not compared: they need Node.js and the built Node helper (npm run build)"
+        );
     }
     cases
 }

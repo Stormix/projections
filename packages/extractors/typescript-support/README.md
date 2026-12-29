@@ -7,13 +7,15 @@ description: The Node helper the TypeScript extractors run
 This package builds the **Node extractor helper**: one self-contained file,
 `dist/extractor.mjs`, that the CLI distribution ships at
 `collectors/helpers/node/extractor.mjs`. The native CLI runs it for
-`typescript-public-api`, `effect-di` and `nestjs-di`. Every other built-in
-extractor is native Rust. The package is private and is never installed by
-users. Its Rust crate, `projections-extractor-typescript-support`
+`typescript-public-api`, `effect-di`, `nestjs-di` and `nestjs-routes`. Every
+other built-in extractor is native Rust. The package is private and is never
+installed by users. Its Rust crate, `projections-extractor-typescript-support`
 (`src/lib.rs`), runs the helper for those extractors with the
 [extractor SDK](../sdk/README.md): it passes the extractor request on stdin and
 the working checkout, where the project's own `typescript` is installed, as an
-argument.
+argument. `nestjs-routes` reads the revision's files alone, through the SDK's
+request, so it runs without a checkout (a commit read from Git objects, or under
+container isolation) and needs none of the project's packages.
 
 ## Manifest rules for callers that don't run the helper
 

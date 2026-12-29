@@ -65,6 +65,18 @@ allow:
   - path: packages/sdk/src/extractor/own-words.ts
     count: 1
     reason: Reads a thrown error's cause for a failure summary; a cause whose getter throws ends the chain there, and the whole error still goes to the log.
+  - path: packages/sdk/src/extractors/nestjs-routes/lexer.ts
+    count: 1
+    reason: Probes whether a token is a template literal whose parts can be read; one that isn't stays a computed path, listed as unresolved.
+  - path: packages/sdk/src/extractors/nestjs-routes/read.ts
+    count: 1
+    reason: Probes whether a .ts file is UTF-8 text; one that isn't (a video segment) isn't TypeScript, and metadata.skipped lists it with why.
+  - path: packages/sdk/src/extractors/nestjs-routes/values.ts
+    count: 2
+    reason: Probes an expression's tokens and an imported module's text; one that can't be tokenized or read gives no value, so a path built from it stays unresolved.
+  - path: packages/sdk/src/extractors/nestjs-routes/values/tsconfig.ts
+    count: 1
+    reason: Parses a tsconfig.json for its paths and baseUrl; one that isn't JSON maps no import, so a path built through it stays unresolved.
   - path: tools/cli/src/commands/link.ts
     count: 1
     reason: Checks whether the link path exists before writing it.

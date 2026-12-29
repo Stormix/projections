@@ -62,6 +62,7 @@ export default defineConfig([
       'extractor-testing': 'src/extractor/testing.ts',
       'extractors/effect-di': 'src/extractors/effect-di.ts',
       'extractors/nestjs-di': 'src/extractors/nestjs-di.ts',
+      'extractors/nestjs-routes': 'src/extractors/nestjs-routes.ts',
       'extractors/typescript-public-api': 'src/extractors/typescript-public-api.ts',
     },
     outDir: 'dist',

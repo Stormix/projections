@@ -1,7 +1,8 @@
 parts:
   extractors/nestjs-routes:
-    library: [packages/extractors/nestjs-routing]
-    entry: [packages/extractors/nestjs-routes/src/lib.rs]
+    library: ['@githubnext/projections-sdk/extractors/nestjs-routes', '@githubnext/projections-sdk/extractor']
+    entry: [packages/extractors/nestjs-routes/src/lib.rs, packages/extractors/nestjs-routes/src/routes.ts]
+    runtime: packages/extractors/typescript-support
     composition: defaults
-    conformance: packages/extractors/nestjs-routing/tests/extend.rs
+    conformance: packages/sdk/test/nestjs-routes.test.ts
 pending: []

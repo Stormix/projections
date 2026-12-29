@@ -8,11 +8,11 @@ import {fileURLToPath} from 'node:url'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 const compiler = path.join(root, 'src/compiler.ts')
-// The entries of effect-di, nestjs-di and typescript-public-api (packages/extractors/<id>/src) and the libraries they compose, the SDK's
+// The entries of effect-di, nestjs-di, nestjs-routes and typescript-public-api (packages/extractors/<id>/src) and the libraries they compose, the SDK's
 // source with the SDK's pipeline primitives they build on: first-party sources with no imports at run time but this
 // package's own.
 const sdk = path.join(root, '../../sdk/src')
-const libraries = ['effect-di', 'nestjs-di', 'typescript-public-api']
+const libraries = ['effect-di', 'nestjs-di', 'nestjs-routes', 'typescript-public-api']
 const bundled = [
   ...libraries.flatMap(id => [path.join(root, `../${id}/src`) + path.sep, path.join(sdk, `extractors/${id}`) + path.sep]),
   path.join(sdk, 'extractors/turns.ts'),
@@ -24,11 +24,18 @@ const bundled = [
   // The shared messages the pipeline primitives say, and the contract they come from.
   path.join(sdk, 'extractor/messages.ts'),
   path.join(sdk, 'extractor/constants/contract.generated.ts'),
+  // The SDK's request, which nestjs-routes reads the revision through (from a directory, or from Git objects), and what
+  // it is built of.
+  path.join(sdk, 'extractor.ts'),
+  path.join(sdk, 'extractor') + path.sep,
 ]
 // What the entries import by their public names, bundled from source as the SDK publishes them.
-const published = Object.fromEntries(
-  libraries.map(id => [`@githubnext/projections-sdk/extractors/${id}`, path.join(sdk, `extractors/${id}/library.ts`)]),
-)
+const published = {
+  ...Object.fromEntries(
+    libraries.map(id => [`@githubnext/projections-sdk/extractors/${id}`, path.join(sdk, `extractors/${id}/library.ts`)]),
+  ),
+  '@githubnext/projections-sdk/extractor': path.join(sdk, 'extractor.ts'),
+}
 const outfile = path.join(root, 'dist/extractor.mjs')
 await rm(path.join(root, 'dist'), {recursive: true, force: true})
 const result = await build({

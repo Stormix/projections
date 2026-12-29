@@ -45,6 +45,12 @@ const exceptions = new Map([
     "The trusted Go built-ins' runner (run_program, run_helper), which requires trust before it runs anything; go-orm-schema calls only run_machine_program (machine.rs) and the registrations reader.",
   ],
   [
+    'nestjs-routes:packages/extractors/typescript-support/src/lib.rs',
+    "Its one tool run is the machine's Node.js running the Node helper that ships with Projections (node_helper), with no checkout: " +
+      "the helper runs the built-in's library, the TypeScript SDK's, which reads the revision's files through the request (from a directory, or from Git objects) and runs nothing else. " +
+      "The helper's memory bound reads the machine's memory (sysctl on macOS). The loopback canary skips it for the same reason.",
+  ],
+  [
     'django-migrations:packages/extractors/python-support/src/lib.rs',
     "Its one tool run is the host's Python running the built-in's program, which ships with Projections and imports only the Python SDK, its library and the standard library, run isolated (-I -S -B) outside the repository. " +
       'The program reads the migrations as text through the SDK, never importing them, and runs nothing else. The loopback canary skips it for the same reason.',

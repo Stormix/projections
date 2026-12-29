@@ -42,6 +42,7 @@ npm test             # builds, then runs the renderer checks on every scenario
 | `@githubnext/projections-sdk/extractor/testing` | `fixtureRequest` (a request for a fixture directory), `isolated`, `matchGolden` (golden files), and `compose`, the conformance check for a pipeline composed on top of a built-in's (Node, test time) |
 | `@githubnext/projections-sdk/extractors/effect-di` | The `effect-di` built-in's library: its analysis, stages, default pipeline and `run`, to compose a convention of your own on top (Node; [Extending](../extractors/effect-di/README.md#extending)) |
 | `@githubnext/projections-sdk/extractors/nestjs-di` | The `nestjs-di` built-in's library: its analysis of the container Nest composes, stages, default pipeline and `run`, to compose a convention of your own on top (Node; [Extending](../extractors/nestjs-di/README.md#extending)) |
+| `@githubnext/projections-sdk/extractors/nestjs-routes` | The `nestjs-routes` built-in's library: its TypeScript scanner, controller model and path builder, stages, default pipeline and `run`, to compose a convention of your own on top. It reads files alone, with no compiler or installed packages (Node; [Extending](../extractors/nestjs-routes/README.md#extending)) |
 | `@githubnext/projections-sdk/extractors/typescript-public-api` | The `typescript-public-api` built-in's library: its analysis, its model of the public API, convention utilities (JSDoc tags, generated files, re-exports), stages, default pipeline and `run`, to compose a convention of your own on top (Node; [Extending](../extractors/typescript-public-api/README.md#extending)) |
 
 React and react-dom are optional peer dependencies, for `/kit/react` and
@@ -111,10 +112,11 @@ lists every export.
 An extractor is a pipeline of named stages sharing a context. A library exposes
 its typed facts and its stages. Each library supplies its own analysis, default
 stages, reserved namespaces and runner. `/extractors/effect-di`,
-`/extractors/nestjs-di` and `/extractors/typescript-public-api` are three; each
-one's Extending section
+`/extractors/nestjs-di`, `/extractors/nestjs-routes` and
+`/extractors/typescript-public-api` are four; each one's Extending section
 ([effect-di](../extractors/effect-di/README.md#extending),
 [nestjs-di](../extractors/nestjs-di/README.md#extending),
+[nestjs-routes](../extractors/nestjs-routes/README.md#extending),
 [typescript-public-api](../extractors/typescript-public-api/README.md#extending))
 shows a convention composed on top of it. A convention adds its own entries
 before the library's reach stage:

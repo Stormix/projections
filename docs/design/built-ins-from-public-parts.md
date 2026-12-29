@@ -295,7 +295,7 @@ the `graph` renderer's architecture layout without forking it.
 | `typescript-public-api`      | Rust runner + Node (`typescript-support`)          | program loader, declaration model → exports, symbols                                                          | M      |
 | `effect-di`                  | Rust runner + Node (`typescript-support`)          | loader, layer model → services, provisions, layers                                                            | M      |
 | `nestjs-di`                  | Rust runner + Node (`typescript-support`)          | container loader, registration model → modules, registrations, dependencies                                   | M      |
-| `nestjs-routes`              | Rust (reads TypeScript without Node)               | TypeScript scanner, controller model, path builder → files, scan, controllers, applications, routes, entities | M      |
+| `nestjs-routes`              | Rust runner + Node (`typescript-support`)          | TypeScript scanner, controller model, path builder → files, scan, controllers, applications, routes, entities | M      |
 | `bundler-dependencies`       | Rust (`ruby-support`)                              | `Gemfile.lock`/gemspec readers → graph, sources                                                               | M      |
 | `rails-schema`               | Rust (`ruby-support`)                              | Ruby reader, SQL reader, schema model, schema DSL → files, schemas, entities                                  | L      |
 | `rails-routes`               | Rust (`ruby-support`)                              | Ruby reader, mapper/resource/scope model, routing DSL → files, evaluate, entities                             | L      |

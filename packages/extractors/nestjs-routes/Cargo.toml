@@ -8,9 +8,10 @@ rust-version.workspace = true
 
 [dependencies]
 anyhow = "1"
-projections-extractor-nestjs-routing = { path = "../nestjs-routing" }
 projections-extractor-sdk = { path = "../sdk" }
+projections-extractor-typescript-support = { path = "../typescript-support" }
 serde_json = { version = "1", features = ["float_roundtrip"] }
+
 
 [dev-dependencies]
 projections-extractor-sdk = { path = "../sdk", features = ["testing"] }

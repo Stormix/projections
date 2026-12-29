@@ -29,9 +29,10 @@ gaining `@Get(':id')`, a controller's path changing, a `@Version` or
 concrete routes.
 
 Projections reads the controllers' TypeScript source itself, the way NestJS's
-router builds paths from their decorators: no Node, no TypeScript compiler, no
-`node_modules`, no build and no `--trust`. It runs quickly on any revision in
-your history, even old commits whose dependencies you no longer have.
+router builds paths from their decorators: no TypeScript compiler, no
+`node_modules`, no build and no `--trust`. It needs only Node.js 20 or newer on
+`PATH`, which runs its reader. It runs quickly on any revision in your history,
+even old commits whose dependencies you no longer have.
 
 It only sees what the controllers' decorators declare with literal arguments, or
 with paths built from static values (see
@@ -177,14 +178,13 @@ signature:
 
 ## Extending it with your conventions
 
-The built-in is composable: it is composed from the public
-[`nestjs-routing`](../../../packages/extractors/nestjs-routing/README.md)
-library. When your controllers use a decorator of your own, such as an
-`@ApiController('reports')` built with `applyDecorators` that adds a guard, or
-your project re-exports NestJS's decorators from a package of its own, add a
-small stage that reads it. You write this in a small typed program, run as a
-custom extractor, without forking the built-in; it keeps every route the
-built-in draws, under the same IDs. See
+The built-in is composable: it is composed from the public TypeScript library
+`@githubnext/projections-sdk/extractors/nestjs-routes`. When your controllers
+use a decorator of your own, such as an `@ApiController('reports')` built with
+`applyDecorators` that adds a guard, or your project re-exports NestJS's
+decorators from a package of its own, add a small stage that reads it. You write
+this in a small typed program, run as a custom extractor, without forking the
+built-in; it keeps every route the built-in draws, under the same IDs. See
 [Extending](../../../packages/extractors/nestjs-routes/README.md#extending).
 
 ## What a comparison shows

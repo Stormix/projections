@@ -6,7 +6,7 @@ import type {ExtractorRequest} from './types.js'
 import {collectBuiltin} from './catalog.js'
 import {DECIMAL, HELPER_CHECKOUT_ARGUMENT, MAX_REQUEST_BYTES, MINIMUM_NODE} from './constants.js'
 import {onlyOption} from './options.js'
-import {workerIds} from './ids.js'
+import {fileReaders, workerIds} from './ids.js'
 import {record, strings} from './shared.js'
 import {failureOf} from './report.js'
 import {revisionFiles} from './listing.js'
@@ -89,7 +89,7 @@ async function main(): Promise<void> {
     const root = repository.project ? path.join(repository.root, repository.project) : repository.root
     const mode = repository.mode ?? 'materialized'
     given = {mode, root, revision: examined}
-    files = await revisionFiles(repository.root, root, mode)
+    files = fileReaders.includes(extractor) ? [] : await revisionFiles(repository.root, root, mode)
   } else {
     throw new Error(INVALID_REQUEST)
   }
@@ -110,6 +110,8 @@ async function main(): Promise<void> {
   const extraction = await collectBuiltin({
     extractor,
     input: request,
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- its envelope is checked above; the rest of it is the SDK's request's to check, as it reads it
+    request: input as unknown as ExtractorRequest,
     files,
     ...(checkedOut ? {toolchain: {checkout: await realpath(checkout)}} : {}),
     only: onlyOption(options),

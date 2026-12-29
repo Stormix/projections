@@ -16,6 +16,7 @@ use super::policies::Policy;
 use super::steps::Toolchain;
 use std::path::Path;
 
+mod prefix;
 mod root;
 
 pub(super) const EXTRACTOR: &str = "nestjs-di";
@@ -73,7 +74,7 @@ fn routes(root: &Path, files: &[String], matched: &[(&str, &String)], definition
         .chain(rest.iter().take(MOST_READ))
         .filter_map(|file| super::files::whole(&project, file, MAX_SOURCE_BYTES).map(|source| (file, source)))
         .filter(|(_, source)| source.contains("setGlobalPrefix"))
-        .find_map(|(file, source)| nestjs_routes::computed_global_prefix(&source).ok()?.then_some(file));
+        .find_map(|(file, source)| prefix::computed_global_prefix(&source).then_some(file));
     if let Some(file) = computed {
         return Some(vec![json!({"kind": "configuration", "message": format!(
             "{file} sets a computed global prefix: set inputs.globalPrefix to its value if it applies to every application, so routes can be resolved"

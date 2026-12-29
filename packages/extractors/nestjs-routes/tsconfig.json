@@ -1,0 +1,5 @@
+{
+  "extends": "../typescript-support/tsconfig.json",
+  // The built-in's TypeScript entry, which the TypeScript helper bundles and its typecheck covers too.
+  "include": ["src/*.ts"]
+}

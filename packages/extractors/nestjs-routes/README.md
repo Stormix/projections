@@ -30,10 +30,11 @@ host, guards, interceptors, pipes, filters and response decorators it has.
   when the prefix comes from configuration the source doesn't show. The
   exclusions the code declares still apply.
 
-The built-in is composable: it is the default composition of the public
-[`nestjs-routing`](../nestjs-routing/README.md) library's stages, and this crate
-only describes it. A team's own controller decorators are a stage it adds in a
-small custom extractor; see [Extending](#extending).
+The built-in is composable: it is the default composition of the stages of its
+public, typed TypeScript library,
+`@githubnext/projections-sdk/extractors/nestjs-routes`, which the TypeScript
+helper runs in Node.js. A team's own controller decorators are a stage it adds
+in a small custom extractor; see [Extending](#extending).
 
 ## Why it reads the source
 
@@ -43,12 +44,14 @@ this extractor reads and registers each route with the HTTP adapter. Booting the
 application needs each revision's dependencies installed and built, and often a
 database or configuration a CI job doesn't have, which history comparisons can't
 afford. So, like `rails-routes`, `phoenix-routes` and `laravel-routes`, this
-built-in reads the controllers' source itself, with a small TypeScript scanner:
-no Node, no TypeScript compiler, no `node_modules` and no `--trust`. It
-evaluates nothing: a controller's or handler's path built from static values
-(string enum members, `const` strings and template literals of them, followed
-through the repository's own modules) is read, and any other argument that isn't
-a literal is listed as unresolved rather than guessed. The
+built-in reads the controllers' source itself, with a small TypeScript scanner
+run in Node.js: no TypeScript compiler, no `node_modules`, nothing of the
+application loaded and no `--trust`. It reads files alone, so it reads a commit
+from Git objects without checking it out. It evaluates nothing: a controller's
+or handler's path built from static values (string enum members, `const` strings
+and template literals of them, followed through the repository's own modules) is
+read, and any other argument that isn't a literal is listed as unresolved rather
+than guessed. The
 [docs page](../../../docs/builtins/extractors/nestjs-routes.md#limitations)
 lists what that misses.
 
@@ -166,65 +169,127 @@ and the extraction's limitations.
 
 A team's own controller decorator, such as `@ApiController('reports')` built
 with `applyDecorators(Controller(path), UseGuards(ApiKeyGuard))`, isn't NestJS's
-`@Controller`, so the built-in doesn't read its class. Teach it with a stage
-after `controllers` that reads those classes with the library's
-`Controller::with`, which reads a decorator's arguments as `@Controller`'s. The
-extension is a custom extractor: a small Rust program that runs the library's
-`run` with the default composition and your stage. It draws every route the
-built-in draws, under the same IDs, plus your controllers' routes:
+`@Controller`, so the built-in doesn't read its class. Teach it with a stage of
+your own, composed on the built-in's from its public library,
+`@githubnext/projections-sdk/extractors/nestjs-routes`, with the SDK's
+[stage primitives](../../sdk/README.md#composing-extractor-libraries). The
+built-in is `defaults(options)` run by `extract`: its entry,
+[`src/routes.ts`](src/routes.ts), which the TypeScript helper runs, imports only
+that library and the SDK's request.
 
-```rust
-use projections_extractor_nestjs_routing::{Controller, Nest, STAGE_CONTROLLERS, Stage, defaults, nest_packages};
+- **Options.** `options(definition)` reads the definition's inputs once into
+  `Options` (`sources`, `globalPrefix`), rejecting what the built-in rejects;
+  `run` and `extract` give them to `compose`.
+- **Stages.** `defaults(options)` is `nestjs-routes/files`, `scan`,
+  `controllers`, `values`, `applications`, `routes` and `entities`
+  (`NESTJS_ROUTES.FILES` to `NESTJS_ROUTES.ENTITIES`), each made by its factory:
+  `files(sources)`, `scanStage()`, `controllersStage(packages)`,
+  `valuesStage()`, `applications(globalPrefix, packages)`, `routesStage()` and
+  `entitiesStage()`. Put a stage of your own before or after one of them, or
+  replace or remove one, with `before`, `after`, `replace` and `without`.
+- **Facts.** Each stage reads and adds to the analysis (`Routing`): the files
+  read with what the scanner found in each (`files[].scanned`: imports, classes
+  with their decorators and members, and the calls that configure an
+  application), the controllers and modules, the applications, and the routes
+  and unresolved handlers built from them.
+- **Helpers.** `Nest.of(imports, packages)` tells which names in a file are
+  NestJS's, `controllerWith(path, class, nest, decorator)` reads a class as a
+  controller with a decorator's arguments read as `@Controller`'s, and
+  `inherit(analysis, packages)` adds the handlers each controller inherits from
+  the classes it extends, once per controller, so a stage that adds controllers
+  after the `controllers` stage calls it for its own.
 
-fn main() -> std::process::ExitCode {
-    let api_controllers = Stage::new("api-controllers", |routing| {
-        let packages = nest_packages();
-        for file in &routing.files {
-            let nest = Nest::of(&file.scanned.imports, &packages);
-            for class in &file.scanned.classes {
-                if let Some(decorator) = class.decorators.iter().find(|decorator| decorator.name == "ApiController") {
-                    let mut controller = Controller::with(&file.path, class, &nest, decorator);
-                    controller.enhancers.guards.insert(0, "ApiKeyGuard".to_owned());
-                    routing.controllers.push(controller);
-                }
-            }
-        }
-        Ok(())
-    });
-    projections_extractor_nestjs_routing::run(|options| defaults(options).after(STAGE_CONTROLLERS, [api_controllers]))
+Here the extension reads each class `@ApiController` decorates as a controller
+behind the API key guard. It draws every route the built-in draws, under the
+same IDs, plus your controllers' routes:
+
+```ts
+import {
+  controllerWith,
+  defaults,
+  inherit,
+  Nest,
+  NESTJS_ROUTES,
+  nestPackages,
+  type RoutesStage,
+  run,
+} from '@githubnext/projections-sdk/extractors/nestjs-routes'
+
+const apiControllers: RoutesStage = {
+  name: 'shop/api-controllers',
+  run({analysis}) {
+    const packages = nestPackages()
+    for (const file of analysis.files) {
+      const nest = Nest.of(file.scanned.imports, packages)
+      for (const declared of file.scanned.classes) {
+        const decorator = declared.decorators.find(found => found.name === 'ApiController')
+        if (!decorator) continue
+        const controller = controllerWith(file.path, declared, nest, decorator)
+        controller.enhancers.guards.unshift('ApiKeyGuard')
+        analysis.controllers.push(controller)
+      }
+    }
+    // The handlers they inherit, as the controllers stage adds the built-in's: theirs alone, once.
+    inherit(analysis, packages)
+  },
 }
+
+await run(options => defaults(options).after(NESTJS_ROUTES.CONTROLLERS, apiControllers))
 ```
 
 ```json
 {
   "id": "routes",
   "extractor": {
-    "command": ["cargo", "run", "--quiet", "--manifest-path", "tools/routes/Cargo.toml"],
-    "sources": ["tools/routes"]
+    "command": ["node", "tools/routes.ts"],
+    "sources": ["tools/routes.ts"],
+    "access": "files",
+    "linkFree": ["windows"]
   },
   "renderer": "api"
 }
 ```
 
-The [`nestjs-routing` README](../nestjs-routing/README.md) describes the core
-(the scanner, the controller model and the route builder), the stages, and the
-complete example its extension conformance test runs.
+Declare the script as a custom extractor run with `node`, with the SDK
+installed. Running a `.ts` file directly needs Node.js 22.18 or newer, which
+strips its types; on Node.js 20, compile it to JavaScript first, or write it in
+JavaScript. Like the built-in, it reads the source as files
+(`"access": "files"`), and it takes the same inputs. Unlike the built-in, it
+needs `--trust`, as every custom command does: Projections runs a command it
+doesn't know. It declares `"linkFree": ["windows"]`, as the built-in does: on
+Windows Node can't open a file relative to its folder, so without the runner's
+copy with no links in it, a junction another process swaps in while a file is
+opened can't be ruled out
+([a copy with no links in it](../../../docs/runner/link-free.md)). `run` reports
+the subject's presence as the built-in does: a revision without a controller it
+discovers is absent.
+[`nestjs-routes.test.ts`](../../sdk/test/nestjs-routes.test.ts) composes the
+same stage with the conformance harness: it keeps the built-in's extraction and
+adds only its own routes.
+
+## Requirements
+
+Node.js 20 or newer on `PATH`, which runs the library. It reads the TypeScript
+source as files: it needs no TypeScript compiler, no installed packages and no
+`--trust`. On Windows it reads the runner's copy of those files with no links in
+it ([a copy with no links in it](../../../docs/runner/link-free.md)), since Node
+can't refuse a link at every folder of a path there itself.
 
 ## Tests
 
 ```sh
+npm test --workspace @githubnext/projections-sdk
 cargo test -p projections-extractor-nestjs-routes
 ```
 
-`tests/output.rs` pins the extraction (or failure) and the diagnostics the
-built-in writes for each fixture and input in `tests/fixtures/goldens`, byte for
-byte: `orders/v1` and `v2`, an orders service a few changes apart (v2 adds
-`GET /api/orders/:id`), and `monorepo`, two applications and a shared library
-with the edge cases (array paths, header and URI versioning, a global prefix's
-exclusions, `RouterModule` children, computed paths, versions and prefixes, and
-decorators in comments, strings and regular expressions).
-
-`tests/routes.rs` checks the route tables against NestJS's own path building,
-and keeps the `api` renderer's NestJS scenario
-(`packages/renderers/api/fixtures/nestjs-{before,after}.json`) equal to this
-extractor's output; `PROJECTIONS_UPDATE_GOLDEN=1` regenerates the golden files.
+[`nestjs-routes.test.ts`](../../sdk/test/nestjs-routes.test.ts) pins the
+extraction (or failure) and the diagnostics the built-in writes for each fixture
+and input in `tests/fixtures/goldens`, byte for byte: `orders/v1` and `v2`, an
+orders service a few changes apart (v2 adds `GET /api/orders/:id`), and
+`monorepo`, two applications and a shared library with the edge cases (array
+paths, header and URI versioning, a global prefix's exclusions, `RouterModule`
+children, computed paths, versions and prefixes, and decorators in comments,
+strings and regular expressions). The SDK's other `nestjs-routes-*` tests check
+the scanner, the factories and the route tables against NestJS's own path
+building. The Rust tests check what the crate decides before Node runs: the
+inputs it rejects, and a revision without TypeScript source.

@@ -109,25 +109,17 @@ fn routes_only_need_a_prefix_for_selected_computed_calls_without_an_override() {
         ("src/main.ts", "app.setGlobalPrefix(config.get('prefix'), {exclude: ['/']});"),
         ("src/literal.ts", "app.setGlobalPrefix('api'); // app.setGlobalPrefix(computed)"),
         ("src/main.spec.ts", "app.setGlobalPrefix(computed);"),
-        // NestJS's own implementation of the method sets no application's prefix.
-        (
-            "src/nest-application.ts",
-            "export class NestApplication { setGlobalPrefix(prefix) { this.config.setGlobalPrefix(prefix); } }",
-        ),
     ] {
         let path = root.path().join(file);
         std::fs::create_dir_all(path.parent().unwrap()).unwrap();
         std::fs::write(path, text).unwrap();
     }
-    let files: Vec<String> = ["src/main.ts", "src/literal.ts", "src/main.spec.ts", "src/nest-application.ts"]
-        .map(str::to_owned)
-        .into();
+    let files: Vec<String> = ["src/main.ts", "src/literal.ts", "src/main.spec.ts"].map(str::to_owned).into();
     let needs = |inputs: Value| routes(root.path(), &files, &[], &json!({"inputs": inputs}));
     assert!(needs(json!({})).is_some());
     assert!(needs(json!({"globalPrefix": "api"})).is_none());
     assert!(needs(json!({"globalPrefix": ""})).is_none());
     assert!(needs(json!({"sources": "src/literal.ts"})).is_none());
-    assert!(needs(json!({"sources": "src/nest-application.ts"})).is_none());
     assert!(needs(json!({"sources": "src/main.ts"})).is_some());
     assert!(needs(json!({"sources": "src"})).is_some());
     assert!(needs(json!({"sources": "**/*.spec.ts"})).is_some());
@@ -150,6 +142,25 @@ fn routes_only_need_a_prefix_for_selected_computed_calls_without_an_override() {
     assert!(partial[0]["message"].as_str().unwrap().contains("leaving 1 unread"), "{partial:?}");
     std::fs::remove_file(root.path().join("src/main.ts")).unwrap();
     assert!(needs(json!({})).is_none());
+}
+
+#[test]
+fn nest_s_own_forwarding_call_reads_as_a_computed_prefix() {
+    // Explore reads the text without Node, so it can't tell which object a call is on: NestJS's own implementation of
+    // the method, which forwards it to its configuration and sets no application's prefix, reads as a computed one, and
+    // the proposal asks for inputs.globalPrefix. The route reader, which reads the program, sets no prefix from it.
+    let root = tempfile::tempdir().unwrap();
+    let file = "src/nest-application.ts";
+    let text = "export class NestApplication {\n  setGlobalPrefix(prefix: string): this {\n    this.config.setGlobalPrefix(prefix);\n    return this;\n  }\n}\n";
+    std::fs::create_dir_all(root.path().join("src")).unwrap();
+    std::fs::write(root.path().join(file), text).unwrap();
+    let files = vec![file.to_owned()];
+    let needs = routes(root.path(), &files, &[], &json!({"inputs": {}})).unwrap();
+    assert_eq!(
+        needs[0]["message"],
+        "src/nest-application.ts sets a computed global prefix: set inputs.globalPrefix to its value if it applies to every application, so routes can be resolved"
+    );
+    assert!(routes(root.path(), &files, &[], &json!({"inputs": {"globalPrefix": ""}})).is_none());
 }
 
 #[test]

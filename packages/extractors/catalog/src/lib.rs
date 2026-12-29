@@ -449,8 +449,10 @@ pub fn packages(id: &str) -> Packages {
 /// systems (`linux`, `macos`, `windows`, as `extractor.linkFree` names them): on those, wherever the revision is on disk,
 /// the runner gives each a copy with no links in it, as it does for a definition's `extractor.linkFree`
 /// (`.decisions/0072-runner-gives-a-link-free-copy.md`). A built-in in PHP reads one on macOS and Windows, where PHP
-/// can't tell a file it opened from one a link led to (`packages/extractors/sdk-php/README.md`).
-const LINK_FREE: &[(&str, &[&str])] = &[];
+/// can't tell a file it opened from one a link led to (`packages/extractors/sdk-php/README.md`). One in TypeScript reads
+/// one on Windows, where Node can't open a file relative to its folder, so a junction swapped in during a read couldn't
+/// otherwise be ruled out.
+const LINK_FREE: &[(&str, &[&str])] = &[("nestjs-routes", &["windows"])];
 
 /// The operating systems on which the built-in extractor `id` reads the revision's files from a copy with no links in
 /// it ([`LINK_FREE`]'s entry); none for any other.

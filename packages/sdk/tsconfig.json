@@ -14,6 +14,7 @@
       "@githubnext/projections-sdk/extractor/testing": ["./src/extractor/testing.ts"],
       "@githubnext/projections-sdk/extractors/effect-di": ["./src/extractors/effect-di.ts"],
       "@githubnext/projections-sdk/extractors/nestjs-di": ["./src/extractors/nestjs-di.ts"],
+      "@githubnext/projections-sdk/extractors/nestjs-routes": ["./src/extractors/nestjs-routes.ts"],
       "@githubnext/projections-sdk/extractors/typescript-public-api": ["./src/extractors/typescript-public-api.ts"],
       "@githubnext/projections-typescript-support/api": ["../extractors/typescript-support/src/api/index.ts"],
       "@githubnext/projections-typescript-support/effect": ["../extractors/typescript-support/src/effect/index.ts"],

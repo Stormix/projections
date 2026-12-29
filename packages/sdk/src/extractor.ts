@@ -140,7 +140,7 @@ export async function generations(request: {readonly generations?: {readonly fil
       if (!line.trim()) continue
       try {
         const entry = JSON.parse(line) as {path?: unknown; basis?: unknown; value?: Json}
-        if (typeof entry.path === 'string' && typeof entry.basis === 'string' && 'value' in entry) {
+        if (typeof entry.path === 'string' && typeof entry.basis === 'string' && entry.value !== undefined) {
           // As the extractor wrote it: the store holds what result() wrote ("Reserved forms").
           values.set(key(entry.path, entry.basis), decoded(entry.value))
         }

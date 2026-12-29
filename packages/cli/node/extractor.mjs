@@ -4676,7 +4676,7 @@ async function generations(request) {
       if (!line.trim()) continue
       try {
         const entry = JSON.parse(line)
-        if (typeof entry.path === 'string' && typeof entry.basis === 'string' && 'value' in entry)
+        if (typeof entry.path === 'string' && typeof entry.basis === 'string' && entry.value !== void 0)
           values.set(key(entry.path, entry.basis), decoded$1(entry.value))
       } catch {}
     }

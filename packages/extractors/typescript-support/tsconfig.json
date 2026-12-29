@@ -7,9 +7,11 @@
     "exactOptionalPropertyTypes": false,
     "esModuleInterop": true,
     "resolveJsonModule": true,
-    // The effect-di, nestjs-di and typescript-public-api entries (../<id>/src) import their libraries by their public names: the SDK's
+    // The effect-di, nestjs-di, nestjs-routes and typescript-public-api entries (../<id>/src) import their libraries by their public names: the SDK's
     // source, as scripts/build.mjs bundles it, which imports this package's loader and facts.
     "paths": {
+      "@githubnext/projections-sdk/extractor": ["../../sdk/src/extractor.ts"],
+      "@githubnext/projections-sdk/extractors/nestjs-routes": ["../../sdk/src/extractors/nestjs-routes/library.ts"],
       "@githubnext/projections-sdk/extractors/effect-di": ["../../sdk/src/extractors/effect-di/library.ts"],
       "@githubnext/projections-sdk/extractors/nestjs-di": ["../../sdk/src/extractors/nestjs-di/library.ts"],
       "@githubnext/projections-sdk/extractors/typescript-public-api": ["../../sdk/src/extractors/typescript-public-api/library.ts"],
@@ -18,5 +20,11 @@
       "@githubnext/projections-typescript-support/nestjs": ["./src/nestjs/index.ts"]
     }
   },
-  "include": ["src/**/*.ts", "../effect-di/src/*.ts", "../nestjs-di/src/*.ts", "../typescript-public-api/src/*.ts"]
+  "include": [
+    "src/**/*.ts",
+    "../effect-di/src/*.ts",
+    "../nestjs-di/src/*.ts",
+    "../nestjs-routes/src/*.ts",
+    "../typescript-public-api/src/*.ts"
+  ]
 }
