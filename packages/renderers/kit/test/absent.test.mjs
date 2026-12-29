@@ -7,12 +7,14 @@ import {subjectPresence} from '@githubnext/projections-renderer-sdk/presentation
 import {plain} from './markup.mjs'
 
 const workflow = '.github/workflows/v2-router.yml'
-/** The absent state's heading and sentence, as text. */
-const state = props => {
+/** The absent state's heading and sentence, as text, each path in the first-strong isolates that keep its direction its own. */
+const isolated = props => {
   const markup = renderToStaticMarkup(createElement(AbsentDomain, props))
   const [, title, body] = /<h3>(.*)<\/h3><p>(.*)<\/p>/u.exec(markup) ?? []
   return [plain(title ?? ''), plain(body ?? '').replaceAll('&#x27;', "'")]
 }
+/** The absent state's heading and sentence, as text, without the isolates around each path (`isolated` checks them). */
+const state = props => isolated(props).map(text => text.replaceAll(/[\u2068\u2069]/gu, ''))
 
 test('a pane without what the projection describes says whether the change adds or removes it', () => {
   const added = {change: 'added', missing: {before: [workflow], after: []}}
@@ -20,6 +22,7 @@ test('a pane without what the projection describes says whether the change adds 
     'Workflow not added yet',
     "v2-router.yml doesn't exist at this revision. This change adds it.",
   ])
+  assert.equal(isolated({presence: added, side: 'before', noun: 'workflow'})[1].slice(0, 15), '\u2068v2-router.yml\u2069')
   const removed = {change: 'removed', missing: {before: [], after: [workflow]}}
   assert.deepEqual(state({presence: removed, side: 'after', noun: 'workflow', label: 'Workflow'}), [
     'Workflow removed',

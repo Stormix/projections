@@ -27,36 +27,47 @@ The kit's components read them with `useKitMessage(id)`, which a renderer's own
 components can call too, for example `useKitMessage(statusMessageIds[status])`
 for a change's word. `statusLabels` is still the English.
 
-So far only words without arguments can be replaced. These kit messages take
-arguments, so they stay English until the kit has a message format for them;
-each is listed as a whole sentence with its arguments:
+The kit's words with arguments (a count, a noun, a name) are Unicode
+MessageFormat 2 messages in the same catalog, each a whole sentence:
+`fold.unchanged`, `absent.missing`, `graph.label` and the rest
+(`KitMessageArguments` lists each one's arguments). A renderer replaces one with
+MessageFormat 2 that takes the same arguments, and the kit formats it, its
+plurals and numbers in English, the language of the kit's catalog and of a
+renderer's replacements:
 
-- An absent revision with a noun or named inputs (`AbsentDomain`):
-  `{label} not added yet`, `{label} removed`, `No {noun} at this revision`,
-  `{names} doesn't exist at this revision.` and
-  `{names} don't exist at this revision.`, each followed by
-  `This change adds it.`, `This change adds them.`, `This change removes it.` or
-  `This change removes them.`, and `{count} more` past the names it shows.
-- Folds (`Fold`, `useFolds`): `{count} unchanged {noun}`,
-  `Hide {count} unchanged {noun}`, `Show {label}` and `Hide {label}`, and a fold
-  of mass changes such as `{count} {noun} removed`.
-- A comparison without changes (`NoChanges`): `No {noun} changes` and
-  `No changes tracked by “{title}”`.
-- The graph canvas: `Graph, {count} entities`,
-  `Inspect {count} shared dependencies`,
-  `{count} edge labels had no room: hover an edge for its kinds.`,
-  `{status} · {count}` and `{count} {status}` for identical changes, and its
-  cards' and relationships' accessible names, such as
+```tsx
+export const options: ViewOptions = {
+  messages: {
+    'fold.unchanged': `.input {$count :integer}
+.local $things = {$noun :kit:noun count=$count}
+{{{$count} {$things} sin cambios}}`,
+  },
+}
+```
+
+`:kit:noun` says a noun's form for a count (`1 workflow`, `2 workflows`),
+`:kit:list` joins a list as the language does and `:kit:case` sets the case a
+word starts with; the
+[functions](../design/proposals/internationalization.md#functions) lists them
+all. A replacement that isn't MessageFormat 2, or takes other arguments than the
+English, keeps the English and logs an error; `kitMessageProblems` lists them
+for a renderer's own tests. A renderer's own components format one of them with
+`useKitMessage(id, args)`, whose arguments are typed by the ID, or
+`formatKitMessage(id, args, messages)` outside React. An argument that is data
+(a label, a path) is wrapped in Unicode's first-strong isolates (U+2068 and
+U+2069), so a right-to-left label can't reorder the sentence around it; nouns,
+lists and numbers aren't, so a fold's label keeps its length.
+
+These kit messages with arguments still say their English, until the kit words
+them as messages too; each is listed as a whole sentence with its arguments:
+
+- The graph canvas's cards' and relationships' accessible names, such as
   `Inspect {kind} {label}, {change}, was {before}` and
-  `Inspect relationship {name}, {change}, old endpoints`.
+  `Inspect relationship {name}, {change}, old endpoints`, and a tray's
+  `{count} {status}`.
 - Changed values, for assistive technology: `was {before}, now {after}`,
   `added {value}` and `removed {value}`, and `HttpRoute`'s
   `{status}: method {before} to {after}`.
-- A regenerated passage (`GeneratedText`): `{why}; the wording is the same`.
-- A status of a domain's own words, drawn as one line (`statusLine`):
-  `{first} and {second}`, and `{first}, {second} and {last}` for more. The kit's
-  own renamed and changed status is a whole message
-  (`status.renamed-and-modified`), never two words joined.
 
 Until the kit has that message format
 ([#1903](https://github.com/githubnext/projections/issues/1903)), translating

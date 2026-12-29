@@ -361,3 +361,7 @@ test('the items a changed relationship joins carry its change, so a picture that
     {items: 3, changes: 2},
   )
 })
+
+test("a fold's label still takes a locale where it took one, saying the kit's English", () => {
+  assert.equal(massFoldLabel(48, 'removed', 'table', {singular: 'table', plural: 'tables'}, false, 'en-US'), '48 tables removed')
+})

@@ -126,19 +126,26 @@ MF2 messages in `kitMessages`, each a whole sentence.
   Until slice 3 gives nouns more forms, a noun's `{singular, plural}` maps to
   CLDR's `one` and `other`, in every case.
 - A status joined from several parts (0076) is joined by a message
-  (`status.joined`). Its English keeps today's text exactly: sentence case, and
-  no serial comma (`Moved, minor upgrade and superseded`), so it doesn't use
-  `Intl.ListFormat('en')`, which adds one. Another language's message may format
-  the list with `Intl.ListFormat` for its own punctuation, and keeps each part's
-  own case, since lower-casing every part after the first is English's rule
-  (German capitalizes nouns).
+  (`status.joined`), with `:kit:list` (`Intl.ListFormat`) and `:kit:case` (see
+  [functions](#functions)). Its English keeps today's text exactly: sentence
+  case, and no serial comma (`Moved, minor upgrade and superseded`), so it
+  passes `serial=false`, since `Intl.ListFormat('en')` adds one, and
+  `:kit:case style=sentence`. Another language's message joins the list with its
+  own punctuation, and leaves `:kit:case` out to keep each part's own case,
+  since lower-casing every part after the first is English's rule (German
+  capitalizes nouns).
 - `MountOptions.messages` takes MF2 for the messages with arguments. A
-  replacement whose arguments differ from the English is an error in development
-  and falls back to the English in production.
+  replacement whose arguments differ from the English, or that isn't MF2, is
+  reported as an error (on the console, and by `kitMessageProblems` for a
+  renderer's own tests) and falls back to the English.
 
-Formatting wraps each argument in Unicode's first-strong isolate characters
-(U+2068 and U+2069), so a right-to-left label can't reorder the sentence around
-it. Snapshot and text checks expect them.
+Formatting wraps each argument that is data (a label, a path) in Unicode's
+first-strong isolate characters (U+2068 and U+2069), so a right-to-left label
+can't reorder the sentence around it. Snapshot and text checks expect them.
+Words of the message's own language aren't data, so a noun, a list or a number
+takes the direction of its locale and isn't isolated in a message of the same
+direction: in English, a fold's label keeps its length, which the graph's cards
+are sized by.
 
 A sketch of a fold's message, in English and then in French, whose adjective
 agrees with the noun's gender:
@@ -455,6 +462,34 @@ catalogs (its definitions and custom renderers), the CLI offers the same check.
 **Checks.** The check's own cases: a missing translation is reported and not an
 error; a mismatched argument is an error; a pseudo-locale generated from the
 English is complete.
+
+## Functions
+
+A message's grammar is the translator's: its text, its punctuation, its
+parentheticals and its word order are message text, which each language writes
+its own way. A function exists only for something that varies by language and
+that `Intl` or a noun's grammatical forms already know, so a translator never
+spells out by hand what the platform knows, and no function hides a language's
+choices behind English ones.
+
+<!-- prettier-ignore -->
+| Function | What it does | Built on |
+|---|---|---|
+| `:integer`, `:number` with `.match` | Plurals: a variant per CLDR plural category (`one`, `few`, `many`, `other`) | MF2 built-ins, `Intl.PluralRules` |
+| `:number` options | Compact numbers (`notation=compact`), percentages (`style=percent`) and sizes (`style=unit unit=kilobyte`) | MF2 built-ins, `Intl.NumberFormat` |
+| `:kit:noun` | A noun's form for a count (`count=$count`), and its `case` and `variant` once nouns carry them (slice 3); without a count, its form for one | The noun's forms, `Intl.PluralRules` of the noun's locale |
+| `:kit:gender` | Selects on a noun's grammatical gender | The noun's forms |
+| `:kit:trait` | Selects on any other property a noun's grammar has (`name=animacy`) | The noun's forms |
+| `:kit:list` | Joins a list as the language does: `type` and `style` as `Intl.ListFormat`'s, and `serial=false` for English's `a, b and c` | `Intl.ListFormat` |
+| `:kit:case` | The case a word, or each word of a list, starts with: `style=lower` (acronyms kept), `upper` (a noun that starts a sentence) or `sentence` (the first as it is, the rest lower); a language that keeps each word's case leaves it out | `toLocaleLowerCase`, `toLocaleUpperCase` |
+| `:kit:quote` | The locale's quotation marks around a title, once a message that quotes one (`no-changes.title`) needs them | `Intl.Locale` and CLDR's delimiters |
+
+A thin `:kit:` wrapper around `:number` is added only if the kit's own rounding
+needs one. An identifier inside a message's text is MF2 markup
+(`{#code}…{/code}`), which a component draws as an element, never a function; a
+list of them, such as the files an absent revision misses, is a `:kit:list`
+whose items are the elements a component draws. The kit, its renderers and the
+host format with these functions and no others.
 
 ## Open questions
 

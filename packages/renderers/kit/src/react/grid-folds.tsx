@@ -5,6 +5,8 @@ import {createContext, use, useCallback, useId, useLayoutEffect, useMemo, useRef
 import type {SummaryNoun} from '@githubnext/projections-renderer-sdk/protocol'
 import {entityAliasesAttribute} from '@githubnext/projections-renderer-sdk/interactions'
 import {massFoldLabel, massFoldMinimum, massFoldPrefix, type MassStatus} from '../mass-fold.js'
+import type {KitMessages} from '../messages.js'
+import {useKitMessages} from './messages.js'
 import {foldPrefix} from '../scope-parts.js'
 import {changeMark} from '../diff/model.js'
 import {cardMarks} from './card-marks.js'
@@ -67,6 +69,7 @@ function gridFolds(
   read: {entries: readonly GridEntry[]; scoped: boolean},
   open: ReadonlySet<string>,
   noun: (kind: string) => SummaryNoun | undefined,
+  messages: KitMessages,
 ): Map<string, GridFold> {
   const byCard = new Map<string, GridFold>()
   const fold = (
@@ -103,7 +106,7 @@ function gridFolds(
     const [first] = cards
     if (first === undefined || cards.length < massFoldMinimum) continue
     const id = `${massFoldPrefix}${status}:${kind}:${first.id}`
-    fold(id, 'mass', status, cards, massFoldLabel(cards.length, status, kind, noun(kind), open.has(id)))
+    fold(id, 'mass', status, cards, massFoldLabel(cards.length, status, kind, noun(kind), open.has(id), messages))
   }
   if (read.scoped) return byCard
   let run: GridCard[] = []
@@ -165,7 +168,8 @@ export function useGridFolds(): {folds: GridFolds; attach: RefObject<HTMLUListEl
       }),
     [],
   )
-  const byId = useMemo(() => gridFolds(read, open, noun), [read, open, noun])
+  const messages = useKitMessages()
+  const byId = useMemo(() => gridFolds(read, open, noun, messages), [read, open, noun, messages])
   const foldOf = useCallback((id: string) => byId.get(id), [byId])
   const folds = useMemo(() => ({foldOf, toggle}), [foldOf, toggle])
   return {folds, attach}

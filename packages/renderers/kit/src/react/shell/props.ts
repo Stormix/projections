@@ -340,8 +340,9 @@ export interface MountOptions {
   /**
    * The renderer's own wording of the kit's fixed words, by ID (`kitMessages`, `KitMessageId`): the table's `Change`
    * heading, the status words (`status.added`), an absent revision's titles and the rest. Each ID left out keeps its
-   * English. The kit's components read them through `useKitMessage`. Only words without arguments can be replaced so
-   * far: words with a count, a name or a noun in them stay English.
+   * English. The kit's components read them through `useKitMessage`. A message with arguments (`KitMessageArguments`:
+   * a count, a noun, a name) is replaced with MessageFormat 2 that takes the same arguments; one that doesn't keeps its
+   * English and logs an error (`kitMessageProblems`).
    *
    * ```tsx
    * mountRenderer(View, {name: 'catalog', capabilities, messages: {'status.added': 'Añadido', 'table.change-heading': 'Cambio'}})

@@ -1,23 +1,20 @@
 // A change's status as it is drawn: one icon and one string (decision 0076).
 import type {StatusPart} from './emphasis.js'
-import {isKitMessageId, kitMessages, type KitMessages} from './messages.js'
-
-/** A later word in a joined status, its capital dropped unless it is an acronym's (`MCP`) and so stays. */
-function continued(label: string): string {
-  if (/^\p{Lu}\p{Lu}/u.test(label)) return label
-  else return `${label.charAt(0).toLowerCase()}${label.slice(1)}`
-}
+import {formatKitMessage, isKitMessageId, kitMessages, kitWord, type KitMessages} from './messages.js'
 
 /**
- * Status words as one string in sentence case: one as it is, two joined with "and" (`Superseded and modified`), more
- * with commas before the last "and" (`Moved, replace and import`). A word repeated is said once.
+ * Status words as one string, joined by the kit's `status.joined` in `messages` (its English by default): in English, in
+ * sentence case, one as it is, two joined with "and" (`Superseded and modified`), more with commas before the last
+ * "and" (`Moved, replace and import`), each word after the first lower-cased unless it starts an acronym (`MCP`). A word
+ * repeated is said once.
  */
-export function joinStatusLabels(labels: readonly string[]): string {
-  const [first, ...rest] = [...new Set(labels)]
+export function joinStatusLabels(labels: readonly string[], messages: KitMessages = kitMessages): string {
+  const parts = [...new Set(labels)]
+  const [first] = parts
   if (first === undefined) return ''
-  if (!rest.length) return first
-  const later = rest.map(continued)
-  return `${[first, ...later.slice(0, -1)].join(', ')} and ${later.at(-1) ?? ''}`
+  if (parts.length === 1) return first
+  // A status's words, which the list says as words rather than isolating them as data.
+  else return formatKitMessage('status.joined', {parts: parts.map(kitWord)}, messages)
 }
 
 /** Whether `statusLine`'s second argument is the kit's words (`KitMessages`), not an index. */
@@ -43,7 +40,8 @@ function renamedAnd(parts: readonly StatusPart[], messages: KitMessages): string
  * A status as it is drawn: one icon and one string. A lone part is itself; several (a renamed and modified item, a
  * domain's own two words) become one, with the last part's change (its hue), icon and glyph, which says what happened
  * to the item's content, as `ChangeGlyph` shows it, and its words: the kit's whole message for its own renamed and
- * changed parts in `messages` (the kit's English by default), else every part's words joined (`joinStatusLabels`). It
+ * changed parts in `messages` (the kit's English by default), else every part's words joined (`joinStatusLabels`, by
+ * `status.joined`). It
  * explains the change when any part does. Undefined for none.
  */
 export function statusLine(parts: readonly StatusPart[]): StatusPart | undefined
@@ -59,7 +57,12 @@ export function statusLine(parts: readonly StatusPart[], given?: unknown): Statu
       status: last.status,
       glyph: last.glyph,
       icon: last.icon,
-      label: renamedAnd(parts, messages) ?? joinStatusLabels(parts.map(part => part.label)),
+      label:
+        renamedAnd(parts, messages) ??
+        joinStatusLabels(
+          parts.map(part => part.label),
+          messages,
+        ),
       ...(parts.some(part => part.explainsChange) ? {explainsChange: true} : {}),
     }
   }

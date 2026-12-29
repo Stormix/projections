@@ -4,6 +4,7 @@ import {useLayoutEffect, useRef, useState, type RefObject} from 'react'
 import type {TransitionEdge, TransitionNode} from '../../graph-transition.js'
 import {Interactive, useStageInsetBottom} from '../shell/frame.js'
 import {useKitMessages} from '../messages.js'
+import {formatKitMessage} from '../../messages.js'
 import {displayed} from './cards.js'
 
 /**
@@ -59,7 +60,7 @@ export function GraphFooter(props: {
         <Interactive>
           <div className="shared-routes">
             <button type="button" aria-expanded={sharedOpen} onClick={() => setSharedOpen(open => !open)} data-projections-control="">
-              <span className="pk-label">Inspect {shared.length} shared dependencies</span>
+              <span className="pk-label">{formatKitMessage('graph.inspect-shared', {count: shared.length}, messages)}</span>
             </button>
             {sharedOpen && (
               <ul className="shared-routes-list" aria-label={messages['graph.shared-dependencies']}>

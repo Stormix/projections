@@ -3780,11 +3780,6 @@
       "count": 1
     }
   },
-  "packages/renderers/kit/src/mass-fold/model.ts": {
-    "ternaries/no-returned-after-if": {
-      "count": 1
-    }
-  },
   "packages/renderers/kit/src/palette.ts": {
     "@typescript-eslint/no-unsafe-type-assertion": {
       "count": 7
@@ -3795,7 +3790,7 @@
   },
   "packages/renderers/kit/src/react/absent.tsx": {
     "ternaries/no-returned-after-if": {
-      "count": 2
+      "count": 1
     }
   },
   "packages/renderers/kit/src/react/components.tsx": {
@@ -4019,10 +4014,7 @@
   },
   "packages/renderers/kit/src/scope-parts.ts": {
     "@typescript-eslint/no-non-null-assertion": {
-      "count": 7
-    },
-    "ternaries/no-returned-after-if": {
-      "count": 2
+      "count": 6
     }
   },
   "packages/renderers/kit/src/scope.ts": {

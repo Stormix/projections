@@ -878,6 +878,26 @@ filterFrame(frame: PresentationFrame, state: Pick<ViewerState, "kind" | "search"
 never drawn dangling; a relationship that doesn't match stays when both its endpoints are kept. Other fields are
 unchanged.
 
+### `formatMessage`
+
+```ts
+formatMessage(source: string, locale: string, args?: Readonly<Record<string, unknown>>): string
+```
+
+`source`, a MessageFormat 2 message, formatted in `locale` with `args`, and the `kit` functions (`messageFunctions`).
+Each argument but a word of a known language (`:kit:noun`, `:kit:list`, a number, a `MessageWord`) is wrapped in Unicode's
+first-strong isolates (U+2068 and U+2069), so a right-to-left label can't reorder the sentence around it.
+
+### `formatMessageParts`
+
+```ts
+formatMessageParts(source: string, locale: string, args?: Readonly<Record<string, unknown>>): Array<MessagePiece>
+```
+
+`formatMessage`'s pieces: the message's text, and each argument given as anything but text (an element) as itself,
+in order, so a component can draw elements inside a message. An element is isolated as any other argument is, by the
+first-strong isolates in the text around it: an inline element is no bidirectional boundary of its own.
+
 ### `FrameOptions`
 
 ```ts
@@ -1220,6 +1240,119 @@ Whether a row passes the viewer's filters: its `status` equals `state.status` (u
 `state.kind` (unless empty), and either version's ID, label, kind or JSON `data` contains the trimmed `state.search`,
 ignoring case (an empty search matches).
 
+### `messageArguments`
+
+```ts
+messageArguments(source: string): ReadonlySet<string>
+```
+
+The arguments `source` takes, by name (`count` and `noun` for `{$count} unchanged {$noun :kit:noun}`), not the names
+it declares itself (`.local`). Throws a `MessageSyntaxError` when `source` isn't a MessageFormat 2 message.
+
+### `messageFunctions`
+
+```ts
+messageFunctions: Readonly<Record<string, MessageFunction<string>>>
+```
+
+The `kit` namespace's message functions, which every message the kit or a host formats may use: `:kit:noun`,
+`:kit:gender`, `:kit:trait`, `:kit:list` and `:kit:case`, and MF2's `:string`, which knows a `MessageWord`'s direction.
+
+### `MessageNoun`
+
+```ts
+type MessageNoun = NounData | string
+```
+
+A noun a message words (`:kit:noun`): its form for one item and for any other count, and, where the language has
+them, its grammatical gender (`:kit:gender`) and other traits its grammar selects on, such as animacy (`:kit:trait`).
+A string is a noun with one form for every count.
+
+### `MessagePiece`
+
+```ts
+type MessagePiece = { type: "text"; value: string } | { type: "value"; value: unknown }
+```
+
+One piece of a formatted message (`formatMessageParts`): its own text, or an argument's value as it was given.
+
+### `messageWord`
+
+```ts
+messageWord(text: string, locale: string): MessageWord
+```
+
+`text`, in `locale`, as an argument a message says in that language's direction (`MessageWord`).
+
+### `MessageWord`
+
+```ts
+class MessageWord extends String<MessageWord>
+```
+
+Text in a language a message knows, such as another of the catalog's messages (a fold's label in `Show {$label}`):
+an argument said in its language's direction, so it isn't isolated in a message of the same direction, where text of
+unknown direction (a label, a path) is. Make one with `messageWord`.
+
+| Member | Signature | Description |
+|---|---|---|
+| `[ Symbol . iterator ]` | `[ Symbol . iterator ](): StringIterator<string>` |  |
+| `[number]` | `readonly [key: number]: string` |  |
+| `anchor` | `anchor(name: string): string` |  |
+| `at` | `at(index: number): string \| undefined` |  |
+| `big` | `big(): string` |  |
+| `blink` | `blink(): string` |  |
+| `bold` | `bold(): string` |  |
+| `charAt` | `charAt(pos: number): string` |  |
+| `charCodeAt` | `charCodeAt(index: number): number` |  |
+| `codePointAt` | `codePointAt(pos: number): number \| undefined` |  |
+| `concat` | `concat(...strings: Array<string>): string` |  |
+| `constructor` | `new (text: string, locale: string): MessageWord` |  |
+| `endsWith` | `endsWith(searchString: string, endPosition?: number): boolean` |  |
+| `fixed` | `fixed(): string` |  |
+| `fontcolor` | `fontcolor(color: string): string` |  |
+| `fontsize` | `fontsize(size: number): string; fontsize(size: string): string` |  |
+| `fromCharCode` | `static fromCharCode(...codes: Array<number>): string` |  |
+| `fromCodePoint` | `static fromCodePoint(...codePoints: Array<number>): string` |  |
+| `includes` | `includes(searchString: string, position?: number): boolean` |  |
+| `indexOf` | `indexOf(searchString: string, position?: number): number` |  |
+| `italics` | `italics(): string` |  |
+| `lastIndexOf` | `lastIndexOf(searchString: string, position?: number): number` |  |
+| `length` | `readonly length: number` |  |
+| `link` | `link(url: string): string` |  |
+| `locale` | `readonly locale: string` | The BCP 47 locale the text is in. |
+| `localeCompare` | `localeCompare(that: string): number; localeCompare(that: string, locales?: Array<string> \| string, options?: CollatorOptions): number; localeCompare(that: string, locales?: LocalesArgument, options?: CollatorOptions): number` |  |
+| `match` | `match(regexp: RegExp \| string): RegExpMatchArray \| null; match(matcher: { [ Symbol . match ](string: string): RegExpMatchArray \| null }): RegExpMatchArray \| null` |  |
+| `matchAll` | `matchAll(regexp: RegExp): RegExpStringIterator<RegExpExecArray>` |  |
+| `normalize` | `normalize(form: "NFC" \| "NFD" \| "NFKC" \| "NFKD"): string; normalize(form?: string): string` |  |
+| `padEnd` | `padEnd(maxLength: number, fillString?: string): string` |  |
+| `padStart` | `padStart(maxLength: number, fillString?: string): string` |  |
+| `raw` | `static raw(template: { raw: ArrayLike<string> \| ReadonlyArray<string> }, ...substitutions: Array<any>): string` |  |
+| `repeat` | `repeat(count: number): string` |  |
+| `replace` | `replace(searchValue: RegExp \| string, replaceValue: string): string; replace(searchValue: RegExp \| string, replacer: (substring: string, ...args: Array<any>) => string): string; replace(searchValue: { [ Symbol . replace ](string: string, replaceValue: string): string }, replaceValue: string): string; replace(searchValue: { [ Symbol . replace ](string: string, replacer: (substring: string, ...args: Array<any>) => string): string }, replacer: (substring: string, ...args: Array<any>) => string): string` |  |
+| `replaceAll` | `replaceAll(searchValue: RegExp \| string, replaceValue: string): string; replaceAll(searchValue: RegExp \| string, replacer: (substring: string, ...args: Array<any>) => string): string` |  |
+| `search` | `search(regexp: RegExp \| string): number; search(searcher: { [ Symbol . search ](string: string): number }): number` |  |
+| `slice` | `slice(start?: number, end?: number): string` |  |
+| `small` | `small(): string` |  |
+| `split` | `split(separator: RegExp \| string, limit?: number): Array<string>; split(splitter: { [ Symbol . split ](string: string, limit?: number): Array<string> }, limit?: number): Array<string>` |  |
+| `startsWith` | `startsWith(searchString: string, position?: number): boolean` |  |
+| `strike` | `strike(): string` |  |
+| `sub` | `sub(): string` |  |
+| `substr` | `substr(from: number, length?: number): string` |  |
+| `substring` | `substring(start: number, end?: number): string` |  |
+| `sup` | `sup(): string` |  |
+| `toLocaleLowerCase` | `toLocaleLowerCase(locales?: Array<string> \| string): string; toLocaleLowerCase(locales?: LocalesArgument): string` |  |
+| `toLocaleUpperCase` | `toLocaleUpperCase(locales?: Array<string> \| string): string; toLocaleUpperCase(locales?: LocalesArgument): string` |  |
+| `toLowerCase` | `toLowerCase(): string` |  |
+| `toString` | `toString(): string` |  |
+| `toUpperCase` | `toUpperCase(): string` |  |
+| `trim` | `trim(): string` |  |
+| `trimEnd` | `trimEnd(): string` |  |
+| `trimLeft` | `trimLeft(): string` |  |
+| `trimRight` | `trimRight(): string` |  |
+| `trimStart` | `trimStart(): string` |  |
+| `valueOf` | `valueOf(): string` |  |
+
 ### `motionWindow`
 
 ```ts
@@ -1317,6 +1450,21 @@ normalizedRuns(runs: ReadonlyArray<LabelRun>): Array<LabelRun>
 ```
 
 Runs with no empty text, and neighbours in one format joined into one run.
+
+### `NounData`
+
+```ts
+interface NounData
+```
+
+A noun's words and grammar, as a message reads them (see `MessageNoun`).
+
+| Member | Signature | Description |
+|---|---|---|
+| `gender` | `gender?: string \| undefined` | Its grammatical gender, as the language's messages name it (`masculine`, `feminine`). |
+| `plural` | `plural: string` | Its form for any other count, CLDR's `other`. |
+| `singular` | `singular: string` | Its form for one item, CLDR's `one`. |
+| `traits` | `traits?: Readonly<Record<string, string>> \| undefined` | Any other property its language's grammar selects on, by name: `{animacy: 'animate'}`. |
 
 ### `numberValue`
 

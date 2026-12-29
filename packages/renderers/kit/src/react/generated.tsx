@@ -15,6 +15,7 @@ import {ReplacedBy} from './replaced-by.js'
 import {touchingReplacement} from '../diff/replaced-by.js'
 import {Interactive} from './shell/frame.js'
 import {useKitMessages} from './messages.js'
+import {formatKitMessage} from '../messages.js'
 
 /**
  * A word diff's run as the passage draws it: shared text plain, removed text struck through, added text inserted,
@@ -188,7 +189,7 @@ export function GeneratedText({
     <div className="pk-generated" data-generated="changed" role="group" aria-labelledby={id}>
       {label}
       <div className="pk-generated-why">
-        <Prose>{same ? `${words}; the wording is the same` : words}</Prose>
+        <Prose>{same ? formatKitMessage('generated.same-wording', {why: words}, messages) : words}</Prose>
       </div>
       {runs ? (
         <Stack

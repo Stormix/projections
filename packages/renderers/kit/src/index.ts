@@ -38,7 +38,17 @@ export * from './morph-clearance.js'
 export * from './padded-morph.js'
 export type * from './graph-transition.js'
 export * from './emphasis.js'
-export {kitMessages, type KitMessageId, type KitMessages} from './messages.js'
+export {
+  formatKitMessage,
+  kitMessageProblems,
+  kitWord,
+  kitMessages,
+  type KitMessageArguments,
+  type KitMessageId,
+  type KitMessages,
+  type KitMessageWithArguments,
+  type KitWordId,
+} from './messages.js'
 export * from './domain.js'
 export * from './diff/model.js'
 export * from './diff/fields.js'

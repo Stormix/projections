@@ -1,4 +1,6 @@
 // Counts and kinds in words.
+import type {SummaryNoun} from '@githubnext/projections-renderer-sdk/protocol'
+import {formatKitMessage, kitMessages, type KitMessages} from './messages.js'
 
 /** `count` and its noun, in the locale's digits: `1 package`, `3 packages`. Both words are the caller's: none is derived. */
 export function countText(count: number, singular: string, plural: string, locale?: string): string {
@@ -7,6 +9,16 @@ export function countText(count: number, singular: string, plural: string, local
 
 /** `count` items of `kind`, as every count of Projections says it (the SDK's `kindCountText`). */
 export {kindCountText} from '@githubnext/projections-renderer-sdk/presentation'
+
+/**
+ * `count` items of `kind` in the kit's `messages` (its English by default): in the kind's declared words (`noun`),
+ * `3 packages` (`count.noun`), else the kind as written, `service (3)` (`count.kind`); in English, what `kindCountText`
+ * says.
+ */
+export function kindCountWords(count: number, kind: string, noun: SummaryNoun | undefined, messages: KitMessages = kitMessages): string {
+  if (noun) return formatKitMessage('count.noun', {count, noun}, messages)
+  else return formatKitMessage('count.kind', {count, kind}, messages)
+}
 
 /**
  * The attribute of an element whose header shows how many items it lists, with that count (`Group`'s `count`): the

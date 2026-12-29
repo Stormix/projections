@@ -6,6 +6,7 @@ import {foldMassChanges, foldMassSteps, type MassFold, type MassFoldOptions} fro
 import type {ComparisonModel} from '../model.js'
 import type {EmphasisOf} from '../emphasis.js'
 import {useKindNoun} from './kind-nouns.js'
+import {useKitMessages} from './messages.js'
 import type {RendererProps} from './shell/props.js'
 
 const none: ReadonlySet<string> = new Set()
@@ -48,20 +49,18 @@ export interface FoldedProps<P, F> {
  * database schema's tables, by status and kind alone (`MassFoldOptions.byNeighbours`). A single revision folds nothing.
  */
 export function useMassFolds<
-  P extends Pick<
-    RendererProps,
-    'model' | 'schedule' | 'emphasis' | 'selectedId' | 'focusRequest' | 'onSelect' | 'comparing' | 'locale' | 'scope'
-  >,
+  P extends Pick<RendererProps, 'model' | 'schedule' | 'emphasis' | 'selectedId' | 'focusRequest' | 'onSelect' | 'comparing' | 'scope'>,
 >(
   props: P,
   document: unknown = props.scope?.all ?? props.model,
   {byNeighbours = true}: Pick<MassFoldOptions, 'byNeighbours'> = {},
 ): MassFolding<P> {
   const noun = useKindNoun()
-  const {model, comparing, locale} = props
+  const messages = useKitMessages()
+  const {model, comparing} = props
   const fold = useCallback(
-    (open: ReadonlySet<string>) => (comparing ? foldMassChanges(model, {open, noun, locale, byNeighbours}) : undefined),
-    [comparing, model, noun, locale, byNeighbours],
+    (open: ReadonlySet<string>) => (comparing ? foldMassChanges(model, {open, noun, messages, byNeighbours}) : undefined),
+    [comparing, model, noun, messages, byNeighbours],
   )
   return useFolds(props, document, fold)
 }

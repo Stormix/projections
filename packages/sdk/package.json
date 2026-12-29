@@ -105,6 +105,7 @@
   "dependencies": {
     "elkjs": "^0.12.1",
     "lucide": "^1.64.0",
+    "messageformat": "^4.1.0",
     "perfect-arrows": "^0.3.7",
     "typebox": "^1.4.3"
   },

@@ -120,7 +120,7 @@ test('a revision without the workflow says the change adds or removes it, not th
   const added = await open(page, absent, fixture('delivery/after'), 'before')
   const before = added.frame.locator('[data-presence]')
   await expect(before.locator('h3')).toHaveText('Workflow not added yet')
-  await expect(before.locator('p')).toHaveText("delivery.yml doesn't exist at this revision. This change adds it.")
+  await expect(before.locator('p')).toHaveText("\u2068delivery.yml\u2069 doesn't exist at this revision. This change adds it.")
   await expect(before.locator('code')).toHaveAttribute('title', '.github/workflows/delivery.yml')
   await expect(added.frame.getByText('No jobs')).toHaveCount(0)
   // An absent side takes none of the held pane's change marks.
@@ -128,11 +128,11 @@ test('a revision without the workflow says the change adds or removes it, not th
   const removed = await open(page, fixture('delivery/before'), absent, 'after')
   const after = removed.frame.locator('[data-presence]')
   await expect(after.locator('h3')).toHaveText('Workflow removed')
-  await expect(after.locator('p')).toHaveText("delivery.yml doesn't exist at this revision. This change removes it.")
+  await expect(after.locator('p')).toHaveText("\u2068delivery.yml\u2069 doesn't exist at this revision. This change removes it.")
   await expect(removed.frame.locator('[data-change], [data-change-hue]')).toHaveCount(0)
   const one = await open(page, absent, absent, 'one')
   await expect(one.frame.locator('[data-presence] h3')).toHaveText('No workflow at this revision')
-  await expect(one.frame.locator('[data-presence] p')).toHaveText("delivery.yml doesn't exist at this revision.")
+  await expect(one.frame.locator('[data-presence] p')).toHaveText("\u2068delivery.yml\u2069 doesn't exist at this revision.")
   // The diff draws the workflow arriving: every card, added.
   const diff = await open(page, absent, fixture('delivery/after'), 'diff')
   expect((await layout(diff)).cards.length).toBeGreaterThan(0)

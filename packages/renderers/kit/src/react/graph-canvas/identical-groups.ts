@@ -5,7 +5,9 @@ import type {Entity} from '@githubnext/projections-schemas'
 import {foldIdenticalChanges, type IdenticalFold} from '../../change-groups/fold.js'
 import {identicalChangeGroups} from '../../change-groups/rule.js'
 import {isIdenticalGroup} from '../../change-groups/model.js'
-import {statusGlyphs, statusIcons, statusLabels, type StatusPart} from '../../emphasis.js'
+import {statusGlyphs, statusIcons, type StatusPart} from '../../emphasis.js'
+import {formatKitMessage, type KitMessages} from '../../messages.js'
+import {useKitMessages} from '../messages.js'
 import type {TransitionNode} from '../../graph-transition.js'
 import {useKindNoun} from '../kind-nouns.js'
 import {useFolds} from '../mass-folds.js'
@@ -13,17 +15,17 @@ import {useCanvasFolds} from './mass-folds.js'
 import type {GraphCanvasProps} from './props.js'
 
 /**
- * A group of relationships' status: their change, counted (`Added · 40`). Its card stands for the unchanged items at
- * the members' other ends, so the card itself is neutral (`holdsChanges`) and its status says what it holds.
+ * A group of relationships' status: their change, counted (`Added · 40`, `graph.status-count`). Its card stands for the
+ * unchanged items at the members' other ends, so the card itself is neutral (`holdsChanges`) and its status says what
+ * it holds.
  */
-function heldStatus(fold: IdenticalFold, locale: string): StatusPart[] {
-  const count = fold.group.changes.length.toLocaleString(locale)
+function heldStatus(fold: IdenticalFold, messages: KitMessages): StatusPart[] {
   return [
     {
       status: fold.status,
       glyph: statusGlyphs[fold.status],
       icon: statusIcons[fold.status],
-      label: `${statusLabels[fold.status]} · ${count}`,
+      label: formatKitMessage('graph.status-count', {count: fold.group.changes.length, status: fold.status}, messages),
     },
   ]
 }
@@ -39,12 +41,13 @@ export function useIdenticalGroups(props: GraphCanvasProps): GraphCanvasProps {
   const document = props.scope?.all ?? props.source ?? props.model
   const grouping = props.groupIdenticalChanges !== false && props.scope !== undefined && props.comparing
   const noun = useKindNoun()
-  const {model, locale} = props
+  const messages = useKitMessages()
+  const {model} = props
   // The groups depend on the model alone: opening or closing one draws them again without finding them again.
   const groups = useMemo(() => (grouping ? identicalChangeGroups(model) : undefined), [grouping, model])
   const fold = useCallback(
-    (open: ReadonlySet<string>) => groups && foldIdenticalChanges(model, groups, {open, noun, locale}),
-    [groups, model, noun, locale],
+    (open: ReadonlySet<string>) => groups && foldIdenticalChanges(model, groups, {open, noun, messages}),
+    [groups, model, noun, messages],
   )
   const folding = useFolds(props, document, fold)
   const drawn = useCanvasFolds(props, document, folding, isIdenticalGroup)
@@ -61,7 +64,7 @@ export function useIdenticalGroups(props: GraphCanvasProps): GraphCanvasProps {
     holdsChanges: (id: string) => held(id) || (holdsChanges?.(id) ?? false),
     describeStatus: (node: TransitionNode) => {
       const group = folds.get(node.id)
-      return group?.collection === 'relationships' ? heldStatus(group, locale) : describeStatus?.(node)
+      return group?.collection === 'relationships' ? heldStatus(group, messages) : describeStatus?.(node)
     },
   }
 }

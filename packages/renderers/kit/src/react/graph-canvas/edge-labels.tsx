@@ -7,6 +7,8 @@ import {pathPrecision} from '../../constants.js'
 import {changeTextFill} from '../../emphasis.js'
 import {useRef, type CSSProperties} from 'react'
 import {useFilteredWith} from './filtered-with.js'
+import {formatKitMessage} from '../../messages.js'
+import {useKitMessages} from '../messages.js'
 
 /**
  * A part's paint: muted text by its class, or its change hue blended in by its emphasis (`changeTextFill`), with the
@@ -106,7 +108,9 @@ function inkStyle(ink: string | undefined): (CSSProperties & Record<'--pk-edge-l
  * while it has nothing to say, so the stage never resizes as it plays.
  */
 export function EdgeLabelNote({hidden, reserved}: {hidden: readonly EdgeLabel[]; reserved: boolean}) {
+  const messages = useKitMessages()
   const count = hidden.length
+  const noRoomNote = (labels: number) => formatKitMessage('graph.labels-without-room', {count: labels}, messages)
   if (!count && !reserved) return null
   if (!count) {
     return (
@@ -125,9 +129,4 @@ export function EdgeLabelNote({hidden, reserved}: {hidden: readonly EdgeLabel[];
       {noRoomNote(count)}
     </div>
   )
-}
-
-/** What the note says of `count` labels that had no room. */
-function noRoomNote(count: number): string {
-  return `${count} edge ${count === 1 ? 'label' : 'labels'} had no room: hover an edge for its kinds.`
 }

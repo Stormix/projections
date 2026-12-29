@@ -6,6 +6,8 @@ import type {EntityChange} from '@githubnext/projections-renderer-sdk/presentati
 import type {GraphAnchor, GraphCanvasProps} from './props.js'
 import {isNeighbourGroup} from '../../scope-neighbourhood.js'
 import type {ComparisonModel} from '../../model.js'
+import {formatKitMessage, kitWord, type KitMessages} from '../../messages.js'
+import {useKitMessages} from '../messages.js'
 
 /**
  * The canvas's props with the Changes scope's neighbour groups drawn as cards (`ScopeView.groups`): a group's card and
@@ -27,6 +29,7 @@ export function useNeighbourGroups(props: GraphCanvasProps): GraphCanvasProps {
   // The selection drawn when a group was folded, and the model then: cleared once the folded model no longer draws it.
   const folding = useRef<{id: string; model: ComparisonModel}>(undefined)
   const {model, selectedId, onSelect: select} = props
+  const messages = useKitMessages()
   useEffect(() => {
     const fold = folding.current
     if (!fold || model === fold.model) return
@@ -48,7 +51,8 @@ export function useNeighbourGroups(props: GraphCanvasProps): GraphCanvasProps {
       syntheticAction: (entity: Entity) => {
         if (!isNeighbourGroup(entity.id)) return syntheticAction?.(entity)
         const open = entity.data?.open === true
-        return {label: open ? `Hide ${entity.label.replace(/^Unchanged: /u, '')}` : `Show ${entity.label}`, expanded: open}
+        const label = open ? hideLabel(entity, messages) : formatKitMessage('fold.show', {label: kitWord(entity.label)}, messages)
+        return {label, expanded: open}
       },
       compact: (row: EntityChange<Entity>) => isNeighbourGroup(row.id) || (compact?.(row) ?? false),
       onSelect: (id: string | null) => {
@@ -69,10 +73,17 @@ export function useNeighbourGroups(props: GraphCanvasProps): GraphCanvasProps {
         scope.collapse([group])
       },
     }
-  }, [props, scope, groups, anchor])
+  }, [props, scope, groups, anchor, messages])
 }
 
 /** Whether a model draws a row: one of its entities or relationships. */
 function draws(model: ComparisonModel, id: string): boolean {
   return model.entities.some(row => row.id === id) || model.relationships.some(row => row.id === id)
+}
+
+/** What an open group's control says: its card's `data.hide`, worded whole when it was made, else `Hide` and its label. */
+function hideLabel(entity: Entity, messages: KitMessages): string {
+  const hide = entity.data?.hide
+  if (typeof hide === 'string') return hide
+  else return formatKitMessage('fold.hide', {label: kitWord(entity.label)}, messages)
 }

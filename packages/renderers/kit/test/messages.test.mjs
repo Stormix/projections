@@ -2,7 +2,14 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {describeChange, kitMessages, shownStatusParts, statusLabels, statusLine, statusParts} from '../dist/index.js'
 import {statusRoom} from '../dist/react/messages.js'
-import {kitMessageIds, resolveKitMessages} from '../dist/messages.js'
+import {formatKitMessage, kitMessageIds, kitWord, kitMessageProblems, resolveKitMessages, takesArguments} from '../dist/messages.js'
+import {foldLabel} from '../dist/policy.js'
+import {massFoldLabel} from '../dist/mass-fold.js'
+import {identicalGroupLabel} from '../dist/change-groups.js'
+import {messageArguments} from '@githubnext/projections-renderer-sdk/presentation'
+
+/** Text without the isolates formatting wraps data arguments in (U+2068, U+2069). */
+const plain = text => text.replaceAll(/[\u2068\u2069]/gu, '')
 
 test("every one of the kit's words has a stable ID and an English default", () => {
   assert.ok(kitMessageIds.length > 0)
@@ -41,7 +48,7 @@ test("a renamed and changed status is drawn as the kit's whole message in the re
   assert.equal(statusLine(statusParts(change, messages), messages)?.label, 'Renombrado y modificado')
   // In English it says what joining the words says.
   assert.equal(statusLine(statusParts(change))?.label, 'Renamed and modified')
-  // A domain's own words are joined, in English, until the kit has a message format.
+  // A domain's own words are joined by `status.joined`, in English where the renderer doesn't word it.
   const domain = [
     {status: 'renamed', glyph: '→', icon: 'moved', label: 'Moved'},
     {status: 'modified', glyph: '~', icon: 'modified', label: 'Superseded'},
@@ -86,4 +93,93 @@ test("the exported status words are the catalog's English", () => {
     renamed: kitMessages['status.renamed'],
     unchanged: kitMessages['status.unchanged'],
   })
+})
+
+test("every one of the kit's messages parses as MessageFormat 2", () => {
+  for (const id of kitMessageIds) assert.doesNotThrow(() => messageArguments(kitMessages[id]), id)
+})
+
+test("the kit's messages with arguments say today's English, isolates aside", () => {
+  const noun = {singular: 'workflow', plural: 'workflows'}
+  const english = [
+    ['absent.noun-not-added-yet', {label: 'Workflow'}, 'Workflow not added yet'],
+    ['absent.noun-removed', {label: 'Workflow'}, 'Workflow removed'],
+    ['absent.noun-not-in-revision', {noun: 'workflow'}, 'No workflow at this revision'],
+    ['absent.missing', {count: 1, change: 'adds', names: ['a.yml']}, "a.yml doesn't exist at this revision. This change adds it."],
+    ['absent.missing', {count: 2, change: 'removes', names: ['a', 'b']}, "a and b don't exist at this revision. This change removes them."],
+    ['absent.missing', {count: 9, change: 'none', names: ['a', 'b', '7 more']}, "a, b and 7 more don't exist at this revision."],
+    ['absent.more', {count: 7}, '7 more'],
+    ['fold.unchanged', {count: 1, noun}, '1 unchanged workflow'],
+    ['fold.hide-unchanged', {count: 12, noun}, 'Hide 12 unchanged workflows'],
+    ['fold.unchanged-kind', {count: 3, kind: 'service'}, 'service (3) unchanged'],
+    ['fold.hide-unchanged-kind', {count: 3, kind: 'service'}, 'Hide unchanged service (3)'],
+    ['fold.unchanged-kinds', {counts: ['6 columns', '1 primary key', 'index (2)']}, 'Unchanged: 6 columns, 1 primary key and index (2)'],
+    ['fold.hide-kinds', {counts: ['6 columns', 'index (2)']}, 'Hide 6 columns and index (2)'],
+    ['fold.changed', {count: 48, noun, status: 'removed'}, '48 workflows removed'],
+    ['fold.hide-changed', {count: 48, noun, status: 'added'}, 'Hide 48 added workflows'],
+    ['fold.changed-kind', {count: 5, kind: 'job', status: 'modified'}, 'job (5) modified'],
+    ['fold.hide-changed-kind', {count: 5, kind: 'job', status: 'modified'}, 'Hide modified job (5)'],
+    ['fold.show', {label: '12 unchanged workflows'}, 'Show 12 unchanged workflows'],
+    ['fold.hide', {label: '95 more tools'}, 'Hide 95 more tools'],
+    ['count.noun', {count: 1, noun}, '1 workflow'],
+    ['count.kind', {count: 40, kind: 'route'}, 'route (40)'],
+    ['no-changes.noun', {noun}, 'No workflow changes'],
+    ['no-changes.title', {title: 'CI'}, 'No changes tracked by “CI”'],
+    ['graph.label', {count: 3}, 'Graph, 3 entities'],
+    ['graph.inspect-shared', {count: 4}, 'Inspect 4 shared dependencies'],
+    ['graph.labels-without-room', {count: 1}, '1 edge label had no room: hover an edge for its kinds.'],
+    ['graph.labels-without-room', {count: 2}, '2 edge labels had no room: hover an edge for its kinds.'],
+    ['graph.status-count', {count: 40, status: 'added'}, 'Added · 40'],
+    ['generated.same-wording', {why: 'Regenerated'}, 'Regenerated; the wording is the same'],
+    ['status.joined', {parts: ['Moved', 'Replace', 'MCP import']}, 'Moved, replace and MCP import'],
+  ]
+  for (const [id, args, text] of english) assert.equal(plain(formatKitMessage(id, args)), text, id)
+  // Every message with arguments is said here.
+  assert.deepEqual(new Set(english.map(([id]) => id)), new Set(kitMessageIds.filter(takesArguments)))
+  // Nouns, kinds and numbers are words: only data is isolated, so a fold's label keeps its length.
+  assert.equal(formatKitMessage('fold.unchanged-kind', {count: 3, kind: 'service'}), 'service (3) unchanged')
+  assert.equal(formatKitMessage('fold.show', {label: 'x'}), 'Show \u2068x\u2069')
+  // Its own words given to another of its messages are words too.
+  assert.equal(formatKitMessage('fold.show', {label: kitWord('3 unchanged packages')}), 'Show 3 unchanged packages')
+})
+
+test("the kit's fold labels say the messages, as the renderer words them", () => {
+  const row = (id, kind) => ({after: {id, kind, label: id}})
+  const nouns = kind => (kind === 'column' ? {singular: 'column', plural: 'columns'} : undefined)
+  assert.equal(foldLabel([row('a', 'column'), row('b', 'column')], undefined, nouns), '2 unchanged columns')
+  assert.equal(
+    foldLabel([row('a', 'column'), row('b', 'column'), row('c', 'index')], undefined, nouns, true),
+    'Hide 2 columns and index (1)',
+  )
+  assert.equal(massFoldLabel(48, 'removed', 'table', undefined), 'table (48) removed')
+  assert.equal(
+    identicalGroupLabel({collection: 'relationships', status: 'added', kind: 'route', count: 40}, undefined, true),
+    'Hide route (40)',
+  )
+  const messages = resolveKitMessages({
+    'fold.unchanged': '.input {$count :integer}\n.local $n = {$noun :kit:noun count=$count}\n{{{$n} sin cambios: {$count}}}',
+  })
+  assert.equal(foldLabel([row('a', 'column'), row('b', 'column')], undefined, nouns, false, messages), 'columns sin cambios: 2')
+})
+
+test("a replacement whose arguments aren't the English's keeps the English, and says why once", t => {
+  const errors = t.mock.method(console, 'error', () => undefined)
+  const overrides = {'fold.show': 'Mostrar {$etiqueta}', 'fold.hide': '{oops', 'graph.label': 'Grafo, {$count :integer} entidades'}
+  assert.deepEqual(
+    kitMessageProblems(overrides).map(({id}) => id),
+    ['fold.show', 'fold.hide'],
+  )
+  const messages = resolveKitMessages(overrides)
+  assert.equal(messages['fold.show'], kitMessages['fold.show'])
+  assert.equal(messages['fold.hide'], kitMessages['fold.hide'])
+  assert.equal(formatKitMessage('graph.label', {count: 2}, messages), 'Grafo, 2 entidades')
+  resolveKitMessages(overrides)
+  assert.equal(errors.mock.callCount(), 2)
+})
+
+test("the graph canvas's counts and a list's more say their digits as before, without grouping", () => {
+  assert.equal(formatKitMessage('graph.label', {count: 1234}), 'Graph, 1234 entities')
+  assert.equal(formatKitMessage('graph.inspect-shared', {count: 1234}), 'Inspect 1234 shared dependencies')
+  assert.equal(formatKitMessage('graph.labels-without-room', {count: 1234}), '1234 edge labels had no room: hover an edge for its kinds.')
+  assert.equal(formatKitMessage('absent.more', {count: 1234}), '1234 more')
 })

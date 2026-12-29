@@ -14,6 +14,7 @@ import {
   KindNouns,
   useKindLabel,
   useKindNoun,
+  useKitMessages,
   type GraphAnchor,
   type RendererProps,
 } from '@githubnext/projections-renderer-kit/react'
@@ -85,7 +86,8 @@ export function DependencyGraph(props: RendererProps) {
   const frameNoun = useKindNoun()
   const nouns = useMemo(() => drawnNouns(whole, frameNoun), [whole, frameNoun])
   // The Changes scope's group cards count their members as the graph names them (`namedGroups`).
-  const named = useMemo(() => namedGroups(model, props.scope, nouns), [model, props.scope, nouns])
+  const messages = useKitMessages()
+  const named = useMemo(() => namedGroups(model, props.scope, nouns, messages), [model, props.scope, nouns, messages])
   const view = useMemo(
     () => dependencyView(named, schedule, all ? 'all' : expanded, paths, whole),
     [named, schedule, all, expanded, paths, whole],

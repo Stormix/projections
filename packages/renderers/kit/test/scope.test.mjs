@@ -545,7 +545,7 @@ test("a card's neighbours that nothing else needs are grouped by direction and k
   const card = scoped.model.entities.find(row => row.id === group.id)
   assert.deepEqual(
     [card.status, card.after.kind, card.after.label, card.after.data],
-    ['unchanged', 'package', 'package (3) unchanged', {count: 3}],
+    ['unchanged', 'package', 'package (3) unchanged', {count: 3, hide: 'Hide unchanged package (3)'}],
   )
   const packages = kind => (kind === 'package' ? {singular: 'package', plural: 'packages'} : undefined)
   const declared = scopedModel(all, shown, 'omit', new Set(), groups, packages).model.entities.find(row => row.id === group.id)

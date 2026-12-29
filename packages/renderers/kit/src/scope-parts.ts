@@ -2,7 +2,8 @@
 // scope leaves out.
 import {isContainment} from '@githubnext/projections-renderer-sdk/presentation'
 import type {SummaryNoun} from '@githubnext/projections-renderer-sdk/protocol'
-import {kindCountText} from './counts.js'
+import {kindCountWords} from './counts.js'
+import {formatKitMessage, kitMessages, kitWord, type KitMessages} from './messages.js'
 import type {Entity, Extraction} from '@githubnext/projections-schemas'
 import type {ComparisonModel} from './model.js'
 
@@ -61,17 +62,19 @@ export type KindNounOf = (kind: string) => SummaryNoun | undefined
 export const undeclaredNouns: KindNounOf = () => undefined
 
 /**
- * A fold's label: `7 unchanged columns` for parts of one kind, else `Unchanged: 6 columns, 1 primary key and 2 indexes`,
- * the most numerous kind first, each part counted under the kind the renderer draws it as (`kindOf`) in its declared
- * words (`noun`). A kind without them is counted as written (`kindCountText`): `service (3) unchanged`, or in a list,
- * `Unchanged: 6 columns and index (2)`. `open`, the label of a fold that shows its parts: `Hide 7 unchanged columns`,
- * `Hide unchanged service (3)`, `Hide 6 columns and index (2)`.
+ * A fold's label in the kit's `messages` (its English by default): `7 unchanged columns` for parts of one kind
+ * (`fold.unchanged`), else `Unchanged: 6 columns, 1 primary key and 2 indexes` (`fold.unchanged-kinds`), the most
+ * numerous kind first, each part counted under the kind the renderer draws it as (`kindOf`) in its declared words
+ * (`noun`). A kind without them is counted as written (`fold.unchanged-kind`, `count.kind`): `service (3) unchanged`,
+ * or in a list, `Unchanged: 6 columns and index (2)`. `open`, the label of a fold that shows its parts:
+ * `Hide 7 unchanged columns`, `Hide unchanged service (3)`, `Hide 6 columns and index (2)`.
  */
 export function foldLabel(
   rows: readonly {before?: Entity; after?: Entity}[],
   kindOf: DrawnKind = extractedKind,
   noun: KindNounOf = undeclaredNouns,
   open = false,
+  messages: KitMessages = kitMessages,
 ): string {
   const counts = new Map<string, number>()
   for (const row of rows) {
@@ -79,18 +82,16 @@ export function foldLabel(
     counts.set(kind, (counts.get(kind) ?? 0) + 1)
   }
   const sorted = [...counts].toSorted((a, b) => b[1] - a[1])
-  const hide = open ? 'Hide ' : ''
   const [only, ...others] = sorted
   if (only && !others.length) {
     const [kind, count] = only
     const words = noun(kind)
-    if (words) return `${hide}${count.toLocaleString('en-US')} unchanged ${count === 1 ? words.singular : words.plural}`
-    const counted = kindCountText(count, kind, undefined, 'en-US')
-    return open ? `Hide unchanged ${counted}` : `${counted} unchanged`
+    if (words) return formatKitMessage(open ? 'fold.hide-unchanged' : 'fold.unchanged', {count, noun: words}, messages)
+    else return formatKitMessage(open ? 'fold.hide-unchanged-kind' : 'fold.unchanged-kind', {count, kind}, messages)
   }
-  const texts = sorted.map(([kind, count]) => kindCountText(count, kind, noun(kind), 'en-US'))
-  const list = `${texts.slice(0, -1).join(', ')} and ${texts.at(-1)!}`
-  return open ? `Hide ${list}` : `Unchanged: ${list}`
+  // The kit's own words, so a list says them as words rather than isolating them as data.
+  const texts = sorted.map(([kind, count]) => kitWord(kindCountWords(count, kind, noun(kind), messages)))
+  return formatKitMessage(open ? 'fold.hide-kinds' : 'fold.unchanged-kinds', {counts: texts}, messages)
 }
 
 /** A scoped model's folds: each fold's parts, and the rows and `contains` links that add the folds to the model. */

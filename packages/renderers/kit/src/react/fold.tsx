@@ -4,7 +4,9 @@ import {ChevronsDownUp, ChevronsUpDown} from 'lucide'
 import {foldList, keptBeyondScope, type ChangesScope, type Folded} from '../scope.js'
 import {useScopeKept} from './shell/scope.js'
 import {surfaceMark} from '../surfaces.js'
-import {kindCountText, listedMark} from '../counts.js'
+import {listedMark} from '../counts.js'
+import {formatKitMessage, kitWord, type KitMessages} from '../messages.js'
+import {useKitMessages} from './messages.js'
 import {useDrawnItem} from './drawn-report.js'
 import {Interactive, useMedium} from './shell/frame.js'
 import {keyed} from '@githubnext/projections-renderer-sdk/presentation'
@@ -109,7 +111,8 @@ export function Fold({
   const still = useMedium() === 'static'
   const hides = open && !still
   const action = still ? {} : {'data-projections-action': ''}
-  const label = said === undefined ? foldWords(count, hides, noun, kind, singular) : `${hides ? 'Hide ' : ''}${said}`
+  const messages = useKitMessages()
+  const label = said === undefined ? foldWords(count, hides, noun, kind, singular, messages) : saidWords(said, hides, messages)
   const button = (
     <Interactive
       still={
@@ -123,7 +126,7 @@ export function Fold({
         className="pk-fold-button"
         onClick={onToggle}
         aria-expanded={open}
-        title={open ? label : `Show ${label}`}
+        title={open ? label : formatKitMessage('fold.show', {label: kitWord(label)}, messages)}
         data-projections-control=""
       >
         <FoldGlyph open={open} />
@@ -193,16 +196,32 @@ export function bandWords(kinds: ReadonlySet<string>, noun: (kind: string) => Su
 }
 
 /**
- * A fold's label: `12 unchanged declarations` (`1 unchanged declaration` with a declared `singular`), else
- * `declaration (12) unchanged`; open, `Hide 12 unchanged declarations` or `Hide unchanged declaration (12)`.
+ * A fold's label in the kit's `messages`: `12 unchanged declarations` (`fold.unchanged`; `1 unchanged declaration` with
+ * a declared `singular`, else one is said in the plural), else `declaration (12) unchanged` (`fold.unchanged-kind`);
+ * open, `Hide 12 unchanged declarations` or `Hide unchanged declaration (12)`.
  */
-function foldWords(count: number, open: boolean, noun: string | undefined, kind: string | undefined, singular?: string): string {
+function foldWords(
+  count: number,
+  open: boolean,
+  noun: string | undefined,
+  kind: string | undefined,
+  singular: string | undefined,
+  messages: KitMessages,
+): string {
   if (noun === undefined) {
-    const counted = kindCountText(count, kind ?? '', undefined)
-    return open ? `Hide unchanged ${counted}` : `${counted} unchanged`
+    return formatKitMessage(open ? 'fold.hide-unchanged-kind' : 'fold.unchanged-kind', {count, kind: kind ?? ''}, messages)
   }
   warnUnchangedNoun(noun)
-  return `${open ? 'Hide ' : ''}${count.toLocaleString()} unchanged ${count === 1 && singular ? singular : noun}`
+  return formatKitMessage(
+    open ? 'fold.hide-unchanged' : 'fold.unchanged',
+    {count, noun: {singular: singular ?? noun, plural: noun}},
+    messages,
+  )
+}
+
+/** What a fold says of a run in its own words (`label`): as given, and open, `Hide 95 more tools` (`fold.hide`). */
+function saidWords(said: string, open: boolean, messages: KitMessages): string {
+  return open ? formatKitMessage('fold.hide', {label: kitWord(said)}, messages) : said
 }
 
 function warnUnchangedNoun(noun: string) {

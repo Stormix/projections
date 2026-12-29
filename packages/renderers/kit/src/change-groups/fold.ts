@@ -2,7 +2,8 @@
 // opens in place.
 import type {SummaryNoun} from '@githubnext/projections-renderer-sdk/protocol'
 import type {EntityChange} from '@githubnext/projections-renderer-sdk/presentation'
-import {kindCountText} from '../counts.js'
+import {kindCountWords} from '../counts.js'
+import {formatKitMessage, givenMessages, kitMessages, kitWord, type KitMessages} from '../messages.js'
 import type {ChangeStatus, Entity, Extraction} from '@githubnext/projections-schemas'
 import type {ComparisonModel} from '../model.js'
 import {containmentOf, type Folding} from '../mass-fold/groups.js'
@@ -60,7 +61,13 @@ export interface IdenticalFoldOptions {
   open?: ReadonlySet<string>
   /** A kind's declared words (`declaredKindNoun`); none by default, which counts the kind as written (`kindCountText`). */
   noun?: (kind: string) => SummaryNoun | undefined
-  /** BCP 47 locale for the count (`en-US` by default). */
+  /** The kit's words a card's label says (`identicalGroupLabel`), as the renderer words them; their English by default. */
+  messages?: KitMessages
+  /**
+   * BCP 47 locale for the count, before the kit's words could be replaced.
+   *
+   * @deprecated Give the kit's words (`messages`, `useKitMessages()`): a label says them, its numbers included.
+   */
   locale?: string
 }
 
@@ -72,23 +79,28 @@ const sidesOf = (status: ChangeStatus): readonly Side[] => {
 }
 
 /**
- * A group's card label, its count in the kind's declared words (`noun`, see `declaredKindNoun`) or, with none, the kind
- * as written and the count (`kindCountText`), never a derived plural. A group of entities says its change after the
- * count: `5 jobs modified`, `job (5) modified`; open, `Hide 5 modified jobs`, `Hide modified job (5)`. A group of
- * relationships counts the items at their varying ends: `40 routes`, `route (40)`; open, `Hide 40 routes`.
+ * A group's card label in the kit's `messages` (its English by default), its count in the kind's declared words
+ * (`noun`, see `declaredKindNoun`) or, with none, the kind as written and the count, never a derived plural. A group of
+ * entities says its change after the count: `5 jobs modified` (`fold.changed`), `job (5) modified`
+ * (`fold.changed-kind`); open, `Hide 5 modified jobs`, `Hide modified job (5)`. A group of relationships counts the
+ * items at their varying ends: `40 routes`, `route (40)` (`count.noun`, `count.kind`); open, `Hide 40 routes`
+ * (`fold.hide`).
  */
 export function identicalGroupLabel(
   fold: Pick<IdenticalFold, 'collection' | 'status' | 'kind'> & {count: number},
   noun: SummaryNoun | undefined,
   open = false,
-  locale = 'en-US',
+  given: KitMessages | string = kitMessages,
 ): string {
-  const counted = kindCountText(fold.count, fold.kind, noun, locale)
-  if (fold.collection === 'relationships') return open ? `Hide ${counted}` : counted
-  if (!open) return `${counted} ${fold.status}`
-  if (!noun) return `Hide ${fold.status} ${counted}`
-  const words = fold.count === 1 ? noun.singular : noun.plural
-  return `Hide ${fold.count.toLocaleString(locale)} ${fold.status} ${words}`
+  // A locale string, as the label took before the kit's words could be replaced, says the kit's English.
+  const messages = givenMessages(given)
+  const {count, kind, status} = fold
+  if (fold.collection === 'relationships') {
+    const counted = kindCountWords(count, kind, noun, messages)
+    return open ? formatKitMessage('fold.hide', {label: kitWord(counted)}, messages) : counted
+  }
+  if (noun) return formatKitMessage(open ? 'fold.hide-changed' : 'fold.changed', {count, noun, status}, messages)
+  else return formatKitMessage(open ? 'fold.hide-changed-kind' : 'fold.changed-kind', {count, kind, status}, messages)
 }
 
 /** What a group of entities' card holds in a revision: the first member's kind, and its fields that changed there. */
@@ -142,7 +154,7 @@ export function foldIdenticalChanges<X extends Extraction>(
     const opened = open.has(id)
     const noun = options.noun?.(plan.kind)
     const count = collection === 'entities' ? entityRows.length : plan.items.length
-    const label = identicalGroupLabel({collection, status: plan.status, kind: plan.kind, count}, noun, opened, options.locale)
+    const label = identicalGroupLabel({collection, status: plan.status, kind: plan.kind, count}, noun, opened, options.messages)
     if (!opened) for (const item of plan.items) folding.hidden.set(item, id)
     folding.folds.set(id, {
       id,

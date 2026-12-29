@@ -23,6 +23,7 @@ import {useAnchoredScroll} from './anchored-scroll.js'
 import {shownIn, useOpenedView} from './opened-view.js'
 import {useSelectable} from '../shell/frame.js'
 import {useKitMessages} from '../messages.js'
+import {formatKitMessage} from '../../messages.js'
 import {useDrawnPart} from '../drawn-report.js'
 import {changedEnds, drawnSize} from '../../drawn.js'
 import {labelledPairs} from '../../graph-canvas/relationship-fields.js'
@@ -213,7 +214,7 @@ export function LaidOutGraph(props: LaidOutGraphProps) {
             <svg
               className="graph"
               role="group"
-              aria-label={`Graph, ${nodes.length} entities`}
+              aria-label={formatKitMessage('graph.label', {count: nodes.length}, messages)}
               data-orientation={orientation}
               viewBox={`${bounds.minX} ${bounds.minY} ${bounds.width} ${bounds.height}`}
               data-scale={scale}
