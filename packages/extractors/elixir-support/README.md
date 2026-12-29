@@ -1,21 +1,18 @@
 ---
-description: "Shared support for the Elixir extractors: a reader for Elixir source, and the interim bridge that runs the Elixir built-ins' programs"
+description: "Interim support for the Elixir built-ins: the bridge that runs their programs"
 ---
 
 # Elixir support
 
-`projections-extractor-elixir-support` is shared by the Elixir built-ins; it
-registers no extractor itself. It holds two things:
-
-- The reader of Elixir source [`phoenix-routes`](../phoenix-routes/README.md)
-  uses, below, which reads a Phoenix router without running Elixir. It leaves
-  when `phoenix-routes` moves to Elixir: its Elixir port,
-  [`githubnext_projections_elixir`](../sdk-elixir/elixir/README.md), is already
-  what [`ecto-schema`](../ecto-schema/README.md) reads with.
-- `program`, interim
-  ([0102](../../../.decisions/0102-built-ins-bundled-until-their-package-publishes.md)):
-  the bridge from a Rust built-in to its Elixir extractor, deleted when the
-  Elixir extractors publish to hex.pm and move out of the CLI.
+`projections-extractor-elixir-support` is shared by the Elixir built-ins,
+[`ecto-schema`](../ecto-schema/README.md) and
+[`phoenix-routes`](../phoenix-routes/README.md); it registers no extractor
+itself. It holds `program`, interim
+([0102](../../../.decisions/0102-built-ins-bundled-until-their-package-publishes.md)):
+the bridge from a Rust built-in to its Elixir extractor, deleted when the Elixir
+extractors publish to hex.pm and move out of the CLI. The built-ins read Elixir
+source in their programs, with
+[`githubnext_projections_elixir`](../sdk-elixir/elixir/README.md)'s reader.
 
 ## Running an Elixir built-in's program
 
@@ -56,25 +53,6 @@ and checked against its schema and `validate`.
 - Nothing else. A distribution of Projections ships the SDK's sources, the
   programs and the libraries' sources (`helpers/elixir-extractors`); a source
   checkout runs them from `packages/extractors/sdk-elixir`.
-
-## The reader
-
-`parse` turns source into expressions with Elixir's operator precedence: calls
-with and without parentheses, local and remote (`Mix.env()`), with their
-positional and keyword arguments and their `do`/`end` blocks (`else`, `rescue`,
-`catch` and `after` sections included), which bind to the outermost call as in
-Elixir; `do:` keywords become one-statement blocks. Literals are read as data:
-atoms (quoted ones too), strings (escapes decoded, interpolation kept as text),
-heredocs, charlists, sigils (`~w(a b)a` and heredoc sigils), numbers, lists,
-keyword lists, tuples, maps and structs, aliases (`MyApp.Accounts.User`,
-`__MODULE__`) and module attributes (`@primary_key {...}`). `fn` blocks, clauses
-(`pattern -> body`), captures and the rest of Elixir's operators are read so
-that they don't stop the reader.
-
-It doesn't expand macros or evaluate anything. Each expression keeps its line
-and source text, so each reader can quote what it didn't interpret rather than
-guess. Only source that isn't valid Elixir (an unterminated string or heredoc, a
-block never closed) is an error, a `SyntaxError` naming the file and line.
 
 ## Tests
 

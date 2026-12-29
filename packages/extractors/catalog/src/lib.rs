@@ -456,6 +456,7 @@ pub fn packages(id: &str) -> Packages {
 const LINK_FREE: &[(&str, &[&str])] = &[
     ("nestjs-routes", &["windows"]),
     (projections_extractor_ecto_schema::ID, &["linux", "macos", "windows"]),
+    (projections_extractor_phoenix_routes::ID, &["linux", "macos", "windows"]),
 ];
 
 /// The operating systems on which the built-in extractor `id` reads the revision's files from a copy with no links in

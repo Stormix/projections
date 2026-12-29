@@ -5,11 +5,13 @@ description: "The reader of Elixir source the Elixir built-ins share: Ecto schem
 # Elixir source for Projections extractors
 
 `githubnext_projections_elixir`, its modules under `Projections.Elixir`, reads
-the Elixir that Ecto schema modules and migrations (and Phoenix routers) are
-written in without running it, Mix or the compiler: the reader the Elixir
-built-ins share, public so a team's own extractor reads Elixir the same way.
+the Elixir that Ecto schema modules, migrations and Phoenix routers are written
+in without running it, Mix or the compiler: the reader the Elixir built-ins
+share, public so a team's own extractor reads Elixir the same way.
 [`ecto-schema`](../../ecto-schema/README.md)'s library,
-[`githubnext_projections_ecto`](../ecto/README.md), reads with it.
+[`githubnext_projections_ecto`](../ecto/README.md), and
+[`phoenix-routes`](../../phoenix-routes/README.md)',
+[`githubnext_projections_phoenix`](../phoenix/README.md), read with it.
 
 ```elixir
 {:ok, statements} = Projections.Elixir.parse(source, "lib/shop/accounts/user.ex")
@@ -55,9 +57,10 @@ common ones. A call's arguments and a list's items are `{:positional, expr}` or
 Names are read with Rust's character classes, as the Rust reader read them:
 `Projections.Elixir.Characters` says whether a character is a letter
 (`alphabetic?/1`, combining marks such as Devanagari's vowel signs included), a
-letter or digit, uppercase, lowercase or whitespace, and `downcase/1` lowercases
-one. Its table (`Projections.Elixir.Unicode`) is generated from the pinned Rust
-toolchain's `char` by
+letter or digit, uppercase, lowercase or whitespace, `downcase/1` lowercases
+one, and `escaped?/1` says whether Rust's `Debug` writes it as its code point
+(`\u{200b}`). Its table (`Projections.Elixir.Unicode`) is generated from the
+pinned Rust toolchain's `char` by
 [`elixir-support/tests/characters.rs`](../../elixir-support/tests/characters.rs),
 so the reader and a library built on it decide the same way whichever Unicode
 version the machine's Elixir has.

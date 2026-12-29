@@ -173,6 +173,8 @@ own that depends on the SDK, and their programs:
   Elixir source the built-ins share.
 - [`ecto/`](ecto/README.md), `githubnext_projections_ecto`: the core of
   [`ecto-schema`](../ecto-schema/README.md).
+- [`phoenix/`](phoenix/README.md), `githubnext_projections_phoenix`: the core of
+  [`phoenix-routes`](../phoenix-routes/README.md).
 - `cmd/<id>/main.exs`: each built-in's program, its library's default
   composition, which the CLI runs with the machine's Elixir until the libraries
   publish to hex.pm

@@ -28,7 +28,7 @@ first.
 | `typescript-support/` | Builds the self-contained Node helper for `typescript-public-api`, `effect-di`, `nestjs-di` and `nestjs-routes`, and the Rust code that runs it ([TypeScript support](typescript-support/README.md)) |
 | `go-support/` | The toolchain runner for the Go extractors, whose programs are in the Go SDK ([Go support](go-support/README.md)) |
 | `ruby-support/` | The reader for declarative Ruby and ActiveSupport's inflections that `rails-schema` and `rails-routes` share ([Ruby support](ruby-support/README.md)) |
-| `elixir-support/` | The reader for Elixir source `phoenix-routes` uses, and, interim, the bridge that runs the Elixir built-ins' programs ([Elixir support](elixir-support/README.md)) |
+| `elixir-support/` | Interim: the bridge that runs the Elixir built-ins' programs ([Elixir support](elixir-support/README.md)) |
 | `swift-support/` | The Swift lexer, package manifest readers and `Package.resolved` shared by the Swift extractors ([Swift support](swift-support/README.md)) |
 
 Built-in extractors are deterministic: the same revision produces the same
@@ -118,7 +118,7 @@ verifies it on every use (see
 | `helpers/dotnet` | The slim prebuilt `dotnet-support/helper` (`Projections.Dotnet.dll`, `.deps.json` and `.runtimeconfig.json`, first-party code only), published by `dotnet-support/scripts/publish.mjs` |
 | `helpers/python-sdk` | `packages/cli/python/projections`, the Python SDK's module, which the Python built-ins' programs import |
 | `helpers/python-extractors` | `sdk-python`'s programs (`cmd`) and its libraries' packages (`django/projections_django`, `django-schema`'s with its helper and `django-migrations`', and `python/projections_python`, with the `python-public-api` helper, which uses only Python's standard library), until they publish ([0102](../../.decisions/0102-built-ins-bundled-until-their-package-publishes.md)) |
-| `helpers/elixir-extractors` | `sdk-elixir`'s sources the Elixir built-ins' programs run with, which the machine's Elixir compiles in memory: the SDK's (`lib`), the programs (`cmd`) and the libraries' (`elixir/lib`, the reader of Elixir source, and `ecto/lib`, `ecto-schema`'s), until they publish ([0102](../../.decisions/0102-built-ins-bundled-until-their-package-publishes.md)) |
+| `helpers/elixir-extractors` | `sdk-elixir`'s sources the Elixir built-ins' programs run with, which the machine's Elixir compiles in memory: the SDK's (`lib`), the programs (`cmd`) and the libraries' (`elixir/lib`, the reader of Elixir source, and `ecto/lib` and `phoenix/lib`, the built-ins'), until they publish ([0102](../../.decisions/0102-built-ins-bundled-until-their-package-publishes.md)) |
 | `helpers/java-programs` | The Java built-ins' programs (`projections-spring-di.jar`, first-party code only: the Java SDK, `projections-spring`, whose resources hold the helper's Java source the project's own JDK compiles, and the entry), built by `sdk-java/scripts/publish.mjs` and run with the project's own JDK |
 | `helpers/node/extractor.mjs` | `typescript-support/dist/extractor.mjs` (one bundled file) |
 
@@ -133,12 +133,13 @@ Built-ins for a code ecosystem are moving, one at a time, to extractors in that
 ecosystem's language, on its SDK, including those that read source statically
 and need nothing today. From the release that moves one, it needs that
 ecosystem's runtime on `PATH`: Python 3.9 or newer for `django-migrations`,
-Elixir 1.16 or newer for `ecto-schema`, Go 1.24 or newer for `go-orm-schema`, a
-JDK 17 or newer for `jpa-schema`, and Node.js for `prisma-schema` (Node.js 20 or
-newer for `nestjs-routes`). Projections assumes the runtime is already there, on
-CI machines and dev boxes, and never installs it. A moved built-in that still
-only reads files still needs no `--trust`. It's a deliberate trade: a team
-customizes the extractor in the language it already writes
+Elixir 1.16 or newer for `ecto-schema` and `phoenix-routes`, Go 1.24 or newer
+for `go-orm-schema`, a JDK 17 or newer for `jpa-schema`, and Node.js for
+`prisma-schema` (Node.js 20 or newer for `nestjs-routes`). Projections assumes
+the runtime is already there, on CI machines and dev boxes, and never installs
+it. A moved built-in that still only reads files still needs no `--trust`. It's
+a deliberate trade: a team customizes the extractor in the language it already
+writes
 ([decision 0092](../../.decisions/0092-built-ins-may-require-ecosystem-runtimes.md)).
 The table below says what each needs in this release.
 
@@ -164,7 +165,7 @@ The table below says what each needs in this release.
 | `bundler-dependencies`, `go-dependencies`, `mix-dependencies` | Nothing: they read `Gemfile.lock`, `go.mod`, or `mix.lock` and `mix.exs`, with no Ruby, Go or Elixir and no network ([Bundler](bundler-dependencies/README.md), [Go](go-dependencies/README.md), [Mix](mix-dependencies/README.md)) |
 | `composer-dependencies` | Nothing: it reads every `composer.json` and the `composer.lock` beside it, with no PHP, Composer or network ([Composer](composer-dependencies/README.md)) |
 | `ecto-schema` | Elixir 1.16 or newer on Erlang/OTP 25 or newer, on `PATH` outside the repository, unless the revision has no Elixir sources or migrations. It reads them as text, never compiling or running the application, so it needs no `--trust`, Mix or database ([Ecto schema](ecto-schema/README.md)). It used to need nothing ([0092][0092]) |
-| `phoenix-routes` | Nothing: it reads the router, with no Elixir, Mix or database ([Phoenix routes](phoenix-routes/README.md)) |
+| `phoenix-routes` | Elixir 1.16 or newer on Erlang/OTP 25 or newer, on `PATH` outside the repository, unless the revision has no router to discover. It reads the router as text, never compiling the application, so it needs no `--trust`, Mix or dependencies ([Phoenix routes](phoenix-routes/README.md)). It used to need nothing ([0092][0092]) |
 | `nestjs-routes` | Node.js 20+: it reads the controllers' TypeScript source as files, with no TypeScript compiler, `node_modules` or `--trust` ([NestJS routes](nestjs-routes/README.md)). Before this release it needed nothing ([0092][0092]) |
 | `go-orm-schema` | Nothing: it reads the xorm and GORM models' struct tags from Go source, with no Go toolchain, build or database ([Go ORM schema](go-orm-schema/README.md)) |
 | `drizzle-schema` | Nothing. It reads committed drizzle-kit snapshots ([Drizzle schema](drizzle-schema/README.md)) |
@@ -186,9 +187,9 @@ annotations of Java and Kotlin entity classes itself, without a JDK or a build
 themselves instead of booting the application, so every revision can be
 extracted without its gems ([Rails schema](rails-schema/README.md),
 [Rails routes](rails-routes/README.md)). `phoenix-routes` reads a Phoenix router
-the same way, instead of compiling the application with its dependencies
-([Phoenix routes](phoenix-routes/README.md)), and `ecto-schema` reads Ecto
-schema modules and migrations as text too, with the machine's Elixir, never
+as text too, with the machine's Elixir, instead of compiling the application
+with its dependencies ([Phoenix routes](phoenix-routes/README.md)), and
+`ecto-schema` reads Ecto schema modules and migrations the same way, never
 compiling the application ([Ecto schema](ecto-schema/README.md)).
 `nestjs-routes` reads a NestJS application's controllers' decorators the same
 way, with a TypeScript scanner of its own run in Node.js, instead of booting the

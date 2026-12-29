@@ -1,7 +1,8 @@
 parts:
   extractors/phoenix-routes:
-    library: [packages/extractors/phoenix-routing]
-    entry: [packages/extractors/phoenix-routes/src/lib.rs]
+    library: [packages/extractors/sdk-elixir/phoenix, packages/extractors/sdk-elixir/elixir]
+    entry: [packages/extractors/phoenix-routes/src/lib.rs, packages/extractors/sdk-elixir/cmd/phoenix-routes/main.exs]
+    runtime: packages/extractors/elixir-support
     composition: defaults
-    conformance: packages/extractors/phoenix-routing/tests/extend.rs
+    conformance: packages/extractors/sdk-elixir/phoenix/test/extend_test.exs
 pending: []

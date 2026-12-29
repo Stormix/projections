@@ -51,7 +51,7 @@
     "test:extractor-cases": "node --test tools/scripts/extractor-cases/extractor-cases.test.mjs && node tools/scripts/extractor-cases.mjs",
     "test:dotnet": "node tools/cli/src/bin.ts test packages/extractors/sdk-dotnet",
     "test:java": "node tools/cli/src/bin.ts test packages/extractors/sdk-java",
-    "test:elixir": "node tools/cli/src/bin.ts test packages/extractors/sdk-elixir && node tools/cli/src/bin.ts test packages/extractors/sdk-elixir/elixir && node tools/cli/src/bin.ts test packages/extractors/sdk-elixir/ecto",
+    "test:elixir": "node tools/cli/src/bin.ts test packages/extractors/sdk-elixir && node tools/cli/src/bin.ts test packages/extractors/sdk-elixir/elixir && node tools/cli/src/bin.ts test packages/extractors/sdk-elixir/ecto && node tools/cli/src/bin.ts test packages/extractors/sdk-elixir/phoenix",
     "test:php": "node tools/cli/src/bin.ts test packages/extractors/sdk-php",
     "test:ruby": "node tools/cli/src/bin.ts test packages/extractors/sdk-ruby",
     "typecheck": "node tools/scripts/workspaces.mjs typecheck",

@@ -62,7 +62,8 @@ const exceptions = new Map([
   ],
   [
     'phoenix-routes:packages/extractors/elixir-support/src/program.rs',
-    "The Elixir built-ins' bridge, beside the reader of Elixir source phoenix-routes uses; phoenix-routes reads its router with the reader alone and never calls program::run, which runs ecto-schema's program.",
+    "Its one tool run is the machine's Elixir, found outside the repository, running the built-in's program, which ships with Projections: " +
+      'in a directory of its own, without the variables that load code into the VM, it compiles the bundled SDK and library in memory and reads the router as text through the SDK, never compiling or running the application, and runs nothing else. The loopback canary skips it for the same reason.',
   ],
   [
     'aspire-app-model:packages/extractors/dotnet-support/src/lib.rs',

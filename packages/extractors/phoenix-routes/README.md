@@ -20,26 +20,56 @@ the helper name, pipelines, live session, host, options and conditions it has.
 }
 ```
 
-- `inputs.router`: a router file, or a list of them.
+- `inputs.router`: a router file, or a list of them, each a path in the project
+  (`.` and `..` segments that stay inside it are fine); one outside the project
+  is an invalid input.
 - Without it, every application's `lib/<app>_web/router.ex` at any depth, except
   under `deps/`, `_build/`, `test/` and the like. Each route's ID names its
   application's directory, so an umbrella's web applications can be listed
   together. A file's routers are the modules in it that use `Phoenix.Router` (or
   `use MyAppWeb, :router`); a file with none is an error.
 
-The built-in is composable: it is the default composition of the public
-[`phoenix-routing`](../phoenix-routing/README.md) library's stages, and this
-crate only describes it. A team's own routing macros are macros it adds to the
-library's router DSL in a small custom extractor; see [Extending](#extending).
+The subject is the discovered routers, or the declared ones: a revision without
+any (before the application had one) is `absent`.
+
+The built-in is composable: it is the default composition of the public Elixir
+library [`githubnext_projections_phoenix`](../sdk-elixir/phoenix/README.md)'s
+stages, run by its program
+([`cmd/phoenix-routes/main.exs`](../sdk-elixir/cmd/phoenix-routes/main.exs)).
+This crate describes it and runs the program with
+[`elixir-support`](../elixir-support/README.md), until the Elixir extractors
+publish to hex.pm
+([0102](../../../.decisions/0102-built-ins-bundled-until-their-package-publishes.md)).
+A team's own routing macros are macros it adds to the library's router DSL in a
+small custom extractor; see [Extending](#extending).
+
+## Requirements
+
+Elixir 1.16 or newer, on Erlang/OTP 25 or newer, on `PATH` outside the examined
+repository: the machine's Elixir runs the program. Before this release the
+built-in needed nothing; built-ins for a code ecosystem are written in its
+language and may need its runtime
+([0092](../../../.decisions/0092-built-ins-may-require-ecosystem-runtimes.md)).
+A revision without an application's router to discover has no routes, which the
+built-in says without Elixir, and an `inputs.router` that names none fails
+without it. Nothing is installed, and a missing or older Elixir fails the
+extraction, saying what it found.
+
+It reads the router as text and never runs the application, so it needs no
+`--trust`, no network, no Mix, no dependencies and no compile. Because Erlang
+can't open a file without following a link, it reads the revision's files from a
+copy with no links in it that the runner makes on every operating system; a link
+or special file the copy leaves out is named in the extraction's limitations.
 
 ## How routes are read
 
-Projections evaluates the router's macros itself, with
-[`elixir-support`](../elixir-support/README.md)'s reader, the way
-`Phoenix.Router` evaluates them: no Elixir, Mix, dependencies or compile, and no
-trust, so it is quick and works on every revision. `mix phx.routes` needs the
-revision's dependencies fetched and the application compiled, which history
-comparisons can't afford.
+The library evaluates the router's macros itself, the way `Phoenix.Router`
+evaluates them, reading the source with
+[`githubnext_projections_elixir`](../sdk-elixir/elixir/README.md)'s reader, the
+same whichever Elixir runs it: no Mix, dependencies or compile, and no trust, so
+it is quick and works on every revision. `mix phx.routes` needs the revision's
+dependencies fetched and the application compiled, which history comparisons
+can't afford.
 
 - The verb macros (`get`, `post`, `put`, `patch`, `delete`, `options`, `head`,
   `connect`, `trace`) and `match` (`:*` for every verb), with `as:`,
@@ -107,43 +137,47 @@ has or `admin_scope "/admin" do … end` for the admin area's scope and pipeline
 is listed as unresolved, or its block's routes as under a condition: the reader
 can't know what it does. Teach it the macro instead, as a macro of the router
 DSL the `evaluate` stage is made with. The extension is a custom extractor: a
-small Rust program that runs the library's `run` with the default composition,
+small Elixir script that runs the library's `run` with the default composition,
 its evaluate stage made with your DSL. It draws every route the built-in draws,
 under the same IDs, plus your macros' routes:
 
-```rust
-use projections_extractor_phoenix_routing::{Dsl, Macro, STAGE_EVALUATE, defaults, evaluate};
+```elixir
+alias Projections.Phoenix
+alias Projections.Phoenix.{Dsl, Evaluator}
 
-fn main() -> std::process::ExitCode {
-    let mut macros = Dsl::phoenix();
-    // `health_check` stands for one line of Phoenix routing, in the scope it is in.
-    macros.define(
-        "health_check",
-        Macro::new(|evaluator, call, scope| {
-            if let Err(error) = evaluator.expand(call.statement, r#"get "/up", HealthController, :show"#, scope) {
-                evaluator.unresolved(call.statement, error.to_string(), scope);
-            }
-        }),
-    );
-    projections_extractor_phoenix_routing::run(|options| defaults(options).replace(STAGE_EVALUATE, evaluate(macros)))
-}
+# `health_check` stands for one line of Phoenix routing, in the scope it is in.
+macros =
+  Dsl.define(Dsl.phoenix(), "health_check", fn evaluator, call, scope ->
+    case Evaluator.expand(evaluator, call.statement, ~S(get "/up", HealthController, :show), scope) do
+      {:ok, evaluated} -> evaluated
+      {:error, error} -> {Evaluator.unresolved(evaluator, call.statement, Exception.message(error), scope), scope}
+    end
+  end)
+
+Phoenix.run(fn options ->
+  options |> Phoenix.defaults() |> Projections.Pipeline.replace(Phoenix.stage_evaluate(), Phoenix.evaluate(macros))
+end)
 ```
 
 ```json
 {
   "id": "routes",
   "extractor": {
-    "command": ["cargo", "run", "--quiet", "--manifest-path", "tools/routes/Cargo.toml"],
+    "command": ["elixir", "tools/routes/extract.exs"],
+    "access": "files",
+    "linkFree": ["linux", "macos", "windows"],
     "sources": ["tools/routes"]
   },
   "renderer": "api"
 }
 ```
 
-The [`phoenix-routing` README](../phoenix-routing/README.md) describes the core
-(the `Evaluator`, the `Dsl` and what a macro uses: `expand`, `scope`, `route`,
-`resources`, `arguments`), the stages, and the complete example its extension
-conformance test runs.
+The script is `tools/routes/extract.exs`, which the machine's `elixir` runs from
+the project root. The [library's README](../sdk-elixir/phoenix/README.md) says
+how it installs the library, from a checkout of the release's tag and offline,
+and describes the core (the `Evaluator`, the `Dsl` and what a macro uses:
+`expand`, `scope`, `route`, `resources`, `arguments`), the stages, and the
+complete example its extension conformance test runs.
 
 ## Tests
 
@@ -153,9 +187,12 @@ cargo test -p projections-extractor-phoenix-routes
 
 `tests/output.rs` pins the extraction (or failure) and the diagnostics the
 built-in writes for each fixture and input in `tests/fixtures/goldens`, byte for
-byte.
+byte, with the machine's Elixir, and checks that a revision without a router,
+and an `inputs.router` that names none, need no Elixir; the library's own tests
+hold it to the same goldens. The library's behavior, including the storefront
+fixture's route table against `Phoenix.Router`'s own expansion rules, is tested
+in Elixir ([`sdk-elixir/phoenix`](../sdk-elixir/phoenix/README.md#tests)).
 
-The tests check the storefront fixture's route table against `Phoenix.Router`'s
-own expansion rules, and keep the `api` renderer's Phoenix scenario
+The tests keep the `api` renderer's Phoenix scenario
 (`packages/renderers/api/fixtures/phoenix-{before,after}.json`) equal to this
 extractor's output; `PROJECTIONS_UPDATE_GOLDEN=1` regenerates the golden files.

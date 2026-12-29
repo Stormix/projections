@@ -27,10 +27,23 @@ changes as the routes they produce rather than reading macro diffs. A
 new path or alias, a controller route turning into a LiveView, or a scope
 gaining or losing a `pipe_through` all show up as concrete routes.
 
-Because Projections evaluates the router's macros itself, the way
-`Phoenix.Router` does, it needs no Elixir, no Mix, no dependencies, no compile,
-and no `--trust`. It runs quickly on any revision in your history, even old
-commits whose dependencies you no longer have.
+It needs Elixir 1.16 or newer, on Erlang/OTP 25 or newer, on `PATH`: the
+built-in is written in Elixir, and the machine's Elixir runs it. A revision
+without an application's router needs no Elixir. Earlier releases needed
+nothing; built-ins for a code ecosystem are written in its language, so a team
+extends them in the language it already writes
+([decision 0092](../../../.decisions/0092-built-ins-may-require-ecosystem-runtimes.md)).
+Projections never installs Elixir: one missing or too old fails the extraction,
+saying what it found.
+
+Projections evaluates the router's macros itself, the way `Phoenix.Router` does,
+reading the router as text and never compiling or running your application, so
+it needs no Mix, no dependencies, no compile and no `--trust`. It runs quickly
+on any revision in your history, even old commits whose dependencies you no
+longer have. It reads the revision's files from a copy with no links in it,
+which the runner makes for it on every operating system, since Erlang can't open
+a file without following a link; a link or special file the copy leaves out is
+named in the extraction's limitations.
 
 It only sees what the router module declares, not routes another library's
 macros add (see [what it can't see](#what-it-cant-see)). Pair it with
@@ -118,15 +131,14 @@ condition.
 
 ## Extending it with your conventions
 
-The built-in is composable: it is composed from the public
-[`phoenix-routing`](../../../packages/extractors/phoenix-routing/README.md)
-library. When your router uses macros of your own or a library's, such as
-`health_check` for a route every service has or `admin_scope "/admin"` for the
-admin area's scope and pipelines, teach the extractor each one as a macro of its
-router DSL: say which Phoenix routing it stands for, or which scope its block
-opens. You write this in a small typed program, run as a custom extractor,
-without forking the built-in; it keeps every route the built-in draws, under the
-same IDs. See
+The built-in is composable: it is composed from the public Elixir library
+[`githubnext_projections_phoenix`](../../../packages/extractors/sdk-elixir/phoenix/README.md).
+When your router uses macros of your own or a library's, such as `health_check`
+for a route every service has or `admin_scope "/admin"` for the admin area's
+scope and pipelines, teach the extractor each one as a macro of its router DSL:
+say which Phoenix routing it stands for, or which scope its block opens. You
+write this in a small Elixir script, run as a custom extractor, without forking
+the built-in; it keeps every route the built-in draws, under the same IDs. See
 [Extending](../../../packages/extractors/phoenix-routes/README.md#extending).
 
 ## What a comparison shows

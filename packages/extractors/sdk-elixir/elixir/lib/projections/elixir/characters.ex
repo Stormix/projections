@@ -52,6 +52,17 @@ defmodule Projections.Elixir.Characters do
   def downcase(c) when c < 0x80, do: <<c>>
   def downcase(c), do: c |> Unicode.lowercased() |> List.to_string()
 
+  @doc """
+  Whether Rust's `Debug` writes `c` as its code point (`\\u{200b}`) in a string or a character: a
+  control, or one that is invisible or extends a grapheme (`char::escape_debug`). Not the
+  characters it escapes with a backslash alone (`\\n`, `\\"`).
+  """
+  @spec escaped?(integer()) :: boolean()
+  def escaped?(c) when c in [?\t, ?\r, ?\n, 0, ?\\, ?", ?'], do: false
+  def escaped?(c) when c < 0x20 or c == 0x7F, do: true
+  def escaped?(c) when c < 0x80, do: false
+  def escaped?(c), do: Unicode.escaped?(c)
+
   @doc false
   @spec ascii_digit?(integer() | nil) :: boolean()
   def ascii_digit?(c), do: is_integer(c) and c in ?0..?9

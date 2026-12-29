@@ -164,6 +164,11 @@ fn helpers(destination: &Path) -> String {
             "The Ecto built-in's library (ecto-schema's)",
         ),
         (
+            "helpers/elixir-extractors/phoenix/lib",
+            "../extractors/sdk-elixir/phoenix/lib",
+            "The Phoenix built-in's library (phoenix-routes')",
+        ),
+        (
             "helpers/java-programs",
             "../extractors/sdk-java/cmd/publish",
             // Interim, until the Java extractors publish to Maven Central (.decisions/0102-built-ins-bundled-until-their-package-publishes.md).

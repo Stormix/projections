@@ -8,7 +8,7 @@ rust-version.workspace = true
 
 [dependencies]
 anyhow = "1"
-projections-extractor-phoenix-routing = { path = "../phoenix-routing" }
+projections-extractor-elixir-support = { path = "../elixir-support" }
 projections-extractor-sdk = { path = "../sdk" }
 serde_json = { version = "1", features = ["float_roundtrip"] }
 

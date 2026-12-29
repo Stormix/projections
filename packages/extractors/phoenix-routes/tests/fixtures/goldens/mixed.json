@@ -3,73 +3,38 @@
     {
       "confidence": "authoritative",
       "data": {
-        "conditions": [],
-        "plugs": [
-          ":accepts, [\"html\"]",
-          ":fetch_session",
-          "Plugs.DevTools (if Mix.env() == :dev)"
+        "action": null,
+        "conditions": [
+          "if Application.compile_env(:shop, :dev_routes)"
+        ],
+        "hosts": [],
+        "liveSession": null,
+        "module": "Plug.Swoosh.MailboxPreview",
+        "name": null,
+        "options": [],
+        "path": "/dev/mailbox",
+        "pipelines": [
+          "browser"
         ],
         "router": "ShopWeb.Router",
-        "signature": ":accepts, [\"html\"] → :fetch_session → Plugs.DevTools (if Mix.env() == :dev)"
+        "signature": "forward Plug.Swoosh.MailboxPreview pipe_through [:browser] if Application.compile_env(:shop, :dev_routes)",
+        "target": "forward",
+        "verbs": [
+          "ANY"
+        ]
       },
       "evidence": [
         {
           "kind": "phoenix-routes",
           "location": {
-            "line": 8
+            "line": 69
           },
           "source": "lib/shop_web/router.ex"
         }
       ],
-      "id": "pipeline:ShopWeb.Router:browser",
-      "kind": "pipeline",
-      "label": "browser"
-    },
-    {
-      "confidence": "authoritative",
-      "data": {
-        "conditions": [],
-        "plugs": [
-          ":accepts, [\"json\"]"
-        ],
-        "router": "ShopWeb.Router",
-        "signature": ":accepts, [\"json\"]"
-      },
-      "evidence": [
-        {
-          "kind": "phoenix-routes",
-          "location": {
-            "line": 16
-          },
-          "source": "lib/shop_web/router.ex"
-        }
-      ],
-      "id": "pipeline:ShopWeb.Router:api",
-      "kind": "pipeline",
-      "label": "api"
-    },
-    {
-      "confidence": "authoritative",
-      "data": {
-        "conditions": [],
-        "options": [
-          "on_mount: ShopWeb.Auth"
-        ],
-        "router": "ShopWeb.Router",
-        "signature": "on_mount: ShopWeb.Auth"
-      },
-      "evidence": [
-        {
-          "kind": "phoenix-routes",
-          "location": {
-            "line": 36
-          },
-          "source": "lib/shop_web/router.ex"
-        }
-      ],
-      "id": "live_session:ShopWeb.Router:default",
-      "kind": "live_session",
-      "label": "default"
+      "id": "forward:ShopWeb.Router:/dev/mailbox",
+      "kind": "forward",
+      "label": "/dev/mailbox"
     },
     {
       "confidence": "authoritative",
@@ -109,6 +74,767 @@
       "id": "forward:ShopWeb.Router:/jobs",
       "kind": "forward",
       "label": "/jobs"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "conditions": [],
+        "options": [
+          "on_mount: ShopWeb.Auth"
+        ],
+        "router": "ShopWeb.Router",
+        "signature": "on_mount: ShopWeb.Auth"
+      },
+      "evidence": [
+        {
+          "kind": "phoenix-routes",
+          "location": {
+            "line": 36
+          },
+          "source": "lib/shop_web/router.ex"
+        }
+      ],
+      "id": "live_session:ShopWeb.Router:default",
+      "kind": "live_session",
+      "label": "default"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "conditions": [],
+        "plugs": [
+          ":accepts, [\"json\"]"
+        ],
+        "router": "ShopWeb.Router",
+        "signature": ":accepts, [\"json\"]"
+      },
+      "evidence": [
+        {
+          "kind": "phoenix-routes",
+          "location": {
+            "line": 16
+          },
+          "source": "lib/shop_web/router.ex"
+        }
+      ],
+      "id": "pipeline:ShopWeb.Router:api",
+      "kind": "pipeline",
+      "label": "api"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "conditions": [],
+        "plugs": [
+          ":accepts, [\"html\"]",
+          ":fetch_session",
+          "Plugs.DevTools (if Mix.env() == :dev)"
+        ],
+        "router": "ShopWeb.Router",
+        "signature": ":accepts, [\"html\"] → :fetch_session → Plugs.DevTools (if Mix.env() == :dev)"
+      },
+      "evidence": [
+        {
+          "kind": "phoenix-routes",
+          "location": {
+            "line": 8
+          },
+          "source": "lib/shop_web/router.ex"
+        }
+      ],
+      "id": "pipeline:ShopWeb.Router:browser",
+      "kind": "pipeline",
+      "label": "browser"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "action": ":show",
+        "conditions": [],
+        "hosts": [],
+        "liveSession": null,
+        "module": "ShopWeb.HealthController",
+        "name": null,
+        "options": [],
+        "path": "/health",
+        "pipelines": [],
+        "router": "ShopWeb.AdminRouter",
+        "signature": "ShopWeb.HealthController :show",
+        "target": "controller",
+        "verbs": [
+          "GET"
+        ]
+      },
+      "evidence": [
+        {
+          "kind": "phoenix-routes",
+          "location": {
+            "line": 78
+          },
+          "source": "lib/shop_web/router.ex"
+        }
+      ],
+      "id": "route:ShopWeb.AdminRouter:/health GET",
+      "kind": "route",
+      "label": "GET /health",
+      "labelParts": [
+        {
+          "format": "text",
+          "text": "GET "
+        },
+        {
+          "format": "code",
+          "text": "/health"
+        }
+      ]
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "action": ":delete",
+        "conditions": [],
+        "hosts": [
+          "shop."
+        ],
+        "liveSession": null,
+        "module": "ShopWeb.AccountController",
+        "name": null,
+        "options": [],
+        "path": "/account",
+        "pipelines": [
+          "browser",
+          "Plugs.Locale"
+        ],
+        "router": "ShopWeb.Router",
+        "signature": "ShopWeb.AccountController :delete pipe_through [:browser, Plugs.Locale] host \"shop.\"",
+        "target": "controller",
+        "verbs": [
+          "DELETE"
+        ]
+      },
+      "evidence": [
+        {
+          "kind": "phoenix-routes",
+          "location": {
+            "line": 34
+          },
+          "source": "lib/shop_web/router.ex"
+        }
+      ],
+      "id": "route:ShopWeb.Router:/account DELETE",
+      "kind": "route",
+      "label": "DELETE /account",
+      "labelParts": [
+        {
+          "format": "text",
+          "text": "DELETE "
+        },
+        {
+          "format": "code",
+          "text": "/account"
+        }
+      ]
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "action": ":show",
+        "conditions": [],
+        "hosts": [
+          "shop."
+        ],
+        "liveSession": null,
+        "module": "ShopWeb.AccountController",
+        "name": null,
+        "options": [],
+        "path": "/account",
+        "pipelines": [
+          "browser",
+          "Plugs.Locale"
+        ],
+        "router": "ShopWeb.Router",
+        "signature": "ShopWeb.AccountController :show pipe_through [:browser, Plugs.Locale] host \"shop.\"",
+        "target": "controller",
+        "verbs": [
+          "GET"
+        ]
+      },
+      "evidence": [
+        {
+          "kind": "phoenix-routes",
+          "location": {
+            "line": 34
+          },
+          "source": "lib/shop_web/router.ex"
+        }
+      ],
+      "id": "route:ShopWeb.Router:/account GET",
+      "kind": "route",
+      "label": "GET /account",
+      "labelParts": [
+        {
+          "format": "text",
+          "text": "GET "
+        },
+        {
+          "format": "code",
+          "text": "/account"
+        }
+      ]
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "action": ":update",
+        "conditions": [],
+        "hosts": [
+          "shop."
+        ],
+        "liveSession": null,
+        "module": "ShopWeb.AccountController",
+        "name": null,
+        "options": [],
+        "path": "/account",
+        "pipelines": [
+          "browser",
+          "Plugs.Locale"
+        ],
+        "router": "ShopWeb.Router",
+        "signature": "ShopWeb.AccountController :update pipe_through [:browser, Plugs.Locale] host \"shop.\"",
+        "target": "controller",
+        "verbs": [
+          "PATCH"
+        ]
+      },
+      "evidence": [
+        {
+          "kind": "phoenix-routes",
+          "location": {
+            "line": 34
+          },
+          "source": "lib/shop_web/router.ex"
+        }
+      ],
+      "id": "route:ShopWeb.Router:/account PATCH",
+      "kind": "route",
+      "label": "PATCH /account",
+      "labelParts": [
+        {
+          "format": "text",
+          "text": "PATCH "
+        },
+        {
+          "format": "code",
+          "text": "/account"
+        }
+      ]
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "action": ":create",
+        "conditions": [],
+        "hosts": [
+          "shop."
+        ],
+        "liveSession": null,
+        "module": "ShopWeb.AccountController",
+        "name": null,
+        "options": [],
+        "path": "/account",
+        "pipelines": [
+          "browser",
+          "Plugs.Locale"
+        ],
+        "router": "ShopWeb.Router",
+        "signature": "ShopWeb.AccountController :create pipe_through [:browser, Plugs.Locale] host \"shop.\"",
+        "target": "controller",
+        "verbs": [
+          "POST"
+        ]
+      },
+      "evidence": [
+        {
+          "kind": "phoenix-routes",
+          "location": {
+            "line": 34
+          },
+          "source": "lib/shop_web/router.ex"
+        }
+      ],
+      "id": "route:ShopWeb.Router:/account POST",
+      "kind": "route",
+      "label": "POST /account",
+      "labelParts": [
+        {
+          "format": "text",
+          "text": "POST "
+        },
+        {
+          "format": "code",
+          "text": "/account"
+        }
+      ]
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "action": ":update",
+        "conditions": [],
+        "hosts": [
+          "shop."
+        ],
+        "liveSession": null,
+        "module": "ShopWeb.AccountController",
+        "name": null,
+        "options": [],
+        "path": "/account",
+        "pipelines": [
+          "browser",
+          "Plugs.Locale"
+        ],
+        "router": "ShopWeb.Router",
+        "signature": "ShopWeb.AccountController :update pipe_through [:browser, Plugs.Locale] host \"shop.\"",
+        "target": "controller",
+        "verbs": [
+          "PUT"
+        ]
+      },
+      "evidence": [
+        {
+          "kind": "phoenix-routes",
+          "location": {
+            "line": 34
+          },
+          "source": "lib/shop_web/router.ex"
+        }
+      ],
+      "id": "route:ShopWeb.Router:/account PUT",
+      "kind": "route",
+      "label": "PUT /account",
+      "labelParts": [
+        {
+          "format": "text",
+          "text": "PUT "
+        },
+        {
+          "format": "code",
+          "text": "/account"
+        }
+      ]
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "action": ":edit",
+        "conditions": [],
+        "hosts": [
+          "shop."
+        ],
+        "liveSession": null,
+        "module": "ShopWeb.AccountController",
+        "name": null,
+        "options": [],
+        "path": "/account/edit",
+        "pipelines": [
+          "browser",
+          "Plugs.Locale"
+        ],
+        "router": "ShopWeb.Router",
+        "signature": "ShopWeb.AccountController :edit pipe_through [:browser, Plugs.Locale] host \"shop.\"",
+        "target": "controller",
+        "verbs": [
+          "GET"
+        ]
+      },
+      "evidence": [
+        {
+          "kind": "phoenix-routes",
+          "location": {
+            "line": 34
+          },
+          "source": "lib/shop_web/router.ex"
+        }
+      ],
+      "id": "route:ShopWeb.Router:/account/edit GET",
+      "kind": "route",
+      "label": "GET /account/edit",
+      "labelParts": [
+        {
+          "format": "text",
+          "text": "GET "
+        },
+        {
+          "format": "code",
+          "text": "/account/edit"
+        }
+      ]
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "action": ":new",
+        "conditions": [],
+        "hosts": [
+          "shop."
+        ],
+        "liveSession": null,
+        "module": "ShopWeb.AccountController",
+        "name": null,
+        "options": [],
+        "path": "/account/new",
+        "pipelines": [
+          "browser",
+          "Plugs.Locale"
+        ],
+        "router": "ShopWeb.Router",
+        "signature": "ShopWeb.AccountController :new pipe_through [:browser, Plugs.Locale] host \"shop.\"",
+        "target": "controller",
+        "verbs": [
+          "GET"
+        ]
+      },
+      "evidence": [
+        {
+          "kind": "phoenix-routes",
+          "location": {
+            "line": 34
+          },
+          "source": "lib/shop_web/router.ex"
+        }
+      ],
+      "id": "route:ShopWeb.Router:/account/new GET",
+      "kind": "route",
+      "label": "GET /account/new",
+      "labelParts": [
+        {
+          "format": "text",
+          "text": "GET "
+        },
+        {
+          "format": "code",
+          "text": "/account/new"
+        }
+      ]
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "action": ":index",
+        "conditions": [
+          "if Application.compile_env(:shop, :beta)"
+        ],
+        "hosts": [],
+        "liveSession": null,
+        "module": "ShopWeb.API.BetaController",
+        "name": null,
+        "options": [],
+        "path": "/api/beta",
+        "pipelines": [
+          "api"
+        ],
+        "router": "ShopWeb.Router",
+        "signature": "ShopWeb.API.BetaController :index pipe_through [:api] if Application.compile_env(:shop, :beta)",
+        "target": "controller",
+        "verbs": [
+          "GET"
+        ]
+      },
+      "evidence": [
+        {
+          "kind": "phoenix-routes",
+          "location": {
+            "line": 54
+          },
+          "source": "lib/shop_web/router.ex"
+        }
+      ],
+      "id": "route:ShopWeb.Router:/api/beta GET",
+      "kind": "route",
+      "label": "GET /api/beta",
+      "labelParts": [
+        {
+          "format": "text",
+          "text": "GET "
+        },
+        {
+          "format": "code",
+          "text": "/api/beta"
+        }
+      ]
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "action": ":closed",
+        "conditions": [
+          "unless Application.compile_env(:shop, :beta)"
+        ],
+        "hosts": [],
+        "liveSession": null,
+        "module": "ShopWeb.API.BetaController",
+        "name": null,
+        "options": [],
+        "path": "/api/beta",
+        "pipelines": [
+          "api"
+        ],
+        "router": "ShopWeb.Router",
+        "signature": "ShopWeb.API.BetaController :closed pipe_through [:api] unless Application.compile_env(:shop, :beta)",
+        "target": "controller",
+        "verbs": [
+          "GET"
+        ]
+      },
+      "evidence": [
+        {
+          "kind": "phoenix-routes",
+          "location": {
+            "line": 56
+          },
+          "source": "lib/shop_web/router.ex"
+        }
+      ],
+      "id": "route:ShopWeb.Router:/api/beta GET #2",
+      "kind": "route",
+      "label": "GET /api/beta",
+      "labelParts": [
+        {
+          "format": "text",
+          "text": "GET "
+        },
+        {
+          "format": "code",
+          "text": "/api/beta"
+        }
+      ]
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "action": ":publish",
+        "conditions": [],
+        "hosts": [],
+        "liveSession": null,
+        "module": "ShopWeb.API.ReleaseController",
+        "name": null,
+        "options": [],
+        "path": "/api/publish",
+        "pipelines": [
+          "api"
+        ],
+        "router": "ShopWeb.Router",
+        "signature": "ShopWeb.API.ReleaseController :publish pipe_through [:api]",
+        "target": "controller",
+        "verbs": [
+          "POST"
+        ]
+      },
+      "evidence": [
+        {
+          "kind": "phoenix-routes",
+          "location": {
+            "line": 47
+          },
+          "source": "lib/shop_web/router.ex"
+        }
+      ],
+      "id": "route:ShopWeb.Router:/api/publish POST",
+      "kind": "route",
+      "label": "POST /api/publish",
+      "labelParts": [
+        {
+          "format": "text",
+          "text": "POST "
+        },
+        {
+          "format": "code",
+          "text": "/api/publish"
+        }
+      ]
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "action": ":publish",
+        "conditions": [],
+        "hosts": [],
+        "liveSession": null,
+        "module": "ShopWeb.API.ReleaseController",
+        "name": null,
+        "options": [],
+        "path": "/api/repos/:repository/publish",
+        "pipelines": [
+          "api"
+        ],
+        "router": "ShopWeb.Router",
+        "signature": "ShopWeb.API.ReleaseController :publish pipe_through [:api]",
+        "target": "controller",
+        "verbs": [
+          "POST"
+        ]
+      },
+      "evidence": [
+        {
+          "kind": "phoenix-routes",
+          "location": {
+            "line": 47
+          },
+          "source": "lib/shop_web/router.ex"
+        }
+      ],
+      "id": "route:ShopWeb.Router:/api/repos/:repository/publish POST",
+      "kind": "route",
+      "label": "POST /api/repos/:repository/publish",
+      "labelParts": [
+        {
+          "format": "text",
+          "text": "POST "
+        },
+        {
+          "format": "code",
+          "text": "/api/repos/:repository/publish"
+        }
+      ]
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "action": ":index",
+        "conditions": [
+          "within feature :reviews"
+        ],
+        "hosts": [],
+        "liveSession": null,
+        "module": "ShopWeb.API.ReviewController",
+        "name": null,
+        "options": [],
+        "path": "/api/reviews",
+        "pipelines": [
+          "api"
+        ],
+        "router": "ShopWeb.Router",
+        "signature": "ShopWeb.API.ReviewController :index pipe_through [:api] within feature :reviews",
+        "target": "controller",
+        "verbs": [
+          "GET"
+        ]
+      },
+      "evidence": [
+        {
+          "kind": "phoenix-routes",
+          "location": {
+            "line": 59
+          },
+          "source": "lib/shop_web/router.ex"
+        }
+      ],
+      "id": "route:ShopWeb.Router:/api/reviews GET",
+      "kind": "route",
+      "label": "GET /api/reviews",
+      "labelParts": [
+        {
+          "format": "text",
+          "text": "GET "
+        },
+        {
+          "format": "code",
+          "text": "/api/reviews"
+        }
+      ]
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "action": ":off",
+        "conditions": [
+          "within feature :reviews else"
+        ],
+        "hosts": [],
+        "liveSession": null,
+        "module": "ShopWeb.API.ReviewController",
+        "name": null,
+        "options": [],
+        "path": "/api/reviews",
+        "pipelines": [
+          "api"
+        ],
+        "router": "ShopWeb.Router",
+        "signature": "ShopWeb.API.ReviewController :off pipe_through [:api] within feature :reviews else",
+        "target": "controller",
+        "verbs": [
+          "GET"
+        ]
+      },
+      "evidence": [
+        {
+          "kind": "phoenix-routes",
+          "location": {
+            "line": 61
+          },
+          "source": "lib/shop_web/router.ex"
+        }
+      ],
+      "id": "route:ShopWeb.Router:/api/reviews GET #2",
+      "kind": "route",
+      "label": "GET /api/reviews",
+      "labelParts": [
+        {
+          "format": "text",
+          "text": "GET "
+        },
+        {
+          "format": "code",
+          "text": "/api/reviews"
+        }
+      ]
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "action": ":purge",
+        "conditions": [],
+        "hosts": [
+          "shop."
+        ],
+        "liveSession": null,
+        "module": "ShopWeb.CacheController",
+        "name": null,
+        "options": [],
+        "path": "/cache",
+        "pipelines": [
+          "browser",
+          "Plugs.Locale"
+        ],
+        "router": "ShopWeb.Router",
+        "signature": "ShopWeb.CacheController :purge pipe_through [:browser, Plugs.Locale] host \"shop.\"",
+        "target": "controller",
+        "verbs": [
+          "PURGE"
+        ]
+      },
+      "evidence": [
+        {
+          "kind": "phoenix-routes",
+          "location": {
+            "line": 28
+          },
+          "source": "lib/shop_web/router.ex"
+        }
+      ],
+      "id": "route:ShopWeb.Router:/cache PURGE",
+      "kind": "route",
+      "label": "PURGE /cache",
+      "labelParts": [
+        {
+          "format": "text",
+          "text": "PURGE "
+        },
+        {
+          "format": "code",
+          "text": "/cache"
+        }
+      ]
     },
     {
       "confidence": "authoritative",
@@ -160,47 +886,94 @@
     {
       "confidence": "authoritative",
       "data": {
-        "action": ":purge",
+        "action": ":index",
         "conditions": [],
         "hosts": [
           "shop."
         ],
-        "liveSession": null,
-        "module": "ShopWeb.CacheController",
+        "liveSession": "default",
+        "module": "ShopWeb.DashboardLive",
         "name": null,
         "options": [],
-        "path": "/cache",
+        "path": "/dashboard",
         "pipelines": [
           "browser",
           "Plugs.Locale"
         ],
         "router": "ShopWeb.Router",
-        "signature": "ShopWeb.CacheController :purge pipe_through [:browser, Plugs.Locale] host \"shop.\"",
-        "target": "controller",
+        "signature": "live ShopWeb.DashboardLive :index pipe_through [:browser, Plugs.Locale] live_session :default host \"shop.\"",
+        "target": "live",
         "verbs": [
-          "PURGE"
+          "GET"
         ]
       },
       "evidence": [
         {
           "kind": "phoenix-routes",
           "location": {
-            "line": 28
+            "line": 37
           },
           "source": "lib/shop_web/router.ex"
         }
       ],
-      "id": "route:ShopWeb.Router:/cache PURGE",
+      "id": "route:ShopWeb.Router:/dashboard GET",
       "kind": "route",
-      "label": "PURGE /cache",
+      "label": "GET /dashboard",
       "labelParts": [
         {
           "format": "text",
-          "text": "PURGE "
+          "text": "GET "
         },
         {
           "format": "code",
-          "text": "/cache"
+          "text": "/dashboard"
+        }
+      ]
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "action": ":show",
+        "conditions": [],
+        "hosts": [
+          "shop."
+        ],
+        "liveSession": "default",
+        "module": "ShopWeb.DashboardLive.Show",
+        "name": "board",
+        "options": [],
+        "path": "/dashboard/:id",
+        "pipelines": [
+          "browser",
+          "Plugs.Locale"
+        ],
+        "router": "ShopWeb.Router",
+        "signature": "live ShopWeb.DashboardLive.Show :show as board pipe_through [:browser, Plugs.Locale] live_session :default host \"shop.\"",
+        "target": "live",
+        "verbs": [
+          "GET"
+        ]
+      },
+      "evidence": [
+        {
+          "kind": "phoenix-routes",
+          "location": {
+            "line": 38
+          },
+          "source": "lib/shop_web/router.ex"
+        }
+      ],
+      "id": "route:ShopWeb.Router:/dashboard/:id GET",
+      "kind": "route",
+      "label": "GET /dashboard/:id",
+      "labelParts": [
+        {
+          "format": "text",
+          "text": "GET "
+        },
+        {
+          "format": "code",
+          "text": "/dashboard/:id"
         }
       ]
     },
@@ -354,7 +1127,7 @@
     {
       "confidence": "authoritative",
       "data": {
-        "action": ":edit",
+        "action": ":create",
         "conditions": [],
         "hosts": [
           "shop."
@@ -365,16 +1138,16 @@
         "options": [
           "private: %{area: :users}"
         ],
-        "path": "/users/:user_id/posts/:id/edit",
+        "path": "/users/:user_id/posts",
         "pipelines": [
           "browser",
           "Plugs.Locale"
         ],
         "router": "ShopWeb.Router",
-        "signature": "PostController :edit as user_writing pipe_through [:browser, Plugs.Locale] host \"shop.\" private: %{area: :users}",
+        "signature": "PostController :create as user_writing pipe_through [:browser, Plugs.Locale] host \"shop.\" private: %{area: :users}",
         "target": "controller",
         "verbs": [
-          "GET"
+          "POST"
         ]
       },
       "evidence": [
@@ -386,66 +1159,17 @@
           "source": "lib/shop_web/router.ex"
         }
       ],
-      "id": "route:ShopWeb.Router:/users/:user_id/posts/:id/edit GET",
+      "id": "route:ShopWeb.Router:/users/:user_id/posts POST",
       "kind": "route",
-      "label": "GET /users/:user_id/posts/:id/edit",
+      "label": "POST /users/:user_id/posts",
       "labelParts": [
         {
           "format": "text",
-          "text": "GET "
+          "text": "POST "
         },
         {
           "format": "code",
-          "text": "/users/:user_id/posts/:id/edit"
-        }
-      ]
-    },
-    {
-      "confidence": "authoritative",
-      "data": {
-        "action": ":new",
-        "conditions": [],
-        "hosts": [
-          "shop."
-        ],
-        "liveSession": null,
-        "module": "PostController",
-        "name": "user_writing",
-        "options": [
-          "private: %{area: :users}"
-        ],
-        "path": "/users/:user_id/posts/new",
-        "pipelines": [
-          "browser",
-          "Plugs.Locale"
-        ],
-        "router": "ShopWeb.Router",
-        "signature": "PostController :new as user_writing pipe_through [:browser, Plugs.Locale] host \"shop.\" private: %{area: :users}",
-        "target": "controller",
-        "verbs": [
-          "GET"
-        ]
-      },
-      "evidence": [
-        {
-          "kind": "phoenix-routes",
-          "location": {
-            "line": 32
-          },
-          "source": "lib/shop_web/router.ex"
-        }
-      ],
-      "id": "route:ShopWeb.Router:/users/:user_id/posts/new GET",
-      "kind": "route",
-      "label": "GET /users/:user_id/posts/new",
-      "labelParts": [
-        {
-          "format": "text",
-          "text": "GET "
-        },
-        {
-          "format": "code",
-          "text": "/users/:user_id/posts/new"
+          "text": "/users/:user_id/posts"
         }
       ]
     },
@@ -495,55 +1219,6 @@
         {
           "format": "code",
           "text": "/users/:user_id/posts/:id"
-        }
-      ]
-    },
-    {
-      "confidence": "authoritative",
-      "data": {
-        "action": ":create",
-        "conditions": [],
-        "hosts": [
-          "shop."
-        ],
-        "liveSession": null,
-        "module": "PostController",
-        "name": "user_writing",
-        "options": [
-          "private: %{area: :users}"
-        ],
-        "path": "/users/:user_id/posts",
-        "pipelines": [
-          "browser",
-          "Plugs.Locale"
-        ],
-        "router": "ShopWeb.Router",
-        "signature": "PostController :create as user_writing pipe_through [:browser, Plugs.Locale] host \"shop.\" private: %{area: :users}",
-        "target": "controller",
-        "verbs": [
-          "POST"
-        ]
-      },
-      "evidence": [
-        {
-          "kind": "phoenix-routes",
-          "location": {
-            "line": 32
-          },
-          "source": "lib/shop_web/router.ex"
-        }
-      ],
-      "id": "route:ShopWeb.Router:/users/:user_id/posts POST",
-      "kind": "route",
-      "label": "POST /users/:user_id/posts",
-      "labelParts": [
-        {
-          "format": "text",
-          "text": "POST "
-        },
-        {
-          "format": "code",
-          "text": "/users/:user_id/posts"
         }
       ]
     },
@@ -654,16 +1329,18 @@
           "shop."
         ],
         "liveSession": null,
-        "module": "ShopWeb.AccountController",
-        "name": null,
-        "options": [],
-        "path": "/account/edit",
+        "module": "PostController",
+        "name": "user_writing",
+        "options": [
+          "private: %{area: :users}"
+        ],
+        "path": "/users/:user_id/posts/:id/edit",
         "pipelines": [
           "browser",
           "Plugs.Locale"
         ],
         "router": "ShopWeb.Router",
-        "signature": "ShopWeb.AccountController :edit pipe_through [:browser, Plugs.Locale] host \"shop.\"",
+        "signature": "PostController :edit as user_writing pipe_through [:browser, Plugs.Locale] host \"shop.\" private: %{area: :users}",
         "target": "controller",
         "verbs": [
           "GET"
@@ -673,14 +1350,14 @@
         {
           "kind": "phoenix-routes",
           "location": {
-            "line": 34
+            "line": 32
           },
           "source": "lib/shop_web/router.ex"
         }
       ],
-      "id": "route:ShopWeb.Router:/account/edit GET",
+      "id": "route:ShopWeb.Router:/users/:user_id/posts/:id/edit GET",
       "kind": "route",
-      "label": "GET /account/edit",
+      "label": "GET /users/:user_id/posts/:id/edit",
       "labelParts": [
         {
           "format": "text",
@@ -688,7 +1365,7 @@
         },
         {
           "format": "code",
-          "text": "/account/edit"
+          "text": "/users/:user_id/posts/:id/edit"
         }
       ]
     },
@@ -701,16 +1378,18 @@
           "shop."
         ],
         "liveSession": null,
-        "module": "ShopWeb.AccountController",
-        "name": null,
-        "options": [],
-        "path": "/account/new",
+        "module": "PostController",
+        "name": "user_writing",
+        "options": [
+          "private: %{area: :users}"
+        ],
+        "path": "/users/:user_id/posts/new",
         "pipelines": [
           "browser",
           "Plugs.Locale"
         ],
         "router": "ShopWeb.Router",
-        "signature": "ShopWeb.AccountController :new pipe_through [:browser, Plugs.Locale] host \"shop.\"",
+        "signature": "PostController :new as user_writing pipe_through [:browser, Plugs.Locale] host \"shop.\" private: %{area: :users}",
         "target": "controller",
         "verbs": [
           "GET"
@@ -720,14 +1399,14 @@
         {
           "kind": "phoenix-routes",
           "location": {
-            "line": 34
+            "line": 32
           },
           "source": "lib/shop_web/router.ex"
         }
       ],
-      "id": "route:ShopWeb.Router:/account/new GET",
+      "id": "route:ShopWeb.Router:/users/:user_id/posts/new GET",
       "kind": "route",
-      "label": "GET /account/new",
+      "label": "GET /users/:user_id/posts/new",
       "labelParts": [
         {
           "format": "text",
@@ -735,668 +1414,33 @@
         },
         {
           "format": "code",
-          "text": "/account/new"
+          "text": "/users/:user_id/posts/new"
         }
       ]
     },
     {
       "confidence": "authoritative",
       "data": {
-        "action": ":show",
-        "conditions": [],
-        "hosts": [
-          "shop."
-        ],
-        "liveSession": null,
-        "module": "ShopWeb.AccountController",
-        "name": null,
-        "options": [],
-        "path": "/account",
-        "pipelines": [
-          "browser",
-          "Plugs.Locale"
-        ],
-        "router": "ShopWeb.Router",
-        "signature": "ShopWeb.AccountController :show pipe_through [:browser, Plugs.Locale] host \"shop.\"",
-        "target": "controller",
-        "verbs": [
-          "GET"
-        ]
-      },
-      "evidence": [
-        {
-          "kind": "phoenix-routes",
-          "location": {
-            "line": 34
-          },
-          "source": "lib/shop_web/router.ex"
-        }
-      ],
-      "id": "route:ShopWeb.Router:/account GET",
-      "kind": "route",
-      "label": "GET /account",
-      "labelParts": [
-        {
-          "format": "text",
-          "text": "GET "
-        },
-        {
-          "format": "code",
-          "text": "/account"
-        }
-      ]
-    },
-    {
-      "confidence": "authoritative",
-      "data": {
-        "action": ":create",
-        "conditions": [],
-        "hosts": [
-          "shop."
-        ],
-        "liveSession": null,
-        "module": "ShopWeb.AccountController",
-        "name": null,
-        "options": [],
-        "path": "/account",
-        "pipelines": [
-          "browser",
-          "Plugs.Locale"
-        ],
-        "router": "ShopWeb.Router",
-        "signature": "ShopWeb.AccountController :create pipe_through [:browser, Plugs.Locale] host \"shop.\"",
-        "target": "controller",
-        "verbs": [
-          "POST"
-        ]
-      },
-      "evidence": [
-        {
-          "kind": "phoenix-routes",
-          "location": {
-            "line": 34
-          },
-          "source": "lib/shop_web/router.ex"
-        }
-      ],
-      "id": "route:ShopWeb.Router:/account POST",
-      "kind": "route",
-      "label": "POST /account",
-      "labelParts": [
-        {
-          "format": "text",
-          "text": "POST "
-        },
-        {
-          "format": "code",
-          "text": "/account"
-        }
-      ]
-    },
-    {
-      "confidence": "authoritative",
-      "data": {
-        "action": ":update",
-        "conditions": [],
-        "hosts": [
-          "shop."
-        ],
-        "liveSession": null,
-        "module": "ShopWeb.AccountController",
-        "name": null,
-        "options": [],
-        "path": "/account",
-        "pipelines": [
-          "browser",
-          "Plugs.Locale"
-        ],
-        "router": "ShopWeb.Router",
-        "signature": "ShopWeb.AccountController :update pipe_through [:browser, Plugs.Locale] host \"shop.\"",
-        "target": "controller",
-        "verbs": [
-          "PATCH"
-        ]
-      },
-      "evidence": [
-        {
-          "kind": "phoenix-routes",
-          "location": {
-            "line": 34
-          },
-          "source": "lib/shop_web/router.ex"
-        }
-      ],
-      "id": "route:ShopWeb.Router:/account PATCH",
-      "kind": "route",
-      "label": "PATCH /account",
-      "labelParts": [
-        {
-          "format": "text",
-          "text": "PATCH "
-        },
-        {
-          "format": "code",
-          "text": "/account"
-        }
-      ]
-    },
-    {
-      "confidence": "authoritative",
-      "data": {
-        "action": ":update",
-        "conditions": [],
-        "hosts": [
-          "shop."
-        ],
-        "liveSession": null,
-        "module": "ShopWeb.AccountController",
-        "name": null,
-        "options": [],
-        "path": "/account",
-        "pipelines": [
-          "browser",
-          "Plugs.Locale"
-        ],
-        "router": "ShopWeb.Router",
-        "signature": "ShopWeb.AccountController :update pipe_through [:browser, Plugs.Locale] host \"shop.\"",
-        "target": "controller",
-        "verbs": [
-          "PUT"
-        ]
-      },
-      "evidence": [
-        {
-          "kind": "phoenix-routes",
-          "location": {
-            "line": 34
-          },
-          "source": "lib/shop_web/router.ex"
-        }
-      ],
-      "id": "route:ShopWeb.Router:/account PUT",
-      "kind": "route",
-      "label": "PUT /account",
-      "labelParts": [
-        {
-          "format": "text",
-          "text": "PUT "
-        },
-        {
-          "format": "code",
-          "text": "/account"
-        }
-      ]
-    },
-    {
-      "confidence": "authoritative",
-      "data": {
-        "action": ":delete",
-        "conditions": [],
-        "hosts": [
-          "shop."
-        ],
-        "liveSession": null,
-        "module": "ShopWeb.AccountController",
-        "name": null,
-        "options": [],
-        "path": "/account",
-        "pipelines": [
-          "browser",
-          "Plugs.Locale"
-        ],
-        "router": "ShopWeb.Router",
-        "signature": "ShopWeb.AccountController :delete pipe_through [:browser, Plugs.Locale] host \"shop.\"",
-        "target": "controller",
-        "verbs": [
-          "DELETE"
-        ]
-      },
-      "evidence": [
-        {
-          "kind": "phoenix-routes",
-          "location": {
-            "line": 34
-          },
-          "source": "lib/shop_web/router.ex"
-        }
-      ],
-      "id": "route:ShopWeb.Router:/account DELETE",
-      "kind": "route",
-      "label": "DELETE /account",
-      "labelParts": [
-        {
-          "format": "text",
-          "text": "DELETE "
-        },
-        {
-          "format": "code",
-          "text": "/account"
-        }
-      ]
-    },
-    {
-      "confidence": "authoritative",
-      "data": {
-        "action": ":index",
-        "conditions": [],
-        "hosts": [
-          "shop."
-        ],
-        "liveSession": "default",
-        "module": "ShopWeb.DashboardLive",
-        "name": null,
-        "options": [],
-        "path": "/dashboard",
-        "pipelines": [
-          "browser",
-          "Plugs.Locale"
-        ],
-        "router": "ShopWeb.Router",
-        "signature": "live ShopWeb.DashboardLive :index pipe_through [:browser, Plugs.Locale] live_session :default host \"shop.\"",
-        "target": "live",
-        "verbs": [
-          "GET"
-        ]
-      },
-      "evidence": [
-        {
-          "kind": "phoenix-routes",
-          "location": {
-            "line": 37
-          },
-          "source": "lib/shop_web/router.ex"
-        }
-      ],
-      "id": "route:ShopWeb.Router:/dashboard GET",
-      "kind": "route",
-      "label": "GET /dashboard",
-      "labelParts": [
-        {
-          "format": "text",
-          "text": "GET "
-        },
-        {
-          "format": "code",
-          "text": "/dashboard"
-        }
-      ]
-    },
-    {
-      "confidence": "authoritative",
-      "data": {
-        "action": ":show",
-        "conditions": [],
-        "hosts": [
-          "shop."
-        ],
-        "liveSession": "default",
-        "module": "ShopWeb.DashboardLive.Show",
-        "name": "board",
-        "options": [],
-        "path": "/dashboard/:id",
-        "pipelines": [
-          "browser",
-          "Plugs.Locale"
-        ],
-        "router": "ShopWeb.Router",
-        "signature": "live ShopWeb.DashboardLive.Show :show as board pipe_through [:browser, Plugs.Locale] live_session :default host \"shop.\"",
-        "target": "live",
-        "verbs": [
-          "GET"
-        ]
-      },
-      "evidence": [
-        {
-          "kind": "phoenix-routes",
-          "location": {
-            "line": 38
-          },
-          "source": "lib/shop_web/router.ex"
-        }
-      ],
-      "id": "route:ShopWeb.Router:/dashboard/:id GET",
-      "kind": "route",
-      "label": "GET /dashboard/:id",
-      "labelParts": [
-        {
-          "format": "text",
-          "text": "GET "
-        },
-        {
-          "format": "code",
-          "text": "/dashboard/:id"
-        }
-      ]
-    },
-    {
-      "confidence": "authoritative",
-      "data": {
-        "action": ":publish",
-        "conditions": [],
-        "hosts": [],
-        "liveSession": null,
-        "module": "ShopWeb.API.ReleaseController",
-        "name": null,
-        "options": [],
-        "path": "/api/publish",
-        "pipelines": [
-          "api"
-        ],
-        "router": "ShopWeb.Router",
-        "signature": "ShopWeb.API.ReleaseController :publish pipe_through [:api]",
-        "target": "controller",
-        "verbs": [
-          "POST"
-        ]
-      },
-      "evidence": [
-        {
-          "kind": "phoenix-routes",
-          "location": {
-            "line": 47
-          },
-          "source": "lib/shop_web/router.ex"
-        }
-      ],
-      "id": "route:ShopWeb.Router:/api/publish POST",
-      "kind": "route",
-      "label": "POST /api/publish",
-      "labelParts": [
-        {
-          "format": "text",
-          "text": "POST "
-        },
-        {
-          "format": "code",
-          "text": "/api/publish"
-        }
-      ]
-    },
-    {
-      "confidence": "authoritative",
-      "data": {
-        "action": ":publish",
-        "conditions": [],
-        "hosts": [],
-        "liveSession": null,
-        "module": "ShopWeb.API.ReleaseController",
-        "name": null,
-        "options": [],
-        "path": "/api/repos/:repository/publish",
-        "pipelines": [
-          "api"
-        ],
-        "router": "ShopWeb.Router",
-        "signature": "ShopWeb.API.ReleaseController :publish pipe_through [:api]",
-        "target": "controller",
-        "verbs": [
-          "POST"
-        ]
-      },
-      "evidence": [
-        {
-          "kind": "phoenix-routes",
-          "location": {
-            "line": 47
-          },
-          "source": "lib/shop_web/router.ex"
-        }
-      ],
-      "id": "route:ShopWeb.Router:/api/repos/:repository/publish POST",
-      "kind": "route",
-      "label": "POST /api/repos/:repository/publish",
-      "labelParts": [
-        {
-          "format": "text",
-          "text": "POST "
-        },
-        {
-          "format": "code",
-          "text": "/api/repos/:repository/publish"
-        }
-      ]
-    },
-    {
-      "confidence": "authoritative",
-      "data": {
-        "action": ":index",
         "conditions": [
-          "if Application.compile_env(:shop, :beta)"
+          "within for kind <- Docs.kinds()"
         ],
-        "hosts": [],
-        "liveSession": null,
-        "module": "ShopWeb.API.BetaController",
-        "name": null,
-        "options": [],
-        "path": "/api/beta",
-        "pipelines": [
-          "api"
-        ],
+        "reason": "the path is computed",
         "router": "ShopWeb.Router",
-        "signature": "ShopWeb.API.BetaController :index pipe_through [:api] if Application.compile_env(:shop, :beta)",
-        "target": "controller",
-        "verbs": [
-          "GET"
-        ]
+        "signature": "the path is computed within for kind <- Docs.kinds()",
+        "text": "get \"/files/#{kind}\", DocsController, :file"
       },
       "evidence": [
         {
           "kind": "phoenix-routes",
           "location": {
-            "line": 54
+            "line": 51
           },
           "source": "lib/shop_web/router.ex"
         }
       ],
-      "id": "route:ShopWeb.Router:/api/beta GET",
-      "kind": "route",
-      "label": "GET /api/beta",
-      "labelParts": [
-        {
-          "format": "text",
-          "text": "GET "
-        },
-        {
-          "format": "code",
-          "text": "/api/beta"
-        }
-      ]
-    },
-    {
-      "confidence": "authoritative",
-      "data": {
-        "action": ":closed",
-        "conditions": [
-          "unless Application.compile_env(:shop, :beta)"
-        ],
-        "hosts": [],
-        "liveSession": null,
-        "module": "ShopWeb.API.BetaController",
-        "name": null,
-        "options": [],
-        "path": "/api/beta",
-        "pipelines": [
-          "api"
-        ],
-        "router": "ShopWeb.Router",
-        "signature": "ShopWeb.API.BetaController :closed pipe_through [:api] unless Application.compile_env(:shop, :beta)",
-        "target": "controller",
-        "verbs": [
-          "GET"
-        ]
-      },
-      "evidence": [
-        {
-          "kind": "phoenix-routes",
-          "location": {
-            "line": 56
-          },
-          "source": "lib/shop_web/router.ex"
-        }
-      ],
-      "id": "route:ShopWeb.Router:/api/beta GET #2",
-      "kind": "route",
-      "label": "GET /api/beta",
-      "labelParts": [
-        {
-          "format": "text",
-          "text": "GET "
-        },
-        {
-          "format": "code",
-          "text": "/api/beta"
-        }
-      ]
-    },
-    {
-      "confidence": "authoritative",
-      "data": {
-        "action": ":index",
-        "conditions": [
-          "within feature :reviews"
-        ],
-        "hosts": [],
-        "liveSession": null,
-        "module": "ShopWeb.API.ReviewController",
-        "name": null,
-        "options": [],
-        "path": "/api/reviews",
-        "pipelines": [
-          "api"
-        ],
-        "router": "ShopWeb.Router",
-        "signature": "ShopWeb.API.ReviewController :index pipe_through [:api] within feature :reviews",
-        "target": "controller",
-        "verbs": [
-          "GET"
-        ]
-      },
-      "evidence": [
-        {
-          "kind": "phoenix-routes",
-          "location": {
-            "line": 59
-          },
-          "source": "lib/shop_web/router.ex"
-        }
-      ],
-      "id": "route:ShopWeb.Router:/api/reviews GET",
-      "kind": "route",
-      "label": "GET /api/reviews",
-      "labelParts": [
-        {
-          "format": "text",
-          "text": "GET "
-        },
-        {
-          "format": "code",
-          "text": "/api/reviews"
-        }
-      ]
-    },
-    {
-      "confidence": "authoritative",
-      "data": {
-        "action": ":off",
-        "conditions": [
-          "within feature :reviews else"
-        ],
-        "hosts": [],
-        "liveSession": null,
-        "module": "ShopWeb.API.ReviewController",
-        "name": null,
-        "options": [],
-        "path": "/api/reviews",
-        "pipelines": [
-          "api"
-        ],
-        "router": "ShopWeb.Router",
-        "signature": "ShopWeb.API.ReviewController :off pipe_through [:api] within feature :reviews else",
-        "target": "controller",
-        "verbs": [
-          "GET"
-        ]
-      },
-      "evidence": [
-        {
-          "kind": "phoenix-routes",
-          "location": {
-            "line": 61
-          },
-          "source": "lib/shop_web/router.ex"
-        }
-      ],
-      "id": "route:ShopWeb.Router:/api/reviews GET #2",
-      "kind": "route",
-      "label": "GET /api/reviews",
-      "labelParts": [
-        {
-          "format": "text",
-          "text": "GET "
-        },
-        {
-          "format": "code",
-          "text": "/api/reviews"
-        }
-      ]
-    },
-    {
-      "confidence": "authoritative",
-      "data": {
-        "action": null,
-        "conditions": [
-          "if Application.compile_env(:shop, :dev_routes)"
-        ],
-        "hosts": [],
-        "liveSession": null,
-        "module": "Plug.Swoosh.MailboxPreview",
-        "name": null,
-        "options": [],
-        "path": "/dev/mailbox",
-        "pipelines": [
-          "browser"
-        ],
-        "router": "ShopWeb.Router",
-        "signature": "forward Plug.Swoosh.MailboxPreview pipe_through [:browser] if Application.compile_env(:shop, :dev_routes)",
-        "target": "forward",
-        "verbs": [
-          "ANY"
-        ]
-      },
-      "evidence": [
-        {
-          "kind": "phoenix-routes",
-          "location": {
-            "line": 69
-          },
-          "source": "lib/shop_web/router.ex"
-        }
-      ],
-      "id": "forward:ShopWeb.Router:/dev/mailbox",
-      "kind": "forward",
-      "label": "/dev/mailbox"
-    },
-    {
-      "confidence": "authoritative",
-      "data": {
-        "conditions": [],
-        "reason": "a plug outside a pipeline",
-        "router": "ShopWeb.Router",
-        "signature": "a plug outside a pipeline",
-        "text": "plug Plugs.Everywhere"
-      },
-      "evidence": [
-        {
-          "kind": "phoenix-routes",
-          "location": {
-            "line": 20
-          },
-          "source": "lib/shop_web/router.ex"
-        }
-      ],
-      "id": "unresolved:ShopWeb.Router:lib/shop_web/router.ex:plug Plugs.Everywhere",
+      "id": "unresolved:ShopWeb.Router:lib/shop_web/router.ex:get \"/files/#{kind}\", DocsController, :file",
       "kind": "unresolved",
-      "label": "plug Plugs.Everywhere"
+      "label": "get \"/files/#{kind}\", DocsController, :file"
     },
     {
       "confidence": "authoritative",
@@ -1445,52 +1489,6 @@
     {
       "confidence": "authoritative",
       "data": {
-        "conditions": [],
-        "reason": "the pipelines are computed",
-        "router": "ShopWeb.Router",
-        "signature": "the pipelines are computed",
-        "text": "pipe_through pipes()"
-      },
-      "evidence": [
-        {
-          "kind": "phoenix-routes",
-          "location": {
-            "line": 44
-          },
-          "source": "lib/shop_web/router.ex"
-        }
-      ],
-      "id": "unresolved:ShopWeb.Router:lib/shop_web/router.ex:pipe_through pipes()",
-      "kind": "unresolved",
-      "label": "pipe_through pipes()"
-    },
-    {
-      "confidence": "authoritative",
-      "data": {
-        "conditions": [
-          "within for kind <- Docs.kinds()"
-        ],
-        "reason": "the path is computed",
-        "router": "ShopWeb.Router",
-        "signature": "the path is computed within for kind <- Docs.kinds()",
-        "text": "get \"/files/#{kind}\", DocsController, :file"
-      },
-      "evidence": [
-        {
-          "kind": "phoenix-routes",
-          "location": {
-            "line": 51
-          },
-          "source": "lib/shop_web/router.ex"
-        }
-      ],
-      "id": "unresolved:ShopWeb.Router:lib/shop_web/router.ex:get \"/files/#{kind}\", DocsController, :file",
-      "kind": "unresolved",
-      "label": "get \"/files/#{kind}\", DocsController, :file"
-    },
-    {
-      "confidence": "authoritative",
-      "data": {
         "conditions": [
           "if Application.compile_env(:shop, :dev_routes)"
         ],
@@ -1515,44 +1513,46 @@
     {
       "confidence": "authoritative",
       "data": {
-        "action": ":show",
         "conditions": [],
-        "hosts": [],
-        "liveSession": null,
-        "module": "ShopWeb.HealthController",
-        "name": null,
-        "options": [],
-        "path": "/health",
-        "pipelines": [],
-        "router": "ShopWeb.AdminRouter",
-        "signature": "ShopWeb.HealthController :show",
-        "target": "controller",
-        "verbs": [
-          "GET"
-        ]
+        "reason": "the pipelines are computed",
+        "router": "ShopWeb.Router",
+        "signature": "the pipelines are computed",
+        "text": "pipe_through pipes()"
       },
       "evidence": [
         {
           "kind": "phoenix-routes",
           "location": {
-            "line": 78
+            "line": 44
           },
           "source": "lib/shop_web/router.ex"
         }
       ],
-      "id": "route:ShopWeb.AdminRouter:/health GET",
-      "kind": "route",
-      "label": "GET /health",
-      "labelParts": [
+      "id": "unresolved:ShopWeb.Router:lib/shop_web/router.ex:pipe_through pipes()",
+      "kind": "unresolved",
+      "label": "pipe_through pipes()"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "conditions": [],
+        "reason": "a plug outside a pipeline",
+        "router": "ShopWeb.Router",
+        "signature": "a plug outside a pipeline",
+        "text": "plug Plugs.Everywhere"
+      },
+      "evidence": [
         {
-          "format": "text",
-          "text": "GET "
-        },
-        {
-          "format": "code",
-          "text": "/health"
+          "kind": "phoenix-routes",
+          "location": {
+            "line": 20
+          },
+          "source": "lib/shop_web/router.ex"
         }
-      ]
+      ],
+      "id": "unresolved:ShopWeb.Router:lib/shop_web/router.ex:plug Plugs.Everywhere",
+      "kind": "unresolved",
+      "label": "plug Plugs.Everywhere"
     }
   ],
   "metadata": {

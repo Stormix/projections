@@ -2267,17 +2267,6 @@ name = "projections-extractor-phoenix-routes"
 version = "0.14.0"
 dependencies = [
  "anyhow",
- "projections-extractor-phoenix-routing",
- "projections-extractor-sdk",
- "serde_json",
- "tempfile",
-]
-
-[[package]]
-name = "projections-extractor-phoenix-routing"
-version = "0.14.0"
-dependencies = [
- "anyhow",
  "projections-extractor-elixir-support",
  "projections-extractor-sdk",
  "serde_json",
