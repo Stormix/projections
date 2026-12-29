@@ -21,6 +21,7 @@ import {scopeHiddenShort, scopeHiddenText} from '../scope.js'
 import {cn} from './lib/utils.js'
 import {figureButton, figureButtonBase, figureStill, figureStillLabel, fixedFigure} from './summary-button.js'
 import {VerificationFigure, verificationFitKey} from './verification.js'
+import {useHostMessages} from './messages.js'
 
 const deltaTone: Record<SummaryDelta, string> = {
   added: 'pj:text-added',
@@ -305,6 +306,7 @@ function Figure({
  * among the figures instead (`ScopeHiddenSegment`).
  */
 function ScopeHiddenFigure({projection: p}: {projection: ProjectionController}) {
+  const words = useHostMessages()
   const short = p.comparing && p.scope === 'changes' ? scopeHiddenShort(p.scopeHidden) : undefined
   if (!short) return null
   return (
@@ -317,7 +319,7 @@ function ScopeHiddenFigure({projection: p}: {projection: ProjectionController}) 
       </span>
       <Interactive>
         <button type="button" className={cn(figureButton, 'ph-scope-show-all pj:text-foreground')} onClick={() => p.setScope('all')}>
-          <span className="ph-cap">Show all</span>
+          <span className="ph-cap">{words['summary.show-all']}</span>
         </button>
       </Interactive>
     </span>
@@ -407,6 +409,7 @@ function SummaryBarContent({
   /** What the "…" popover opens against (`StageFoot`'s whole foot), instead of above the "…" and the legend's band. */
   anchor?: RefObject<HTMLElement | null>
 }) {
+  const words = useHostMessages()
   const bar = useRef<HTMLDivElement>(null)
   const figures = p.summary
   const within = p.comparing ? (p.variation?.within ?? 0) : 0
@@ -431,7 +434,7 @@ function SummaryBarContent({
     <div
       ref={bar}
       role="group"
-      aria-label="Summary"
+      aria-label={words['summary.label']}
       data-summary-bar=""
       data-sentence={sentence}
       className={cn(
@@ -499,7 +502,7 @@ function SummaryBarContent({
               align={anchor ? 'center' : 'start'}
               side="top"
               collisionPadding={8}
-              aria-label="More of the summary"
+              aria-label={words['summary.more']}
               className="ph-summary-popover pj:[--pj-summary-surface:var(--pj-popover)] pj:w-auto pj:max-w-[calc(100vw-1rem)] pj:gap-1 pj:p-1 pj:text-xs pj:text-muted-foreground"
             >
               <ul className="pj:grid pj:grid-cols-[1fr_repeat(3,auto)] pj:gap-y-0.5">
@@ -542,9 +545,7 @@ function SummaryBarContent({
                 type="button"
                 className={cn(figureButton, 'ph-regenerated-toggle pj:gap-1 pj:[&_svg]:size-3 pj:[&_svg]:shrink-0')}
                 aria-pressed={p.regeneratedOnly}
-                title={
-                  p.regeneratedOnly ? 'Show every item' : 'Show only the items whose generated values were regenerated from the same inputs'
-                }
+                title={p.regeneratedOnly ? words['filter.show-every-item'] : words['filter.regenerated-only']}
                 data-regenerated={regenerated}
                 onClick={() => p.setRegeneratedOnly(!p.regeneratedOnly)}
               >
@@ -568,7 +569,7 @@ function SummaryBarContent({
                 type="button"
                 className={cn(figureButton, 'ph-varied-toggle pj:gap-1 pj:[&_svg]:size-3 pj:[&_svg]:shrink-0')}
                 aria-pressed={p.variedOnly}
-                title={p.variedOnly ? 'Show every item' : 'Show only the items that varied within tolerance'}
+                title={p.variedOnly ? words['filter.show-every-item'] : words['filter.varied-only']}
                 data-varied-within={within}
                 onClick={() => p.setVariedOnly(!p.variedOnly)}
               >

@@ -28,6 +28,7 @@ import {Popover, PopoverContent, PopoverTrigger} from './components/popover.js'
 import {Prose} from './prose.js'
 import {cn} from './lib/utils.js'
 import {figureButton, figureStill, fixedFigure} from './summary-button.js'
+import {useHostMessages} from './messages.js'
 
 const subheading = 'pj:text-xs pj:font-semibold pj:text-muted-foreground'
 
@@ -104,13 +105,14 @@ export function ViolationList({
 
 /** The rules a row's items break, for its details; nothing when it breaks none. */
 export function RuleViolations({projection: p, row, className}: {projection: ProjectionController; row: Row; className?: string}) {
+  const words = useHostMessages()
   const id = useId()
   const violations = p.violationsFor(row.id)
   if (!violations.length) return null
   return (
     <section className={cn('ph-details-rules', className)} aria-labelledby={id} data-rule-violations={violations.length}>
       <h4 id={id} className={subheading}>
-        Structural rules it breaks
+        {words['rules.broken-by-item']}
       </h4>
       <ViolationList violations={violations} label={`Rules ${rowTitles(p.subject)(row)} breaks`} />
     </section>
@@ -154,12 +156,13 @@ function ExceptionItem({problem}: {problem: ExceptionProblem}) {
 
 /** The exceptions to update, and why they weren't judged when recorded against another extractor or identity version. */
 function ExceptionsSection({verification: v}: {verification: VerificationView}) {
+  const words = useHostMessages()
   const id = useId()
   if (!v.exceptionProblems.length && v.exceptionsOutdated === undefined) return null
   return (
     <section aria-labelledby={id} className="pj:flex pj:flex-col pj:gap-1.5" data-exceptions="">
       <h4 id={id} className={subheading}>
-        Exceptions
+        {words['rules.exceptions']}
       </h4>
       {v.exceptionsOutdated !== undefined && (
         <p className="pj:break-words" data-exceptions-outdated="">
@@ -184,6 +187,7 @@ function ExceptionsSection({verification: v}: {verification: VerificationView}) 
  * lacked, and the exceptions to update.
  */
 export function VerificationPanel({verification: v, showing}: {verification: VerificationView; showing?: ViolationShowing | undefined}) {
+  const words = useHostMessages()
   const itemsId = useId()
   const documentId = useId()
   const unjudgedId = useId()
@@ -196,23 +200,23 @@ export function VerificationPanel({verification: v, showing}: {verification: Ver
       {v.itemViolations.length > 0 && (
         <section aria-labelledby={itemsId} className="pj:flex pj:flex-col pj:gap-1.5" data-item-violations="">
           <h4 id={itemsId} className={subheading}>
-            Violations
+            {words['rules.violations']}
           </h4>
-          <ViolationList violations={v.itemViolations} label="Violations" showing={showing} />
+          <ViolationList violations={v.itemViolations} label={words['rules.violations']} showing={showing} />
         </section>
       )}
       {v.documentViolations.length > 0 && (
         <section aria-labelledby={documentId} className="pj:flex pj:flex-col pj:gap-1.5" data-document-violations="">
           <h4 id={documentId} className={subheading}>
-            Across several items
+            {words['rules.across']}
           </h4>
-          <ViolationList violations={v.documentViolations} label="Violations across several items" showing={showing} />
+          <ViolationList violations={v.documentViolations} label={words['rules.violations-across']} showing={showing} />
         </section>
       )}
       {v.unjudged.length > 0 && (
         <section aria-labelledby={unjudgedId} className="pj:flex pj:flex-col pj:gap-1.5" data-unjudged="">
           <h4 id={unjudgedId} className={subheading}>
-            Not judged
+            {words['rules.not-judged']}
           </h4>
           <ul className="pj:flex pj:min-w-0 pj:flex-col pj:gap-2">
             {v.unjudged.map(rule => (
@@ -282,6 +286,7 @@ function VerificationStill({verification: v}: {verification: Shown}) {
 
 /** The verification's figure where it can be used: the violations toggle and the button that opens the panel. */
 function VerificationControls({projection: p, verification: v}: {projection: ProjectionController; verification: Shown}) {
+  const words = useHostMessages()
   const [open, setOpen] = useState(false)
   // The panel's items, indexed once while it is open (`violationItemsOf`).
   const items = useMemo(() => (open ? violationItemsOf(p.subject, p.rows) : noItems), [open, p.subject, p.rows])
@@ -306,7 +311,7 @@ function VerificationControls({projection: p, verification: v}: {projection: Pro
           type="button"
           className={cn(figureButton, 'ph-violations-toggle pj:gap-1 pj:[&_svg]:size-3 pj:[&_svg]:shrink-0')}
           aria-pressed={pressed}
-          title={pressed ? 'Show every item' : 'Show only the items that break a structural rule'}
+          title={pressed ? words['filter.show-every-item'] : words['filter.rule-breaking-only']}
           data-violations={v.violations}
           onClick={() => p.setSummaryFilter(pressed ? null : violationsFilter)}
         >
@@ -319,8 +324,8 @@ function VerificationControls({projection: p, verification: v}: {projection: Pro
           <button
             type="button"
             className={cn(figureButton, 'ph-verification-open pj:gap-1 pj:[&_svg]:size-3 pj:[&_svg]:shrink-0')}
-            aria-label={filterable ? 'Structural rules' : `Structural rules: ${status}`}
-            title="Structural rules"
+            aria-label={filterable ? words['rules.label'] : `Structural rules: ${status}`}
+            title={words['rules.label']}
           >
             {filterable ? (
               <ListChecks aria-hidden="true" />
@@ -336,7 +341,7 @@ function VerificationControls({projection: p, verification: v}: {projection: Pro
           side="top"
           align="end"
           collisionPadding={8}
-          aria-label="Structural rules"
+          aria-label={words['rules.label']}
           className="ph-verification-popover pj:max-h-(--radix-popover-content-available-height) pj:w-auto pj:max-w-[calc(100vw-1rem)] pj:overflow-y-auto pj:p-1"
         >
           <VerificationPanel verification={v} showing={showing} />

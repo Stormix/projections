@@ -3,6 +3,7 @@ import {Maximize2, Minimize2} from 'lucide-react'
 import {useFullscreen, type FullscreenState} from '../fullscreen.js'
 import {Button} from './components/button.js'
 import {MoreContext} from './toolbar.js'
+import {useHostMessages} from './messages.js'
 
 const fallbackClass = 'ph-fullscreen-fallback'
 
@@ -20,10 +21,11 @@ export function useViewFullscreen(target: RefObject<HTMLElement | null>): Fullsc
  * it closes the menu as it goes; pass the view's `fullscreen` state (`useViewFullscreen`) so the overlay outlives it.
  */
 export function FullscreenButton({target, fullscreen}: {target: RefObject<HTMLElement | null>; fullscreen?: FullscreenState}) {
+  const words = useHostMessages()
   const own = useFullscreen(target, {fallbackClass})
   const {active, toggle} = fullscreen ?? own
   const close = use(MoreContext)
-  const label = active ? 'Exit full screen' : 'Enter full screen'
+  const label = active ? words['fullscreen.exit'] : words['fullscreen.enter']
   return (
     <Button
       type="button"

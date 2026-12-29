@@ -15,6 +15,7 @@ import {Badge} from '../components/badge.js'
 import {Button} from '../components/button.js'
 import {cn} from '../lib/utils.js'
 import type {ProjectionViewProps} from './props.js'
+import {useHostMessages} from '../messages.js'
 
 /** A property value in one line: strings as written, everything else as JSON. */
 function propertyText(value: unknown): string {
@@ -51,8 +52,9 @@ function Properties({
   target: ProjectionTarget
   data: Record<string, unknown> | undefined
 }) {
+  const words = useHostMessages()
   const entries = Object.entries(data ?? {})
-  if (!entries.length) return <p className="pj:text-xs pj:text-muted-foreground">No properties.</p>
+  if (!entries.length) return <p className="pj:text-xs pj:text-muted-foreground">{words['details.no-properties']}</p>
   const annotations = p.annotationsFor(row.id)
   return (
     <ul
@@ -154,6 +156,7 @@ function Details({
   afterLabel: string
   renderDetails?: ProjectionViewProps['renderDetails'] | undefined
 }) {
+  const words = useHostMessages()
   const {subject} = p
   const items = rowItems(subject, row)
   const kind = row.collection === 'entities' ? ('entity' as const) : ('relationship' as const)
@@ -207,22 +210,22 @@ function Details({
             variant="ghost"
             size="icon"
             className="pj:h-7 pj:w-7 pj:shrink-0"
-            aria-label="Close details"
+            aria-label={words['details.close']}
             onClick={close}
           >
             <X />
           </Button>
         </header>
         <dl className="pj:grid pj:grid-cols-[auto_minmax(0,1fr)] pj:gap-x-3 pj:gap-y-1 pj:text-xs">
-          <dt className="pj:text-muted-foreground">Identity</dt>
+          <dt className="pj:text-muted-foreground">{words['details.identity']}</dt>
           <dd className="pj:break-all">
             <code className="pj:font-mono">{row.id}</code>
           </dd>
-          <dt className="pj:text-muted-foreground">Kind</dt>
+          <dt className="pj:text-muted-foreground">{words['details.kind']}</dt>
           <dd>{row.kind || '—'}</dd>
           {row.status && (
             <>
-              <dt className="pj:text-muted-foreground">Change</dt>
+              <dt className="pj:text-muted-foreground">{words['details.change']}</dt>
               <dd className="pj:break-words">
                 <Badge variant="outline" className={cn('pj:mr-1 pj:px-1.5 pj:py-0 pj:font-medium', statusTone[row.status])}>
                   {statusLabel(row.status)}
@@ -258,7 +261,7 @@ function Details({
               {item.evidence !== undefined && item.evidence.length > 0 ? (
                 <ul className="ph-evidence pj:flex pj:flex-col pj:gap-1">{item.evidence.map(evidence)}</ul>
               ) : (
-                <p className="pj:text-xs pj:text-muted-foreground">No source evidence.</p>
+                <p className="pj:text-xs pj:text-muted-foreground">{words['details.no-evidence']}</p>
               )}
             </section>
           )),

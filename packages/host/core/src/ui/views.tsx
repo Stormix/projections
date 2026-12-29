@@ -12,6 +12,7 @@ import {Button} from './components/button.js'
 import {Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow} from './components/table.js'
 import {cn} from './lib/utils.js'
 import {progressEpsilon, viewListPageSize} from '../constants.js'
+import {useHostMessages} from './messages.js'
 
 /** The props of the built-in views, `TableView` and `TextView`: the rows to show, the selection and annotations. */
 export interface BuiltInViewProps {
@@ -82,6 +83,7 @@ const Code = ({children}: {children: ReactNode}) => <code className="pj:font-mon
 
 /** The host's built-in table: every entity and relationship, or every change and unchanged item. */
 export function TableView({subject, rows, total = rows.length, selectedId, onSelect, annotations, onAnnotationActivate}: BuiltInViewProps) {
+  const words = useHostMessages()
   const comparing = subject.mode === 'comparison'
   const [limit, setLimit] = useState(viewListPageSize)
   return (
@@ -106,26 +108,26 @@ export function TableView({subject, rows, total = rows.length, selectedId, onSel
                 <TableRow className="pj:hover:bg-transparent">
                   {comparing && (
                     <TableHead scope="col" className="pj:w-12">
-                      Step
+                      {words['table.step']}
                     </TableHead>
                   )}
-                  {comparing && <TableHead scope="col">Change</TableHead>}
-                  <TableHead scope="col">{collection === 'entities' ? 'Entity' : 'Relationship'}</TableHead>
-                  <TableHead scope="col">Kind</TableHead>
+                  {comparing && <TableHead scope="col">{words['table.change']}</TableHead>}
+                  <TableHead scope="col">{collection === 'entities' ? words['table.entity'] : words['table.relationship']}</TableHead>
+                  <TableHead scope="col">{words['table.kind']}</TableHead>
                   {collection === 'relationships' && (
                     <>
-                      <TableHead scope="col">From</TableHead>
-                      <TableHead scope="col">To</TableHead>
+                      <TableHead scope="col">{words['table.from']}</TableHead>
+                      <TableHead scope="col">{words['table.to']}</TableHead>
                     </>
                   )}
                   {comparing ? (
                     <>
-                      <TableHead scope="col">Before</TableHead>
-                      <TableHead scope="col">After</TableHead>
-                      <TableHead scope="col">Summary</TableHead>
+                      <TableHead scope="col">{words['table.before']}</TableHead>
+                      <TableHead scope="col">{words['table.after']}</TableHead>
+                      <TableHead scope="col">{words['table.summary']}</TableHead>
                     </>
                   ) : (
-                    <TableHead scope="col">ID</TableHead>
+                    <TableHead scope="col">{words['table.id']}</TableHead>
                   )}
                 </TableRow>
               </TableHeader>

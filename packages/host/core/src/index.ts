@@ -358,3 +358,12 @@ export type {
   SettingsSubmenu,
   SettingsView,
 } from './settings.js'
+export {
+  formatHostMessage,
+  hostMessages,
+  type HostMessageArguments,
+  type HostMessageId,
+  type HostMessages,
+  type HostMessageWithArguments,
+  type HostWordId,
+} from './messages.js'

@@ -13,6 +13,7 @@ import {ScopedRoot} from './components/scoped-root.js'
 import {useColorMode} from './lib/color-mode.js'
 import {cn} from './lib/utils.js'
 import {PairPicker, Toolbar, type PairForm} from './blocks.js'
+import {useHostMessages} from './messages.js'
 export type {ExtractionChoice} from '../pair.js'
 
 /**
@@ -87,6 +88,7 @@ export interface ComparisonExplorerProps
  * container's height unless `fill` is false.
  */
 export function ComparisonExplorer(props: ComparisonExplorerProps) {
+  const words = useHostMessages()
   const pair = useComparisonPair(props)
   const colorMode = useColorMode(props.colorMode)
   // The view remounts while a new pair is computed, so the session above it keeps the settings across pairs.
@@ -100,7 +102,7 @@ export function ComparisonExplorer(props: ComparisonExplorerProps) {
           role="status"
           className="ph-notice pj:rounded-lg pj:border pj:border-divider pj:bg-surface-raised pj:p-4 pj:text-sm pj:text-muted-foreground"
         >
-          No extractions are available for this projection.
+          {words['explorer.no-extractions']}
         </p>
       </ScopedRoot>
     )
@@ -119,9 +121,7 @@ export function ComparisonExplorer(props: ComparisonExplorerProps) {
           <div className="ph-toolbar-start pj:flex pj:min-w-0">{picker(false)}</div>
         </Toolbar>
       )}
-      {outcome.status === 'computing' && (
-        <LoadingStatus className="ph-computing" label="Computing the comparison in this browser…" fill={fill} />
-      )}
+      {outcome.status === 'computing' && <LoadingStatus className="ph-computing" label={words['explorer.computing']} fill={fill} />}
       {outcome.status === 'failed' && (
         <Alert
           variant="destructive"
@@ -129,7 +129,7 @@ export function ComparisonExplorer(props: ComparisonExplorerProps) {
           data-error-code={outcome.error instanceof ComparisonError ? outcome.error.code : 'error'}
         >
           <CircleAlert className="pj:h-4 pj:w-4" />
-          <AlertTitle>These extractions can't be compared.</AlertTitle>
+          <AlertTitle>{words['explorer.incomparable']}</AlertTitle>
           <AlertDescription className="pj:flex pj:flex-col pj:gap-2">
             <p className="pj:break-words">{outcome.error.message}</p>
             {outcome.error instanceof ComparisonError && outcome.error.details.length > 0 && (
@@ -146,7 +146,7 @@ export function ComparisonExplorer(props: ComparisonExplorerProps) {
                 Show {after.label} on its own
               </Button>
               <Button type="button" variant="outline" size="sm" className="pj:text-foreground" onClick={pair.retry}>
-                Try again
+                {words['explorer.try-again']}
               </Button>
             </p>
           </AlertDescription>

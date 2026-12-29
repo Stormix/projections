@@ -31,6 +31,7 @@ import {Popover, PopoverAnchor, PopoverContent} from './components/popover.js'
 import {cn} from './lib/utils.js'
 import {featureOn, type ProjectionFeatures} from '../view-model.js'
 import {viewIcons, type ShowAsOptions} from './view-controls.js'
+import {useHostMessages} from './messages.js'
 
 /** Settings' features: the renderer's declared controls only while the renderer is shown. */
 const modelFeatures = (features: ProjectionFeatures | undefined, showAs: ShowAsOptions | undefined): SettingsFeatures => ({
@@ -162,6 +163,7 @@ export function SettingsMenu({
   features?: ProjectionFeatures | undefined
   showAs?: ShowAsOptions | undefined
 }) {
+  const words = useHostMessages()
   const [range, setRange] = useState<string | null>(null)
   const model = settingsModel(p, modelFeatures(features, showAs), showAs)
   if (!hasSettingsModel(model)) return null
@@ -181,8 +183,8 @@ export function SettingsMenu({
               variant="ghost"
               size="icon-sm"
               className="ph-settings pj:relative pj:shrink-0 pj:text-muted-foreground pj:hover:text-foreground pj:data-[state=open]:bg-accent pj:data-[state=open]:text-foreground"
-              aria-label="Settings"
-              title="Settings"
+              aria-label={words['settings.label']}
+              title={words['settings.label']}
             >
               <Settings2 />
             </Button>
@@ -191,7 +193,7 @@ export function SettingsMenu({
         <DropdownMenuContent
           align="end"
           collisionPadding={8}
-          aria-label="Settings"
+          aria-label={words['settings.label']}
           className="ph-settings-menu ph-settings-popover pj:w-auto pj:min-w-56 pj:max-w-[calc(100vw-1rem)]"
         >
           <SettingsGroups groups={model.groups} openRange={setRange} />

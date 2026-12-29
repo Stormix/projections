@@ -10,6 +10,7 @@ import {keyed, reviewSentence} from '@githubnext/projections-renderer-sdk/presen
 import {shortDigestDigits} from '../constants.js'
 import type {ViewNotice} from '../notice-memory.js'
 import {Prose} from './prose.js'
+import {useHostMessages} from './messages.js'
 
 /** The default for an optional list prop: one array, so a default never changes between renders. */
 const none: readonly never[] = []
@@ -93,14 +94,15 @@ export function InfoButton({
   diagnostics?: readonly Diagnostic[] | undefined
   notices?: readonly ViewNotice[] | undefined
 }) {
+  const words = useHostMessages()
   const {subject} = p
   const counts = subject.mode === 'extraction' ? subject.extraction : subject.after
   const limitations = subjectLimitations(p)
   return (
     <ToolbarPopover
       icon={<Info />}
-      label="About this projection"
-      title="About this projection"
+      label={words['about.title']}
+      title={words['about.title']}
       className="ph-info"
       contentClassName="pj:w-96"
       active={diagnostics.some(item => item.severity === 'error')}
@@ -114,7 +116,8 @@ export function InfoButton({
         </p>
       </div>
       <p className="ph-info-active pj:text-xs">
-        <span className="pj:text-muted-foreground">Showing:</span> <strong className="pj:font-medium">{rendererLabel(p)}</strong>
+        <span className="pj:text-muted-foreground">{words['about.showing']}</span>{' '}
+        <strong className="pj:font-medium">{rendererLabel(p)}</strong>
       </p>
       {p.renderer?.origin && (
         <p className="ph-info-origin pj:flex pj:min-w-0 pj:items-start pj:gap-1.5 pj:break-words pj:text-xs pj:text-muted-foreground">
@@ -135,9 +138,9 @@ export function InfoButton({
       {(diagnostics.length > 0 || limitations.length > 0) && (
         <section
           className="ph-diagnostics pj:flex pj:min-w-0 pj:flex-col pj:gap-1.5 pj:border-t pj:pt-3"
-          aria-label="Diagnostics and limitations"
+          aria-label={words['about.diagnostics']}
         >
-          <h4 className="pj:text-xs pj:font-medium">Diagnostics and limitations</h4>
+          <h4 className="pj:text-xs pj:font-medium">{words['about.diagnostics']}</h4>
           <ul className="pj:flex pj:max-h-64 pj:flex-col pj:gap-2 pj:overflow-auto pj:text-xs">
             {keyed(diagnostics, diagnostic => `${diagnostic.code}:${diagnostic.path}:${diagnostic.message}`).map(([key, diagnostic]) => (
               <li
@@ -178,10 +181,11 @@ export function InfoButton({
  * icon and text colour: the attribution lead's caution sign in the text colour, an information sign in muted text.
  */
 function AboutNotices({notices}: {notices: readonly ViewNotice[]}) {
+  const words = useHostMessages()
   if (notices.length === 0) return null
   return (
-    <section className="ph-info-notices pj:flex pj:min-w-0 pj:flex-col pj:gap-1.5 pj:border-t pj:pt-3" aria-label="Notices">
-      <h4 className="pj:text-xs pj:font-medium">Notices</h4>
+    <section className="ph-info-notices pj:flex pj:min-w-0 pj:flex-col pj:gap-1.5 pj:border-t pj:pt-3" aria-label={words['notices.label']}>
+      <h4 className="pj:text-xs pj:font-medium">{words['notices.label']}</h4>
       <ul className="pj:flex pj:flex-col pj:gap-2 pj:text-xs">
         {keyed(notices, notice => `${notice.band}:${notice.text}`).map(([key, notice]) => {
           const caution = notice.band === 'attribution'

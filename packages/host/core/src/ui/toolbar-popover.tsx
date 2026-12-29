@@ -2,6 +2,7 @@ import {useId, type ReactNode} from 'react'
 import {Button} from './components/button.js'
 import {Popover, PopoverContent, PopoverTrigger} from './components/popover.js'
 import {cn} from './lib/utils.js'
+import {useHostMessages} from './messages.js'
 
 /**
  * An icon button that opens a non-modal popover (shadcn's Radix Popover, inside the scoped root): focus moves into
@@ -16,7 +17,7 @@ export function ToolbarPopover({
   className,
   contentClassName,
   active = false,
-  activeLabel = 'Needs attention',
+  activeLabel,
   trigger,
   open,
   onOpenChange,
@@ -38,6 +39,7 @@ export function ToolbarPopover({
   onOpenChange?: (open: boolean) => void
 }) {
   const id = useId()
+  const words = useHostMessages()
   return (
     <Popover {...(open !== undefined ? {open} : {})} {...(onOpenChange ? {onOpenChange} : {})}>
       <PopoverTrigger asChild>
@@ -59,7 +61,7 @@ export function ToolbarPopover({
               <>
                 <span aria-hidden="true" className="pj:absolute pj:right-1.5 pj:top-1.5 pj:size-1.5 pj:rounded-full pj:bg-destructive" />
                 <span id={`${id}-active`} className="pj:sr-only">
-                  {activeLabel}
+                  {activeLabel ?? words['toolbar.needs-attention']}
                 </span>
               </>
             )}

@@ -3,6 +3,7 @@ import type {VariedField} from '../../details/fields.js'
 import {statusTone} from '../views.js'
 import {cn} from '../lib/utils.js'
 import {longValue, shortValueKeep} from '../../constants.js'
+import {useHostMessages} from '../messages.js'
 
 /** Long values are shortened in the card; the whole value is the pill's title. */
 export const short = (text: string) => (text.length > longValue ? `${text.slice(0, shortValueKeep)}…` : text)
@@ -54,13 +55,14 @@ export function ValueChange({before, after, code = true}: {before?: string | und
  * one; assistive technology hears a comma. No change colors: a value within tolerance is not a change.
  */
 export function VariedList({varied, className}: {varied: readonly VariedField[]; className?: string}) {
+  const words = useHostMessages()
   if (!varied.length) return null
   return (
     <div className={cn('ph-varied pj:flex pj:min-w-0 pj:flex-col pj:gap-1', className)}>
-      <p className="pj:text-xs pj:text-muted-foreground">Volatile values</p>
+      <p className="pj:text-xs pj:text-muted-foreground">{words['details.volatile-values']}</p>
       <ul
         className="ph-varied-fields pj:-mx-1 pj:flex pj:min-w-0 pj:flex-col pj:overflow-hidden pj:rounded-md pj:border pj:[&>li+li]:border-t"
-        aria-label="Volatile values"
+        aria-label={words['details.volatile-values']}
       >
         {varied.map(field => (
           <li

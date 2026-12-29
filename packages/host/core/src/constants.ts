@@ -9,6 +9,11 @@ import type {IconVariant} from '@githubnext/projections-renderer-sdk/protocol'
  */
 export const frameSizeTolerance = 1
 
+// messages.ts
+
+/** The language the host's messages are formatted in, their plurals and numbers included: English, its catalog's. */
+export const hostMessagesLocale = 'en'
+
 // app-theme.ts
 
 /** The contrast steps between stacked surfaces, as the token set's defaults have them. */

@@ -7,6 +7,7 @@ import {Label} from './components/label.js'
 import {cn} from './lib/utils.js'
 import {ToolbarPopover} from './toolbar-popover.js'
 import {filterCollapseMs} from '../constants.js'
+import {useHostMessages} from './messages.js'
 
 /**
  * A Filter button that expands into the "Filter rows" find field (and stays expanded while a query applies), with the
@@ -40,6 +41,7 @@ export function FilterButton({
    */
   canExpand?: () => boolean
 }) {
+  const words = useHostMessages()
   const id = useId()
   const [ownOpen, setOwnOpen] = useState(false)
   // Chosen when the field opens from the button: in the row when it fits, else in a popover, which then keeps its
@@ -77,8 +79,8 @@ export function FilterButton({
     return (
       <ToolbarPopover
         icon={<ListFilter />}
-        label="Filter"
-        title="Filter"
+        label={words['filter.label']}
+        title={words['filter.label']}
         className="ph-filter"
         contentClassName="pj:w-72 pj:p-2"
         active={active}
@@ -98,8 +100,8 @@ export function FilterButton({
         variant="ghost"
         size="icon-sm"
         className="ph-filter pj:shrink-0 pj:text-muted-foreground pj:hover:text-foreground"
-        aria-label="Filter"
-        title="Filter rows"
+        aria-label={words['filter.label']}
+        title={words['filter.rows']}
         aria-expanded={false}
         onClick={() => {
           refocus.current = 'input'
@@ -117,7 +119,7 @@ export function FilterButton({
     return (
       <div className={cn('ph-filter pj:relative pj:flex pj:min-w-0 pj:items-center', full ? 'pj:w-full' : 'pj:w-56 pj:shrink-0')}>
         <Label htmlFor={`${id}-search`} className="pj:sr-only">
-          Filter rows
+          {words['filter.rows']}
         </Label>
         <Search
           aria-hidden="true"
@@ -128,7 +130,7 @@ export function FilterButton({
           id={`${id}-search`}
           type="search"
           value={p.search}
-          placeholder="Filter rows"
+          placeholder={words['filter.rows']}
           aria-describedby={`${id}-count`}
           className={cn('pj:h-8 pj:bg-background pj:pl-8 pj:md:text-sm', active && 'pj:pr-14')}
           onChange={event => p.setSearch(event.target.value)}

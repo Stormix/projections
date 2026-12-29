@@ -23,6 +23,7 @@ import {NativeSelect} from './components/native-select.js'
 import {Range} from './components/range.js'
 import {SegmentedControl, SegmentedControlItem} from './components/segmented-control.js'
 import {cn} from './lib/utils.js'
+import {useHostMessages} from './messages.js'
 
 /** The icons hosts draw for declared actions' `icon`s. */
 export const rendererControlIcons: Record<ControlIcon, ReactNode> = {
@@ -84,9 +85,10 @@ export function ComparisonModeControl({
   /** The modes to offer, in order (default all; pass the controller's `availableModes`). */
   modes?: readonly ComparisonMode[]
 }) {
+  const words = useHostMessages()
   return (
     <SegmentedControl
-      aria-label="Comparison mode"
+      aria-label={words['mode.label']}
       value={mode}
       onValueChange={value => onChange(value as ComparisonMode)}
       className="ph-mode"
@@ -210,6 +212,7 @@ export function RendererControls({
   controls?: readonly Control[]
   layout?: 'row' | 'stack'
 }) {
+  const words = useHostMessages()
   if (!controls.length) return null
   const stack = layout === 'stack'
   const actions = stack ? controls.filter(control => control.type === 'action') : []
@@ -220,7 +223,7 @@ export function RendererControls({
         stack ? 'pj:flex-col pj:gap-2.5' : 'pj:flex-wrap pj:items-center pj:gap-x-4 pj:gap-y-2',
       )}
       role="group"
-      aria-label="Renderer controls"
+      aria-label={words['controls.renderer']}
     >
       {controls
         .filter(control => !stack || control.type !== 'action')

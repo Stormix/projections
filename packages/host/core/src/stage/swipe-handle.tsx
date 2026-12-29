@@ -2,6 +2,7 @@
 import type {PointerEvent, ReactNode, RefObject} from 'react'
 import {Interactive} from '@githubnext/projections-renderer-sdk/react'
 import {accent} from './layout.js'
+import {useHostMessages} from '../ui/messages.js'
 
 /** The swipe divider's line and thumb outline: one color, the accent unless a host sets `--ph-swipe-edge`. */
 const swipeEdge = `var(--ph-swipe-edge, ${accent})`
@@ -70,6 +71,7 @@ function SwipeSlider({
   dragging,
   onDraggingChange: setDragging,
 }: SwipeHandleProps) {
+  const words = useHostMessages()
   const percent = swipePercent(position)
   function fromPointer(event: PointerEvent<HTMLElement>) {
     const bounds = container.current?.getBoundingClientRect()
@@ -80,7 +82,7 @@ function SwipeSlider({
       className="ph-swipe-handle"
       role="slider"
       tabIndex={0}
-      aria-label="Comparison divider"
+      aria-label={words['stage.divider']}
       aria-orientation="horizontal"
       aria-valuemin={0}
       aria-valuemax={100}

@@ -15,6 +15,7 @@ import {Prose} from './prose.js'
 import {statusTone} from './views.js'
 import {Connections, Evidence} from './detail-panel/sections.js'
 import {chip, confidenceWords, facts, heading, section, words} from './detail-panel/style.js'
+import {useHostMessages} from './messages.js'
 
 /** The props of `DetailPanel`: the card's, without where it floats. */
 export type DetailPanelProps = Pick<
@@ -39,6 +40,7 @@ export function DetailPanel({
   evidence = true,
   className,
 }: DetailPanelProps) {
+  const hostWords = useHostMessages()
   const id = useId()
   const row = p.selectedRow
   if (!row) return null
@@ -64,7 +66,14 @@ export function DetailPanel({
             {part.label}
           </span>
         ))}
-        <Button type="button" variant="ghost" size="icon" className="pj:h-8 pj:w-8 pj:shrink-0" aria-label="Close details" onClick={close}>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          className="pj:h-8 pj:w-8 pj:shrink-0"
+          aria-label={hostWords['details.close']}
+          onClick={close}
+        >
           <X />
         </Button>
       </header>
@@ -139,6 +148,7 @@ function Change({
   details: RowDetails
   comparing: boolean
 }) {
+  const hostWords = useHostMessages()
   const changed = comparing && details.parts.length > 0
   const {fields: shown, more} = changed || !comparing ? {fields: details.fields, more: details.moreFields} : rowProperties(p.subject, row)
   const apart = details.generated.length > 0 || details.varied.length > 0
@@ -149,7 +159,7 @@ function Change({
     <>
       {(changed || apart || details.tags.length > 0 || details.summary) && (
         <section className={cn('ph-detail-changes', section)}>
-          {changed && <h4 className={heading}>Changed</h4>}
+          {changed && <h4 className={heading}>{hostWords['details.changed']}</h4>}
           {details.tags.length > 0 && <p className="pj:text-xs pj:text-muted-foreground">{details.tags.join(' · ')}</p>}
           {details.summary && (
             <p className="pj:text-muted-foreground">
@@ -157,21 +167,21 @@ function Change({
             </p>
           )}
           <GeneratedList generated={details.generated} />
-          {changed && details.fields.length > 0 && <Fields fields={details.fields} label="Changed fields" />}
+          {changed && details.fields.length > 0 && <Fields fields={details.fields} label={hostWords['details.changed-fields']} />}
           {changed && details.fields.length === 0 && details.varied.length === 0 && details.generated.length === 0 && (
-            <p className="pj:text-muted-foreground">No field changed.</p>
+            <p className="pj:text-muted-foreground">{hostWords['details.no-field-changed']}</p>
           )}
           {changed && details.moreFields > 0 && <p className="pj:text-xs pj:text-muted-foreground">and {details.moreFields} more</p>}
           <VariedList varied={details.varied} />
         </section>
       )}
       {comparing && !changed && (
-        <p className={cn('ph-detail-unchanged pj:text-muted-foreground', section)}>No changes in this comparison.</p>
+        <p className={cn('ph-detail-unchanged pj:text-muted-foreground', section)}>{hostWords['details.no-changes']}</p>
       )}
       {!changed && shown.length > 0 && (
         <section className={cn('ph-detail-properties', section)}>
-          <h4 className={heading}>Properties</h4>
-          <Fields fields={shown} label="Properties" />
+          <h4 className={heading}>{hostWords['details.properties']}</h4>
+          <Fields fields={shown} label={hostWords['details.properties']} />
           {more > 0 && <p className="pj:text-xs pj:text-muted-foreground">and {more} more</p>}
         </section>
       )}

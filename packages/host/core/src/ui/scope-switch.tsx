@@ -3,6 +3,7 @@ import type {ProjectionController} from '../projection.js'
 import {scopeChoice} from '../view-model.js'
 import {SegmentedControl, SegmentedControlItem} from './components/segmented-control.js'
 import {cn} from './lib/utils.js'
+import {useHostMessages} from './messages.js'
 
 /**
  * The "Scope" radio group (arrow keys select): Changes and All, their counts in the tooltip ("… (4)"), and Noise while
@@ -10,6 +11,7 @@ import {cn} from './lib/utils.js'
  * instead ("Changes · nothing hidden"), in the same room. Hidden unless comparing.
  */
 export function ScopeSwitch({projection: p}: {projection: ProjectionController}) {
+  const words = useHostMessages()
   if (!p.comparing) return null
   // Every item is a change or gives one context: Changes and All show the same, so there is nothing to switch.
   const {nothingHidden, noteTitle, options} = scopeChoice(p)
@@ -26,12 +28,12 @@ export function ScopeSwitch({projection: p}: {projection: ProjectionController})
         data-scope="none"
         aria-hidden={!nothingHidden || undefined}
       >
-        <span className="pj:font-medium pj:text-foreground">Changes</span>
+        <span className="pj:font-medium pj:text-foreground">{words['scope.changes']}</span>
         <span aria-hidden="true">·</span>
-        <span>nothing hidden</span>
+        <span>{words['scope.nothing-hidden']}</span>
       </span>
       <SegmentedControl
-        aria-label="Scope"
+        aria-label={words['scope.label']}
         aria-hidden={nothingHidden || undefined}
         value={p.scope}
         onValueChange={value => p.setScope(value as ViewScope)}

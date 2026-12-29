@@ -12,6 +12,7 @@ import {cn} from '../lib/utils.js'
 import {GeneratedList} from './generated.js'
 import type {DetailCardProps} from './props.js'
 import {ValueChange, VariedList} from './values.js'
+import {useHostMessages} from '../messages.js'
 
 /** A card section's heading, and the section: rules divide consecutive sections. */
 export const heading = 'pj:text-xs pj:font-semibold pj:text-muted-foreground'
@@ -112,12 +113,13 @@ export function ChangesSection({
   marks: readonly TargetAnnotation[]
   described?: boolean
 }) {
+  const words = useHostMessages()
   const comparing = p.subject.mode === 'comparison'
   const changed = details.parts.length > 0 || details.fields.length > 0
   return (
     <section className={cn('ph-detail-changes', section)} aria-labelledby={`${id}-changes`}>
       <h4 id={`${id}-changes`} className={heading}>
-        {comparing ? 'What changed' : 'Properties'}
+        {comparing ? words['details.what-changed'] : words['details.properties']}
       </h4>
       {(details.parts.length > 0 || details.tags.length > 0) && (
         <p className="ph-detail-status pj:flex pj:flex-wrap pj:gap-1">
@@ -153,7 +155,7 @@ export function ChangesSection({
         <AllFields described={described} count={details.fields.length}>
           <ul
             className="ph-fields pj:-mx-1 pj:flex pj:min-w-0 pj:flex-col pj:overflow-hidden pj:rounded-md pj:border pj:[&>li+li]:border-t"
-            aria-label="Fields"
+            aria-label={words['details.fields']}
           >
             {details.fields.map(change => (
               <FieldRow key={change.key} projection={p} row={row} change={change} marks={marks} />
@@ -163,7 +165,7 @@ export function ChangesSection({
       ) : (
         comparing &&
         !(changed && (details.varied.length || details.generated.length)) && (
-          <p className="pj:text-xs pj:text-muted-foreground">{changed ? 'No field changed.' : 'Unchanged.'}</p>
+          <p className="pj:text-xs pj:text-muted-foreground">{changed ? words['details.no-field-changed'] : words['details.unchanged']}</p>
         )
       )}
       {details.moreFields > 0 && (
@@ -192,10 +194,11 @@ export function EvidenceSection({
   evidenceLink: DetailCardProps['evidenceLink']
   beforeLabel: string
 }) {
+  const words = useHostMessages()
   return (
     <section className={cn('ph-detail-evidence', section)} aria-labelledby={`${id}-evidence`}>
       <h4 id={`${id}-evidence`} className={heading}>
-        Where in the code
+        {words['details.where']}
       </h4>
       <ul className="ph-evidence pj:flex pj:min-w-0 pj:flex-col pj:gap-1">
         {details.evidence.map(location => {
@@ -247,10 +250,11 @@ function connectionLabel(connection: DetailConnection): string {
 
 /** The item's connections, each selecting its item (`onSelect`). */
 export function ConnectionsSection({details, id, onSelect}: {details: RowDetails; id: string; onSelect: (rowId: string) => void}) {
+  const words = useHostMessages()
   return (
     <section className={cn('ph-detail-connections', section)} aria-labelledby={`${id}-connections`}>
       <h4 id={`${id}-connections`} className={heading}>
-        Connections
+        {words['details.connections']}
       </h4>
       <ul className="ph-connections pj:-mx-1 pj:flex pj:min-w-0 pj:flex-col">
         {details.connections.map(connection => (

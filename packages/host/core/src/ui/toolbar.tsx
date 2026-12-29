@@ -2,6 +2,7 @@ import {createContext, useCallback, useState, type KeyboardEventHandler, type Re
 import {Ellipsis} from 'lucide-react'
 import {cn} from './lib/utils.js'
 import {ToolbarPopover} from './toolbar-popover.js'
+import {useHostMessages} from './messages.js'
 
 /** Closes the enclosing `MoreMenu`, for example once a person picks a view in it. */
 export const MoreContext = createContext<(() => void) | null>(null)
@@ -17,13 +18,14 @@ export const closeOn = (role: string, close: (() => void) | null) => (event: {ta
  * closes it.
  */
 export function MoreMenu({children}: {children: ReactNode}) {
+  const words = useHostMessages()
   const [open, setOpen] = useState(false)
   const close = useCallback(() => setOpen(false), [])
   return (
     <ToolbarPopover
       icon={<Ellipsis />}
-      label="More"
-      title="More"
+      label={words['toolbar.more']}
+      title={words['toolbar.more']}
       className="ph-more"
       contentClassName="pj:w-72 pj:max-h-[min(32rem,var(--radix-popover-content-available-height))] pj:overflow-y-auto"
       open={open}
@@ -68,11 +70,12 @@ export function Toolbar({
   onKeyDown?: KeyboardEventHandler<HTMLElement> | undefined
   rows?: boolean
 }) {
+  const words = useHostMessages()
   return (
     <div
       ref={ref}
       role="group"
-      aria-label="Projection toolbar"
+      aria-label={words['toolbar.label']}
       {...(onKeyDown ? {onKeyDown, tabIndex: -1} : {})}
       data-fit={rows ? 'column' : 'row'}
       className={cn(

@@ -1,6 +1,7 @@
 import {useLayoutEffect, useRef, type ReactNode} from 'react'
 import {useWholePixels} from './whole-pixels.js'
 import {utilityInset, utilitySide} from '../constants.js'
+import {useHostMessages} from '../ui/messages.js'
 export {utilityInset, utilitySide} from '../constants.js'
 
 /**
@@ -15,6 +16,7 @@ export {utilityInset, utilitySide} from '../constants.js'
  * restyles it with `--ph-utility-fg`, `--ph-utility-muted` (its muted text, which the chips' names take), `--ph-utility-bg`, `--ph-utility-border`, `--ph-utility-radius`, `--ph-utility-shadow` and `--ph-utility-backdrop` (a `backdrop-filter`, for a translucent fill).
  */
 export function UtilityArea({children}: {children: ReactNode}) {
+  const words = useHostMessages()
   const bar = useRef<HTMLDivElement>(null)
   const sticky = useRef<HTMLDivElement>(null)
   // Centred by flex, the bar can land between pixels, and where it rests and where it sticks differ by the scroll.
@@ -67,7 +69,7 @@ export function UtilityArea({children}: {children: ReactNode}) {
         className="ph-utility"
         data-stage-cover=""
         role="group"
-        aria-label="Stage controls"
+        aria-label={words['stage.controls']}
         style={{
           boxSizing: 'border-box',
           minWidth: 0,

@@ -8,6 +8,7 @@ import {Label} from './components/label.js'
 import {Range} from './components/range.js'
 import {cn} from './lib/utils.js'
 import {ToolbarPopover} from './toolbar-popover.js'
+import {useHostMessages} from './messages.js'
 
 /**
  * A keydown handler for a toolbar or stage container: Space toggles playback (`togglePlayback`) while focus is on
@@ -107,6 +108,7 @@ export function Playback({
   sliderFitMin?: number
   className?: string
 }) {
+  const words = useHostMessages()
   const id = useId()
   if (!p.comparing || (!always && p.mode !== 'animated')) return null
   const percent = Math.round(p.position * 100)
@@ -120,7 +122,7 @@ export function Playback({
   const position = (
     <output
       htmlFor={`${id}-progress`}
-      aria-label="Transition position"
+      aria-label={words['playback.position']}
       className="ph-position pj:w-9 pj:shrink-0 pj:text-right pj:text-xs pj:tabular-nums pj:text-muted-foreground"
     >
       {percent}%
@@ -130,7 +132,7 @@ export function Playback({
     <div
       className={cn('ph-transport pj:flex pj:min-w-0 pj:items-center pj:gap-1.5', className)}
       role="group"
-      aria-label="Comparison playback"
+      aria-label={words['playback.label']}
       data-fit="row"
       data-compact={compact || minimal || undefined}
     >
@@ -140,7 +142,7 @@ export function Playback({
       </span>
       {!compact && !minimal && <StepButtons projection={p} />}
       <Label htmlFor={`${id}-progress`} className="pj:sr-only">
-        Transition
+        {words['playback.transition']}
       </Label>
       {/* The thumb follows exact progress every frame; only the text is rounded. */}
       <Range
@@ -161,8 +163,8 @@ export function Playback({
       {!minimal && compact && (
         <ToolbarPopover
           icon={<EllipsisVertical />}
-          label="More playback controls"
-          title="Playback"
+          label={words['playback.more']}
+          title={words['playback.title']}
           className="ph-playback-more"
           contentClassName="pj:w-auto pj:p-1.5"
         >
@@ -184,6 +186,7 @@ export function Playback({
 
 /** "Previous step" and "Next step", when the comparison has steps. */
 export function StepButtons({projection: p}: {projection: ProjectionController}) {
+  const words = useHostMessages()
   if (!p.stepEnds.length) return null
   return (
     <span className="ph-steps pj:flex pj:shrink-0 pj:items-center">
@@ -192,8 +195,8 @@ export function StepButtons({projection: p}: {projection: ProjectionController})
         variant="ghost"
         size="icon-sm"
         className="pj:text-muted-foreground pj:hover:text-foreground"
-        aria-label="Previous step"
-        title="Previous step"
+        aria-label={words['playback.previous']}
+        title={words['playback.previous']}
         disabled={p.previousStep === undefined}
         onClick={p.stepBack}
       >
@@ -204,8 +207,8 @@ export function StepButtons({projection: p}: {projection: ProjectionController})
         variant="ghost"
         size="icon-sm"
         className="pj:text-muted-foreground pj:hover:text-foreground"
-        aria-label="Next step"
-        title="Next step"
+        aria-label={words['playback.next']}
+        title={words['playback.next']}
         disabled={p.nextStep === undefined}
         onClick={p.stepForward}
       >
@@ -228,12 +231,16 @@ export function PlaybackExtras({
   always?: boolean
   position?: boolean
 }) {
+  const words = useHostMessages()
   if (!p.comparing || (!always && p.mode !== 'animated')) return null
   return (
     <>
       <StepButtons projection={p} />
       {position && (
-        <output aria-label="Transition position" className="ph-position pj:ml-auto pj:text-xs pj:tabular-nums pj:text-muted-foreground">
+        <output
+          aria-label={words['playback.position']}
+          className="ph-position pj:ml-auto pj:text-xs pj:tabular-nums pj:text-muted-foreground"
+        >
           {Math.round(p.position * 100)}%
         </output>
       )}

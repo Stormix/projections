@@ -8,6 +8,8 @@ import {Button} from '../components/button.js'
 import {cn} from '../lib/utils.js'
 import {AttributionLead} from './attribution-lead.js'
 import {Notices} from './notices.js'
+import {formatHostMessage, type HostMessages} from '../../messages.js'
+import {useHostMessages} from '../messages.js'
 
 /** A notice under the toolbar: a band of the raised surface, edge to edge, ruled off below by a hairline. */
 export const noticeBand = 'pj:shrink-0 pj:rounded-none pj:border-0 pj:border-b pj:border-divider pj:bg-surface-raised pj:py-2'
@@ -17,15 +19,21 @@ const closable = 'pj:has-data-[slot=alert-action]:pr-10'
 const closePlace = 'pj:top-1.5 pj:right-2'
 
 /** What each band's close button is called: which notice it dismisses. */
-const closeLabels: Readonly<Record<NoticeBand, (count: number) => string>> = {
-  attribution: () => 'Dismiss the notice that not only the code changed',
-  renderer: () => 'Dismiss the renderer notice',
-  notices: count => (count === 1 ? 'Dismiss the notice' : `Dismiss these ${count} notices`),
+const closeLabels: Readonly<Record<NoticeBand, (count: number, words: HostMessages) => string>> = {
+  attribution: (_count, words) => words['notices.dismiss-attribution'],
+  renderer: (_count, words) => words['notices.dismiss-renderer'],
+  notices: (count, words) => formatHostMessage('notices.dismiss', {count}, words),
+}
+
+/** Each band's close button's tooltip: which notice it dismisses, and that it stays in About this projection, whole. */
+const closeTitles: Readonly<Record<NoticeBand, (count: number, words: HostMessages) => string>> = {
+  attribution: (_count, words) => words['notices.dismiss-attribution-title'],
+  renderer: (_count, words) => words['notices.dismiss-renderer-title'],
+  notices: (count, words) => formatHostMessage('notices.dismiss-title', {count}, words),
 }
 
 /** What the view says, for assistive technology, once a band is dismissed: where its notices went. */
-const movedSentence = (count: number) =>
-  count === 1 ? 'The notice moved to About this projection.' : `The ${count} notices moved to About this projection.`
+const movedSentence = (count: number, words: HostMessages) => formatHostMessage('notices.moved', {count}, words)
 
 /**
  * The view's notices: the attribution lead, the renderer's notice and the informational notices, in that order. With
@@ -95,13 +103,14 @@ export function NoticeBands({
   onMoved: (said: string) => void
 }) {
   const leadId = useId()
+  const words = useHostMessages()
   const close = (band: NoticeBand, notices: readonly ViewNotice[]) => {
     // The toolbar's own button, not one in an open More menu's popover, which closes as the band's button is pressed.
     const toolbar = root.current?.querySelector('.ph-toolbar')
     const about = toolbar?.querySelector<HTMLElement>('button.ph-info') ?? toolbar?.querySelector<HTMLElement>('button.ph-more')
     about?.focus()
     dismiss(notices.map(notice => noticeKind(band, notice.text)))
-    onMoved(movedSentence(notices.length))
+    onMoved(movedSentence(notices.length, words))
   }
   const of = (band: NoticeBand) => shown.filter(notice => notice.band === band)
   const lead = of('attribution')[0]
@@ -171,7 +180,8 @@ function CloseNotice({
   describedBy?: string
   onClose: (band: NoticeBand, notices: readonly ViewNotice[]) => void
 }) {
-  const label = closeLabels[band](notices.length)
+  const words = useHostMessages()
+  const label = closeLabels[band](notices.length, words)
   return (
     <AlertAction className={closePlace}>
       <Button
@@ -180,7 +190,7 @@ function CloseNotice({
         size="icon-xs"
         className="ph-notice-close pj:text-muted-foreground pj:hover:text-foreground"
         aria-label={label}
-        title={`${label}. It stays in About this projection.`}
+        title={closeTitles[band](notices.length, words)}
         {...(describedBy ? {'aria-describedby': describedBy} : {})}
         onClick={() => onClose(band, notices)}
       >

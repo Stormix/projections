@@ -3,6 +3,7 @@ import {TriangleAlert} from 'lucide-react'
 import {Alert, AlertDescription} from '../components/alert.js'
 import {cn} from '../lib/utils.js'
 import {Notices} from './notices.js'
+import {useHostMessages} from '../messages.js'
 
 /**
  * What a comparison's view leads with when what produced its extractions differs besides the code
@@ -21,9 +22,10 @@ export function AttributionLead({
   action?: ReactNode
   descriptionId?: string
 }) {
+  const words = useHostMessages()
   if (!lead) return null
   return (
-    <Alert role="note" aria-label="Not only the code changed" className={cn('ph-attribution', className)}>
+    <Alert role="note" aria-label={words['notices.attribution']} className={cn('ph-attribution', className)}>
       <TriangleAlert className="pj:h-4 pj:w-4" />
       <AlertDescription id={descriptionId} className="pj:text-foreground">
         <Notices notices={[lead]} />

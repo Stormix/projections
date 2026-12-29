@@ -3,6 +3,7 @@ import {X} from 'lucide-react'
 import {Button} from './components/button.js'
 import {cn} from './lib/utils.js'
 import {paneWidth, paneHeaderHeight} from '../constants.js'
+import {useHostMessages} from './messages.js'
 export {paneWidth, paneHeaderHeight} from '../constants.js'
 
 /** A projection the pane lists: its ID, its title, a short secondary line (a change count, an ID) and a status mark. */
@@ -53,6 +54,7 @@ export function ProjectionsPane({
   footer?: ReactNode
   className?: string
 }) {
+  const words = useHostMessages()
   const list = useRef<HTMLUListElement>(null)
   // The current projection in view in the list, however long, without scrolling the page: when the pane opens, and
   // again whenever `autoFocus` turns on (the person may have scrolled the list, or the current one changed), before it
@@ -75,14 +77,7 @@ export function ProjectionsPane({
         style={{height: paneHeaderHeight}}
       >
         <h2 className="pj:m-0 pj:text-xs pj:font-semibold pj:text-muted-foreground">{label}</h2>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          aria-label="Close projections pane"
-          title="Close projections pane"
-          onClick={onClose}
-        >
+        <Button type="button" variant="ghost" size="icon-sm" aria-label={words['pane.close']} title={words['pane.close']} onClick={onClose}>
           <X aria-hidden="true" />
         </Button>
       </div>

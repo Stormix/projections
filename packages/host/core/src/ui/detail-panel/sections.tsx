@@ -4,6 +4,8 @@ import {cn} from '../lib/utils.js'
 import {statusTone} from '../views.js'
 import type {DetailPanelProps} from '../detail-panel.js'
 import {chip, heading, section, words} from './style.js'
+import {useHostMessages} from '../messages.js'
+import type {HostMessageId} from '../../messages.js'
 
 /** Where in the code: each file as a link, an open request or text, then what it evidences and, if so, its side. */
 export function Evidence({
@@ -21,10 +23,11 @@ export function Evidence({
   evidenceLink: DetailPanelProps['evidenceLink']
   beforeLabel: string
 }) {
+  const hostWords = useHostMessages()
   const link = 'ph-evidence-link pj:min-w-0 pj:break-all pj:text-left pj:font-mono pj:text-xs pj:text-lens pj:hover:underline'
   return (
     <section className={cn('ph-detail-evidence', section)}>
-      <h4 className={heading}>Where in the code</h4>
+      <h4 className={heading}>{hostWords['details.where']}</h4>
       <ul className="pj:flex pj:min-w-0 pj:flex-col pj:gap-1">
         {evidence.map(location => {
           const line = location.line !== undefined && location.line !== 0 ? location.line : undefined
@@ -60,17 +63,18 @@ export function Evidence({
 
 /** How each direction shows, and what a screen reader says for it: arrows are decorative, words aren't. */
 const directions = {
-  outgoing: {mark: '→', spoken: 'Outgoing to'},
-  incoming: {mark: '←', spoken: 'Incoming from'},
-  from: {mark: 'From', spoken: undefined},
-  to: {mark: 'To', spoken: undefined},
-} as const
+  outgoing: {mark: '→', spoken: 'details.outgoing'},
+  incoming: {mark: '←', spoken: 'details.incoming'},
+  from: {mark: 'details.from', spoken: undefined},
+  to: {mark: 'details.to', spoken: undefined},
+} as const satisfies Record<string, {mark: string; spoken: HostMessageId | undefined}>
 
 /** The item's connections, each selecting its item, its change in the panel's one chip size. */
 export function Connections({details, onSelect}: {details: RowDetails; onSelect: (rowId: string) => void}) {
+  const hostWords = useHostMessages()
   return (
     <section className={cn('ph-detail-connections', section)}>
-      <h4 className={heading}>Connections</h4>
+      <h4 className={heading}>{hostWords['details.connections']}</h4>
       <ul className="pj:-mx-1 pj:flex pj:min-w-0 pj:flex-col">
         {details.connections.map(connection => (
           <li key={`${connection.direction}:${connection.rowId}`}>
@@ -102,12 +106,13 @@ export function Connections({details, onSelect}: {details: RowDetails; onSelect:
 
 /** A connection's direction: an arrow, hidden from screen readers in favour of its words, or its word itself. */
 function Direction({direction}: {direction: keyof typeof directions}) {
+  const hostWords = useHostMessages()
   const {mark, spoken} = directions[direction]
-  if (spoken === undefined) return <span className="pj:shrink-0 pj:text-muted-foreground">{mark}</span>
+  if (spoken === undefined) return <span className="pj:shrink-0 pj:text-muted-foreground">{hostWords[mark]}</span>
   return (
     <span className="pj:shrink-0 pj:text-muted-foreground">
       <span aria-hidden="true">{mark}</span>
-      <span className="pj:sr-only">{spoken}</span>
+      <span className="pj:sr-only">{hostWords[spoken]}</span>
     </span>
   )
 }

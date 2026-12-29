@@ -7,6 +7,7 @@ import {scopeHiddenText} from '../../scope.js'
 import {Interactive, Medium} from '@githubnext/projections-renderer-sdk/react'
 import {Button} from '../components/button.js'
 import {SummaryBar} from '../summary-bar.js'
+import {useHostMessages} from '../messages.js'
 export {summaryFootHeight} from '../../constants.js'
 
 /**
@@ -25,6 +26,7 @@ export const scopeNoticeText = (p: ProjectionController) =>
  * row height and text.
  */
 function ScopeRow({projection: p, text}: {projection: ProjectionController; text: string}) {
+  const words = useHostMessages()
   return (
     <div
       role="status"
@@ -33,7 +35,7 @@ function ScopeRow({projection: p, text}: {projection: ProjectionController; text
       <span className="pj:truncate">{text}</span>
       <Interactive>
         <Button type="button" variant="ghost" size="sm" className="pj:h-6 pj:shrink-0 pj:px-2 pj:text-xs" onClick={() => p.setScope('all')}>
-          Show all
+          {words['scope.show-all']}
         </Button>
       </Interactive>
     </div>

@@ -2,6 +2,7 @@ import type {ProjectionController} from '../projection.js'
 import {scopeHiddenText} from '../scope.js'
 import {Interactive, Medium} from '@githubnext/projections-renderer-sdk/react'
 import {Button} from './components/button.js'
+import {useHostMessages} from './messages.js'
 
 /**
  * What the Changes scope leaves out, floating over the bottom of the stage so it never moves the layout: "Hiding 45
@@ -18,6 +19,7 @@ export function ScopeNotice({projection}: {projection: ProjectionController}) {
 
 /** What `ScopeNotice` draws, in its view's medium. */
 function Notice({projection: p}: {projection: ProjectionController}) {
+  const words = useHostMessages()
   const text = p.comparing && p.scope === 'changes' ? scopeHiddenText(p.scopeHidden) : undefined
   if (!text) return null
   return (
@@ -36,7 +38,7 @@ function Notice({projection: p}: {projection: ProjectionController}) {
             className="pj:h-6 pj:shrink-0 pj:rounded-full pj:px-2 pj:text-xs"
             onClick={() => p.setScope('all')}
           >
-            Show all
+            {words['scope.show-all']}
           </Button>
         </Interactive>
       </div>

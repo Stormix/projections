@@ -10,6 +10,7 @@ import type {DetailCardProps} from './detail-card/props.js'
 import {ChangesSection, ConnectionsSection, EvidenceSection, section} from './detail-card/sections.js'
 import {RendererDetailSections} from './detail-card/renderer-details.js'
 import {RuleViolations} from './verification.js'
+import {useHostMessages} from './messages.js'
 
 /**
  * The detail card for the selection, anchored to the selected item over the stage (`useDetailCard`): the renderer's own
@@ -30,6 +31,7 @@ export function DetailCard({
   evidence = true,
   sheetBelow,
 }: DetailCardProps) {
+  const words = useHostMessages()
   const {row, placement, style, ref, close, select} = useDetailCard(p, {container, view, ...(sheetBelow === undefined ? {} : {sheetBelow})})
   const id = useId()
   if (!row) return null
@@ -63,7 +65,14 @@ export function DetailCard({
           {title}
         </h3>
         {mark && <AnnotationMarker mark={mark} rowLabel={title} onActivate={p.activateAnnotation} className="pj:mt-1" />}
-        <Button type="button" variant="ghost" size="icon" className="pj:h-7 pj:w-7 pj:shrink-0" aria-label="Close details" onClick={close}>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          className="pj:h-7 pj:w-7 pj:shrink-0"
+          aria-label={words['details.close']}
+          onClick={close}
+        >
           <X />
         </Button>
       </header>

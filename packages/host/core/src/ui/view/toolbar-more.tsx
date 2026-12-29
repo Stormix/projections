@@ -11,6 +11,7 @@ import {
   type ViewKind,
 } from '../blocks.js'
 import {cn} from '../lib/utils.js'
+import {useHostMessages} from '../messages.js'
 
 /**
  * The toolbar's More menu: the blocks the plan moved out of the row (playback's steps and percent, the variation
@@ -37,26 +38,27 @@ export function ToolbarMore({
   /** The full screen button, when it moved into More. */
   fullscreen: ReactNode
 }) {
+  const words = useHostMessages()
   return (
     <MoreMenu>
       {playback && (
-        <MoreSection label="Playback">
+        <MoreSection label={words['toolbar.playback']}>
           <PlaybackExtras projection={p} always={view !== 'renderer'} position />
         </MoreSection>
       )}
       {varied && (
-        <MoreSection label="Variation">
+        <MoreSection label={words['toolbar.variation']}>
           <RegeneratedToggle projection={p} inline />
           <VariedToggle projection={p} inline />
         </MoreSection>
       )}
       {zoom && (
-        <MoreSection label="Zoom">
+        <MoreSection label={words['toolbar.zoom']}>
           <ZoomControls projection={p} />
         </MoreSection>
       )}
       {filter && (
-        <MoreSection label="Filter">
+        <MoreSection label={words['toolbar.filter']}>
           <FilterButton projection={p} inline />
         </MoreSection>
       )}

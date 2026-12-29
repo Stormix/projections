@@ -5,6 +5,7 @@ import {utilityInset, utilitySide} from '../stage/utility.js'
 import {useWholePixels} from '../stage/whole-pixels.js'
 import {useRunningIndicator} from '../use-running.js'
 import {updatingChipGap} from '../constants.js'
+import {useHostMessages} from './messages.js'
 
 /**
  * "Updating…" over the stage's top right while the host extracts or compares again with the last drawing still shown
@@ -35,6 +36,7 @@ function LatchedChip({running, reducedMotion}: {running: 'extracting' | 'compari
 }
 
 function Chip({reducedMotion}: {reducedMotion: boolean}) {
+  const words = useHostMessages()
   const chip = useRef<HTMLDivElement>(null)
   useWholePixels(chip, {width: true})
   useLayoutEffect(() => {
@@ -115,7 +117,7 @@ function Chip({reducedMotion}: {reducedMotion: boolean}) {
         className={reducedMotion ? undefined : 'pj:animate-spin pj:motion-reduce:animate-none'}
         style={{width: 12, height: 12, flex: 'none'}}
       />
-      <span style={{display: 'block', textBox: 'trim-both cap alphabetic'}}>Updating…</span>
+      <span style={{display: 'block', textBox: 'trim-both cap alphabetic'}}>{words['status.updating']}</span>
     </div>
   )
 }
