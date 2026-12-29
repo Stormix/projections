@@ -71,8 +71,8 @@ scrolling synchronized between them.
   appear on controls that take focus. The kit handles the rest for you. Once
   your handlers have handled an `init` or `environment`, the SDK marks the root
   `data-handled-color-mode` with its color mode, which
-  `--png --theme light,dark` waits for before capturing your frame in the new
-  theme.
+  `--png --color-mode light,dark` waits for before capturing your frame in the
+  new color mode.
 - `action` carries the `id` of a triggered `action` control.
 - `filter` (capability `filter`) carries `query`, `changesOnly`, `ids` (matching
   selection IDs, or `null`), and `scope` (what to lay out in Changes scope). Lay

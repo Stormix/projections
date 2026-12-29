@@ -153,8 +153,15 @@ async function call({cwd, root}, name, input) {
     const directory = await mkdtemp(join(tmpdir(), 'projections-canvas-'))
     try {
       const out = join(directory, 'view.png')
-      const keys = ['projection', 'before', 'after', 'mode', 'theme', 'progress', 'width', 'height', 'viewer']
-      const shot = await run([...root, 'view', 'screenshot', '--out', out, ...options(input, keys)], cwd)
+      const keys = ['projection', 'before', 'after', 'mode', 'progress', 'width', 'height', 'viewer']
+      // The tool's `theme` is the color mode: `--color-mode`, which a CLI from before it refuses before doing anything,
+      // having named it `--theme`.
+      const screenshot = flag => {
+        const colorMode = typeof input.theme === 'string' ? [flag, input.theme] : []
+        return run([...root, 'view', 'screenshot', '--out', out, ...options(input, keys), ...colorMode], cwd)
+      }
+      let shot = await screenshot('--color-mode')
+      if (shot.code === 2 && /unexpected argument '--color-mode'/u.test(shot.stderr ?? '')) shot = await screenshot('--theme')
       if (shot.code !== 0) throw new CanvasError('projections_failed', failure(shot))
       const data = (await readFile(out)).toString('base64')
       return {

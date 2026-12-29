@@ -25,7 +25,8 @@ A projection rendered by its renderer.
 | `after` | any | Yes | The revision after, or `null` for a scenario. |
 | `mode` | string or null | Yes |  |
 | `progress` | any | Yes | The comparison progress drawn. |
-| `theme` | string | Yes |  |
+| `theme` | string | Yes | The color mode drawn, `light` or `dark`, under its former name; `colorMode` holds the same. |
+| `colorMode` | string |  | The color mode drawn, `light` or `dark`. |
 | `width` | integer | Yes | At least 0. At most 9007199254740991. |
 | `height` | integer | Yes | At least 0. At most 9007199254740991. |
 | `notices` | array of string | Yes |  |
@@ -46,7 +47,8 @@ The viewer's page, captured with `--page`.
 | `page` | `true` | Yes |  |
 | `viewer` | string | Yes |  |
 | `projection` | string | Yes |  |
-| `theme` | string | Yes |  |
+| `theme` | string | Yes | The color mode drawn, `light` or `dark`, under its former name; `colorMode` holds the same. |
+| `colorMode` | string |  | The color mode drawn, `light` or `dark`. |
 | `width` | integer | Yes | At least 0. At most 9007199254740991. |
 | `height` | integer | Yes | At least 0. At most 9007199254740991. |
 | `notices` | array of string | Yes |  |

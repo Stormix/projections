@@ -19,7 +19,7 @@ projections show --from saved.comparison.json --html saved.html
 
 `--html` never overwrites an existing file. When it is written, the command
 prints `Wrote FILE (SIZE)` to standard error in every output mode, as `--png`
-prints `Wrote FILE`. The image options (`--theme`, `--mode`, `--progress`,
+prints `Wrote FILE`. The image options (`--color-mode`, `--mode`, `--progress`,
 `--side`, sizes and frames) apply only to images: the page follows the reader's
 light or dark preference and opens in the renderer's default mode, and the
 reader chooses the rest.

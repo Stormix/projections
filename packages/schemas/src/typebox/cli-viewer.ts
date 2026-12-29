@@ -104,7 +104,10 @@ export const CliScreenshotSchema = define(
             after: Passed('The revision after, or `null` for a scenario.'),
             mode: Nullable(Type.String()),
             progress: Passed('The comparison progress drawn.'),
-            theme: Type.String(),
+            theme: Type.String({
+              description: 'The color mode drawn, `light` or `dark`, under its former name; `colorMode` holds the same.',
+            }),
+            colorMode: Type.Optional(Type.String({description: 'The color mode drawn, `light` or `dark`.'})),
             width: Count,
             height: Count,
             notices: Type.Array(Type.String()),
@@ -129,7 +132,10 @@ export const CliScreenshotSchema = define(
             page: Type.Literal(true),
             viewer: Type.String(),
             projection: Type.String(),
-            theme: Type.String(),
+            theme: Type.String({
+              description: 'The color mode drawn, `light` or `dark`, under its former name; `colorMode` holds the same.',
+            }),
+            colorMode: Type.Optional(Type.String({description: 'The color mode drawn, `light` or `dark`.'})),
             width: Count,
             height: Count,
             notices: Type.Array(Type.String()),

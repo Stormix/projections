@@ -290,11 +290,11 @@ sets `"failed"` and `data-projections-snapshot-error` instead. A ready page
 names the theme it drew in (`data-projections-snapshot-theme`); a
 `projections-snapshot-theme` event on its window, its `detail` `light` or
 `dark`, switches it in place (`src/snapshot/theme.ts`), which
-`--theme light,dark` uses to draw the second theme from the first's layout: the
-page cancels the event to say it switches, its renderers get the new theme as an
-environment rather than a new document, and it marks itself ready again in it.
-`projections adopt` reads the drawn size this way to judge whether a change is
-legible enough to bookmark.
+`--color-mode light,dark` uses to draw the second color mode from the first's
+layout: the page cancels the event to say it switches, its renderers get the new
+theme as an environment rather than a new document, and it marks itself ready
+again in it. `projections adopt` reads the drawn size this way to judge whether
+a change is legible enough to bookmark.
 
 ## Offline artifacts
 

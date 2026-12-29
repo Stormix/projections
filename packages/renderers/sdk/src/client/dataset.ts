@@ -34,7 +34,7 @@ export function markMedium(view: Window, message: HostMessage): void {
  * Marks the document root `data-handled-color-mode` with the color mode of the last `init` or `environment` the
  * renderer's handlers have handled, once they have, whether or not the renderer applies the host's theme (and unlike
  * `data-color-mode`, which the bundle sets from its URL before any renderer code runs): a host that switches the theme in
- * place (`--png --theme light,dark`) waits for it before capturing the frame.
+ * place (`--png --color-mode light,dark`) waits for it before capturing the frame.
  */
 export function markHandled(view: Window, message: HostMessage): void {
   const root = (view.document as Document | undefined)?.documentElement

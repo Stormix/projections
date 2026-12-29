@@ -415,9 +415,9 @@ export function snapshotName(id, theme) {
 
 /**
  * Draws `id` in every theme (`snapshotThemes`) into `directory`, each image at its `snapshotName`, by calling `run` with
- * the `show` options that say what to draw where: once with `--theme light,dark`, which lays the image out once and
- * draws it in each theme (writing `--png <id>.png` as each theme's `snapshotName`), or, with a CLI from before that
- * (it refuses the value before doing anything), once for each theme. With `maxWidth` (max-width.mjs's `maxWidthInput`),
+ * the `show` options that say what to draw where: once with `--color-mode light,dark` (`drawInColorModes`), which lays
+ * the image out once and draws it in each theme (writing `--png <id>.png` as each theme's `snapshotName`), or, with a
+ * CLI from before that (it refuses the value before doing anything), once for each theme. With `maxWidth` (max-width.mjs's `maxWidthInput`),
  * each run caps the image's width with `--max-width`; without it, nothing is passed, so a CLI from before that option
  * draws as it did. Returns each run's `{themes, result}`.
  * @param {string} directory
@@ -428,14 +428,32 @@ export function snapshotName(id, theme) {
 export async function drawThemes(directory, id, run, {maxWidth} = {}) {
   const sizing = maxWidthArguments(maxWidth)
   const draw = async drawing => explainMaxWidth(await run([...drawing, ...sizing]))
-  const both = await draw(['--png', joinPath(directory, `${id}.png`), '--theme', snapshotThemes.join(',')])
+  const both = await drawInColorModes(draw, ['--png', joinPath(directory, `${id}.png`)], snapshotThemes.join(','))
   if (!predatesBothThemes(both)) return [{themes: snapshotThemes, result: both}]
   console.log('This CLI draws one theme a run, so each theme is drawn on its own')
   const runs = []
   for (const theme of snapshotThemes) {
-    runs.push({themes: [theme], result: await draw(['--png', joinPath(directory, snapshotName(id, theme)), '--theme', theme])})
+    runs.push({themes: [theme], result: await drawInColorModes(draw, ['--png', joinPath(directory, snapshotName(id, theme))], theme)})
   }
   return runs
+}
+
+/**
+ * Runs `draw` with `drawing` and the color modes `modes` (`light,dark`, `light` or `dark`) as the CLI names them:
+ * `--color-mode`, or, with a CLI from before it, which refuses it before doing anything (`predatesColorMode`), the
+ * `--theme` it took then.
+ * @param {(drawing: string[]) => any} draw
+ * @param {string[]} drawing
+ * @param {string} modes
+ */
+export async function drawInColorModes(draw, drawing, modes) {
+  const result = await draw([...drawing, '--color-mode', modes])
+  return predatesColorMode(result) ? draw([...drawing, '--theme', modes]) : result
+}
+
+/** Whether a CLI run refused `--color-mode`, as a CLI from before it does, which named it `--theme`. */
+export function predatesColorMode(result) {
+  return result.status === 2 && /unexpected argument '--color-mode'/u.test(String(result.stderr ?? ''))
 }
 
 /**
@@ -468,11 +486,15 @@ export function predatesRendererBundle(result) {
 }
 
 /**
- * Whether a CLI run refused an option a newer CLI takes, `--theme light,dark`, `--apng`, `--no-pr-artifact-art` or
- * `--renderer-bundle`, before doing anything.
+ * Whether a CLI run refused an option a newer CLI takes, `--color-mode`, `--theme light,dark`, `--apng`,
+ * `--no-pr-artifact-art` or `--renderer-bundle`, before doing anything.
  */
 export const refusedOption = result =>
-  predatesBothThemes(result) || predatesAnimation(result) || predatesPlainPrArtifact(result) || predatesRendererBundle(result)
+  predatesColorMode(result) ||
+  predatesBothThemes(result) ||
+  predatesAnimation(result) ||
+  predatesPlainPrArtifact(result) ||
+  predatesRendererBundle(result)
 
 /** Whether a CLI run refused `--theme light,dark`, as a CLI from before it does (see `drawThemes`). */
 export function predatesBothThemes(result) {

@@ -25,7 +25,7 @@ pub use canvas::{Canvas, canvas};
 pub use enforce::{Enforce, enforce};
 pub use environment::{Cache, Doctor, Prepare, Workspace, cache, doctor, prepare, workspace};
 pub use explore::{Adopt, Explore, adopt, explore};
-pub use image::{FocusOn, ImageMode, Png, Side, Theme};
+pub use image::{ColorMode, FocusOn, ImageMode, Png, Side};
 pub use list::{List, list};
 pub use migrate::{Migrate, migrate};
 pub use review::{Bookmark, PullRequest, bookmark, pull_request};

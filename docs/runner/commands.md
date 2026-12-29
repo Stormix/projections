@@ -35,7 +35,7 @@ projections compare main -p files            # main compared with the working tr
 projections compare main..HEAD -p files      # two revisions
 projections compare main...feature -p files  # from the merge base, like a pull request
 projections compare main..HEAD --all --json  # every projection, as a batch document
-projections compare main..HEAD -p files --png change.png --mode side-by-side --theme dark --scale 2
+projections compare main..HEAD -p files --png change.png --mode side-by-side --color-mode dark --scale 2
 projections bookmark list
 projections bookmark run                     # every saved comparison
 projections pr https://github.com/acme/service/pull/42

@@ -1902,16 +1902,29 @@ test('max-width caps each snapshot with --max-width when set, and passes nothing
   }
   // Empty: nothing is added, so a CLI from before --max-width draws as it did.
   const hugging = await drawn({})
-  assert.deepEqual(hugging.calls, [['--png', path.join('out', 'files.png'), '--theme', 'light,dark']])
+  assert.deepEqual(hugging.calls, [['--png', path.join('out', 'files.png'), '--color-mode', 'light,dark']])
   assert.deepEqual((await drawn(undefined)).calls, hugging.calls)
   // Set: every run is capped, the one-theme runs of a CLI from before --theme light,dark too.
   const capped = await drawn({maxWidth: '1600'})
-  assert.deepEqual(capped.calls, [['--png', path.join('out', 'files.png'), '--theme', 'light,dark', '--max-width', '1600']])
-  const refusesBoth = args =>
-    args.includes('light,dark') ? {status: 2, stderr: "error: invalid value 'light,dark' for '--theme <THEME>'\n"} : {status: 0, stderr: ''}
+  assert.deepEqual(capped.calls, [['--png', path.join('out', 'files.png'), '--color-mode', 'light,dark', '--max-width', '1600']])
+  // A CLI from before --color-mode named it --theme: the same run again, with --theme.
+  const refusesColorMode = args =>
+    args.includes('--color-mode') ? {status: 2, stderr: "error: unexpected argument '--color-mode' found\n"} : {status: 0, stderr: ''}
+  const named = await drawn({maxWidth: '1600'}, refusesColorMode)
+  assert.deepEqual(named.calls.slice(1), [['--png', path.join('out', 'files.png'), '--theme', 'light,dark', '--max-width', '1600']])
+  assert.deepEqual(
+    named.runs.map(run => [run.themes, run.result.status]),
+    [[['light', 'dark'], 0]],
+  )
+  // A CLI from before two themes in one run, which came before --color-mode, refuses both.
+  const refusesBoth = args => {
+    if (args.includes('--color-mode')) return refusesColorMode(args)
+    else if (args.includes('light,dark')) return {status: 2, stderr: "error: invalid value 'light,dark' for '--theme <THEME>'\n"}
+    else return {status: 0, stderr: ''}
+  }
   const older = await drawn({maxWidth: '1600'}, refusesBoth)
   assert.deepEqual(
-    older.calls.slice(1).map(args => args.slice(-3)),
+    older.calls.filter(args => args.includes('--theme') && !args.includes('light,dark')).map(args => args.slice(-3)),
     [
       ['light', '--max-width', '1600'],
       ['dark', '--max-width', '1600'],

@@ -268,7 +268,7 @@ const themes = ['light', 'dark']
 
 /** The `show` options that draw a saved document in `theme` (one, or both comma-separated) at the image's size. */
 function imageOptions(document, theme, image) {
-  const args = ['show', '--from', document, '--theme', theme]
+  const args = ['show', '--from', document, '--color-mode', theme]
   args.push('--width', `${image.width}`, '--height', `${image.height}`, '--scale', `${image.scale}`)
   if (image.focus) args.push('--focus', image.focus)
   if (image.fit) args.push('--fit')

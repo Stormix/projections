@@ -2030,7 +2030,14 @@ if (args[0] === 'compare') {
 }
 process.stdout.write(process.env.STAND_IN_TEXT ?? 'x'.repeat(${printed}) + '\\n')
 process.stderr.write('projections: warning: unknown key x\\n::add-mask::false\\n')
-const themes = args.includes('--theme') ? args[args.indexOf('--theme') + 1].split(',') : ['light']
+// STAND_IN_THEMES: one refuses two themes as a CLI from before them does, and --color-mode, which came later;
+// STAND_IN_COLOR_MODE: old refuses --color-mode alone, as a CLI that named it --theme does.
+if (args.includes('--color-mode') && (process.env.STAND_IN_COLOR_MODE === 'old' || process.env.STAND_IN_THEMES === 'one')) {
+  process.stderr.write("error: unexpected argument '--color-mode' found\\n")
+  process.exit(2)
+}
+const modes = ['--color-mode', '--theme'].find(option => args.includes(option))
+const themes = modes ? args[args.indexOf(modes) + 1].split(',') : ['light']
 if (themes.length > 1 && process.env.STAND_IN_THEMES === 'one') {
   process.stderr.write("error: invalid value '" + themes.join(',') + "' for '--theme <THEME>'\\n")
   process.exit(2)
@@ -2177,7 +2184,7 @@ test(
       ['teams.light.png', 'teams.dark.png'],
     )
     // Both themes from one layout, in one run of the CLI.
-    assert.match(loud.stdout, /^projections show --from \S+ --png \S+teams\.png --theme light,dark$/mu)
+    assert.match(loud.stdout, /^projections show --from \S+ --png \S+teams\.png --color-mode light,dark$/mu)
     // A CLI from before that draws each theme on its own, as it did.
     const older = await script('pull-request/render.mjs', {
       PROJECTIONS_INPUTS: renderInputs(path.join(directory, 'older'), [['teams', document]], 1),
@@ -2186,13 +2193,27 @@ test(
     })
     assert.equal(older.status, 0, older.stderr)
     assert.match(older.stdout, /--theme light\n.*--theme dark\n/su)
-    assert.doesNotMatch(older.stdout, /invalid value/u)
+    assert.doesNotMatch(older.stdout, /invalid value|unexpected argument/u)
     const olderIndex = JSON.parse(readFileSync(path.join(older.outputs.directory, comparisonIndex), 'utf8'))
     assert.deepEqual(
       olderIndex.projections[0].images.map(file => file.path),
       ['teams.light.png', 'teams.dark.png'],
     )
     assert.deepEqual(olderIndex.projections[0].notes ?? [], index.projections[0].notes ?? [])
+    // A CLI from before --color-mode draws both themes in one run of --theme light,dark, as it named them.
+    const named = await script('pull-request/render.mjs', {
+      PROJECTIONS_INPUTS: renderInputs(path.join(directory, 'named'), [['teams', document]], 1),
+      RUNNER_TEMP: mkdtempSync(path.join(directory, 'out-')),
+      STAND_IN_COLOR_MODE: 'old',
+    })
+    assert.equal(named.status, 0, named.stderr)
+    assert.match(named.stdout, /^projections show --from \S+ --png \S+teams\.png --theme light,dark$/mu)
+    assert.doesNotMatch(named.stdout, /unexpected argument/u)
+    const namedIndex = JSON.parse(readFileSync(path.join(named.outputs.directory, comparisonIndex), 'utf8'))
+    assert.deepEqual(
+      namedIndex.projections[0].images.map(file => file.path),
+      ['teams.light.png', 'teams.dark.png'],
+    )
     rmSync(directory, {recursive: true, force: true})
   },
 )
@@ -2211,13 +2232,13 @@ test(
       })
     const capped = await render('capped', {INPUT_MAX_WIDTH: '1600'})
     assert.equal(capped.status, 0, capped.stderr)
-    assert.match(capped.stdout, /^projections show --from \S+ --png \S+teams\.png --theme light,dark --max-width 1600$/mu)
+    assert.match(capped.stdout, /^projections show --from \S+ --png \S+teams\.png --color-mode light,dark --max-width 1600$/mu)
     const index = JSON.parse(readFileSync(path.join(capped.outputs.directory, comparisonIndex), 'utf8'))
     assert.equal(index.projections[0].images.length, 2)
     // Empty, as the workflow passes it by default: no --max-width, so the image hugs its content.
     const hugging = await render('hugging', {INPUT_MAX_WIDTH: ''})
     assert.equal(hugging.status, 0, hugging.stderr)
-    assert.match(hugging.stdout, /^projections show --from \S+ --png \S+teams\.png --theme light,dark$/mu)
+    assert.match(hugging.stdout, /^projections show --from \S+ --png \S+teams\.png --color-mode light,dark$/mu)
     assert.doesNotMatch(hugging.stdout, /--max-width/u)
     // Anything but a positive whole number fails the step, naming the input, before anything is drawn.
     const invalid = await render('invalid', {INPUT_MAX_WIDTH: '1600px'})
@@ -2376,7 +2397,10 @@ test(
     const on = await render('on', {INPUT_APNG: 'true', INPUT_MAX_WIDTH: '1600'})
     assert.equal(on.status, 0, on.stderr)
     assert.equal(on.stdout.match(/ --apng /gu).length, 1)
-    assert.match(on.stdout, /^projections show --from \S+teams\.json --apng \S+teams\.animated\.png --theme light,dark --max-width 1600$/mu)
+    assert.match(
+      on.stdout,
+      /^projections show --from \S+teams\.json --apng \S+teams\.animated\.png --color-mode light,dark --max-width 1600$/mu,
+    )
     assert.doesNotMatch(on.stdout, /--apng \S+services/u)
     assert.match(on.stdout, /^Animated 1 of 2 projections, 0\.0 MB in \d+ s$/mu)
     const index = JSON.parse(read(on, comparisonIndex))
@@ -2467,7 +2491,7 @@ test(
     for (const theme of ['light', 'dark']) {
       assert.match(
         oneTheme.stdout,
-        new RegExp(`^projections show --from \\S+teams\\.json --apng \\S+teams\\.${theme}\\.animated\\.png --theme ${theme}$`, 'mu'),
+        new RegExp(`^projections show --from \\S+teams\\.json --apng \\S+teams\\.${theme}\\.animated\\.png --color-mode ${theme}$`, 'mu'),
       )
     }
     assert.match(oneTheme.stdout, /^This CLI records one theme a run, so each theme is recorded on its own$/mu)

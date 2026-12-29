@@ -259,7 +259,7 @@ fn snapshots_of_one_revision_are_identical_and_follow_size_scale_and_theme() {
         repo.path(),
         &browser,
         &[
-            &["show", &head, "-p", "files", "--theme", "dark", "--scale", "2"],
+            &["show", &head, "-p", "files", "--color-mode", "dark", "--scale", "2"],
             &size[..],
             &["--png", &file("dark.png")],
         ]
@@ -274,7 +274,7 @@ fn snapshots_of_one_revision_are_identical_and_follow_size_scale_and_theme() {
     assert_eq!(fs::read(file("first.png")).unwrap(), first);
 }
 
-/// `--theme light,dark` lays the image out once and draws it in both themes, beside `--png`'s name: each image is the one
+/// `--color-mode light,dark` lays the image out once and draws it in both color modes, beside `--png`'s name: each image is the one
 /// drawn in its theme alone, the same size, for one revision, a comparison, and a workflow wider than the image, whose
 /// card is captured, measured and captured again wider (each capture drawn in the other theme and switched back before
 /// the page is measured again). Fitted to its content in dark alone, that workflow comes out a
@@ -313,7 +313,7 @@ fn both_themes_from_one_layout_are_each_the_image_drawn_alone() {
         let both = cli(
             repo.path(),
             &browser,
-            &[args, &["--theme", "light,dark", "--png", &file(&format!("{name}.png"))]].concat(),
+            &[args, &["--color-mode", "light,dark", "--png", &file(&format!("{name}.png"))]].concat(),
         );
         succeeded(&both);
         assert!(!Path::new(&file(&format!("{name}.png"))).exists());
@@ -323,7 +323,7 @@ fn both_themes_from_one_layout_are_each_the_image_drawn_alone() {
         let size = [width.to_string(), height.to_string()];
         for theme in ["light", "dark"] {
             let alone = file(&format!("{name}-{theme}-alone.png"));
-            let mut drawn = [args, &["--theme", theme, "--png", &alone]].concat();
+            let mut drawn = [args, &["--color-mode", theme, "--png", &alone]].concat();
             if sized && theme == "dark" {
                 drawn.extend(["--width", &size[0], "--height", &size[1]]);
             }
@@ -344,7 +344,7 @@ fn both_themes_from_one_layout_are_each_the_image_drawn_alone() {
     succeeded(&cli(
         repo.path(),
         &browser,
-        &[&wide[..], &["--max-width", "900", "--theme", "light,dark", "--png", &capped]].concat(),
+        &[&wide[..], &["--max-width", "900", "--color-mode", "light,dark", "--png", &capped]].concat(),
     ));
     let read = |theme: &str| fs::read(file(&format!("capped.{theme}.png"))).unwrap();
     let (width, height) = dimensions(&read("light"));
@@ -356,7 +356,7 @@ fn both_themes_from_one_layout_are_each_the_image_drawn_alone() {
         &browser,
         &[
             &wide[..],
-            &["--theme", "dark", "--width", &size[0], "--height", &size[1], "--png", &alone],
+            &["--color-mode", "dark", "--width", &size[0], "--height", &size[1], "--png", &alone],
         ]
         .concat(),
     ));
@@ -570,7 +570,7 @@ fn frames_record_the_playback_loop_back_and_forth() {
             "240",
             "--fps",
             "4",
-            "--theme",
+            "--color-mode",
             "light,dark",
             "--apng",
             &themed.to_string_lossy(),
@@ -2144,7 +2144,7 @@ fn a_capture_out_of_time_saves_what_the_renderer_had_drawn() {
         "{drawn:.2} of a {width}x{height} image's rows draw something: {notes}"
     );
     // In both themes, both are saved as the page stands, each incomplete.
-    let (.., notes, status) = slow_graph_comparison(&[STALLED_ONCE_GROWN], &["--timeout", "10", "--theme", "light,dark"]);
+    let (.., notes, status) = slow_graph_comparison(&[STALLED_ONCE_GROWN], &["--timeout", "10", "--color-mode", "light,dark"]);
     assert_eq!(status.code(), Some(1), "{notes}");
     assert!(
         notes.contains("compared.light.png (incomplete)") && notes.contains("compared.dark.png (incomplete)"),
@@ -2276,7 +2276,7 @@ fn the_card_frame_is_transparent_outside_its_corners_unless_matted() {
     assert_eq!(card(200, 0)[3], 0, "a pixel of room surrounds the card");
     assert_eq!(card(200, 1)[3], 255, "the card's edge is opaque");
     assert_eq!(card(200, 150)[3], 255);
-    let matted = draw("matted.png", &["--theme", "dark", "--matte", "#0D1117"]);
+    let matted = draw("matted.png", &["--color-mode", "dark", "--matte", "#0D1117"]);
     assert_eq!(matted(0, 0)[..3], [13, 17, 23]);
     assert!(matted(0, 0).get(3).is_none_or(|alpha| *alpha == 255));
     let bare = draw("bare.png", &["--frame", "none"]);
@@ -2759,8 +2759,31 @@ fn arguments_are_checked_before_any_work() {
     assert!(run(&["show", "HEAD", "-p", "files", "--fit"]).contains("--png"));
     assert!(run(&["show", "-p", "files", "--png", "x.png", "--matte", "white"]).contains("#rgb or #rrggbb"));
     assert!(run(&["show", "-p", "files", "--png", "x.png", "--frame", "none", "--matte", "#fff"]).contains("--frame card"));
-    assert!(run(&["show", "-p", "files", "--png", "x.png", "--theme", "light,light"]).contains("both once each"));
-    assert!(run(&["compare", "HEAD~1..HEAD", "-p", "files", "--frames", "x", "--theme", "light,light"]).contains("both once each"));
+    assert!(run(&["show", "-p", "files", "--png", "x.png", "--color-mode", "light,light"]).contains("both once each"));
+    assert!(
+        run(&[
+            "compare",
+            "HEAD~1..HEAD",
+            "-p",
+            "files",
+            "--frames",
+            "x",
+            "--color-mode",
+            "light,light"
+        ])
+        .contains("both once each")
+    );
+    // --theme light|dark is --color-mode's former name: it still works, saying once that it's deprecated.
+    let former = run(&["show", "-p", "files", "--png", "x.png", "--theme", "light,light"]);
+    assert!(former.contains("both once each"), "{former}");
+    assert_eq!(
+        former.matches("--theme light, dark or light,dark is deprecated").count(),
+        1,
+        "{former}"
+    );
+    assert!(former.contains("use --color-mode"), "{former}");
+    assert!(run(&["show", "-p", "files", "--png", "x.png", "--theme", "dark", "--color-mode", "light"]).contains("cannot be used with"));
+    assert!(run(&["view", "screenshot", "--out", "x.png", "--theme", "dark", "--color-mode", "light"]).contains("cannot be used with"));
     assert!(
         run(&[
             "show",

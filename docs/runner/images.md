@@ -6,7 +6,7 @@ can't run a renderer. Text (or JSON) output still prints as usual:
 
 ```sh
 projections show -p files --png files.png                          # the working tree
-projections show v1.2.0 -p files --theme dark --png files.png      # one revision
+projections show v1.2.0 -p files --color-mode dark --png files.png # one revision
 projections compare main...feature -p files --png change.png       # the renderer's default mode: its diff, when it has one
 projections compare main..HEAD -p files --progress 0.5 --png mid.png
 projections compare main..HEAD -p files --mode side-by-side --png pair.png
@@ -21,8 +21,11 @@ renderer's content at the top, followed by its legend and summary bar separated
 by hairlines. The area outside the rounded corners is transparent with a pixel
 of breathing room around the card, so it blends cleanly onto any background,
 including GitHub's light and dark READMEs. Card surfaces, borders, and rules
-follow `--theme`; for a README, draw both with `--theme light,dark` and switch
-between them using `<picture>` and `prefers-color-scheme`.
+follow `--color-mode`; for a README, draw both with `--color-mode light,dark`
+and switch between them using `<picture>` and `prefers-color-scheme`.
+`--theme light|dark` is `--color-mode`'s former name, deprecated: it still
+works, with a warning, until a later minor release
+([#1935](https://github.com/githubnext/projections/issues/1935)).
 
 <!-- prettier-ignore -->
 | Option | Default | Meaning |
@@ -31,7 +34,7 @@ between them using `<picture>` and `prefers-color-scheme`.
 | `--apng FILE` | | Comparisons only (instead of `--png`): captures the animated playback as the viewer loops it back and forth at 1× speed and writes it to the new animated PNG `FILE`, which loops forever (see animations below). |
 | `--frames DIR` | | Comparisons only (instead of `--png`, and together with `--apng` if you like): captures the same playback as PNG frames in the new directory `DIR`, for other formats or your own encoder (see animations below). |
 | `--fps N` | `12` | Used with `--apng` and `--frames`: sampling rate from 1–60 frames per second. |
-| `--theme light\|dark` | `light` | Host theme passed to the renderer. `light,dark` draws both, each at `FILE`'s name with the theme before its extension (`files.light.png`, `files.dark.png`): laid out and sized once, the second is the first redrawn in its theme, the same size, rather than drawn from scratch. |
+| `--color-mode light\|dark` | `light` | The color mode the renderer draws in. `light,dark` draws both, each at `FILE`'s name with the color mode before its extension (`files.light.png`, `files.dark.png`): laid out and sized once, the second is the first redrawn in its color mode, the same size, rather than drawn from scratch. |
 | `--frame card\|none` | `card` | `card` wraps the renderer's content, legend, and summary bar in a rounded card with transparent corners. `none` outputs the renderer's content edge to edge and opaque for embedding in your own frame. Either way the image is sized as below. |
 | `--matte COLOR` | | Card frame only: fills outside the rounded corners with `#rgb` or `#rrggbb` instead of transparency, for image formats without alpha (see animations below). |
 | `--width N`, `--height N`, `--max-width N`, `--max-height N` | the content's | The image's exact width and height, or the most they are, in CSS pixels (64–4096), including the card's border; one per axis. Content smaller than an exact size sits where its renderer puts it (graphs centred, tables at the top); larger content is scaled down to fit (see sizing below). |
@@ -62,20 +65,21 @@ animated PNG: each hold is one frame with its full duration, starting at the
 base hold, and both endpoints omit change highlighting. It keeps full color and
 alpha, so it sits cleanly on any background, and plays in browsers and on
 GitHub. Repeated frames join, and later ones hold only what changed. The page
-opens once and steps through it; `light,dark` records each theme on that page.
+opens once and steps through it; `light,dark` records each color mode on that
+page.
 
 ```sh
-projections compare main..HEAD -p files --theme dark --scale 2 --apng change-dark.png
+projections compare main..HEAD -p files --color-mode dark --scale 2 --apng change-dark.png
 ```
 
 `--frames DIR` writes the same playback (with `--apng`, from one capture) as
 `000.png`, `001.png`, … and `frames.json` (each frame's `file`, `progress`,
 `direction`, and `durationMs`). ffmpeg is optional, for other formats. GIF's
 binary transparency fringes rounded corners, so give it a `--matte` matching the
-page and theme (`#0d1117` for GitHub's dark theme) and a palette:
+page and color mode (`#0d1117` for GitHub's dark mode) and a palette:
 
 ```sh
-projections compare main..HEAD -p files --theme dark --matte '#0d1117' --frames frames
+projections compare main..HEAD -p files --color-mode dark --matte '#0d1117' --frames frames
 node -e 'const {frames} = require("./frames/frames.json") // the last file again keeps its duration
 for (const f of frames) console.log(`file frames/${f.file}\nduration ${f.durationMs / 1000}`)
 console.log(`file frames/${frames.at(-1).file}`)' > list.txt

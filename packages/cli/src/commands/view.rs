@@ -15,7 +15,7 @@ use super::serve::repository_options;
 use super::view_process::{
     kept_trust, open_browser, replaces, running_viewer, same_port, start_viewer, stop_replaced, stop_viewer, take_socket, usable,
 };
-use super::{FocusOn, ImageMode, Sources, Theme};
+use super::{ColorMode, FocusOn, ImageMode, Sources};
 use crate::{
     assets, help_text,
     runtime::Runner,
@@ -105,9 +105,12 @@ pub enum ViewCommand {
         /// Animated mode: the transition's progress, 0 to 1 [default: the viewer's playback position]
         #[arg(long, value_name = "0..1")]
         progress: Option<f64>,
-        /// [default: the page's]
-        #[arg(long, value_enum)]
-        theme: Option<Theme>,
+        /// The color mode to draw in, light or dark [default: the page's]
+        #[arg(long, value_enum, value_name = "MODE")]
+        color_mode: Option<ColorMode>,
+        /// Deprecated: --color-mode replaces it
+        #[arg(long, value_enum, hide = true, conflicts_with = "color_mode")]
+        theme: Option<ColorMode>,
         /// The image's width in CSS pixels, exactly, wider content scaled down to fit; with --page, the viewport's [default: the page's, else as wide as the content]
         #[arg(long)]
         width: Option<u32>,
@@ -306,6 +309,7 @@ async fn view_tool(root: &Path, command: ViewCommand) -> Result<()> {
             after,
             mode,
             progress,
+            color_mode,
             theme,
             width,
             max_width,
@@ -324,8 +328,9 @@ async fn view_tool(root: &Path, command: ViewCommand) -> Result<()> {
                 "{} already exists; images never overwrite files",
                 out.display()
             );
+            let color_mode = super::image::chosen_color_mode(*color_mode, *theme);
             if *page {
-                return super::view_page::screenshot(root, out, viewer.as_deref(), (*theme, *width, *height), *json).await;
+                return super::view_page::screenshot(root, out, viewer.as_deref(), (color_mode, *width, *height), *json).await;
             }
             let mut input = named(viewer);
             for (key, value) in [
@@ -355,11 +360,8 @@ async fn view_tool(root: &Path, command: ViewCommand) -> Result<()> {
             if *fit {
                 input["fit"] = json!(true);
             }
-            if let Some(theme) = theme {
-                input["theme"] = json!(match theme {
-                    Theme::Light => "light",
-                    Theme::Dark => "dark",
-                });
+            if let Some(color_mode) = color_mode {
+                input["theme"] = json!(color_mode.name());
             }
             for (key, value) in [
                 ("progress", progress.map(|value| json!(value))),

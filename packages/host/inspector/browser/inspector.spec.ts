@@ -888,7 +888,7 @@ test('the snapshot page presents the served document chrome-free and marks when 
   // By default one card frames the stage, the legend and the summary bar, on no page background.
   await expect(page.locator('#snapshot[data-frame="card"] .pi-snapshot-card [data-summary-bar]')).toBeVisible()
   expect(await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor)).toBe('rgba(0, 0, 0, 0)')
-  // Ready in the theme it draws in, which a capture switches in place (`--theme light,dark`): it marks itself ready again
+  // Ready in the theme it draws in, which a capture switches in place (`--color-mode light,dark`): it marks itself ready again
   // in the new one, its frames as they were.
   await expect(html).toHaveAttribute('data-projections-snapshot-theme', 'dark')
   const switched = await page.evaluate(() =>

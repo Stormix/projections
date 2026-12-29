@@ -71,3 +71,58 @@ echo '{"url":"http://127.0.0.1:1/"}'
     }
   },
 )
+
+test(
+  "the screenshot action's theme is the color mode: --color-mode, or --theme for a CLI from before it",
+  {skip: process.platform === 'win32'},
+  async () => {
+    const workspace = await mkdtemp(join(tmpdir(), 'projections-canvas-test-'))
+    const saved = {cli: process.env.PROJECTIONS_CLI, log: process.env.STAND_IN_LOG, old: process.env.STAND_IN_OLD}
+    try {
+      const cli = join(workspace, 'projections')
+      const log = join(workspace, 'calls.log')
+      // A stand-in CLI: it logs each screenshot's arguments, writes its image, and, as one from before --color-mode,
+      // refuses it before doing anything.
+      await writeFile(
+        cli,
+        `#!/bin/sh
+if [ "$1" = mcp ]; then echo '{"jsonrpc":"2.0","id":2,"result":{"tools":[]}}'; cat >/dev/null; exit 0; fi
+echo "$*" >> "$STAND_IN_LOG"
+case " $* " in *" --color-mode "*) if [ -n "$STAND_IN_OLD" ]; then echo "error: unexpected argument '--color-mode' found" >&2; exit 2; fi;; esac
+previous=""
+for argument in "$@"; do if [ "$previous" = --out ]; then printf PNG > "$argument"; fi; previous="$argument"; done
+echo Rendered
+`,
+      )
+      await chmod(cli, 0o755)
+      Object.assign(process.env, {PROJECTIONS_CLI: cli, STAND_IN_LOG: log})
+      const canvas = await load(workspace)
+      const screenshot = canvas.actions.find(action => action.name === 'screenshot')
+      const shoot = () =>
+        screenshot.handler({instanceId: 'shot', input: {viewer: 'v', theme: 'dark'}, session: {workingDirectory: workspace}})
+      const calls = async () => (await readFile(log, 'utf8')).trim().split('\n')
+
+      assert.equal((await shoot()).resultType, 'success')
+      assert.deepEqual(
+        (await calls()).map(call => call.replace(/--out \S+ /u, '')),
+        ['view screenshot --viewer v --color-mode dark'],
+      )
+
+      await rm(log)
+      process.env.STAND_IN_OLD = '1'
+      assert.equal((await shoot()).resultType, 'success')
+      assert.deepEqual(
+        (await calls()).map(call => call.replace(/--out \S+ /u, '')),
+        ['view screenshot --viewer v --color-mode dark', 'view screenshot --viewer v --theme dark'],
+      )
+    } finally {
+      if (saved.cli === undefined) delete process.env.PROJECTIONS_CLI
+      else process.env.PROJECTIONS_CLI = saved.cli
+      if (saved.log === undefined) delete process.env.STAND_IN_LOG
+      else process.env.STAND_IN_LOG = saved.log
+      if (saved.old === undefined) delete process.env.STAND_IN_OLD
+      else process.env.STAND_IN_OLD = saved.old
+      await rm(workspace, {recursive: true, force: true})
+    }
+  },
+)

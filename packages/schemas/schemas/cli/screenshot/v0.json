@@ -33,7 +33,11 @@
         "after": {"description": "The revision after, or `null` for a scenario."},
         "mode": {"anyOf": [{"type": "string"}, {"type": "null"}]},
         "progress": {"description": "The comparison progress drawn."},
-        "theme": {"type": "string"},
+        "theme": {
+          "description": "The color mode drawn, `light` or `dark`, under its former name; `colorMode` holds the same.",
+          "type": "string"
+        },
+        "colorMode": {"description": "The color mode drawn, `light` or `dark`.", "type": "string"},
         "width": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
         "height": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
         "notices": {"type": "array", "items": {"type": "string"}},
@@ -59,7 +63,11 @@
         "page": {"type": "boolean", "const": true},
         "viewer": {"type": "string"},
         "projection": {"type": "string"},
-        "theme": {"type": "string"},
+        "theme": {
+          "description": "The color mode drawn, `light` or `dark`, under its former name; `colorMode` holds the same.",
+          "type": "string"
+        },
+        "colorMode": {"description": "The color mode drawn, `light` or `dark`.", "type": "string"},
         "width": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
         "height": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
         "notices": {"type": "array", "items": {"type": "string"}},

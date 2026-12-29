@@ -96,10 +96,10 @@ guards.
 - `src/snapshot.mjs`: With `snapshots`, renders each listed projection from the
   collected documents with `projections snapshot --from` (no extractor runs
   again; no token in its environment): the projected commit's extractions, light
-  and dark from one layout (`--theme light,dark`), into `<id>.<theme>.png` plus
-  a `snapshots.json` index, each capped at `max-width` CSS pixels when it is set
-  (`--max-width`, `src/max-width.mjs`; empty passes nothing, so the image hugs
-  its content). Failures are warnings.
+  and dark from one layout (`--color-mode light,dark`), into `<id>.<theme>.png`
+  plus a `snapshots.json` index, each capped at `max-width` CSS pixels when it
+  is set (`--max-width`, `src/max-width.mjs`; empty passes nothing, so the image
+  hugs its content). Failures are warnings.
 - `src/publish.mjs`: The publish command. Checks each snapshot is the PNG its
   `snapshots.json` lists, then commits them through the Git database API (blobs,
   tree, commit, ref; never forced, no credentials on disk): a push to the

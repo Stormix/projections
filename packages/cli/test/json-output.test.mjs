@@ -263,9 +263,12 @@ test('the viewer commands print their documents', async t => {
   for (const page of [[], ['--page']]) {
     const image = path.join(root, '..', `screenshot-${path.basename(root)}-${page.length}.png`)
     t.after(() => rm(image, {force: true}))
-    const {stdout, failed} = await run(root, ['view', 'screenshot', '--out', image, ...page, '--json'])
+    const {stdout, failed} = await run(root, ['view', 'screenshot', '--out', image, ...page, '--color-mode', 'dark', '--json'])
     if (!failed) {
-      assert.equal(conforms('cli/screenshot', stdout).format, 'projections.screenshot')
+      const shot = conforms('cli/screenshot', stdout)
+      assert.equal(shot.format, 'projections.screenshot')
+      // The color mode drawn, also under its former name until the schema's next major version.
+      assert.deepEqual([shot.colorMode, shot.theme], ['dark', 'dark'])
       continue
     }
     assert.equal(browser, false, `view screenshot ${page.join(' ')} failed though the CLI found a browser`)

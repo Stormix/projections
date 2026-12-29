@@ -17,13 +17,11 @@ use crate::{
     snapshot,
 };
 
+mod color_mode;
 mod pages;
 
-#[derive(Clone, Copy, PartialEq, Eq, ValueEnum)]
-pub enum Theme {
-    Light,
-    Dark,
-}
+pub use color_mode::ColorMode;
+pub(super) use color_mode::chosen_color_mode;
 
 #[derive(Clone, Copy, ValueEnum)]
 pub enum Side {
@@ -57,25 +55,9 @@ pub enum FocusOn {
     All,
 }
 
-impl Theme {
-    fn name(self) -> &'static str {
-        match self {
-            Theme::Light => "light",
-            Theme::Dark => "dark",
-        }
-    }
-
-    fn snapshot(self) -> snapshot::Theme {
-        match self {
-            Theme::Light => snapshot::Theme::Light,
-            Theme::Dark => snapshot::Theme::Dark,
-        }
-    }
-}
-
-/// Where `--png FILE` writes the image in `theme` when it draws more than one: FILE's name with the theme before its
-/// extension, or at its end without one (`files.png` in dark is `files.dark.png`).
-fn themed_path(path: &Path, theme: Theme) -> PathBuf {
+/// Where `--png FILE` writes the image in `mode` when it draws more than one color mode: FILE's name with the mode
+/// before its extension, or at its end without one (`files.png` in dark is `files.dark.png`).
+fn themed_path(path: &Path, theme: ColorMode) -> PathBuf {
     let stem = path.file_stem().unwrap_or_default().to_string_lossy();
     let name = match path.extension() {
         Some(extension) => format!("{stem}.{}.{}", theme.name(), extension.to_string_lossy()),
@@ -94,19 +76,24 @@ impl Png {
         })
     }
 
-    /// The images `--png` writes: one for each `--theme`, in its order, at FILE itself for one theme, else at
+    /// The color modes images draw in, in order: `--color-mode`'s, or the deprecated `--theme`'s.
+    fn color_modes(&self) -> &[ColorMode] {
+        color_mode::given(&self.color_mode, &self.theme)
+    }
+
+    /// The images `--png` writes: one for each color mode, in its order, at FILE itself for one mode, else at
     /// `themed_path`.
-    fn images(&self) -> Vec<(Theme, PathBuf)> {
+    fn images(&self) -> Vec<(ColorMode, PathBuf)> {
         self.themed(self.png.as_deref())
     }
 
-    /// What `path` (`--png FILE`, `--apng FILE` or `--frames DIR`) writes for each `--theme`, in its order: `path`
-    /// itself for one theme, else `themed_path`; nothing without it.
-    fn themed(&self, path: Option<&Path>) -> Vec<(Theme, PathBuf)> {
+    /// What `path` (`--png FILE`, `--apng FILE` or `--frames DIR`) writes for each color mode, in its order: `path`
+    /// itself for one mode, else `themed_path`; nothing without it.
+    fn themed(&self, path: Option<&Path>) -> Vec<(ColorMode, PathBuf)> {
         let Some(path) = path else {
             return Vec::new();
         };
-        match self.theme.as_slice() {
+        match self.color_modes() {
             [theme] => vec![(*theme, path.to_owned())],
             themes => themes.iter().map(|theme| (*theme, themed_path(path, *theme))).collect(),
         }
@@ -168,19 +155,29 @@ pub struct Png {
     /// Frames a second that --apng and --frames sample playback at
     #[arg(long, value_name = "FPS", default_value_t = 12.0, requires = "playback")]
     pub fps: f64,
-    /// The theme to draw in, or both, comma-separated (light,dark): both lays the image out once, in the first, and
-    /// redraws it in the second at the same size rather than drawing it again from scratch; --png FILE then writes one
-    /// image for each, the theme before FILE's extension (--png files.png writes files.light.png and files.dark.png), and
-    /// --apng FILE and --frames DIR likewise record the playback in each, on the same page
+    /// The color mode to draw in, light or dark, or both, comma-separated (light,dark): both lays the image out once, in
+    /// the first, and redraws it in the second at the same size rather than drawing it again from scratch; --png FILE
+    /// then writes one image for each, the color mode before FILE's extension (--png files.png writes files.light.png and
+    /// files.dark.png), and --apng FILE and --frames DIR likewise record the playback in each, on the same page
     #[arg(
         long,
         value_enum,
-        value_name = "THEME",
+        value_name = "MODE",
         value_delimiter = ',',
         default_value = "light",
         requires = "image"
     )]
-    pub theme: Vec<Theme>,
+    pub color_mode: Vec<ColorMode>,
+    /// Deprecated: --color-mode replaces it
+    #[arg(
+        long,
+        value_enum,
+        value_delimiter = ',',
+        hide = true,
+        requires = "image",
+        conflicts_with = "color_mode"
+    )]
+    pub theme: Vec<ColorMode>,
     /// How the image frames the renderer's content
     #[arg(long, value_enum, default_value = "card", requires = "image")]
     pub frame: ImageFrame,
@@ -377,7 +374,7 @@ pub(super) async fn draw_with(
         }),
         progress: png.progress,
         focus: png.focus(),
-        theme: png.theme[0].snapshot(),
+        theme: png.color_modes()[0].snapshot(),
         look: snapshot::Look::Projections,
         fitted: true,
         frame: match png.frame {
@@ -394,7 +391,7 @@ pub(super) async fn draw_with(
         cancel,
     };
     if png.plays() {
-        let also: Vec<snapshot::Theme> = png.theme[1..].iter().map(|theme| theme.snapshot()).collect();
+        let also: Vec<snapshot::Theme> = png.color_modes()[1..].iter().map(|theme| theme.snapshot()).collect();
         let recording = snapshot::record(request, 1000.0 / png.fps, &also).await?;
         for notice in &recording.notices {
             eprintln!("projections: note: {}", crate::render::printable_lines(notice));
@@ -516,9 +513,10 @@ fn check_drawing(png: &Png, comparison: bool) -> Result<()> {
         png.fps.is_finite() && (1.0..=60.0).contains(&png.fps),
         "--fps must be between 1 and 60"
     );
+    let modes = png.color_modes();
     ensure!(
-        png.theme.len() == 1 || (png.theme.len() == 2 && png.theme[0] != png.theme[1]),
-        "--theme names light or dark, or both once each"
+        modes.len() == 1 || (modes.len() == 2 && modes[0] != modes[1]),
+        "--color-mode names light or dark, or both once each"
     );
     ensure!(
         comparison || !matches!(png.focus, Some(FocusOn::Changes)),

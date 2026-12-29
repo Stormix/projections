@@ -3,7 +3,7 @@
 import {copyFileSync, mkdtempSync, readFileSync, rmSync, statSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import path from 'node:path'
-import {predatesAnimation, predatesBothThemes, sha256, snapshotThemes} from '../lib.mjs'
+import {drawInColorModes, predatesAnimation, predatesBothThemes, sha256, snapshotThemes} from '../lib.mjs'
 import {explainMaxWidth, maxWidthArguments} from '../max-width.mjs'
 import {maxImageBytes, maxImagesBytes} from '../publish-target.mjs'
 import {animationName, annotation, keepNotes, maxAnimationSeconds, themes} from './lib.mjs'
@@ -18,9 +18,9 @@ const overrun = `it was still recording at the end of its share of the compariso
 /**
  * Draws the playback of the comparison `id` in every theme (`snapshotThemes`) into `directory`, as one looping animated
  * PNG each at its `animationName`, by calling `run` with the `show` options that say what to draw where: once with
- * `--theme light,dark`, which records the playback on one page in each theme (writing `--apng <id>.animated.png` as
+ * `--color-mode light,dark` (`drawInColorModes`), which records the playback on one page in each theme (writing `--apng <id>.animated.png` as
  * each theme's `recordedAnimationName`, which the caller renames to its `animationName`), or, with a CLI from before that (it
- * refuses two themes for --apng, `predatesBothThemeAnimations`), once for each theme (`--apng FILE --theme THEME`),
+ * refuses two themes for --apng, `predatesBothThemeAnimations`), once for each theme (`--apng FILE --color-mode THEME`),
  * with the same `maxWidth` as `drawThemes`. A CLI from before `--apng` refuses it before doing anything
  * (`predatesAnimation`), and nothing more is tried. Returns each run's `{themes, result}`.
  * @param {string} directory
@@ -31,12 +31,12 @@ const overrun = `it was still recording at the end of its share of the compariso
 async function drawAnimations(directory, id, run, {maxWidth} = {}) {
   const sizing = maxWidthArguments(maxWidth)
   const draw = async drawing => explainMaxWidth(await run([...drawing, ...sizing]))
-  const both = await draw(['--apng', path.join(directory, `${id}.animated.png`), '--theme', snapshotThemes.join(',')])
+  const both = await drawInColorModes(draw, ['--apng', path.join(directory, `${id}.animated.png`)], snapshotThemes.join(','))
   if (!predatesBothThemeAnimations(both)) return [{themes: snapshotThemes, result: both}]
   console.log('This CLI records one theme a run, so each theme is recorded on its own')
   const runs = []
   for (const theme of snapshotThemes) {
-    const result = await draw(['--apng', path.join(directory, animationName(id, theme)), '--theme', theme])
+    const result = await drawInColorModes(draw, ['--apng', path.join(directory, animationName(id, theme))], theme)
     runs.push({themes: [theme], result})
     if (result.status !== 0) break
   }
