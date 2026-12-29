@@ -277,11 +277,16 @@ runs:
           # so with #[ignore = "network"] or by returning early when PROJECTIONS_TEST_WITHOUT_NETWORK is set (which npm run
           # check:network counts).
           cargo nextest run --locked --workspace --no-run
+          # The namespace runs these binaries as built: nextest reuses them through their metadata rather than asking
+          # Cargo, whose fingerprints differ in the namespace, so it would build every crate a cache doesn't cover a
+          # second time and can fill the runner's disk.
+          cargo nextest list --locked --workspace --list-type binaries-only --message-format json > "$RUNNER_TEMP/nextest-binaries.json"
+          cargo metadata --locked --format-version 1 > "$RUNNER_TEMP/cargo-metadata.json"
           sudo --preserve-env unshare --net -- bash -c '
             ip link set lo up
             exec sudo --preserve-env --user "$1" env "PATH=$2" "HOME=$3" CARGO_NET_OFFLINE=true PROJECTIONS_TEST_WITHOUT_NETWORK=1 \
-              cargo nextest run --locked --workspace --no-fail-fast
-          ' bash "$(id -un)" "$PATH" "$HOME"
+              cargo nextest run --binaries-metadata "$4" --cargo-metadata "$5" --no-fail-fast
+          ' bash "$(id -un)" "$PATH" "$HOME" "$RUNNER_TEMP/nextest-binaries.json" "$RUNNER_TEMP/cargo-metadata.json"
         fi
         if part browser; then
           # WebKit for the renderer sandbox's gaps, which differ by engine (browser/sandbox-gaps.spec.ts).
