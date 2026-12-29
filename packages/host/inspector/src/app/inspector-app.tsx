@@ -5,7 +5,7 @@ import {createControllerStore} from '../details.js'
 import {useInspectorHost} from '../host.js'
 import type {PartOverrides} from '../parts/model.js'
 import {Explorer} from '../shell/explorer.js'
-import {useTheme} from '../shell/theme.js'
+import {useColorModePreference} from '../shell/theme.js'
 import {projectionTrust} from './definitions.js'
 import {explorerSections} from './explorer-sections.js'
 import {shownNotices, shownVerification} from './extraction-state.js'
@@ -65,7 +65,7 @@ export function InspectorApp({
   initialResults,
   definitionRevision: openedDefinitionRevision,
 }: InspectorAppProps) {
-  const theme = useTheme()
+  const theme = useColorModePreference()
   const host = useInspectorHost()
   const onOpen = useMemo(
     () => openProp ?? (host.openFile ? (path: string, line?: number) => host.openFile!(path, line) : undefined),

@@ -31,7 +31,7 @@ import {
 import {Ellipsis, Monitor, Moon, PanelBottom, PanelLeft, PanelRight, Settings, Sun} from 'lucide-react'
 import {shortcutLabel} from './controls.js'
 import type {Layout} from './layout.js'
-import type {ThemePreference} from './theme.js'
+import type {ColorModePreference} from './theme.js'
 import {clockMs, justNowSeconds, msPerSecond, secondsPerHour, secondsPerMinute} from '../constants.js'
 
 /**
@@ -242,16 +242,16 @@ export interface PickerOption {
   label: string
 }
 
-/** The theme choices in the Settings menu. */
-const themeChoices: readonly {value: ThemePreference; label: string; icon: ReactNode}[] = [
-  {value: 'auto', label: 'System', icon: <Monitor />},
+/** The color mode choices in the Settings menu. */
+const colorModeChoices: readonly {value: ColorModePreference; label: string; icon: ReactNode}[] = [
+  {value: 'system', label: 'System', icon: <Monitor />},
   {value: 'light', label: 'Light', icon: <Sun />},
   {value: 'dark', label: 'Dark', icon: <Moon />},
 ]
 
 /**
  * The title bar's Settings menu: an icon-only gear button (named "Settings", with a tooltip) that opens a shadcn
- * `DropdownMenu` of app-level preferences, today the Theme as a radio group. It is a toolbar item, so it takes part in
+ * `DropdownMenu` of app-level preferences, today the color mode as a radio group. It is a toolbar item, so it takes part in
  * the bar's roving focus; Enter, Space or Arrow Down opens it, the arrows move between items, Enter or Space chooses
  * and Escape closes it, returning focus to the gear. Already an icon, it stays in the bar at every level.
  */
@@ -260,8 +260,8 @@ export function TitleSettings({
   onTheme,
   definition,
 }: {
-  theme: ThemePreference
-  onTheme: (value: ThemePreference) => void
+  theme: ColorModePreference
+  onTheme: (value: ColorModePreference) => void
   /**
    * The advanced "Definition from" choice: the revision whose projection definition every extraction applies. It is
    * the "Advanced" group's radio group, scrolling within the menu when the history is long.
@@ -289,9 +289,13 @@ export function TitleSettings({
         </DropdownMenuTrigger>
       </ToolbarButton>
       <DropdownMenuContent align="end" collisionPadding={8} className={cn('pi-settings-menu', definition ? 'pj:w-64' : 'pj:w-44')}>
-        <DropdownMenuLabel id={`${id}-theme`}>Theme</DropdownMenuLabel>
-        <DropdownMenuRadioGroup aria-labelledby={`${id}-theme`} value={theme} onValueChange={value => onTheme(value as ThemePreference)}>
-          {themeChoices.map(choice => (
+        <DropdownMenuLabel id={`${id}-theme`}>Color mode</DropdownMenuLabel>
+        <DropdownMenuRadioGroup
+          aria-labelledby={`${id}-theme`}
+          value={theme}
+          onValueChange={value => onTheme(value as ColorModePreference)}
+        >
+          {colorModeChoices.map(choice => (
             <DropdownMenuRadioItem key={choice.value} value={choice.value} className="pj:py-1 pj:text-xs pj:[&_svg]:text-muted-foreground">
               {choice.icon}
               {choice.label}

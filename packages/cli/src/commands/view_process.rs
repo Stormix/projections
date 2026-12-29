@@ -138,6 +138,17 @@ fn matching(record: registry::Record) -> Result<registry::Record> {
     }
 }
 
+/// The input of the viewer `record`'s tool `tool`, as that viewer takes it: a `screenshot` for a viewer an earlier
+/// version started names its color mode `theme`.
+pub(super) fn for_viewer(record: &registry::Record, tool: &str, input: &mut serde_json::Value) {
+    if tool != "screenshot" || record.screenshot_color_mode {
+        return;
+    }
+    if let Some(color_mode) = input.as_object_mut().and_then(|input| input.remove("colorMode")) {
+        input["theme"] = color_mode;
+    }
+}
+
 /// Starts `projections view` in the background for this project of `root`,
 /// stopping itself when idle, and returns its URL once it is recorded and
 /// answers, with the record that says how to reach it. With `trust`, it replaces a viewer running without trust. It
@@ -260,6 +271,7 @@ mod tests {
             hold_extractor,
             offline,
             theme_names: true,
+            screenshot_color_mode: true,
         };
         assert!(mismatch(&record(false, false)).is_none());
         assert!(!replaces(&record(false, false), true, true));
@@ -276,9 +288,16 @@ mod tests {
         // A link naming a built-in theme replaces a viewer whose page takes only a seed's JSON, as an earlier version's.
         let earlier = registry::Record {
             theme_names: false,
+            screenshot_color_mode: false,
             ..record(false, false)
         };
         assert!(replaces(&earlier, false, true) && !replaces(&earlier, false, false));
+        // A screenshot for it names its color mode `theme`; this version's takes it as is.
+        let mut input = serde_json::json!({"viewer": "v", "colorMode": "dark"});
+        for_viewer(&record(false, false), "screenshot", &mut input);
+        assert_eq!(input, serde_json::json!({"viewer": "v", "colorMode": "dark"}));
+        for_viewer(&earlier, "screenshot", &mut input);
+        assert_eq!(input, serde_json::json!({"viewer": "v", "theme": "dark"}));
         // Asking what it shows extracts nothing, so its switches needn't match; replacing it keeps its trust.
         assert!(!extracts("current_view") && extracts("refresh") && extracts("screenshot"));
         assert!(kept_trust(false, Some(&record(true, false))));

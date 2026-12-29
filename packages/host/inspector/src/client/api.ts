@@ -61,9 +61,9 @@ export interface InspectorApi {
   cancelSweep: (signal?: AbortSignal) => Promise<void>
   /** Repository mode: the latest history sweep, or `null` before one starts. */
   sweep: (signal?: AbortSignal) => Promise<Sweep | null>
-  /** Repository mode: a changed sweep cell's Diff as a PNG, in `theme`'s colour mode (light by default). */
+  /** Repository mode: a changed sweep cell's Diff as a PNG, in `colorMode` (light by default). */
   sweepThumbnail: (
-    cell: {projection: string; before: string; after: string; theme?: 'light' | 'dark'},
+    cell: {projection: string; before: string; after: string; colorMode?: 'light' | 'dark'},
     signal?: AbortSignal,
   ) => Promise<Blob>
   /**

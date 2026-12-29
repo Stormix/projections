@@ -258,7 +258,9 @@ async fn sweeps_run_projections_across_recent_commits() {
     );
     assert_eq!(fixture.get(&query).await.status, 404);
     assert_eq!(fixture.get("/api/sweep/thumbnail").await.status, 400);
-    // A colour mode: light (the default) or dark, nothing else.
+    // A color mode: light (the default) or dark, nothing else; `theme` is its former name.
+    assert_eq!(fixture.get(&format!("{query}&color-mode=dark")).await.status, 404);
+    assert_eq!(fixture.get(&format!("{query}&color-mode=purple")).await.status, 400);
     assert_eq!(fixture.get(&format!("{query}&theme=dark")).await.status, 404);
     assert_eq!(fixture.get(&format!("{query}&theme=purple")).await.status, 400);
 

@@ -453,7 +453,7 @@ for (const [schema, [bundle]] of Object.entries(dedicatedRenderers)) {
 
 test('the page has no horizontal overflow and dark mode reaches the renderer', async ({page}) => {
   await open(page, '')
-  await page.getByLabel('Theme').selectOption('dark')
+  await page.getByLabel('Color mode').selectOption('dark')
   await expect(view(page)).toHaveAttribute('data-color-mode', 'dark')
   await expect(frame(page).locator('html')).toHaveAttribute('data-color-mode', 'dark')
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true)

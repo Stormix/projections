@@ -154,10 +154,11 @@ async function call({cwd, root}, name, input) {
     try {
       const out = join(directory, 'view.png')
       const keys = ['projection', 'before', 'after', 'mode', 'progress', 'width', 'height', 'viewer']
-      // The tool's `theme` is the color mode: `--color-mode`, which a CLI from before it refuses before doing anything,
-      // having named it `--theme`.
+      // The tool's color mode, `colorMode` (`theme` from an agent that read an earlier CLI's tools): `--color-mode`,
+      // which a CLI from before it refuses before doing anything, having named it `--theme`.
+      const given = input.colorMode ?? input.theme
       const screenshot = flag => {
-        const colorMode = typeof input.theme === 'string' ? [flag, input.theme] : []
+        const colorMode = typeof given === 'string' ? [flag, given] : []
         return run([...root, 'view', 'screenshot', '--out', out, ...options(input, keys), ...colorMode], cwd)
       }
       let shot = await screenshot('--color-mode')

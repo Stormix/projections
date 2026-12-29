@@ -278,12 +278,16 @@ pub(super) async fn sweep_thumbnail(state: &Arc<ServiceState>, query: Option<&st
             .filter(|value| !value.is_empty() && value.len() <= 200)
             .ok_or_else(|| HttpError::new(StatusCode::BAD_REQUEST, format!("{name} is required")))
     };
-    // The colour mode to draw in (`light`, the default, or `dark`).
-    let theme = match query_value(query, "theme")?.as_deref() {
+    // The color mode to draw in (`light`, the default, or `dark`): `color-mode`, or `theme`, its former name.
+    let color_mode = match query_value(query, "color-mode")? {
+        Some(mode) => Some(mode),
+        None => query_value(query, "theme")?,
+    };
+    let theme = match color_mode.as_deref() {
         None | Some("light") => crate::snapshot::Theme::Light,
         Some("dark") => crate::snapshot::Theme::Dark,
         Some(_) => {
-            return Err(HttpError::new(StatusCode::BAD_REQUEST, "theme must be light or dark"));
+            return Err(HttpError::new(StatusCode::BAD_REQUEST, "color-mode must be light or dark"));
         }
     };
     let key = format!("{}|{}|{}", parameter("projection")?, parameter("before")?, parameter("after")?);

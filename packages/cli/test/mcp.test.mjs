@@ -210,7 +210,7 @@ test('projections mcp shows a projection in the viewer: open_projection, current
   assert.match(compared.text, /^Projection: services-node, the one the viewer shows\. Revisions: HEAD~1 → HEAD, the ones the viewer shows/u)
 
   // The screenshot is rendered here, without a page open.
-  const shot = await server.call('tools/call', {name: 'screenshot', arguments: {theme: 'dark', width: 640, height: 400}})
+  const shot = await server.call('tools/call', {name: 'screenshot', arguments: {colorMode: 'dark', width: 640, height: 400}})
   assert.equal(shot.result.isError, false, JSON.stringify(shot.result.content[0]))
   const image = shot.result.content.find(part => part.type === 'image')
   assert.equal(image.mimeType, 'image/png')

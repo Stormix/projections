@@ -224,7 +224,7 @@ async function setRef(page: Page, side: 'Before' | 'After' | 'Revision', ref: st
 async function chooseTheme(page: Page, name: 'System' | 'Light' | 'Dark') {
   await page.getByRole('toolbar', {name: 'Inspector'}).getByRole('button', {name: 'Settings', exact: true}).click()
   const menu = page.getByRole('menu')
-  await menu.getByRole('group', {name: 'Theme'}).getByRole('menuitemradio', {name, exact: true}).click()
+  await menu.getByRole('group', {name: 'Color mode'}).getByRole('menuitemradio', {name, exact: true}).click()
   await expect(menu).toHaveCount(0)
 }
 
@@ -1439,7 +1439,7 @@ test('the Settings gear is a toolbar item whose menu chooses the theme from the 
   await expect(menu).toBeVisible()
   await expect(gear).toHaveAttribute('aria-expanded', 'true')
   expect(await menu.evaluate(element => Boolean(element.closest('.pj-root')))).toBe(true)
-  const theme = menu.getByRole('group', {name: 'Theme'})
+  const theme = menu.getByRole('group', {name: 'Color mode'})
   await expect(theme.getByRole('menuitemradio')).toHaveText(['System', 'Light', 'Dark'])
   await expect(theme.getByRole('menuitemradio', {name: 'System'})).toHaveAttribute('aria-checked', 'true')
   await expect(theme.getByRole('menuitemradio', {name: 'System'})).toBeFocused()

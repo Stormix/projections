@@ -109,10 +109,11 @@ export function createInspectorClient({transport}: {transport: InspectorTranspor
     async sweep(signal) {
       return parseSweep(await request('/api/sweep', signal))
     },
-    async sweepThumbnail(cell, signal) {
+    async sweepThumbnail({colorMode, ...cell}, signal) {
+      const query = new URLSearchParams({...cell, ...(colorMode ? {'color-mode': colorMode} : {})})
       const blob = await transport.request({
         method: 'GET',
-        path: `/api/sweep/thumbnail?${new URLSearchParams(cell)}`,
+        path: `/api/sweep/thumbnail?${query}`,
         responseType: 'blob',
         ...(signal ? {signal} : {}),
       })

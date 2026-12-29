@@ -231,7 +231,7 @@ fn default_screenshot(input: &mut Value, view: &ViewDefaults) {
     };
     fill("mode", json!(view.mode.as_deref().filter(|mode| *mode != "swipe")));
     fill("progress", json!(view.progress));
-    fill("theme", json!(view.theme));
+    fill("colorMode", json!(view.theme));
     fill(
         "width",
         json!(view.width.filter(|_| !sized_across).map(|width| width.clamp(320, 2560))),

@@ -7,7 +7,7 @@ import type {FixtureScenario} from '../types.js'
 import {Shell, iconButton, shortcutLabel} from '../shell/shell.js'
 import type {Command, PanelTab} from '../shell/shell.js'
 import {ChangesTable, DiagnosticsList} from '../shell/panels.js'
-import {useTheme} from '../shell/theme.js'
+import {useColorModePreference} from '../shell/theme.js'
 import {Explorer} from '../shell/explorer.js'
 import {scenarioRenderer, scenarioRenderers, scenarioSubject} from './model.js'
 import type {FixturesContext, FixturesStore} from './session.js'
@@ -34,7 +34,7 @@ export interface FixturesWorkbenchProps {
  */
 export function FixturesWorkbench({store, context}: FixturesWorkbenchProps) {
   const catalog = useSyncExternalStore(store.subscribe, store.snapshot)
-  const theme = useTheme()
+  const theme = useColorModePreference()
   const [viewport, setViewport] = useState<Viewport>('desktop')
   const [selectedKey, setSelectedKey] = useState(params.get('scenario') ?? '')
   const scenario =

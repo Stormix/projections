@@ -1,7 +1,7 @@
 import type {RefObject} from 'react'
 import {shortcutLabel} from '../shell/controls.js'
 import {ProjectionSwitcher, type SwitcherItem} from '../shell/switcher.js'
-import type {ThemePreference} from '../shell/theme.js'
+import type {ColorModePreference} from '../shell/theme.js'
 import type {InspectorRevision} from '../types.js'
 import {inspectorActivity} from './activity.js'
 import {revisionOption} from './revisions.js'
@@ -29,7 +29,7 @@ export function inspectorTitleBar({
   loadingArtifact: boolean
   upload: RefObject<HTMLInputElement | null>
   openArtifact: (file: File | undefined) => Promise<void>
-  theme: {preference: ThemePreference; setPreference: (value: ThemePreference) => void; colorMode: 'light' | 'dark'}
+  theme: {preference: ColorModePreference; setPreference: (value: ColorModePreference) => void; colorMode: 'light' | 'dark'}
   /** The advanced Definition from choice, with a runner. */
   definitionChoice: {value: string; revisions: readonly InspectorRevision[]; onChange: (value: string) => void; disabled: boolean}
   switcher: {

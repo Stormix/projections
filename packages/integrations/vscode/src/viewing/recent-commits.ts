@@ -160,7 +160,12 @@ export class RecentCommits {
     const id = recent.sweep?.id
     for (const change of this.recentState(model).changes) {
       if (recent.thumbnails.has(change.key)) continue
-      const query = new URLSearchParams({projection: change.projections[0]!.id, before: change.before, after: change.after, theme})
+      const query = new URLSearchParams({
+        projection: change.projections[0]!.id,
+        before: change.before,
+        after: change.after,
+        'color-mode': theme,
+      })
       const response = await this.host
         .request(model.folder, {
           method: 'GET',

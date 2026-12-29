@@ -5,7 +5,7 @@ const preview: Preview = {
     theme: {
       description: 'Color mode of the UI and its renderer frames',
       toolbar: {
-        title: 'Theme',
+        title: 'Color mode',
         icon: 'mirror',
         dynamicTitle: true,
         items: [

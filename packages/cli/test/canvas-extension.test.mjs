@@ -73,7 +73,7 @@ echo '{"url":"http://127.0.0.1:1/"}'
 )
 
 test(
-  "the screenshot action's theme is the color mode: --color-mode, or --theme for a CLI from before it",
+  "the screenshot action's colorMode is --color-mode, or --theme for a CLI from before it",
   {skip: process.platform === 'win32'},
   async () => {
     const workspace = await mkdtemp(join(tmpdir(), 'projections-canvas-test-'))
@@ -99,7 +99,7 @@ echo Rendered
       const canvas = await load(workspace)
       const screenshot = canvas.actions.find(action => action.name === 'screenshot')
       const shoot = () =>
-        screenshot.handler({instanceId: 'shot', input: {viewer: 'v', theme: 'dark'}, session: {workingDirectory: workspace}})
+        screenshot.handler({instanceId: 'shot', input: {viewer: 'v', colorMode: 'dark'}, session: {workingDirectory: workspace}})
       const calls = async () => (await readFile(log, 'utf8')).trim().split('\n')
 
       assert.equal((await shoot()).resultType, 'success')

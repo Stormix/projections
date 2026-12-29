@@ -331,10 +331,11 @@ service tests validate these responses against it
   `pair` and skipped if a commit isn't present here). Send `{"cancel": true}` to
   stop an active sweep and receive `{"sweep"}`. `GET` returns the current
   `{"sweep"}` with progress and cells, or `null`.
-- `GET /api/sweep/thumbnail?projection=&before=&after=&theme=` returns a swept
-  comparison's headless PNG thumbnail rendered in the requested `theme` (`light`
-  by default, or `dark`), cached per sweep and theme so a new sweep regenerates
-  them.
+- `GET /api/sweep/thumbnail?projection=&before=&after=&color-mode=` returns a
+  swept comparison's headless PNG thumbnail rendered in the requested
+  `color-mode` (`light` by default, or `dark`), cached per sweep and color mode
+  so a new sweep regenerates them. `theme=` is its former name, deprecated: it
+  still works until a later minor release.
 - `POST /api/adopt` takes
   `{"projections": [ID...], "bookmarks"?, "dryRun"?, "digest"?}` and returns
   `adopt`'s proposed or written files (definitions and bookmarks from the latest

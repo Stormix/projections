@@ -40,7 +40,7 @@ async function defaulted(services: Services, name: string, input: ToolInput): Pr
   if (!takesViewDefaults(name, input)) return {input}
   const folder = toolFolder(input.folder)
   const viewed = viewedTab(folder)
-  // A screenshot is of what the person sees: the page's mode, playback, theme and size.
+  // A screenshot is of what the person sees: the page's mode, playback, color mode and size.
   const facts = viewed ? await viewed.tab.viewFacts(viewed.inFront, {page: name === 'screenshot'}) : undefined
   return services.withBackend(folder, runner => runner.toolDefaults(name, input, facts ? tabView(facts) : undefined, noTab))
 }

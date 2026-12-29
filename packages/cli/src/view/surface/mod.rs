@@ -104,6 +104,7 @@ impl Views {
             hold_extractor: crate::runtime::hold::held(),
             offline: crate::network::offline(),
             theme_names: true,
+            screenshot_color_mode: true,
         };
         if let Err(error) = registry::write(&root, &record) {
             eprintln!("projections: the viewer isn't recorded for other processes: {error:#}");

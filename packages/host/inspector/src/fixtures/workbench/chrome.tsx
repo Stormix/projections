@@ -3,7 +3,7 @@ import type {ComputedComparison} from '@githubnext/projections-host'
 import {cn} from '@githubnext/projections-host/ui/components'
 import {ListChecks, LoaderCircle} from 'lucide-react'
 import {StatusItem, TitleSettings, iconButton, shortcutLabel} from '../../shell/shell.js'
-import type {useTheme} from '../../shell/theme.js'
+import type {useColorModePreference} from '../../shell/theme.js'
 import type {FixtureCatalog, FixtureScenario} from '../../types.js'
 import type {scenarioRenderer} from '../model.js'
 import {viewports} from './catalog.js'
@@ -40,7 +40,7 @@ export function WorkbenchTitle({
   running: FixtureScenario | undefined
   runSelected: () => void
   connected: boolean
-  theme: ReturnType<typeof useTheme>
+  theme: ReturnType<typeof useColorModePreference>
 }) {
   return (
     <>

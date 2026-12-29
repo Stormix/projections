@@ -2,7 +2,7 @@ import type {RefObject} from 'react'
 import {FileUp, LoaderCircle} from 'lucide-react'
 import {shortcutLabel} from '../shell/controls.js'
 import {TitleActivity, TitleFileButton, TitleSettings, type PickerOption} from '../shell/title-bar.js'
-import type {ThemePreference} from '../shell/theme.js'
+import type {ColorModePreference} from '../shell/theme.js'
 import type {Activity} from './activity.js'
 
 /** The title bar's items: the status line, Open (a saved artifact) and the Settings menu. */
@@ -21,7 +21,7 @@ export function InspectorTitle({
   loadingArtifact: boolean
   upload: RefObject<HTMLInputElement | null>
   openArtifact: (file: File | undefined) => Promise<void>
-  theme: {preference: ThemePreference; setPreference: (value: ThemePreference) => void}
+  theme: {preference: ColorModePreference; setPreference: (value: ColorModePreference) => void}
   /** The advanced Definition from choice, with a runner. */
   definition: {value: string; options: readonly PickerOption[]; onChange: (value: string) => void; disabled?: boolean} | undefined
 }) {

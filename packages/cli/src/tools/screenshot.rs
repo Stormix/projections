@@ -78,7 +78,7 @@ pub(super) async fn screenshot(service: &Service, input: &Value) -> Answer {
         "diff" => crate::snapshot::Mode::Diff,
         _ => crate::snapshot::Mode::SideBySide,
     });
-    let theme = if input["theme"] == "dark" {
+    let theme = if input["colorMode"] == "dark" {
         crate::snapshot::Theme::Dark
     } else {
         crate::snapshot::Theme::Light

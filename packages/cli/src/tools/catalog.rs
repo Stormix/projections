@@ -218,7 +218,7 @@ pub fn catalog() -> Vec<Tool> {
         Tool {
             name: "screenshot",
             title: "Screenshot a projection",
-            description: "Render a projection as a PNG image with its real renderer in a headless browser, as projections compare --png does, and return the image: to see what the person sees, or to check a renderer's output. Without arguments it renders what the current view shows (its projection, revisions or scenario, comparison mode, playback position, theme and size), whether or not you can see the person's screen. Extracting runs the projection's extractor; one that is repository code needs trust. Needs Chrome, Chromium or Edge.",
+            description: "Render a projection as a PNG image with its real renderer in a headless browser, as projections compare --png does, and return the image: to see what the person sees, or to check a renderer's output. Without arguments it renders what the current view shows (its projection, revisions or scenario, comparison mode, playback position, color mode and size), whether or not you can see the person's screen. Extracting runs the projection's extractor; one that is repository code needs trust. Needs Chrome, Chromium or Edge.",
             input_schema: object(
                 json!({
                     "projection": projection_id("The projection ID; default the current view's (current_view)"),
@@ -226,7 +226,7 @@ pub fn catalog() -> Vec<Tool> {
                     "after": revision(after),
                     "mode": {"type": "string", "enum": ["side-by-side", "animated", "diff"], "description": "How to present a comparison; default the current view's, else the renderer's"},
                     "progress": {"type": "number", "minimum": 0, "maximum": 1, "description": "Animated mode: the transition's progress, 0 (before) to 1 (after); default the current view's playback position"},
-                    "theme": {"type": "string", "enum": ["light", "dark"], "description": "Default the current view's, else light"},
+                    "colorMode": {"type": "string", "enum": ["light", "dark"], "description": "The color mode to draw in; default the current view's, else light"},
                     "width": {"type": "integer", "minimum": 320, "maximum": 2560, "description": "The image's width in CSS pixels, exactly: wider content is scaled down to fit; default the current view's, else as wide as the content. Not with maxWidth"},
                     "maxWidth": {"type": "integer", "minimum": 320, "maximum": 2560, "description": "The most the image's width is, in CSS pixels: it hugs the content up to this. Not with width"},
                     "height": {"type": "integer", "minimum": 240, "maximum": 1600, "description": "The image's height in CSS pixels, exactly: the card fills it, and taller content is scaled down to fit. Not with maxHeight"},
