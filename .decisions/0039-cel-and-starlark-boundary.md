@@ -44,7 +44,7 @@ paths:
   - docs/design/proposals/extractor-sdks.md
 links:
   - "https://github.com/githubnext/projections/pull/1343"
-  - ".decisions/0068-extractors-take-data-conventions-not-hooks.md"
+  - ".decisions/0100-how-a-built-in-is-customized.md"
   - docs/design/proposals/embedded-transform-language.md
 ---
 
@@ -55,9 +55,9 @@ links:
 CEL is for structural rules, custom comparators and extractor option values that
 are a single predicate or value, checked and cost-bounded before it runs.
 Anything that needs a stage (multi-step logic, or adding, removing or relating
-items) is code: Starlark for the bundled built-ins
-([0038](0038-starlark-for-bundled-built-ins.md)), or the team's SDK language
-otherwise.
+items) is code: a Starlark script for a built-in whose format has no language of
+its own, or the team's SDK language otherwise
+([0100](0100-how-a-built-in-is-customized.md)).
 
 ## Why
 
@@ -70,10 +70,10 @@ versioning.
 
 ## Implications
 
-- Scope note (2026-12-26): extractor options no longer take CEL at all
-  ([0068](0068-extractors-take-data-conventions-not-hooks.md)), so the
-  `prisma-schema` and `go-orm-schema` hooks below are removed. This record still
-  sets the size of a structural rule's or custom comparator's expression.
+- Scope note: extractor options take no CEL at all
+  ([0100](0100-how-a-built-in-is-customized.md)), so the `prisma-schema` and
+  `go-orm-schema` hooks below are removed. This record still sets the size of a
+  structural rule's or custom comparator's expression.
 - Whether an extractor's options accept an expression at all is still its own
   choice ([0029](0029-cel-is-each-extractors-choice.md)); this record sets the
   size of what an expression may do.

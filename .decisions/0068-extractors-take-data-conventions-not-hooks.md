@@ -1,12 +1,12 @@
 ---
 id: '0068'
 title: Extractors take data conventions, not expression hooks
-status: accepted
+status: superseded
 date: 2026-12-26
 kind: decision
 supersedes:
   - '0029'
-superseded_by: []
+superseded_by: ['0100']
 keywords:
   - CEL
   - Common Expression Language

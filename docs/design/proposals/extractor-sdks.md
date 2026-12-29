@@ -1289,11 +1289,11 @@ team uses the first that can say what it means:
 or a value from two fields is a stage in the team's own language, not an
 expression in an option: one way to customize beyond data, in a language the
 team already uses
-([0068](../../../.decisions/0068-extractors-take-data-conventions-not-hooks.md),
-which removed the CEL hooks `prisma-schema` and `go-orm-schema` once took, and
-the Rust SDK's `hooks` feature,
-[#1256](https://github.com/githubnext/projections/pull/1256)). CEL stays the
-expression language of [comparators](../../contracts/comparisons.md) and
+([0100](../../../.decisions/0100-how-a-built-in-is-customized.md), which removes
+the CEL hooks `prisma-schema` and `go-orm-schema` once took, and the Rust SDK's
+`hooks` feature, [#1256](https://github.com/githubnext/projections/pull/1256)).
+CEL stays the expression language of
+[comparators](../../contracts/comparisons.md) and
 [structural rules](../../contracts/structural-rules.md).
 
 A team that outgrows one option writes that one as a stage in its local
@@ -1953,12 +1953,12 @@ The owner's decisions:
     [extractors are self-contained](#extractors-are-self-contained)).
 19. **CEL isn't a central tier** (2026-12-18; superseded 2026-12-26). Whether an
     extractor's options accept an expression language was that extractor's own
-    design. Superseded by
-    [0068](../../../.decisions/0068-extractors-take-data-conventions-not-hooks.md):
-    extractors take conventions as data, with no expression hooks, and the CEL
-    hooks of `prisma-schema` and `go-orm-schema` and the Rust SDK's `hooks`
-    feature are removed. CEL in structural rules and custom comparators is
-    unchanged ([conventions](#conventions-options-then-code)).
+    design. Superseded by 0068, itself superseded by
+    [0100](../../../.decisions/0100-how-a-built-in-is-customized.md): extractors
+    take conventions as data, with no expression hooks, and the CEL hooks of
+    `prisma-schema` and `go-orm-schema` and the Rust SDK's `hooks` feature are
+    removed. CEL in structural rules and custom comparators is unchanged
+    ([conventions](#conventions-options-then-code)).
 
 20. **What ships bundled** (2026-12-18). The CLI bundles the extractors for
     language-neutral formats and the dependency and lockfile readers, in Rust.

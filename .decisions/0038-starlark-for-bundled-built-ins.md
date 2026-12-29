@@ -1,11 +1,11 @@
 ---
 id: '0038'
 title: Bundled Rust built-ins offer Starlark scripts, OpenAPI first, as an experiment
-status: accepted
+status: superseded
 date: 2026-12-19
 kind: decision
 supersedes: []
-superseded_by: []
+superseded_by: ['0100']
 keywords:
   - Starlark
   - starlark-rust

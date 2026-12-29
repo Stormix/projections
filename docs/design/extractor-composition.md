@@ -119,12 +119,11 @@ now fails to load and says what replaced it.
   on its own.
 - **No extractor runs downstream of another.** An extractor never runs another
   extractor, receives its extraction or reads its output.
-- **To customize a bundled Rust built-in without Rust**, the decided direction
-  is an embedded Starlark script that composes its pipeline, offered first by
-  `openapi-spec` and marked experimental
-  ([0038](../../.decisions/0038-starlark-for-bundled-built-ins.md)). At the time
-  of writing it isn't implemented yet; see
-  [the proposal](proposals/embedded-transform-language.md).
+- **To customize a built-in for a format with no language of its own** (a
+  bundled Rust built-in, such as `openapi-spec`), a team writes an embedded
+  Starlark script that composes its pipeline, experimental and behind `--trust`
+  ([0100](../../.decisions/0100-how-a-built-in-is-customized.md)). It isn't
+  implemented yet; see [the proposal](proposals/embedded-transform-language.md).
 
 ## Limitations
 

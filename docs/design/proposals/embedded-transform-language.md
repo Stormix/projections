@@ -1,11 +1,12 @@
 # Proposal: an embedded transform language for built-in extractors
 
-Status: **decision 1 taken, the rest proposed; nothing here is implemented.**
-The bundled Rust built-ins offer Starlark, `openapi-spec` first, marked
-experimental, once the `openapi` and `kubernetes` crates' stage-factory fix
-lands ([0038](../../../.decisions/0038-starlark-for-bundled-built-ins.md)).
-Where CEL ends and a script begins is
-[0039](../../../.decisions/0039-cel-and-starlark-boundary.md). Decisions 2 to 8
+Status: **decisions 1 to 5 taken, 6 to 8 proposed; nothing here is
+implemented.** Built-ins for formats with no language of their own offer
+Starlark scripts, `openapi-spec` first, experimental and only with `--trust`,
+once a built-in's library exports a factory for each stage
+([0100](../../../.decisions/0100-how-a-built-in-is-customized.md)). Where CEL
+ends and a script begins is
+[0039](../../../.decisions/0039-cel-and-starlark-boundary.md). Decisions 6 to 8
 are [open](#decisions-for-the-owner). It builds on the extractor model in
 [#1309](https://github.com/githubnext/projections/pull/1309) (the
 [extractor SDKs proposal](extractor-sdks.md), revised there). Whether an
@@ -1057,42 +1058,40 @@ a custom language (above).
 
 ## Decisions for the owner
 
-One at a time, in order; each later one assumes the earlier ones. Decision 1 is
-taken; 2 to 8 are open.
+One at a time, in order; each later one assumes the earlier ones. Decisions 1 to
+5 are taken ([0100](../../../.decisions/0100-how-a-built-in-is-customized.md));
+6 to 8 are open.
 
 1. **Provide an embedded scripting utility at all**, for extractors written in
    Rust to offer, or leave customizing a built-in extractor to a local extractor
    in Rust. **Taken** (2026-12-19): provide it. The bundled Rust built-ins offer
    Starlark, `openapi-spec` first, marked experimental, and only after the
    stage-factory fix lands for the `openapi` and `kubernetes` crates
-   ([0038](../../../.decisions/0038-starlark-for-bundled-built-ins.md)). CEL
-   keeps a single predicate or value; anything that needs a stage is code
+   ([0100](../../../.decisions/0100-how-a-built-in-is-customized.md)). CEL keeps
+   a single predicate or value; anything that needs a stage is code
    ([0039](../../../.decisions/0039-cel-and-starlark-boundary.md)).
 
-Open:
+2. **Which language.** **Taken**: Starlark with starlark-rust, experimental;
+   whether it stays is decided after real use.
+3. **Which built-in extractors offer it.** **Taken**: those for formats with no
+   language of their own, `openapi-spec` first, then others one at a time. An
+   expression a built-in needs while reading is a function a script passes to a
+   stage factory, not an expression in its options.
+4. **Extractors in code ecosystems.** **Taken**: the built-in ones don't offer
+   scripts; a team customizes them in its own language, on the native SDK.
+5. **Trust.** **Taken**: a script runs only with `--trust`, in a worker process
+   under the extractor's limits; running scripts in an OS-sandboxed worker is
+   the condition for lifting it.
 
-2. **Which language.** Proposed: Starlark with starlark-rust; Rhai if its size
-   is a blocker.
-3. **Which built-in extractors offer it.** Proposed: those for language-neutral
-   formats, OpenAPI and Kubernetes first; each, having scripts, takes an
-   expression it needs while reading as a function a script passes to a stage
-   factory, rather than also offering expressions in its options.
-4. **Extractors in code ecosystems.** Proposed: the built-in ones don't offer
-   scripts, since their teams already have the language; it stays their choice.
-5. **Trust.** Proposed: a script is repository code and runs only with
-   `--trust`, in a worker process under an extractor's limits; its hermeticity
-   is for determinism and robustness, not a trust exemption. A sandboxed mode
-   without `--trust` is at most a later refinement.
-6. **Versioning.** Proposed: the handle and stage names are under the
-   extractor's semantic version, and a script may name a major version in its
-   `load`, which fails before running on a mismatch.
-7. **Checking at load.** Proposed: starlark-rust's static type checking is on
-   for scripts, so a script calling a changed or removed handle method fails in
-   `projections check`; a record's missing key still fails only when the script
-   runs, with its location.
-8. **Editor support at launch.** Proposed: generated type stubs, docs and
-   `projections check` first; an LSP (`projections lsp`, on `starlark_lsp`) when
-   scripts are in use.
+Open: 6. **Versioning.** Proposed: the handle and stage names are under the
+extractor's semantic version, and a script may name a major version in its
+`load`, which fails before running on a mismatch. 7. **Checking at load.**
+Proposed: starlark-rust's static type checking is on for scripts, so a script
+calling a changed or removed handle method fails in `projections check`; a
+record's missing key still fails only when the script runs, with its
+location. 8. **Editor support at launch.** Proposed: generated type stubs, docs
+and `projections check` first; an LSP (`projections lsp`, on `starlark_lsp`)
+when scripts are in use.
 
 ## Appendix: how the spikes measured
 

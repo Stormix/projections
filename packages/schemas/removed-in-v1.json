@@ -34,28 +34,28 @@
       "pointer": "/$defs/hook",
       "replacement": "A stage in the extractor's own language; conventions are data.",
       "upgrade": "None: built-ins already reject a CEL hook, so a conventions file with one fails to upgrade and names the stage to write.",
-      "decision": "0068"
+      "decision": "0100"
     },
     {
       "schema": "conventions/v0",
       "pointer": "/$defs/namingRule/anyOf/1",
       "replacement": "The naming rule's data form (`prefix`, `suffix`, `case`); anything more is a stage.",
       "upgrade": "None, as for `/$defs/hook`.",
-      "decision": "0068"
+      "decision": "0100"
     },
     {
       "schema": "conventions/v0",
       "pointer": "/$defs/prismaSchemaFields/additionalProperties/anyOf/1",
       "replacement": "A data field read from a documentation tag (`{on, tag}`); anything more is a stage.",
       "upgrade": "None, as for `/$defs/hook`.",
-      "decision": "0068"
+      "decision": "0100"
     },
     {
       "schema": "conventions/v0",
       "pointer": "/$defs/fields/additionalProperties/anyOf/1",
       "replacement": "A data field read from a documentation tag (`{on, tag}`); anything more is a stage.",
       "upgrade": "None, as for `/$defs/hook`.",
-      "decision": "0068"
+      "decision": "0100"
     }
   ]
 }

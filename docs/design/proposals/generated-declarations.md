@@ -282,8 +282,9 @@ artifacts older releases wrote.
 lists every field a v0 schema keeps only for compatibility: its schema, its JSON
 pointer, what replaces it, how the v1 upgrade step handles it, and the decision
 behind it. It starts with this proposal's four fields and the four conventions
-hooks 0068 retired, which `conventions/v0` already marks `deprecated`. An entry
-may come before the release that marks its field.
+hooks [0100](../../../.decisions/0100-how-a-built-in-is-customized.md) removes,
+which `conventions/v0` already marks `deprecated`. An entry may come before the
+release that marks its field.
 
 The `removed-in-v1` gate (`npm run check:removed-in-v1`, part of
 `tools check --fast`) fails when a schema marks a node `deprecated` without an

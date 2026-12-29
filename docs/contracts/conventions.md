@@ -10,9 +10,11 @@ For what data can't say (a value computed from a tag, a name built from two
 others, joins, other files, state), a team writes code in its own language:
 stages of its own in a custom extractor, on top of the built-in's library, which
 needs `--trust`. Conventions take no expression language: there is one way to
-customize beyond data, and it's the team's own language
-([decision 0068](../../.decisions/0068-extractors-take-data-conventions-not-hooks.md)).
-See [built-ins from public parts](../design/built-ins-from-public-parts.md).
+customize beyond data, and it's a stage in the team's own language, or, for a
+format with no language of its own, a Starlark script: experimental, run only
+with `--trust`, and not implemented yet
+([decision 0100](../../.decisions/0100-how-a-built-in-is-customized.md)). See
+[built-ins from public parts](../design/built-ins-from-public-parts.md).
 
 Conventions are sugar over code: each convention builds a named stage that the
 built-in's library also exports, and each built-in's conformance test checks
