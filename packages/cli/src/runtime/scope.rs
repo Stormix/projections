@@ -5,7 +5,7 @@
 //! a sparse workspace, `check`'s verification copy and the scope's cache key) reads only those, whichever SDK version an
 //! extractor bundles. A path is within a scope when a path it names, or a glob, holds it ([`within`]).
 
-use globset::{Glob, GlobBuilder, GlobMatcher};
+use globset::GlobMatcher;
 
 /// The characters that make a scope's path a glob, as relevance hints write them.
 const GLOB_CHARACTERS: &[char] = &['*', '?', '[', '{'];
@@ -30,13 +30,11 @@ pub fn valid(path: &str) -> bool {
     !path.contains(['\\', '\0']) && (!is_glob(path) || matcher(path).is_some())
 }
 
-/// A scope's glob as a matcher: `*` and `?` stay within one path segment, `**` spans any.
+/// A scope's glob as a matcher: `*` and `?` stay within one path segment, `**` spans any. `None` for a glob that
+/// doesn't compile, which then names only the path it is, as one whose alternatives nest past
+/// [`projections_extractor_sdk::runner_globs::MAX_ALTERNATES_DEPTH`] (globset would panic compiling some of those).
 pub fn matcher(glob: &str) -> Option<GlobMatcher> {
-    GlobBuilder::new(glob)
-        .literal_separator(true)
-        .build()
-        .ok()
-        .map(|glob: Glob| glob.compile_matcher())
+    projections_extractor_sdk::runner_globs::matcher(glob)
 }
 
 /// Whether `path` is within `scope` (repository-relative, as `effective_scope` gives it): it is, or is inside, one of
@@ -225,5 +223,25 @@ mod tests {
         ];
         assert_eq!(with_outputs(&strings(&["src"]), &outputs), strings(&["ignored/report.txt", "src"]));
         assert!(!within(&strings(&["src"]), "srcs/a.ts"));
+    }
+
+    #[test]
+    fn alternatives_nested_too_deep_name_only_the_path_they_are() {
+        let nested = |depth: usize| format!("{}x{}", "{a,".repeat(depth), "}".repeat(depth));
+        let files = strings(&["a", "x", "y"]);
+        let deepest = nested(projections_extractor_sdk::runner_globs::MAX_ALTERNATES_DEPTH);
+        assert!(valid(&deepest));
+        assert_eq!(expand(std::slice::from_ref(&deepest), &files), strings(&["a", "x"]));
+        assert!(within(std::slice::from_ref(&deepest), "x/y.txt"));
+        // One deeper, globset would panic compiling it: a definition can't declare it, and it matches only itself.
+        let past = nested(projections_extractor_sdk::runner_globs::MAX_ALTERNATES_DEPTH + 1);
+        assert!(!valid(&past));
+        assert_eq!(expand(std::slice::from_ref(&past), &files), [NOTHING]);
+        assert_eq!(
+            expand(std::slice::from_ref(&past), std::slice::from_ref(&past)),
+            std::slice::from_ref(&past)
+        );
+        assert!(!within(std::slice::from_ref(&past), "x") && within(std::slice::from_ref(&past), &past));
+        assert!(!holds_anchor(std::slice::from_ref(&past), "a"));
     }
 }

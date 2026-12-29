@@ -481,6 +481,17 @@ The extensions a bare name is found with on Windows, in the order they're tried:
 the inherited `PATHEXT` doesn't change which file runs. Batch files (`.bat`, `.cmd`), such as `elixir.bat` and
 `npm.cmd`, run through Rust's own spawning, which escapes each argument for `cmd.exe`.
 
+### `runner_globs::MAX_ALTERNATES_DEPTH`
+
+```rust
+pub const MAX_ALTERNATES_DEPTH: usize = 124
+```
+
+The deepest that alternatives (`{a,b}`) which write something may nest in a glob. globset writes each as two nested
+levels of a regular expression, whose parser takes 250 at most, so it compiles none nested 125 deep. A group whose
+branches write nothing (`{}`, `{,}`) is left out of the expression, so it doesn't count. Every extractor SDK's port of
+the runner's scope globs holds the same limit, and the `scope-globs` conformance cases check it.
+
 ### `TOOLCHAIN_CACHES`
 
 ```rust
@@ -1363,6 +1374,32 @@ pub fn run_with(summaries: Summaries, extractor: &str, collect: impl FnOnce(&Con
 `run`, its failure's summary as `summaries` says: `Summaries::Messages` designates the error's messages for
 output, and you then keep them free of tool output and secrets.
 
+### `runner_globs::glob`
+
+```rust
+pub fn glob(glob: &str) -> Result<Glob>
+```
+
+`glob` as the runner builds it, or why it can't: it doesn't parse, its alternatives nest deeper than
+`MAX_ALTERNATES_DEPTH`, or its regular expression nests deeper than globset's regex parser takes.
+
+### `runner_globs::matcher`
+
+```rust
+pub fn matcher(glob: &str) -> Option<GlobMatcher>
+```
+
+`glob` as a matcher, or `None` when `glob` can't build it.
+
+### `runner_globs::or_literal`
+
+```rust
+pub fn or_literal(glob: &str) -> Result<Glob>
+```
+
+`glob` as `glob` builds it, else, when it nests too deep, the path it names, which only that path matches. A glob
+that doesn't parse is still an error.
+
 ### `schema::api::class`
 
 ```rust
@@ -2039,6 +2076,28 @@ A path an input names is a literal, and an input's globs are the SDK's (`crate::
 | `path` | `pub fn path(inputs: &Value, name: &str) -> Option<String>` | The path the input `name` names, as a hint naming exactly it (`literal`). |
 | `under` | `pub fn under(directory: &str, patterns: &[&str]) -> Vec<String>` | `patterns` within `directory`, a path relative to the project already escaped as a hint (`literal`, `path`, `parent` of either): the patterns themselves for the project (`.` or empty). |
 | `under_input` | `pub fn under_input(inputs: &Value, name: &str, patterns: &[&str]) -> Vec<String>` | `patterns` within the directory the input `name` names, the project itself when `inputs` doesn't set it. |
+
+### `runner_globs`
+
+```rust
+pub mod runner_globs
+```
+
+The runner's globs built from what a repository writes (a definition's scope, build outputs, prepare keys, relevance
+hints and configuration globs, and the `repository.declaredScope` a request carries): the `globset` crate with
+`literal_separator`, `*` and `?` within a path segment and `**` across them.
+
+globset writes a glob as a regular expression, and when that expression nests deeper than its regex parser takes,
+it panics as it compiles a single glob's matcher, rather than failing (globset 0.4.21). So these check a glob before
+globset compiles it: `glob` and `matcher` refuse one that nests too deep, and `or_literal` takes it as the path
+it names, which only that path matches.
+
+| Member | Signature | Description |
+|---|---|---|
+| `glob` | `pub fn glob(glob: &str) -> Result<Glob>` | `glob` as the runner builds it, or why it can't: it doesn't parse, its alternatives nest deeper than `MAX_ALTERNATES_DEPTH`, or its regular expression nests deeper than globset's regex parser takes. |
+| `matcher` | `pub fn matcher(glob: &str) -> Option<GlobMatcher>` | `glob` as a matcher, or `None` when `glob` can't build it. |
+| `MAX_ALTERNATES_DEPTH` | `pub const MAX_ALTERNATES_DEPTH: usize = 124` | The deepest that alternatives (`{a,b}`) which write something may nest in a glob. globset writes each as two nested levels of a regular expression, whose parser takes 250 at most, so it compiles none nested 125 deep. A group whose branches write nothing (`{}`, `{,}`) is left out of the expression, so it doesn't count. Every extractor SDK's port of the runner's scope globs holds the same limit, and the `scope-globs` conformance cases check it. |
+| `or_literal` | `pub fn or_literal(glob: &str) -> Result<Glob>` | `glob` as `glob` builds it, else, when it nests too deep, the path it names, which only that path matches. A glob that doesn't parse is still an error. |
 
 ### `schema`
 

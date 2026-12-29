@@ -10,6 +10,10 @@ _GLOB_CHARACTERS = frozenset("*?[{")
 # that directory: `notes/**`, `packages/*` and `src/**/*` each hold anything inside theirs.
 _COVERING_ENDINGS = ("/**/*", "/**", "/*")
 
+# The deepest that alternatives which write something may nest: the runner's matcher writes each as two nested levels
+# of a regular expression, whose parser takes 250 at most, so it compiles none nested 125 deep.
+_MAX_ALTERNATES_DEPTH = 124
+
 
 class _Unparsed(Exception):
     """A glob the runner's matcher doesn't compile, which then matches nothing."""
@@ -25,6 +29,9 @@ class _Parser:
         self.current = None
         self.branches = [[]]
         self.alternates = []
+        # Each open group of alternatives: the deepest group that writes something closed inside it, and whether
+        # anything does.
+        self.groups = []
 
     def bump(self):
         self.previous = self.current
@@ -116,9 +123,22 @@ class _Parser:
         if ord(end) < ord(span[0]):
             raise _Unparsed()
 
+    def close_group(self):
+        """Closes the innermost group: one whose branches write something nests a level deeper than its deepest, and
+        past _MAX_ALTERNATES_DEPTH the runner's matcher doesn't compile the glob."""
+        inner, writes = self.groups.pop()
+        if not writes:
+            return
+        if inner >= _MAX_ALTERNATES_DEPTH:
+            raise _Unparsed()
+        if self.groups:
+            self.groups[-1] = [max(self.groups[-1][0], inner + 1), True]
+
     def parse(self):
         character = self.bump()
         while character is not None:
+            if self.groups and character not in "{},":
+                self.groups[-1][1] = True
             if character == "?":
                 self.push(("any",))
             elif character == "*":
@@ -128,9 +148,11 @@ class _Parser:
             elif character == "{":
                 self.alternates.append(len(self.branches))
                 self.branches.append([])
+                self.groups.append([0, False])
             elif character == "}":
                 if not self.alternates:
                     raise _Unparsed()
+                self.close_group()
                 start = self.alternates.pop()
                 branches = self.branches[start:]
                 del self.branches[start:]

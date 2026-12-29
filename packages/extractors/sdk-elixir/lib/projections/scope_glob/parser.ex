@@ -3,6 +3,10 @@ defmodule Projections.ScopeGlob.Parser do
   # A scope glob's tokens, as globset parses it: `{:literal, character}`, `:any`, `:zero_or_more`, `{:class, negated,
   # ranges}`, `{:alternates, branches}` and the three recursive kinds; `:unparsed` for a glob globset doesn't compile.
 
+  # The deepest that alternatives which write something may nest: the runner's matcher writes each as two nested levels
+  # of a regular expression, whose parser takes 250 at most, so it compiles none nested 125 deep.
+  @max_alternates_depth 124
+
   @doc false
   @spec parse(String.t()) :: [term()] | :unparsed
   def parse(glob) do
@@ -12,7 +16,10 @@ defmodule Projections.ScopeGlob.Parser do
       previous: nil,
       current: nil,
       branches: [[]],
-      alternates: []
+      alternates: [],
+      # Each open group of alternatives: the deepest group that writes something closed inside it, and whether anything
+      # does.
+      groups: []
     }
 
     try do
@@ -28,6 +35,8 @@ defmodule Projections.ScopeGlob.Parser do
   end
 
   defp parse_loop({character, state}) do
+    state = mark_writes(state, character)
+
     state =
       case character do
         "?" ->
@@ -43,7 +52,8 @@ defmodule Projections.ScopeGlob.Parser do
           %{
             state
             | alternates: [length(state.branches) | state.alternates],
-              branches: [[] | state.branches]
+              branches: [[] | state.branches],
+              groups: [{0, false} | state.groups]
           }
 
         "}" ->
@@ -52,6 +62,7 @@ defmodule Projections.ScopeGlob.Parser do
               throw(:unparsed)
 
             [start | alternates] ->
+              state = close_group(state)
               count = length(state.branches) - start
               {branches, rest} = Enum.split(state.branches, count)
               branches = branches |> Enum.reverse() |> Enum.map(&Enum.reverse/1)
@@ -73,6 +84,25 @@ defmodule Projections.ScopeGlob.Parser do
 
     state |> bump() |> parse_loop()
   end
+
+  # Marks the innermost open group as writing something, for any character but one that opens, closes or separates.
+  defp mark_writes(%{groups: [{inner, _} | rest]} = state, character)
+       when character not in ["{", "}", ","],
+       do: %{state | groups: [{inner, true} | rest]}
+
+  defp mark_writes(state, _character), do: state
+
+  # Closes the innermost group: one whose branches write something nests a level deeper than its deepest, and past
+  # @max_alternates_depth the runner's matcher doesn't compile the glob.
+  defp close_group(%{groups: [{_, false} | rest]} = state), do: %{state | groups: rest}
+
+  defp close_group(%{groups: [{inner, true} | _]}) when inner >= @max_alternates_depth,
+    do: throw(:unparsed)
+
+  defp close_group(%{groups: [{inner, true}, {outer, _} | rest]} = state),
+    do: %{state | groups: [{max(outer, inner + 1), true} | rest]}
+
+  defp close_group(%{groups: [_]} = state), do: %{state | groups: []}
 
   defp bump(state) do
     current = peek(state)

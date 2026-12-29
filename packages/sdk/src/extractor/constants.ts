@@ -7,6 +7,11 @@ export const MILLI_PER_TOKEN = 1000
 export const HEX_RADIX = 16
 /** The values a byte takes, which a scope glob's class picks among. */
 export const BYTE_VALUES = 256
+/**
+ * The deepest that a scope glob's alternatives which write something may nest: the runner's matcher writes each as two
+ * nested levels of a regular expression, whose parser takes 250 at most, so it compiles none nested 125 deep.
+ */
+export const MAX_ALTERNATES_DEPTH = 124
 /** The first code point past ASCII. */
 export const FIRST_NON_ASCII = 0x80
 /** How many errors deep a failure's summary follows an error's `cause`: a cycle ends there. */

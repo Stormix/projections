@@ -353,9 +353,7 @@ pub fn build_outputs(value: &Value) -> Result<Value> {
                 && glob.split('/').all(|part| !part.is_empty() && part != "." && part != ".."),
             "execution.buildOutputs holds globs relative to the project, inside it: {glob}"
         );
-        globset::GlobBuilder::new(glob)
-            .literal_separator(true)
-            .build()
+        projections_extractor_sdk::runner_globs::glob(glob)
             .with_context(|| format!("execution.buildOutputs has an invalid glob {glob}"))?;
         ensure!(seen.insert(glob), "execution.buildOutputs lists {glob} twice");
     }
