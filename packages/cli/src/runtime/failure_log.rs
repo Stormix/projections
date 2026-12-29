@@ -79,7 +79,7 @@ fn create(base: Option<PathBuf>, definition: &Value, extractor: &str) -> Option<
     if !temporary(&base) {
         return None;
     }
-    create_in(&logs(&base)?, definition, extractor)
+    create_in(&logs(&base)?, &super::utc_now(), definition, extractor)
 }
 
 /// Whether `base` is under the temporary directory, as a test's cache is.
@@ -101,9 +101,9 @@ fn extractor_name(definition: &Value, argv: &[String]) -> String {
         .map_or_else(|| "extractor".to_owned(), |name| name.to_string_lossy().into_owned())
 }
 
-/// [`create`] in the logs directory `directory`.
-fn create_in(directory: &Path, definition: &Value, extractor: &str) -> Option<PathBuf> {
-    let started = super::utc_now().replace(':', "-");
+/// [`create`] in the logs directory `directory`, for an extraction that started at `started` ([`super::utc_now`]).
+fn create_in(directory: &Path, started: &str, definition: &Value, extractor: &str) -> Option<PathBuf> {
+    let started = started.replace(':', "-");
     let id = named(definition["id"].as_str().unwrap_or("extraction"));
     let stem = format!("{started}-{id}-{}", named(extractor));
     (1..=LOG_NAME_ATTEMPTS).find_map(|attempt| {
@@ -255,12 +255,14 @@ mod tests {
         let base = tempfile::tempdir().unwrap();
         let directory = super::logs(base.path()).unwrap();
         let definition = json!({"id": "api/v1"});
-        let log = super::create_in(&directory, &definition, "typescript-public-api").unwrap();
+        // One reading of the clock for both logs, so they start in the same second however long the first takes.
+        let started = super::super::utc_now();
+        let log = super::create_in(&directory, &started, &definition, "typescript-public-api").unwrap();
         let name = log.file_name().unwrap().to_string_lossy().into_owned();
         assert!(name.ends_with("Z-api_v1-typescript-public-api.log"), "{name}");
         assert!(name.starts_with("20") && !name.contains(':'), "{name}");
         // Another in the same second is a file of its own.
-        let again = super::create_in(&directory, &definition, "typescript-public-api").unwrap();
+        let again = super::create_in(&directory, &started, &definition, "typescript-public-api").unwrap();
         assert_ne!(again, log);
         assert!(again.to_string_lossy().ends_with("-2.log"), "{}", again.display());
         #[cfg(unix)]
@@ -344,7 +346,7 @@ mod tests {
                 == "not a process"
         );
         let directory = super::logs(base.path()).unwrap();
-        let log = super::create_in(&directory, &json!({"id": "api"}), "node").unwrap();
+        let log = super::create_in(&directory, &super::super::utc_now(), &json!({"id": "api"}), "node").unwrap();
         let _ = super::record(&log, "api", anyhow::anyhow!("not a process"));
         assert!(!log.exists());
     }
