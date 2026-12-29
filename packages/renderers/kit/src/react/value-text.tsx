@@ -1,7 +1,7 @@
 // A value that changed in place, as text (`ValueText`, `ValueChange variant="text"`).
 import {changedValue} from '@githubnext/projections-renderer-sdk/presentation'
 import {statusMessageIds} from '../emphasis.js'
-import {useKitMessages} from './messages.js'
+import {useKitMessages, useValueWords} from './messages.js'
 import {breakable} from './breakable.js'
 import {paneValue, present} from './pane-value.js'
 import {Replacement} from './replacement.js'
@@ -34,6 +34,7 @@ export function ValueText({
   const has = present
   const pane = useHeldPane()
   const messages = useKitMessages()
+  const words = useValueWords()
   if (pane) {
     const shown = paneValue(before, after, pane)
     if (!shown) return null
@@ -46,16 +47,20 @@ export function ValueText({
       </span>
     )
   }
+  const both = has(before) && has(after)
+  const [lead = '', between = '', trail = ''] = both ? words.wasNow : []
   const removed = has(before) && (
     <del className="pk-value-mark" {...changePaint('removed', paint)}>
-      <span className="sr-only">was </span>
+      <span className="sr-only">{both ? lead : words.was[0]}</span>
       {breakable(before)}
+      {!both && words.was[1] && <span className="sr-only">{words.was[1]}</span>}
     </del>
   )
   const added = has(after) && (
     <ins className="pk-value-mark" {...changePaint('added', paint)}>
-      <span className="sr-only">{has(before) ? ', now ' : 'now '}</span>
+      <span className="sr-only">{both ? between : words.now[0]}</span>
       {breakable(after)}
+      {(both ? trail : words.now[1]) && <span className="sr-only">{both ? trail : words.now[1]}</span>}
     </ins>
   )
   const classes = className ? `pk-value-change ${className}` : 'pk-value-change'

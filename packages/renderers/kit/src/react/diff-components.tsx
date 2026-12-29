@@ -1,7 +1,7 @@
 import type {ReactNode} from 'react'
 import {changedValue, declaredFont, identifier as identifierAttributes} from '@githubnext/projections-renderer-sdk/presentation'
 import {statusMessageIds} from '../emphasis.js'
-import {useKitMessages} from './messages.js'
+import {useKitMessages, useValueWords} from './messages.js'
 import {formatValue, listMembers, valueLiteral, type ListMembers} from '../diff/lines.js'
 import {sameValue} from '../diff/fields.js'
 import {cutChange} from '../cut.js'
@@ -100,6 +100,7 @@ export function ValueChange({
 }) {
   const pane = useHeldPane()
   const messages = useKitMessages()
+  const words = useValueWords()
   const isCode = (font ?? (code ? 'code' : 'text')) === 'code'
   // A font the renderer gave is declared on each value it draws (`declaredFont`), for the `code-font` check.
   const declared = declaredFontOf(font, code)
@@ -163,20 +164,24 @@ export function ValueChange({
     }
     return <ValueText before={text(was)} after={text(now)} {...(className !== undefined ? {className} : {})} />
   }
+  const both = has(was.shown) && has(now.shown)
+  const [lead = '', between = '', trail = ''] = both ? words.wasNow : []
   const removed = has(was.shown) && (
     <del className="pk-change-pill" data-change="removed" title={was.whole} {...excerptMark(was)}>
-      <span className="sr-only">was </span>
+      <span className="sr-only">{both ? lead : words.was[0]}</span>
       <span className="pk-label" {...label}>
         {breakable(was.shown, {title: was.whole})}
       </span>
+      {!both && words.was[1] && <span className="sr-only">{words.was[1]}</span>}
     </del>
   )
   const added = has(now.shown) && (
     <ins className="pk-change-pill" data-change="added" title={now.whole} {...excerptMark(now)}>
-      <span className="sr-only">{has(was.shown) ? ', now ' : 'now '}</span>
+      <span className="sr-only">{both ? between : words.now[0]}</span>
       <span className="pk-label" {...label}>
         {breakable(now.shown, {title: now.whole})}
       </span>
+      {(both ? trail : words.now[1]) && <span className="sr-only">{both ? trail : words.now[1]}</span>}
     </ins>
   )
   const classes = `pk-value-change${className ? ` ${className}` : ''}`

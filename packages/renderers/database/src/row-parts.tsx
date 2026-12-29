@@ -119,25 +119,38 @@ function ListChangeText({list, fits, wrap}: {list: ListChange; fits: boolean; wr
   const {text, fragments} = listChangeText(list)
   const wrapped = wrap('type', text, fits, 'value')
   const lines = listChangeLines(fragments, wrapped)
+  // Each item's last marked part (not its sign or its punctuation), which the words after it follow when a line break
+  // splits it.
+  const lastParts = new Map(
+    lines
+      .flat()
+      .filter(marked)
+      .map(fragment => [fragment.item, fragment] as const),
+  )
   // Cut short (an item wider than a whole line), the list is whole in its tooltip, as `Breakable` text is.
   return (
     <code className="database-list-change" title={wrapCut(text, wrapped) ? text : undefined} {...changedValue} {...identifier}>
       {keyed(lines, line => line.map(fragment => fragment.text).join('')).map(([key, line]) => (
         <span key={key} className="database-line">
-          {line.map((fragment, at) => fragmentNode(fragment, line[at - 1]))}
+          {line.map((fragment, at) => fragmentNode(fragment, line[at - 1], fragment !== lastParts.get(fragment.item)))}
         </span>
       ))}
     </code>
   )
 }
 
+/** Whether `fragment` is drawn as its item's mark (`fragmentNode`): a gained or lost item's text, not its sign or punctuation. */
+function marked(fragment: ListFragment): boolean {
+  return Boolean(fragment.change) && fragment.role !== 'punctuation' && fragment.role !== 'sign'
+}
+
 /** One fragment of a drawn list change: plain, or a gained or lost item's mark, which draws its sign (so the sign's own fragment draws nothing). */
-function fragmentNode(fragment: ListFragment, previous: ListFragment | undefined): ReactNode {
+function fragmentNode(fragment: ListFragment, previous: ListFragment | undefined, continued: boolean): ReactNode {
   if (!fragment.change || fragment.role === 'punctuation') return fragment.text
   // A sign is drawn by its item's mark, which always follows it on its line (wrap.ts keeps them together).
   if (fragment.role === 'sign') return null
   return (
-    <ListChangeMark key={`${fragment.item}`} change={fragment.change} sign={previous?.role === 'sign'}>
+    <ListChangeMark key={`${fragment.item}`} change={fragment.change} sign={previous?.role === 'sign'} end={!continued}>
       {fragment.text}
     </ListChangeMark>
   )

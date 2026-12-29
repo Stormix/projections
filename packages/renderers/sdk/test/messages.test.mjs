@@ -130,6 +130,11 @@ test("a message's arguments are what it takes, not what it declares, and a malfo
   assert.throws(() => messageArguments('{oops'), /Missing/u)
 })
 
+test("a list's element items take no isolates in words that are spoken", () => {
+  const code = {element: 'code'}
+  assert.deepEqual(formatMessageParts('{$items :kit:list}', 'en', {items: [code]}, {isolate: false}), [{type: 'value', value: code}])
+})
+
 test("a list isolates its data, says its words as words, and keeps another language's own last separator", () => {
   // A string is data: a right-to-left name can't reorder the list's punctuation.
   assert.equal(formatMessage('{$names :kit:list}', 'en', {names: ['\u05d0', 'b']}), '\u2068\u05d0\u2069 and \u2068b\u2069')

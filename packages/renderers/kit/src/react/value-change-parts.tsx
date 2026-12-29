@@ -11,6 +11,7 @@ import type {ListMembers} from '../diff/lines.js'
 import {ChangeSign} from './change-sign.js'
 import {excerptAttribute} from '../cut.js'
 import {breakable} from './breakable.js'
+import {useValueWords} from './messages.js'
 import {memberCuts} from './member-cuts.js'
 import {cut, type Cut} from './value-cuts.js'
 
@@ -48,6 +49,7 @@ export function MemberChange({
   className?: string | undefined
 }) {
   const label = {...(code ? identifierAttributes : {}), ...declaredFont(declared)}
+  const words = useValueWords()
   const pill = variant === 'pills'
   const cuts = memberCuts([...members.removed, ...members.added], limit)
   const member = (text: string, change: 'added' | 'removed', key: string) => {
@@ -63,12 +65,13 @@ export function MemberChange({
         title={whole}
         {...excerptMark(side)}
       >
-        <span className="sr-only">{change === 'removed' ? 'removed ' : 'added '}</span>
+        <span className="sr-only">{words[change][0]}</span>
         {!pill && <ChangeSign change={change} className="pk-value-sign" />}
         <span className={pill ? 'pk-label' : undefined} {...label}>
           {/* Broken only between its words, as every value is (paperless-ngx trial F-ada7b9547114). */}
           {breakable(shown, {title: whole})}
         </span>
+        {words[change][1] && <span className="sr-only">{words[change][1]}</span>}
       </Tag>
     )
   }
@@ -83,19 +86,33 @@ export function MemberChange({
 /**
  * An item a list gained or lost, marked where it stands in its list (`listChange`): in its change's hue, struck through
  * when removed, with its sign (its change's icon) so the change never rests on hue alone. `sign` false continues an item a line
- * break split, whose sign its first part showed.
+ * break split, whose sign its first part showed, and `end` false is a part a later one continues: the words assistive
+ * technology hears before the item (`value.added`, `value.removed`) go with its first part, and any after it with its
+ * last.
  */
-export function ListChangeMark({change, sign = true, children}: {change: 'added' | 'removed'; sign?: boolean; children: ReactNode}) {
+export function ListChangeMark({
+  change,
+  sign = true,
+  end = true,
+  children,
+}: {
+  change: 'added' | 'removed'
+  sign?: boolean
+  end?: boolean
+  children: ReactNode
+}) {
+  const words = useValueWords()
   const Tag = change === 'removed' ? 'del' : 'ins'
   return (
     <Tag className="pk-value-mark" data-change={change} {...changedValue}>
       {sign && (
         <>
-          <span className="sr-only">{change === 'removed' ? 'removed ' : 'added '}</span>
+          <span className="sr-only">{words[change][0]}</span>
           <ChangeSign change={change} className="pk-value-sign" />
         </>
       )}
       {children}
+      {end && words[change][1] && <span className="sr-only">{words[change][1]}</span>}
     </Tag>
   )
 }

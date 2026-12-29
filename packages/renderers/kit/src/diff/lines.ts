@@ -151,27 +151,6 @@ export function fieldLineValues(line: Pick<FieldLine, 'before' | 'after'>): Fiel
   return {status: 'modified', before, after}
 }
 
-/** A list's members lost and gained in words, as a card draws them (`listMembers`): `ruby removed and jruby added`. */
-function membersWords({added, removed}: ListMembers): string {
-  const parts = [...(removed.length ? [`${removed.join(' and ')} removed`] : []), ...(added.length ? [`${added.join(' and ')} added`] : [])]
-  return parts.join(' and ')
-}
-
-/**
- * A line's change in words, for an accessible name: `version 1.6 to 1.7`, `aliases localLink added`,
- * `indirect true removed` or, with a phrase, `@acme/web requires ^5.1.0 to ^5.2.0`; a summary line is its words alone,
- * after the field it names (`payload changed`). A modified list whose members the card draws says them
- * (`platforms ruby removed and jruby added`), since its two values may read alike (`list of 5 items`).
- */
-export function fieldLineWords(line: FieldLine): string {
-  if (line.summary) return line.field === undefined ? summaryText(line) : `${line.field} ${summaryText(line)}`
-  const key = line.phrase === undefined ? line.key : `${line.key} ${line.phrase}`
-  const values = fieldLineValues(line)
-  if (values.status === 'modified' && line.members) return `${key} ${membersWords(line.members)}`
-  if (values.status === 'modified') return `${key} ${values.before} to ${values.after}`
-  return `${key} ${values.value} ${values.status}`
-}
-
 /**
  * What differs between two values, down to the leaves: objects by key
  * (`hardwareProfile.vmSize`) and arrays of the same length by index

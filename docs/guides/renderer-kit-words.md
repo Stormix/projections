@@ -58,16 +58,24 @@ for a renderer's own tests. A renderer's own components format one of them with
 U+2069), so a right-to-left label can't reorder the sentence around it; nouns,
 lists and numbers aren't, so a fold's label keeps its length.
 
-These kit messages with arguments still say their English, until the kit words
-them as messages too; each is listed as a whole sentence with its arguments:
+Words only assistive technology hears (a graph card's or relationship's
+accessible name, the `was`/`now` around a changed value, `HttpRoute`'s method
+change) are messages too (`graph.card`, `graph.clauses`, `value.was-now`,
+`route.method-changed` and the rest), formatted without isolates, since spoken
+words have no bidirectional reordering to guard against: `formatKitMessage`
+takes `{isolate: false}` for them. Where the values are drawn on their own, the
+kit puts the message's words around them in visually hidden text, in the
+message's order (`spokenGaps`), so a replacement keeps `$before` before
+`$after`.
 
-- The graph canvas's cards' and relationships' accessible names, such as
-  `Inspect {kind} {label}, {change}, was {before}` and
-  `Inspect relationship {name}, {change}, old endpoints`, and a tray's
-  `{count} {status}`.
-- Changed values, for assistive technology: `was {before}, now {after}`,
-  `added {value}` and `removed {value}`, and `HttpRoute`'s
-  `{status}: method {before} to {after}`.
+These kit words with arguments still say their English, until the kit words them
+as messages too:
+
+- What a summary line of a card says changed inside a value
+  (`details changed: {paths} and {count} more`), and a field's declared phrase
+  after its name (`@acme/web requires`), which definitions will word (step 3 of
+  the [proposal](../design/proposals/internationalization.md)).
+- A diff card's `and {count} more changes`.
 
 Until the kit has that message format
 ([#1903](https://github.com/githubnext/projections/issues/1903)), translating

@@ -881,17 +881,18 @@ unchanged.
 ### `formatMessage`
 
 ```ts
-formatMessage(source: string, locale: string, args?: Readonly<Record<string, unknown>>): string
+formatMessage(source: string, locale: string, args?: Readonly<Record<string, unknown>>, formatting?: MessageFormatting): string
 ```
 
 `source`, a MessageFormat 2 message, formatted in `locale` with `args`, and the `kit` functions (`messageFunctions`).
 Each argument but a word of a known language (`:kit:noun`, `:kit:list`, a number, a `MessageWord`) is wrapped in Unicode's
-first-strong isolates (U+2068 and U+2069), so a right-to-left label can't reorder the sentence around it.
+first-strong isolates (U+2068 and U+2069), so a right-to-left label can't reorder the sentence around it, unless
+`formatting.isolate` is false, for words that are only spoken.
 
 ### `formatMessageParts`
 
 ```ts
-formatMessageParts(source: string, locale: string, args?: Readonly<Record<string, unknown>>): Array<MessagePiece>
+formatMessageParts(source: string, locale: string, args?: Readonly<Record<string, unknown>>, formatting?: MessageFormatting): Array<MessagePiece>
 ```
 
 `formatMessage`'s pieces: the message's text, and each argument given as anything but text (an element) as itself,
@@ -1248,6 +1249,19 @@ messageArguments(source: string): ReadonlySet<string>
 
 The arguments `source` takes, by name (`count` and `noun` for `{$count} unchanged {$noun :kit:noun}`), not the names
 it declares itself (`.local`). Throws a `MessageSyntaxError` when `source` isn't a MessageFormat 2 message.
+
+### `MessageFormatting`
+
+```ts
+interface MessageFormatting
+```
+
+How a message is formatted: `isolate: false` for words that are spoken, never drawn (an accessible name, text for
+assistive technology), which have no bidirectional reordering to guard against.
+
+| Member | Signature | Description |
+|---|---|---|
+| `isolate` | `isolate?: boolean` | Whether each data argument is wrapped in first-strong isolates (U+2068, U+2069); true by default. |
 
 ### `messageFunctions`
 

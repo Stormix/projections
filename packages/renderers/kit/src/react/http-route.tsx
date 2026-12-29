@@ -2,7 +2,8 @@
 import {Fragment, type ReactNode} from 'react'
 import {identifier as identifierAttributes} from '@githubnext/projections-renderer-sdk/presentation'
 import {densityCut} from '../cut.js'
-import {statusLabels} from '../emphasis.js'
+import {formatKitMessage} from '../messages.js'
+import {useKitMessages} from './messages.js'
 import {useHeldPane} from './shell/frame.js'
 import {Replacement} from './replacement.js'
 import {markTags} from './value-mark.js'
@@ -56,14 +57,13 @@ export interface HttpMethodProps {
  */
 export function HttpMethod({method, was}: HttpMethodProps): ReactNode {
   const pane = useHeldPane()
+  const messages = useKitMessages()
   if (was === undefined || was === method) return <Verbs method={method} />
   if (pane === 'before') return <Verbs method={was} />
   if (pane === 'after') return <Verbs method={method} />
   return (
     <>
-      <span className="sr-only">
-        {statusLabels.modified}: method {was} to {method},{' '}
-      </span>
+      <span className="sr-only">{formatKitMessage('route.method-changed', {before: was, after: method}, messages, {isolate: false})}</span>
       <Replacement was={<Verbs method={was} change="removed" />} now={<Verbs method={method} change="added" />} />
     </>
   )

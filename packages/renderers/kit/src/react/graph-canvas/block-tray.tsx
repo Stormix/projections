@@ -3,7 +3,8 @@
 // count after its change's icon, never a text glyph (decision 0044).
 import {useLayoutEffect, useRef, useState} from 'react'
 import type {SummaryNoun} from '@githubnext/projections-renderer-sdk/protocol'
-import {classifyChange, statusIcons, statusLabels, type ChangeClassification} from '../../emphasis.js'
+import {classifyChange, statusIcons, type ChangeClassification} from '../../emphasis.js'
+import {formatKitMessage} from '../../messages.js'
 import type {TransitionBlock, TransitionNode} from '../../graph-transition.js'
 import {blockPadding} from '../../layout/blocks.js'
 import {displayed} from './cards.js'
@@ -57,7 +58,11 @@ export function BlockTray({block, nodes, drawing}: {block: TransitionBlock; node
   const left = block.x - block.width / 2,
     top = block.y - block.height / 2
   const receded = members.every(node => drawing.receded(node.id))
-  const description = changes.map(({change, count}) => `${count} ${statusLabels[change].toLowerCase()}`)
+  const spoken = {isolate: false}
+  const description = changeOrder.flatMap(change => {
+    const count = counts.get(change)
+    return count === undefined ? [] : [formatKitMessage('graph.tray-change', {count, change}, drawing.messages, spoken)]
+  })
   return (
     <g
       className={`graph-block${receded ? ' receded' : ''}`}
@@ -66,7 +71,7 @@ export function BlockTray({block, nodes, drawing}: {block: TransitionBlock; node
       {...{[countedAttribute]: String(members.length), [countOfAttribute]: JSON.stringify(members.map(node => node.id))}}
       opacity={block.opacity}
       role="group"
-      aria-label={description.length ? `${words}, ${description.join(', ')}` : words}
+      aria-label={formatKitMessage('graph.clauses', {clauses: [words, ...description]}, drawing.messages, spoken)}
     >
       <rect className="graph-block-tray" x={left} y={top} width={block.width} height={block.height} />
       <TrayCaption words={words} changes={changes} x={left + blockPadding.side} baseline={top + captionBaseline} />

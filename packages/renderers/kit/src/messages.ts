@@ -16,6 +16,7 @@ import {
   messageWord,
   noChangesWords,
   variedBeyondLabel,
+  type MessageFormatting,
   type MessageNoun,
   type MessageWord,
   type MessagePiece,
@@ -225,6 +226,68 @@ renamed {{Renamed · {$count}}}
   /** What a changed generated passage says when only its reason (`why`) changed, not its wording (`GeneratedText`). */
   'generated.same-wording': '{$why}; the wording is the same',
   /**
+   * A graph card's accessible name: `Inspect` when it is a control (`action`: `inspect`, else `none`), then its kind
+   * line (`kind`, empty without one) and its `label`.
+   */
+  'graph.card': `.input {$action :string}
+.input {$kind :string}
+.match $action $kind
+inspect || {{Inspect {$label}}}
+inspect * {{Inspect {$kind} {$label}}}
+* || {{{$label}}}
+* * {{{$kind} {$label}}}`,
+  /** A relationship's accessible name: `Inspect relationship` when it is a control (`action`: `inspect`), and its `name`. */
+  'graph.relationship': `.input {$action :string}
+.match $action
+inspect {{Inspect relationship {$name}}}
+* {{Relationship {$name}}}`,
+  /** An accessible name's clauses (`clauses`: its name, then what it says of the item), joined: `Inspect job build, Added`. */
+  'graph.clauses': '{$clauses :kit:list type=unit}',
+  /** A renamed card's clause in its accessible name, with its `label` before. */
+  'graph.was': 'was {$label}',
+  /** The clause of a rewired relationship's accessible name for its old route. */
+  'graph.old-endpoints': 'old endpoints',
+  /** The clause of a rewired relationship's accessible name for its new route. */
+  'graph.new-endpoints': 'new endpoints',
+  /** How many of a tray's cards (`count`) show a `change`, in its accessible name: `3 added`. */
+  'graph.tray-change': `.input {$count :integer}
+.input {$change :string}
+.match $change
+added {{{$count} added}}
+removed {{{$count} removed}}
+modified {{{$count} modified}}
+renamed {{{$count} renamed}}
+* {{{$count} {$change}}}`,
+  /** A changed field's line in an accessible name: its `field`, then its value `before` and `after`. */
+  'field.modified': '{$field} {$before} to {$after}',
+  /** An added field's line in an accessible name: its `field` and `value`. */
+  'field.added': '{$field} {$value} added',
+  /** A removed field's line in an accessible name: its `field` and `value`. */
+  'field.removed': '{$field} {$value} removed',
+  /**
+   * A changed list field's line in an accessible name: its `field`, the members it lost (`removed`) and gained
+   * (`added`), either of which may be empty.
+   */
+  'field.members': `.local $lost = {$removed :kit:list serial=false}
+.local $gained = {$added :kit:list serial=false}
+.input {$change :string}
+.match $change
+both {{{$field} {$lost} removed and {$gained} added}}
+removed {{{$field} {$lost} removed}}
+* {{{$field} {$gained} added}}`,
+  /** A changed value for assistive technology, around its two values as drawn: `was 1.6, now 1.7`. */
+  'value.was-now': 'was {$before}, now {$after}',
+  /** A value the change removed, for assistive technology, before it as drawn. */
+  'value.was': 'was {$before}',
+  /** A value the change added, for assistive technology, before it as drawn. */
+  'value.now': 'now {$after}',
+  /** A member a list gained, for assistive technology, before it as drawn. */
+  'value.added': 'added {$value}',
+  /** A member a list lost, for assistive technology, before it as drawn. */
+  'value.removed': 'removed {$value}',
+  /** A route's changed request method, for assistive technology, before its pills as drawn (`HttpMethod`): `Modified: method GET to POST, `. */
+  'route.method-changed': '{{Modified: method {$before} to {$after}, }}',
+  /**
    * A status a domain words in several parts (`parts`), drawn as one string in sentence case (`statusLine`):
    * `Moved, replace and import`. The kit's own renamed and changed status is a whole message instead
    * (`status.renamed-and-modified`).
@@ -294,6 +357,36 @@ export interface KitMessageArguments {
   'graph.status-count': {count: number; status: string}
   /** The passage's reason, worded. */
   'generated.same-wording': {why: string}
+  /** Whether the card is a control (`inspect`) or not (`none`), its kind line (empty without one) and its label. */
+  'graph.card': {action: 'inspect' | 'none'; kind: string; label: string}
+  /** Whether the relationship is a control (`inspect`) or not (`none`), and its name. */
+  'graph.relationship': {action: 'inspect' | 'none'; name: string}
+  /** The accessible name's clauses, in order. */
+  'graph.clauses': {clauses: readonly string[]}
+  /** The card's label before it was renamed. */
+  'graph.was': {label: string}
+  /** How many cards show the change, and the change. */
+  'graph.tray-change': {count: number; change: string}
+  /** The field's name (and phrase), and its values. */
+  'field.modified': {field: string; before: string; after: string}
+  /** The field's name (and phrase), and its value. */
+  'field.added': {field: string; value: string}
+  /** The field's name (and phrase), and its value. */
+  'field.removed': {field: string; value: string}
+  /** The field's name (and phrase), the members it lost and gained, and which it has (`both`, `removed`, `added`). */
+  'field.members': {field: string; removed: readonly string[]; added: readonly string[]; change: 'both' | 'removed' | 'added'}
+  /** The values as drawn, before and after. */
+  'value.was-now': {before: unknown; after: unknown}
+  /** The value as drawn. */
+  'value.was': {before: unknown}
+  /** The value as drawn. */
+  'value.now': {after: unknown}
+  /** The member as drawn. */
+  'value.added': {value: unknown}
+  /** The member as drawn. */
+  'value.removed': {value: unknown}
+  /** The methods before and after. */
+  'route.method-changed': {before: string; after: string}
   /** The status's parts' words, each said once, in order. */
   'status.joined': {parts: readonly (string | MessageWord)[]}
 }
@@ -423,8 +516,9 @@ export function formatKitMessage<Id extends KitMessageWithArguments>(
   id: Id,
   args: KitMessageArguments[Id],
   messages: KitMessages = kitMessages,
+  formatting: MessageFormatting = {},
 ): string {
-  return formatMessage(messages[id], kitMessagesLocale, args)
+  return formatMessage(messages[id], kitMessagesLocale, args, formatting)
 }
 
 /**
@@ -435,6 +529,7 @@ export function formatKitMessageParts<Id extends KitMessageWithArguments>(
   id: Id,
   args: KitMessageArguments[Id],
   messages: KitMessages = kitMessages,
+  formatting: MessageFormatting = {},
 ): MessagePiece[] {
-  return formatMessageParts(messages[id], kitMessagesLocale, args)
+  return formatMessageParts(messages[id], kitMessagesLocale, args, formatting)
 }

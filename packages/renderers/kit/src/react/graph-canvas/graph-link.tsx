@@ -13,7 +13,7 @@ import {drawnEdge, edgeEnd, raisedEdges} from '../../graph-canvas/edges.js'
 import type {Point} from '../../edge-arrows.js'
 import {crossedCards, routeMark, surfaceMark, type RouteObstacle} from '../../surfaces.js'
 import type {LabelBox} from '../../graph-canvas/edge-label-placement.js'
-import {edgeDescription, type Drawing} from './drawing.js'
+import {edgeDescription, relationshipSpokenName, type Drawing} from './drawing.js'
 import {isDrawn} from '../../policy/emphasis.js'
 import {presenceStatus} from '../../policy/presence.js'
 import {obstacleOpacity} from '../../constants/react.js'
@@ -188,7 +188,7 @@ export function GraphLink({
         d={arrow.d}
         className="edge-hit"
         {...(merged ? {pointerEvents: 'none', 'aria-hidden': true} : {})}
-        aria-label={`${control ? 'Inspect relationship' : 'Relationship'} ${name}${props.comparing ? `, ${edgeDescription(edge)}` : ''}`}
+        aria-label={relationshipSpokenName(name, control, props.comparing ? edgeDescription(edge, drawing.messages) : [], drawing.messages)}
         {...(control
           ? {
               role: 'button',

@@ -5,7 +5,10 @@ import {type StatusPart, type ChangeClassification, describeChange, statusLine} 
 import type {GraphTransition, TransitionEdge, TransitionNode} from '../../graph-transition.js'
 import {changeMark} from '../../diff/model.js'
 import type {DiffCardText} from '../../diff-card/metrics.js'
-import {fieldLineWords, type FieldLine} from '../../diff/lines.js'
+import type {FieldLine} from '../../diff/lines.js'
+import {fieldLineWords} from '../../diff/line-words.js'
+import {formatKitMessage, kitMessages, type KitMessages} from '../../messages.js'
+import {inKitWords} from '../messages.js'
 import type {KindLineText} from '../../card-text.js'
 import type {GraphCanvasProps} from './props.js'
 import {badgeText} from '../../graph-canvas/badges.js'
@@ -57,6 +60,8 @@ export interface Drawing {
   mark: (change: ChangeClassification | TransitionNode, emphasis: number) => object
   /** Selects `id` on Enter or Space. */
   select: (id: string) => (event: {key: string; preventDefault: () => void}) => void
+  /** The kit's words, as the renderer words them, for accessible names. */
+  messages: KitMessages
   /** Whether a row recedes behind the focus. */
   receded: (id: string) => boolean
   /**
@@ -66,24 +71,35 @@ export interface Drawing {
   selectable: boolean
 }
 
-export function drawing(props: LaidOutGraphProps, diff: boolean, inset: number, stroke = 1, selectable = true): Drawing {
+export function drawing(
+  props: LaidOutGraphProps,
+  diff: boolean,
+  inset: number,
+  stroke = 1,
+  selectable = true,
+  messages: KitMessages = kitMessages,
+): Drawing {
   const {onSelect, comparing} = props
   const kindOf = (entity: Entity) => props.kindLine?.(entity)
   const statusOf = (node: TransitionNode) => props.describeStatus?.(node)
   // The comparison's own status word, then a domain's wording of it, for assistive technology: "Modified, Replace".
-  const describe = (node: TransitionNode) => {
+  const describe = (node: TransitionNode): string[] => {
     // A card holding changes (`holdsChanges`) isn't changed itself: its own word is unchanged, then what it holds.
-    const generic = describeChange(props.holdsChanges?.(node.id) ? {...node, status: 'unchanged', renamed: false} : node)
+    const generic = describeChange(props.holdsChanges?.(node.id) ? {...node, status: 'unchanged', renamed: false} : node, messages)
     const parts = statusOf(node)
-    const worded = parts && statusLine(parts)?.label
-    if (worded?.startsWith(`${generic} · `)) return worded
-    return worded && worded !== generic ? `${generic}, ${worded}` : generic
+    // A status the kit worded says the renderer's word for it, as the card's drawn status does (`inKitWords`).
+    const worded = parts && statusLine(inKitWords(parts, messages), messages)?.label
+    if (worded?.startsWith(`${generic} · `)) return [worded]
+    return worded && worded !== generic ? [generic, worded] : [generic]
   }
+  // Spoken, never drawn: no isolates.
+  const spoken = {isolate: false}
   const label = (node: TransitionNode, entity: Entity) => {
-    const kind = kindOf(entity)?.text
-    const was = diff && node.before && node.after && node.before.label !== node.after.label ? `, was ${node.before.label}` : ''
-    const lines = props.fields?.get(node.id)
-    const changed = lines?.length !== undefined && lines.length > 0 ? `, ${lines.map(fieldLineWords).join(', ')}` : ''
+    const kind = kindOf(entity)?.text ?? ''
+    const before = node.before?.label
+    const renamed = diff && before !== undefined && node.after && before !== node.after.label
+    const was = renamed ? [formatKitMessage('graph.was', {label: before}, messages, spoken)] : []
+    const lines = props.fields?.get(node.id) ?? []
     const facts = [props.subtitle?.(entity), props.accent?.(entity)?.label, ...(props.badges?.(entity) ?? []).map(badgeText)].filter(
       Boolean,
     )
@@ -95,8 +111,11 @@ export function drawing(props: LaidOutGraphProps, diff: boolean, inset: number, 
       if (line.discs) facts.push(...line.discs.map(disc => [disc.mark, disc.name].filter(Boolean).join(' ')))
       else facts.push(line.details ?? [line.mark, line.whole].filter(Boolean).join(' '))
     }
-    const told = facts.length ? `, ${facts.join(', ')}` : ''
-    return `${selectable ? 'Inspect ' : ''}${kind ? `${kind} ` : ''}${entity.label}${told}${comparing ? `, ${describe(node)}${was}${changed}` : ''}`
+    const action = selectable ? 'inspect' : 'none'
+    const name = formatKitMessage('graph.card', {action, kind, label: entity.label}, messages, spoken)
+    const changes = comparing ? [...describe(node), ...was, ...lines.map(line => fieldLineWords(line, messages))] : []
+    const clauses = [name, ...facts.filter((fact): fact is string => fact !== undefined && fact !== ''), ...changes]
+    return formatKitMessage('graph.clauses', {clauses}, messages, spoken)
   }
   const focus = props.focus
   const receded = (id: string) => Boolean(focus && !focus.ids.has(id))
@@ -112,10 +131,19 @@ export function drawing(props: LaidOutGraphProps, diff: boolean, inset: number, 
     ...(diff ? changeMark(change) : {}),
     style: {'--emphasis': emphasis} as CSSProperties,
   })
-  return {props, diff, inset, stroke, kindOf, statusOf, label, mark, select, receded, selectable}
+  return {props, diff, inset, stroke, kindOf, statusOf, label, mark, select, receded, selectable, messages}
 }
 
-/** A relationship's change in its accessible name: which endpoints a rewired one's route has. */
-export function edgeDescription(edge: TransitionEdge): string {
-  return edge.part ? `${describeChange(edge)}, ${edge.part === 'before' ? 'old endpoints' : 'new endpoints'}` : describeChange(edge)
+/** A relationship's change in its accessible name, as clauses: which endpoints a rewired one's route has. */
+export function edgeDescription(edge: TransitionEdge, messages: KitMessages = kitMessages): string[] {
+  const change = describeChange(edge, messages)
+  if (edge.part === undefined) return [change]
+  else return [change, messages[edge.part === 'before' ? 'graph.old-endpoints' : 'graph.new-endpoints']]
+}
+
+/** A relationship's accessible name: `Inspect relationship` and its `name` when it is a `control`, then its change. */
+export function relationshipSpokenName(name: string, control: boolean, change: readonly string[], messages: KitMessages): string {
+  const spoken = {isolate: false}
+  const named = formatKitMessage('graph.relationship', {action: control ? 'inspect' : 'none', name}, messages, spoken)
+  return formatKitMessage('graph.clauses', {clauses: [named, ...change]}, messages, spoken)
 }

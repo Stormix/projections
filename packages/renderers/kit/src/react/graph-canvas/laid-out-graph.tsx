@@ -130,7 +130,7 @@ export function LaidOutGraph(props: LaidOutGraphProps) {
   const onItem = item !== undefined && !moved
   const view = useOpenedView(scroller, onItem, bounds, scale)
   const inView = shownIn({nodes, edges, junctions: frame.junctions}, view, scale, itemCards(item, nodeById, edges))
-  const draw = drawing({...props, sections}, diff, emphasisInset(borders), borders.normal, selectable)
+  const draw = drawing({...props, sections}, diff, emphasisInset(borders), borders.normal, selectable, messages)
   const caption = props.focus ? props.focus.label : ''
   // A block's tray holds only the cards drawn, so a view opened on one item draws none round cards it leaves out.
   const drawnById = new Map(inView.nodes.map(node => [node.id, node] as const))
