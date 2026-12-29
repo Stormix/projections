@@ -27,9 +27,10 @@ pub const INSTALL_NODE: &str = "install Node.js 20 or newer (https://nodejs.org/
 /// extractors.
 ///
 /// These extractors examine Node projects, so they use the project's own Node.js
-/// (`node` on PATH) and its own installed `typescript` package, resolved
-/// from the repository checkout. The helper itself is one self-contained file that
-/// needs nothing else; Projections never installs packages.
+/// (`node` on PATH) and, those that load the project's code, its own installed `typescript` package, resolved
+/// from the repository checkout. A built-in that only reads files runs without a checkout, on a commit read from Git
+/// objects too. The helper itself is one self-contained file that needs nothing else; Projections never installs
+/// packages.
 pub fn node_helper(cx: &Context) -> Result<Value> {
     node_helper_with(cx, cx.request())
 }
@@ -67,7 +68,10 @@ pub fn node_helper_reading(cx: &Context, request: &Value, only: Option<&str>) ->
             ))),
         ));
     }
-    let checkout = cx.checkout()?;
+    // A built-in that resolves the project's installed packages needs the checkout, which a commit read from Git objects
+    // or a run under container isolation doesn't give: the helper says so for those. One that only reads files runs
+    // without it.
+    let checkout = cx.checkout().ok();
     let request = serde_json::to_string(request)?;
     ensure!(request.len() <= HELPER_REQUEST_BYTES, "Extractor request exceeds 2 MiB");
     let mut argv = Vec::new();
@@ -78,13 +82,21 @@ pub fn node_helper_reading(cx: &Context, request: &Value, only: Option<&str>) ->
     {
         argv.push(format!("--max-old-space-size={heap}"));
     }
-    argv.extend([helper.to_string_lossy().into_owned(), id, checkout.to_string_lossy().into_owned()]);
+    argv.extend([helper.to_string_lossy().into_owned(), id]);
+    argv.extend(checkout.map(|checkout| checkout.to_string_lossy().into_owned()));
     if let Some(only) = only {
         argv.extend(["--only".to_owned(), only.to_owned()]);
     }
+    // A commit read from Git objects has no directory on disk: the helper, which reads it through the request, runs in the
+    // run's temporary directory instead of the project's.
+    let directory = cx
+        .directory()
+        .filter(|directory| directory.is_dir())
+        .map_or_else(std::env::temp_dir, Path::to_path_buf);
     let output = cx
         .tool("node")
         .args(argv)
+        .dir(directory)
         .stdin(request)
         .skip_trust_check()
         .run_reporting()
@@ -225,6 +237,47 @@ mod tests {
     use super::*;
     use serde_json::json;
     use std::collections::BTreeMap;
+
+    #[test]
+    fn a_commit_read_from_git_objects_runs_the_helper_with_no_directory_on_disk() {
+        let helper = Path::new(env!("CARGO_MANIFEST_DIR")).join("dist").join("extractor.mjs");
+        let path = std::env::var_os("PATH").unwrap_or_default();
+        let node = std::env::split_paths(&path).any(|directory| directory.join("node").is_file());
+        if !helper.is_file() || !node {
+            eprintln!("skipped: the helper isn't built ({}) or Node.js isn't on PATH", helper.display());
+            return;
+        }
+        let root = tempfile::tempdir().unwrap();
+        let git = |args: &[&str]| {
+            let output = std::process::Command::new("git")
+                .args(args)
+                .current_dir(root.path())
+                .output()
+                .unwrap();
+            assert!(output.status.success(), "{output:?}");
+            String::from_utf8(output.stdout).unwrap().trim().to_owned()
+        };
+        git(&["init", "-q"]);
+        std::fs::write(root.path().join("app.module.ts"), "export class AppModule {}\n").unwrap();
+        git(&["add", "-A"]);
+        let tree = git(&["write-tree"]);
+        let request = json!({
+            "protocolVersion": 0,
+            "projection": {"id": "services", "definition": {"id": "services", "extractor": "nestjs-di", "inputs": {}}},
+            "repository": {
+                "mode": "git-objects",
+                "git": {"directory": root.path().join(".git"), "tree": tree},
+                "revision": {"kind": "commit", "ref": "HEAD", "commit": tree, "dirty": false},
+            },
+            "capabilities": {"trusted": true, "network": false},
+        });
+        let cx = Context::new("nestjs-di", request).unwrap();
+        assert!(cx.directory().is_none());
+        // The helper starts, with no directory or checkout, and the built-in that loads the project's packages says why
+        // it can't run.
+        let error = format!("{:#}", node_helper(&cx).unwrap_err());
+        assert!(error.contains("resolves the project's installed packages"), "{error}");
+    }
 
     #[test]
     fn the_heap_grows_with_the_machine_up_to_a_bound() {

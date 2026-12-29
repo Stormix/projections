@@ -6,10 +6,10 @@
       "stdout": {
         "protocolVersion": 0,
         "failure": {
-          "summary": "Usage: extractor.mjs <extractor> <absolute repository checkout>"
+          "summary": "Usage: extractor.mjs <extractor> [<absolute repository checkout>]"
         }
       },
-      "stderr": "Usage: extractor.mjs <extractor> <absolute repository checkout>\n"
+      "stderr": "Usage: extractor.mjs <extractor> [<absolute repository checkout>]\n"
     }
   ]
 }

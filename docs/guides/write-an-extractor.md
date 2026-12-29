@@ -212,6 +212,12 @@ What the request gives you:
   other files Git ignores. `request.checkout` is where the project's
   dependencies are installed, when your read step needs to load the project's
   own packages.
+- `request.readText(path)` and `request.readBytes(path)` read one of those
+  files: within the definition's scope, never through a symbolic link, and only
+  a file of the revision, so a file Git ignores isn't read. A built-in that
+  declares `access: files` may be given a commit as Git objects, with nothing on
+  disk: `request.files()` lists its tree and these read its blobs with `git`,
+  while `request.root` says the request has none.
 - `request.subjectExists(path)` (and `request.subjectMatches(glob)`) checks
   whether the file your projection describes is in this revision. When it isn't,
   return no items: the extraction is then `absent`, with the path in

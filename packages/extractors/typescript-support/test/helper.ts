@@ -23,14 +23,16 @@ export async function installToolchain(checkout: string): Promise<string> {
   return checkout
 }
 
-/** Runs the bundled helper as the native CLI does: request on stdin, extraction on stdout. */
+/** Runs the bundled helper as the native CLI does: request on stdin, extraction on stdout; without a checkout, none. */
 export async function runHelper(
   id: string,
   input: unknown,
-  checkout: string,
+  checkout: string | undefined,
   {node = process.execPath, args = [], options = []}: {node?: string; args?: string[]; options?: string[]} = {},
 ): Promise<{status: number | null; stdout: string; stderr: string}> {
-  const child = spawn(node, [...args, helper, id, checkout, ...options], {stdio: ['pipe', 'pipe', 'pipe']})
+  const child = spawn(node, [...args, helper, id, ...(checkout === undefined ? [] : [checkout]), ...options], {
+    stdio: ['pipe', 'pipe', 'pipe'],
+  })
   let stdout = ''
   let stderr = ''
   child.stdout.setEncoding('utf8').on('data', (chunk: string) => {

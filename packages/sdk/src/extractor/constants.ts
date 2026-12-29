@@ -43,6 +43,27 @@ export const MEBIBYTE = KIBIBYTE * KIBIBYTE
  */
 export const SHOWN_TOOL_BYTES = 3 * KIBIBYTE
 
+/** The most bytes `request.readText()` reads, and `request.readBytes()` by default: 32 MiB, as every SDK reads. */
+export const MAX_READ_BYTES = 32 * MEBIBYTE
+/** How much of a file a read takes at a time past what its size said, when it grew since. */
+export const READ_CHUNK_BYTES = 64 * KIBIBYTE
+/** Milliseconds in a second, to say a wait in seconds. */
+export const MILLISECONDS_PER_SECOND = 1000
+/** How long a read from Git objects waits for the reader's answer before it gives up on the reader. */
+export const READER_WAIT_MS = 60_000
+/** macOS's `O_NOFOLLOW_ANY` (macOS 11 and later): `open` refuses a symbolic link at any component of the path. */
+export const O_NOFOLLOW_ANY = 0x2000_0000
+/** The most bytes Git's listing of a revision may write: a tree of every file a repository can hold. */
+export const MAX_GIT_LISTING_BYTES = 1024 * MEBIBYTE
+/** The fewest hexadecimal digits a full Git object ID has (SHA-1's; SHA-256's has more). */
+export const MIN_OBJECT_ID_DIGITS = 40
+/** The first code point that isn't a control character, which Windows allows in a file's name. */
+export const FIRST_PRINTABLE = 0x20
+/** The length of a numbered Windows device's name (`COM`, `LPT`) without its port. */
+export const DEVICE_STEM = 3
+/** The fields of a Git tree entry's record, before its name: its mode, its kind and its object. */
+export const TREE_FIELDS = 3
+
 /**
  * The mode of the result file an extractor publishes ([publish.ts](./publish.ts)): readable by anyone who reaches it,
  * which the private directory the runner puts it in limits to the runner, whose user a container engine may map the

@@ -4765,12 +4765,6 @@
   "packages/sdk/src/extractor/request.ts": {
     "@typescript-eslint/no-unsafe-type-assertion": {
       "count": 4
-    },
-    "constants/no-bare-numbers": {
-      "count": 3
-    },
-    "ternaries/no-returned-after-if": {
-      "count": 1
     }
   },
   "packages/sdk/src/extractor/result.ts": {

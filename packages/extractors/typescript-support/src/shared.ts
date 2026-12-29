@@ -107,6 +107,11 @@ export function extraction(
   return {protocolVersion: 0, schema, entities, relationships, ...(metadata ? {metadata} : {})}
 }
 
+/** Whether `value` is an array of strings. */
+export function strings(value: unknown): value is string[] {
+  return Array.isArray(value) && value.every(item => typeof item === 'string')
+}
+
 export function record(value: unknown, label: string): Record<string, unknown> {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) throw new Error(`${label} must be an object`)
   return value as Record<string, unknown>

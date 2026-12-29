@@ -74,6 +74,33 @@ the
 and the
 [contracts](https://github.com/githubnext/projections/blob/main/docs/contracts.md).
 
+## Reading a revision
+
+An extractor's `request` lists the revision's own files (`files()`) and reads
+them (`readText`, `readBytes`), from a directory or from a commit's Git objects.
+`exists(path)` and `isDir(path)` tell whether a path is a file or folder of the
+revision, as the Rust SDK's `Context::exists` and `Context::is_dir` do. They
+allow exactly this: the path is read lexically, so `.` and `..` resolve and it
+may leave the project (a folder beside a nested project, `../libs`), but never
+the repository; and links are never followed, so a symbolic link or junction at
+the path itself is a file of the revision, and one at any folder on the way is
+refused. Paths out of the repository and links on the way are errors. The
+subject's anchors decide the extraction's `presence`: `subjectExists`,
+`subjectMatches` and `subjectMatchesAny` check and record one, and
+`subjectFound(anchor, exists)` records one the extractor checked itself, as the
+Rust SDK's `Context::subject_found` does.
+
+Every read refuses a link: a file is opened without following one below the
+project's root, on macOS by the kernel at any component, and on Linux by opening
+each folder relative to the one before it. Node can't open a file relative to
+its folder on Windows, so there the path is checked before and after the read: a
+link or junction in the revision is refused, but one another process swaps in
+while the file is opened isn't caught. To rule that out, declare
+`extractor.linkFree: ["windows"]`: the runner then gives the request a copy of
+the revision's files with no links in it, `repository.linkFree.root`, and the
+SDK reads there by path, where a link the revision holds reads as absent
+([a copy with no links in it](../../docs/runner/link-free.md)).
+
 ## Composing extractor libraries
 
 [Write an extractor in TypeScript](https://github.com/githubnext/projections/blob/main/docs/guides/write-an-extractor.md)

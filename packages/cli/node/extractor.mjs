@@ -6,6 +6,7 @@ import {AsyncLocalStorage} from 'node:async_hooks'
 import {format, inspect} from 'node:util'
 import {
   closeSync,
+  constants,
   fchmodSync,
   fstatSync,
   lstatSync,
@@ -14,15 +15,17 @@ import {
   readFileSync,
   readSync,
   readdirSync,
+  realpathSync,
   renameSync,
   rmSync,
   writeSync,
 } from 'node:fs'
 import {isNativeError} from 'node:util/types'
-import {constants, tmpdir} from 'node:os'
+import {constants as constants$1, tmpdir} from 'node:os'
 import {isAbsolute, join, sep} from 'node:path'
-import {execFileSync, spawnSync} from 'node:child_process'
 import {isatty} from 'node:tty'
+import {execFileSync, spawnSync} from 'node:child_process'
+import {MessageChannel, Worker, receiveMessageOnPort} from 'node:worker_threads'
 // src/extractor/constants/contract.generated.ts
 /** The extractor protocol's version, of requests and extractions. */
 const PROTOCOL_VERSION = 0
@@ -487,6 +490,18 @@ const MEBIBYTE = KIBIBYTE * KIBIBYTE
  * inside the 4,096 characters of an extractor's stderr that the runner shows.
  */
 const SHOWN_TOOL_BYTES = 3 * KIBIBYTE
+/** The most bytes `request.readText()` reads, and `request.readBytes()` by default: 32 MiB, as every SDK reads. */
+const MAX_READ_BYTES = 32 * MEBIBYTE
+/** How much of a file a read takes at a time past what its size said, when it grew since. */
+const READ_CHUNK_BYTES = 64 * KIBIBYTE
+/** Milliseconds in a second, to say a wait in seconds. */
+const MILLISECONDS_PER_SECOND = 1e3
+/** How long a read from Git objects waits for the reader's answer before it gives up on the reader. */
+const READER_WAIT_MS = 6e4
+/** macOS's `O_NOFOLLOW_ANY` (macOS 11 and later): `open` refuses a symbolic link at any component of the path. */
+const O_NOFOLLOW_ANY = 536870912
+/** The most bytes Git's listing of a revision may write: a tree of every file a repository can hold. */
+const MAX_GIT_LISTING_BYTES = 1024 * MEBIBYTE
 // src/extractor/scope-glob-nfa.ts
 /** The byte `/`. */
 const SEPARATOR$1 = '/'.charCodeAt(0)
@@ -655,6 +670,7 @@ const freshSubject = () => ({
   checked: false,
   found: false,
   missing: /* @__PURE__ */ new Set(),
+  inputs: /* @__PURE__ */ new Set(),
 })
 const defaultSubject = freshSubject()
 const subjects = new AsyncLocalStorage()
@@ -685,17 +701,41 @@ function anchorName(anchor, {glob = false} = {}) {
  * holds it, the latter matched as the runner matches its globs, so an anchor a glob declares is absent at a revision
  * that lacks it. A pattern (`glob`) with a wildcard is matched within the listed scope instead.
  */
-function requireInScope(name, project, {scope, declaredScope}, {glob = false} = {}) {
-  if (!name || !scope || (glob && /[*?]/u.test(name))) return
+function requireInScope(name, project, scopes, {glob = false} = {}) {
+  const outside = outsideScope(name, project, scopes, {glob})
+  if (outside !== void 0) throw new RangeError(outside)
+}
+/** Why `requireInScope` fails for the anchor `name`, or `undefined` when it's in the scope. */
+function outsideScope(name, project, {scope, declaredScope}, {glob = false} = {}) {
+  if (!name || !scope || (glob && /[*?]/u.test(name))) return void 0
   const repositoryPath = project ? `${project}/${name}` : name
-  if (scope.some(entry => repositoryPath === entry || repositoryPath.startsWith(`${entry}/`))) return
-  if (declaredScope && withinDeclared(declaredScope, repositoryPath)) return
-  throw new RangeError(
-    say('anchorOutsideScope', {
-      anchor: quoted(repositoryPath),
-      scope: (declaredScope ?? scope).join(', '),
-    }),
-  )
+  if (scope.some(entry => repositoryPath === entry || repositoryPath.startsWith(`${entry}/`))) return void 0
+  if (declaredScope && withinDeclared(declaredScope, repositoryPath)) return void 0
+  return say('anchorOutsideScope', {
+    anchor: quoted(repositoryPath),
+    scope: (declaredScope ?? scope).join(', '),
+  })
+}
+/**
+ * Of alternative globs a subject is discovered by, those outside the scope left out unless every one is (one that isn't
+ * a valid anchor is still an error): the `anchors` to check, those that match one of `files`, else every one, and
+ * whether any `matched`.
+ */
+function alternatives(patterns, project, scopes, files) {
+  const reachable = patterns.filter(pattern => outsideScope(anchorName(pattern, {glob: true}), project, scopes, {glob: true}) === void 0)
+  const checked = reachable.length ? reachable : [...patterns]
+  const matching = checked.filter(pattern => {
+    const expression = globExpression(pattern)
+    return files.some(file => expression.test(file))
+  })
+  return {
+    anchors: matching.length ? matching : checked,
+    matched: matching.length > 0,
+  }
+}
+/** Records a declared input the revision lacks, which the extraction names in `missingInputs` whatever its presence. */
+function recordMissingInput(input) {
+  currentSubject().inputs.add(input)
 }
 /** Records that the anchor `name` of the subject exists, or doesn't. */
 function recordAnchor(name, exists) {
@@ -724,17 +764,20 @@ function globExpression(pattern) {
 /**
  * `document` with what the extractor found of its subject: when none of the anchors it checked exists, or `document`
  * reports `presence: absent` itself, the anchors it lacks added to `missingInputs` (their union with those it gives, in
- * byte order); once one exists, those checked beside it aren't missing. When it checked any and `document` doesn't
+ * byte order); once one exists, those checked beside it aren't missing. The declared inputs `missingInput()` recorded
+ * are added whatever the presence. When it checked any and `document` doesn't
  * report `presence` itself, `presence`: `absent` when none exists, else `present`. A `missingInputs` that isn't an
  * array of strings is left as given, for the runner to report. Fails when none exists but `document` has items: an
  * absent subject has none.
  */
 function withSubject(document) {
   const subject = currentSubject()
-  if (subject.missing.size && (!subject.found || document.presence === 'absent')) {
+  const anchors = !subject.found || document.presence === 'absent' ? [...subject.missing] : []
+  const missing = [...subject.inputs, ...anchors]
+  if (missing.length) {
     const given = document.missingInputs
     if (given === void 0 || isStrings(given))
-      document.missingInputs = [.../* @__PURE__ */ new Set([...(given ?? []), ...subject.missing])].toSorted(byBytes)
+      document.missingInputs = [.../* @__PURE__ */ new Set([...(given ?? []), ...missing])].toSorted(byBytes)
   }
   if (subject.checked && document.presence === void 0) {
     const items = [document.entities, document.relationships].some(list => Array.isArray(list) && list.length > 0)
@@ -923,7 +966,7 @@ var ToolNotStartedError = class extends ToolError {
  * What stopped a process, said after `was stopped by`: `signal`'s name when Node knows it (`SIGKILL`), else `a signal`,
  * as for one Node can't name (SIGEMT on macOS, a real-time signal on Linux), which it gives as `''`, with no number.
  */
-const stoppedBy = signal => (typeof signal === 'string' && Object.hasOwn(constants.signals, signal) ? signal : 'a signal')
+const stoppedBy = signal => (typeof signal === 'string' && Object.hasOwn(constants$1.signals, signal) ? signal : 'a signal')
 /** How `ending` ended, in the SDK's words, after `tool`. */
 const endedWords = (tool, ending) =>
   ending.exitCode === null ? `${tool} was stopped by ${stoppedBy(ending.signal)}` : `${tool} exited with exit code ${ending.exitCode}`
@@ -1702,6 +1745,680 @@ function result(fields = {}) {
   resultWritten = true
   wroteExtraction()
   return document
+}
+// src/extractor/paths.ts
+/** Whether `character` separates a path's segments: `\` only on Windows; elsewhere it is a character of a file's name. */
+const separates = character => character === '/' || (process.platform === 'win32' && character === '\\')
+/** `path`'s segments, split as `separates` splits them, without empty ones. */
+const segments = path => path.split(process.platform === 'win32' ? /[\\/]/u : '/').filter(Boolean)
+/** Whether `path` holds a NUL or starts at a root, or on Windows holds a `:` anywhere: a drive, or an alternate stream. */
+const leavesAtOnce = path =>
+  path.includes('\0') || (path !== '' && separates(path.charAt(0))) || (process.platform === 'win32' && path.includes(':'))
+/**
+ * `relative`, a path in the project `project` (repository-relative, `""` for the repository's root), as a
+ * repository-relative `/`-separated path, joined lexically: `.` and empty segments drop, and each `..` climbs one
+ * directory, out of the project if it must, but never out of the repository.
+ */
+function repositoryPath(project, relative) {
+  const outside = () => /* @__PURE__ */ new RangeError(`Path must stay within the repository: ${relative}`)
+  if (leavesAtOnce(project) || leavesAtOnce(relative)) throw outside()
+  const parts = []
+  for (const part of [...segments(project), ...segments(relative)]) {
+    if (part === '.') continue
+    if (part === '..') {
+      if (!parts.length) throw outside()
+      parts.pop()
+    } else parts.push(part)
+  }
+  return parts.join('/')
+}
+/**
+ * Each declared scope's entries, normalized once per scope, by the scope itself: a request's scope is read for every
+ * file it reads, and a request with another scope is another key.
+ */
+const scopeIndexes = /* @__PURE__ */ new WeakMap()
+/** `scope`'s entries, repository-relative, normalized. */
+function scopeIndex(scope) {
+  const known = scopeIndexes.get(scope)
+  if (known) return known
+  const entries = /* @__PURE__ */ new Set()
+  for (const entry of scope)
+    try {
+      entries.add(repositoryPath('', entry))
+    } catch {}
+  scopeIndexes.set(scope, entries)
+  return entries
+}
+/** Whether `normalized`, or a directory holding it, is one of `scope`'s entries (each repository-relative). */
+function inDeclaredScope(scope, normalized) {
+  const entries = scopeIndex(scope)
+  const parts = normalized.split('/')
+  return parts.some((_, index) => entries.has(parts.slice(0, index + 1).join('/')))
+}
+/**
+ * Checks that `normalized` (repository-relative) names a file under `root` reached through directories alone: every
+ * parent is a directory, none is a symlink, and the path itself exists and isn't one. `given` is the path as the
+ * extractor gave it, which its errors name.
+ */
+function beneath(root, normalized, given) {
+  if (!normalized) throw new Error(`Cannot access extractor input ${given}`)
+  const parts = normalized.split('/')
+  let cursor = root
+  for (const [index, part] of parts.entries()) {
+    cursor = join(cursor, part)
+    let stat
+    try {
+      stat = lstatSync(cursor)
+    } catch (error) {
+      throw new Error(`Cannot access extractor input ${given}`, {cause: error})
+    }
+    if (stat.isSymbolicLink()) throw new Error(`Extractor input may not traverse symlinks: ${given}`)
+    if (index + 1 < parts.length && !stat.isDirectory()) throw new Error(`Extractor input parent must be a directory: ${given}`)
+  }
+}
+/** Whether `error` is the operating system refusing a link it was told not to follow. */
+const refusedLink = error => error instanceof Error && 'code' in error && error.code === 'ELOOP'
+/**
+ * Opens `parts` below the directory `root` (already resolved) on Linux, as `openat` would: each folder relative to the
+ * descriptor of the one before it, through `/proc/self/fd`, which names the folder opened rather than a path that could
+ * change, and none of them, nor the file, through a link (`O_NOFOLLOW`). It fails closed where `/proc` can't be read.
+ */
+function openByDescriptors(root, parts) {
+  const directory = constants.O_RDONLY | constants.O_DIRECTORY
+  let folder = openSync(root, directory)
+  try {
+    for (const part of parts.slice(0, -1)) {
+      let next
+      try {
+        next = openSync(`/proc/self/fd/${folder}/${part}`, directory | constants.O_NOFOLLOW)
+      } catch (error) {
+        if (error instanceof Error && 'code' in error && error.code === 'ENOTDIR')
+          throw Object.assign(new Error(`${part} is a link, not a folder`, {cause: error}), {code: 'ELOOP'})
+        throw error
+      }
+      closeSync(folder)
+      folder = next
+    }
+    return openSync(`/proc/self/fd/${folder}/${parts.at(-1) ?? ''}`, constants.O_RDONLY | constants.O_NONBLOCK | constants.O_NOFOLLOW)
+  } finally {
+    closeSync(folder)
+  }
+}
+/**
+ * Opens the file `parts` below `root` (already resolved) without following a link at any component, even one swapped in
+ * after the path was checked: on macOS the kernel refuses one at any component (`O_NOFOLLOW_ANY`), and on Linux and
+ * other systems each folder is opened relative to the last ({@link openByDescriptors}). Node can't open a file relative
+ * to its folder on Windows, so there the path is checked again after the read ({@link recheckedOnWindows}): a link or
+ * junction in the revision is refused, but one another process swaps in and out again while the file is opened isn't
+ * caught. A definition that declares `extractor.linkFree` for Windows is read from the runner's copy instead, where no
+ * link can be. Windows has no non-blocking open, nor FIFOs to swap in.
+ */
+function openWithoutLinks(root, parts) {
+  if (process.platform === 'win32') return openSync(join(root, ...parts), constants.O_RDONLY)
+  else if (process.platform === 'darwin') return openSync(join(root, ...parts), constants.O_RDONLY | constants.O_NONBLOCK | O_NOFOLLOW_ANY)
+  else return openByDescriptors(root, parts)
+}
+/**
+ * On Windows, checks the path again once the file is read: every component still a directory and no link, and the path
+ * still the file read. It narrows the time a junction swapped in could go unseen ({@link openWithoutLinks}); it can't
+ * close it.
+ */
+function recheckedOnWindows(root, normalized, given, path, opened) {
+  if (process.platform !== 'win32') return
+  beneath(root, normalized, given)
+  const named = lstatSync(path)
+  if (named.ino !== opened.ino || named.dev !== opened.dev) throw new Error(`Extractor input may not traverse symlinks: ${given}`)
+}
+/**
+ * The bytes of the regular file `normalized` (repository-relative) under `root`, at most `limit`. The path is checked
+ * through directories alone, then opened without following a link below the root, even one swapped in after the check
+ * ({@link openWithoutLinks}), and must still name the very file opened. A FIFO swapped in for the file is
+ * never waited on.
+ */
+function readBeneath(root, normalized, given, limit) {
+  beneath(root, normalized, given)
+  const real = realpathSync(root)
+  const parts = normalized.split('/')
+  const path = join(real, ...parts)
+  let descriptor
+  try {
+    descriptor = openWithoutLinks(real, parts)
+  } catch (error) {
+    if (refusedLink(error)) throw new Error(`Extractor input may not traverse symlinks: ${given}`, {cause: error})
+    throw new Error(`Cannot open ${path}: ${error instanceof Error ? error.message : String(error)}`, {cause: error})
+  }
+  try {
+    const opened = fstatSync(descriptor)
+    if (!opened.isFile()) throw new Error(`Not a regular file: ${path}`)
+    const named = lstatSync(path)
+    if (named.ino !== opened.ino || named.dev !== opened.dev) throw new Error(`Extractor input may not traverse symlinks: ${given}`)
+    if (opened.size > limit) throw new Error(`${path} exceeds ${limit} bytes`)
+    const bound = limit + 1
+    const chunks = []
+    let length = 0
+    while (length < bound) {
+      const chunk = Buffer.alloc(Math.min(bound - length, Math.max(opened.size + 1 - length, READ_CHUNK_BYTES)))
+      const read = readSync(descriptor, chunk, 0, chunk.length, null)
+      if (read === 0) break
+      chunks.push(chunk.subarray(0, read))
+      length += read
+    }
+    if (length > limit) throw new Error(`${path} exceeded ${limit} bytes while reading`)
+    recheckedOnWindows(root, normalized, given, path, opened)
+    return Buffer.concat(chunks, length)
+  } finally {
+    closeSync(descriptor)
+  }
+}
+// src/extractor/objects-reader.ts
+/** The file Git reads as an empty configuration on this platform. */
+const noConfiguration = () => (process.platform === 'win32' ? 'NUL' : '/dev/null')
+/**
+ * Git's arguments and environment for the Git directory `directory`, configured as the runner configures it: no system
+ * or global configuration, hooks, pager, filesystem monitor, replacement objects, optional locks, prompts or fetching of
+ * missing objects.
+ */
+function git(directory, args) {
+  return {
+    argv: ['--git-dir', directory, '--no-pager', '-c', 'core.fsmonitor=false', '-c', 'core.hooksPath=/dev/null', ...args],
+    env: {
+      ...process.env,
+      GIT_CONFIG_NOSYSTEM: '1',
+      GIT_CONFIG_GLOBAL: noConfiguration(),
+      GIT_NO_REPLACE_OBJECTS: '1',
+      GIT_OPTIONAL_LOCKS: '0',
+      GIT_TERMINAL_PROMPT: '0',
+      GIT_NO_LAZY_FETCH: '1',
+    },
+  }
+}
+/**
+ * The worker that keeps `git cat-file --batch` running: it reads `{blob, limit}` requests, and answers each on `port`
+ * with the blob's bytes (`data`) or why it can't (`error`), then wakes the reader waiting on `signal`. CommonJS, as an
+ * evaluated worker runs.
+ */
+const READER = String.raw`
+const {parentPort, workerData} = require('node:worker_threads')
+const {spawn} = require('node:child_process')
+const {argv, env, signal, port, tree} = workerData
+const flag = new Int32Array(signal)
+// However the worker ends (an error, or code it was started with that exits), the reader waiting is woken to say so.
+process.on('exit', () => {
+  Atomics.store(flag, 0, 2)
+  Atomics.notify(flag, 0)
+})
+let batch
+let stopped
+// What git wrote past the read in hand (none, as one read waits for the next), or a header not yet whole.
+let leftover = Buffer.alloc(0)
+let pending
+const answer = message => {
+  pending = undefined
+  port.postMessage(message, message.data ? [message.data.buffer] : [])
+  Atomics.store(flag, 0, 1)
+  Atomics.notify(flag, 0)
+}
+const missing = blob => 'Git object ' + blob + ' is missing from the tree ' + tree
+// The read's header, once whole: its size is known before its body arrives, and a body over the bound is dropped as it
+// comes, never held, so the next read stays in step.
+const header = () => {
+  const end = leftover.indexOf(10)
+  if (end < 0) return false
+  const fields = leftover.subarray(0, end).toString('utf8').split(' ')
+  leftover = leftover.subarray(end + 1)
+  // An object git doesn't have: a header alone, with no body.
+  if (fields.length === 2 && fields[1] === 'missing') {
+    answer({error: missing(pending.blob)})
+    return false
+  }
+  // A header no body's size can be read from: what follows can't be kept in step, so git starts again for the next read.
+  if (fields.length !== 3 || !/^[0-9]+$/.test(fields[2])) {
+    const blob = pending.blob
+    restart()
+    answer({error: 'git answered for Git object ' + blob + ' in a form that cannot be read'})
+    return false
+  }
+  pending.size = Number(fields[2])
+  pending.remaining = pending.size + 1
+  pending.chunks = []
+  // Another object, or one that isn't a file's (a tree a malformed entry names): its body is read past, then refused.
+  if (fields[0] !== pending.blob || fields[1] !== 'blob') {
+    pending.refused = 'Git object ' + pending.blob + ' in the tree ' + tree + ' is a ' + fields[1] + ', not a file'
+  }
+  return true
+}
+// Stops the git in use, its answers dropped, so the next read starts another.
+const restart = () => {
+  batch.removeAllListeners('exit')
+  batch.removeAllListeners('error')
+  batch.on('error', () => {})
+  batch.stdout.removeAllListeners('data')
+  batch.kill()
+  batch = undefined
+  leftover = Buffer.alloc(0)
+}
+const finish = () => {
+  if (pending.refused) return answer({error: pending.refused})
+  if (pending.size > pending.limit) return answer({error: 'exceeds ' + pending.limit + ' bytes'})
+  const body = Buffer.concat(pending.chunks, pending.size + 1)
+  if (body[pending.size] !== 10) return answer({error: 'Truncated Git object ' + pending.blob})
+  answer({data: Uint8Array.prototype.slice.call(body, 0, pending.size)})
+}
+const step = () => {
+  while (pending && leftover.length) {
+    if (pending.size === undefined && !header()) return
+    if (!pending) return
+    const part = leftover.subarray(0, pending.remaining)
+    leftover = leftover.subarray(part.length)
+    pending.remaining -= part.length
+    if (pending.size <= pending.limit && !pending.refused) pending.chunks.push(part)
+    if (pending.remaining === 0) finish()
+  }
+}
+const end = why => {
+  stopped = why
+  if (pending) answer({error: why})
+}
+parentPort.on('message', request => {
+  if (stopped) return answer({error: stopped})
+  if (!batch) {
+    batch = spawn('git', argv, {env, stdio: ['pipe', 'pipe', 'ignore']})
+    batch.on('error', () => end('Could not start git, which reading the revision needs'))
+    batch.on('exit', code => end('git exited with exit code ' + code))
+    batch.stdin.on('error', () => {})
+    batch.stdout.on('data', chunk => {
+      leftover = leftover.length ? Buffer.concat([leftover, chunk]) : chunk
+      step()
+    })
+  }
+  pending = {blob: request.blob, limit: request.limit, size: undefined}
+  batch.stdin.write(request.blob + '\n')
+  step()
+})
+`
+/** The reader's signal: waiting for an answer, answered, or stopped (it ended, and will answer no more). */
+const WAITING = 0
+const ANSWERED = 1
+const STOPPED = 2
+/**
+ * Waits on `flag` until the reader answers or stops, at most `timeout` milliseconds in all: a wake-up that finds it
+ * still waiting (a notify left over from the read before) waits on, within the same deadline.
+ */
+function awaitAnswer(flag, timeout) {
+  const deadline = performance.now() + timeout
+  for (;;) {
+    const state = Atomics.load(flag, 0)
+    if (state === ANSWERED) return 'answered'
+    else if (state === STOPPED) return 'stopped'
+    const remaining = deadline - performance.now()
+    if (remaining <= 0) return 'timed-out'
+    Atomics.wait(flag, 0, WAITING, remaining)
+  }
+}
+/** What `message`, the worker's answer to a read, says: the blob's bytes, or why it can't read it. */
+function answered(message) {
+  if (typeof message !== 'object' || message === null) return 'the reader gave no answer'
+  if ('data' in message && message.data instanceof Uint8Array) return message.data
+  else if ('error' in message && typeof message.error === 'string') return message.error
+  else return 'the reader gave no answer'
+}
+/** The `git cat-file --batch` a worker keeps running for one Git directory, read one blob at a time. */
+var Batch = class {
+  #worker
+  #port
+  #flag
+  /** Why the reader ended, once it has: every read after says so. */
+  #stopped
+  constructor(directory, tree) {
+    const signal = new SharedArrayBuffer(Int32Array.BYTES_PER_ELEMENT)
+    const {port1, port2} = new MessageChannel()
+    const {argv, env} = git(directory, ['cat-file', '--batch'])
+    this.#worker = new Worker(READER, {
+      eval: true,
+      execArgv: [],
+      workerData: {
+        argv,
+        env,
+        signal,
+        port: port2,
+        tree,
+      },
+      transferList: [port2],
+    })
+    this.#worker.unref()
+    this.#worker.on('error', error => {
+      this.#stopped ??= `The Git object reader failed: ${error instanceof Error ? error.message : String(error)}`
+      this.close()
+    })
+    this.#port = port1
+    this.#flag = new Int32Array(signal)
+  }
+  /**
+   * The blob `blob`, at most `limit` bytes. The wait is bounded, and a reader that ended fails this read and every one
+   * after it: the event loop, where the worker's own events would arrive, doesn't run while a read waits.
+   */
+  read(blob, limit) {
+    if (this.#stopped) throw new Error(this.#stopped)
+    if (Atomics.compareExchange(this.#flag, 0, ANSWERED, WAITING) === STOPPED) this.#fail('stopped')
+    this.#worker.postMessage({
+      blob,
+      limit,
+    })
+    const outcome = awaitAnswer(this.#flag, READER_WAIT_MS)
+    const message = receiveMessageOnPort(this.#port)?.message
+    if (message === void 0) this.#fail(outcome)
+    const answer = answered(message)
+    if (answer instanceof Uint8Array) return answer
+    throw new Error(answer)
+  }
+  /** Stops the reader, which gave no answer (`outcome`), and fails the read: this one and every one after it. */
+  #fail(outcome) {
+    this.#stopped =
+      outcome === 'timed-out'
+        ? `The Git object reader gave no answer within ${READER_WAIT_MS / MILLISECONDS_PER_SECOND} seconds`
+        : 'The Git object reader stopped before it answered'
+    this.close()
+    throw new Error(this.#stopped)
+  }
+  /** Stops the reader: its worker, and with it the `git cat-file --batch` it runs, whose input then ends. */
+  close() {
+    this.#port.close()
+    this.#worker.terminate()
+  }
+}
+// src/extractor/objects.ts
+/** The `repository.mode` in which the runner gives the revision as Git objects, with nothing on disk. */
+const GIT_OBJECTS = 'git-objects'
+/** A symbolic link's mode in a Git tree: listed, as Git lists it, but never read. */
+const SYMLINK = '120000'
+/** The tree entries that are files: regular files, executables and symbolic links. A submodule's gitlink isn't one. */
+const FILE_MODES = /* @__PURE__ */ new Set(['100644', '100755', SYMLINK])
+/** The characters Windows doesn't allow in a file's name. */
+const WINDOWS_FORBIDDEN = /* @__PURE__ */ new Set(['<', '>', ':', '"', '|', '?', '*', '\\'])
+/** The device names Windows reserves, whatever their extension. */
+const WINDOWS_RESERVED = /* @__PURE__ */ new Set(['CON', 'PRN', 'AUX', 'NUL'])
+/** The device names Windows reserves with a port's number after them. */
+const WINDOWS_NUMBERED = /* @__PURE__ */ new Set(['COM', 'LPT'])
+/** The numbers a reserved port's name ends with. */
+const WINDOWS_PORTS = /* @__PURE__ */ new Set(['1', '2', '3', '4', '5', '6', '7', '8', '9', '¹', '²', '³'])
+/**
+ * Whether Windows can't create the file `name`: a character it doesn't allow, a trailing dot or space, or a reserved
+ * device name in one of its segments. The runner skips such paths there, and so does reading a Git tree.
+ */
+function windowsCantName(name) {
+  return name.split('/').some(segment => {
+    for (const character of segment) if (WINDOWS_FORBIDDEN.has(character) || (character.codePointAt(0) ?? 0) < 32) return true
+    if (segment.endsWith('.') || segment.endsWith(' ')) return true
+    const [first = ''] = segment.split('.')
+    const stem = first.trimEnd().toUpperCase()
+    const numbered = WINDOWS_NUMBERED.has(stem.slice(0, 3)) && WINDOWS_PORTS.has(stem.slice(3))
+    return WINDOWS_RESERVED.has(stem) || numbered
+  })
+}
+/** Stops each reader a discarded tree's reads started, as the request that read them is let go. */
+const readers = new FinalizationRegistry(batch => {
+  batch.close()
+})
+/**
+ * A commit's tree in the Git directory `directory`: each file's mode and blob, listed when opened, and blobs read on
+ * demand by one `git cat-file --batch`, one read at a time.
+ */
+var GitObjects = class {
+  directory
+  tree
+  #entries
+  #batch
+  constructor(directory, tree) {
+    if (typeof tree !== 'string' || tree.length < 40 || !/^[0-9a-f]+$/iu.test(tree))
+      throw new TypeError('repository.git.tree must be a Git object ID')
+    if (typeof directory !== 'string' || !directory) throw new TypeError('A git-objects request names no repository.git.directory')
+    this.directory = directory
+    this.tree = tree
+    this.#entries = this.#listed()
+  }
+  /** Each file of the tree, by its repository-relative path. */
+  #listed() {
+    const {argv, env} = git(this.directory, ['ls-tree', '-r', '-z', '--full-tree', this.tree])
+    let listing
+    try {
+      listing = execFileSync('git', argv, {
+        env,
+        maxBuffer: MAX_GIT_LISTING_BYTES,
+        stdio: ['ignore', 'pipe', 'pipe'],
+      })
+    } catch (error) {
+      const failed = typeof error === 'object' && error !== null ? error : {}
+      const status = 'status' in failed ? failed.status : void 0
+      if (typeof status === 'number') {
+        if ('stderr' in failed && failed.stderr instanceof Uint8Array) process.stderr.write(failed.stderr)
+        throw new Error(`git exited with exit code ${status}`, {cause: error})
+      }
+      throw new Error('Could not start git, which reading the revision needs', {cause: error})
+    }
+    let text
+    try {
+      text = new TextDecoder('utf-8', {fatal: true}).decode(listing)
+    } catch {
+      throw new Error('Git tree paths are not UTF-8')
+    }
+    const entries = /* @__PURE__ */ new Map()
+    for (const line of text.split('\0')) {
+      if (!line) continue
+      const tab = line.indexOf('	')
+      const parts = line.slice(0, Math.max(tab, 0)).split(/\s+/u)
+      if (tab < 0 || parts.length !== 3) throw new Error('Invalid Git tree entry')
+      const [mode = '', kind = '', blob = ''] = parts
+      const name = line.slice(tab + 1)
+      if (kind !== 'blob' || !FILE_MODES.has(mode) || (process.platform === 'win32' && windowsCantName(name))) continue
+      entries.set(name, {
+        mode,
+        blob,
+      })
+    }
+    return entries
+  }
+  /** The tree's files, repository-relative, in byte order. */
+  files() {
+    return [...this.#entries.keys()].toSorted((a, b) => Buffer.compare(Buffer.from(a), Buffer.from(b)))
+  }
+  /** Whether `relative` (repository-relative) is a symbolic link in the tree. */
+  isLink(relative) {
+    return this.#entries.get(relative)?.mode === SYMLINK
+  }
+  /** The bytes of the regular file `relative` (repository-relative), at most `limit`; a symbolic link is refused. */
+  read(relative, limit) {
+    const entry = this.#entries.get(relative)
+    if (!entry) throw new Error(`Cannot open extractor input ${relative}`)
+    if (entry.mode === SYMLINK) throw new Error(`Not a regular file: ${relative}`)
+    try {
+      if (!this.#batch) {
+        this.#batch = new Batch(this.directory, this.tree)
+        readers.register(this, this.#batch, this)
+      }
+      return this.#batch.read(entry.blob, limit)
+    } catch (error) {
+      throw new Error(`Cannot read extractor input ${relative}: ${error instanceof Error ? error.message : String(error)}`, {cause: error})
+    }
+  }
+  /** Stops the reader reads started, if any; a later read starts another. */
+  close() {
+    if (!this.#batch) return
+    readers.unregister(this)
+    this.#batch.close()
+    this.#batch = void 0
+  }
+}
+// src/extractor/revision.ts
+/** Files and symlinks under `directory`, `/`-separated and relative to it, without following symlinked directories. */
+function walk(directory, prefix = '') {
+  return readdirSync(directory, {withFileTypes: true}).flatMap(entry => {
+    const name = `${prefix}${entry.name}`
+    if (entry.isDirectory()) return walk(join(directory, entry.name), `${name}/`)
+    else if (entry.isFile() || entry.isSymbolicLink()) return [name]
+    else return []
+  })
+}
+/** What Git lists in the checkout directory `directory`, relative to it: tracked files and untracked ones it doesn't ignore. */
+function listed(directory) {
+  return execFileSync('git', ['-c', 'core.fsmonitor=false', 'ls-files', '-z', '--cached', '--others', '--exclude-standard'], {
+    cwd: directory,
+    encoding: 'utf8',
+    maxBuffer: MAX_GIT_LISTING_BYTES,
+    stdio: ['ignore', 'pipe', 'pipe'],
+  })
+    .split('\0')
+    .filter(name => {
+      if (!name || name.endsWith('/')) return false
+      try {
+        const stat = lstatSync(join(directory, name))
+        return stat.isFile() || stat.isSymbolicLink()
+      } catch {
+        return false
+      }
+    })
+}
+/** A revision's files when the runner gave no listing: a copy's walked, or Git's list of a checkout's. */
+function unlistedFiles(mode, root) {
+  return mode === 'materialized' ? walk(root) : listed(root)
+}
+/** The revision's own files the runner listed in `file` (`repository.files.file`): a JSON array of paths. */
+function listedBefore(file) {
+  const names = JSON.parse(readFileSync(file, 'utf8'))
+  if (!Array.isArray(names) || !names.every(name => typeof name === 'string')) throw new TypeError(say('fileListNotPaths', {file}))
+  return names
+}
+/** The paths among `names` that stay within the repository, normalized as reads name them. */
+function normalized(names) {
+  return new Set(
+    names.flatMap(name => {
+      try {
+        return [repositoryPath('', name)]
+      } catch {
+        return []
+      }
+    }),
+  )
+}
+/** The files of the revision a request examines, and their reads. */
+var Revision = class {
+  #repository
+  #root
+  #objects
+  #names
+  #directories
+  /** The revision `repository` gives, whose directory on disk `root` returns (or fails, without one). */
+  constructor(repository, root) {
+    this.#repository = repository
+    this.#root = root
+  }
+  /** Whether the revision is a commit given as Git objects, with nothing on disk. */
+  get objects() {
+    return this.#repository().mode === GIT_OBJECTS
+  }
+  /**
+   * The revision's own files, repository-relative, with the build outputs the definition declares: what `files()`
+   * lists, before it narrows them to the project and the scope.
+   */
+  names() {
+    const repository = this.#repository()
+    const listing = repository.files?.file
+    let own
+    if (listing) own = listedBefore(listing)
+    else if (this.objects) own = this.#gitObjects().files()
+    else own = unlistedFiles(repository.mode, this.#root())
+    return [...own, ...(repository.buildOutputs ?? [])]
+  }
+  /** The examined commit's Git objects, in `git-objects` mode (`repository.git`), opened once. */
+  #gitObjects() {
+    const git = this.#repository().git
+    if (!git) throw new TypeError('A git-objects request names no repository.git')
+    return (this.#objects ??= new GitObjects(git.directory, git.tree))
+  }
+  /** Whether `path` (repository-relative) is within the scope this revision's request holds, when it holds one. */
+  #withinScope(path) {
+    const scope = this.#repository().scope
+    return !scope || inDeclaredScope(scope, path)
+  }
+  /** `relative`, a path in the project `project`, as a repository-relative path within the declared scope. */
+  #inScope(project, relative) {
+    const path = repositoryPath(project, relative)
+    const scope = this.#repository().scope
+    if (scope && !inDeclaredScope(scope, path))
+      throw new RangeError(
+        `The extractor read ${path}, outside its declared scope (${scope.join(', ')}); declare it in the definition's scope`,
+      )
+    return path
+  }
+  /** The revision's own files, repository-relative and normalized, read once. */
+  #listedNames() {
+    return (this.#names ??= normalized(this.names()))
+  }
+  /** The folders holding the revision's own files within the declared scope, repository-relative, read once. */
+  #listedDirectories() {
+    if (!this.#directories) {
+      this.#directories = /* @__PURE__ */ new Set()
+      const scope = this.#repository().scope
+      for (const name of this.#listedNames()) {
+        if (scope && !inDeclaredScope(scope, name)) continue
+        for (let slash = name.indexOf('/'); slash >= 0; slash = name.indexOf('/', slash + 1)) this.#directories.add(name.slice(0, slash))
+      }
+    }
+    return this.#directories
+  }
+  /** Whether `prefix` (repository-relative) is a link in the revision, never followed: in its tree, or on disk. */
+  #isLink(prefix) {
+    if (this.objects) return this.#gitObjects().isLink(prefix)
+    try {
+      return lstatSync(join(this.#root(), ...prefix.split('/'))).isSymbolicLink()
+    } catch {
+      return false
+    }
+  }
+  /**
+   * Refuses `path` (repository-relative) when a folder on its way is a symbolic link or junction, as the Rust SDK
+   * refuses one: a link is never followed. A link at `path` itself is one of the revision's files, and isn't followed.
+   */
+  #noLinkOnTheWay(path, relative) {
+    for (let slash = path.indexOf('/'); slash >= 0; slash = path.indexOf('/', slash + 1))
+      if (this.#isLink(path.slice(0, slash))) throw new Error(`Extractor input may not traverse symlinks: ${relative}`)
+  }
+  /** Whether `relative`, a path in the project `project`, is a file or folder of the revision: see `Request.exists`. */
+  exists(project, relative) {
+    const path = repositoryPath(project, relative)
+    if (!path || path === project) return true
+    const declared = this.#repository().declaredScope
+    if (declared && !this.#withinScope(path) && withinDeclared(declared, path)) return false
+    this.#inScope(project, relative)
+    this.#noLinkOnTheWay(path, relative)
+    return this.#listedNames().has(path) || this.#listedDirectories().has(path)
+  }
+  /** Whether `relative`, a path in the project `project`, is a folder of the revision: see `Request.isDir`. */
+  isDir(project, relative) {
+    const path = repositoryPath(project, relative)
+    if (!path) return true
+    this.#noLinkOnTheWay(path, relative)
+    return !this.#isLink(path) && this.#listedDirectories().has(path)
+  }
+  /**
+   * The runner's copy of the revision's files with no links in it (`repository.linkFree.root`), for a definition that
+   * declares `extractor.linkFree` for this operating system: read there by path, which no link can redirect.
+   */
+  #linkFree() {
+    const root = this.#repository().linkFree?.root
+    if (root === void 0) return void 0
+    if (!isAbsolute(root)) throw new TypeError(`The extractor request's repository.linkFree.root must be absolute, not ${root}`)
+    return root
+  }
+  /** The bytes of `relative`, a file of the revision in the project `project`, at most `limit`: see `Request.readBytes`. */
+  read(project, relative, limit) {
+    const path = this.#inScope(project, relative)
+    const copy = this.objects ? void 0 : this.#linkFree()
+    if (!this.objects && !copy) beneath(this.#root(), path, relative)
+    if (!this.#listedNames().has(path))
+      throw new Error(`${path} is not a file of the examined revision (it doesn't exist, or Git ignores it)`)
+    if (this.objects) return this.#gitObjects().read(path, limit)
+    return readBeneath(copy ?? this.#root(), path, relative, limit)
+  }
 }
 // src/extractor/token-classes.ts
 /** The classes a table's `classes` ranges name, besides its scripts. */
@@ -3192,42 +3909,13 @@ function within(directory, project) {
   if (!project) return directory
   return `${directory}${directory.endsWith('/') || (sep === '\\' && directory.endsWith('\\')) ? '' : sep}${project.split('/').join(sep)}`
 }
-/** Files and symlinks under `directory`, `/`-separated and relative to it, without following symlinked directories. */
-function walk(directory, prefix = '') {
-  return readdirSync(directory, {withFileTypes: true}).flatMap(entry => {
-    const name = `${prefix}${entry.name}`
-    if (entry.isDirectory()) return walk(join(directory, entry.name), `${name}/`)
-    return entry.isFile() || entry.isSymbolicLink() ? [name] : []
-  })
-}
-/** What Git lists in the checkout directory `directory`, relative to it: tracked files and untracked ones it doesn't ignore. */
-function listed(directory) {
-  return execFileSync('git', ['-c', 'core.fsmonitor=false', 'ls-files', '-z', '--cached', '--others', '--exclude-standard'], {
-    cwd: directory,
-    encoding: 'utf8',
-    maxBuffer: 1073741824,
-    stdio: ['ignore', 'pipe', 'pipe'],
-  })
-    .split('\0')
-    .filter(name => {
-      if (!name || name.endsWith('/')) return false
-      try {
-        const stat = lstatSync(join(directory, name))
-        return stat.isFile() || stat.isSymbolicLink()
-      } catch {
-        return false
-      }
-    })
-}
-/** A revision's files when the runner gave no listing: a copy's walked, or Git's list of a checkout's. */
-function unlistedFiles(mode, root) {
-  return mode === 'materialized' ? walk(root) : listed(root)
-}
-/** The revision's own files the runner listed in `file` (`repository.files.file`): a JSON array of paths. */
-function listedBefore(file) {
-  const names = JSON.parse(readFileSync(file, 'utf8'))
-  if (!Array.isArray(names) || !names.every(name => typeof name === 'string')) throw new TypeError(say('fileListNotPaths', {file}))
-  return names
+/** `path` without a leading `./` or a trailing `/`, as an anchor or a missing input is named. */
+function trimmed(path) {
+  let start = 0
+  while (path.startsWith('./', start)) start += 2
+  let end = path.length
+  while (end > start && path[end - 1] === '/') end--
+  return path.slice(start, end)
 }
 /**
  * The extractor request: the protocol's JSON object, with accessors. `request.repository.root` and the rest of the
@@ -3237,6 +3925,10 @@ var Request = class {
   #read
   #value
   #files
+  #revision = new Revision(
+    () => this.repository,
+    () => this.repositoryRoot,
+  )
   /** The request `value`; without one, the request on stdin, read the first time it is used. */
   constructor(value) {
     this.#value = value
@@ -3291,20 +3983,56 @@ var Request = class {
    * definition declares (`repository.buildOutputs`), even where Git ignores it. The runner lists them before any
    * prepare step runs (`repository.files`), so they are the same in every workspace mode, and installed dependencies
    * and generated files are never among them, though they stay on disk to read by path. List the revision's files
-   * with this rather than walking `root` or running `git ls-files` yourself, which fails in a copy.
+   * with this rather than walking `root` or running `git ls-files` yourself, which fails in a copy. A commit the runner
+   * gives as Git objects (`repository.mode` `git-objects`), with no `root`, is listed from its tree, and
+   * {@link Request.readBytes} and {@link Request.readText} read its files from the same objects.
    */
   files() {
-    const root = this.repositoryRoot
-    const listing = this.repository.files?.file
-    const names = [
-      ...(listing ? listedBefore(listing) : unlistedFiles(this.repository.mode, root)),
-      ...(this.repository.buildOutputs ?? []),
-    ]
+    const names = this.#revision.names()
     const scope = this.repository.scope
     const prefix = this.project ? `${this.project}/` : ''
     const inScope = path => !scope || scope.some(entry => path === entry || path.startsWith(`${entry}/`))
     const files = names.filter(path => path.startsWith(prefix) && inScope(path)).map(path => path.slice(prefix.length))
     return [...new Set(files)].toSorted(byBytes)
+  }
+  /**
+   * `relative`, a path in the project, as a repository-relative `/`-separated path: `..` may leave the project, but
+   * never the repository.
+   */
+  repositoryPath(relative) {
+    return repositoryPath(this.project, relative)
+  }
+  /**
+   * The bytes of `relative`, a file of the revision (a path in the project, `/`-separated), at most `maxBytes`. It is
+   * never read through a symlink, and only when it is one of the revision's own files ({@link Request.files}, with the
+   * build outputs the definition declares): within the declared scope, and among its files (a file Git ignores in a
+   * checkout isn't one). A commit the runner gives as Git objects (`repository.mode` `git-objects`), with nothing on
+   * disk, is read from those objects, where a symbolic link is listed but never read and a submodule isn't a file. When
+   * the definition declares `extractor.linkFree` for this operating system, the file is read from the runner's copy
+   * with no links in it (`repository.linkFree.root`), where a link the revision holds reads as absent. Without it, on
+   * Windows a link or junction in the revision is refused, but one another process swaps in while the file is opened
+   * isn't caught, as Node can't open a file relative to its folder there: declare `linkFree: ["windows"]` to rule it
+   * out. The error says why a path is refused, or why the file can't be read, such as holding more than `maxBytes`.
+   */
+  readBytes(relative, maxBytes = MAX_READ_BYTES) {
+    if (!Number.isSafeInteger(maxBytes) || maxBytes < 0)
+      throw new RangeError(`maxBytes must be a whole number of bytes, 0 or more: ${String(maxBytes)}`)
+    return this.#revision.read(this.project, relative, maxBytes)
+  }
+  /**
+   * `relative`, a UTF-8 file of the revision (a path in the project, at most 32 MiB), read as {@link Request.readBytes}
+   * reads it. A leading byte order mark is kept; a file that isn't UTF-8 is an error.
+   */
+  readText(relative) {
+    const data = this.readBytes(relative)
+    try {
+      return new TextDecoder('utf-8', {
+        fatal: true,
+        ignoreBOM: true,
+      }).decode(data)
+    } catch (error) {
+      throw new Error(`Cannot read UTF-8 extractor input ${relative}`, {cause: error})
+    }
   }
   /** `files()`, listed once for the subject checks. */
   #listing() {
@@ -3327,19 +4055,73 @@ var Request = class {
     return exists
   }
   /**
+   * Whether `relative`, a path in the project, is a file of the revision or a folder holding some, as the Rust SDK's
+   * `Context::exists` tells. What it allows:
+   * - The path is read lexically: `.` and `..` segments resolve, so it may leave the project, but never the repository;
+   *   a path out of the repository is an error.
+   * - Links are never followed: a symbolic link or junction at the path itself is one of the revision's files, and one
+   *   at any folder on the way is refused, with an error.
+   * - It answers from the revision's own files (`files()` across the repository, with the declared build outputs), and
+   *   only within the declared scope, where a path outside it is an error, not absence. A path the scope's globs cover
+   *   that this revision doesn't have is absent, as `subjectExists()` reads one. The project itself always exists.
+   *
+   * It records no anchor: {@link Request.subjectFound} does, for a check an extractor makes itself.
+   */
+  exists(relative) {
+    return this.#revision.exists(this.project, relative)
+  }
+  /**
+   * Whether `relative`, a path in the project, is a folder holding some of the revision's own files within the declared
+   * scope, as the Rust SDK's `Context::is_dir` tells. It allows what {@link Request.exists} allows: the path may leave
+   * the project but never the repository, and links are never followed (a link at the path itself is no folder, and one
+   * at any folder on the way is refused).
+   */
+  isDir(relative) {
+    return this.#revision.isDir(this.project, relative)
+  }
+  /**
+   * Records `anchor`, an anchor of the subject the extractor checked itself (with rules `subjectExists()` and
+   * `subjectMatches()` don't have, such as a path read lexically with {@link Request.exists}), as they record theirs:
+   * toward the extraction's `presence`, and as a missing input when it doesn't `exist` and no anchor does. It is the
+   * Rust SDK's `Context::subject_found`. Check that `anchor` is one the extractor may read first, as they do: with
+   * {@link Request.exists}, it may leave the project but never the repository, and no link on its way is followed.
+   */
+  subjectFound(anchor, exists) {
+    recordAnchor(trimmed(anchor), exists)
+  }
+  /**
    * `subjectExists()` for a glob anchor: whether `pattern` (`*` within a folder, `**` across folders, `?` one
-   * character) matches one of the project's `files()`. One that matches none is a missing input when no anchor exists.
+   * character) matches one of `files`, by default the project's `files()`. One that matches none is a missing input when no anchor exists.
    * Like a path anchor, a pattern without a wildcard outside a declared scope is an error; one with a wildcard is
    * matched within the scope.
    */
-  subjectMatches(pattern) {
+  subjectMatches(pattern, files = this.#listing()) {
     const name = anchorName(pattern, {glob: true})
     requireInScope(name, this.project, this.repository, {glob: true})
-    const files = this.#listing()
     const expression = globExpression(name)
     const matches = files.some(file => expression.test(file))
     recordAnchor(name, matches)
     return matches
+  }
+  /**
+   * `subjectMatches()` for alternative globs an extractor discovers its subject with when its inputs don't name it,
+   * such as one glob for `.csproj` files and one for `.fsproj` files: whether any matches one of `files` (by default, the project's `files()`).
+   * Those that match are the anchors, so an alternative the revision doesn't use isn't recorded as missing; when none
+   * matches, every one is. An alternative without a wildcard outside a declared scope isn't one this extractor can
+   * check, so it is left out, and it is an error only when every one is.
+   */
+  subjectMatchesAny(patterns, files = this.#listing()) {
+    const {anchors, matched} = alternatives(patterns.map(trimmed), this.project, this.repository, files)
+    for (const pattern of anchors) this.subjectMatches(pattern, files)
+    return matched
+  }
+  /**
+   * Records a declared input the examined revision lacks (a path that doesn't exist, or a glob that matches no file),
+   * which `result()` adds to the extraction's `missingInputs`, whatever its `presence`: the revision predates it, or it
+   * was removed, so the extraction describes the revision without it and says so rather than failing.
+   */
+  missingInput(input) {
+    recordMissingInput(trimmed(input))
   }
   /** The project's directory where its dependencies (`node_modules`, a virtualenv) are installed, if anywhere. */
   get checkout() {

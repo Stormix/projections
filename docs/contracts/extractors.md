@@ -139,11 +139,14 @@ it as read-only: extractors must not write to it. Container isolation and
 A built-in extractor that only reads files through the SDK declares
 `access: files` in its descriptor. The runner can then serve it directly from
 Git objects, where `Context::root` is unavailable (calling it panics and names
-the extractor). All other extractors use `access: checkout`. A custom
-extractor's definition can declare `extractor.access: "files"` too: it then runs
-in place or in a temporary copy of another commit, never in a workspace, and
-nothing prepares it, so `repository.checkout` is absent. The copy still links
-the user's installed packages for the extractor's own imports.
+the extractor). The TypeScript, Python and Go SDKs read such a commit too:
+`request.files()` lists its tree, and their file reads (`request.readText()`,
+`request.read_text()`, `Request.ReadText`) read its blobs. All other extractors
+use `access: checkout`. A custom extractor's definition can declare
+`extractor.access: "files"` too: it then runs in place or in a temporary copy of
+another commit, never in a workspace, and nothing prepares it, so
+`repository.checkout` is absent. The copy still links the user's installed
+packages for the extractor's own imports.
 
 **Breaking changes in v0** (before any public deployment): `repository.mode` is
 now required; `repository.root` is omitted in `git-objects` mode; the working

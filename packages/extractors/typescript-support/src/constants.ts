@@ -1,5 +1,8 @@
-/** Where the helper's options (`--only`) start in `process.argv`: after Node.js, the helper, the extractor and the checkout. */
-export const HELPER_OPTIONS_START = 4
+/**
+ * Where the checkout is in `process.argv`, after Node.js, the helper and the extractor: when it is given, the helper's
+ * options (`--only`) follow it, else they start there.
+ */
+export const HELPER_CHECKOUT_ARGUMENT = 3
 
 /** TypeScript's "Cannot find module '{0}' or its corresponding type declarations." */
 export const TS_CANNOT_FIND_MODULE = 2307

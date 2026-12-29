@@ -1,6 +1,7 @@
 // What an extractor found of its subject, what the projection describes (a workflow, a manifest, a schema file):
-// `request.subjectExists()` and `request.subjectMatches()` record each anchor they check, and `extraction()` reports
-// the result as `presence` and `missingInputs`. The Python module and the Rust SDK (`Context::subject_exists`) do the
+// `request.subjectExists()`, `request.subjectMatches()` and `request.subjectMatchesAny()` record each anchor they check,
+// `request.missingInput()` each declared input the revision lacks, and `extraction()` reports the result as `presence`
+// and `missingInputs`. The Python module and the Rust SDK (`Context::subject_exists`) do the
 // same, and packages/schemas/fixtures/sdk/protocol.json holds the helpers to it.
 import {AsyncLocalStorage} from 'node:async_hooks'
 import {quoted, say} from './messages.ts'
@@ -16,7 +17,7 @@ export function byBytes(a: string, b: string): number {
   return Buffer.compare(Buffer.from(a), Buffer.from(b))
 }
 
-const freshSubject = () => ({checked: false, found: false, missing: new Set<string>()})
+const freshSubject = () => ({checked: false, found: false, missing: new Set<string>(), inputs: new Set<string>()})
 const defaultSubject = freshSubject()
 const subjects = new AsyncLocalStorage<ReturnType<typeof freshSubject>>()
 const currentSubject = () => subjects.getStore() ?? defaultSubject
@@ -60,12 +61,43 @@ export interface Scopes {
  * holds it, the latter matched as the runner matches its globs, so an anchor a glob declares is absent at a revision
  * that lacks it. A pattern (`glob`) with a wildcard is matched within the listed scope instead.
  */
-export function requireInScope(name: string, project: string, {scope, declaredScope}: Scopes, {glob = false} = {}): void {
-  if (!name || !scope || (glob && /[*?]/u.test(name))) return
+export function requireInScope(name: string, project: string, scopes: Scopes, {glob = false} = {}): void {
+  const outside = outsideScope(name, project, scopes, {glob})
+  if (outside !== undefined) throw new RangeError(outside)
+}
+
+/** Why `requireInScope` fails for the anchor `name`, or `undefined` when it's in the scope. */
+export function outsideScope(name: string, project: string, {scope, declaredScope}: Scopes, {glob = false} = {}): string | undefined {
+  if (!name || !scope || (glob && /[*?]/u.test(name))) return undefined
   const repositoryPath = project ? `${project}/${name}` : name
-  if (scope.some(entry => repositoryPath === entry || repositoryPath.startsWith(`${entry}/`))) return
-  if (declaredScope && withinDeclared(declaredScope, repositoryPath)) return
-  throw new RangeError(say('anchorOutsideScope', {anchor: quoted(repositoryPath), scope: (declaredScope ?? scope).join(', ')}))
+  if (scope.some(entry => repositoryPath === entry || repositoryPath.startsWith(`${entry}/`))) return undefined
+  if (declaredScope && withinDeclared(declaredScope, repositoryPath)) return undefined
+  return say('anchorOutsideScope', {anchor: quoted(repositoryPath), scope: (declaredScope ?? scope).join(', ')})
+}
+
+/**
+ * Of alternative globs a subject is discovered by, those outside the scope left out unless every one is (one that isn't
+ * a valid anchor is still an error): the `anchors` to check, those that match one of `files`, else every one, and
+ * whether any `matched`.
+ */
+export function alternatives(
+  patterns: readonly string[],
+  project: string,
+  scopes: Scopes,
+  files: readonly string[],
+): {anchors: string[]; matched: boolean} {
+  const reachable = patterns.filter(pattern => outsideScope(anchorName(pattern, {glob: true}), project, scopes, {glob: true}) === undefined)
+  const checked = reachable.length ? reachable : [...patterns]
+  const matching = checked.filter(pattern => {
+    const expression = globExpression(pattern)
+    return files.some(file => expression.test(file))
+  })
+  return {anchors: matching.length ? matching : checked, matched: matching.length > 0}
+}
+
+/** Records a declared input the revision lacks, which the extraction names in `missingInputs` whatever its presence. */
+export function recordMissingInput(input: string): void {
+  currentSubject().inputs.add(input)
 }
 
 /** Records that the anchor `name` of the subject exists, or doesn't. */
@@ -97,17 +129,20 @@ export function globExpression(pattern: string): RegExp {
 /**
  * `document` with what the extractor found of its subject: when none of the anchors it checked exists, or `document`
  * reports `presence: absent` itself, the anchors it lacks added to `missingInputs` (their union with those it gives, in
- * byte order); once one exists, those checked beside it aren't missing. When it checked any and `document` doesn't
+ * byte order); once one exists, those checked beside it aren't missing. The declared inputs `missingInput()` recorded
+ * are added whatever the presence. When it checked any and `document` doesn't
  * report `presence` itself, `presence`: `absent` when none exists, else `present`. A `missingInputs` that isn't an
  * array of strings is left as given, for the runner to report. Fails when none exists but `document` has items: an
  * absent subject has none.
  */
 export function withSubject(document: Record<string, unknown>): Record<string, unknown> {
   const subject = currentSubject()
-  if (subject.missing.size && (!subject.found || document.presence === 'absent')) {
+  const anchors = !subject.found || document.presence === 'absent' ? [...subject.missing] : []
+  const missing = [...subject.inputs, ...anchors]
+  if (missing.length) {
     const given = document.missingInputs
     if (given === undefined || isStrings(given)) {
-      document.missingInputs = [...new Set([...(given ?? []), ...subject.missing])].toSorted(byBytes)
+      document.missingInputs = [...new Set([...(given ?? []), ...missing])].toSorted(byBytes)
     }
   }
   if (subject.checked && document.presence === undefined) {

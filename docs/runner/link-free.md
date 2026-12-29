@@ -53,6 +53,9 @@ the extractor may read (the listed files within `repository.scope`, and
 revision's files there by path, which no link can redirect; run tools in
 `repository.root`. It's absent when the definition doesn't name the runner's
 operating system, and in `git-objects` mode, where nothing is on disk. The Java
-SDK's `Request.readBytes` and `Request.readText`, and the PHP SDK's
-`Request::readBytes` and `Request::readText`, read from it when it's present
-([the request](../contracts/extractors.md)).
+SDK's `Request.readBytes` and `Request.readText`, the PHP SDK's
+`Request::readBytes` and `Request::readText`, and the TypeScript SDK's
+`request.readBytes` and `request.readText` read from it when it's present
+([the request](../contracts/extractors.md)). On Windows the TypeScript SDK can't
+otherwise rule out a junction another process swaps in during a read, so a
+TypeScript extractor that reads files there declares `linkFree: ["windows"]`.

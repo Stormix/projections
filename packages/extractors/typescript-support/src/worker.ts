@@ -4,12 +4,15 @@ import {parseJson} from './json/parse.js'
 import {validateDefinition} from './json/definition.js'
 import type {ExtractorRequest} from './types.js'
 import {collectBuiltin} from './catalog.js'
-import {DECIMAL, HELPER_OPTIONS_START, MAX_REQUEST_BYTES, MINIMUM_NODE} from './constants.js'
+import {DECIMAL, HELPER_CHECKOUT_ARGUMENT, MAX_REQUEST_BYTES, MINIMUM_NODE} from './constants.js'
 import {onlyOption} from './options.js'
 import {workerIds} from './ids.js'
-import {record} from './shared.js'
+import {record, strings} from './shared.js'
 import {failureOf} from './report.js'
 import {revisionFiles} from './listing.js'
+
+/** What the helper fails with for a request it can't read. */
+const INVALID_REQUEST = 'Invalid extractor worker request'
 
 async function main(): Promise<void> {
   const major = Number.parseInt(process.versions.node, DECIMAL)
@@ -42,9 +45,8 @@ async function main(): Promise<void> {
     (repository.mode !== undefined &&
       repository.mode !== 'materialized' &&
       repository.mode !== 'in-place' &&
-      repository.mode !== 'workspace') ||
-    typeof repository.root !== 'string' ||
-    !path.isAbsolute(repository.root) ||
+      repository.mode !== 'workspace' &&
+      repository.mode !== 'git-objects') ||
     typeof revision.commit !== 'string' ||
     (revision.kind !== 'commit' && revision.kind !== 'working-tree') ||
     typeof revision.ref !== 'string' ||
@@ -54,31 +56,63 @@ async function main(): Promise<void> {
     (repository.project !== undefined &&
       (typeof repository.project !== 'string' || path.isAbsolute(repository.project) || repository.project.split(/[\\/]/u).includes('..')))
   ) {
-    throw new Error('Invalid extractor worker request')
+    throw new Error(INVALID_REQUEST)
   }
-  // The definition's project is the root the helper sees: its paths and inputs are relative to it.
-  const root = repository.project ? path.join(repository.root, repository.project) : repository.root
+  if (repository.scope !== undefined && !strings(repository.scope)) {
+    throw new Error(INVALID_REQUEST)
+  }
+  const examined: ExtractorRequest['repository']['revision'] = {
+    commit: revision.commit,
+    kind: revision.kind,
+    ref: revision.ref,
+    dirty: revision.dirty,
+  }
+  let given: ExtractorRequest['repository']
+  let files: string[]
+  if (repository.mode === 'git-objects') {
+    // A commit the runner gives as Git objects has no directory on disk: a built-in that reads it lists its tree and
+    // reads its files through the request, as the SDK's request does, in the project and within the scope.
+    const git = record(repository.git, 'repository.git')
+    if (repository.root !== undefined || typeof git.directory !== 'string' || typeof git.tree !== 'string') {
+      throw new Error(INVALID_REQUEST)
+    }
+    given = {
+      mode: 'git-objects',
+      git: {directory: git.directory, tree: git.tree},
+      ...(repository.project ? {project: repository.project} : {}),
+      ...(repository.scope ? {scope: repository.scope} : {}),
+      revision: examined,
+    }
+    files = []
+  } else if (typeof repository.root === 'string' && path.isAbsolute(repository.root)) {
+    // The definition's project is the root the helper sees: its paths and inputs are relative to it.
+    const root = repository.project ? path.join(repository.root, repository.project) : repository.root
+    const mode = repository.mode ?? 'materialized'
+    given = {mode, root, revision: examined}
+    files = await revisionFiles(repository.root, root, mode)
+  } else {
+    throw new Error(INVALID_REQUEST)
+  }
   const request: ExtractorRequest = {
     protocolVersion: 0,
     projection: {id: definition.id, definition},
-    repository: {
-      mode: repository.mode ?? 'materialized',
-      root,
-      revision: {commit: revision.commit, kind: revision.kind, ref: revision.ref, dirty: revision.dirty},
-    },
+    repository: given,
     capabilities: {trusted: capabilities.trusted, network: capabilities.network},
   }
-  const checkout = process.argv[3]
-  if (typeof checkout !== 'string' || !path.isAbsolute(checkout) || !(await stat(checkout)).isDirectory()) {
-    throw new Error('Usage: extractor.mjs <extractor> <absolute repository checkout>')
+  // The checkout whose installed packages a built-in that resolves them reads: none for a commit read from Git objects,
+  // or under container isolation.
+  const [checkout, ...after] = process.argv.slice(HELPER_CHECKOUT_ARGUMENT)
+  const checkedOut = checkout !== undefined && !checkout.startsWith('--')
+  const options = checkedOut ? after : process.argv.slice(HELPER_CHECKOUT_ARGUMENT)
+  if (checkedOut && (!path.isAbsolute(checkout) || !(await stat(checkout)).isDirectory())) {
+    throw new Error('Usage: extractor.mjs <extractor> [<absolute repository checkout>]')
   }
-  const toolchain = {checkout: await realpath(checkout)}
   const extraction = await collectBuiltin({
     extractor,
     input: request,
-    files: await revisionFiles(repository.root, root, request.repository.mode),
-    toolchain,
-    only: onlyOption(process.argv.slice(HELPER_OPTIONS_START)),
+    files,
+    ...(checkedOut ? {toolchain: {checkout: await realpath(checkout)}} : {}),
+    only: onlyOption(options),
   })
   // Decoding, normalization and hashing belong solely to the native CLI's Engine.
   // Application code an extractor loads may leave timers or sockets open; the

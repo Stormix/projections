@@ -290,5 +290,5 @@ test('the helper rejects extractors that run natively and invalid invocations', 
   assert.match(native.stderr, /The Node extractor helper does not implement code-statistics/u)
   const relative = await runHelper('typescript-public-api', request('typescript-public-api', root), 'relative/checkout')
   assert.equal(relative.status, 1)
-  assert.match(relative.stderr, /Usage: extractor\.mjs <extractor> <absolute repository checkout>/u)
+  assert.match(relative.stderr, /Usage: extractor\.mjs <extractor> \[<absolute repository checkout>\]/u)
 })
