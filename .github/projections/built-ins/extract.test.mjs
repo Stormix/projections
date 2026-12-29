@@ -193,6 +193,37 @@ test("each kind a built-in's golden outputs hold is a row with its renderer's de
   )
 })
 
+test('a built-in whose declared library holds its goldens takes its kinds from them, extractions only', () => {
+  const library = 'packages/extractors/sdk-x/routes'
+  const files = {
+    ...catalog,
+    '.built-ins/extractors/routes.yaml': `parts:\n  extractors/routes:\n    library: [${library}]\n`,
+    [`${library}/src/test/resources/routes/fixtures/goldens/app.json`]: JSON.stringify({
+      entities: [{id: 'a', kind: 'route'}],
+      relationships: [],
+    }),
+    // A failure report is a golden too, but holds no kinds.
+    [`${library}/src/test/resources/routes/fixtures/goldens/broken.json`]: JSON.stringify({failure: {summary: 'no'}}),
+    // A golden of another built-in's library, or a fixture outside `goldens`, isn't this one's.
+    'packages/extractors/sdk-x/other/src/test/resources/fixtures/goldens/other.json': JSON.stringify({
+      entities: [{id: 'o', kind: 'other'}],
+      relationships: [],
+    }),
+    [`${library}/src/test/resources/routes/fixtures/revisions/app.json`]: JSON.stringify({
+      entities: [{id: 'x', kind: 'input'}],
+      relationships: [],
+    }),
+  }
+  const {entities} = extraction(builtIns(revision(files)))
+  const routes = entities.find(entity => entity.id === 'api/routes')
+  assert.deepEqual(routes.data.goldens, [`${library}/src/test/resources/routes/fixtures/goldens/app.json`])
+  assert.deepEqual(routes.data.entityKinds, ['route'])
+  assert.deepEqual(
+    entities.filter(entity => entity.id.startsWith('api/routes/')).map(entity => entity.id),
+    ['api/routes/entities:route'],
+  )
+})
+
 test('a kind its renderer declares nothing for has no entry, and its extractor lists it', () => {
   const files = {
     ...catalog,
