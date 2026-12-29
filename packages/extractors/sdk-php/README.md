@@ -160,6 +160,7 @@ package of its own, and a program the CLI runs until they publish to Packagist
 | --- | --- | --- |
 | [`php-public-api`](../php-public-api/README.md) | [`githubnext/projections-php-api`](php-api/README.md), `GitHubNext\Projections\PhpApi` | [`cmd/php-public-api/main.php`](cmd/php-public-api/main.php) |
 | [`laravel-schema`](../laravel-schema/README.md) | [`githubnext/projections-laravel`](laravel/README.md), `GitHubNext\Projections\Laravel\Schema` | [`cmd/laravel-schema/main.php`](cmd/laravel-schema/main.php) |
+| [`laravel-routes`](../laravel-routes/README.md) | [`githubnext/projections-laravel`](laravel/README.md), `GitHubNext\Projections\Laravel\Routes` | [`cmd/laravel-routes/main.php`](cmd/laravel-routes/main.php) |
 
 Neither the libraries nor the programs are in the SDK's package.
 

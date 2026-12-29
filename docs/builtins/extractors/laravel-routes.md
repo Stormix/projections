@@ -1,11 +1,11 @@
 # Laravel routes
 
-This extractor reads a Laravel application's route files directly and lists
-every route they declare: its HTTP verbs, path, controller action, name and the
-middleware it goes through, as `php artisan route:list` would print them. When
-you compare two revisions in a pull request, it answers a simple question: which
-URLs does this change add, remove, send somewhere else, or put behind different
-middleware?
+This extractor reads a Laravel application's route files as text, with its own
+PHP reader written in PHP, without running them, and lists every route they
+declare: its HTTP verbs, path, controller action, name and the middleware it
+goes through, as `php artisan route:list` would print them. When you compare two
+revisions in a pull request, it answers a simple question: which URLs does this
+change add, remove, send somewhere else, or put behind different middleware?
 
 <!-- generated: facts -->
 
@@ -27,15 +27,34 @@ its `auth` middleware, a controller method being renamed or a middleware group
 gaining a member all show up as concrete changes.
 
 Because Projections evaluates the route files itself, the way Laravel's router
-does, it needs no PHP, no Composer, no `vendor/` directory, no database and no
-`--trust`. It runs quickly on any revision in your history, even old commits
-whose dependencies you no longer have.
+does, it needs no Composer, no `vendor/` directory, no database and no
+`--trust`, and never runs the application. It runs quickly on any revision in
+your history, even old commits whose dependencies you no longer have.
+
+It needs PHP 8.3 or newer on `PATH`, outside the repository, which runs its
+program with PHP's built-in extensions alone (`php -n`); it installs nothing. A
+revision without route files or a routing registration needs no PHP.
 
 It only sees what the application's own route files declare, not routes a
 package registers (see [what it can't see](#what-it-cant-see)). Pair it with
 [`laravel-schema`](laravel-schema.md) to review your database alongside your
 routes, and [`composer-dependencies`](composer-dependencies.md) for the packages
 you depend on.
+
+## Requirements
+
+- **PHP 8.3 or newer** on `PATH`, outside the repository: `projections doctor`
+  checks it. Before this release it needed nothing; it moved to PHP so a team
+  extends it in the language it writes
+  ([0092](../../../.decisions/0092-built-ins-may-require-ecosystem-runtimes.md)).
+- **macOS and Windows** read the working tree from a copy with no links in it,
+  which the runner makes in a private directory, because PHP there can't tell a
+  file it opened from one a link led to. The copy holds the files in the
+  definition's scope, at most 50,000 files and 256 MiB
+  (`PROJECTIONS_MAX_COPY_BYTES`): narrow a larger revision with
+  `execution.scope`. A link it leaves out is named among the extraction's
+  limitations ([a copy with no links in it](../../runner/link-free.md)). On
+  Linux, and for a commit read from Git objects, it reads the revision directly.
 
 ## What it reads
 
@@ -138,13 +157,13 @@ are still listed, with the condition as written in the signature.
 
 ## Extending it with your conventions
 
-The built-in is composable: it is composed from the public
-[`laravel-routing`](../../../packages/extractors/laravel-routing/README.md)
-library. When your routes use `Route::macro`s of your own, such as
-`Route::healthCheck()` for a route every service has, teach the extractor each
-one as the PHP a call to it stands for; it is read in the call's group. You
-write this in a small typed program, run as a custom extractor, without forking
-the built-in; it keeps every route the built-in draws, under the same IDs. See
+The built-in is composable: it is composed from the public PHP library
+[`githubnext/projections-laravel`](../../../packages/extractors/sdk-php/laravel/README.md#routes).
+When your routes use `Route::macro`s of your own, such as `Route::healthCheck()`
+for a route every service has, teach the extractor each one as the PHP a call to
+it stands for; it is read in the call's group. You write this in a small PHP
+program, run as a custom extractor, without forking the built-in; it keeps every
+route the built-in draws, under the same IDs. See
 [Extending](../../../packages/extractors/laravel-routes/README.md#extending).
 
 ## What a comparison shows

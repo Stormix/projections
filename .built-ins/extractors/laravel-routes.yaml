@@ -1,7 +1,8 @@
 parts:
   extractors/laravel-routes:
-    library: [packages/extractors/laravel-routing]
-    entry: [packages/extractors/laravel-routes/src/lib.rs]
-    composition: defaults
-    conformance: packages/extractors/laravel-routing/tests/extend.rs
+    library: [packages/extractors/sdk-php/laravel/src]
+    entry: [packages/extractors/laravel-routes/src/lib.rs, packages/extractors/sdk-php/cmd/laravel-routes/main.php]
+    runtime: packages/extractors/php-runtime
+    composition: Routes\LaravelRoutes::defaults()
+    conformance: packages/extractors/sdk-php/laravel/tests/RoutesExtendTest.php
 pending: []

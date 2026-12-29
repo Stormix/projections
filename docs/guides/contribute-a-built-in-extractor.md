@@ -170,8 +170,8 @@ extractor SDK ([0018](../../.decisions/0018-integrations-as-extractors.md),
 Ruby, Elixir, PHP and Swift SDKs are in progress
 ([#1787](https://github.com/githubnext/projections/issues/1787) tracks them),
 and today's Rust readers for those ecosystems (`rails-routes`, `rails-schema`,
-`phoenix-routes`, `ecto-schema`, `laravel-routes` and `swift-public-api`) are
-moving to them, as `php-public-api` and `laravel-schema` have moved to PHP
+`phoenix-routes`, `ecto-schema` and `swift-public-api`) are moving to them, as
+`php-public-api`, `laravel-schema` and `laravel-routes` have moved to PHP
 ([`php-api`](../../packages/extractors/sdk-php/php-api/README.md) and
 [`laravel`](../../packages/extractors/sdk-php/laravel/README.md)). So if you're
 adding or changing an extractor for Ruby, Elixir, PHP or Swift:

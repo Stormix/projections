@@ -1,22 +1,23 @@
 //! `helpdesk/v1` and `v2` are a Laravel 11 helpdesk's routes a few changes apart, registered by `bootstrap/app.php`;
 //! `legacy` is a Laravel 10 application whose `RouteServiceProvider` registers its route files and whose `Http\Kernel`
 //! declares its middleware. The renderer scenario's fixtures are the golden extractions; regenerate them with
-//! `PROJECTIONS_UPDATE_GOLDEN=1 cargo test -p projections-extractor-laravel-routes`.
+//! `PROJECTIONS_UPDATE_GOLDEN=1 cargo test -p projections-extractor-laravel-routes`. Each extraction runs the built-in's
+//! program with this machine's PHP, as an extraction does.
 
-use projections_extractor_laravel_routes::collect;
+mod common;
+
+use projections_extractor_laravel_routes::{collect, programs, requires_trust};
+use projections_extractor_sdk::normalize_extraction;
 use projections_extractor_sdk::testing::{self, golden};
-use projections_extractor_sdk::{normalize_extraction, repository_files};
 use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
 
 fn fixtures() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures").canonicalize().unwrap()
+    projections_extractor_sdk::canonical(&Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures")).unwrap()
 }
 
 fn extract_diagnosed(root: &Path, inputs: Value) -> (Value, String) {
-    let files = repository_files(root).unwrap();
-    let definition = json!({"id": "routes", "extractor": "laravel-routes", "inputs": inputs});
-    let cx = testing::context(root, definition).with_files(files);
+    let cx = common::context(&projections_extractor_sdk::canonical(root).unwrap(), inputs);
     let extraction = testing::extract(&cx, collect).unwrap();
     (extraction, cx.diagnostics())
 }
@@ -401,4 +402,33 @@ fn a_route_whose_prefix_or_domain_is_computed_is_never_taken_for_another_at_its_
             "GET|HEAD /status  BController",
         ]
     );
+}
+
+#[test]
+fn it_runs_the_machines_php_and_needs_no_trust() {
+    let named: Vec<String> = programs(&json!({})).into_iter().map(|program| program.program).collect();
+    assert_eq!(named, ["php"]);
+    assert!(!requires_trust(&json!({"application": "apps/helpdesk"})));
+}
+
+/// A revision with no route file or registration is absent without PHP, as the program says it is: its anchors, the
+/// metadata and the limitations are the library's.
+#[test]
+fn a_revision_without_routes_is_absent_as_its_program_says() {
+    let empty = tempfile::tempdir().unwrap();
+    let root = projections_extractor_sdk::canonical(empty.path()).unwrap();
+    let without_php = common::context(&root, json!({})).with_environment(std::collections::BTreeMap::new());
+    let absent = testing::extract(&without_php, collect).unwrap();
+    assert_eq!(absent["presence"], "absent");
+    // A route file outside any Laravel application is the program's to read: it runs, and finds no application.
+    let tool = tempfile::tempdir().unwrap();
+    std::fs::create_dir_all(tool.path().join("tool/routes")).unwrap();
+    std::fs::write(
+        tool.path().join("tool/routes/web.php"),
+        "<?php\nRoute::get('/tool', ToolController::class);\n",
+    )
+    .unwrap();
+    let root = projections_extractor_sdk::canonical(tool.path()).unwrap();
+    let program = testing::extract(&common::context(&root, json!({})), collect).unwrap();
+    assert_eq!(absent, program);
 }

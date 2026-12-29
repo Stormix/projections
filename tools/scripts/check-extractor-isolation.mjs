@@ -43,6 +43,15 @@ const exceptions = new Map([
     "php-runtime finds the machine's PHP with python-support's lookup (resolve, repositories), which reads PATH and the Git directory's metadata and runs nothing; python-support's own tool runs are the Python built-ins'.",
   ],
   [
+    'laravel-routes:packages/extractors/php-runtime/src/lib.rs',
+    "Its one tool run is the machine's PHP, found on PATH outside the repository and run without php.ini (-n), running the built-in's program (githubnext/projections-laravel), which ships with Projections: " +
+      "with only the granted environment, it reads the revision's route files and routing registrations as text through the PHP SDK and runs nothing else. The loopback canary skips it for the same reason.",
+  ],
+  [
+    'laravel-routes:packages/extractors/python-support/src/lib.rs',
+    "php-runtime finds the machine's PHP with python-support's lookup (resolve, repositories), which reads PATH and the Git directory's metadata and runs nothing; python-support's own tool runs are the Python built-ins'.",
+  ],
+  [
     'laravel-schema:packages/extractors/php-runtime/src/lib.rs',
     "Its one tool run is the machine's PHP, found on PATH outside the repository and run without php.ini (-n), running the built-in's program (githubnext/projections-laravel), which ships with Projections: with only the granted environment, it reads the revision's migrations and schema dumps as text through the PHP SDK and runs nothing else. The loopback canary skips it for the same reason.",
   ],

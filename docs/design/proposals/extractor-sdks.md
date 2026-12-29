@@ -1809,12 +1809,17 @@ reads an ecosystem's source or runs its toolchain moves to its ecosystem's SDK
    Central is approved.
 2. **Ruby and Elixir**: `rails-routes`, `rails-schema`, `phoenix-routes` and
    `ecto-schema`. A team's routing helper is a `Method` (`rails-routing`) or a
-   `Macro` (`phoenix-routing`) inside today's Rust evaluator; in a Ruby or
-   Elixir extractor it is code in the team's own language, between the
-   evaluator's stages. So the route built-ins need a staged evaluator boundary,
-   at which a helper in Ruby or Elixir takes part, before they move; the schema
-   built-ins don't wait for it. Until then, a data-driven DSL stays a Rust stage
-   on the existing `Method` and `Macro` extension points.
+   `Macro` (`phoenix-routing`, `laravel-routing`) inside today's Rust evaluator:
+   called mid-evaluation, given the call, and read in its place. A route
+   built-in (`rails-routes`, `phoenix-routes`, and `laravel-routes` in item 3)
+   meets the staged evaluator boundary by moving its whole evaluator into the
+   team's language with that hook kept there: the helper becomes code in the
+   team's own language, called at the same point with the same arguments, its
+   result used as before. It needs no separate staging change before the move.
+   `laravel-routes` did so, its `Macros` now PHP callables
+   (`GitHubNext\Projections\Laravel\Macros`). The schema built-ins don't wait
+   for the route built-ins. Until a route built-in moves, its helpers stay on
+   the Rust `Method` and `Macro` extension points.
 3. **Python and PHP**. Python: the runner's module becomes the published SDK
    from the same source, and `python-public-api`, `django-schema` and
    `django-migrations` move to Python extractors, the first two with their

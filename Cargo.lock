@@ -2778,18 +2778,7 @@ version = "0.14.0"
 dependencies = [
  "anyhow",
  "projections-engine",
- "projections-extractor-laravel-routing",
- "projections-extractor-sdk",
- "serde_json",
- "tempfile",
-]
-
-[[package]]
-name = "projections-extractor-laravel-routing"
-version = "0.14.0"
-dependencies = [
- "anyhow",
- "projections-extractor-php-support",
+ "projections-extractor-php-runtime",
  "projections-extractor-sdk",
  "serde_json",
  "tempfile",

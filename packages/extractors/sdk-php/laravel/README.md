@@ -1,5 +1,5 @@
 ---
-description: "Laravel for Projections extractors: the core of laravel-schema, public so a team composes its own schema conventions on top"
+description: "Laravel for Projections extractors: the core of laravel-schema and laravel-routes, public so a team composes its own conventions on top"
 ---
 
 # Laravel for Projections extractors
@@ -9,7 +9,10 @@ description: "Laravel for Projections extractors: the core of laravel-schema, pu
 so a team can encode its own conventions on top of them rather than fork them.
 `Laravel\Schema` is the [`laravel-schema`](../../laravel-schema/README.md)
 built-in, its default composition, run by the built-in's program
-([`cmd/laravel-schema/main.php`](../cmd/laravel-schema/main.php)):
+([`cmd/laravel-schema/main.php`](../cmd/laravel-schema/main.php)), and
+`Laravel\Routes` the [`laravel-routes`](../../laravel-routes/README.md) one
+([`cmd/laravel-routes/main.php`](../cmd/laravel-routes/main.php),
+[Routes](#routes)):
 
 ```php
 use GitHubNext\Projections\Laravel\Schema\LaravelSchema;
@@ -161,12 +164,120 @@ test: it composes these stages on top of `LaravelSchema::defaults` through the
 public library alone, and checks that every table, column and key the built-in
 draws is there, unchanged, beside the macros' columns.
 
+## Routes
+
+`Laravel\Routes\LaravelRoutes` is the route table a Laravel application's route
+files declare, read as Laravel's router evaluates them, as `api/v0`: the
+[`laravel-routes`](../../laravel-routes/README.md) built-in.
+
+- `LaravelRoutes::readApplication($root, $files, $read, $macros)` reads the
+  application in `$root` (`''` or a directory ending in `/`) among the
+  revision's `$files`, `$read` giving a file's contents: its registration
+  (`withRouting` in `bootstrap/app.php`, else a `RouteServiceProvider`, else
+  Laravel's default route files), its route files, its middleware configuration
+  and its `Route::macro` calls. It returns an `Application`: its `root`, where
+  it registers its routes (`registration`), its `routes` (each a `Route`, with
+  its `verbs`, `path`, `action`, `name`, `middleware`, `withoutMiddleware`,
+  `wheres`, `computed` modifiers, `domain`, `options`, `conditions`, `source`
+  and `line`), its `middleware` (each a `Middleware`: its `role`, `name` and
+  `entries`), the declarations it couldn't expand (`unresolved`) and the route
+  `files` read, each with whether the registration reached it.
+- `Group` is the attributes a group gives its routes, merged as Laravel's
+  `RouteGroup::merge` merges them (`merge`, `joinPaths`). `Resource` and
+  `Resources::expand` are `Route::resource`, `apiResource`, `singleton` and
+  `apiSingleton`, expanded as Laravel's `ResourceRegistrar` expands them.
+  `Entities::of` and `Entities::signature` draw an application's routes,
+  middleware and unresolved declarations as the extraction does.
+- `Macros` are the team's `Route::macro`s too, by exact name. A `Route::` method
+  Laravel doesn't have is looked up there; its `Macro` returns the PHP a call to
+  it stands for (`Route::get('/up', HealthController::class);`), given the
+  call's `MacroCall`, and that PHP is read where the call is, in the call's
+  group, with the variables the call can see. The routes it declares, and what
+  it can't expand, are at the call's line. A macro that throws
+  `CannotExpandException`, PHP the reader can't parse, a call that spreads its
+  arguments, a call chained after a macro, or a macro that expands to itself is
+  listed as unresolved, with why.
+
+`Routes\Routing` is what the stages share: the request, the application `roots`
+found, the `applications` read (each an `Application` a stage may change), the
+`entities` and more `metadata`. Each stage is made by its factory, given its
+part of `Routes\Options`, the definition's inputs read once (`Options::read`);
+`LaravelRoutes::defaults($options)` is, in order:
+
+| Stage                         | Factory                                              | What it does                                                                                                       |
+| ----------------------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `laravel-routes/applications` | `LaravelRoutes::applications($options->application)` | Finds each application with routes, or takes the one `inputs.application` names, checked as it is.                 |
+| `laravel-routes/read`         | `LaravelRoutes::read($macros)`                       | Reads each application's registration, route files and middleware with the team's macros; the built-in's has none. |
+| `laravel-routes/entities`     | `LaravelRoutes::entities()`                          | Draws each application's routes, middleware and unresolved declarations.                                           |
+
+Make the read stage with your macros; change the routes read after `read`;
+change or add to entities after `entities`. Items an extension adds use an ID
+prefix of its own, never the built-in's (`route:`, `middleware:`,
+`unresolved:`). `LaravelRoutes::extract($request, $compose)` is the extraction
+as a function of the request, and `LaravelRoutes::run($compose)` runs it as an
+extractor process.
+
+The read stage made with these teaches the reader two of a team's
+`Route::macro`s: `Route::healthCheck()` is the health route every service has,
+and `Route::tenantResource($name, $controller)` an API resource under the
+tenant's prefix, through its middleware. A second stage leaves out the team's
+routes under `/_debug`, local tooling rather than its API. Without them both
+macro calls are unresolved, and the debug routes are listed:
+
+```php
+<?php
+
+require __DIR__ . '/vendor/autoload.php';
+
+use GitHubNext\Projections\Extractor\Stage;
+use GitHubNext\Projections\Laravel\CannotExpandException;
+use GitHubNext\Projections\Laravel\Macro;
+use GitHubNext\Projections\Laravel\MacroCall;
+use GitHubNext\Projections\Laravel\Macros;
+use GitHubNext\Projections\Laravel\Routes\LaravelRoutes;
+use GitHubNext\Projections\Laravel\Routes\Options;
+use GitHubNext\Projections\Laravel\Routes\Route;
+use GitHubNext\Projections\Laravel\Routes\Routing;
+
+$macros = (new Macros())
+    ->define('healthCheck', new Macro(static fn (): string => "Route::get('/up', \\App\\Http\\Controllers\\HealthController::class)->name('health');"))
+    ->define('tenantResource', new Macro(static function (MacroCall $call): string {
+        $name = $call->argument(0, 'name');
+        $controller = $call->argument(1, 'controller');
+        if ($name === null || $controller === null) {
+            throw new CannotExpandException('tenantResource takes a name and a controller');
+        }
+
+        return "Route::prefix('t/{tenant}')->middleware('tenant')->apiResource({$name}, {$controller})->only(['index', 'show']);";
+    }));
+
+$withoutDebug = new Stage('without-debug', static function (Routing $routing): void {
+    foreach ($routing->applications as $application) {
+        $application->routes = array_values(array_filter(
+            $application->routes,
+            static fn (Route $route): bool => !str_starts_with($route->path, '/_debug/'),
+        ));
+    }
+});
+
+LaravelRoutes::run(static fn (Options $options) => LaravelRoutes::defaults($options)
+    ->replace(LaravelRoutes::STAGE_READ, LaravelRoutes::read($macros))
+    ->after(LaravelRoutes::STAGE_READ, $withoutDebug));
+```
+
+`tests/RoutesExtendTest.php` is that example, the built-in's extension
+conformance test: it composes these stages on top of `LaravelRoutes::defaults`
+through the public library alone, and checks that every route the built-in draws
+is there, unchanged, beside the macros' routes.
+
 ## Tests
 
 `php -n tests/run.php` in the PHP SDK's directory runs the SDK's tests and this
 library's (`npm run tools -- test packages/extractors/sdk-php`), without
-PHPUnit. They read the built-in's fixtures
-(`packages/extractors/laravel-schema/tests/fixtures`) on every platform: a
+PHPUnit. They read the built-ins' fixtures
+(`packages/extractors/laravel-schema/tests/fixtures` and
+`packages/extractors/laravel-routes/tests/fixtures`) on every platform: a
 fixture holds no links, so a test gives it as its own copy with no links in it.
-The built-in's output, pinned on its fixtures, is
-[`laravel-schema`](../../laravel-schema/README.md#tests)' tests.
+The built-ins' output, pinned on their fixtures, is
+[`laravel-schema`](../../laravel-schema/README.md#tests)' and
+[`laravel-routes`](../../laravel-routes/README.md#tests)' tests.

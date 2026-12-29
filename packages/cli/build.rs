@@ -197,12 +197,12 @@ fn helpers(destination: &Path) -> String {
         (
             "helpers/php-extractors/laravel/autoload.php",
             "../extractors/sdk-php/laravel/autoload.php",
-            "laravel-schema's library's autoloader",
+            "the Laravel built-ins' library's autoloader",
         ),
         (
             "helpers/php-extractors/laravel/src",
             "../extractors/sdk-php/laravel/src",
-            "laravel-schema's library (githubnext/projections-laravel)",
+            "the Laravel built-ins' library (githubnext/projections-laravel)",
         ),
         (
             "helpers/java-programs",
