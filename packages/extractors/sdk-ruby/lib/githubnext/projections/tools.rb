@@ -38,7 +38,16 @@ module GitHubNext
     # A tool that ran and failed: it exited with an `exit_status` other than 0, or a signal stopped it (`signal`, its
     # number). Its message ends with what it `said`: the end of its `stderr`, else of its `stdout`.
     class ToolFailedError < ToolError
-      attr_reader :exit_status, :signal, :stdout, :stderr, :said
+      # Its exit status, or nil when a signal stopped it.
+      attr_reader :exit_status
+      # The number of the signal that stopped it, or nil.
+      attr_reader :signal
+      # What it wrote to stdout.
+      attr_reader :stdout
+      # The end of what it wrote to stderr (its last `MAX_STDERR` bytes, from the start of a line).
+      attr_reader :stderr
+      # The end of its stderr, else of its stdout, as its message ends.
+      attr_reader :said
 
       def initialize(tool, status, stdout, stderr, purpose = nil)
         @exit_status = status.exitstatus
@@ -60,7 +69,12 @@ module GitHubNext
     # `limit`, or that none can. `written` is how much it wrote, nil when that was more than `MAX_STDOUT`;
     # `extraction_limit` is the extraction's limit when the run's own, lower `max_stdout:` was `limit`, else nil.
     class ToolOutputTooLargeError < ToolError
-      attr_reader :limit, :written, :extraction_limit
+      # The most it was allowed to write to stdout.
+      attr_reader :limit
+      # How much it wrote to stdout, or nil when that was more than `MAX_STDOUT`.
+      attr_reader :written
+      # The extraction's limit when the run's own `max_stdout:`, lower, was `limit`; else nil.
+      attr_reader :extraction_limit
 
       def initialize(tool, limit, written, purpose = nil, extraction_limit = nil)
         @limit = limit

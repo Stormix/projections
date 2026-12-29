@@ -3,7 +3,7 @@
 require_relative "test_helper"
 
 class FailureSummaryTest < Minitest::Test
-  Summary = GitHubNext::Projections::FailureSummary
+  Summary = GitHubNext::Projections.const_get(:FailureSummary)
 
   def raised(message, cause = nil)
     raise RuntimeError, message, cause:

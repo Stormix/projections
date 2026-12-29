@@ -226,7 +226,7 @@
           {
             "contains": [
               "\\bcfg(?:_attr)?!?\\([^)]*?(?<![\\w\"-])(?:windows|unix)(?![\\w\"-])|\\btarget_(?:os|family)\\b\\s*=",
-              "\\b(?:process\\.platform|path\\.win32|os\\.EOL|runtime\\.GOOS|sys\\.platform|RuntimeInformation\\.IsOSPlatform|OperatingSystem\\.Is(?:Windows|Linux|MacOS))\\b|\\b(?:os\\.platform|platform\\.system)\\(\\)|^[ +-]?//go:build\\b"
+              "\\b(?:process\\.platform|path\\.win32|os\\.EOL|runtime\\.GOOS|sys\\.platform|RuntimeInformation\\.IsOSPlatform|OperatingSystem\\.Is(?:Windows|Linux|MacOS))\\b|\\bGem\\.win_platform\\?|\\b(?:os\\.platform|platform\\.system)\\(\\)|^[ +-]?//go:build\\b"
             ]
           },
           "osGuarded"
@@ -327,8 +327,15 @@
         },
         {
           "name": "macos-latest, Node",
-          "description": "Rust, the GitHub Action, the CLI's packaging scripts, the Java SDK's no-follow reads and processes and the Java libraries that read a revision, the PHP SDK, or the Elixir SDK's reads and tool runner: the checks (the Java, PHP and Elixir SDKs' tests among them), the Node suites and the installed CLI",
-          "when": {"any": [{"if": "os-specific"}, {"if": "java-os-specific"}, {"changes": ["packages/extractors/sdk-elixir/**"]}]},
+          "description": "Rust, the GitHub Action, the CLI's packaging scripts, the Java SDK's no-follow reads and processes and the Java libraries that read a revision, the PHP SDK, the Elixir SDK's reads and tool runner, or the Ruby SDK's OS-conditional code: the checks (the Java, PHP, Elixir and Ruby SDKs' tests among them), the Node suites and the installed CLI",
+          "when": {
+            "any": [
+              {"if": "os-specific"},
+              {"if": "java-os-specific"},
+              {"changes": ["packages/extractors/sdk-elixir/**"]},
+              {"contains": ["\\bGem\\.win_platform\\?"]}
+            ]
+          },
           "with": {"os": "macos-latest", "part": "checks node"}
         }
       ]

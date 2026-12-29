@@ -5,6 +5,8 @@ require "rbconfig"
 require "stringio"
 require "timeout"
 require "tmpdir"
+require "fileutils"
+require "open3"
 require "githubnext/projections"
 
 # What the SDK's tests share: requests for a revision on disk, and an extractor run as the runner runs one.

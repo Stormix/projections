@@ -4,7 +4,8 @@
 // action.yml, the JSON Schemas, the renderer SDK's theme tokens, the built renderers' manifests, the CLI's extractor
 // catalog, and the SDKs' public APIs, which our own public-API extractors read (typescript-public-api,
 // rust-public-api from rustdoc JSON made with a pinned nightly, go-public-api with Go on PATH, python-public-api with
-// Python 3 on PATH, php-public-api, and the Elixir SDK's own docs chunks with Elixir on PATH).
+// Python 3 on PATH, php-public-api, and the Elixir SDK's own docs chunks with Elixir on PATH), and the Ruby SDK's,
+// which Ruby on PATH lists.
 //
 //   node tools/scripts/reference-docs.mjs      regenerate every page (npm run docs:generate)
 //   node tools/scripts/reference-docs.mjs --check  fail when a page is stale (npm run docs:check)
@@ -28,6 +29,7 @@ import {phpApi} from './reference-docs/php-sdk.mjs'
 import {pythonApi} from './reference-docs/python-sdk.mjs'
 import {rendererSdk} from './reference-docs/renderer-sdk.mjs'
 import {renderers} from './reference-docs/renderers.mjs'
+import {rubyApi} from './reference-docs/ruby-sdk.mjs'
 import {rustApi} from './reference-docs/rust-sdk.mjs'
 import {schemas} from './reference-docs/schemas.mjs'
 import {GenerationError, fail, generator, nightly, outDir, root} from './reference-docs/shared.mjs'
@@ -50,6 +52,7 @@ const generators = {
   'python-sdk': pythonApi,
   'elixir-sdk': elixirApi,
   'php-sdk': phpApi,
+  'ruby-sdk': rubyApi,
   builtins,
 }
 

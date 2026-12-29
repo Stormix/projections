@@ -126,6 +126,63 @@ module GitHubNext
         names.map { |path| path.delete_prefix(prefix) }.uniq.sort
       end
 
+      # `relative`, a path in the project, as a repository-relative `/`-separated path: `..` may leave the project, but
+      # never the repository, which raises `ExtractorInputError`.
+      def repository_path(relative)
+        Paths.join(project, relative)
+      end
+
+      # Where `relative`, a path in the project, is on disk: in the revision's directory, reached through directories
+      # alone, never a symbolic link, and existing unless `allow_missing:`; else `ExtractorInputError` says why. Use it
+      # for a directory to run a tool in; read files with `read_bytes` or `read_text`.
+      def resolve_path(relative, allow_missing: false)
+        Paths.resolve(repository_root, repository_path(relative), allow_missing:, given: relative)
+      end
+
+      # The bytes of `relative`, a file of the revision (a path in the project), at most `max_bytes`. It is never read
+      # through a symbolic link, even one swapped in after the path was checked, and only when it is one of the
+      # revision's own files: within the declared scope, and among its files (a file Git ignores in a checkout isn't
+      # one). A path refused raises `ExtractorInputError`, saying why; a file that can't be read, or holds more than
+      # `max_bytes`, raises `IOError`. A commit given as Git objects is read from them.
+      def read_bytes(relative, max_bytes: MAX_READ_BYTES)
+        normalized = repository_path(relative)
+        within_scope(normalized, relative)
+        objects = repository["mode"] == GIT_OBJECTS
+        # A symbolic link is refused before the listing is read, so the refusal says why; Git objects refuse one when
+        # read.
+        Paths.resolve(repository_root, normalized, given: relative) unless objects
+        @revision ||= revision_names.to_h { |name| [Paths.normalize(name), true] }
+        unless @revision.key?(normalized)
+          raise ExtractorInputError.new(
+            "#{normalized} is not a file of the examined revision (it doesn't exist, or Git ignores it)", relative
+          )
+        end
+        return git_objects.read(normalized, max_bytes) if objects
+
+        Paths.read_beneath(repository_root, normalized, max_bytes)
+      end
+
+      # `relative`, a UTF-8 file of the revision (a path in the project, at most `MAX_READ_BYTES`), read as
+      # `read_bytes` reads it. A leading byte order mark is kept; a file that isn't UTF-8 raises `IOError`.
+      def read_text(relative)
+        text = read_bytes(relative).force_encoding(Encoding::UTF_8)
+        raise IOError, "Cannot read UTF-8 extractor input #{relative}" unless text.valid_encoding?
+
+        text
+      end
+
+      # Estimates how many tokens a language model counts in `text`, with the estimator version and family the
+      # definition's `tokens` names (`family:` overrides its family): a `TokenEstimate`. A definition without `tokens`
+      # is an error: the version is never implicit, so an extraction's estimates are the same in every release.
+      def estimate_tokens(text, family: nil)
+        settings = definition["tokens"]
+        unless settings.is_a?(Hash) && settings["estimator"]
+          raise ArgumentError, Messages.say(:tokens_need_estimator, function: "Request#estimate_tokens")
+        end
+
+        Tokens.estimate(text, estimator: settings["estimator"], family: family || settings["family"])
+      end
+
       # Whether `path`, an anchor of what the projection describes (its subject: a workflow, a manifest, a schema
       # file), is one of the project's `files` or a folder holding some. `finish` reports the subject's `presence`:
       # `absent` when no anchor checked exists (the extraction must then have no items, and names those anchors in
@@ -331,7 +388,7 @@ module GitHubNext
         names = if listing.is_a?(String) && !listing.empty?
                   Files.listed_before(listing)
                 elsif repository["mode"] == GIT_OBJECTS
-                  raise RequestError, "This SDK doesn't read a revision from Git objects yet"
+                  git_objects.files
                 elsif repository["mode"] == "materialized"
                   Files.walk(repository_root)
                 else
@@ -339,6 +396,30 @@ module GitHubNext
                 end
         outputs = repository["buildOutputs"]
         names + (outputs.is_a?(Array) ? outputs.grep(String) : [])
+      end
+
+      # Fails unless `normalized`, the repository-relative path of `relative`, is within the declared scope. A scope's
+      # globs can list thousands of paths: indexed once, each read checks the path and its parents.
+      def within_scope(normalized, relative)
+        scope = repository["scope"]
+        return if scope.nil?
+
+        @scope ||= scope.to_h { |entry| [entry.split("/").reject { |part| ["", "."].include?(part) }.join("/"), true] }
+        parts = normalized.split("/")
+        return if (1..parts.length).any? { |end_at| @scope.key?(parts.first(end_at).join("/")) }
+
+        raise ExtractorInputError.new(
+          "The extractor read #{normalized}, outside its declared scope (#{scope.join(', ')}); declare it in the " \
+          "definition's scope", relative
+        )
+      end
+
+      # The examined commit's Git objects, in `git-objects` mode (`repository.git`), opened once.
+      def git_objects
+        @git_objects ||= begin
+          git = object(repository["git"])
+          GitObjects.new(git["directory"], git["tree"])
+        end
       end
 
       def object(value)

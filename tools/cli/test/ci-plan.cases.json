@@ -483,6 +483,23 @@
       }
     },
     {
+      "name": "The Ruby SDK's no-follow reads, processes and their tests run the platforms, macOS's Node part and windows-node among them, where Ruby reads through openat and NtCreateFile",
+      "each": true,
+      "files": [
+        "packages/extractors/sdk-ruby/lib/githubnext/projections/no_follow.rb",
+        "packages/extractors/sdk-ruby/lib/githubnext/projections/tools.rb",
+        "packages/extractors/sdk-ruby/test/paths_test.rb"
+      ],
+      "expect": {
+        "full": false,
+        "platforms": true,
+        "jobs": {
+          "public-product": ["ubuntu-latest, checks", "ubuntu-latest, Node", "ubuntu-latest, Rust", "macos-latest, Node"],
+          "windows-node": true
+        }
+      }
+    },
+    {
       "name": "A changed code file with OS-conditional code runs the platforms",
       "each": true,
       "files": ["packages/cli/src/footprint.rs", "packages/cli/test/binary.mjs"],

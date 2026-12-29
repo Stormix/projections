@@ -64,7 +64,8 @@ the same tasks: [explore](agents/explore.md), [install](agents/install.md),
   [Go extractor SDK API](reference/go-extractor-sdk.md), the
   [Python extractor SDK API](reference/python-extractor-sdk.md), the
   [Elixir extractor SDK API](reference/elixir-extractor-sdk.md), the
-  [PHP extractor SDK API](reference/php-extractor-sdk.md) and the
+  [PHP extractor SDK API](reference/php-extractor-sdk.md), the
+  [Ruby extractor SDK API](reference/ruby-extractor-sdk.md) and the
   [extraction schemas](reference/schemas/README.md) nearby as references. Before
   you declare a value volatile, generated, presentation or propagated, read
   [special values](concepts/special-values.md) (draft).

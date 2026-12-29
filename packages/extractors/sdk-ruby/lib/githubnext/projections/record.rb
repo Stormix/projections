@@ -85,15 +85,18 @@ module GitHubNext
         to_h.to_json(*arguments)
       end
 
+      # Whether `other` is a record of the same class with the same JSON.
       def ==(other)
         other.instance_of?(self.class) && other.to_h == to_h
       end
       alias eql? ==
 
+      # A hash of its class and JSON, as `==` compares them.
       def hash
         [self.class, to_h].hash
       end
 
+      # Its class and JSON, as a line of text.
       def inspect
         "#<#{self.class.name} #{Json.generate(to_h)}>"
       rescue StandardError

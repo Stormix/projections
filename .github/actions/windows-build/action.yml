@@ -1,5 +1,5 @@
 name: Projections Windows build
-description: Node, Java, Elixir, the pinned Rust toolchain and its build cache, the install and the build, for the native Windows jobs
+description: Node, Java, Elixir, Ruby, the pinned Rust toolchain and its build cache, the install and the build, for the native Windows jobs
 inputs:
   cache-key:
     description: >-
@@ -47,6 +47,10 @@ runs:
       with:
         otp-version: '25'
         elixir-version: '1.16'
+    # The Ruby extractor SDK's tests (windows-node) on Windows' own file APIs, on Ruby 3.3, its floor.
+    - uses: ruby/setup-ruby@v1.349.0
+      with:
+        ruby-version: '3.3'
     - shell: bash
       run: rustup toolchain install
     # The dependencies' build output, as in .github/actions/check: keyed on the toolchain, Cargo.lock and what the job

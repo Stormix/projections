@@ -7,7 +7,7 @@ class RunTest < Minitest::Test
 
   def setup
     @root = Dir.mktmpdir
-    File.write(File.join(@root, "Gemfile"), "")
+    File.binwrite(File.join(@root, "Gemfile"), "")
   end
 
   def teardown
@@ -107,7 +107,7 @@ class RunTest < Minitest::Test
   def test_a_glob_anchor_matches_a_name_holding_a_line_feed
     skip "Windows allows no line feed in a file's name" if Gem.win_platform?
     FileUtils.mkdir_p(File.join(@root, "a\nb"))
-    File.write(File.join(@root, "a\nb/Gemfile"), "")
+    File.binwrite(File.join(@root, "a\nb/Gemfile"), "")
 
     assert Fixtures.request(@root).subject_matches?("**/Gemfile")
   end

@@ -30,7 +30,22 @@ require_relative "projections/files"
 require_relative "projections/publishing"
 require_relative "projections/tools"
 require_relative "projections/failure_summary"
+require_relative "projections/canonical_json"
+require_relative "projections/generations"
+require_relative "projections/tokens"
+require_relative "projections/paths"
+require_relative "projections/no_follow"
+require_relative "projections/git_objects"
+require_relative "projections/graph"
 require_relative "projections/pipeline"
 require_relative "projections/report"
 require_relative "projections/request"
 require_relative "projections/entry"
+
+module GitHubNext
+  module Projections
+    # How the SDK does what its public API does, which isn't part of it.
+    private_constant :CanonicalJson, :FailureSummary, :Files, :GitObjects, :Items, :Messages, :NoFollow, :Normalization, :Paths,
+                     :Publishing, :Report, :ScopeGlob, :Subject, :TokenWeights, :Tokens, :Tools
+  end
+end

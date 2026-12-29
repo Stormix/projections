@@ -4,6 +4,9 @@ require_relative "test_helper"
 
 class ToolsTest < Minitest::Test
   Projections = GitHubNext::Projections
+  # A tool's children outlive it in another directory than the run's, which Windows can't remove while a process works
+  # in it.
+  AWAY = "chdir: RbConfig::CONFIG['bindir']"
 
   def setup
     @root = Dir.mktmpdir
@@ -43,7 +46,7 @@ class ToolsTest < Minitest::Test
 
   def test_a_tool_whose_child_writes_past_the_most_anything_reads_fails_rather_than_waiting
     child = "loop { $stdout.write(\"x\" * 65_536) }"
-    program, arguments = Fixtures.ruby("Process.wait(spawn(RbConfig.ruby, \"-e\", #{child.dump}))")
+    program, arguments = Fixtures.ruby("Process.wait(spawn(RbConfig.ruby, \"-e\", #{child.dump}, #{AWAY}))")
 
     error = Timeout.timeout(120) do
       assert_raises(Projections::ToolOutputTooLargeError) { Fixtures.request(@root).run(program, arguments) }
@@ -52,7 +55,7 @@ class ToolsTest < Minitest::Test
   end
 
   def test_a_tool_whose_quiet_child_holds_stderr_fails_when_it_writes_too_much
-    script = 'spawn(RbConfig.ruby, "-e", "sleep 20"); loop { $stdout.write("x" * 65_536) }'
+    script = "spawn(RbConfig.ruby, '-e', 'sleep 20', #{AWAY}); loop { $stdout.write('x' * 65_536) }"
     program, arguments = Fixtures.ruby(script)
 
     error = Timeout.timeout(15) do
@@ -90,7 +93,7 @@ class ToolsTest < Minitest::Test
   end
 
   def test_a_tool_whose_quiet_child_holds_stdin_fails_when_it_writes_too_much
-    child = 'spawn(RbConfig.ruby, "-e", "sleep 20", out: File::NULL, err: File::NULL)'
+    child = "spawn(RbConfig.ruby, '-e', 'sleep 20', out: File::NULL, err: File::NULL, #{AWAY})"
     program, arguments = Fixtures.ruby("#{child}; loop { $stdout.write(\"x\" * 65_536) }")
 
     error = Timeout.timeout(15) do
@@ -116,7 +119,7 @@ class ToolsTest < Minitest::Test
   end
 
   def test_a_signal_is_said_by_its_name
-    assert_equal "SIGKILL", Projections::Tools.stopped_by(9)
+    assert_equal "SIGKILL", Projections.const_get(:Tools).stopped_by(9)
   end
 
   private

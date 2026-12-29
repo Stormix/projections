@@ -15,6 +15,10 @@ Gem::Specification.new do |gem|
   gem.required_ruby_version = ">= 3.3"
   gem.files = Dir["lib/**/*.rb", "README.md"].sort
   gem.require_paths = ["lib"]
+  # Ruby's own foreign function interface, which Ruby ships with every install: reads of the revision open each
+  # directory relative to the one before it (openat, NtCreateFile), which Ruby's File can't. 1.1.1 added
+  # `Fiddle::TYPE_UINT`, which the Windows reads use.
+  gem.add_dependency "fiddle", ">= 1.1.1"
   gem.metadata = {
     "source_code_uri" => "https://github.com/githubnext/projections/tree/main/packages/extractors/sdk-ruby",
     "changelog_uri" => "https://github.com/githubnext/projections/blob/main/CHANGELOG.md",

@@ -10,6 +10,7 @@ require "rbconfig"
 require "stringio"
 require "tempfile"
 require_relative "../lib/githubnext/projections"
+require_relative "../lib/githubnext/projections/testing"
 
 module Conformance
   Projections = GitHubNext::Projections
@@ -205,6 +206,43 @@ module Conformance
     end
   end
 
+  # A tokens case: the estimate the SDK gives the case's text, and the pieces its pre-tokenizer splits it into.
+  def tokens(given)
+    text = given["text"] || ""
+    estimate = Projections.estimate_tokens(text, estimator: given["estimator"], family: given["family"])
+    {"expected" => estimate.as_json, "pieces" => Projections.const_get(:Tokens).pieces(text, given["estimator"])}
+  end
+
+  # A composition case: its stages, each recording its name in the context (one named `fails` fails), composed.
+  def composition(given)
+    stage = lambda do |name|
+      Projections::Stage.new(name) do |ran|
+        raise "the stage `fails` ran" if name == "fails"
+
+        ran << name
+      end
+    end
+    pipeline = Projections::Pipeline.new(given["stages"].map(&stage))
+    given["operations"].each do |operation, name, argument|
+      pipeline = case operation
+                 when "replace" then pipeline.replace(name, stage.call(argument))
+                 when "without" then pipeline.without(name)
+                 else pipeline.public_send(operation, name, *argument.map(&stage))
+                 end
+    end
+    given["run"] ? pipeline.run([]) : pipeline.stages.map(&:name)
+  end
+
+  # A preservation case: the harness over the built-in's extraction and the extension's (`again` the second time).
+  def preservation(given)
+    runs = 0
+    extend = lambda do
+      runs += 1
+      Projections::Json.plain(runs > 1 && given.key?("again") ? given["again"] : given["extended"])
+    end
+    {"added" => Projections::Testing.compose(-> { Projections::Json.plain(given["builtIn"]) }, extend).added}
+  end
+
   # A result case, run as an extractor runs: its exit status and what it wrote to stdout. The runner reads its result.
   def result(given)
     environment = {CASE => Projections::Json.generate(given)}
@@ -235,7 +273,10 @@ module Conformance
     "round-trip" => method(:round_trip),
     "contract" => method(:contract),
     "failures" => method(:failures),
-    "result" => method(:result)
+    "result" => method(:result),
+    "tokens" => method(:tokens),
+    "composition" => method(:composition),
+    "preservation" => method(:preservation)
   }.freeze
 
   # Answers the case on stdin.

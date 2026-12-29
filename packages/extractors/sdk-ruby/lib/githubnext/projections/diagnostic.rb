@@ -16,7 +16,7 @@ module GitHubNext
       # `path`, `line`, `column` and `code` (string or symbol keys), or a diagnostic. `label` names it in what a value
       # that isn't one raises (`A warning`, `The first error`).
       def self.from(given, label = "A diagnostic")
-        value = members(given, label)
+        value = given_members(given, label)
         message = value["message"]
         unless message.is_a?(String) && !message.strip.empty?
           raise TypeError, Messages.say(:diagnostic_needs_message, label:, message: Messages.quoted(message))
@@ -37,7 +37,7 @@ module GitHubNext
       end
 
       # `given`'s members by their JSON names.
-      def self.members(given, label)
+      def self.given_members(given, label)
         case given
         when String then {"message" => given}
         when Diagnostic then given.as_json
@@ -45,7 +45,7 @@ module GitHubNext
         else raise TypeError, Messages.say(:diagnostic_not_object, label:, kind: Messages.described(given))
         end
       end
-      private_class_method :members
+      private_class_method :given_members
 
       # Its JSON: its message, and its location and code where it has them.
       def as_json

@@ -48,7 +48,8 @@ export const generators: Generator[] = [
       'packages/extractors/catalog/**',
       'packages/extractors/sdk/src/**',
       'packages/extractors/sdk-go/extractor/**',
-      'packages/extractors/sdk-elixir/lib/**',
+      // The Elixir and Ruby SDKs' sources.
+      'packages/extractors/sdk-*/lib/**',
       'packages/cli/python/projections/**',
       'packages/extractors/sdk-php/src/**',
       'docs/setup/**',

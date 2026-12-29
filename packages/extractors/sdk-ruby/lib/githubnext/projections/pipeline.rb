@@ -18,6 +18,7 @@ module GitHubNext
     # extractor's namespace and its own (`turbo/tasks`); what it does is a block, or anything that responds to `call`,
     # given the context.
     class Stage
+      # Its name: the extractor's namespace and its own.
       attr_reader :name
 
       def initialize(name, operation = nil, &block)
@@ -35,6 +36,7 @@ module GitHubNext
         @operation.call(context)
       end
 
+      # Its class and name, as a line of text.
       def inspect
         "#<#{self.class.name} #{name}>"
       end
@@ -86,8 +88,8 @@ module GitHubNext
         Pipeline.new([*stages[...index], *stages[index + 1..]])
       end
 
-      # Runs each stage over `context`, in order, and answers it. A stage's failure raises `StageFailedError`
-      # (`Stage "<name>" failed`), its cause the stage's error.
+      # Runs each stage over `context`, in order, and answers it; a `Context` is finished then, its entries drawn. A
+      # stage's failure raises `StageFailedError` (`Stage "<name>" failed`), its cause the stage's error.
       def run(context)
         stages.each do |stage|
           stage.call(context)
@@ -96,6 +98,7 @@ module GitHubNext
           FailureSummary.stage_failed(failure, failure.message)
           raise failure
         end
+        context.finish if context.is_a?(Context)
         context
       end
 

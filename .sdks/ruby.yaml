@@ -9,4 +9,4 @@ published: githubnext-projections
 manifest: packages/extractors/sdk-ruby/lib/githubnext/projections/version.rb
 driver:
   run: {argv: [ruby, packages/extractors/sdk-ruby/conformance/driver.rb]}
-tiers: [core]
+tiers: [core, paths-and-processes, generated-values, tokens, pipeline]

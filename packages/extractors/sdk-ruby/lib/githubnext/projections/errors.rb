@@ -8,7 +8,10 @@ module GitHubNext
     # The extractor failed for a reason it says in its own words, which its failure report shares: its `summary`, and
     # the `first` error it found (a `Diagnostic`) when it has one. `Projections.fail` raises it.
     class ExtractorFailedError < Error
-      attr_reader :summary, :first
+      # Why it failed, in the extractor's own words.
+      attr_reader :summary
+      # The first error it found, a `Diagnostic`, or nil.
+      attr_reader :first
 
       # A failure for `summary`, a nonempty string in the extractor's own words, its first error `first` (a message, a
       # hash or a `Diagnostic`, as `Diagnostic.from` reads it).
