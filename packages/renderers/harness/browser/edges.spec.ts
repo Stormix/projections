@@ -89,9 +89,10 @@ for (const {key} of graphs) {
       }, edge)
     for (const edge of edges.filter(entity => entity.id !== null).slice(0, hovered)) {
       await stage.hover(edge.id)
-      await expect.poll(async () => (await paints(edge))?.line, `${edge.key}: the hovered line takes the ring's color`).toBe(accent)
-      const painted = await paints(edge)
-      expect(painted, `${edge.key}: its arrowhead, origin dot and order`).toEqual({line: accent, head: accent, dot: accent, last: true})
+      // The SDK rings the edge as the hover arrives, and the renderer raises it when it next renders: wait for both.
+      await expect
+        .poll(async () => paints(edge), `${edge.key}: its line, arrowhead, origin dot and order`)
+        .toEqual({line: accent, head: accent, dot: accent, last: true})
       await stage.hover(null)
     }
     const synthetic = edges.find(edge => edge.id === null)
