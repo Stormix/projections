@@ -1,0 +1,20 @@
+src/f1.php:3: src/f1.php can't be read, so its declarations are left out: a comment is never closed
+src/f10.php:27: src/f10.php can't be read, so its declarations are left out: a declaration or statement is never ended
+src/f11.php:28: src/f11.php can't be read, so its declarations are left out: a declaration or statement is never ended
+src/f13.php:31: src/f13.php can't be read, so its declarations are left out: a declaration or statement is never ended
+src/f15.php:34: src/f15.php can't be read, so its declarations are left out: a declaration or statement is never ended
+src/f17.php:1: src/f17.php can't be read, so its declarations are left out: a declaration or statement is never ended
+src/f18.php:2: src/f18.php can't be read, so its declarations are left out: a declaration or statement is never ended
+src/f19.php:2: src/f19.php can't be read, so its declarations are left out: a declaration or statement is never ended
+src/f2.php:3: src/f2.php can't be read, so its declarations are left out: a comment is never closed
+src/f20.php:2: src/f20.php can't be read, so its declarations are left out: expected `{`, found the end of the file
+src/f21.php:2: src/f21.php can't be read, so its declarations are left out: expected `{`, found the end of the file
+src/f22.php:2: src/f22.php can't be read, so its declarations are left out: expected a property, method, constant or trait
+src/f23.php:2: src/f23.php can't be read, so its declarations are left out: expected a property, method, constant or trait
+src/f24.php:2: src/f24.php can't be read, so its declarations are left out: expected a property, method, constant or trait
+src/f25.php:2: src/f25.php can't be read, so its declarations are left out: expected a property, method, constant or trait
+src/f26.php:2: src/f26.php can't be read, so its declarations are left out: expected a property, method, constant or trait
+src/f27.php:2: src/f27.php can't be read, so its declarations are left out: expected a name
+src/f28.php:2: src/f28.php can't be read, so its declarations are left out: expected a bracket
+src/f29.php:2: src/f29.php can't be read, so its declarations are left out: a declaration or statement is never ended
+src/f3.php:15: src/f3.php can't be read, so its declarations are left out: the body of A is never closed

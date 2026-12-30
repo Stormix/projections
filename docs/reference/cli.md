@@ -111,7 +111,7 @@ projections init [OPTIONS] [ID]
 |---|---|
 | `<ID>` | Projection ID: letters, digits, '.', '_' or '-' (for example service-map). |
 | `--title <TITLE>` | Title viewers show. Default: from the ID. |
-| `--language <LANGUAGE>` | Scaffold a starter extractor in this language. Default: the repository's toolchain. One of: `node` — A Node.js ES module (extract.mjs); `python` — A Python 3 script (extract.py); `java` — A Java program (Extract.java, run with Java's source launcher, 17 or newer; the CLI puts the Java extractor SDK on its class path); `go` — A Go program (extract.go, run with go run); `swift` — A Swift script (extract.swift, run with swift; it speaks the extractor protocol itself). |
+| `--language <LANGUAGE>` | Scaffold a starter extractor in this language. Default: the repository's toolchain. One of: `node` — A Node.js ES module (extract.mjs); `python` — A Python 3 script (extract.py); `java` — A Java program (Extract.java, run with Java's source launcher, 17 or newer; the CLI puts the Java extractor SDK on its class path); `go` — A Go program (extract.go, run with go run); `swift` — A Swift package (Package.swift and Sources/Extract.swift, run with swift run; the CLI gives it the Swift extractor SDK). |
 | `--extractor <ID>` | Use this built-in extractor (projections extractor list shows them). |
 | `--input <NAME=VALUE>` | With --extractor, set one of its inputs: NAME=VALUE, VALUE being JSON or else a string (for example workflowPath=.github/workflows/release.yml). Repeatable. |
 | `--command <ARGV_JSON>` | Use this existing program as the extractor: a JSON argv array, for example '["ruby","tools/flags.rb"]'. Its program, and any path it names in the projection's own directory, become extractor.sources. |

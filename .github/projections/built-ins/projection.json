@@ -1,7 +1,7 @@
 {
   "id": "built-ins",
   "title": "Built-ins",
-  "description": "Every built-in renderer, the extractors it draws by default and each kind an extractor emits (as its golden outputs show), with the noun the renderer declares for it, read from source. Structural rules flag a kind a built-in would count without declared words.",
+  "description": "Every built-in renderer, the extractors it draws by default and each kind an extractor emits (as its golden outputs, or its declared library's, show), with the noun the renderer declares for it, read from source. Structural rules flag a kind a built-in would count without declared words.",
   "extractor": {
     "command": ["node", ".github/projections/built-ins/extract.mjs"],
     "sources": [
@@ -20,6 +20,6 @@
     "timeoutMs": 60000,
     "network": false,
     "determinism": "pure",
-    "scope": [".github/projections/built-ins", ".built-ins.yaml", "packages/extractors", "packages/renderers"]
+    "scope": [".github/projections/built-ins", ".built-ins.yaml", ".built-ins/extractors", "packages/extractors", "packages/renderers"]
   }
 }

@@ -5,6 +5,16 @@ use anyhow::Result;
 use projections_extractor_sdk::{Diagnostic, fail, strings, text};
 use serde_json::{Value, json};
 
+/// The definition's inputs as a Starlark script's `pipeline(options, inputs)` receives them (experimental): all of them,
+/// the built-in's own and any the script reads for its own settings, untouched.
+#[cfg(feature = "scripts")]
+pub fn script_inputs(definition: &Value) -> Value {
+    match &definition["inputs"] {
+        Value::Null => json!({}),
+        inputs => inputs.clone(),
+    }
+}
+
 /// The built-in's inputs: which manifests to read and the namespace of objects that name none. The default reads every
 /// `.yaml` and `.yml` file ([`crate::DEFAULT_PATHS`]) without a namespace for objects that name none.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]

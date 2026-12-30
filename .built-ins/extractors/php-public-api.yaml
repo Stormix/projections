@@ -1,7 +1,8 @@
 parts:
   extractors/php-public-api:
-    library: [packages/extractors/php-api]
-    entry: [packages/extractors/php-public-api/src/lib.rs]
-    composition: defaults
-    conformance: packages/extractors/php-api/tests/extend.rs
+    library: [packages/extractors/sdk-php/php-api/src]
+    entry: [packages/extractors/php-public-api/src/lib.rs, packages/extractors/sdk-php/cmd/php-public-api/main.php]
+    runtime: packages/extractors/php-runtime
+    composition: PublicApi::defaults()
+    conformance: packages/extractors/sdk-php/php-api/tests/ExtendTest.php
 pending: []

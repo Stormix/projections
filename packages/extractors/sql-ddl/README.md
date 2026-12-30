@@ -209,11 +209,6 @@ test: it composes these stages on top of the default and checks that every
 table, column, key and link the built-in draws is there, unchanged, beside what
 the conventions add.
 
-## Follow-up
-
-`laravel-database` reads Laravel's schema dumps with a tokenizer of its own
-(`src/dump*`); it can move onto this library's parse and apply steps later.
-
 ## Tests
 
 ```sh

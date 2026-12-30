@@ -1,4 +1,4 @@
-// Messages with arguments: Unicode MessageFormat 2 (decision 0095), formatted by the `messageformat` library until
+// Messages with arguments: Unicode MessageFormat 2 (decision 0099), formatted by the `messageformat` library until
 // browsers ship `Intl.MessageFormat`, with the functions of the `kit` namespace (`messageFunctions`). The kit and the
 // host format every message here, so both choose a noun's form, and join a list, the same way.
 import {MessageFormat, parseMessage, validate, type MessagePart} from 'messageformat'
@@ -6,6 +6,14 @@ import {messageFunctions} from './messages/functions.js'
 import {textOf} from './messages/values.js'
 
 export {messageFunctions, messageWord, MessageWord, type MessageNoun, type NounData} from './messages/functions.js'
+export {
+  isLocaleTag,
+  localeChain,
+  messageResolver,
+  type MessageCatalog,
+  type MessageCatalogs,
+  type ResolvedMessage,
+} from './messages/catalogs.js'
 
 /** One piece of a formatted message (`formatMessageParts`): its own text, or an argument's value as it was given. */
 export type MessagePiece = {type: 'text'; value: string} | {type: 'value'; value: unknown}

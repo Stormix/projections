@@ -8,7 +8,7 @@
 use std::path::Path;
 
 use anyhow::{Result, bail};
-use globset::{GlobBuilder, GlobSet, GlobSetBuilder};
+use globset::{GlobSet, GlobSetBuilder};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 
@@ -64,7 +64,7 @@ fn base(glob: &str) -> &str {
 
 fn matcher(glob: &str) -> Result<GlobSet> {
     let mut set = GlobSetBuilder::new();
-    set.add(GlobBuilder::new(glob).literal_separator(true).build()?);
+    set.add(projections_extractor_sdk::runner_globs::or_literal(glob)?);
     Ok(set.build()?)
 }
 
@@ -285,6 +285,20 @@ mod tests {
             digests[0]["sha256"],
             "87428fc522803d31065e7bce3cf03fe475096631e5e07bbd7a0fde60c4cf25c7"
         );
+    }
+
+    #[test]
+    fn an_output_glob_whose_alternatives_nest_too_deep_finds_only_the_path_it_names() {
+        let nested = |depth: usize| format!("build/{}x{}", "{a,".repeat(depth), "}".repeat(depth));
+        let root = tempfile::tempdir().unwrap();
+        std::fs::create_dir(root.path().join("build")).unwrap();
+        std::fs::write(root.path().join("build/a"), "a").unwrap();
+        let deepest = nested(projections_extractor_sdk::runner_globs::MAX_ALTERNATES_DEPTH);
+        assert_eq!(find(root.path(), std::slice::from_ref(&deepest)).unwrap().0, ["build/a"]);
+        let past = nested(projections_extractor_sdk::runner_globs::MAX_ALTERNATES_DEPTH + 1);
+        let (files, missing) = find(root.path(), std::slice::from_ref(&past)).unwrap();
+        assert!(files.is_empty());
+        assert_eq!(missing, [past]);
     }
 
     #[cfg(unix)]

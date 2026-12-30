@@ -257,6 +257,8 @@ pub fn reading_program(cx: &Context, contract: &Contract, assembly: &str) -> Res
         ("DOTNET_NOLOGO".to_owned(), "1".to_owned()),
     ]);
     environment.extend(FIRST_RUN.map(|(name, value)| (name.to_owned(), value.to_owned())));
+    // What `dotnet` runs by a bare name is never found in the repository or a relative directory.
+    environment.extend([projections_extractor_python_support::machine_path(cx)?]);
     let output = cx
         .tool(&executable)
         .args(["exec", "--roll-forward", PROGRAM_ROLL_FORWARD])

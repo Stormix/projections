@@ -1,5 +1,6 @@
-import {diffEmphasis} from '@githubnext/projections-renderer-sdk/presentation'
+import {diffEmphasis, frameMessages} from '@githubnext/projections-renderer-sdk/presentation'
 import type {
+  FrameMessages,
   InitPayload,
   ProgressPayload,
   RendererEnvironment,
@@ -65,16 +66,28 @@ export function createRendererPayloads(): Selector<[RendererPayloadsInput], Rend
     }))
     // Whether the view is selectable is the view's, not a pane's: every frame is sent the same environment.
     const environmentOf = memo(
-      (theme: RendererTheme, reducedMotion: boolean, selectable: boolean, staticMedium: boolean): RendererEnvironment => ({
+      (
+        theme: RendererTheme,
+        reducedMotion: boolean,
+        selectable: boolean,
+        staticMedium: boolean,
+        messages: FrameMessages | undefined,
+        viewerLocale: string,
+      ): RendererEnvironment => ({
         theme,
         reducedMotion,
-        locale: locale(),
+        locale: viewerLocale,
         ...(selectable ? {} : {selectable: false}),
         ...(staticMedium ? {medium: 'static' as const} : {}),
+        ...(messages ? {messages} : {}),
       }),
     )
+    // The definition's catalogs of the viewer's chain, made again only when the catalogs or the locale change.
+    const messagesOf = memo(frameMessages)
     // Theme and motion changes reach renderers as environment messages, not a new init: the init takes the environment
-    // of the call that makes it, and isn't remade when only the environment changes.
+    // of the call that makes it, and isn't remade when only the environment changes. Its catalogs (`messages`) stay out
+    // of it: a pane sent a kept init again (switching to diff and back) would otherwise bring back the catalogs of its
+    // day over the environment's (`RendererFrame.setInit`), which always carries them.
     let environment: {theme: RendererTheme; reducedMotion: boolean; selectable?: false; medium?: 'static'}
     const initOf = (
       subject: ProjectionOptions['subject'],
@@ -131,6 +144,9 @@ export function createRendererPayloads(): Selector<[RendererPayloadsInput], Rend
       // A picture is never selectable (`viewSelectable`).
       const selectable = viewSelectable(options)
       const staticMedium = options.medium === 'static'
+      // The viewer's locale, read once, so the environment and its catalogs are made again when it changes.
+      const viewerLocale = locale()
+      const messages = messagesOf(options.definitionCatalogs, viewerLocale)
       environment = {
         theme,
         reducedMotion,
@@ -152,7 +168,7 @@ export function createRendererPayloads(): Selector<[RendererPayloadsInput], Rend
         progressOf(progress, comparing, highlighting, direction),
         diffProgressOf(touched, endpointHighlighting),
         endpointsOf(endpointHighlighting),
-        environmentOf(theme, reducedMotion, selectable, staticMedium),
+        environmentOf(theme, reducedMotion, selectable, staticMedium, messages, viewerLocale),
         mode === 'diff' ? diffInitOf(...document, true) : pairedInit,
         pairedInit,
       )

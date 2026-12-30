@@ -16,15 +16,16 @@ import {csharp} from './csharp.mjs'
 import {elixir} from './elixir.mjs'
 import {go} from './go.mjs'
 import {java} from './java.mjs'
+import {php} from './php.mjs'
 import {python} from './python.mjs'
 import {rust} from './rust.mjs'
 import {typescript} from './typescript.mjs'
 
 /**
  * The adapters, in the order a library's kind is decided: an npm specifier, a crate, a C# project, a Java project, a Go
- * package, a Python package, then a Mix project.
+ * package, a Python package, a Mix project, then a PHP package.
  */
-export const adapters = [typescript, rust, csharp, java, go, python, elixir]
+export const adapters = [typescript, rust, csharp, java, go, python, elixir, php]
 
 /** The adapter whose library `library` is, or undefined. */
 export const adapterOfLibrary = (repo, library) => adapters.find(adapter => adapter.libraryKind(repo, library))

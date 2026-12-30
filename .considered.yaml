@@ -62,6 +62,8 @@ exclude:
     - 'packages/extractors/sdk-java/extractor/src/main/java/com/githubnext/projections/extractor/json/JsonMessages.java'
     - 'packages/extractors/sdk-java/extractor/src/main/java/com/githubnext/projections/extractor/schema/**'
     - 'packages/extractors/sdk-java/extractor/src/main/java/com/githubnext/projections/extractor/domains/**'
+    - 'packages/extractors/sdk-swift/Sources/ProjectionsExtractor/Generated/**'
+    - 'packages/extractors/sdk-swift/Sources/ProjectionsExtractorTesting/Generated/**'
     - 'packages/extractors/sdk-elixir/lib/projections/contract.ex'
     - 'packages/extractors/sdk-elixir/lib/projections/messages.ex'
     - 'packages/extractors/sdk-elixir/lib/projections/token_weights.ex'
@@ -122,16 +124,22 @@ warnings:
 variances:
   .github/workflows/ci.yml:
     kind: declarative
-    reason: "The Projections workflow's jobs: GitHub Actions resolves a job's `needs` only within its own workflow, so every job ci-ok aggregates, its plan output and its ci-ok and ci-miss entries live here. Each job's steps live in a composite action under .github/actions/, except windows-node's suites, each a line that adds its failure to the job's."
+    reason: "The Projections workflow's jobs: GitHub Actions resolves a job's `needs` only within its own workflow, so every job ci-ok aggregates, its plan output and its ci-ok and ci-miss entries live here. Each job's steps live in a composite action under .github/actions/, except windows-node's suites, each a line that adds its failure to the job's, and the toolchain they need that no composite action installs (Swift's)."
     metrics:
       scc.code_lines:
-        max: 512
+        max: 515
+  .github/ci-rules.json:
+    kind: declarative
+    reason: "The CI planner's rules: each condition names the paths it covers and each matrix entry the conditions it runs for, one per line, so a new language's OS-dependent paths (the Java SDK's, then the Swift and Ruby SDKs') add lines rather than logic."
+    metrics:
+      scc.code_lines:
+        max: 506
   docs/contracts/extractors.md:
     kind: declarative
     reason: "The extractor contract, with the SDK concept table tools/sdkgen writes from packages/schemas/src/sdk-concepts.ts: a row names a concept in every SDK, one column each, and a Markdown table row can't wrap."
     metrics:
       filesystem.longest_line:
-        max: 428
+        max: 467
   packages/cli/src/tools/catalog.rs:
     kind: declarative
     reason: "Agent tool descriptions: each tool's description is one literal that MCP clients and the VS Code extension's language model tools receive verbatim (packages/integrations/vscode/package.json is generated from it). rustfmt can't wrap a literal."
@@ -276,12 +284,6 @@ variances:
     metrics:
       filesystem.longest_line:
         max: 410
-  tools/cli/src/lib/gates.ts:
-    kind: declarative
-    reason: "The check gates, in the order `tools check` runs them: one declarative entry each, a name, a description and the plan a module of its own makes (each SDK's in its own file), so a gate an SDK adds is a few lines here."
-    metrics:
-      scc.code_lines:
-        max: 507
   tools/scripts/reference-docs/agents.mjs:
     kind: declarative
     reason: "The agent prompt files' task steps: each step is one string, written verbatim as one list item of docs/agents/*.md. oxfmt can't wrap a string."

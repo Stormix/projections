@@ -120,6 +120,24 @@ Each drawn icon's bare glyph as an icon image: its badge's glyph drawn again on 
 stroke (`outlineIconStrokeWidth`), padding and optical size, Lucide's own drawing where Lucide has one. The default
 of `--projections-icon-<name>-bare`, which a host sets to draw its own, as it sets the disc and the ring.
 
+### `CatalogNoun`
+
+```ts
+interface CatalogNoun extends NounVariant
+```
+
+A noun as a catalog words it, with the grammar its language's messages need: its forms and cases, its gender
+(`:kit:gender`), named variants such as a Swedish definite noun (`:kit:noun variant=definite`), and other traits
+messages select on, such as animacy (`:kit:trait name=animacy`).
+
+| Member | Signature | Description |
+|---|---|---|
+| `cases` | `cases?: Readonly<Record<string, NounForms>>` | Its forms in each other case, by the case's name; a case it doesn't list says `forms`. |
+| `forms` | `forms: NounForms` | Its forms by plural category: the nominative, where the language has cases. |
+| `gender` | `gender?: string` | Its grammatical gender, as its language's messages name it (`masculine`, `feminine`). |
+| `traits` | `traits?: Readonly<Record<string, string>>` | Other properties its language's grammar selects on, by name: `{animacy: 'animate'}`. |
+| `variants` | `variants?: Readonly<Record<string, NounVariant>>` | Other named sets of its forms; a variant it doesn't list says its own `forms`. |
+
 ### `ColorMode`
 
 ```ts
@@ -436,6 +454,44 @@ type FontWeightStep = "bold" | "medium" | "normal" | "semibold"
 
 Font weights: `normal` (400), `medium` (500), `semibold` (600) and `bold` (700).
 
+### `FrameCatalog`
+
+```ts
+type FrameCatalog = Readonly<Record<string, CatalogNoun | string>>
+```
+
+One owner's words in one locale, as a frame receives them. A key that starts with `/` is a JSON Pointer to a
+definition's own text (`/title`, `/presentation/kinds/secret/noun`, `/presentation/kinds/dependency/fields/version/phrase`),
+worded as plain text or, for a noun, as a `CatalogNoun`. Any other key is a kit or renderer message ID the definition
+rewords for its own projection, worded in MessageFormat 2.
+
+### `frameMessageLimits`
+
+```ts
+frameMessageLimits: { entries: number; grammarName: number; grammarNames: number; key: number; locales: number; nounWord: 64; text: number }
+```
+
+A frame's words from catalogs (`RendererEnvironment.messages`), as a host may send them: the most locales of one
+owner (a frame's chain is usually two or three with English, and room is kept for a long tag's whole chain,
+`de-Latn-DE-1996`, `de-Latn-DE`, `de-Latn`, `de`, `en`, with some to spare), the most entries one catalog has, the longest key (a JSON
+Pointer into a definition, or a message ID) and text, one noun form's length (as a summary noun's), the longest name
+of a case, variant, gender or trait, and the most cases, variants or traits one noun has.
+
+### `FrameMessages`
+
+```ts
+interface FrameMessages
+```
+
+The words a host sends a frame from catalogs above the renderer's own (`RendererEnvironment.messages`), each a map
+from a BCP 47 locale to a catalog, for the locales of the frame's chain (`localeChain`) only. The kit finishes the
+resolution in the frame: an override in `MountOptions.messages` first, then, for each locale of the chain, the
+definition's catalog, the renderer's and the kit's. The protocol's English (`RendererProjection`) stays the fallback.
+
+| Member | Signature | Description |
+|---|---|---|
+| `definition` | `definition?: Readonly<Record<string, Readonly<Record<string, CatalogNoun \| string>>>>` | The definition's catalogs: its own text, and the kit's and renderer's messages it rewords for its projection. |
+
 ### `FrameSize`
 
 ```ts
@@ -452,7 +508,7 @@ The size of a renderer's frame, its document's viewport (`innerWidth` by `innerH
 ### `HostEnvelope`
 
 ```ts
-type HostEnvelope = Envelope & { generation?: number; paintSize?: true; type: "init" } & RendererEnvironment & { focus?: RendererFocus; projection: RendererProjection } & { after: Extraction; before: Extraction; comparison: Comparison; comparisonMode?: "animated" | "diff" | "side-by-side" | "swipe"; mode: "comparison"; review?: ComparisonReview } | Envelope & { generation?: number; paintSize?: true; type: "init" } & RendererEnvironment & { focus?: RendererFocus; projection: RendererProjection } & { extraction: Extraction; mode: "extraction" } | Envelope & { height: number; type: "viewport"; width: number } | Envelope & { id: null | string; path?: string; type: "select" } | Envelope & { id: null | string; type: "hover" } | Envelope & { id: string; type: "action" } | Envelope & { items: Array<AnnotationMark>; type: "annotations" } | Envelope & { options: RendererOptions; type: "options" } | Envelope & { type: "document" } & { renderer: string } & { error: string; html?: never } | Envelope & { type: "document" } & { renderer: string } & { error?: never; html: string } | Envelope & { type: "environment" } & RendererEnvironment | Envelope & { type: "filter" } & FilterPayload | Envelope & { type: "progress" } & ProgressPayload | Envelope & { type: "scroll" } & ScrollPosition
+type HostEnvelope = Envelope & { generation?: number; paintSize?: true; type: "init" } & RendererEnvironment & { extendedNouns?: true; focus?: RendererFocus; projection: RendererProjection } & { after: Extraction; before: Extraction; comparison: Comparison; comparisonMode?: "animated" | "diff" | "side-by-side" | "swipe"; mode: "comparison"; review?: ComparisonReview } | Envelope & { generation?: number; paintSize?: true; type: "init" } & RendererEnvironment & { extendedNouns?: true; focus?: RendererFocus; projection: RendererProjection } & { extraction: Extraction; mode: "extraction" } | Envelope & { height: number; type: "viewport"; width: number } | Envelope & { id: null | string; path?: string; type: "select" } | Envelope & { id: null | string; type: "hover" } | Envelope & { id: string; type: "action" } | Envelope & { items: Array<AnnotationMark>; type: "annotations" } | Envelope & { options: RendererOptions; type: "options" } | Envelope & { type: "document" } & { renderer: string } & { error: string; html?: never } | Envelope & { type: "document" } & { renderer: string } & { error?: never; html: string } | Envelope & { type: "environment" } & RendererEnvironment | Envelope & { type: "filter" } & FilterPayload | Envelope & { type: "progress" } & ProgressPayload | Envelope & { type: "scroll" } & ScrollPosition
 ```
 
 A host message as posted to the frame: the message with the protocol version and channel.
@@ -460,7 +516,7 @@ A host message as posted to the frame: the message with the protocol version and
 ### `HostMessage`
 
 ```ts
-type HostMessage = { generation?: number; paintSize?: true; type: "init" } & RendererEnvironment & { focus?: RendererFocus; projection: RendererProjection } & { after: Extraction; before: Extraction; comparison: Comparison; comparisonMode?: "animated" | "diff" | "side-by-side" | "swipe"; mode: "comparison"; review?: ComparisonReview } | { generation?: number; paintSize?: true; type: "init" } & RendererEnvironment & { focus?: RendererFocus; projection: RendererProjection } & { extraction: Extraction; mode: "extraction" } | { height: number; type: "viewport"; width: number } | { id: null | string; path?: string; type: "select" } | { id: null | string; type: "hover" } | { id: string; type: "action" } | { items: Array<AnnotationMark>; type: "annotations" } | { options: RendererOptions; type: "options" } | { type: "document" } & { renderer: string } & { error: string; html?: never } | { type: "document" } & { renderer: string } & { error?: never; html: string } | { type: "environment" } & RendererEnvironment | { type: "filter" } & FilterPayload | { type: "progress" } & ProgressPayload | { type: "scroll" } & ScrollPosition
+type HostMessage = { generation?: number; paintSize?: true; type: "init" } & RendererEnvironment & { extendedNouns?: true; focus?: RendererFocus; projection: RendererProjection } & { after: Extraction; before: Extraction; comparison: Comparison; comparisonMode?: "animated" | "diff" | "side-by-side" | "swipe"; mode: "comparison"; review?: ComparisonReview } | { generation?: number; paintSize?: true; type: "init" } & RendererEnvironment & { extendedNouns?: true; focus?: RendererFocus; projection: RendererProjection } & { extraction: Extraction; mode: "extraction" } | { height: number; type: "viewport"; width: number } | { id: null | string; path?: string; type: "select" } | { id: null | string; type: "hover" } | { id: string; type: "action" } | { items: Array<AnnotationMark>; type: "annotations" } | { options: RendererOptions; type: "options" } | { type: "document" } & { renderer: string } & { error: string; html?: never } | { type: "document" } & { renderer: string } & { error?: never; html: string } | { type: "environment" } & RendererEnvironment | { type: "filter" } & FilterPayload | { type: "progress" } & ProgressPayload | { type: "scroll" } & ScrollPosition
 ```
 
 Every message a host sends a renderer, without its envelope (`HostEnvelope`), as `parseHostMessage` accepts it.
@@ -611,7 +667,7 @@ The variants an icon can be drawn in: all of them for a drawn icon (`variantIcon
 ### `InitPayload`
 
 ```ts
-type InitPayload<X extends Extraction = Extraction> = RendererEnvironment & { focus?: RendererFocus; projection: RendererProjection } & { after: X; before: X; comparison: Comparison; comparisonMode?: "animated" | "diff" | "side-by-side" | "swipe"; mode: "comparison"; review?: ComparisonReview } | RendererEnvironment & { focus?: RendererFocus; projection: RendererProjection } & { extraction: X; mode: "extraction" }
+type InitPayload<X extends Extraction = Extraction> = RendererEnvironment & { extendedNouns?: true; focus?: RendererFocus; projection: RendererProjection } & { after: X; before: X; comparison: Comparison; comparisonMode?: "animated" | "diff" | "side-by-side" | "swipe"; mode: "comparison"; review?: ComparisonReview } | RendererEnvironment & { extendedNouns?: true; focus?: RendererFocus; projection: RendererProjection } & { extraction: X; mode: "extraction" }
 ```
 
 What the host sends a renderer to present. `X` is the extraction type: a renderer that declares what it
@@ -732,6 +788,27 @@ How a legend item's swatch is drawn: a `square` or `circle` of color, or a
 short `line`, `dashed` line or `dotted` line. `dotted` came later: a host
 that can't draw it draws it `dashed`.
 
+### `NounForms`
+
+```ts
+type NounForms = Readonly<Partial<Record<LDMLPluralRule, string>>> & { readonly other: string }
+```
+
+A noun's forms by CLDR plural category in its language (`one`, `few`, `many`, `other`); `other` is required.
+
+### `NounVariant`
+
+```ts
+interface NounVariant
+```
+
+One set of a noun's forms: by plural category, and by each case its language's messages use (`accusative`).
+
+| Member | Signature | Description |
+|---|---|---|
+| `cases` | `cases?: Readonly<Record<string, NounForms>>` | Its forms in each other case, by the case's name; a case it doesn't list says `forms`. |
+| `forms` | `forms: NounForms` | Its forms by plural category: the nominative, where the language has cases. |
+
 ### `optionalThemeTokenNames`
 
 ```ts
@@ -812,6 +889,14 @@ optional `before`; a line its `text`, optional `change` and, only when modified,
 `value`, optional `font`, `change` and, only when modified, `before`. Text is at most `rendererLimits.textLength`
 characters, titles and labels non-blank and at most `rendererLimits.detailsLabel`. An item of an unknown `type` is
 dropped and the rest kept, so later types stay additive; anything else invalid refuses the whole message.
+
+### `parseFrameMessages`
+
+```ts
+parseFrameMessages(value: unknown): FrameMessages | undefined
+```
+
+A frame's words from catalogs (`FrameMessages`), keeping only well-formed entries; undefined when none are.
 
 ### `parseHostMessage`
 
@@ -1018,6 +1103,7 @@ The host's presentation context: theme, motion preference, locale and frame role
 |---|---|---|
 | `locale` | `locale: string` | BCP 47 locale for formatting, for example `en-US`. |
 | `medium` | `medium?: RendererMedium` | The medium the frame is drawn for. `static` while it is drawn as a static image or recording rather than shown to a person (the CLI's `--png`, `--apng` and `--frames`, and so a pull request's images): nothing can be clicked, zoomed or scrolled. The signal changes nothing by itself; a renderer can use it to leave out controls that only act (a "Show all", an expander), or to open at a readable size rather than fitted. Absent or `interactive`: a live view. The SDK marks a static frame's document root `data-medium="static"`. |
+| `messages` | `messages?: FrameMessages` | Words from catalogs above the renderer's own, for the locales of the frame's chain (`localeChain(locale)`): the definition's own text in the viewer's language, and the kit's and renderer's messages it rewords for its projection. The kit resolves them with the renderer's catalogs; `localizedProjection` reads the definition's text. Absent from hosts that send none: the projection's English (`RendererProjection`) and the renderer's own words. |
 | `pane` | `pane?: "after" \| "before"` | Set while the frame is one held pane of a two-pane comparison mode (side by side or swipe): it shows only the `before` (progress 0) or `after` (progress 1) revision, which the host labels. Narration of the transition, such as step captions, doesn't apply there; omit it. Absent for a single frame (animated, diff or an extraction). |
 | `reducedMotion` | `reducedMotion: boolean` | Whether the person prefers reduced motion: skip the renderer's own animations (pulses, eased transitions) and draw each `progress` as it arrives. `applyEnvironment` marks it as `data-reduced-motion`. |
 | `selectable` | `selectable?: boolean` | `false` while nothing can be selected in the host's view, such as a read-only embed or a picture: the host sends no `select` or `hover`, and the renderer neither selects nor reports hover, and keeps no room for what a selection would show. The host sets it for the whole view, so every pane of a comparison receives the same value. Absent or `true`: selectable. The SDK marks a read-only view's document root `data-selectable="false"`. |
@@ -1339,9 +1425,26 @@ order, are the renderer's. `type` is optional and defaults to `count`.
 | `count` | `count: number` | Items of the kind in the extraction, or in `after` for a comparison; a non-negative integer. |
 | `kind` | `kind: string` | The extraction kind counted, 1 to `rendererLimits.summaryKind` characters; each kind once per collection. |
 | `modified` | `modified?: number` | In a comparison, modified items of the kind (by their `after` item). |
-| `noun` | `noun?: SummaryNoun` | The renderer's word for items of the kind; absent when nothing declares one, and hosts write the kind as written with its count, `service (3)` (`kindCountText`). |
+| `noun` | `noun?: SummaryCountNoun` | The renderer's word for items of the kind; absent when nothing declares one, and hosts write the kind as written with its count, `service (3)` (`kindCountText`). To a host that reads extended summary nouns, it may name the definition's noun it is (`SummaryCountNoun.definition`). |
 | `removed` | `removed?: number` | In a comparison, removed items of the kind (by their `before` item). |
 | `type` | `type?: "count"` | Marks a count figure; the default when absent. |
+
+### `SummaryCountNoun`
+
+```ts
+interface SummaryCountNoun extends SummaryNoun
+```
+
+A count's noun as a renderer reports it: its words, and, to a host that reads extended summary nouns
+(`InitPayload.extendedNouns`), the definition's noun it is (`definition`, a JSON Pointer into the definition such as
+`/presentation/kinds/table/noun`), which the host words in the viewer's language from the definition's catalogs. The
+words stay the English fallback.
+
+| Member | Signature | Description |
+|---|---|---|
+| `definition` | `definition?: string` | The JSON Pointer to the definition's noun these words are, 2 to `frameMessageLimits.key` characters. |
+| `plural` | `plural: string` | The word for zero or several items, 1 to `rendererLimits.summaryNoun` characters. |
+| `singular` | `singular: string` | The word for exactly one item, 1 to `rendererLimits.summaryNoun` characters. |
 
 ### `SummaryFactItem`
 

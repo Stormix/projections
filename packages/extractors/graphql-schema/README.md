@@ -85,6 +85,41 @@ publish or an owner named in a type's description, are stages of its own on top
 of this built-in, in a small custom extractor: see
 [Extending](../graphql/README.md#extending) in the library's README.
 
+**Without Rust (experimental):** the same stages can be a
+[Starlark script](../../../docs/guides/starlark-scripts.md#graphql-schemas) the
+CLI runs itself, with no toolchain or build. The definition names the built-in
+and the script, and runs with `--trust`. A script reads the directives applied
+to each declaration, with their arguments:
+
+```python
+load("@projections/graphql", "graphql")
+load("@projections/sdk/extractor", "stage")
+
+def pipeline(options, inputs):
+    return graphql.defaults(options).after(graphql.DIRECTIVES, stage("acme/conventions", conventions))
+
+def conventions(context):
+    for declaration in context.declarations():
+        internal = [d for d in declaration["directives"] if d["name"] == "internal"]
+        if internal and context.declaration(declaration["id"]):
+            context.remove(declaration["id"])
+    for declaration in context.declarations():
+        for line in declaration["data"].get("description", "").splitlines():
+            if line.startswith("Owner: "):
+                context.attribute(declaration["id"], "owner", line[len("Owner: "):])
+```
+
+```json
+{
+  "id": "graphql",
+  "extractor": { "builtin": "graphql-schema", "script": ".github/projections/graphql/extract.star" },
+  "renderer": "api"
+}
+```
+
+[`tests/script.rs`](tests/script.rs) checks that a script's conventions give
+exactly the extraction the same stage in Rust does.
+
 ## Tests
 
 ```sh

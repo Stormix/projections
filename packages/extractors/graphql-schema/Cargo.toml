@@ -8,7 +8,8 @@ rust-version.workspace = true
 
 [dependencies]
 anyhow = "1"
-projections-extractor-graphql = { path = "../graphql" }
+# `scripts`: a definition may compose the built-in with a Starlark script (experimental).
+projections-extractor-graphql = { path = "../graphql", features = ["scripts"] }
 projections-extractor-sdk = { path = "../sdk" }
 serde_json = { version = "1", features = ["float_roundtrip"] }
 

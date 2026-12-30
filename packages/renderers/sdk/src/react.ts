@@ -2,6 +2,7 @@ import {useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalSt
 import type {Extraction} from '@githubnext/projections-schemas'
 import {connectInteractions, type InteractionController, type InteractionOptions} from './interactions.js'
 import {afterPaint, applyEnvironment, connectRenderer, type RendererClient} from './client.js'
+import {environmentOf} from './client/host-messages.js'
 import {
   acceptsExtraction,
   controlValues,
@@ -185,15 +186,7 @@ export function useRenderer<const A extends readonly RendererAccepts[] | undefin
             setState(previous => ({
               ...previous,
               init: refusing ? undefined : init,
-              environment: {
-                theme: init.theme,
-                reducedMotion: init.reducedMotion,
-                locale: init.locale,
-                ...(init.pane === undefined ? {} : {pane: init.pane}),
-                ...(init.sizing === undefined ? {} : {sizing: init.sizing}),
-                ...(init.selectable === undefined ? {} : {selectable: init.selectable}),
-                ...(init.medium === undefined ? {} : {medium: init.medium}),
-              },
+              environment: environmentOf(init),
               progress: progressFor(init, previous.progress),
             }))
           },

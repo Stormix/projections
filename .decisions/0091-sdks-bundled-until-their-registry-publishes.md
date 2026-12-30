@@ -32,12 +32,20 @@ keywords:
   - init --language java
   - source launcher
   - helpers/java-sdk
+  - PROJECTIONS_SWIFT_SDK
+  - SwiftPM
+  - swift run
+  - projections-swift
+  - init --language swift
+  - helpers/swift-sdk
 paths:
   - "packages/cli/src/java.rs"
   - "packages/cli/src/python.rs"
   - "packages/cli/templates/Extract.java"
   - "packages/extractors/sdk-java/scripts/publish.mjs"
   - "packages/cli/build.rs"
+  - "packages/cli/src/swift.rs"
+  - "packages/cli/templates/swift/**"
 links:
   - "https://github.com/githubnext/projections/pull/1806"
   - ".decisions/0111-extractor-sdks-language-alone-and-idiomatic.md"
@@ -45,6 +53,8 @@ links:
   - ".decisions/0102-built-ins-bundled-until-their-package-publishes.md"
   - ".decisions/0040-no-surprise-network-use.md"
   - docs/design/proposals/extractor-sdks.md
+  - "packages/extractors/sdk-swift/README.md"
+  - docs/maintainers/swift-mirror.md
 ---
 
 # Interim: the CLI bundles each extractor SDK for custom extractors until its registry or mirror publishes it
@@ -82,6 +92,21 @@ follows it as written.
 `Extract.java` that Java's source launcher runs (Java 17 or newer, no build
 step), with nothing of the SDK in the repository.
 
+### Swift
+
+Until the Swift extractor SDK's mirror repository,
+`githubnext/projections-swift`, publishes it, the CLI embeds the SDK's package.
+For a custom extractor run with `swift run`, the runner names the package's
+location in `PROJECTIONS_SWIFT_SDK`, and builds the extractor in the
+projection's extractor cache rather than in the examined repository. A package
+the extractor's environment names in `PROJECTIONS_SWIFT_SDK` comes first.
+
+`projections init --language swift` writes only the team's own source, with
+nothing of the SDK in the repository. Its `Package.swift` depends on the package
+`PROJECTIONS_SWIFT_SDK` names when that is set, and otherwise on the mirror at
+the CLI's version. When the mirror publishes, the path dependency goes and the
+CLI stops embedding the package.
+
 ### Python
 
 Until `githubnext-projections` publishes to PyPI, the CLI embeds the
@@ -117,7 +142,8 @@ ran. This record names that existing bundling as interim too.
   the same SDK, whatever revision supplied the definition.
 - Each bundling stays thin and marked interim in code (for Java,
   `packages/cli/src/java.rs`, the CLI's `helpers/java-sdk` and `publish.mjs`'s
-  `publishJavaSdk`), so it can be deleted when its SDK publishes.
+  `publishJavaSdk`; for Swift, `packages/cli/src/swift.rs` and the CLI's
+  `helpers/swift-sdk`), so it can be deleted when its SDK publishes.
 
 ## Rejected alternatives
 

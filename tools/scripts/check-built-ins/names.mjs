@@ -16,6 +16,9 @@ export const dotnetSdkNamespace = 'GitHubNext.Projections.Extractor'
 /** The Java SDK's directory, whose projects publish the Java built-ins' libraries, and its core's package. */
 export const javaSdk = 'packages/extractors/sdk-java'
 export const javaSdkPackage = 'com.githubnext.projections.extractor'
+/** The PHP SDK's directory, beside which the PHP built-ins' libraries and programs live, and its namespace. */
+export const phpSdk = 'packages/extractors/sdk-php'
+export const phpSdkNamespace = 'GitHubNext\\Projections\\Extractor'
 export const firstPartyScope = '@githubnext/projections-'
 
 /** A built-in's own code stays a composition: at most this many code lines per entry file, tests excluded. */
@@ -30,5 +33,5 @@ export const pythonExtractors = 'packages/extractors/sdk-python'
 /** The Elixir SDK's directory, beside which the Mix projects of the Elixir built-ins' libraries and programs are. */
 export const elixirSdk = 'packages/extractors/sdk-elixir'
 
-export const languages = {go: '.go', rust: '.rs', csharp: '.cs', java: '.java', python: '.py'}
+export const languages = {go: '.go', rust: '.rs', csharp: '.cs', java: '.java', python: '.py', php: '.php'}
 export const scriptFile = /\.[cm]?[jt]sx?$/u

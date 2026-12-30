@@ -141,6 +141,32 @@ fn helpers(destination: &Path) -> String {
             "../extractors/sdk-python/python/projections_python",
             "The Python built-ins' library, with python-public-api's helper",
         ),
+        // Interim, until the PHP extractors publish to Packagist (.decisions/0102-built-ins-bundled-until-their-package-publishes.md).
+        (
+            "helpers/php-extractors/autoload.php",
+            "../extractors/sdk-php/autoload.php",
+            "The PHP SDK's autoloader, which the PHP built-ins' programs load",
+        ),
+        (
+            "helpers/php-extractors/src",
+            "../extractors/sdk-php/src",
+            "The PHP SDK, which the PHP built-ins' programs run on",
+        ),
+        (
+            "helpers/php-extractors/cmd",
+            "../extractors/sdk-php/cmd",
+            "The PHP built-ins' programs",
+        ),
+        (
+            "helpers/php-extractors/php-api/autoload.php",
+            "../extractors/sdk-php/php-api/autoload.php",
+            "php-public-api's library's autoloader",
+        ),
+        (
+            "helpers/php-extractors/php-api/src",
+            "../extractors/sdk-php/php-api/src",
+            "php-public-api's library (githubnext/projections-php-api)",
+        ),
         // Interim, until the Elixir extractors publish to hex.pm (.decisions/0102-built-ins-bundled-until-their-package-publishes.md):
         // their sources, which the machine's Elixir compiles in memory to run a program.
         (
@@ -169,10 +195,37 @@ fn helpers(destination: &Path) -> String {
             "The Phoenix built-in's library (phoenix-routes')",
         ),
         (
+            "helpers/php-extractors/laravel/autoload.php",
+            "../extractors/sdk-php/laravel/autoload.php",
+            "the Laravel built-ins' library's autoloader",
+        ),
+        (
+            "helpers/php-extractors/laravel/src",
+            "../extractors/sdk-php/laravel/src",
+            "the Laravel built-ins' library (githubnext/projections-laravel)",
+        ),
+        (
             "helpers/java-programs",
             "../extractors/sdk-java/cmd/publish",
             // Interim, until the Java extractors publish to Maven Central (.decisions/0102-built-ins-bundled-until-their-package-publishes.md).
             "The Java built-ins' prebuilt programs (node packages/extractors/sdk-java/scripts/publish.mjs)",
+        ),
+        // Interim, until the Swift extractor SDK's mirror publishes it
+        // (.decisions/0091-sdks-bundled-until-their-registry-publishes.md): its manifest and the targets it declares.
+        (
+            "helpers/swift-sdk/projections-swift/Package.swift",
+            "../extractors/sdk-swift/Package.swift",
+            "The Swift extractor SDK's manifest, which a custom Swift extractor builds with",
+        ),
+        (
+            "helpers/swift-sdk/projections-swift/Sources",
+            "../extractors/sdk-swift/Sources",
+            "The Swift extractor SDK's sources",
+        ),
+        (
+            "helpers/swift-sdk/projections-swift/Tests",
+            "../extractors/sdk-swift/Tests",
+            "The Swift extractor SDK's tests, a target its manifest declares",
         ),
         (
             "helpers/java-sdk",

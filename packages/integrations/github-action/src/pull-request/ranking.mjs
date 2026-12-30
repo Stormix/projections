@@ -13,6 +13,9 @@ export const completeness = {missing: 0, partial: 1, complete: 2}
  * How complete comparison `index` is. In a stack, a base from the pull request below's run that left some projections
  * uncompared (`base.withheld`) makes it partial. Whatever else makes a comparison partial belongs here, and only here:
  * the order ranks completeness before recency, so a partial comparison never replaces a complete one of the same base.
+ * A projection missing at the head or the base (`not-produced`, `unavailable`) doesn't: a newer run, attempt or base
+ * artifact can have such a gap where an older one didn't, and a comparison defers to newer inputs, so their comparisons
+ * must never rank below it.
  * @param {any} index
  */
 export function comparisonCompleteness(index) {

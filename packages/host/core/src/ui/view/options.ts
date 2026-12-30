@@ -14,6 +14,7 @@ export function viewOptions(props: ProjectionViewProps, colorMode: ColorMode, th
     ...(props.rendererDocuments ? {rendererDocuments: props.rendererDocuments} : {}),
     ...(props.notices ? {notices: props.notices} : {}),
     presentation: props.presentation,
+    ...(props.definitionCatalogs ? {definitionCatalogs: props.definitionCatalogs} : {}),
     colorMode,
     themeTokens,
     ...(props.durationMs !== undefined ? {durationMs: props.durationMs} : {}),

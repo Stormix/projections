@@ -81,7 +81,7 @@ A built-in extractor composed by a Starlark script (experimental): docs/guides/s
 
 | Property | Type | Required | Description |
 |---|---|---|---|
-| `builtin` | string | Yes | The built-in extractor the script composes, which must offer scripts: `openapi-spec`, for now. At least 1 character. |
+| `builtin` | string | Yes | The built-in extractor the script composes, which must offer scripts: `openapi-spec`, `kubernetes-resources`, `sql-schema`, `graphql-schema` or `terraform-modules`. At least 1 character. |
 | `script` | [`path`](#path) | Yes | The Starlark script, relative to the definition's project, such as `.github/projections/<id>/extract.star`: its `pipeline(options, inputs)` returns the built-in's pipeline with stages of its own. Experimental: it runs only with `--trust`, and its surface may change in any release. |
 | `sources` | [`sources`](#sources) |  |  |
 

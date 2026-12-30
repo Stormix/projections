@@ -55,6 +55,7 @@ pub mod snapshot;
 pub mod stdio;
 pub(crate) mod supervision;
 pub mod sweep;
+pub mod swift;
 #[cfg(test)]
 mod test_support;
 pub mod toolchain_caches;

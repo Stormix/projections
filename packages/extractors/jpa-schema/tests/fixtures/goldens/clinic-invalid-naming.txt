@@ -1,1 +1,0 @@
-inputs.naming isn't a naming strategy: set it to jpa or spring-boot. First: inputs.naming must be "jpa" or "spring-boot"

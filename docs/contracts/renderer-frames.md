@@ -40,8 +40,25 @@ handshake by sending `ready`.
   the `init`). It also includes `projection {id, title, renderer}`,
   `theme {colorMode, tokens}`, `reducedMotion`, `locale`, and optional `pane`
   (`before` or `after`), `sizing` (`content` or `fill`), `selectable`, `medium`,
-  `generation`, a number the host gives each `init` it sends, and `paintSize`
-  (`true` when the host reads the size each paint was made at; see `rendered`).
+  `messages`, `generation`, a number the host gives each `init` it sends,
+  `paintSize` (`true` when the host reads the size each paint was made at; see
+  `rendered`) and `extendedNouns` (`true` when the host reads a summary noun's
+  `definition`; see the summary bar below).
+- `messages`, in `init` and `environment`, is words from catalogs above the
+  renderer's own (decision 0099): `definition`, a map from each BCP 47 locale of
+  the frame's chain (`localeChain(locale)`: `pt-BR`, `pt`, `en`) to the
+  definition's catalog in it. A key that starts with `/` is a JSON Pointer to
+  the definition's own text (`/title`, `/presentation/noun`,
+  `/presentation/kinds/<kind>/noun`,
+  `/presentation/kinds/<kind>/fields/<field>/phrase`), worded as plain text or,
+  for a noun, as `{forms, cases?, variants?, gender?, traits?}` with `forms` by
+  CLDR plural category (`other` required). Any other key is a kit or renderer
+  message ID the definition rewords for its projection, in MessageFormat 2. The
+  kit resolves each message in the chain's order (the renderer's
+  `MountOptions.messages` first, then at each locale the definition's catalog,
+  the renderer's and the kit's), and `localizedProjection` reads the
+  definition's text, else the English in `projection`. A malformed entry is
+  dropped, never the message; a host that sends none leaves the English.
 - `progress` drives animated playback with `progress` (0–1), `highlighting`
   (0–1), and `direction` (±1).
 - `select` sets the active selection to `id` or `null`, with an optional `path`
@@ -50,18 +67,19 @@ handshake by sending `ready`.
   settings.
 - `viewport` reports the frame's `width` and `height`.
 - `environment` updates `theme`, `reducedMotion`, `locale`, and optional `pane`,
-  `sizing`, `selectable` and `medium`. `selectable: false` disables selection
-  for read-only views such as embeds or static images. The host sets it for the
-  whole view so every pane receives the same value, and sends no `select` or
-  `hover` messages. `medium: 'static'` says the frame is drawn as a static image
-  or recording (the CLI's `--png`, `--apng` and `--frames`) rather than shown to
-  a person: nothing can be clicked, zoomed or scrolled. It changes nothing by
-  itself; a renderer can use it to leave out controls that only act, or to open
-  at a readable size rather than fitted. Absent or `interactive`, the view is
-  live. The SDK marks a static frame's document root `data-medium="static"`, and
-  kit renderers read it with `useMedium()`. The kit's `Control` is a button that
-  does this already. Declare any other control that only acts once, where it is
-  defined, with the React SDK's `Interactive` (the kit exports it too):
+  `sizing`, `selectable`, `medium` and `messages`. `selectable: false` disables
+  selection for read-only views such as embeds or static images. The host sets
+  it for the whole view so every pane receives the same value, and sends no
+  `select` or `hover` messages. `medium: 'static'` says the frame is drawn as a
+  static image or recording (the CLI's `--png`, `--apng` and `--frames`) rather
+  than shown to a person: nothing can be clicked, zoomed or scrolled. It changes
+  nothing by itself; a renderer can use it to leave out controls that only act,
+  or to open at a readable size rather than fitted. Absent or `interactive`, the
+  view is live. The SDK marks a static frame's document root
+  `data-medium="static"`, and kit renderers read it with `useMedium()`. The
+  kit's `Control` is a button that does this already. Declare any other control
+  that only acts once, where it is defined, with the React SDK's `Interactive`
+  (the kit exports it too):
   `<Interactive still={<span>28 unchanged packages</span>}>…</Interactive>`
   draws the control in a live view and, in a static one, its static form (what
   it says, without the call to act) or nothing. It chooses as it renders, so the
@@ -250,7 +268,14 @@ display order, each with a `type`:
   omitted when zero or for a single extraction. The prior total ("was N") is
   derived as `count − added + removed`, so it is never sent. Hosts compute their
   own counts for the named kinds, and the renderer checks verify that the
-  renderer's numbers match.
+  renderer's numbers match. To a host whose `init` sets `extendedNouns: true`, a
+  noun that is the definition's adds `definition`, the JSON Pointer to it
+  (`/presentation/kinds/table/noun`), and the host words the figure from the
+  definition's catalogs in the viewer's language, its form for each count
+  included. Hosts before it refuse a noun with anything but `singular` and
+  `plural`, and the whole summary with it, so a renderer sends `definition` only
+  to a host that sets the flag. The kit does, and leaves the references out of a
+  summary they would push over the message's size.
 - `fact` highlights a domain finding that no kind count captures
   (`2 breaking changes`, `1 newly enforced`, `3 to replace`,
   `18 major upgrades`) or a measure that isn't a kind (`39,882 lines of code`).

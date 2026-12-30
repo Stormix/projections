@@ -5,7 +5,7 @@ import {nodeTestFailure} from './node-test-problems.ts'
 import {posix} from './repo.ts'
 import {panicMessageReach, problemMessageLength, rustcLocationReach, tailLines, tailLineWidth} from '../constants.ts'
 import {arrayOf, isNumber, isString, optional, parseJson, shape} from './guards.ts'
-import {msbuildProblem} from './msbuild-problems.ts'
+import {toolchainProblem} from './swift-problems.ts'
 
 /** An ESLint stylish error line, `  12:5  error  message  rule`: the message ends where the last run of 2+ spaces starts. */
 function stylishError(line: string): {line: number; message: string; rule: string} | undefined {
@@ -72,7 +72,7 @@ export function parseProblems(output: string, root: string, cwd = ''): Problem[]
       push(problems, seen, {file: normalizePath(located.file, root, directory), line: located.line, message: located.message})
       continue
     }
-    const built = msbuildProblem(line)
+    const built = toolchainProblem(line, root, directory)
     if (built?.file !== undefined) {
       push(problems, seen, {...built, file: normalizePath(built.file, root, directory)})
       continue

@@ -1,6 +1,6 @@
 // The built-ins as their sources declare them, read from one revision's files: the catalog's extractors, each one's
-// default renderer and golden outputs (the extractions its tests compare with), and each built-in renderer's build
-// options (name, handles and declared nouns). Nothing is run, built or inferred from names.
+// default renderer and golden outputs (the extractions its tests, or its declared library's, compare with), and each
+// built-in renderer's build options (name, handles and declared nouns). Nothing is run, built or inferred from names.
 import {keyLocation, sourceReader} from './literals.mjs'
 import {paths} from './constants.mjs'
 
@@ -16,7 +16,7 @@ function one(values, what, where) {
 }
 
 /** The catalog's extractors in published order: each one's ID, crate directory and default renderer. */
-function catalogExtractors(read, list) {
+function catalogExtractors(read, list, parseYaml) {
   const catalog = read(paths.catalog)
   const manifest = read(paths.catalogManifest)
   if (catalog === undefined || manifest === undefined) return []
@@ -35,33 +35,47 @@ function catalogExtractors(read, list) {
     if (!directory) throw new Error(`${paths.catalogManifest} has no path for ${crate}`)
     const sources = list(`${directory}/src`).filter(file => file.endsWith('.rs'))
     const texts = sources.map(read)
+    const id = one(rustLiterals(texts, /pub const ID: &str = "([^"]+)";/gu), 'IDs', `${directory}/src`)
+    const libraryFiles = libraries(read, parseYaml, id).flatMap(library => list(library))
     return {
-      id: one(rustLiterals(texts, /pub const ID: &str = "([^"]+)";/gu), 'IDs', `${directory}/src`),
+      id,
       path: directory,
       renderer: one(rustLiterals(texts, /\brenderer: "([^"]+)"/gu), 'renderers', `${directory}/src`),
-      goldens: goldens(read, list(directory)),
+      goldens: goldens(read, list(directory), libraryFiles),
     }
   })
 }
 
 /**
- * An extractor's golden outputs and the kinds each holds: the extractions under its test fixtures that its tests compare
- * a run with (`*.expected.json`, `expected.json` or `expected/*.json`). Other expected files, such as a list of routes,
- * aren't extractions and are left out.
+ * The directories a built-in extractor's declaration (`.built-ins/extractors/<id>.yaml`) names as its library: where
+ * its code lives when an SDK in its ecosystem's language holds it. None when the revision has no declaration.
  */
-function goldens(read, files) {
-  return files
-    .filter(file => /\/tests?\/fixtures\//u.test(file) && /(?:^|\/|\.)expected(?:\.json$|\/[^/]+\.json$)/u.test(file))
-    .toSorted()
-    .flatMap(file => {
-      const document = JSON.parse(read(file))
-      if (!Array.isArray(document?.entities) || !Array.isArray(document.relationships)) return []
-      const kinds = new Set()
-      for (const collection of ['entities', 'relationships']) {
-        for (const item of document[collection]) kinds.add(`${collection}:${item.kind}`)
-      }
-      return [{file, kinds}]
-    })
+function libraries(read, parseYaml, id) {
+  const text = read(`${paths.builtInDeclarations}/${id}.yaml`)
+  if (text === undefined) return []
+  return [parseYaml(text)?.parts?.[`extractors/${id}`]?.library ?? []].flat()
+}
+
+/** A crate's golden output: an expected extraction under its test fixtures (`*.expected.json`, `expected.json` or `expected/*.json`). */
+const crateGolden = file => /\/tests?\/fixtures\//u.test(file) && /(?:^|\/|\.)expected(?:\.json$|\/[^/]+\.json$)/u.test(file)
+
+/** A library's golden output: a file in a `fixtures/goldens` directory under its tests (`tests/` or `src/test/`). */
+const libraryGolden = file => /\/(?:tests?|src\/test)\/(?:.*\/)?fixtures\/goldens\/[^/]+\.json$/u.test(file)
+
+/**
+ * An extractor's golden outputs and the kinds each holds: the extractions its crate's tests, and its library's, compare
+ * a run with. Other expected files, such as a list of routes or a failure report, aren't extractions and are left out.
+ */
+function goldens(read, crateFiles, libraryFiles) {
+  return [...crateFiles.filter(crateGolden), ...libraryFiles.filter(libraryGolden)].toSorted().flatMap(file => {
+    const document = JSON.parse(read(file))
+    if (!Array.isArray(document?.entities) || !Array.isArray(document.relationships)) return []
+    const kinds = new Set()
+    for (const collection of ['entities', 'relationships']) {
+      for (const item of document[collection]) kinds.add(`${collection}:${item.kind}`)
+    }
+    return [{file, kinds}]
+  })
 }
 
 /** Each built-in renderer package: its bundle name, the renderer names it handles and the nouns it declares. */
@@ -114,7 +128,7 @@ function partsStatus(read, parseYaml) {
 export function builtIns({read, list, parseYaml, ts}) {
   const status = partsStatus(read, parseYaml)
   return {
-    extractors: catalogExtractors(read, list).map(item => ({...item, parts: status.get(item.path)})),
+    extractors: catalogExtractors(read, list, parseYaml).map(item => ({...item, parts: status.get(item.path)})),
     renderers: rendererPackages(read, list, ts).map(item => ({...item, parts: status.get(item.path)})),
   }
 }

@@ -366,3 +366,115 @@ test('a kind without words never shares a figure with a kind whose declared plur
     ],
   )
 })
+
+test("a figure that names the definition's noun says its form for each count in the viewer's language", async () => {
+  const {definitionNouns} = await import('../dist/summary-nouns.js')
+  const {figureText} = await import('../dist/index.js')
+  const {initMessage} = await import('../dist/frame/replay.js')
+  const noun = {singular: 'workflow', plural: 'workflows', definition: '/presentation/kinds/workflow/noun'}
+  const catalogs = {
+    pl: {'/presentation/kinds/workflow/noun': {forms: {one: 'przepływ', few: 'przepływy', many: 'przepływów', other: 'przepływu'}}},
+  }
+  const workflows = {
+    mode: 'extraction',
+    extraction: {
+      protocolVersion: 0,
+      schema: 'graph/v0',
+      entities: [
+        {id: 'a', kind: 'workflow'},
+        {id: 'b', kind: 'job'},
+      ],
+      relationships: [],
+    },
+  }
+  // Two kinds the renderer words alike are one figure, whichever of them the viewer's language words.
+  const items = [
+    {type: 'count', kind: 'workflow', count: 1, noun},
+    {type: 'count', kind: 'job', count: 1, noun: {singular: 'workflow', plural: 'workflows'}},
+  ]
+  const figures = summaryFigures(workflows, items)
+  assert.equal(figures.length, 1)
+  const [polish] = definitionNouns(figures, catalogs, 'pl-PL')
+  const say = count => figureText(polish, count)
+  assert.deepEqual([say(1), say(2), say(5)], ['1 przepływ', '2 przepływy', '5 przepływów'])
+  // The sentence for labels and the text view says what the bar draws.
+  assert.equal(figuresSentence([{...polish, count: 2}], false), '2 przepływy')
+  // Without a catalog of the viewer's chain, and from a renderer before extended nouns, the renderer's English.
+  assert.equal(definitionNouns(figures, catalogs, 'de')[0].noun, figures[0].noun)
+  assert.equal(figureText({noun: {singular: 'table', plural: 'tables'}, kinds: [{kind: 'table'}]}, 1234), '1,234 tables')
+  const init = {projection: {id: 'p', title: 'P', renderer: 'graph'}, mode: 'extraction', extraction: {}}
+  assert.equal(initMessage(init, undefined, 1).extendedNouns, true)
+  // An embedder's payload can't unset what the host reads.
+  assert.equal(initMessage({...init, extendedNouns: undefined}, undefined, 1).extendedNouns, true)
+})
+
+test("a merged figure finds any of its kinds' definition nouns, and a named locale says its digits", async () => {
+  const {definitionNouns} = await import('../dist/summary-nouns.js')
+  const {figureText} = await import('../dist/index.js')
+  const catalogs = {
+    pl: {'/presentation/kinds/workflow/noun': {forms: {one: 'przepływ', few: 'przepływy', many: 'przepływów', other: 'przepływu'}}},
+  }
+  const workflows = {
+    mode: 'extraction',
+    extraction: {
+      protocolVersion: 0,
+      schema: 'graph/v0',
+      entities: [
+        {id: 'a', kind: 'workflow'},
+        {id: 'b', kind: 'job'},
+      ],
+      relationships: [],
+    },
+  }
+  const items = [
+    {type: 'count', kind: 'job', count: 1, noun: {singular: 'workflow', plural: 'workflows'}},
+    {
+      type: 'count',
+      kind: 'workflow',
+      count: 1,
+      noun: {singular: 'workflow', plural: 'workflows', definition: '/presentation/kinds/workflow/noun'},
+    },
+  ]
+  const [polish] = definitionNouns(summaryFigures(workflows, items), catalogs, 'pl')
+  assert.equal(figureText(polish, 2), '2 przepływy')
+  // A translated noun's count is in its language's digits, unless the caller names a locale.
+  assert.equal(figureText(polish, 12345), `12${'\u00a0'}345 przepływów`)
+  // The viewer's locale before the kinds' order: a Polish noun of the second kind beats an English one of the first.
+  const both = {...catalogs, en: {'/presentation/kinds/job/noun': {forms: {one: 'task', other: 'tasks'}}}}
+  const jobs = [{...items[0], noun: {...items[0].noun, definition: '/presentation/kinds/job/noun'}}, items[1]]
+  assert.equal(figureText(definitionNouns(summaryFigures(workflows, jobs), both, 'pl')[0], 5), '5 przepływów')
+  assert.equal(figureText({noun: {singular: 'table', plural: 'tables'}, kinds: [{kind: 'table'}]}, 1234, 'de-DE'), '1.234 tables')
+  // Wording of the host's own, English included, keeps its plurals under a named locale.
+  const {hostMessages, resolveHostMessages} = await import('../dist/index.js')
+  const own = resolveHostMessages({
+    'summary.count':
+      '.input {$count :integer}\n.match $count\none {{just one {$noun :kit:noun}}}\n* {{{$count} {$noun :kit:noun count=$count}}}',
+  })
+  assert.equal(figureText({noun: {singular: 'table', plural: 'tables'}, kinds: [{kind: 'table'}]}, 1, 'ja', own), 'just one table')
+  // Wording given directly, spread over the built-in words, keeps its plurals too.
+  const spread = {...hostMessages, 'summary.count': own['summary.count']}
+  assert.equal(figureText({noun: {singular: 'table', plural: 'tables'}, kinds: [{kind: 'table'}]}, 1, 'ja', spread), 'just one table')
+  // An English wording that repeats the built-in one is a wording all the same: its own digits, not the caller's.
+  const repeated = resolveHostMessages({'summary.count': '{$count :integer} {$noun :kit:noun count=$count}'})
+  assert.equal(figureText({noun: {singular: 'table', plural: 'tables'}, kinds: [{kind: 'table'}]}, 1234, 'de-DE', repeated), '1,234 tables')
+  // A count message worded in another language than the definition's noun says the renderer's words, never a mix.
+  assert.equal(figureText(polish, 5, 'pl', own), '5 workflows')
+  const polishCount = resolveHostMessages(undefined, {
+    locale: 'pl',
+    catalogs: {pl: {'summary.count': '{$count :integer} {$noun :kit:noun count=$count}'}},
+  })
+  assert.equal(figureText(polish, 5, 'pl', polishCount), '5 przepływów')
+  // The definition's English catalog words that English count, before the renderer's own words.
+  const reworded = {...catalogs, en: {'/presentation/kinds/workflow/noun': {forms: {one: 'pipeline', other: 'pipelines'}}}}
+  const [renamed] = definitionNouns(summaryFigures(workflows, items), reworded, 'pl')
+  assert.equal(figureText(renamed, 5, 'pl', own), '5 pipelines')
+})
+
+test("a ProjectionView passes the definition's catalogs on to the view it runs", async () => {
+  const {viewOptions} = await import('../dist/ui/view/options.js')
+  const definitionCatalogs = {pl: {'/title': 'Przepływy'}}
+  const shown = {mode: 'extraction', extraction: {protocolVersion: 0, schema: 'graph/v0', entities: [], relationships: []}}
+  const props = {subject: shown, projection: {id: 'p', title: 'P', renderer: 'graph'}, definitionCatalogs}
+  assert.equal(viewOptions(props, 'light', {}).definitionCatalogs, definitionCatalogs)
+  assert.equal('definitionCatalogs' in viewOptions({...props, definitionCatalogs: undefined}, 'light', {}), false)
+})

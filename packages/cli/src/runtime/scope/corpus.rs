@@ -255,11 +255,38 @@ fn deeply_nested() -> Entry {
     }
 }
 
+/// `x` inside `depth` groups that each open with `open`: `{a,` gives alternatives that also match `a`, `{` single-branch
+/// groups and `{,` groups with an empty branch beside `x`'s. Each group writes something, so each counts toward
+/// [`projections_extractor_sdk::runner_globs::MAX_ALTERNATES_DEPTH`], however many branches it has: at the limit the glob
+/// matches as written, and one deeper the matcher doesn't compile it, so it names only the path it is.
+fn nested_alternatives(name: &'static str, open: &str, depth: usize) -> Entry {
+    let glob: &'static str = format!("{}x{}", open.repeat(depth), "}".repeat(depth)).leak();
+    Entry {
+        name,
+        project: "",
+        declared: vec![glob].leak(),
+        scope: None,
+        anchors: vec![glob, "a", "x", "y"].leak(),
+    }
+}
+
 /// The fixture as [`CORPUS`] and the matcher give it, one case a line.
 fn fixture() -> String {
+    let deepest = projections_extractor_sdk::runner_globs::MAX_ALTERNATES_DEPTH;
+    let generated = [
+        deeply_nested(),
+        nested_alternatives("alternatives-nested-as-deep-as-they-compile", "{a,", deepest),
+        nested_alternatives("alternatives-nested-too-deep-name-only-themselves", "{a,", deepest + 1),
+        nested_alternatives("single-branch-groups-nested-too-deep-name-only-themselves", "{", deepest + 1),
+        nested_alternatives(
+            "groups-with-an-empty-branch-nested-too-deep-name-only-themselves",
+            "{,",
+            deepest + 1,
+        ),
+    ];
     let lines: Vec<String> = CORPUS
         .iter()
-        .chain([deeply_nested()].iter())
+        .chain(generated.iter())
         .flat_map(cases)
         .map(|case| format!("    {case}"))
         .collect();

@@ -1,0 +1,6 @@
+.build/
+.swiftpm/
+Package.resolved
+Conformance/.build/
+Conformance/.swiftpm/
+Conformance/Package.resolved

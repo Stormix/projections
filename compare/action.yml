@@ -92,7 +92,9 @@ outputs:
       listed in each as the images are)
     value: ${{ steps.render.outputs.directory }}
   notable:
-    description: "'true' when the pull request affects a projection, or the base wasn't projected yet"
+    description: >-
+      'true' when the pull request affects a projection, the base wasn't projected yet, or a projection's extraction is
+      missing at the base or the head (not at both)
     value: ${{ steps.render.outputs.notable }}
   html:
     description: >-

@@ -2,15 +2,17 @@
 
 > **Experimental.** Starlark scripts are an experiment
 > ([decision 0100](../../.decisions/0100-how-a-built-in-is-customized.md)),
-> offered only by `openapi-spec` for now. What a script can call may change in
+> offered by `openapi-spec`, `kubernetes-resources`, `sql-schema`,
+> `graphql-schema` and `terraform-modules`. What a script can call may change in
 > any release; the changelog says when it does.
 
 Some built-in extractors read formats that belong to no programming language:
-OpenAPI documents, and later others such as Kubernetes manifests or Dockerfiles.
-They're bundled with the CLI, in Rust. Until now, a team that wanted its own
-conventions on top of one (leave out internal operations, name the team that
-owns each one) had to write a custom extractor in Rust: a toolchain and a build
-for a few lines of house rules.
+OpenAPI documents, Kubernetes manifests, SQL DDL, GraphQL SDL and Terraform
+configuration, and later others such as Dockerfiles. They're bundled with the
+CLI, in Rust. Until now, a team that wanted its own conventions on top of one
+(leave out internal operations, name the team that owns each one) had to write a
+custom extractor in Rust: a toolchain and a build for a few lines of house
+rules.
 
 A **Starlark script** does the same in a few lines the CLI runs itself.
 [Starlark](https://github.com/bazelbuild/starlark/blob/master/spec.md) is the
@@ -110,6 +112,13 @@ until the script writes it back through a method.
 | `relate(kind, source, target)`    | Relates two declarations, such as `"contains"`.                                                                                                                                                                              |
 | `warn(message, at = None)`        | Reports one of the extraction's warnings, at the declaration `at` names (where the document declares it), else at the script's line.                                                                                         |
 
+An operation's or webhook's dict also has `security`: what it requires, as
+OpenAPI writes it (its own `security`, else the document's). It's a list of
+alternatives, each a dict from a scheme's name to its scopes, such as
+`[{"petstore_auth": ["read:pets"]}]`; `{}` is an alternative anyone meets, `[]`
+requires nothing, and `None` means the document declares no security. It isn't
+part of the extraction, where the `security` attribute says the same as text.
+
 A method given an ID no declaration has fails, so a misspelled ID can't pass
 silently.
 
@@ -119,6 +128,205 @@ added declaration's `data` is a dict. Anything else, such as a `struct`,
 `float("inf")` or a list that contains itself, fails at the script's line rather
 than being written differently. An ID is never shared: `add` and `relate` fail
 on one a declaration or relationship already has.
+
+## Kubernetes manifests
+
+`kubernetes-resources` offers the same, as `@projections/kubernetes`:
+`"extractor": {"builtin": "kubernetes-resources", "script": "<path>.star"}`. Its
+`options` are `paths`, `exclude`, `renderedManifestsPath`, `namespace` and
+`helm`, as the built-in read them.
+
+- **`load("@projections/kubernetes", "kubernetes")`** gives
+  `kubernetes.defaults(options)`; the stage names `kubernetes.NAMESPACES`,
+  `kubernetes.NETWORKING`, `kubernetes.WORKLOADS`, `kubernetes.SCALING` and
+  `kubernetes.ACCESS` (`"kubernetes-resources/workloads"` and so on); a factory
+  for each (`kubernetes.workloads()`, …); and `kubernetes.VERSION`.
+- **The context** reads and changes the resources:
+
+| Method                            | What it does                                                                                                                                                                                                                                        |
+| --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `resources(type = None)`          | The resources read so far, in order, each an `architecture/v0` entity. With `type`, only those of it, as their `data["type"]` says: `apps/Deployment`, `Service`, `networking.k8s.io/Ingress`, …                                                    |
+| `resource(id)`                    | One resource, or `None`.                                                                                                                                                                                                                            |
+| `object(id)`                      | The object of the manifest a resource was read from, where a convention such as an owner label is written; `{}` for a namespace no manifest declares. A Secret's values, and its `last-applied-configuration` annotation, read `(sensitive value)`. |
+| `remove(id)`                      | Removes a resource, what it contains when it's a namespace, and every relationship to them.                                                                                                                                                         |
+| `value(id, name, value)`          | Sets one of a resource's values (`data["values"][name]`), where the built-in writes the object's fields: a string, number, bool or `None`.                                                                                                          |
+| `add(entity, evidence_from = [])` | Adds a resource: a dict with at least `id`, `kind` and `label`, as for OpenAPI.                                                                                                                                                                     |
+| `refer(source, target, field)`    | Refers one resource to another through a field, as the built-in's stages do: references between two resources are one `references` relationship that lists their fields.                                                                            |
+| `relate(kind, source, target)`    | Relates two resources with any other kind, such as `"contains"`.                                                                                                                                                                                    |
+| `warn(message, at = None)`        | Reports a warning, at the resource `at` names (where its manifest declares it), else at the script's line.                                                                                                                                          |
+
+A team's conventions for its cluster, which name each Deployment's team, warn
+about a container without a CPU limit and leave out ServiceAccounts:
+
+```python
+load("@projections/kubernetes", "kubernetes")
+load("@projections/sdk/extractor", "stage")
+
+def pipeline(options, inputs):
+    return kubernetes.defaults(options).after(kubernetes.ACCESS, rules(inputs["team"]))
+
+def rules(team):
+    def run(context):
+        for deployment in context.resources(type = "apps/Deployment"):
+            context.value(deployment["id"], "team", team)
+            containers = context.object(deployment["id"])["spec"]["template"]["spec"]["containers"]
+            for container in containers:
+                if "cpu" not in container.get("resources", {}).get("limits", {}):
+                    context.warn("{} has no CPU limit".format(container["name"]), at = deployment["id"])
+        for account in context.resources(type = "ServiceAccount"):
+            context.remove(account["id"])
+    return stage("acme/house-rules", run)
+```
+
+`kubernetes-resources`'
+[`tests/script.rs`](../../packages/extractors/kubernetes-resources/tests/script.rs)
+runs it on a shop's manifests.
+
+## SQL schemas
+
+`sql-schema` offers the same, as `@projections/sql`:
+`"extractor": {"builtin": "sql-schema", "script": "<path>.star"}`. Its `options`
+are `schema`, `migrations`, `layout`, `dialect`, `exclude` and `types`, as the
+built-in read them.
+
+- **`load("@projections/sql", "sql")`** gives `sql.defaults(options)`; the stage
+  names `sql.FILES`, `sql.DIALECT`, `sql.APPLY`, `sql.TYPES` and `sql.TABLES`
+  (`"sql-schema/files"` and so on); a factory for each, which takes its inputs
+  as named arguments and checks them as the definition's are
+  (`sql.files(schema = None, migrations = None, layout = None)`,
+  `sql.dialect(name = None)`, `sql.apply(exclude = [])`,
+  `sql.types(names = [])`, `sql.tables()`); and `sql.VERSION`.
+- **The context** reads the schema the apply stage built and writes to it, so a
+  team's stage goes after `sql.APPLY`. The tables stage draws the schema as it
+  finds it: a stage after `sql.TABLES` can read it, but changing it there fails.
+
+| Method                                       | What it does                                                                                                                                                                                                                                                           |
+| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `tables()`                                   | The tables and views, in the order they were created, each a dict: `name`, `view`, `comments` (the lines above its `CREATE`), `columns` (each with `name`, `type`, `nullable`, `primaryKey`, `default`, `comments` and `options`), `constraints`, `data` and `origin`. |
+| `table(name)`                                | One table or view, or `None`.                                                                                                                                                                                                                                          |
+| `foreign_keys()`                             | The foreign keys: `from`, `to`, `columns`, `references`, `name`, `onDelete`, `onUpdate`, `data` and `origin`.                                                                                                                                                          |
+| `dialect()`                                  | The dialect the schema is read in: `postgresql`, `mysql`, `sqlite`, `sqlserver` or `oracle`.                                                                                                                                                                           |
+| `value(table, name, value, column = None)`   | Sets one of a table's values (its entity's `data[name]`), or with `column` one of that column's: a string, number, bool or `None`. A value the built-in draws from the SQL itself, such as a column's `type`, isn't a script's to set.                                 |
+| `remove(table)`                              | Leaves out a table or view, and every foreign key from or to it.                                                                                                                                                                                                       |
+| `warn(message, table = None, column = None)` | Reports a warning, at the table's or column's line in its SQL file, else at the script's line.                                                                                                                                                                         |
+
+A team's tags, `-- @owner <team>` above a table and `-- @pii` beside a column,
+which the `sql-schema` README writes as a Rust stage too:
+
+```python
+load("@projections/sql", "sql")
+load("@projections/sdk/extractor", "stage")
+
+def pipeline(options, inputs):
+    return sql.defaults(options).after(sql.APPLY, stage("acme/tags", tags))
+
+def tags(context):
+    for table in context.tables():
+        for comment in table["comments"]:
+            if comment.startswith("@owner "):
+                context.value(table["name"], "owner", comment[len("@owner "):])
+        for column in table["columns"]:
+            if "@pii" in column["comments"]:
+                context.value(table["name"], "pii", True, column = column["name"])
+```
+
+`sql-schema`'s
+[`tests/script.rs`](../../packages/extractors/sql-schema/tests/script.rs) checks
+that it gives exactly the extraction the Rust stage does.
+
+## GraphQL schemas
+
+`graphql-schema` offers the same, as `@projections/graphql`:
+`"extractor": {"builtin": "graphql-schema", "script": "<path>.star"}`. Its
+`options` are `paths` and `exclude`, as the built-in read them.
+
+- **`load("@projections/graphql", "graphql")`** gives
+  `graphql.defaults(options)`; the stage names `graphql.SCHEMA`, `graphql.TYPES`
+  and `graphql.DIRECTIVES` (`"graphql-schema/types"` and so on); a factory for
+  each (`graphql.types()`, …); and `graphql.VERSION`.
+- **The context** has the methods [OpenAPI's](#the-context) has, except
+  `object`: `declarations(kind = None)`, `declaration(id)`, `remove(id)`,
+  `attribute(id, name, value)`, `add(entity, evidence_from = [])`,
+  `relate(kind, source, target)` and `warn(message, at = None)`. A type's kind
+  is `object`, `interface`, `union`, `enum`, `input` or `scalar`; a member's
+  `field` or `value`; and the others are `directive` and `schema`.
+
+A GraphQL convention is written in a directive or a description, so each
+declaration's dict also has `directives`: those the schema applies to it, in
+order, each a dict of its `name` (without `@`) and its `arguments`, from each
+argument's name to its value (an enum value as its name, an `Int` of any size
+exact). It isn't part of the extraction. A description is the declaration's
+`data["description"]`.
+
+The library's conventions, which leave out what's marked `@internal` and name a
+type's owner from an `Owner:` line of its description:
+
+```python
+load("@projections/graphql", "graphql")
+load("@projections/sdk/extractor", "stage")
+
+def pipeline(options, inputs):
+    return graphql.defaults(options).after(graphql.DIRECTIVES, stage("acme/conventions", conventions))
+
+def conventions(context):
+    for declaration in context.declarations():
+        internal = [d for d in declaration["directives"] if d["name"] == "internal"]
+        if internal and context.declaration(declaration["id"]):
+            context.remove(declaration["id"])
+    for declaration in context.declarations():
+        for line in declaration["data"].get("description", "").splitlines():
+            if line.startswith("Owner: "):
+                context.attribute(declaration["id"], "owner", line[len("Owner: "):])
+```
+
+Removing a type removes its fields too, so the script checks that a declaration
+is still there before removing it. `graphql-schema`'s
+[`tests/script.rs`](../../packages/extractors/graphql-schema/tests/script.rs)
+checks that it gives exactly the extraction the library's Rust stage does.
+
+## Terraform modules
+
+`terraform-modules` offers the same, as `@projections/terraform`:
+`"extractor": {"builtin": "terraform-modules", "script": "<path>.star"}`. Its
+`options` are `include` and `exclude`, as the built-in read them.
+
+- **`load("@projections/terraform", "terraform")`** gives
+  `terraform.defaults(options)`; the stage names `terraform.FILES`,
+  `terraform.CONFIGURATION` and `terraform.GRAPH` (`"terraform-modules/graph"`
+  and so on); a factory for each (`terraform.files(include = [], exclude = [])`,
+  `terraform.configuration(secrets = [])`, `terraform.graph()`); and
+  `terraform.VERSION`.
+- **Secrets are data.** The configuration stage replaces a string written out in
+  full under a name that holds a secret (`password`, `client_secret`, …) with
+  `(sensitive value)`. `terraform.configuration(secrets = ["*_dsn"])` adds the
+  names a glob matches, as written, to the built-in's rule. Nothing a script
+  writes runs while the files are read.
+- **The context** reads the modules and declarations the graph stage draws, so a
+  team's stage goes after `terraform.GRAPH`; before it, the context fails.
+
+| Method                               | What it does                                                                                                                                                                                                                                                                                                                        |
+| ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `entities(kind = None, type = None)` | The modules and declarations, each an `architecture/v0` entity, its arguments as written in `data["values"]`, secrets already replaced. `kind` is `module` (a module's directory or a module call), `resource`, `data-source`, `variable`, `output` or `local`; `type` a resource's or data source's type, such as `aws_s3_bucket`. |
+| `entity(id)`                         | One module or declaration, or `None`.                                                                                                                                                                                                                                                                                               |
+| `remove(id)`                         | Removes a module or declaration, what a module's directory contains, and every relationship to them.                                                                                                                                                                                                                                |
+| `value(id, name, value)`             | Sets one of an entity's values (`data[name]`): a string, number, bool or `None`. A value the graph stage draws from the files, such as `type` or `values`, isn't a script's to set.                                                                                                                                                 |
+| `add(entity, evidence_from = [])`    | Adds an entity: a dict with at least `id`, `kind` and `label`, as for OpenAPI.                                                                                                                                                                                                                                                      |
+| `relate(kind, source, target)`       | Relates two entities with a relationship of `kind`.                                                                                                                                                                                                                                                                                 |
+| `warn(message, at = None)`           | Reports a warning, at the declaration `at` names (where its file declares it), else at the script's line.                                                                                                                                                                                                                           |
+
+The `terraform-modules` README's rule, that a name ending in `_dsn` holds a
+secret too:
+
+```python
+load("@projections/terraform", "terraform")
+
+def pipeline(options, inputs):
+    return terraform.defaults(options).replace(terraform.CONFIGURATION, terraform.configuration(secrets = ["*_dsn"]))
+```
+
+`terraform-modules`'
+[`tests/script.rs`](../../packages/extractors/terraform-modules/tests/script.rs)
+checks that it gives exactly the extraction the README's Rust stage does.
 
 ## What a script can't do
 

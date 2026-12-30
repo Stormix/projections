@@ -180,6 +180,8 @@ impl Context {
                 Some(PathBuf::from(file))
             }
         };
+        // A tool named without a directory is found as the runner finds a program, for this run's trust.
+        let lookup = crate::process::Lookup::of(&request);
         Ok(Self {
             extractor: extractor.to_owned(),
             request,
@@ -192,7 +194,7 @@ impl Context {
             environment: std::env::vars().collect(),
             repository_files: OnceLock::new(),
             files: OnceLock::new(),
-            tools: Box::new(crate::process::run_invocation),
+            tools: Box::new(move |invocation| crate::process::run_invocation(invocation, &lookup)),
             helpers: Box::new(|| Ok(None)),
             comparisons: None,
             diagnostics: Mutex::default(),

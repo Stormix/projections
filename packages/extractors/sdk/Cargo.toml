@@ -21,6 +21,8 @@ granit-parser = { version = "=3.1.1", default-features = false, features = ["std
 projections-engine = { path = "../../engine", version = "0.14.0", default-features = false }
 projections-tokens = { path = "../../tokens", version = "0.14.0" }
 regex = "1"
+# The regular expressions globset writes, checked before it compiles them (src/runner_globs.rs).
+regex-syntax = "0.8"
 # The typed `schema` module's structs.
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["float_roundtrip"] }

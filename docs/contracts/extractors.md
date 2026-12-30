@@ -391,9 +391,12 @@ the SDK contract's shared messages, and every SDK runs the same cases
 those an extractor gives, as one set in byte order, and leaves a `missingInputs`
 that isn't an array of strings for the runner to report.
 
-Swift has no extractor SDK yet. Its `projections init` starter speaks the
-protocol directly: it decodes the request and encodes the extraction with
-Foundation, and lists the revision's files as `Request.files()` does.
+Swift's is the SwiftPM package `projections-swift`, with the library
+`ProjectionsExtractor` (`packages/extractors/sdk-swift`). Its
+`projections init --language swift` starter is a SwiftPM package that depends on
+it: on the copy the CLI bundles, which the runner names in
+`PROJECTIONS_SWIFT_SDK`, until the SDK's mirror repository publishes it
+([0091](../../.decisions/0091-sdks-bundled-until-their-registry-publishes.md)).
 
 Each shared concept has a name in every SDK. A `—` cell is a deliberate gap and
 says why. This table is also the checklist for a new SDK, and
@@ -406,47 +409,47 @@ from `packages/schemas/src/sdk.ts`), so edit the contract rather than the table:
 
 <!-- generated: sdk-concepts -->
 <!-- prettier-ignore -->
-| Concept | TypeScript | Python | Rust | Go | C# | Java | Elixir | PHP | Ruby |
-|---|---|---|---|---|---|---|---|---|---|
-| Read the request | `readRequest()`, `request` | `read_request()`, `request` | `Context::read` | `ReadRequest` | `Request.ReadStdin()`, `Request.Read()` | `Request.readStdin()`, `Request.read()` | `Request.read_stdin!()`, `Request.read!()` | `Request::readStdin()`, `Request::read()` | `Request.read`, `Request.parse` |
-| The project's directory | `Request.root` | `Request.root` | `Context::root` | `Request.Root` | `Request.Root` | `Request.root()` | `Request.root()` | `Request::root()` | `Request#root` |
-| The repository's root | `Request.repositoryRoot` | `Request.repository_root` | `Context::repository_root` | `Request.RepositoryRoot` | `Request.RepositoryRoot` | `Request.repositoryRoot()` | `Request.repository_root()` | `Request::repositoryRoot()` | `Request#repository_root` |
-| The project | `Request.project` | `Request.project` | `Context::project` | `Request.Project` | `Request.Project` | `Request.project()` | `Request.project()` | `Request::project()` | `Request#project` |
-| The revision's files | `Request.files()` | `Request.files()` | `Context::files` | `Request.Files` | `Request.Files()` | `Request.files()` | `Request.files()` | `Request::files()` | `Request#files` |
-| The definition | `Request.definition` | `Request.definition` | `Context::definition` | `Request.Definition` | `Request.Definition` | `Request.definition()` | `Request.definition()` | `Request::definition()` | `Request#definition` |
-| Its inputs | `Request.inputs` | `Request.inputs` | `input` | `Request.Inputs`, `Request.DecodeInputs` | `Request.Inputs` | `Request.inputs()` | `Request.inputs()` | `Request::inputs()` | `Request#inputs` |
-| Installed dependencies | `Request.checkout` | `Request.checkout` | `Context::checkout` | `Request.Checkout` | `Request.Checkout` | `Request.checkout()` | `Request.checkout()` | `Request::checkout()` | `Request#checkout` |
-| The extractor's cache | `Request.cacheDirectory` | `Request.cache_directory` | `Context::cache_directory` | `Request.CacheDirectory` | `Request.CacheDirectory` | `Request.cacheDirectory()` | `Request.cache_directory()` | `Request::cacheDirectory()` | `Request#cache_directory` |
-| Trust | `Request.trusted` | `Request.trusted` | `Context::trusted` | `Request.Trusted` | `Request.Trusted` | `Request.trusted()` | `Request.trusted?()` | `Request::trusted()` | `Request#trusted?` |
-| Run a tool, with a purpose | `Request.run()` | `Request.run()` | `Context::tool`, `ToolCommand` | `Request.Run` | `Request.Run()` | `Request.run()`, `ToolCommand` | `Request.run()` | `Request::run()` | `Request#run` |
-| A subject anchor, a path | `Request.subjectExists()` | `Request.subject_exists()` | `Context::subject_exists` | `Request.SubjectExists` | `Request.SubjectExists()` | `Request.subjectExists()` | `Request.subject_exists?()` | `Request::subjectExists()` | `Request#subject_exists?` |
-| A subject anchor, a glob | `Request.subjectMatches()` | `Request.subject_matches()` | `Context::subject_matches` | `Request.SubjectMatches` | `Request.SubjectMatches()` | `Request.subjectMatches()` | `Request.subject_matches?()` | `Request::subjectMatches()` | `Request#subject_matches?` |
-| Report the subject's presence | `extraction()` | `extraction()` | `Context::finish` | `Request.Finish` | `Request.Finish()` | `Request.finish()` | `Request.finish()` | `Request::finish()` | `Request#finish` |
-| The extraction, checked and sorted | `extraction()` | `extraction()` | `extraction`, `normalize_extraction` | `Extraction`, `Normalize` | `Request.Finish()` | `Request.finish()` | `Request.finish()` | `Request::finish()` | `Request#finish`, `Projections.normalize` |
-| Write it, once | `result()` | `result()` | `run` | `Result`, `Write` | `Request.Write()` | `Request.write()` | `Request.write()` | `Request::write()` | `Request#write` |
-| Run the extractor process | — a script reads `request` and calls `result()` | — a script reads `request` and calls `result()` | `run`, `serve` | `Run` | `Extractor.Run()`, `Extractor.RunAsync()` | `Extractor.run()` | `Extractor.run()` | `Extractor::run()` | `Projections.run` |
-| The protocol's version | `PROTOCOL_VERSION` | `PROTOCOL_VERSION` | `PROTOCOL_VERSION` | `ProtocolVersion` | `ProtocolVersion` | `PROTOCOL_VERSION` | `Contract.protocol_version()` | `PROTOCOL_VERSION` | `PROTOCOL_VERSION` |
-| The default schema | `DEFAULT_SCHEMA` | `DEFAULT_SCHEMA` | `DEFAULT_SCHEMA` | `DefaultSchema` | `DefaultSchema` | `DEFAULT_SCHEMA` | `Contract.default_schema()` | `DEFAULT_SCHEMA` | `DEFAULT_SCHEMA` |
-| A presentation declaration | `Presentation` | `Presentation` | `Presentation` | `Presentation` | `Presentation` | `Presentation` | `Presentation` | `Presentation` | `Schema::Presentation` |
-| A generated value's basis | `basis()` | `basis()` | `Basis` | `NewBasis` | `Basis.Of()` | `Basis.of()` | `Basis.new()` | `Basis::of()` | `Projections.basis` |
-| Its digest | `basisDigest()` | `basis_digest()` | `basis_digest` | `BasisDigest` | `Basis.Digest()` | `Basis.digest()` | `Basis.digest()` | `Basis::digest()` | `Projections.basis_digest` |
-| The generation store | `generations()` | `generations()` | `Context::generations` | `LoadGenerations` | `Generations.Read()` | `Generations.read()` | `Generations.read()` | `Generations::read()` | `Generations.read` |
-| Reuse or generate a value | `Generations.generate` | `Generations.generate` | `Generations::generate` | `Generate` | `Generations.Generate()` | `Generations.generate()` | `Generations.generate()` | `Generations::generate()` | `Generations#generate` |
-| Canonical JSON | `canonicalJson()` | `canonical_json()` | `canonical_json` | `CanonicalJSON` | `CanonicalJson.Write()` | `CanonicalJson.write()` | `CanonicalJSON.encode!()` | `CanonicalJson::encode()` | `Projections.canonical_json` |
-| The basis limits | `MAX_BASIS_PARTS`, `MAX_BASIS_PART_BYTES` | `MAX_BASIS_PARTS`, `MAX_BASIS_PART_BYTES` | `MAX_BASIS_PARTS`, `MAX_BASIS_PART_BYTES` | `MaxBasisParts`, `MaxBasisPartBytes` | `MaxBasisParts`, `MaxBasisPartBytes` | `MAX_BASIS_PARTS`, `MAX_BASIS_PART_BYTES` | `Contract.max_basis_parts()`, `Contract.max_basis_part_bytes()` | `MAX_BASIS_PARTS`, `MAX_BASIS_PART_BYTES` | `MAX_BASIS_PARTS`, `MAX_BASIS_PART_BYTES` |
-| Write a declaration's written form | `Written` | `Written` | `Written` | `Written` | `Written` | `Written` | `Written` | `Written` | `Written` |
-| A written form's text | `writtenText()` | `written_text()` | `written_text` | `WrittenText` | `Written.Text()` | `Written.text()` | `Written.text()` | `Written::text()` | `Written.text` |
-| Compose a pipeline of stages | `Pipeline` | `Pipeline` | `pipeline::Pipeline` | `pipeline.Pipeline` | `Pipeline` | `Pipeline` | `Pipeline` | `Pipeline` | `Pipeline` |
-| Check an extension preserves the built-in's items | `compose()` | `compose()` | `testing::compose` | `pipeline.Preserve` | `Preservation.Compose()` | `Preservation.compose()` | `Preservation.compose()` | `Preservation::compose()` | `Testing.compose` |
-| Report a warning | `warn()` | `warn()` | `Context::warn` | `Request.Warn` | `Request.Warn()` | `Request.warn()` | `Request.warn()` | `Request::warn()` | `Request#warn` |
-| A located message | `Diagnostic` | — a dict with its fields, or a string for a message alone | `Diagnostic` | `Diagnostic` | `Diagnostic` | `Diagnostic` | `Diagnostic` | `Diagnostic` | `Diagnostic` |
-| The most warnings kept | `MAX_WARNINGS` | `MAX_WARNINGS` | `MAX_WARNINGS` | `MaxWarnings` | `MaxWarnings` | `MAX_WARNINGS` | `Contract.max_warnings()` | `MAX_WARNINGS` | `MAX_WARNINGS` |
-| Write to the run's log | `log()` | `log()` | — `eprintln!` writes to stderr, the run's log | `Log` | `Extractor.Log()` | `Extractor.log()` | `Extractor.log()` | `Extractor::log()` | `Projections.log` |
-| Report a failure | `fail()` | `fail()` | `fail` | `Fail` | `Extractor.Fail()` | `Extractor.fail()` | `Extractor.fail()` | `Extractor::fail()` | `Projections.fail` |
-| The failure, as an error | — `fail()` writes it and exits | — `fail()` writes it and exits | `Failed` | `Failed` | `ExtractorFailedException` | `ExtractorFailedException` | `ExtractorFailedError` | `ExtractorFailedException` | `ExtractorFailedError` |
-| Estimate tokens, with the definition's estimator | `Request.estimateTokens()` | `Request.estimate_tokens()` | `Context::estimate_tokens` | `Request.EstimateTokens` | `Request.EstimateTokens()` | `Request.estimateTokens()` | `Request.estimate_tokens()` | `Request::estimateTokens()` | `Request#estimate_tokens` |
-| Estimate tokens, with a named estimator | `estimateTokens()` | `estimate_tokens()` | `estimate_tokens` | `EstimateTokens` | `Tokens.Estimate()` | `Tokens.estimate()` | `Tokens.estimate()` | `Tokens::estimate()` | `Projections.estimate_tokens` |
-| The token estimator versions | `TOKEN_ESTIMATORS` | `TOKEN_ESTIMATORS` | `token_estimators` | `TokenEstimators` | `Tokens.Estimators` | `Tokens.ESTIMATORS` | `Tokens.estimators()` | `Tokens::estimators()` | `TOKEN_ESTIMATORS` |
+| Concept | TypeScript | Python | Rust | Go | C# | Java | Swift | Elixir | PHP | Ruby |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Read the request | `readRequest()`, `request` | `read_request()`, `request` | `Context::read` | `ReadRequest` | `Request.ReadStdin()`, `Request.Read()` | `Request.readStdin()`, `Request.read()` | `Request.readStandardInput()` | `Request.read_stdin!()`, `Request.read!()` | `Request::readStdin()`, `Request::read()` | `Request.read`, `Request.parse` |
+| The project's directory | `Request.root` | `Request.root` | `Context::root` | `Request.Root` | `Request.Root` | `Request.root()` | `Request.root` | `Request.root()` | `Request::root()` | `Request#root` |
+| The repository's root | `Request.repositoryRoot` | `Request.repository_root` | `Context::repository_root` | `Request.RepositoryRoot` | `Request.RepositoryRoot` | `Request.repositoryRoot()` | `Request.repositoryRoot` | `Request.repository_root()` | `Request::repositoryRoot()` | `Request#repository_root` |
+| The project | `Request.project` | `Request.project` | `Context::project` | `Request.Project` | `Request.Project` | `Request.project()` | `Request.project` | `Request.project()` | `Request::project()` | `Request#project` |
+| The revision's files | `Request.files()` | `Request.files()` | `Context::files` | `Request.Files` | `Request.Files()` | `Request.files()` | `Request.files()` | `Request.files()` | `Request::files()` | `Request#files` |
+| The definition | `Request.definition` | `Request.definition` | `Context::definition` | `Request.Definition` | `Request.Definition` | `Request.definition()` | `Request.definition` | `Request.definition()` | `Request::definition()` | `Request#definition` |
+| Its inputs | `Request.inputs` | `Request.inputs` | `input` | `Request.Inputs`, `Request.DecodeInputs` | `Request.Inputs` | `Request.inputs()` | `Request.inputs` | `Request.inputs()` | `Request::inputs()` | `Request#inputs` |
+| Installed dependencies | `Request.checkout` | `Request.checkout` | `Context::checkout` | `Request.Checkout` | `Request.Checkout` | `Request.checkout()` | `Request.checkout` | `Request.checkout()` | `Request::checkout()` | `Request#checkout` |
+| The extractor's cache | `Request.cacheDirectory` | `Request.cache_directory` | `Context::cache_directory` | `Request.CacheDirectory` | `Request.CacheDirectory` | `Request.cacheDirectory()` | `Request.cacheDirectory` | `Request.cache_directory()` | `Request::cacheDirectory()` | `Request#cache_directory` |
+| Trust | `Request.trusted` | `Request.trusted` | `Context::trusted` | `Request.Trusted` | `Request.Trusted` | `Request.trusted()` | `Request.trusted` | `Request.trusted?()` | `Request::trusted()` | `Request#trusted?` |
+| Run a tool, with a purpose | `Request.run()` | `Request.run()` | `Context::tool`, `ToolCommand` | `Request.Run` | `Request.Run()` | `Request.run()`, `ToolCommand` | `Request.run()`, `ToolCommand` | `Request.run()` | `Request::run()` | `Request#run` |
+| A subject anchor, a path | `Request.subjectExists()` | `Request.subject_exists()` | `Context::subject_exists` | `Request.SubjectExists` | `Request.SubjectExists()` | `Request.subjectExists()` | `Request.subjectExists()` | `Request.subject_exists?()` | `Request::subjectExists()` | `Request#subject_exists?` |
+| A subject anchor, a glob | `Request.subjectMatches()` | `Request.subject_matches()` | `Context::subject_matches` | `Request.SubjectMatches` | `Request.SubjectMatches()` | `Request.subjectMatches()` | `Request.subjectMatches()` | `Request.subject_matches?()` | `Request::subjectMatches()` | `Request#subject_matches?` |
+| Report the subject's presence | `extraction()` | `extraction()` | `Context::finish` | `Request.Finish` | `Request.Finish()` | `Request.finish()` | `Request.finish()` | `Request.finish()` | `Request::finish()` | `Request#finish` |
+| The extraction, checked and sorted | `extraction()` | `extraction()` | `extraction`, `normalize_extraction` | `Extraction`, `Normalize` | `Request.Finish()` | `Request.finish()` | `Request.finish()` | `Request.finish()` | `Request::finish()` | `Request#finish`, `Projections.normalize` |
+| Write it, once | `result()` | `result()` | `run` | `Result`, `Write` | `Request.Write()` | `Request.write()` | `Extractor.run()` | `Request.write()` | `Request::write()` | `Request#write` |
+| Run the extractor process | — a script reads `request` and calls `result()` | — a script reads `request` and calls `result()` | `run`, `serve` | `Run` | `Extractor.Run()`, `Extractor.RunAsync()` | `Extractor.run()` | `Extractor.run()` | `Extractor.run()` | `Extractor::run()` | `Projections.run` |
+| The protocol's version | `PROTOCOL_VERSION` | `PROTOCOL_VERSION` | `PROTOCOL_VERSION` | `ProtocolVersion` | `ProtocolVersion` | `PROTOCOL_VERSION` | `protocolVersion` | `Contract.protocol_version()` | `PROTOCOL_VERSION` | `PROTOCOL_VERSION` |
+| The default schema | `DEFAULT_SCHEMA` | `DEFAULT_SCHEMA` | `DEFAULT_SCHEMA` | `DefaultSchema` | `DefaultSchema` | `DEFAULT_SCHEMA` | `defaultSchema` | `Contract.default_schema()` | `DEFAULT_SCHEMA` | `DEFAULT_SCHEMA` |
+| A presentation declaration | `Presentation` | `Presentation` | `Presentation` | `Presentation` | `Presentation` | `Presentation` | `Presentation` | `Presentation` | `Presentation` | `Schema::Presentation` |
+| A generated value's basis | `basis()` | `basis()` | `Basis` | `NewBasis` | `Basis.Of()` | `Basis.of()` | `Basis` | `Basis.new()` | `Basis::of()` | `Projections.basis` |
+| Its digest | `basisDigest()` | `basis_digest()` | `basis_digest` | `BasisDigest` | `Basis.Digest()` | `Basis.digest()` | `Basis.digest` | `Basis.digest()` | `Basis::digest()` | `Projections.basis_digest` |
+| The generation store | `generations()` | `generations()` | `Context::generations` | `LoadGenerations` | `Generations.Read()` | `Generations.read()` | `Generations.read()` | `Generations.read()` | `Generations::read()` | `Generations.read` |
+| Reuse or generate a value | `Generations.generate` | `Generations.generate` | `Generations::generate` | `Generate` | `Generations.Generate()` | `Generations.generate()` | `Generations.generate()` | `Generations.generate()` | `Generations::generate()` | `Generations#generate` |
+| Canonical JSON | `canonicalJson()` | `canonical_json()` | `canonical_json` | `CanonicalJSON` | `CanonicalJson.Write()` | `CanonicalJson.write()` | `JSONValue.canonicalJSON` | `CanonicalJSON.encode!()` | `CanonicalJson::encode()` | `Projections.canonical_json` |
+| The basis limits | `MAX_BASIS_PARTS`, `MAX_BASIS_PART_BYTES` | `MAX_BASIS_PARTS`, `MAX_BASIS_PART_BYTES` | `MAX_BASIS_PARTS`, `MAX_BASIS_PART_BYTES` | `MaxBasisParts`, `MaxBasisPartBytes` | `MaxBasisParts`, `MaxBasisPartBytes` | `MAX_BASIS_PARTS`, `MAX_BASIS_PART_BYTES` | `maxBasisParts`, `maxBasisPartBytes` | `Contract.max_basis_parts()`, `Contract.max_basis_part_bytes()` | `MAX_BASIS_PARTS`, `MAX_BASIS_PART_BYTES` | `MAX_BASIS_PARTS`, `MAX_BASIS_PART_BYTES` |
+| Write a declaration's written form | `Written` | `Written` | `Written` | `Written` | `Written` | `Written` | `Written` | `Written` | `Written` | `Written` |
+| A written form's text | `writtenText()` | `written_text()` | `written_text` | `WrittenText` | `Written.Text()` | `Written.text()` | `Written.text()` | `Written.text()` | `Written::text()` | `Written.text` |
+| Compose a pipeline of stages | `Pipeline` | `Pipeline` | `pipeline::Pipeline` | `pipeline.Pipeline` | `Pipeline` | `Pipeline` | `Pipeline` | `Pipeline` | `Pipeline` | `Pipeline` |
+| Check an extension preserves the built-in's items | `compose()` | `compose()` | `testing::compose` | `pipeline.Preserve` | `Preservation.Compose()` | `Preservation.compose()` | `Preservation.compose()` | `Preservation.compose()` | `Preservation::compose()` | `Testing.compose` |
+| Report a warning | `warn()` | `warn()` | `Context::warn` | `Request.Warn` | `Request.Warn()` | `Request.warn()` | `Request.warn()` | `Request.warn()` | `Request::warn()` | `Request#warn` |
+| A located message | `Diagnostic` | — a dict with its fields, or a string for a message alone | `Diagnostic` | `Diagnostic` | `Diagnostic` | `Diagnostic` | `Diagnostic` | `Diagnostic` | `Diagnostic` | `Diagnostic` |
+| The most warnings kept | `MAX_WARNINGS` | `MAX_WARNINGS` | `MAX_WARNINGS` | `MaxWarnings` | `MaxWarnings` | `MAX_WARNINGS` | `maxWarnings` | `Contract.max_warnings()` | `MAX_WARNINGS` | `MAX_WARNINGS` |
+| Write to the run's log | `log()` | `log()` | — `eprintln!` writes to stderr, the run's log | `Log` | `Extractor.Log()` | `Extractor.log()` | `Extractor.log()` | `Extractor.log()` | `Extractor::log()` | `Projections.log` |
+| Report a failure | `fail()` | `fail()` | `fail` | `Fail` | `Extractor.Fail()` | `Extractor.fail()` | `Extractor.fail()` | `Extractor.fail()` | `Extractor::fail()` | `Projections.fail` |
+| The failure, as an error | — `fail()` writes it and exits | — `fail()` writes it and exits | `Failed` | `Failed` | `ExtractorFailedException` | `ExtractorFailedException` | `ExtractorFailure` | `ExtractorFailedError` | `ExtractorFailedException` | `ExtractorFailedError` |
+| Estimate tokens, with the definition's estimator | `Request.estimateTokens()` | `Request.estimate_tokens()` | `Context::estimate_tokens` | `Request.EstimateTokens` | `Request.EstimateTokens()` | `Request.estimateTokens()` | `Request.estimateTokens()` | `Request.estimate_tokens()` | `Request::estimateTokens()` | `Request#estimate_tokens` |
+| Estimate tokens, with a named estimator | `estimateTokens()` | `estimate_tokens()` | `estimate_tokens` | `EstimateTokens` | `Tokens.Estimate()` | `Tokens.estimate()` | `Tokens.estimate()` | `Tokens.estimate()` | `Tokens::estimate()` | `Projections.estimate_tokens` |
+| The token estimator versions | `TOKEN_ESTIMATORS` | `TOKEN_ESTIMATORS` | `token_estimators` | `TokenEstimators` | `Tokens.Estimators` | `Tokens.ESTIMATORS` | `Tokens.estimators` | `Tokens.estimators()` | `Tokens::estimators()` | `TOKEN_ESTIMATORS` |
 
 <!-- end generated: sdk-concepts -->
 
@@ -483,7 +486,7 @@ lists both):
 | `paths-and-processes` | — none yet |
 | `generated-values` | — none yet |
 | `tokens` | `tokens` |
-| `pipeline` | `composition`, `preservation` |
+| `pipeline` | `composition`, `preservation`, `well-formed` |
 | `redaction` | — none yet |
 
 <!-- end generated: sdk-tiers -->
@@ -500,6 +503,16 @@ lists both):
   value it uses.
 - **`tokens`**: the token estimator's cases
   ([`token-estimates.json`](../../packages/schemas/fixtures/token-estimates.json)).
+- **`well-formed`**: an extraction the extension conformance harness reads,
+  checked for the structure every harness promises: closed fields, numbers
+  within the safe integers outside `data` and `metadata`, nesting within 50
+  levels, `missingInputs` (at most 256, then each in input order, then no two
+  the same), and `volatile` and `presentation` as arrays of objects. A case
+  expects it well formed, or the shared message for the first problem, which is
+  the one the Engine finds first. The cases are generated from the Engine's
+  reading (`packages/extractors/sdk/tests/well_formed.rs`), so they can't drift
+  from it. Schema names, vocabularies and what declarations mean are the
+  Engine's to check, so no case is about them.
 
 Each SDK declares itself in `.sdks/<language>.yaml`: its packages, its
 conformance driver, and the tiers it implements. `core` is always required, and

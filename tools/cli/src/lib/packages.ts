@@ -7,13 +7,14 @@ import {dotnetSolutions, solutionIn, solutionName} from './dotnet.ts'
 import {goModulePath, goModules} from './go-modules.ts'
 import {elixirProjects} from './elixir.ts'
 import {javaProjects} from './java.ts'
+import {swiftPackages} from './swift.ts'
 import {phpProjects} from './php.ts'
 import {rubyProjects} from './ruby.ts'
 import {describe, type Description} from './markdown.ts'
 import {expandMember, readJson, readText} from './repo.ts'
 import {arrayOf, firstGroups, isRecord, isString, optional, present, recordOf, shape} from './guards.ts'
 
-export type Kind = 'npm' | 'crate' | 'go' | 'dotnet' | 'java' | 'elixir' | 'php' | 'ruby'
+export type Kind = 'npm' | 'crate' | 'go' | 'dotnet' | 'java' | 'swift' | 'elixir' | 'php' | 'ruby'
 
 export interface Unit {
   /** Directory relative to the workspace root (POSIX). */
@@ -145,6 +146,7 @@ export function loadUnits(root: string): Unit[] {
     entry.names.push(solutionName(solutionIn(root, path)))
   }
   for (const path of javaProjects(root, [...units.keys()])) unit(path).kinds.push('java')
+  for (const path of swiftPackages(root, [...units.keys()])) unit(path).kinds.push('swift')
   for (const path of elixirProjects(root, [...units.keys()])) unit(path).kinds.push('elixir')
   for (const path of phpProjects(root, [...units.keys()])) unit(path).kinds.push('php')
   for (const path of rubyProjects(root, [...units.keys()])) unit(path).kinds.push('ruby')

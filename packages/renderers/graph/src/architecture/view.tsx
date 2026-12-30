@@ -1,9 +1,10 @@
 import {use, useMemo, useState} from 'react'
-import {architectureIcon, countText, entityKindLine, kindCountText} from '@githubnext/projections-renderer-kit'
+import {architectureIcon, countText, entityKindLine, kindCountWords} from '@githubnext/projections-renderer-kit'
 import {
   DefinedFieldPhrases,
   useKindLabel,
   useKindNoun,
+  useKitMessages,
   type GraphAnchor,
   type RendererProps,
 } from '@githubnext/projections-renderer-kit/react'
@@ -134,6 +135,7 @@ export function ArchitectureRenderer(props: RendererProps) {
   const focused = focusRequest?.id
   const pinned = useMemo(() => new Set(focused ? [focused] : []), [focused])
   const noun = useKindNoun()
+  const messages = useKitMessages()
   // What each entry point reaches is a fact of the whole document, not of the items the Changes scope lays out: the
   // reach view reads every item (`scope.all`), and a comparison lists the entry points whose reach changed.
   const whole = props.scope?.all ?? model
@@ -141,8 +143,8 @@ export function ArchitectureRenderer(props: RendererProps) {
   // What the reach view lists, the overview folds sooner (`listedKindFoldMinimum`).
   const listed = useMemo(() => new Set(reach ? [boundaryKind] : []), [reach])
   const view = useMemo(
-    () => architectureView(drawn, all ? 'all' : expanded, pinned, collapseLimit(drawn.mode), noun, locale, listed),
-    [drawn, all, expanded, pinned, noun, locale, listed],
+    () => architectureView(drawn, all ? 'all' : expanded, pinned, collapseLimit(drawn.mode), noun, messages, listed),
+    [drawn, all, expanded, pinned, noun, messages, listed],
   )
   // The cards and links the view adds are drawn compact, one quiet line that opens or folds what it stands for.
   const synthetic = useMemo(() => (id: string) => view.synthetic.has(id), [view])
@@ -232,7 +234,7 @@ export function ArchitectureRenderer(props: RendererProps) {
   const syntheticAction = (entity: Entity) => {
     const fold = view.folds.get(entity.id)
     if (fold) {
-      const counted = kindCountText(fold.count, fold.kind, noun(fold.kind), locale)
+      const counted = kindCountWords(fold.count, fold.kind, noun(fold.kind), messages)
       return {label: `${fold.open ? 'Hide' : 'Show'} ${counted}`, expanded: fold.open}
     }
     const card = view.cards.get(entity.id)

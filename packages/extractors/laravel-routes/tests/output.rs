@@ -1,14 +1,19 @@
-//! laravel-routes' output, pinned: the extraction (or failure) and the diagnostics it writes for each fixture and
-//! input, byte for byte, so a change to how it is built can prove its output unchanged.
+//! laravel-routes' output, pinned: the extraction (or failure) and the lines it writes to the run's log for each
+//! fixture and input, byte for byte, so a change to how it is built can prove its output unchanged. It runs its program
+//! with this machine's PHP, as an extraction does. Its entities are compared in order of ID, the Engine's order, in
+//! which its program writes them.
 
+mod common;
+
+use common::{context, sorted};
 use projections_extractor_laravel_routes::collect;
-use projections_extractor_sdk::{repository_files, testing};
+use projections_extractor_sdk::testing;
 use serde_json::{Value, json};
 use std::fs;
 use std::path::{Path, PathBuf};
 
 fn fixtures() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures").canonicalize().unwrap()
+    projections_extractor_sdk::canonical(&Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures")).unwrap()
 }
 
 /// Compares `actual` with the file at `path`, byte for byte, or writes it there with `PROJECTIONS_UPDATE_GOLDEN=1`.
@@ -26,27 +31,43 @@ fn golden(path: &Path, actual: &str) {
     );
 }
 
+/// Compares the extraction `actual` with the one pinned at `path`, each written as the Rust writer writes it with its
+/// entities in order of ID, or writes it there with `PROJECTIONS_UPDATE_GOLDEN=1`.
+fn golden_extraction(path: &Path, actual: &Value) {
+    let written = |value: &Value| format!("{}\n", serde_json::to_string_pretty(&sorted(value.clone())).unwrap());
+    if std::env::var("PROJECTIONS_UPDATE_GOLDEN").as_deref() == Ok("1") {
+        fs::write(path, written(actual)).unwrap();
+        return;
+    }
+    let text =
+        fs::read_to_string(path).unwrap_or_else(|error| panic!("{}: {error}; set PROJECTIONS_UPDATE_GOLDEN=1 to write it", path.display()));
+    let expected: Value = serde_json::from_str(&text).unwrap();
+    assert!(
+        written(&expected) == written(actual),
+        "{} differs from the output; set PROJECTIONS_UPDATE_GOLDEN=1 to accept:\n{}",
+        path.display(),
+        written(actual)
+    );
+}
+
 /// Pins what collecting `root` with `inputs` writes: the extraction as `<name>.json` (or the failure as `<name>.txt`),
-/// and its diagnostics as `<name>.diagnostics.txt` when it has any.
+/// and, when it extracts, the lines it writes to the run's log as `<name>.diagnostics.txt` when it writes any.
 fn check(name: &str, root: &Path, inputs: Value) {
     let goldens = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/goldens");
     fs::create_dir_all(&goldens).unwrap();
-    let root = root.canonicalize().unwrap();
-    let files = repository_files(&root).unwrap();
-    let definition = json!({"id": "subject", "extractor": EXTRACTOR, "inputs": inputs});
-    let cx = testing::context(&root, definition).with_files(files);
+    let cx = context(&projections_extractor_sdk::canonical(root).unwrap(), inputs);
     match testing::extract(&cx, collect) {
-        Ok(extraction) => golden(
-            &goldens.join(format!("{name}.json")),
-            &format!("{}\n", serde_json::to_string_pretty(&extraction).unwrap()),
-        ),
+        Ok(extraction) => {
+            golden_extraction(&goldens.join(format!("{name}.json")), &extraction);
+            let diagnostics = cx.diagnostics();
+            let file = goldens.join(format!("{name}.diagnostics.txt"));
+            if !diagnostics.is_empty() || file.exists() {
+                golden(&file, &diagnostics);
+            }
+        }
         Err(error) => golden(&goldens.join(format!("{name}.txt")), &format!("{error:#}\n")),
     }
-    let diagnostics = cx.diagnostics();
-    let file = goldens.join(format!("{name}.diagnostics.txt"));
-    if !diagnostics.is_empty() || file.exists() {
-        golden(&file, &diagnostics);
-    }
+    assert!(cx.warnings().is_empty(), "{name}: {:?}", cx.warnings());
 }
 
 /// Copies the directory `from` to `to`, creating it.
@@ -69,8 +90,6 @@ fn write(root: &Path, path: &str, text: &str) {
     fs::create_dir_all(full.parent().unwrap()).unwrap();
     fs::write(full, text).unwrap();
 }
-
-const EXTRACTOR: &str = "laravel-routes";
 
 #[test]
 fn every_fixture_and_input_writes_its_golden_output() {

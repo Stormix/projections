@@ -9,7 +9,8 @@
 use std::collections::BTreeSet;
 
 use anyhow::{Result, bail};
-use globset::{GlobBuilder, GlobSetBuilder};
+use globset::GlobSetBuilder;
+use projections_extractor_sdk::runner_globs::or_literal;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 
@@ -109,13 +110,13 @@ impl Runner {
         let declared = declared(definition);
         let mut globs = GlobSetBuilder::new();
         for glob in &declared {
-            globs.add(GlobBuilder::new(glob).literal_separator(true).build()?);
+            globs.add(or_literal(glob)?);
         }
         let globs = globs.build()?;
         // Build output (`execution.buildOutputs`) is what a build produced, which `execution` records, not configuration.
         let mut outputs = GlobSetBuilder::new();
         for glob in super::build_outputs::declared(definition) {
-            outputs.add(GlobBuilder::new(&glob).literal_separator(true).build()?);
+            outputs.add(or_literal(&glob)?);
         }
         let outputs = outputs.build()?;
         let files: Vec<&String> = examined

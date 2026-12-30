@@ -146,6 +146,12 @@ function javaTests(unit: Unit, filter: string | undefined): Run[] {
   ]
 }
 
+/** A Swift package's Swift Testing tests (`swift test`; it has no XCTest ones), those whose name matches `filter`. */
+function swiftTest(unit: Unit, filter: string | undefined): Run {
+  const argv = ['swift', 'test', '--disable-xctest', ...(filter === undefined ? [] : ['--filter', filter])]
+  return {target: unit.path, command: {argv, cwd: unit.path}}
+}
+
 /** A Mix project's tests (`mix test`), those whose full name is `filter`. */
 function elixirTest(unit: Unit, filter: string | undefined): Run {
   return {target: unit.path, command: {...elixirTestCommand(filter), cwd: unit.path}}
@@ -329,6 +335,7 @@ export function testPlan(root: string, options: TestOptions): {runs: Run[]; note
     runs.push(...units.filter(unit => unit.kinds.includes('go')).map(unit => goTest(unit, filter)))
     runs.push(...units.filter(unit => unit.kinds.includes('dotnet')).map(unit => dotnetTest(root, unit, filter)))
     runs.push(...units.filter(unit => unit.kinds.includes('java')).flatMap(unit => javaTests(unit, filter)))
+    runs.push(...units.filter(unit => unit.kinds.includes('swift')).map(unit => swiftTest(unit, filter)))
     runs.push(...units.filter(unit => unit.kinds.includes('elixir')).map(unit => elixirTest(unit, filter)))
     runs.push(...units.filter(unit => unit.kinds.includes('php')).map(unit => phpTest(unit, filter)))
     runs.push(...units.filter(unit => unit.kinds.includes('ruby')).map(unit => rubyTest(unit, filter)))
@@ -340,6 +347,7 @@ export function testPlan(root: string, options: TestOptions): {runs: Run[]; note
     if (unit.kinds.includes('go') && !options.coverage) runs.push(goTest(unit, filter))
     if (unit.kinds.includes('dotnet') && !options.coverage) runs.push(dotnetTest(root, unit, filter))
     if (unit.kinds.includes('java') && !options.coverage) runs.push(...javaTests(unit, filter))
+    if (unit.kinds.includes('swift') && !options.coverage) runs.push(swiftTest(unit, filter))
     if (unit.kinds.includes('elixir') && !options.coverage) runs.push(elixirTest(unit, filter))
     if (unit.kinds.includes('php') && !options.coverage) runs.push(phpTest(unit, filter))
     if (unit.kinds.includes('ruby') && !options.coverage) runs.push(rubyTest(unit, filter))
@@ -379,13 +387,14 @@ export function testPlan(root: string, options: TestOptions): {runs: Run[]; note
           kind === 'go' ||
           kind === 'dotnet' ||
           kind === 'java' ||
+          kind === 'swift' ||
           kind === 'elixir' ||
           kind === 'php' ||
           kind === 'ruby',
       ),
     )
   ) {
-    notes.push('--coverage measures Node tests alone: Go, Rust, .NET, Java, Elixir, PHP and Ruby tests did not run.')
+    notes.push('--coverage measures Node tests alone: Go, Rust, .NET, Java, Swift, Elixir, PHP and Ruby tests did not run.')
   }
   if (!runs.length && targets.length) notes.push('The selected targets have no test script; pass --rust for their crates.')
   return {runs, notes}

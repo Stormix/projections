@@ -4145,6 +4145,166 @@ fn a_built_in_composed_by_a_script_runs_with_trust_and_its_script_is_part_of_the
 }
 
 #[test]
+fn kubernetes_resources_composed_by_a_script_runs_with_trust() {
+    let root = tempfile::tempdir().unwrap();
+    git(root.path(), &["init", "--template=", "--quiet"]);
+    fs::create_dir_all(root.path().join("deploy")).unwrap();
+    fs::write(
+        root.path().join("deploy/app.yaml"),
+        "apiVersion: v1\nkind: ConfigMap\nmetadata: {name: settings, namespace: shop}\n---\napiVersion: v1\nkind: ConfigMap\nmetadata: {name: scratch, namespace: shop, labels: {acme.dev/internal: 'true'}}\n",
+    )
+    .unwrap();
+    fs::create_dir_all(root.path().join(".projections")).unwrap();
+    fs::write(
+        root.path().join(".projections/cluster.json"),
+        serde_json::to_vec(&json!({"id": "cluster", "renderer": "architecture",
+            "extractor": {"builtin": "kubernetes-resources", "script": "scripts/cluster.star"}}))
+        .unwrap(),
+    )
+    .unwrap();
+    fs::create_dir_all(root.path().join("scripts")).unwrap();
+    fs::write(
+        root.path().join("scripts/cluster.star"),
+        "load('@projections/kubernetes', 'kubernetes')\nload('@projections/sdk/extractor', 'stage')\n\ndef pipeline(options, inputs):\n    return kubernetes.defaults(options).after(kubernetes.ACCESS, stage('acme/internal', internal))\n\ndef internal(context):\n    for resource in context.resources(type = 'ConfigMap'):\n        if context.object(resource['id'])['metadata'].get('labels', {}).get('acme.dev/internal') == 'true':\n            context.remove(resource['id'])\n",
+    )
+    .unwrap();
+    let head = commit(root.path());
+    let untrusted = crate::support::runner(root.path().into(), false).with_executable(env!("CARGO_BIN_EXE_projections"));
+    let refused = untrusted.show("cluster", &head, None).unwrap_err();
+    assert!(format!("{refused:#}").contains("--trust"), "{refused:#}");
+
+    let runner = crate::support::runner(root.path().into(), true).with_executable(env!("CARGO_BIN_EXE_projections"));
+    let shown = runner.show("cluster", &head, None).unwrap_or_else(|error| panic!("{error:#}"));
+    let labels: Vec<&str> = shown["extraction"]["entities"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|entity| entity["label"].as_str())
+        .collect();
+    assert!(labels.contains(&"settings"), "{labels:?}");
+    assert!(!labels.contains(&"scratch"), "{labels:?}");
+    assert_eq!(shown["provenance"]["extractor"]["id"], "kubernetes-resources");
+}
+
+#[test]
+fn sql_schema_composed_by_a_script_runs_with_trust() {
+    let root = tempfile::tempdir().unwrap();
+    git(root.path(), &["init", "--template=", "--quiet"]);
+    fs::write(
+        root.path().join("schema.sql"),
+        "CREATE TABLE customers (id bigint PRIMARY KEY);\nCREATE TABLE scratch_imports (payload text);\n",
+    )
+    .unwrap();
+    fs::create_dir_all(root.path().join(".projections")).unwrap();
+    fs::write(
+        root.path().join(".projections/schema.json"),
+        serde_json::to_vec(&json!({"id": "schema", "renderer": "database", "inputs": {"schema": "schema.sql"},
+            "extractor": {"builtin": "sql-schema", "script": "scripts/schema.star"}}))
+        .unwrap(),
+    )
+    .unwrap();
+    fs::create_dir_all(root.path().join("scripts")).unwrap();
+    fs::write(
+        root.path().join("scripts/schema.star"),
+        "load('@projections/sql', 'sql')\nload('@projections/sdk/extractor', 'stage')\n\ndef pipeline(options, inputs):\n    return sql.defaults(options).after(sql.APPLY, stage('acme/scratch', scratch))\n\ndef scratch(context):\n    for table in context.tables():\n        if table['name'].startswith('scratch_'):\n            context.remove(table['name'])\n",
+    )
+    .unwrap();
+    let head = commit(root.path());
+    let untrusted = crate::support::runner(root.path().into(), false).with_executable(env!("CARGO_BIN_EXE_projections"));
+    let refused = untrusted.show("schema", &head, None).unwrap_err();
+    assert!(format!("{refused:#}").contains("--trust"), "{refused:#}");
+
+    let runner = crate::support::runner(root.path().into(), true).with_executable(env!("CARGO_BIN_EXE_projections"));
+    let shown = runner.show("schema", &head, None).unwrap_or_else(|error| panic!("{error:#}"));
+    let tables: Vec<&str> = shown["extraction"]["entities"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|entity| entity["kind"] == "table")
+        .filter_map(|entity| entity["label"].as_str())
+        .collect();
+    assert_eq!(tables, ["customers"], "{shown}");
+    assert_eq!(shown["provenance"]["extractor"]["id"], "sql-schema");
+}
+
+#[test]
+fn graphql_schema_composed_by_a_script_runs_with_trust() {
+    let root = tempfile::tempdir().unwrap();
+    git(root.path(), &["init", "--template=", "--quiet"]);
+    fs::write(
+        root.path().join("schema.graphql"),
+        "directive @internal on FIELD_DEFINITION\n\ntype Query {\n  me: String\n  debug: String @internal\n}\n",
+    )
+    .unwrap();
+    fs::create_dir_all(root.path().join(".projections")).unwrap();
+    fs::write(
+        root.path().join(".projections/graphql.json"),
+        serde_json::to_vec(&json!({"id": "graphql", "renderer": "api",
+            "extractor": {"builtin": "graphql-schema", "script": "scripts/graphql.star"}}))
+        .unwrap(),
+    )
+    .unwrap();
+    fs::create_dir_all(root.path().join("scripts")).unwrap();
+    fs::write(
+        root.path().join("scripts/graphql.star"),
+        "load('@projections/graphql', 'graphql')\nload('@projections/sdk/extractor', 'stage')\n\ndef pipeline(options, inputs):\n    return graphql.defaults(options).after(graphql.DIRECTIVES, stage('acme/internal', internal))\n\ndef internal(context):\n    for declaration in context.declarations(kind = 'field'):\n        if [d for d in declaration['directives'] if d['name'] == 'internal']:\n            context.remove(declaration['id'])\n",
+    )
+    .unwrap();
+    let head = commit(root.path());
+    let untrusted = crate::support::runner(root.path().into(), false).with_executable(env!("CARGO_BIN_EXE_projections"));
+    let refused = untrusted.show("graphql", &head, None).unwrap_err();
+    assert!(format!("{refused:#}").contains("--trust"), "{refused:#}");
+
+    let runner = crate::support::runner(root.path().into(), true).with_executable(env!("CARGO_BIN_EXE_projections"));
+    let shown = runner.show("graphql", &head, None).unwrap_or_else(|error| panic!("{error:#}"));
+    let ids: Vec<&str> = shown["extraction"]["entities"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|entity| entity["id"].as_str())
+        .collect();
+    assert!(ids.contains(&"type:Query.me"), "{ids:?}");
+    assert!(!ids.contains(&"type:Query.debug"), "{ids:?}");
+    assert_eq!(shown["provenance"]["extractor"]["id"], "graphql-schema");
+}
+
+#[test]
+fn terraform_modules_composed_by_a_script_runs_with_trust() {
+    let root = tempfile::tempdir().unwrap();
+    git(root.path(), &["init", "--template=", "--quiet"]);
+    fs::write(
+        root.path().join("main.tf"),
+        "locals {\n  reporting_dsn = \"host=db pass=fixture-dsn-password\"\n}\n",
+    )
+    .unwrap();
+    fs::create_dir_all(root.path().join(".projections")).unwrap();
+    fs::write(
+        root.path().join(".projections/modules.json"),
+        serde_json::to_vec(&json!({"id": "modules", "renderer": "infrastructure",
+            "extractor": {"builtin": "terraform-modules", "script": "scripts/modules.star"}}))
+        .unwrap(),
+    )
+    .unwrap();
+    fs::create_dir_all(root.path().join("scripts")).unwrap();
+    fs::write(
+        root.path().join("scripts/modules.star"),
+        "load('@projections/terraform', 'terraform')\n\ndef pipeline(options, inputs):\n    return terraform.defaults(options).replace(terraform.CONFIGURATION, terraform.configuration(secrets = ['*_dsn']))\n",
+    )
+    .unwrap();
+    let head = commit(root.path());
+    let untrusted = crate::support::runner(root.path().into(), false).with_executable(env!("CARGO_BIN_EXE_projections"));
+    let refused = untrusted.show("modules", &head, None).unwrap_err();
+    assert!(format!("{refused:#}").contains("--trust"), "{refused:#}");
+
+    let runner = crate::support::runner(root.path().into(), true).with_executable(env!("CARGO_BIN_EXE_projections"));
+    let shown = runner.show("modules", &head, None).unwrap_or_else(|error| panic!("{error:#}"));
+    let text = shown["extraction"].to_string();
+    assert!(text.contains("local.reporting_dsn"), "{text}");
+    assert!(!text.contains("fixture-dsn-password"), "{text}");
+    assert_eq!(shown["provenance"]["extractor"]["id"], "terraform-modules");
+}
+
+#[test]
 fn a_failing_script_points_at_its_line() {
     let root = scripted_repository("operation['data']['verb'] == 'POST'");
     let head = commit(root.path());

@@ -3,7 +3,7 @@
 import type {Entity} from '@githubnext/projections-schemas'
 import type {EntityChange} from '@githubnext/projections-renderer-sdk/presentation'
 import type {SummaryNoun} from '@githubnext/projections-renderer-sdk/protocol'
-import {compareIds, kindCountText, type ComparisonModel} from '@githubnext/projections-renderer-kit'
+import {compareIds, kindCountWords, kitMessages, type ComparisonModel, type KitMessages} from '@githubnext/projections-renderer-kit'
 import {kindFoldMinimum, listedKindFoldMinimum} from './limits.js'
 
 export const foldPrefix = 'kind-fold:'
@@ -53,14 +53,15 @@ export function kindFolds(
 }
 
 /**
- * The cards of `kinds` (`kindFolds`): a closed fold counts its components in its kind's words and stands for them; an
- * opened one stays as the card that folds them again.
+ * The cards of `kinds` (`kindFolds`): a closed fold counts its components in its kind's words, in the kit's `messages`
+ * (its noun's form for the count, as a catalog of the frame's language gave it), and stands for them; an opened one
+ * stays as the card that folds them again.
  */
 export function foldCards(
   kinds: readonly (readonly [string, readonly string[]])[],
   opened: (key: string) => boolean,
   noun: (kind: string) => SummaryNoun | undefined,
-  locale?: string,
+  messages: KitMessages = kitMessages,
 ): KindFolds {
   const folds = new Map<string, KindFold>()
   const cards: Entity[] = []
@@ -68,8 +69,8 @@ export function foldCards(
   for (const [kind, ids] of kinds) {
     const card = foldKey(kind)
     const open = opened(card)
-    // In the kind's declared words, else the kind as written (`kindCountText`).
-    const counted = kindCountText(ids.length, kind, noun(kind), locale)
+    // In the kind's declared words, else the kind as written (`kindCountWords`).
+    const counted = kindCountWords(ids.length, kind, noun(kind), messages)
     folds.set(card, {kind, count: ids.length, open})
     if (!open) for (const id of ids) members.set(id, card)
     cards.push({

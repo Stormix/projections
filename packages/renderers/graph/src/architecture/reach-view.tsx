@@ -10,15 +10,17 @@ import {
   MatrixGrid,
   Stack,
   useKindNoun,
+  useKitMessages,
   type MatrixAxis,
   type MatrixCell,
   ValueChange,
   type RendererProps,
 } from '@githubnext/projections-renderer-kit/react'
-import {kindCountText} from '@githubnext/projections-renderer-kit'
+import {kindCountWords, type KitMessages} from '@githubnext/projections-renderer-kit'
 import {reachRowLimit} from '../constants.js'
 import {comparisonSide} from '@githubnext/projections-renderer-sdk/crossover'
 import {reachOnSide, reachTable, type ReachCell, type ReachRow, type ReachTable, type Side} from './reach.js'
+import {moreNoun} from './more-noun.js'
 
 /** Draws `table` (`reachTable` of the document), declaring `controls` (the presentation's, which switch back). */
 export function ReachView({
@@ -30,12 +32,13 @@ export function ReachView({
   table: ReachTable
   controls: readonly RendererControl[]
 }) {
-  const {comparing, locale, onSelect, selectedId, declareControls} = props
+  const {comparing, onSelect, selectedId, declareControls} = props
   useEffect(() => declareControls(controls), [declareControls, controls])
   // A pane, or a moment of the transition, draws its own revision; the diff draws both.
   const side = comparisonSide({comparing, diff: props.diff, progress: props.progress})
   const table = useMemo(() => reachOnSide(whole, side), [whole, side])
   const noun = useKindNoun()
+  const messages = useKitMessages()
   const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set())
   const columns: MatrixAxis = useMemo(
     () => ({name: 'reaches', values: table.columns.map(column => ({key: column.key, label: column.label, change: column.change}))}),
@@ -55,7 +58,7 @@ export function ReachView({
           const shown = opened ? rows : first
           const rest = rows.length - first.length
           return (
-            <Group key={kind} title={words?.plural ?? kind} meta={kindCountText(rows.length, kind, words, locale)}>
+            <Group key={kind} title={words?.plural ?? kind} meta={kindCountWords(rows.length, kind, words, messages)}>
               {shown.length > 0 && (
                 <MatrixGrid
                   label={`What each ${words?.singular ?? kind} reaches`}
@@ -74,10 +77,10 @@ export function ReachView({
               {rest > 0 && (
                 <Fold
                   count={rest}
-                  {...(words ? {noun: words.plural, singular: words.singular} : {kind})}
+                  {...(words ? {noun: words.plural, singular: words.singular, nounData: words} : {kind})}
                   // One revision's rest isn't unchanged: it is more of the same, in the kind's declared words or as
                   // written, as the kit counts it (`kindCountText`).
-                  label={comparing ? undefined : moreText(rest, kind, words, locale)}
+                  label={comparing ? undefined : moreText(rest, kind, words, messages)}
                   open={opened}
                   onToggle={toggle}
                 />
@@ -129,9 +132,13 @@ function cellOf(rows: readonly ReachRow[], key: string, column: string | undefin
 }
 
 /** `95 more tools` in a kind's declared words; else the kind as written, as the kit counts it: `tool (95) more`. */
-function moreText(count: number, kind: string, words: SummaryNoun | undefined, locale: string | undefined): string {
-  if (!words) return `${kindCountText(count, kind, undefined, locale)} more`
-  return kindCountText(count, kind, {singular: `more ${words.singular}`, plural: `more ${words.plural}`}, locale)
+/**
+ * `count` more of `kind`, in its words' form for the count (`22 more relacje`), each of its forms after `more`, else
+ * the kind as written (`tool (12) more`), in the kit's `messages`.
+ */
+function moreText(count: number, kind: string, words: SummaryNoun | undefined, messages: KitMessages): string {
+  if (!words) return `${kindCountWords(count, kind, undefined, messages)} more`
+  else return kindCountWords(count, kind, moreNoun(words), messages)
 }
 
 function toggled(set: ReadonlySet<string>, key: string): ReadonlySet<string> {

@@ -17,7 +17,7 @@ import {HeightRequests, MessageGate} from './frame/admission.js'
 import {ProgressFlow} from './frame/progress-flow.js'
 import {initMessage, marksFor, replay, selectMessage} from './frame/replay.js'
 import {fillStyle, frameChannel, frameElement, frameUrl, observeFrameSize, observeViewport, viewportOf} from './frame/element.js'
-import {environmentOf, keptEnvironment, outgoing, selectableChange, unselectable} from './frame/environment.js'
+import {environmentOf, initWithEnvironment, keptEnvironment, outgoing, selectableChange, unselectable} from './frame/environment.js'
 import {FrameLifecycle} from './frame/lifecycle.js'
 import {OpenedDocument} from './frame/opened.js'
 import {rendererLoadCheck} from './frame/documents.js'
@@ -81,6 +81,8 @@ export class RendererFrame {
   private init: InitPayload
   /** The environment the host last set (`setEnvironment`), which a new `init` keeps: its covers, say. */
   private environment: RendererEnvironment | undefined
+  /** The catalogs the last init brought, so an init sent again with them doesn't undo a newer environment's. */
+  private initMessages: InitPayload['messages']
   private progress: ProgressPayload | undefined
   private selection: string | null
   private selectionPath: string | undefined
@@ -105,6 +107,7 @@ export class RendererFrame {
     this.view = options.window ?? options.container.ownerDocument.defaultView ?? globalThis.window
     this.onEvent = options.onEvent ?? noop
     this.init = options.init
+    this.initMessages = options.init.messages
     this.progress = options.progress
     this.selection = options.selection ?? null
     this.options = options.options ?? {}
@@ -146,7 +149,12 @@ export class RendererFrame {
     // A new init (refreshed documents, a new focus) keeps the environment the host set since, such as the theme tokens
     // that say what covers the frame, which the host doesn't send again while they're unchanged.
     const was = this.init
-    this.init = this.environment ? {...init, ...this.environment} : init
+    // Catalogs the init brings replace those the environment held (none, after one without them), but only when they
+    // changed since the last init: an init sent again (a refresh, a new focus) keeps the newer environment's words.
+    const kept = initWithEnvironment(init, this.environment, this.initMessages)
+    this.initMessages = init.messages
+    this.environment = kept.environment
+    this.init = kept.init
     this.progress = progress
     this.flow.reset()
     this.renderedProgress = undefined

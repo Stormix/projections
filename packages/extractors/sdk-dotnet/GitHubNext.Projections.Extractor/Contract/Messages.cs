@@ -113,6 +113,27 @@ internal static partial class Messages
     /// <summary>Said when an extraction the harness reads claims an ID it has as a previous ID, or entities and relationships claim one previous ID.</summary>
     internal const string ExtensionAmbiguousPreviousId = "Ambiguous previous ID {id}";
 
+    /// <summary>Said when an item of an extraction the harness reads has a field the extraction schema does not define.</summary>
+    internal const string WellFormedItemField = "Extraction is not well formed: {item} has no field {field}";
+
+    /// <summary>Said when an extraction the harness reads nests a value deeper than 50 levels, the document being level 0.</summary>
+    internal const string WellFormedNesting = "Extraction JSON nesting exceeds 50 levels";
+
+    /// <summary>Said when an extraction the harness reads holds a number beyond the safe integers outside free-form data, where none is written exactly.</summary>
+    internal const string WellFormedNumber = "Extraction is not well formed: {path} is a number beyond ±9007199254740991";
+
+    /// <summary>Said when an extraction the harness reads has <c>volatile</c> or <c>presentation</c> declarations that aren't an array of objects.</summary>
+    internal const string WellFormedDeclarations = "Extraction is not well formed: {path} must be an array of objects";
+
+    /// <summary>Said when an extraction the harness reads names more than 256 missing inputs.</summary>
+    internal const string WellFormedMissingInputCount = "Extraction is not well formed: /missingInputs names at most 256 paths, not {count}";
+
+    /// <summary>Said when a missing input of an extraction the harness reads isn't a nonblank string of at most 1024 Unicode scalar values without NUL.</summary>
+    internal const string WellFormedMissingInput = "Extraction is not well formed: {path} must be a nonblank path of at most 1024 Unicode scalar values, without NUL";
+
+    /// <summary>Said when an extraction the harness reads names one missing input more than once.</summary>
+    internal const string WellFormedMissingInputTwice = "Extraction is not well formed: /missingInputs names {input} more than once";
+
     /// <summary>Said when a value to write as JSON holds a number JSON cannot hold.</summary>
     internal const string NumberNotFinite = "JSON numbers are finite, not {value}";
 

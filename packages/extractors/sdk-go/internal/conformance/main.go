@@ -39,6 +39,7 @@ func main() {
 		"result":       result,
 		"composition":  composition,
 		"preservation": preservation,
+		"well-formed":  wellFormed,
 		"contract":     contract,
 		"tokens":       tokens,
 	}

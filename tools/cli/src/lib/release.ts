@@ -325,9 +325,30 @@ export function composerVersion(text: string): {value: string; index: number} | 
   else return {value, index: match.index + match[0].length - value.length - 1}
 }
 
-/** The Composer packages that release: each `composer.json` in `packages/` an extractor SDK (`.sdks/`) names as its manifest. */
+/**
+ * The `composer.json` of each Composer package that ships a PHP library a built-in declares (`.built-ins/`): the nearest
+ * one at or above the library's directory, below the PHP SDK's own.
+ */
+function builtInComposerPackages(root: string): string[] {
+  const sdk = 'packages/extractors/sdk-php'
+  return builtInLibraries(root).flatMap(library => {
+    if (!library.startsWith(`${sdk}/`)) return []
+    const parts = library.split('/')
+    for (let length = parts.length; length > sdk.split('/').length; length--) {
+      const file = `${parts.slice(0, length).join('/')}/composer.json`
+      if (readText(root, file) !== undefined) return [file]
+    }
+    return []
+  })
+}
+
+/**
+ * The Composer packages that release: each `composer.json` in `packages/` an extractor SDK (`.sdks/`) names as its
+ * manifest, or that ships a built-in's PHP library (`.built-ins/`).
+ */
 export function composerPackages(root: string): ComposerPackage[] {
-  return sdkManifests(root, 'composer.json').flatMap(file => {
+  const files = [...new Set([...sdkManifests(root, 'composer.json'), ...builtInComposerPackages(root)])]
+  return files.flatMap(file => {
     if (!isReleased(file)) return []
     const text = readText(root, file)
     if (text === undefined) return []

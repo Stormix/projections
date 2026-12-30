@@ -31,6 +31,26 @@ fn environments_are_validated_strictly() {
 }
 
 #[test]
+fn a_step_key_whose_alternatives_nest_too_deep_is_refused_and_matches_only_itself() {
+    let nested = |depth: usize| format!("{}x{}", "{a,".repeat(depth), "}".repeat(depth));
+    let environment = |key: &str| {
+        json!({"format": "projections.environment", "version": 0, "prepare": [{"id": "a", "run": ["x"], "key": [key]}]}).to_string()
+    };
+    let deepest = nested(projections_extractor_sdk::runner_globs::MAX_ALTERNATES_DEPTH);
+    let step = &parse("e.json", &environment(&deepest)).unwrap().prepare[0];
+    let files = ["a", "x", "y"].map(String::from);
+    assert_eq!(step.matches(&files).unwrap(), [&files[0], &files[1]]);
+    let past = nested(projections_extractor_sdk::runner_globs::MAX_ALTERNATES_DEPTH + 1);
+    assert!(parse("e.json", &environment(&past)).is_err());
+    let step = Step {
+        key: vec![past.clone()],
+        ..step.clone()
+    };
+    let files = [past, "a".into(), "x".into()];
+    assert_eq!(step.matches(&files).unwrap(), [&files[0]]);
+}
+
+#[test]
 fn a_step_key_changes_with_its_files_and_its_command() {
     let step = Step {
         id: "install".into(),

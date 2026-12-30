@@ -1,0 +1,8 @@
+src/Bad1.php:2: src/Bad1.php can't be read, so its declarations are left out: a comment is never closed
+src/Bad2.php:2: src/Bad2.php can't be read, so its declarations are left out: the heredoc EOT is never closed
+src/Bad3.php:2: src/Bad3.php can't be read, so its declarations are left out: expected a property, method, constant or trait
+src/Bad4.php:2: src/Bad4.php can't be read, so its declarations are left out: a constant has no name
+src/Bad5.php:2: src/Bad5.php can't be read, so its declarations are left out: a parameter has no name
+src/Bad6.php:3: src/Bad6.php can't be read, so its declarations are left out: unexpected `}`
+src/Dup.php:4: php:Fns\Same is declared again; the first declaration, by path, is shown
+src/fn.php:3: php:Fns\a() is declared again; the first declaration, by path, is shown

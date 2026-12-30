@@ -119,11 +119,43 @@ creates, are stages of its own on top of this built-in, in a small custom
 extractor: see [Extending](../kubernetes/README.md#extending) in the library's
 README.
 
+**Without Rust (experimental):** the same stage can be a
+[Starlark script](../../../docs/guides/starlark-scripts.md#kubernetes-manifests)
+the CLI runs itself, with no toolchain or build. The definition names the
+built-in and the script, and runs with `--trust`. A script reads a Secret's
+values as `(sensitive value)`, so it can't copy them either:
+
+```python
+load("@projections/kubernetes", "kubernetes")
+load("@projections/sdk/extractor", "stage")
+
+def pipeline(options, inputs):
+    return kubernetes.defaults(options).after(kubernetes.ACCESS, stage("acme/owners", owners))
+
+def owners(context):
+    for resource in context.resources():
+        owner = context.object(resource["id"]).get("metadata", {}).get("annotations", {}).get("example.com/owner")
+        if owner:
+            context.value(resource["id"], "owner", owner)
+```
+
+```json
+{
+  "id": "cluster",
+  "extractor": { "builtin": "kubernetes-resources", "script": ".github/projections/cluster/extract.star" },
+  "renderer": "infrastructure"
+}
+```
+
+[`tests/script.rs`](tests/script.rs) checks that a script's conventions give
+exactly the extraction the same stage in Rust does.
+
 ## Tests
 
 ```sh
 cargo test -p projections-extractor-kubernetes-resources
 ```
 
+`tests/script.rs` runs Starlark scripts over the same manifests.
 `tests/fixtures/shop` is a shop's manifests at two revisions; their extractions
 are goldens (`PROJECTIONS_UPDATE_GOLDEN=1` rewrites them).

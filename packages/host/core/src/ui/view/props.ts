@@ -1,6 +1,6 @@
 import type {ReactNode, Ref} from 'react'
 import type {Diagnostic, Verification} from '@githubnext/projections-schemas'
-import type {ColorMode, ControlValue} from '@githubnext/projections-renderer-sdk/protocol'
+import type {ColorMode, ControlValue, FrameCatalog} from '@githubnext/projections-renderer-sdk/protocol'
 import type {AnnotationActivation, Highlighting, PresentationDefaults, ProjectionController, RendererStatus} from '../../projection.js'
 import type {Painted} from '../../projection/paint.js'
 import type {Holds} from '../../playback.js'
@@ -60,6 +60,11 @@ export interface ProjectionViewProps {
   running?: 'extracting' | 'comparing' | null
   /** Defaults for host and renderer settings from the projection definition. */
   presentation?: PresentationDefaults | undefined
+  /**
+   * The definition's catalogs by BCP 47 locale (`ProjectionOptions.definitionCatalogs`): the summary bar and the
+   * renderer say the definition's words in the viewer's language from them. Absent: its English.
+   */
+  definitionCatalogs?: Readonly<Record<string, FrameCatalog>> | undefined
   beforeLabel?: string
   afterLabel?: string
   colorMode?: ColorMode | 'auto'

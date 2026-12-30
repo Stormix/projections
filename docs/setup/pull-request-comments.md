@@ -88,7 +88,10 @@ permissions it needs:
 2. **comment** (`pull-requests: write`, `actions: read` to read the compared
    run, and `contents: read` to load the workflow's own actions) creates or
    updates the one sticky comment, linking the comparison artifact, or deletes
-   it when the pull request changes no projection.
+   it when every projection was compared and none changed. A projection neither
+   side produced isn't compared and doesn't keep the comment. If an extraction
+   is unavailable at the base or was not produced at the head, the comment stays
+   visible and identifies the missing side.
 
 So the workflow that runs the Action must run on `push` to the base branch as
 well as on `pull_request`, as [the step](ci.md#the-step) does. When the base
@@ -104,7 +107,9 @@ any order. The comment always shows the best of their comparisons, in one order:
 1. a comparison of the pull request's current head;
 2. then one with the newer base;
 3. then the more complete one: every projection compared, then some (in a stack,
-   as described below), then none, while it waits for the base;
+   as described below), then none, while it waits for the base. A projection
+   missing at the base or the head doesn't make a comparison less complete: a
+   newer run can miss one an older run had, and its comparison still decides;
 4. then the newer pull request run, and its newer attempt;
 5. then the one that compared the newer base artifact: of two base branch runs
    for the same commit, the one that uploaded last, whichever run it is;
@@ -112,17 +117,19 @@ any order. The comment always shows the best of their comparisons, in one order:
 
 A comparison writes the comment only when the comment, which records its own
 comparison's rank in a hidden line, doesn't show a better one. When the best
-comparison changes no projection, it deletes the comment. A comparison also
-leaves the comment alone when GitHub already has something newer than what it
-compared, whose own comparison decides: a newer run or attempt of the pull
-request that uploaded an artifact, or a base artifact newer than any it looked
-at (that base run's completion compares the pull request again, even once the
-branch has moved on). That way, a late comparison never brings back a comment a
-better one deleted. A comparison that can only say the base branch has moved on
-corrects a comment waiting for that base, but never adds one. When an older run
-of the pull request finishes after a newer one, its comparison compares the
-newer run instead. A new head none of whose runs uploaded an artifact can't be
-compared, so the comment stays as the previous head's comparison left it.
+comparison compared every projection and none changed, it deletes the comment (a
+projection neither side produced isn't compared and doesn't keep it). A
+comparison also leaves the comment alone when GitHub already has something newer
+than what it compared, whose own comparison decides: a newer run or attempt of
+the pull request that uploaded an artifact, or a base artifact newer than any it
+looked at (that base run's completion compares the pull request again, even once
+the branch has moved on). That way, a late comparison never brings back a
+comment a better one deleted. A comparison that can only say the base branch has
+moved on corrects a comment waiting for that base, but never adds one. When an
+older run of the pull request finishes after a newer one, its comparison
+compares the newer run instead. A new head none of whose runs uploaded an
+artifact can't be compared, so the comment stays as the previous head's
+comparison left it.
 
 **Stacked pull requests.** In a stack, each pull request above the bottom one
 targets the head branch of the pull request below it. That branch gets

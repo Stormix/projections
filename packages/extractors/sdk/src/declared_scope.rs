@@ -1,7 +1,7 @@
 //! The scope a request declares (`repository.declaredScope`), with its globs as written: the runner's own matcher
 //! (packages/cli/src/runtime/scope.rs), so a subject anchor is checked against it as the runner reads it.
 
-use globset::{GlobBuilder, GlobMatcher};
+use globset::GlobMatcher;
 
 /// The characters that make a scope's path a glob rather than a file or directory, as the runner reads them.
 const GLOB_CHARACTERS: &[char] = &['*', '?', '[', '{'];
@@ -10,13 +10,10 @@ const GLOB_CHARACTERS: &[char] = &['*', '?', '[', '{'];
 /// that directory: `notes/**`, `packages/*` and `src/**/*` each hold anything inside theirs.
 const COVERING_ENDINGS: &[&str] = &["/**/*", "/**", "/*"];
 
-/// `glob` as a matcher, or `None` when the runner's matcher doesn't compile it.
+/// `glob` as a matcher, or `None` when the runner's matcher doesn't compile it, as for alternatives nested past
+/// [`crate::runner_globs::MAX_ALTERNATES_DEPTH`]: such an entry names only the path it is.
 fn matcher(glob: &str) -> Option<GlobMatcher> {
-    GlobBuilder::new(glob)
-        .literal_separator(true)
-        .build()
-        .ok()
-        .map(|glob| glob.compile_matcher())
+    crate::runner_globs::matcher(glob)
 }
 
 /// Whether the glob `entry` holds everything inside the directory `path`: it ends in one of [`COVERING_ENDINGS`] and

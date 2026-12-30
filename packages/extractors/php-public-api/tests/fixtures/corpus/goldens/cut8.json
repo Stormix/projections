@@ -1,0 +1,413 @@
+{
+  "entities": [],
+  "metadata": {
+    "analysis": "PHP source read statically, never run: the files composer.json autoloads, their public declarations and the protected members of classes that can be extended, leaving out @internal ones",
+    "ecosystem": "php",
+    "files": 80,
+    "package": "corpus/cut8",
+    "sources": [
+      "src"
+    ],
+    "unresolved": [
+      {
+        "line": 11,
+        "reason": "a comment is never closed",
+        "source": "src/f0.php"
+      },
+      {
+        "line": 11,
+        "reason": "a comment is never closed",
+        "source": "src/f1.php"
+      },
+      {
+        "line": 58,
+        "reason": "a declaration or statement is never ended",
+        "source": "src/f10.php"
+      },
+      {
+        "line": 58,
+        "reason": "a declaration or statement is never ended",
+        "source": "src/f11.php"
+      },
+      {
+        "line": 71,
+        "reason": "expected a property, method, constant or trait",
+        "source": "src/f12.php"
+      },
+      {
+        "line": 73,
+        "reason": "a declaration or statement is never ended",
+        "source": "src/f13.php"
+      },
+      {
+        "line": 73,
+        "reason": "a declaration or statement is never ended",
+        "source": "src/f14.php"
+      },
+      {
+        "line": 73,
+        "reason": "a declaration or statement is never ended",
+        "source": "src/f15.php"
+      },
+      {
+        "line": 33,
+        "reason": "the body of ScopeGlobParser is never closed",
+        "source": "src/f16.php"
+      },
+      {
+        "line": 53,
+        "reason": "the body of ScopeGlobParser is never closed",
+        "source": "src/f17.php"
+      },
+      {
+        "line": 68,
+        "reason": "a declaration or statement is never ended",
+        "source": "src/f18.php"
+      },
+      {
+        "line": 68,
+        "reason": "a declaration or statement is never ended",
+        "source": "src/f19.php"
+      },
+      {
+        "line": 24,
+        "reason": "a comment is never closed",
+        "source": "src/f2.php"
+      },
+      {
+        "line": 112,
+        "reason": "a declaration or statement is never ended",
+        "source": "src/f20.php"
+      },
+      {
+        "line": 112,
+        "reason": "a declaration or statement is never ended",
+        "source": "src/f21.php"
+      },
+      {
+        "line": 112,
+        "reason": "a declaration or statement is never ended",
+        "source": "src/f22.php"
+      },
+      {
+        "line": 112,
+        "reason": "a declaration or statement is never ended",
+        "source": "src/f23.php"
+      },
+      {
+        "line": 112,
+        "reason": "a declaration or statement is never ended",
+        "source": "src/f24.php"
+      },
+      {
+        "line": 159,
+        "reason": "the body of ScopeGlobParser is never closed",
+        "source": "src/f25.php"
+      },
+      {
+        "line": 164,
+        "reason": "a declaration or statement is never ended",
+        "source": "src/f26.php"
+      },
+      {
+        "line": 188,
+        "reason": "a declaration or statement is never ended",
+        "source": "src/f27.php"
+      },
+      {
+        "line": 188,
+        "reason": "a declaration or statement is never ended",
+        "source": "src/f28.php"
+      },
+      {
+        "line": 188,
+        "reason": "a declaration or statement is never ended",
+        "source": "src/f29.php"
+      },
+      {
+        "line": 23,
+        "reason": "a declaration or statement is never ended",
+        "source": "src/f3.php"
+      },
+      {
+        "line": 188,
+        "reason": "a declaration or statement is never ended",
+        "source": "src/f30.php"
+      },
+      {
+        "line": 188,
+        "reason": "a declaration or statement is never ended",
+        "source": "src/f31.php"
+      },
+      {
+        "line": 3,
+        "reason": "a declaration or statement is never ended",
+        "source": "src/f32.php"
+      },
+      {
+        "line": 5,
+        "reason": "a declaration or statement is never ended",
+        "source": "src/f33.php"
+      },
+      {
+        "line": 5,
+        "reason": "expected `{`, found the end of the file",
+        "source": "src/f34.php"
+      },
+      {
+        "line": 7,
+        "reason": "a comment is never closed",
+        "source": "src/f35.php"
+      },
+      {
+        "line": 7,
+        "reason": "a comment is never closed",
+        "source": "src/f36.php"
+      },
+      {
+        "line": 7,
+        "reason": "a comment is never closed",
+        "source": "src/f37.php"
+      },
+      {
+        "line": 11,
+        "reason": "expected `{`, found the end of the file",
+        "source": "src/f38.php"
+      },
+      {
+        "line": 11,
+        "reason": "a declaration or statement is never ended",
+        "source": "src/f39.php"
+      },
+      {
+        "line": 23,
+        "reason": "a declaration or statement is never ended",
+        "source": "src/f4.php"
+      },
+      {
+        "line": 13,
+        "reason": "a declaration or statement is never ended",
+        "source": "src/f40.php"
+      },
+      {
+        "line": 17,
+        "reason": "expected `;`, found the end of the file",
+        "source": "src/f41.php"
+      },
+      {
+        "line": 18,
+        "reason": "a declaration or statement is never ended",
+        "source": "src/f42.php"
+      },
+      {
+        "line": 21,
+        "reason": "a comment is never closed",
+        "source": "src/f43.php"
+      },
+      {
+        "line": 21,
+        "reason": "a comment is never closed",
+        "source": "src/f44.php"
+      },
+      {
+        "line": 22,
+        "reason": "expected a property, method, constant or trait",
+        "source": "src/f45.php"
+      },
+      {
+        "line": 24,
+        "reason": "a string is never closed",
+        "source": "src/f46.php"
+      },
+      {
+        "line": 24,
+        "reason": "a string is never closed",
+        "source": "src/f47.php"
+      },
+      {
+        "line": 5,
+        "reason": "expected `{`, found the end of the file",
+        "source": "src/f49.php"
+      },
+      {
+        "line": 43,
+        "reason": "a comment is never closed",
+        "source": "src/f5.php"
+      },
+      {
+        "line": 7,
+        "reason": "a comment is never closed",
+        "source": "src/f50.php"
+      },
+      {
+        "line": 7,
+        "reason": "a comment is never closed",
+        "source": "src/f51.php"
+      },
+      {
+        "line": 13,
+        "reason": "a comment is never closed",
+        "source": "src/f52.php"
+      },
+      {
+        "line": 13,
+        "reason": "a comment is never closed",
+        "source": "src/f53.php"
+      },
+      {
+        "line": 13,
+        "reason": "a comment is never closed",
+        "source": "src/f54.php"
+      },
+      {
+        "line": 13,
+        "reason": "a comment is never closed",
+        "source": "src/f55.php"
+      },
+      {
+        "line": 16,
+        "reason": "a comment is never closed",
+        "source": "src/f56.php"
+      },
+      {
+        "line": 16,
+        "reason": "a comment is never closed",
+        "source": "src/f57.php"
+      },
+      {
+        "line": 16,
+        "reason": "a comment is never closed",
+        "source": "src/f58.php"
+      },
+      {
+        "line": 16,
+        "reason": "a comment is never closed",
+        "source": "src/f59.php"
+      },
+      {
+        "line": 43,
+        "reason": "a comment is never closed",
+        "source": "src/f6.php"
+      },
+      {
+        "line": 16,
+        "reason": "a comment is never closed",
+        "source": "src/f60.php"
+      },
+      {
+        "line": 16,
+        "reason": "a comment is never closed",
+        "source": "src/f61.php"
+      },
+      {
+        "line": 16,
+        "reason": "a comment is never closed",
+        "source": "src/f62.php"
+      },
+      {
+        "line": 16,
+        "reason": "a comment is never closed",
+        "source": "src/f63.php"
+      },
+      {
+        "line": 5,
+        "reason": "a declaration or statement is never ended",
+        "source": "src/f64.php"
+      },
+      {
+        "line": 8,
+        "reason": "a declaration or statement is never ended",
+        "source": "src/f65.php"
+      },
+      {
+        "line": 9,
+        "reason": "a declaration or statement is never ended",
+        "source": "src/f66.php"
+      },
+      {
+        "line": 11,
+        "reason": "a comment is never closed",
+        "source": "src/f67.php"
+      },
+      {
+        "line": 11,
+        "reason": "a comment is never closed",
+        "source": "src/f68.php"
+      },
+      {
+        "line": 11,
+        "reason": "a comment is never closed",
+        "source": "src/f69.php"
+      },
+      {
+        "line": 43,
+        "reason": "a comment is never closed",
+        "source": "src/f7.php"
+      },
+      {
+        "line": 19,
+        "reason": "a comment is never closed",
+        "source": "src/f70.php"
+      },
+      {
+        "line": 27,
+        "reason": "a declaration or statement is never ended",
+        "source": "src/f71.php"
+      },
+      {
+        "line": 27,
+        "reason": "a declaration or statement is never ended",
+        "source": "src/f72.php"
+      },
+      {
+        "line": 31,
+        "reason": "a string is never closed",
+        "source": "src/f73.php"
+      },
+      {
+        "line": 27,
+        "reason": "a declaration or statement is never ended",
+        "source": "src/f74.php"
+      },
+      {
+        "line": 31,
+        "reason": "a string is never closed",
+        "source": "src/f75.php"
+      },
+      {
+        "line": 35,
+        "reason": "a string is never closed",
+        "source": "src/f76.php"
+      },
+      {
+        "line": 27,
+        "reason": "a declaration or statement is never ended",
+        "source": "src/f77.php"
+      },
+      {
+        "line": 27,
+        "reason": "a declaration or statement is never ended",
+        "source": "src/f78.php"
+      },
+      {
+        "line": 42,
+        "reason": "a string is never closed",
+        "source": "src/f79.php"
+      },
+      {
+        "line": 50,
+        "reason": "the body of Volatile is never closed",
+        "source": "src/f8.php"
+      },
+      {
+        "line": 58,
+        "reason": "a declaration or statement is never ended",
+        "source": "src/f9.php"
+      }
+    ]
+  },
+  "presence": "present",
+  "protocolVersion": 0,
+  "relationships": [],
+  "schema": "api/v0"
+}

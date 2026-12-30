@@ -37,6 +37,11 @@ export interface MassFold {
   open: boolean
   /** The card's label: `48 tables removed`, or open, `Hide 48 removed tables`. */
   label: string
+  /**
+   * The BCP 47 locale its closed label is in: the one the kit's message that says it was found in, so a message it is
+   * nested in (`fold.show`) isolates it where their directions differ.
+   */
+  labelLocale?: string
 }
 
 /** A model with its mass changes folded (`foldMassChanges`), and what each fold stands for. */

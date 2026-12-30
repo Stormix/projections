@@ -1,8 +1,12 @@
-//! php-public-api's output, pinned: the extraction (or failure) and the diagnostics it writes for each fixture and
-//! input, byte for byte, so a change to how it is built can prove its output unchanged.
+//! php-public-api's output, pinned: the extraction (or failure) and the warnings it reports for each fixture and input,
+//! byte for byte, so a change to how it is built can prove its output unchanged. It runs its program with this machine's
+//! PHP, as an extraction does.
 
+mod common;
+
+use common::context;
 use projections_extractor_php_public_api::collect;
-use projections_extractor_sdk::{repository_files, testing};
+use projections_extractor_sdk::testing;
 use serde_json::{Value, json};
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -18,7 +22,7 @@ fn scratch(name: &str) -> PathBuf {
         .join(format!("{}-{name}", std::process::id()));
     let _ = fs::remove_dir_all(&root);
     fs::create_dir_all(&root).unwrap();
-    root.canonicalize().unwrap()
+    projections_extractor_sdk::canonical(&root).unwrap()
 }
 
 /// Compares `actual` with the file at `path`, byte for byte, or writes it there with `PROJECTIONS_UPDATE_GOLDEN=1`.
@@ -37,18 +41,11 @@ fn golden(path: &Path, actual: &str) {
 }
 
 /// Pins what collecting `root` with `inputs` writes: the extraction as `<name>.json` (or the failure as `<name>.txt`),
-/// and its diagnostics as `<name>.diagnostics.txt` when it has any.
+/// and the warnings it reports, as the run's log writes them, as `<name>.diagnostics.txt` when it has any.
 fn check(name: &str, root: &Path, inputs: Value) {
     let goldens = fixtures().join("goldens");
     fs::create_dir_all(&goldens).unwrap();
-    let root = root.canonicalize().unwrap();
-    let files: Vec<String> = repository_files(&root)
-        .unwrap()
-        .into_iter()
-        .filter(|file| !file.starts_with("goldens/"))
-        .collect();
-    let definition = json!({"id": "api", "extractor": "php-public-api", "inputs": inputs});
-    let cx = testing::context(&root, definition).with_files(files);
+    let cx = context(&projections_extractor_sdk::canonical(root).unwrap(), inputs);
     match testing::extract(&cx, collect) {
         Ok(extraction) => golden(
             &goldens.join(format!("{name}.json")),
@@ -56,7 +53,8 @@ fn check(name: &str, root: &Path, inputs: Value) {
         ),
         Err(error) => golden(&goldens.join(format!("{name}.txt")), &format!("{error:#}\n")),
     }
-    let diagnostics = cx.diagnostics();
+    // The warnings, not the whole log, which also holds what the program that extracts writes to stderr.
+    let diagnostics: String = cx.warnings().iter().map(|warning| format!("warning: {warning}\n")).collect();
     let file = goldens.join(format!("{name}.diagnostics.txt"));
     if !diagnostics.is_empty() || file.exists() {
         golden(&file, &diagnostics);
@@ -172,5 +170,34 @@ fn every_fixture_and_input_writes_its_golden_output() {
         }
         check(name, &root, json!({}));
         fs::remove_dir_all(&root).unwrap();
+    }
+}
+
+#[test]
+fn a_revision_without_the_manifest_is_absent_without_php_whatever_namespaces_it_reads() {
+    let fixtures = projections_extractor_sdk::canonical(&fixtures()).unwrap();
+    let cases = [
+        ("absent", fixtures.join("ledgerkit/v1/src"), json!({"namespaces": ["Acme\\Ledger"]})),
+        (
+            "absent",
+            fixtures.join("ledgerkit/v1/src"),
+            json!({"namespaces": ["\\Acme\\", "Ünïcode_1\\x2"]}),
+        ),
+        ("absent-root", fixtures.clone(), json!({"root": "missing", "namespaces": ["Acme"]})),
+    ];
+    for (name, root, inputs) in cases {
+        let golden = fs::read_to_string(fixtures.join(format!("goldens/{name}.json"))).unwrap();
+        // The library says so with PHP; without any, the crate says the same before a program would run.
+        let with_php = context(&root, inputs.clone());
+        let without_php =
+            context(&root, inputs.clone()).with_environment(std::collections::BTreeMap::from([("PATH".to_owned(), String::new())]));
+        for cx in [with_php, without_php] {
+            let extraction = testing::extract(&cx, collect).unwrap_or_else(|error| panic!("{inputs}: {error:#}"));
+            assert_eq!(
+                format!("{}\n", serde_json::to_string_pretty(&extraction).unwrap()),
+                golden,
+                "{inputs}"
+            );
+        }
     }
 }

@@ -5,7 +5,18 @@ import {baseState, invalidBaseField} from './base-state.mjs'
 import {invalidPrArtifact} from './artifacts.mjs'
 import {picture} from './picture.mjs'
 import {comparisonRank, invalidRankField, rankLine} from './ranking.mjs'
-import {animationName, htmlName, imageName, listsImages, maxChangeText, maxNoteText, maxNotes, maxNotices, maxNoticeText} from './lib.mjs'
+import {
+  animationName,
+  htmlName,
+  imageName,
+  incompleteProjection,
+  listsImages,
+  maxChangeText,
+  maxNoteText,
+  maxNotes,
+  maxNotices,
+  maxNoticeText,
+} from './lib.mjs'
 
 /** Starts the sticky comment, so a later run finds and updates it. */
 export const comparisonMarker = '<!-- projections:pull-request-comparison -->'
@@ -25,6 +36,7 @@ const statuses = new Set([
   'error',
   'custom-comparator',
   'withheld',
+  'absent',
 ])
 
 /**
@@ -75,7 +87,7 @@ export function checkIndex(index) {
  * request below's run left some projections uncompared (`base.withheld`).
  */
 export function comparisonState(index) {
-  return `<!-- projections:compared head=${index.head.head} base=${baseState(index.base)} -->`
+  return `<!-- projections:compared head=${index.head.head} base=${baseState(index)} -->`
 }
 
 /** What an earlier comment recorded it shows (comparisonState): `{head, base}`, or undefined when it recorded none. */
@@ -139,6 +151,7 @@ const tableResult = {
   error: "couldn't be compared",
   'custom-comparator': 'not compared: its custom comparator was unavailable',
   withheld: 'not compared: the base came from the pull request below',
+  absent: 'not produced at the base or the head',
 }
 
 /**
@@ -159,6 +172,7 @@ export function comparisonComment(
   const run = id => (id ? ` ([run](${server}/${index.repository}/actions/runs/${id}))` : '')
   const shown = index.projections.filter(projection => projection.notable)
   const rest = index.projections.filter(projection => !projection.notable)
+  const incomplete = rest.some(incompleteProjection)
   const head = [
     comparisonMarker,
     comparisonState(index),
@@ -176,7 +190,8 @@ export function comparisonComment(
     head.push(
       `This pull request affects ${plural(shown.length, 'projection', 'projections')}: ${shown.map(projection => markdownCode(projection.id)).join(', ')}.`,
     )
-  } else if (rest.some(projection => projection.status === 'withheld')) {
+    if (incomplete) head.push('', 'Some projections could not be compared. See their results below.')
+  } else if (incomplete) {
     head.push('This pull request changes none of the projections it could be compared in.')
   } else head.push('This pull request changes no projection.')
   const withImages = shown.filter(projection => projection.images?.length)

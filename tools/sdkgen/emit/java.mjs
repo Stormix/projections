@@ -21,6 +21,13 @@ const testingMessages = [
   'extensionChangedSchema',
   'extensionNotDeterministic',
   'extensionAmbiguousPreviousId',
+  'wellFormedItemField',
+  'wellFormedNesting',
+  'wellFormedNumber',
+  'wellFormedDeclarations',
+  'wellFormedMissingInputCount',
+  'wellFormedMissingInput',
+  'wellFormedMissingInputTwice',
 ]
 
 /** Where the extension conformance harness's sources are: the `projections-extractor-testing` artifact. */

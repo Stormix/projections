@@ -57,10 +57,7 @@ fn project_globs(value: &Value, field: &str, max: usize) -> Result<Value> {
                 && parts.all(|part| !part.is_empty() && part != "." && part != ".."),
             "{field} holds globs relative to the project (leading `../` leaves it): {glob}"
         );
-        globset::GlobBuilder::new(glob)
-            .literal_separator(true)
-            .build()
-            .with_context(|| format!("{field} has an invalid glob {glob}"))?;
+        projections_extractor_sdk::runner_globs::glob(glob).with_context(|| format!("{field} has an invalid glob {glob}"))?;
         ensure!(seen.insert(glob), "{field} lists {glob} twice");
     }
     Ok(value.clone())
@@ -68,7 +65,7 @@ fn project_globs(value: &Value, field: &str, max: usize) -> Result<Value> {
 
 #[cfg(test)]
 mod tests {
-    use super::configuration_globs;
+    use super::{configuration_globs, relevance_hints};
     use serde_json::json;
 
     #[test]
@@ -77,5 +74,22 @@ mod tests {
         assert!(unicode.len() > 1_024 && unicode.chars().count() <= 1_024);
         assert!(configuration_globs(&json!([unicode])).is_ok());
         assert!(configuration_globs(&json!(["a".repeat(1_025)])).is_err());
+    }
+
+    #[test]
+    fn a_definition_declares_no_glob_whose_alternatives_nest_too_deep() {
+        let nested = |depth: usize| json!([format!("{}x{}", "{a,".repeat(depth), "}".repeat(depth))]);
+        let deepest = nested(projections_extractor_sdk::runner_globs::MAX_ALTERNATES_DEPTH);
+        let past = nested(projections_extractor_sdk::runner_globs::MAX_ALTERNATES_DEPTH + 1);
+        let fields: [fn(&serde_json::Value) -> anyhow::Result<serde_json::Value>; 4] = [
+            relevance_hints,
+            configuration_globs,
+            crate::artifact::definition::build_outputs,
+            crate::artifact::scope,
+        ];
+        for field in fields {
+            assert!(field(&deepest).is_ok());
+            assert!(field(&past).is_err());
+        }
     }
 }

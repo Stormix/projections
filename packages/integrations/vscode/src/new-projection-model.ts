@@ -205,7 +205,7 @@ export function languageItems(detect: boolean): LanguageItem[] {
     {language: 'node', label: 'Node.js', detail: 'An ES module: extract.mjs'},
     {language: 'python', label: 'Python', detail: 'A Python 3 script: extract.py'},
     {language: 'go', label: 'Go', detail: 'A Go program run with go run: extract.go'},
-    {language: 'swift', label: 'Swift', detail: 'A Swift script run with swift: extract.swift'},
+    {language: 'swift', label: 'Swift', detail: 'A Swift package run with swift run: Package.swift and Sources/Extract.swift'},
   ]
 }
 

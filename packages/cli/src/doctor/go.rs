@@ -185,14 +185,14 @@ fn version(go: &Path, root: &Path) -> Option<String> {
         .chain(ASKED_WITH)
         .filter_map(|name| Some((name.to_owned(), std::env::var(name).ok()?)))
         .collect();
-    // What it runs by a bare name is never found in the checkout or a relative directory.
-    let searched = crate::runtime::probe_path(&environment, &[root]);
-    // Away from the checkout, in a temporary directory outside it, or not at all.
-    let away = crate::runtime::away(&[root])?;
+    // Away from the checkout, in a fresh directory outside it, or not at all.
+    let away = crate::runtime::probe_directory(&[root])?;
+    // What it runs by a bare name is never found in the checkout, a relative directory or where it runs.
+    let searched = crate::runtime::probe_path(&environment, &[root, away.path()]);
     let reported = super::lookup::asked(
         Command::new(go)
             .args(["env", "GOVERSION"])
-            .current_dir(away)
+            .current_dir(away.path())
             .env_clear()
             .envs(environment)
             .envs(searched)
@@ -393,5 +393,18 @@ mod tests {
         // One that wouldn't start isn't asked.
         std::fs::set_permissions(&outside, std::fs::Permissions::from_mode(0o644)).unwrap();
         assert_eq!(super::executable(checkout.path(), &named(&outside)), None);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn doctor_asks_go_from_a_fresh_directory_of_its_own() {
+        use std::os::unix::fs::PermissionsExt;
+        let (checkout, machine) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+        // It answers only from a probe's own fresh, empty directory, never the shared temporary directory.
+        let script = "#!/bin/sh\ncase \"$(basename \"$PWD\")\" in projections-probe-*) [ -z \"$(ls -A)\" ] && echo go1.27.4;; esac\n";
+        let go = machine.path().join("go");
+        std::fs::write(&go, script).unwrap();
+        std::fs::set_permissions(&go, std::fs::Permissions::from_mode(0o755)).unwrap();
+        assert_eq!(super::version(&go, checkout.path()).as_deref().map(str::trim), Some("go1.27.4"));
     }
 }

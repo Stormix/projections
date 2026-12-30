@@ -461,6 +461,9 @@ const LINK_FREE: &[(&str, &[&str], ReadsWithRuntime)] = &[
     ("nestjs-routes", &["windows"], always),
     (projections_extractor_ecto_schema::ID, &["linux", "macos", "windows"], always),
     (projections_extractor_phoenix_routes::ID, &["linux", "macos", "windows"], always),
+    ("php-public-api", &["macos", "windows"], always),
+    ("laravel-schema", &["macos", "windows"], always),
+    ("laravel-routes", &["macos", "windows"], always),
     (
         projections_extractor_jpa_schema::ID,
         &["macos", "windows"],
@@ -652,11 +655,33 @@ struct Scripted {
 }
 
 /// The built-in extractors that offer scripts.
-const SCRIPTED: &[Scripted] = &[Scripted {
-    id: projections_extractor_openapi_spec::ID,
-    module: projections_extractor_openapi_spec::SCRIPT_MODULE,
-    collect: projections_extractor_openapi_spec::collect_script,
-}];
+const SCRIPTED: &[Scripted] = &[
+    Scripted {
+        id: projections_extractor_openapi_spec::ID,
+        module: projections_extractor_openapi_spec::SCRIPT_MODULE,
+        collect: projections_extractor_openapi_spec::collect_script,
+    },
+    Scripted {
+        id: projections_extractor_kubernetes_resources::ID,
+        module: projections_extractor_kubernetes_resources::SCRIPT_MODULE,
+        collect: projections_extractor_kubernetes_resources::collect_script,
+    },
+    Scripted {
+        id: projections_extractor_sql_schema::ID,
+        module: projections_extractor_sql_schema::SCRIPT_MODULE,
+        collect: projections_extractor_sql_schema::collect_script,
+    },
+    Scripted {
+        id: projections_extractor_graphql_schema::ID,
+        module: projections_extractor_graphql_schema::SCRIPT_MODULE,
+        collect: projections_extractor_graphql_schema::collect_script,
+    },
+    Scripted {
+        id: projections_extractor_terraform_modules::ID,
+        module: projections_extractor_terraform_modules::SCRIPT_MODULE,
+        collect: projections_extractor_terraform_modules::collect_script,
+    },
+];
 
 /// The IDs of the built-in extractors that offer scripts.
 pub fn scripted() -> impl Iterator<Item = &'static str> {

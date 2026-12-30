@@ -243,6 +243,13 @@ module Conformance
     {"added" => Projections::Testing.compose(-> { Projections::Json.plain(given["builtIn"]) }, extend).added}
   end
 
+  # A well-formed case: the harness over one extraction, as the built-in's and the extension's alike.
+  def well_formed(given)
+    extraction = -> { Projections::Json.plain(given["extraction"]) }
+    Projections::Testing.compose(extraction, extraction)
+    {"wellFormed" => true}
+  end
+
   # A result case, run as an extractor runs: its exit status and what it wrote to stdout. The runner reads its result.
   def result(given)
     environment = {CASE => Projections::Json.generate(given)}
@@ -276,7 +283,8 @@ module Conformance
     "result" => method(:result),
     "tokens" => method(:tokens),
     "composition" => method(:composition),
-    "preservation" => method(:preservation)
+    "preservation" => method(:preservation),
+    "well-formed" => method(:well_formed)
   }.freeze
 
   # Answers the case on stdin.

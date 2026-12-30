@@ -2367,6 +2367,7 @@ dependencies = [
  "projections-extractor-openapi-spec",
  "projections-extractor-openrewrite-data-tables",
  "projections-extractor-phoenix-routes",
+ "projections-extractor-php-api",
  "projections-extractor-php-public-api",
  "projections-extractor-php-support",
  "projections-extractor-prisma-schema",
@@ -2696,9 +2697,12 @@ dependencies = [
 name = "projections-extractor-graphql"
 version = "0.14.0"
 dependencies = [
+ "allocative",
  "anyhow",
  "projections-extractor-sdk",
+ "projections-extractor-starlark",
  "serde_json",
+ "starlark",
 ]
 
 [[package]]
@@ -2738,11 +2742,14 @@ dependencies = [
 name = "projections-extractor-kubernetes"
 version = "0.14.0"
 dependencies = [
+ "allocative",
  "anyhow",
  "projections-extractor-kubernetes-rendering",
  "projections-extractor-sdk",
+ "projections-extractor-starlark",
  "regex",
  "serde_json",
+ "starlark",
 ]
 
 [[package]]
@@ -2769,34 +2776,12 @@ dependencies = [
 ]
 
 [[package]]
-name = "projections-extractor-laravel-database"
-version = "0.14.0"
-dependencies = [
- "anyhow",
- "projections-extractor-php-support",
- "projections-extractor-sdk",
- "serde_json",
- "tempfile",
-]
-
-[[package]]
 name = "projections-extractor-laravel-routes"
 version = "0.14.0"
 dependencies = [
  "anyhow",
  "projections-engine",
- "projections-extractor-laravel-routing",
- "projections-extractor-sdk",
- "serde_json",
- "tempfile",
-]
-
-[[package]]
-name = "projections-extractor-laravel-routing"
-version = "0.14.0"
-dependencies = [
- "anyhow",
- "projections-extractor-php-support",
+ "projections-extractor-php-runtime",
  "projections-extractor-sdk",
  "serde_json",
  "tempfile",
@@ -2808,7 +2793,8 @@ version = "0.14.0"
 dependencies = [
  "anyhow",
  "projections-engine",
- "projections-extractor-laravel-database",
+ "projections-extractor-php-runtime",
+ "projections-extractor-php-support",
  "projections-extractor-sdk",
  "serde_json",
  "tempfile",
@@ -2986,7 +2972,17 @@ name = "projections-extractor-php-public-api"
 version = "0.14.0"
 dependencies = [
  "anyhow",
- "projections-extractor-php-api",
+ "projections-extractor-php-runtime",
+ "projections-extractor-sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "projections-extractor-php-runtime"
+version = "0.14.0"
+dependencies = [
+ "anyhow",
+ "projections-extractor-python-support",
  "projections-extractor-sdk",
  "serde_json",
 ]
@@ -3221,6 +3217,7 @@ dependencies = [
  "projections-engine",
  "projections-tokens",
  "regex",
+ "regex-syntax",
  "serde",
  "serde_json",
  "tempfile",
@@ -3241,10 +3238,13 @@ dependencies = [
 name = "projections-extractor-sql-ddl"
 version = "0.14.0"
 dependencies = [
+ "allocative",
  "anyhow",
  "projections-extractor-sdk",
+ "projections-extractor-starlark",
  "serde_json",
  "sqlparser",
+ "starlark",
  "tempfile",
 ]
 
@@ -3329,10 +3329,13 @@ dependencies = [
 name = "projections-extractor-terraform-configuration"
 version = "0.14.0"
 dependencies = [
+ "allocative",
  "anyhow",
  "hcl-rs",
  "projections-extractor-sdk",
+ "projections-extractor-starlark",
  "serde_json",
+ "starlark",
  "tempfile",
 ]
 

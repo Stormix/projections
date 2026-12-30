@@ -147,6 +147,7 @@ internal static class ScopeGlob
         private readonly List<string> _characters = Characters(glob);
         private readonly List<List<Token>> _branches = [[]];
         private readonly Stack<int> _alternates = new();
+        private readonly ScopeGlobAlternates _depth = new();
         private int _index;
         private string? _previous;
         private string? _current;
@@ -187,6 +188,7 @@ internal static class ScopeGlob
         {
             for (var character = Bump(); character is not null; character = Bump())
             {
+                _depth.Read(character);
                 switch (character)
                 {
                     case "?":
@@ -201,9 +203,10 @@ internal static class ScopeGlob
                     case "{":
                         _alternates.Push(_branches.Count);
                         _branches.Add([]);
+                        _depth.Open();
                         break;
                     case "}":
-                        if (!_alternates.TryPop(out var start))
+                        if (!_alternates.TryPop(out var start) || !_depth.Close())
                         {
                             throw new UnparsedException();
                         }

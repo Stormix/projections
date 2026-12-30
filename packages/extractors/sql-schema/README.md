@@ -330,6 +330,39 @@ fn main() -> std::process::ExitCode {
 }
 ```
 
+**Without Rust (experimental):** the same stage can be a
+[Starlark script](../../../docs/guides/starlark-scripts.md#sql-schemas) the CLI
+runs itself, with no toolchain or build. The definition names the built-in and
+the script, and runs with `--trust`:
+
+```python
+load("@projections/sql", "sql")
+load("@projections/sdk/extractor", "stage")
+
+def pipeline(options, inputs):
+    return sql.defaults(options).after(sql.APPLY, stage("acme/tags", tags))
+
+def tags(context):
+    for table in context.tables():
+        for comment in table["comments"]:
+            if comment.startswith("@owner "):
+                context.value(table["name"], "owner", comment[len("@owner "):])
+        for column in table["columns"]:
+            if "@pii" in column["comments"]:
+                context.value(table["name"], "pii", True, column = column["name"])
+```
+
+```json
+{
+  "id": "schema",
+  "extractor": { "builtin": "sql-schema", "script": ".github/projections/schema/extract.star" },
+  "renderer": "database"
+}
+```
+
+[`tests/script.rs`](tests/script.rs) checks that a script's conventions give
+exactly the extraction the same stage in Rust does.
+
 The [`sql-ddl` README](../sql-ddl/README.md) describes the library (parse,
 order, apply and model), the stages, statement handlers, and the complete
 example its extension conformance test runs.

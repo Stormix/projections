@@ -5,6 +5,7 @@ import type {
   ControlValue,
   DetailsSection,
   FilterPayload,
+  FrameCatalog,
   RendererLegend,
   InitPayload,
   ProgressPayload,
@@ -77,6 +78,13 @@ export type ProjectionOptions = {
   notices?: readonly string[]
   /** Defaults from the projection definition. */
   presentation?: PresentationDefaults | undefined
+  /**
+   * The definition's catalogs by BCP 47 locale (decision 0099): its own text (title, nouns, field phrases) by JSON
+   * Pointer, and the kit's and renderer's words it rewords for its projection. Frames are sent the catalogs of the
+   * viewer's locale chain (`RendererEnvironment.messages`), and the summary bar words a figure that names the
+   * definition's noun in the viewer's language. Absent: the definition's English.
+   */
+  definitionCatalogs?: Readonly<Record<string, FrameCatalog>> | undefined
   colorMode?: ColorMode | 'auto'
   /** Theme token overrides, keyed by token name, for example from a design system. */
   themeTokens?: Record<string, string>

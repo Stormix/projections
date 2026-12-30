@@ -1,0 +1,20 @@
+src/f0.php:21: src/f0.php can't be read, so its declarations are left out: a comment is never closed
+src/f1.php:29: src/f1.php can't be read, so its declarations are left out: a comment is never closed
+src/f10.php:158: src/f10.php can't be read, so its declarations are left out: a comment is never closed
+src/f11.php:164: src/f11.php can't be read, so its declarations are left out: expected a property, method, constant or trait
+src/f12.php:166: src/f12.php can't be read, so its declarations are left out: a declaration or statement is never ended
+src/f13.php:166: src/f13.php can't be read, so its declarations are left out: a declaration or statement is never ended
+src/f14.php:182: src/f14.php can't be read, so its declarations are left out: expected a property, method, constant or trait
+src/f15.php:197: src/f15.php can't be read, so its declarations are left out: a declaration or statement is never ended
+src/f16.php:19: src/f16.php can't be read, so its declarations are left out: a comment is never closed
+src/f17.php:26: src/f17.php can't be read, so its declarations are left out: expected a bracket
+src/f18.php:28: src/f18.php can't be read, so its declarations are left out: a declaration or statement is never ended
+src/f19.php:28: src/f19.php can't be read, so its declarations are left out: a declaration or statement is never ended
+src/f2.php:45: src/f2.php can't be read, so its declarations are left out: a string is never closed
+src/f20.php:28: src/f20.php can't be read, so its declarations are left out: a declaration or statement is never ended
+src/f21.php:53: src/f21.php can't be read, so its declarations are left out: a declaration or statement is never ended
+src/f22.php:58: src/f22.php can't be read, so its declarations are left out: a comment is never closed
+src/f23.php:58: src/f23.php can't be read, so its declarations are left out: a comment is never closed
+src/f24.php:69: src/f24.php can't be read, so its declarations are left out: a declaration or statement is never ended
+src/f25.php:69: src/f25.php can't be read, so its declarations are left out: a declaration or statement is never ended
+src/f26.php:69: src/f26.php can't be read, so its declarations are left out: a declaration or statement is never ended

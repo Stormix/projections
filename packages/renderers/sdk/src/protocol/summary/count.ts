@@ -1,7 +1,7 @@
 // Count figures: how many items of an extraction kind there are.
 import {rendererLimits} from '../frame.js'
 import {keys} from '../validation.js'
-import {summaryChanges, summaryCount, summaryNoun, type Fields, type SummaryNoun} from './figure.js'
+import {summaryChanges, summaryCount, summaryCountNoun, type Fields, type SummaryCountNoun} from './figure.js'
 
 /**
  * A count figure of the summary bar the host draws along every projection view: how many items of an extraction
@@ -22,9 +22,10 @@ export interface SummaryCountItem {
   kind: string
   /**
    * The renderer's word for items of the kind; absent when nothing declares one, and hosts write the kind as written
-   * with its count, `service (3)` (`kindCountText`).
+   * with its count, `service (3)` (`kindCountText`). To a host that reads extended summary nouns, it may name the
+   * definition's noun it is (`SummaryCountNoun.definition`).
    */
-  noun?: SummaryNoun
+  noun?: SummaryCountNoun
   /** Items of the kind in the extraction, or in `after` for a comparison; a non-negative integer. */
   count: number
   /** In a comparison, added items of the kind (by their `after` item). */
@@ -46,7 +47,7 @@ export function parseCountItem(item: Fields, kinds: CountedKinds): SummaryCountI
   if (collection !== undefined && collection !== 'entities' && collection !== 'relationships') return undefined
   const seen = kinds.get(kind)
   if (seen && (seen === 'both' || collection === undefined || seen === collection)) return undefined
-  const noun = item.noun === undefined ? undefined : summaryNoun(item.noun)
+  const noun = item.noun === undefined ? undefined : summaryCountNoun(item.noun)
   if ((item.noun !== undefined && !noun) || !summaryCount(item.count)) return undefined
   const deltas = summaryChanges(item)
   if (!deltas) return undefined

@@ -367,8 +367,10 @@ projections init <id> --extractor workspace-dependencies --renderer custom
 The starter extractor uses this repository's toolchain (Node for
 `package.json`, Python, Java for `pom.xml` or `build.gradle`, Go, or Swift for
 `Package.swift`; `--language` chooses; `--command` uses an existing program in
-any language). Swift has no extractor SDK: its starter decodes the request and
-encodes the extraction itself, with Foundation. Java's starter is one file,
+any language). Swift's starter is a package, `Package.swift` and
+`Sources/Extract.swift`, that `swift run` builds on the Swift extractor SDK,
+which the CLI gives its manifest (`PROJECTIONS_SWIFT_SDK`): keep that dependency
+when you rewrite it. Java's starter is one file,
 `Extract.java`, which Java's source launcher runs (Java 17 or newer); the CLI
 puts the Java extractor SDK on its class path, so nothing of the SDK goes in the
 repository. Its `READ` stage is where your own reader goes. The starter
@@ -380,7 +382,7 @@ Each projection is a folder named for its ID, `.github/projections/<id>/`:
 | File | What it is |
 |---|---|
 | `<id>/projection.json` | The definition: title, extractor command, renderer, comparator; its `id` is the folder's name |
-| `<id>/extract.mjs`, `.py` or `.go` | The extractor |
+| `<id>/extract.mjs`, `.py` or `.go`, or `Package.swift` and `Sources/` | The extractor |
 | `<id>/renderer/` | A custom renderer: an npm package (TypeScript, Vite, React) |
 | `<id>/comparator.yaml` | A custom comparator: its comparator file |
 | `<id>/comparator.test.yaml` | The comparator's tests: cases and what each comparison must be |

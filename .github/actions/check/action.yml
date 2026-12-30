@@ -103,6 +103,23 @@ runs:
         java-version: |
           17
           25
+    # The Swift SDK's checks (checks: the swift gate) and its tests and conformance driver (node) build with Swift 6.4, its
+    # floor: swift.org's toolchain, which the script downloads and checks against its pinned digest, unless the runner's
+    # own swift is that version: on Linux the build for the runner's Ubuntu release, which needs the libraries swift.org
+    # lists for it. The runner's /usr/share/swift, removed above, is another version. Only on Linux and macOS, where the
+    # script unpacks the toolchain itself: a job on Windows installs Swift with swift.org's installer on its own.
+    - if: (contains(inputs.part, 'checks') || contains(inputs.part, 'node')) && runner.os != 'Windows'
+      name: Swift
+      shell: bash
+      working-directory: ${{ inputs.workspace }}
+      run: |
+        if [ "$RUNNER_OS" = Linux ]; then
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends binutils libc6-dev libcurl4-openssl-dev libedit2 \
+            libgcc-13-dev libncurses-dev libpython3-dev libsqlite3-0 libstdc++-13-dev libxml2-dev libz3-dev pkg-config \
+            tzdata zlib1g-dev
+        fi
+        node tools/scripts/swift-toolchain.mjs install
     # The Elixir SDK's checks (checks: the elixir gate) and tests and conformance driver (node), and the Rust suites and the
     # upgrade test's cases of the built-ins that run an Elixir program (rust, upgrade; .decisions/0102), on its floor,
     # Elixir 1.16 on OTP 25 (packages/extractors/sdk-elixir/README.md). hex.pm builds OTP 25 for Ubuntu 24.04 and not later, and its build runs on
@@ -114,9 +131,10 @@ runs:
     - if: (contains(inputs.part, 'checks') || contains(inputs.part, 'node') || contains(inputs.part, 'rust') || contains(inputs.part, 'upgrade')) && runner.os != 'Linux'
       uses: erlef/setup-beam@v1.24.1
       with: {otp-version: '25', elixir-version: '1.16'}
-    # The PHP SDK's checks (checks: the php gate) and its tests and conformance driver (node) need PHP. Ubuntu's and
-    # Windows' images have it, 8.3 (the SDK's floor) and newer; macOS's doesn't, so Homebrew installs its PHP there.
-    - if: runner.os == 'macOS' && (contains(inputs.part, 'checks') || contains(inputs.part, 'node'))
+    # The PHP SDK's checks (checks: the php gate), its tests and conformance driver (node), and the PHP built-ins'
+    # programs, which the Rust suites run, need PHP. Ubuntu's and Windows' images have it, 8.3 (the SDK's floor) and
+    # newer; macOS's doesn't, so Homebrew installs its PHP there.
+    - if: runner.os == 'macOS' && (contains(inputs.part, 'checks') || contains(inputs.part, 'node') || contains(inputs.part, 'rust'))
       shell: bash
       env:
         HOMEBREW_NO_AUTO_UPDATE: '1'
@@ -184,12 +202,16 @@ runs:
           # The SCIP suite runs the project's indexer. The fixture was written with 0.6.1, which the package proxy
           # doesn't serve until it is a week old; 0.6.0 indexes the fixture identically.
           npm install --prefix "$RUNNER_TEMP/projections-scip" --no-audit --no-fund @sourcegraph/scip-typescript@0.6.0
-          # The Spring suite also builds the fixture with Maven (the official distribution, checksum verified).
-          # archive.apache.org sometimes resets connections, so downloads are retried.
+          # The Spring suite also builds the fixture with Maven: the official distribution, verified against the
+          # SHA-512 Apache publishes for it (pinned here, so no host's download is trusted for it). It comes from Maven
+          # Central, else Apache's archive, which sometimes refuses connections for hours; each is retried. The
+          # package proxy's Maven feed isn't live yet (CONTRIBUTING.md).
           maven=apache-maven-3.9.16
+          maven_sha512=831a8591fe20c8243b1dbe7d71e3244f31d1665b0804b2e825e38cbbe5ce0cafb8338851f90780735568773e0a6cd07bbec107cda0b896b008b861075358b6f6
           download() { curl -fsSL --retry 5 --retry-all-errors --retry-delay 10 "$@"; }
-          download -o "$RUNNER_TEMP/$maven.tar.gz" "https://archive.apache.org/dist/maven/maven-3/3.9.16/binaries/$maven-bin.tar.gz"
-          echo "$(download "https://archive.apache.org/dist/maven/maven-3/3.9.16/binaries/$maven-bin.tar.gz.sha512" | cut -d' ' -f1)  $RUNNER_TEMP/$maven.tar.gz" | sha512sum -c -
+          download -o "$RUNNER_TEMP/$maven.tar.gz" "https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven/3.9.16/$maven-bin.tar.gz" ||
+            download -o "$RUNNER_TEMP/$maven.tar.gz" "https://archive.apache.org/dist/maven/maven-3/3.9.16/binaries/$maven-bin.tar.gz"
+          echo "$maven_sha512  $RUNNER_TEMP/$maven.tar.gz" | sha512sum -c -
           tar -xzf "$RUNNER_TEMP/$maven.tar.gz" -C "$RUNNER_TEMP"
           export PATH="$RUNNER_TEMP/$maven/bin:$PATH"
           # sql-schema's real-database suite (packages/extractors/sql-schema/tests/databases) also runs the oldest
@@ -223,6 +245,7 @@ runs:
           (cd packages/cli && node --test test/*.test.mjs)
           npm run test:go
           npm run test:java
+          npm run test:swift
           npm run test:elixir
           npm run test:ruby
           # The PHP SDK's tests: on Ubuntu 24.04's PHP 8.3, the SDK's floor, and on macOS Homebrew's.

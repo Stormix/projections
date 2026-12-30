@@ -10,7 +10,7 @@
 
 mod interpreter;
 
-pub use interpreter::DEFAULT_LAUNCHERS;
+pub use interpreter::{DEFAULT_LAUNCHERS, resolve};
 
 use anyhow::{Context as _, Result};
 use projections_extractor_sdk::{Context, Diagnostic, Failed, Scratch, exported, fail, numbers, take_warnings};
@@ -219,10 +219,26 @@ pub fn machine_program(cx: &Context, program: &str) -> Result<PathBuf> {
     interpreter::resolve(program, environment.get("PATH").map(String::as_str), &repositories(cx))
 }
 
+/// The `PATH` the machine's `program` ([`machine_program`]) runs with: the extractor's, without relative directories or
+/// one in the examined repository ([`projections_extractor_sdk::programs::kept_directories`]), so what it runs by a bare
+/// name is never found there either, as the runner's probes without trust run.
+pub fn machine_path(cx: &Context) -> Result<(String, String)> {
+    let environment = cx.environment(&cx.granted()?);
+    let path = environment.get("PATH").map(String::as_str).unwrap_or_default();
+    let repositories = repositories(cx);
+    let excluded: Vec<&Path> = repositories.iter().map(PathBuf::as_path).collect();
+    let kept = projections_extractor_sdk::programs::kept_directories(path.as_ref(), &excluded, cfg!(windows));
+    // A directory `PATH` can't hold leaves no search path rather than one that may hold a directory it shouldn't.
+    let kept = std::env::join_paths(kept)
+        .map(|kept| kept.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    Ok(("PATH".to_owned(), kept))
+}
+
 /// The directories holding the examined repository, canonical: its root and the working checkout, where there are any
 /// on disk, and, for a commit read from Git objects, its Git directory and every checkout of it. No interpreter inside
-/// them runs ([`interpreter::resolve`]).
-fn repositories(cx: &Context) -> Vec<PathBuf> {
+/// them runs ([`interpreter::resolve`]). The PHP built-ins' bridge finds its PHP outside them too.
+pub fn repositories(cx: &Context) -> Vec<PathBuf> {
     let repository = &cx.request()["repository"];
     let mut directories: Vec<PathBuf> = ["root", "checkout"]
         .iter()
@@ -232,97 +248,9 @@ fn repositories(cx: &Context) -> Vec<PathBuf> {
     // run may have started in, are the repository's.
     if let Some(git) = repository["git"]["directory"].as_str().map(Path::new) {
         directories.push(git.to_path_buf());
-        directories.extend(checkouts(git));
+        directories.extend(projections_extractor_sdk::programs::checkouts(git));
     }
     directories.iter().filter_map(|directory| directory.canonicalize().ok()).collect()
-}
-
-/// The checkouts of the Git directory `git`: the one holding the `.git` it is in or under (a submodule's is in its
-/// superproject's `.git/modules`), the one its `core.worktree` names (a submodule's own), and its linked worktrees
-/// (each `worktrees/<name>/gitdir` names the `.git` file at the top of one).
-fn checkouts(git: &Path) -> Vec<PathBuf> {
-    let mut found: Vec<PathBuf> = git
-        .ancestors()
-        .find(|directory| directory.file_name().is_some_and(|name| name == ".git"))
-        .and_then(Path::parent)
-        .map(Path::to_path_buf)
-        .into_iter()
-        .collect();
-    if let Some(worktree) = std::fs::read(git.join("config")).ok().as_deref().and_then(core_worktree) {
-        found.push(git.join(worktree));
-    }
-    if let Ok(entries) = std::fs::read_dir(git.join("worktrees")) {
-        found.extend(entries.flatten().filter_map(|entry| {
-            let named = std::fs::read(entry.path().join("gitdir")).ok()?;
-            entry.path().join(os_path(named.trim_ascii_end())).parent().map(Path::to_path_buf)
-        }));
-    }
-    found
-}
-
-/// The `worktree` of the `[core]` section of a Git config's bytes, as Git writes it for a submodule.
-fn core_worktree(config: &[u8]) -> Option<PathBuf> {
-    let mut core = false;
-    for line in config.split(|byte| *byte == b'\n').map(<[u8]>::trim_ascii) {
-        if let Some(header) = line.strip_prefix(b"[") {
-            // The section's name runs to its `]`; a comment may follow.
-            let name = header.split(|byte| *byte == b']').next().unwrap_or_default();
-            core = name.trim_ascii().eq_ignore_ascii_case(b"core");
-        } else if core
-            && let Some((key, value)) = line.split(|byte| *byte == b'=').collect::<Vec<_>>().split_first()
-            && key.trim_ascii().eq_ignore_ascii_case(b"worktree")
-        {
-            return Some(os_path(&config_value(&value.join(&b'='))));
-        }
-    }
-    None
-}
-
-/// A Git config value as Git reads it: double quotes removed, `\\`, `\"`, `\n`, `\t` and `\b` unescaped, ended by
-/// `#` or `;` outside quotes, and trimmed of the whitespace outside quotes at its ends.
-fn config_value(raw: &[u8]) -> Vec<u8> {
-    let (mut value, mut kept, mut quoted, mut escaped) = (Vec::new(), 0, false, false);
-    for &byte in raw {
-        if escaped {
-            value.push(match byte {
-                b'n' => b'\n',
-                b't' => b'\t',
-                b'b' => 0x08,
-                other => other,
-            });
-            escaped = false;
-            kept = value.len();
-        } else if byte == b'\\' {
-            escaped = true;
-        } else if byte == b'"' {
-            quoted = !quoted;
-            kept = value.len();
-        } else if !quoted && (byte == b'#' || byte == b';') {
-            break;
-        } else if !quoted && byte.is_ascii_whitespace() && value.is_empty() {
-            continue;
-        } else {
-            value.push(byte);
-            if quoted || !byte.is_ascii_whitespace() {
-                kept = value.len();
-            }
-        }
-    }
-    value.truncate(kept);
-    value
-}
-
-/// A path from the bytes Git wrote for it: as they are on Unix, where a path may be any bytes, else as UTF-8.
-fn os_path(bytes: &[u8]) -> PathBuf {
-    #[cfg(unix)]
-    {
-        use std::os::unix::ffi::OsStrExt;
-        PathBuf::from(std::ffi::OsStr::from_bytes(bytes))
-    }
-    #[cfg(not(unix))]
-    {
-        PathBuf::from(String::from_utf8_lossy(bytes).into_owned())
-    }
 }
 
 /// Why `id`'s program failed: the failure it reported, else that it failed, its error the first one, whose whole text

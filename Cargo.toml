@@ -18,6 +18,7 @@ exclude = [
   "packages/extractors/sdk-dotnet",
   "packages/extractors/sdk-python",
   "packages/extractors/sdk-java",
+  "packages/extractors/sdk-swift",
   "packages/extractors/sdk-elixir",
   "packages/extractors/sdk-php",
   "packages/extractors/sdk-ruby",

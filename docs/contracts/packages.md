@@ -111,6 +111,23 @@ artifacts depend on the JDK alone, from Java 17
 The `java` gate packs and proves the repository on every change, and the release
 proof does it again on the attached zip.
 
+## The Swift extractor SDK
+
+The Swift extractor SDK is a SwiftPM package, `projections-swift`, with the
+libraries `ProjectionsExtractor` and `ProjectionsExtractorTesting`, at the CLI's
+version. SwiftPM resolves a package from a repository with `Package.swift` at
+its root, so it ships from a mirror repository, `githubnext/projections-swift`,
+which each release syncs and tags with its version without the `v` once the
+owner configures it ([the Swift mirror](../maintainers/swift-mirror.md)). Every
+release also attaches `githubnext-projections-swift-<version>.tar.gz`, the same
+package in a `projections-swift/` directory, which a team unpacks and depends on
+by path until the mirror syncs
+([installing](../../packages/extractors/sdk-swift/README.md#installing)). It
+depends on Foundation alone, from Swift 6.4
+([why it is built this way](../../packages/extractors/sdk-swift/README.md#why-it-is-built-this-way)).
+The `swift` gate packs and proves the archive on every change, and the release
+proof does it again on the attached archive.
+
 ## The PHP extractor SDK
 
 The PHP extractor SDK ships as a release asset too, until Packagist reads its

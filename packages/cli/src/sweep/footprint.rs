@@ -84,9 +84,24 @@ fn hinted(hints: &[String], scope: Option<Vec<String>>) -> Footprint {
     let mut set = globset::GlobSetBuilder::new();
     for hint in &hints {
         // A hint that isn't a glob names nothing; the definition's validation says why.
-        if let Ok(glob) = globset::GlobBuilder::new(hint).literal_separator(true).build() {
+        if let Ok(glob) = projections_extractor_sdk::runner_globs::or_literal(hint) {
             set.add(glob);
         }
     }
     set.build().map_or(Footprint::Anywhere, |set| Footprint::Hints(set, scope))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_hint_whose_alternatives_nest_too_deep_touches_only_the_path_it_names() {
+        let nested = |depth: usize| format!("{}x{}", "{a,".repeat(depth), "}".repeat(depth));
+        let touched = |hint: &str, file: &str| hinted(&[hint.to_owned()], None).touched(&[file.to_owned()]);
+        let deepest = nested(projections_extractor_sdk::runner_globs::MAX_ALTERNATES_DEPTH);
+        assert!(touched(&deepest, "a") && touched(&deepest, "x/y.ts") && !touched(&deepest, "y"));
+        let past = nested(projections_extractor_sdk::runner_globs::MAX_ALTERNATES_DEPTH + 1);
+        assert!(touched(&past, &past) && !touched(&past, "a") && !touched(&past, "x"));
+    }
 }

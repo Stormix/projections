@@ -35,7 +35,9 @@ pub struct ToolCommand<'cx> {
 }
 
 impl Context {
-    /// A [`ToolCommand`] running `tool`, a path or a name found on the tool's `PATH`, in the project's directory
+    /// A [`ToolCommand`] running `tool`, a path or a name found on the tool's `PATH` as the runner finds a program
+    /// (never in a relative directory, and without trust never in the repository: see the `programs` module), in the
+    /// project's directory
     /// ([`Context::root`]), after checking trust, with [`Context::environment`] of the definition's grants, and nothing
     /// else until its builder methods say so.
     pub fn tool(&self, tool: impl Into<String>) -> ToolCommand<'_> {

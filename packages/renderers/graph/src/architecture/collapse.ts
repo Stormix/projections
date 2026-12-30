@@ -3,7 +3,14 @@
 import type {Entity, Relationship} from '@githubnext/projections-schemas'
 import type {EntityChange} from '@githubnext/projections-renderer-sdk/presentation'
 import type {SummaryNoun} from '@githubnext/projections-renderer-sdk/protocol'
-import {compareIds, isChanged, moduleGroups, type ComparisonModel} from '@githubnext/projections-renderer-kit'
+import {
+  compareIds,
+  isChanged,
+  kitMessages,
+  moduleGroups,
+  type ComparisonModel,
+  type KitMessages,
+} from '@githubnext/projections-renderer-kit'
 import {besideFirstReach, foldCards, kindFolds, type KindFold} from './folds.js'
 import {collapseLimit} from './limits.js'
 import {containersOf, restMembers, unionGraph} from './union.js'
@@ -79,7 +86,7 @@ export function architectureView(
   pinned: ReadonlySet<string>,
   limit = collapseLimit(model.mode),
   noun: (kind: string) => SummaryNoun | undefined = () => undefined,
-  locale?: string,
+  messages: KitMessages = kitMessages,
   listed: ReadonlySet<string> = new Set(),
 ): ArchitectureView {
   // The boundaries, and what each holds, are exactly those the canvas draws: `moduleGroups` over the union of both
@@ -175,7 +182,7 @@ export function architectureView(
     extra.push(unchanged({id: card, kind: 'unchanged', label: components(members.length), data: {count: members.length, collapsed: true}}))
   }
   // Each kind fold's card stands for its components unless the person opened it (see `foldCards`).
-  const {folds, cards: foldRows, members} = foldCards(kinds, key => expansion.has(key), noun, locale)
+  const {folds, cards: foldRows, members} = foldCards(kinds, key => expansion.has(key), noun, messages)
   for (const [member, card] of members) {
     cardOf.set(member, card)
     hidden.set(member, card)

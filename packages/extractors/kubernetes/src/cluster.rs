@@ -130,6 +130,17 @@ impl Cluster {
         self.resources.iter().filter_map(|resource| resource.object.as_ref())
     }
 
+    /// Whether an item already has the ID `id`: a resource, a relationship, or a reference [`Cluster::refer`] holds
+    /// until the extraction is made. They share one namespace.
+    pub fn taken(&self, id: &str) -> bool {
+        self.resources.iter().any(|resource| resource.id() == id)
+            || self.relationships.iter().any(|edge| edge["id"] == id)
+            || self
+                .references
+                .keys()
+                .any(|(from, to)| relationship("references", from, to)["id"] == id)
+    }
+
     /// The resource with the ID `id`, if there is one.
     pub fn resource(&mut self, id: &str) -> Option<&mut Resource> {
         self.resources.iter_mut().find(|resource| resource.id() == id)

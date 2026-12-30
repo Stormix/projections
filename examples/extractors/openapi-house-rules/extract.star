@@ -28,10 +28,9 @@ def house_rules(include_internal, team_prefix):
 def is_internal(context, operation):
     return context.object(operation["id"]).get("x-internal") == True or operation["data"]["path"].startswith("/admin")
 
-# The built-in writes an operation's security as an attribute: `none` for an empty list, `anonymous` for an empty
-# alternative, and nothing when the document declares no security at all.
+# An operation's `security` is what it requires, as OpenAPI writes it: a list of alternatives, each a dict of scheme
+# names to scopes, where `{}` lets anyone call it; `[]` requires nothing, and `None` means the document declares no
+# security at all.
 def is_secured(operation):
-    for attribute in operation["data"].get("attributes", []):
-        if attribute["name"] == "security":
-            return attribute["value"] != "none" and "anonymous" not in attribute["value"].split(" | ")
-    return False
+    security = operation["security"]
+    return security != None and len(security) > 0 and {} not in security

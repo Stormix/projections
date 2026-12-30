@@ -1,7 +1,8 @@
 parts:
   extractors/laravel-schema:
-    library: [packages/extractors/laravel-database]
-    entry: [packages/extractors/laravel-schema/src/lib.rs]
-    composition: defaults
-    conformance: packages/extractors/laravel-database/tests/extend.rs
+    library: [packages/extractors/sdk-php/laravel/src]
+    entry: [packages/extractors/laravel-schema/src/lib.rs, packages/extractors/sdk-php/cmd/laravel-schema/main.php]
+    runtime: [packages/extractors/php-runtime, packages/extractors/php-support]
+    composition: Schema\LaravelSchema::defaults()
+    conformance: packages/extractors/sdk-php/laravel/tests/ExtendTest.php
 pending: []

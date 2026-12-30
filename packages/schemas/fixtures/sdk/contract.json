@@ -8,6 +8,7 @@
     {"language":"go","title":"Go"},
     {"language":"dotnet","title":"C#"},
     {"language":"java","title":"Java"},
+    {"language":"swift","title":"Swift"},
     {"language":"elixir","title":"Elixir"},
     {"language":"php","title":"PHP"},
     {"language":"ruby","title":"Ruby"}
@@ -331,6 +332,51 @@
       "placeholders": {"id":"the value, quoted as JSON"}
     },
     {
+      "name": "wellFormedItemField",
+      "when": "an item of an extraction the harness reads has a field the extraction schema does not define",
+      "template": "Extraction is not well formed: {item} has no field {field}",
+      "placeholders": {
+        "item": "the item as a JSON Pointer, such as `/entities/0`",
+        "field": "the field's name, as text: the first in code point order when it has several"
+      }
+    },
+    {
+      "name": "wellFormedNesting",
+      "when": "an extraction the harness reads nests a value deeper than 50 levels, the document being level 0",
+      "template": "Extraction JSON nesting exceeds 50 levels",
+      "placeholders": {}
+    },
+    {
+      "name": "wellFormedNumber",
+      "when": "an extraction the harness reads holds a number beyond the safe integers outside free-form data, where none is written exactly",
+      "template": "Extraction is not well formed: {path} is a number beyond ±9007199254740991",
+      "placeholders": {"path":"the number as a JSON Pointer, such as `/entities/0/evidence/0/location/line`"}
+    },
+    {
+      "name": "wellFormedDeclarations",
+      "when": "an extraction the harness reads has `volatile` or `presentation` declarations that aren't an array of objects",
+      "template": "Extraction is not well formed: {path} must be an array of objects",
+      "placeholders": {"path":"`/volatile` or `/presentation`"}
+    },
+    {
+      "name": "wellFormedMissingInputCount",
+      "when": "an extraction the harness reads names more than 256 missing inputs",
+      "template": "Extraction is not well formed: /missingInputs names at most 256 paths, not {count}",
+      "placeholders": {"count":"how many it names"}
+    },
+    {
+      "name": "wellFormedMissingInput",
+      "when": "a missing input of an extraction the harness reads isn't a nonblank string of at most 1024 Unicode scalar values without NUL",
+      "template": "Extraction is not well formed: {path} must be a nonblank path of at most 1024 Unicode scalar values, without NUL",
+      "placeholders": {"path":"the first such entry, in input order, as a JSON Pointer, such as `/missingInputs/2`"}
+    },
+    {
+      "name": "wellFormedMissingInputTwice",
+      "when": "an extraction the harness reads names one missing input more than once",
+      "template": "Extraction is not well formed: /missingInputs names {input} more than once",
+      "placeholders": {"input":"the first entry, in input order, that an earlier one already names, quoted as JSON"}
+    },
+    {
       "name": "numberNotFinite",
       "when": "a value to write as JSON holds a number JSON cannot hold",
       "template": "JSON numbers are finite, not {value}",
@@ -365,6 +411,7 @@
         "go": ["ReadRequest"],
         "dotnet": ["Request.ReadStdin()","Request.Read()"],
         "java": ["Request.readStdin()","Request.read()"],
+        "swift": ["Request.readStandardInput()"],
         "elixir": ["Request.read_stdin!()","Request.read!()"],
         "php": ["Request::readStdin()","Request::read()"],
         "ruby": ["Request.read","Request.parse"]
@@ -379,6 +426,7 @@
         "go": ["Request.Root"],
         "dotnet": ["Request.Root"],
         "java": ["Request.root()"],
+        "swift": ["Request.root"],
         "elixir": ["Request.root()"],
         "php": ["Request::root()"],
         "ruby": ["Request#root"]
@@ -393,6 +441,7 @@
         "go": ["Request.RepositoryRoot"],
         "dotnet": ["Request.RepositoryRoot"],
         "java": ["Request.repositoryRoot()"],
+        "swift": ["Request.repositoryRoot"],
         "elixir": ["Request.repository_root()"],
         "php": ["Request::repositoryRoot()"],
         "ruby": ["Request#repository_root"]
@@ -407,6 +456,7 @@
         "go": ["Request.Project"],
         "dotnet": ["Request.Project"],
         "java": ["Request.project()"],
+        "swift": ["Request.project"],
         "elixir": ["Request.project()"],
         "php": ["Request::project()"],
         "ruby": ["Request#project"]
@@ -421,6 +471,7 @@
         "go": ["Request.Files"],
         "dotnet": ["Request.Files()"],
         "java": ["Request.files()"],
+        "swift": ["Request.files()"],
         "elixir": ["Request.files()"],
         "php": ["Request::files()"],
         "ruby": ["Request#files"]
@@ -435,6 +486,7 @@
         "go": ["Request.Definition"],
         "dotnet": ["Request.Definition"],
         "java": ["Request.definition()"],
+        "swift": ["Request.definition"],
         "elixir": ["Request.definition()"],
         "php": ["Request::definition()"],
         "ruby": ["Request#definition"]
@@ -449,6 +501,7 @@
         "go": ["Request.Inputs","Request.DecodeInputs"],
         "dotnet": ["Request.Inputs"],
         "java": ["Request.inputs()"],
+        "swift": ["Request.inputs"],
         "elixir": ["Request.inputs()"],
         "php": ["Request::inputs()"],
         "ruby": ["Request#inputs"]
@@ -463,6 +516,7 @@
         "go": ["Request.Checkout"],
         "dotnet": ["Request.Checkout"],
         "java": ["Request.checkout()"],
+        "swift": ["Request.checkout"],
         "elixir": ["Request.checkout()"],
         "php": ["Request::checkout()"],
         "ruby": ["Request#checkout"]
@@ -477,6 +531,7 @@
         "go": ["Request.CacheDirectory"],
         "dotnet": ["Request.CacheDirectory"],
         "java": ["Request.cacheDirectory()"],
+        "swift": ["Request.cacheDirectory"],
         "elixir": ["Request.cache_directory()"],
         "php": ["Request::cacheDirectory()"],
         "ruby": ["Request#cache_directory"]
@@ -491,6 +546,7 @@
         "go": ["Request.Trusted"],
         "dotnet": ["Request.Trusted"],
         "java": ["Request.trusted()"],
+        "swift": ["Request.trusted"],
         "elixir": ["Request.trusted?()"],
         "php": ["Request::trusted()"],
         "ruby": ["Request#trusted?"]
@@ -505,6 +561,7 @@
         "go": ["Request.Run"],
         "dotnet": ["Request.Run()"],
         "java": ["Request.run()","ToolCommand"],
+        "swift": ["Request.run()","ToolCommand"],
         "elixir": ["Request.run()"],
         "php": ["Request::run()"],
         "ruby": ["Request#run"]
@@ -519,6 +576,7 @@
         "go": ["Request.SubjectExists"],
         "dotnet": ["Request.SubjectExists()"],
         "java": ["Request.subjectExists()"],
+        "swift": ["Request.subjectExists()"],
         "elixir": ["Request.subject_exists?()"],
         "php": ["Request::subjectExists()"],
         "ruby": ["Request#subject_exists?"]
@@ -533,6 +591,7 @@
         "go": ["Request.SubjectMatches"],
         "dotnet": ["Request.SubjectMatches()"],
         "java": ["Request.subjectMatches()"],
+        "swift": ["Request.subjectMatches()"],
         "elixir": ["Request.subject_matches?()"],
         "php": ["Request::subjectMatches()"],
         "ruby": ["Request#subject_matches?"]
@@ -547,6 +606,7 @@
         "go": ["Request.Finish"],
         "dotnet": ["Request.Finish()"],
         "java": ["Request.finish()"],
+        "swift": ["Request.finish()"],
         "elixir": ["Request.finish()"],
         "php": ["Request::finish()"],
         "ruby": ["Request#finish"]
@@ -561,6 +621,7 @@
         "go": ["Extraction","Normalize"],
         "dotnet": ["Request.Finish()"],
         "java": ["Request.finish()"],
+        "swift": ["Request.finish()"],
         "elixir": ["Request.finish()"],
         "php": ["Request::finish()"],
         "ruby": ["Request#finish","Projections.normalize"]
@@ -575,6 +636,7 @@
         "go": ["Result","Write"],
         "dotnet": ["Request.Write()"],
         "java": ["Request.write()"],
+        "swift": ["Extractor.run()"],
         "elixir": ["Request.write()"],
         "php": ["Request::write()"],
         "ruby": ["Request#write"]
@@ -589,6 +651,7 @@
         "go": ["Run"],
         "dotnet": ["Extractor.Run()","Extractor.RunAsync()"],
         "java": ["Extractor.run()"],
+        "swift": ["Extractor.run()"],
         "elixir": ["Extractor.run()"],
         "php": ["Extractor::run()"],
         "ruby": ["Projections.run"]
@@ -605,6 +668,7 @@
         "go": ["Presentation"],
         "dotnet": ["Presentation"],
         "java": ["Presentation"],
+        "swift": ["Presentation"],
         "elixir": ["Presentation"],
         "php": ["Presentation"],
         "ruby": ["Schema::Presentation"]
@@ -619,6 +683,7 @@
         "go": ["NewBasis"],
         "dotnet": ["Basis.Of()"],
         "java": ["Basis.of()"],
+        "swift": ["Basis"],
         "elixir": ["Basis.new()"],
         "php": ["Basis::of()"],
         "ruby": ["Projections.basis"]
@@ -633,6 +698,7 @@
         "go": ["BasisDigest"],
         "dotnet": ["Basis.Digest()"],
         "java": ["Basis.digest()"],
+        "swift": ["Basis.digest"],
         "elixir": ["Basis.digest()"],
         "php": ["Basis::digest()"],
         "ruby": ["Projections.basis_digest"]
@@ -647,6 +713,7 @@
         "go": ["LoadGenerations"],
         "dotnet": ["Generations.Read()"],
         "java": ["Generations.read()"],
+        "swift": ["Generations.read()"],
         "elixir": ["Generations.read()"],
         "php": ["Generations::read()"],
         "ruby": ["Generations.read"]
@@ -661,6 +728,7 @@
         "go": ["Generate"],
         "dotnet": ["Generations.Generate()"],
         "java": ["Generations.generate()"],
+        "swift": ["Generations.generate()"],
         "elixir": ["Generations.generate()"],
         "php": ["Generations::generate()"],
         "ruby": ["Generations#generate"]
@@ -675,6 +743,7 @@
         "go": ["CanonicalJSON"],
         "dotnet": ["CanonicalJson.Write()"],
         "java": ["CanonicalJson.write()"],
+        "swift": ["JSONValue.canonicalJSON"],
         "elixir": ["CanonicalJSON.encode!()"],
         "php": ["CanonicalJson::encode()"],
         "ruby": ["Projections.canonical_json"]
@@ -690,6 +759,7 @@
         "go": ["Written"],
         "dotnet": ["Written"],
         "java": ["Written"],
+        "swift": ["Written"],
         "elixir": ["Written"],
         "php": ["Written"],
         "ruby": ["Written"]
@@ -704,6 +774,7 @@
         "go": ["WrittenText"],
         "dotnet": ["Written.Text()"],
         "java": ["Written.text()"],
+        "swift": ["Written.text()"],
         "elixir": ["Written.text()"],
         "php": ["Written::text()"],
         "ruby": ["Written.text"]
@@ -718,6 +789,7 @@
         "go": ["pipeline.Pipeline"],
         "dotnet": ["Pipeline"],
         "java": ["Pipeline"],
+        "swift": ["Pipeline"],
         "elixir": ["Pipeline"],
         "php": ["Pipeline"],
         "ruby": ["Pipeline"]
@@ -732,6 +804,7 @@
         "go": ["pipeline.Preserve"],
         "dotnet": ["Preservation.Compose()"],
         "java": ["Preservation.compose()"],
+        "swift": ["Preservation.compose()"],
         "elixir": ["Preservation.compose()"],
         "php": ["Preservation::compose()"],
         "ruby": ["Testing.compose"]
@@ -746,6 +819,7 @@
         "go": ["Request.Warn"],
         "dotnet": ["Request.Warn()"],
         "java": ["Request.warn()"],
+        "swift": ["Request.warn()"],
         "elixir": ["Request.warn()"],
         "php": ["Request::warn()"],
         "ruby": ["Request#warn"]
@@ -760,6 +834,7 @@
         "go": ["Diagnostic"],
         "dotnet": ["Diagnostic"],
         "java": ["Diagnostic"],
+        "swift": ["Diagnostic"],
         "elixir": ["Diagnostic"],
         "php": ["Diagnostic"],
         "ruby": ["Diagnostic"]
@@ -775,6 +850,7 @@
         "go": ["Log"],
         "dotnet": ["Extractor.Log()"],
         "java": ["Extractor.log()"],
+        "swift": ["Extractor.log()"],
         "elixir": ["Extractor.log()"],
         "php": ["Extractor::log()"],
         "ruby": ["Projections.log"]
@@ -789,6 +865,7 @@
         "go": ["Fail"],
         "dotnet": ["Extractor.Fail()"],
         "java": ["Extractor.fail()"],
+        "swift": ["Extractor.fail()"],
         "elixir": ["Extractor.fail()"],
         "php": ["Extractor::fail()"],
         "ruby": ["Projections.fail"]
@@ -803,6 +880,7 @@
         "go": ["Failed"],
         "dotnet": ["ExtractorFailedException"],
         "java": ["ExtractorFailedException"],
+        "swift": ["ExtractorFailure"],
         "elixir": ["ExtractorFailedError"],
         "php": ["ExtractorFailedException"],
         "ruby": ["ExtractorFailedError"]
@@ -817,6 +895,7 @@
         "go": ["Request.EstimateTokens"],
         "dotnet": ["Request.EstimateTokens()"],
         "java": ["Request.estimateTokens()"],
+        "swift": ["Request.estimateTokens()"],
         "elixir": ["Request.estimate_tokens()"],
         "php": ["Request::estimateTokens()"],
         "ruby": ["Request#estimate_tokens"]
@@ -831,6 +910,7 @@
         "go": ["EstimateTokens"],
         "dotnet": ["Tokens.Estimate()"],
         "java": ["Tokens.estimate()"],
+        "swift": ["Tokens.estimate()"],
         "elixir": ["Tokens.estimate()"],
         "php": ["Tokens::estimate()"],
         "ruby": ["Projections.estimate_tokens"]
@@ -845,6 +925,7 @@
         "go": ["TokenEstimators"],
         "dotnet": ["Tokens.Estimators"],
         "java": ["Tokens.ESTIMATORS"],
+        "swift": ["Tokens.estimators"],
         "elixir": ["Tokens.estimators()"],
         "php": ["Tokens::estimators()"],
         "ruby": ["TOKEN_ESTIMATORS"]
@@ -932,6 +1013,12 @@
       "tier": "pipeline",
       "cases": "sdk/preservation.json",
       "description": "A built-in's extraction and an extension's; the items the extension adds, or the shared message for one it lost or changed, another schema or another extraction when run again."
+    },
+    {
+      "name": "well-formed",
+      "tier": "pipeline",
+      "cases": "sdk/well-formed.json",
+      "description": "An extraction the harness reads, checked against the structure every harness promises: closed fields, number and nesting bounds, missingInputs, and the shape of volatile and presentation declarations; that it is well formed, or the shared message for the first problem, as the Engine finds it first. Generated from the Engine's reading."
     }
   ]
 }

@@ -8,4 +8,6 @@ export const paths = {
   renderers: 'packages/renderers',
   /** The built-ins' ratchet, which says which built-ins declare their public parts yet, when the revision has one. */
   builtInsRatchet: '.built-ins.yaml',
+  /** Each built-in extractor's declaration of its public parts, `<id>.yaml`, which names its library's directories. */
+  builtInDeclarations: '.built-ins/extractors',
 }

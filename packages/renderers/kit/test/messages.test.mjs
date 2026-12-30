@@ -4,8 +4,23 @@ import {describeChange, kitMessages, shownStatusParts, statusLabels, statusLine,
 import {createElement} from 'react'
 import {renderToStaticMarkup} from 'react-dom/server'
 import {ListChangeMark} from '../dist/react.js'
-import {KitMessagesContext, spokenGaps, statusRoom} from '../dist/react/messages.js'
-import {formatKitMessage, kitMessageIds, kitWord, kitMessageProblems, resolveKitMessages, takesArguments} from '../dist/messages.js'
+import {
+  KitMessagesContext,
+  RendererMessagesContext,
+  defineMessages,
+  rendererMessages,
+  spokenGaps,
+  statusRoom,
+} from '../dist/react/messages.js'
+import {
+  formatKitMessage,
+  kitCatalogProblems,
+  kitMessageIds,
+  kitWord,
+  kitMessageProblems,
+  resolveKitMessages,
+  takesArguments,
+} from '../dist/messages.js'
 import {foldLabel} from '../dist/policy.js'
 import {massFoldLabel} from '../dist/mass-fold.js'
 import {identicalGroupLabel} from '../dist/change-groups.js'
@@ -222,9 +237,133 @@ test("a list member's words go before its first part and after its last, however
   assert.deepEqual(spoken(renderToStaticMarkup(mark({sign: false}))), [' added'])
 })
 
+test("catalogs word the kit in the frame's language, each word in the locale it was found in, after any override", t => {
+  t.mock.method(console, 'error', () => undefined)
+  const catalogs = {
+    es: {'status.added': 'Añadido', 'fold.unchanged': '{$count :integer} {$noun :kit:noun count=$count} sin cambios'},
+    'es-MX': {'status.added': 'Agregado', 'table.change-heading': 'Cambio'},
+  }
+  const messages = resolveKitMessages({'table.change-heading': 'Difference'}, {locale: 'es-MX', catalogs})
+  // The most specific locale first, then the language, then English.
+  assert.equal(messages['status.added'], 'Agregado')
+  assert.equal(messages['status.removed'], 'Removed')
+  // An override beats a catalog, message by message.
+  assert.equal(messages['table.change-heading'], 'Difference')
+  const noun = {singular: 'flujo', plural: 'flujos', locale: 'es'}
+  assert.equal(formatKitMessage('fold.unchanged', {count: 1234, noun}, messages), '1234 flujos sin cambios')
+  // A word that falls back is formatted in English: its numbers too.
+  assert.equal(formatKitMessage('fold.hide-unchanged', {count: 1234, noun}, messages), 'Hide 1,234 unchanged flujos')
+  // A catalog entry whose arguments aren't the English's is left out, so the next one in the chain is used.
+  const wrong = resolveKitMessages(undefined, {locale: 'es', catalogs: {es: {'fold.show': 'Mostrar {$etiqueta}'}}})
+  assert.equal(wrong['fold.show'], kitMessages['fold.show'])
+})
+
+test("a definition's catalogs the host sends reword the kit and the renderer before the renderer's catalogs, after its overrides", t => {
+  t.mock.method(console, 'error', () => undefined)
+  const definition = {
+    es: {
+      'status.added': 'Incorporado',
+      'tools.heading': 'Utensilios',
+      '/title': 'Flujos',
+      '/presentation/noun': {forms: {other: 'flujos'}},
+    },
+    en: {'table.change-heading': 'Delta'},
+  }
+  const catalogs = {'es-MX': {'status.removed': 'Quitado'}, es: {'status.added': 'Añadido', 'status.removed': 'Eliminado'}}
+  const messages = resolveKitMessages({'status.modified': 'Changed'}, {locale: 'es-MX', catalogs, definition})
+  // Each locale of the chain in turn, and within it the definition before the renderer.
+  assert.equal(messages['status.removed'], 'Quitado')
+  assert.equal(messages['status.added'], 'Incorporado')
+  // English is the chain's last locale: a definition rewords the kit's English for its projection.
+  assert.equal(messages['table.change-heading'], 'Delta')
+  assert.equal(messages['status.modified'], 'Changed')
+  const {words} = defineMessages({'tools.heading': 'Tools'})
+  const resolved = rendererMessages(words, {}, {es: {'tools.heading': 'Herramientas'}}, 'es', definition)
+  assert.deepEqual(resolved('tools.heading'), {source: 'Utensilios', locale: 'es'})
+  assert.deepEqual(rendererMessages(words, {'tools.heading': 'Kit'}, undefined, 'es', definition)('tools.heading'), {
+    source: 'Kit',
+    locale: 'en',
+  })
+})
+
+test("a catalog's word without arguments is MessageFormat 2 too, said as formatted, and one that adds an argument keeps the English", t => {
+  t.mock.method(console, 'error', () => undefined)
+  const catalogs = {
+    'not a tag!': {'status.added': 'Bad'},
+    fr: {'status.added': '{{Ajouté}}', 'status.removed': 'Supprimé {$oops}', 'table.change-heading': '{{Changement'},
+  }
+  const messages = resolveKitMessages(undefined, {locale: 'fr', catalogs})
+  assert.equal(messages['status.added'], 'Ajouté')
+  assert.equal(messages['status.removed'], kitMessages['status.removed'])
+  assert.equal(messages['table.change-heading'], kitMessages['table.change-heading'])
+  // An override of a word without arguments is still said as written.
+  assert.equal(resolveKitMessages({'status.added': '{{New}}'})['status.added'], '{{New}}')
+})
+
+test("a renderer's own words say an override, else the frame's chain of catalogs, else their English", t => {
+  t.mock.method(console, 'error', () => undefined)
+  const {words, useMessage} = defineMessages({'tools.heading': 'Tools', 'tools.count': '{$count :integer} tools'})
+  const catalogs = {
+    'pt-BR': {'tools.heading': 'Ferramentas', 'tools.count': '{$n :integer} ferramentas'},
+    pt: {'tools.count': '{$count :integer} ferramentas'},
+  }
+  const resolved = rendererMessages(words, {}, catalogs, 'pt-BR')
+  assert.deepEqual(resolved('tools.heading'), {source: 'Ferramentas', locale: 'pt-BR'})
+  // A translation whose arguments aren't the English's is left out: the next locale's is said.
+  assert.deepEqual(resolved('tools.count'), {source: '{$count :integer} ferramentas', locale: 'pt'})
+  const say = (resolve, id, args) =>
+    renderToStaticMarkup(
+      createElement(
+        RendererMessagesContext,
+        {value: resolve},
+        createElement(() => useMessage(id, args)),
+      ),
+    )
+  assert.equal(say(resolved, 'tools.heading'), 'Ferramentas')
+  assert.equal(say(rendererMessages(words, {'tools.heading': 'Instruments'}, catalogs, 'pt-BR'), 'tools.heading'), 'Instruments')
+  // In English, numbers are English's; outside a renderer, its words are their English.
+  assert.equal(say(rendererMessages(words, {}, catalogs, 'ja'), 'tools.count', {count: 1234}), '1,234 tools')
+  assert.equal(renderToStaticMarkup(createElement(() => useMessage('tools.heading'))), 'Tools')
+  // An ID that names an object's own property, such as `toString`, is a word like any other.
+  const named = defineMessages({toString: 'Tools'}).words
+  assert.deepEqual(rendererMessages(named, {}, undefined, 'fr')('toString'), {source: 'Tools', locale: 'en'})
+})
+
+test("an ID neither the kit nor the renderer has, or a locale that isn't BCP 47, fails as it would type-check", () => {
+  assert.deepEqual(kitCatalogProblems({fr: {'status.added': 'Ajouté', 'tools.heading': 'Outils'}}, {}, {'tools.heading': 'Tools'}), [])
+  assert.deepEqual(kitCatalogProblems({'en-u-nu-latn': {}, 'en-x-house': {}}), [])
+  assert.deepEqual(kitCatalogProblems({fr: {'status.adde': 'x'}, 'not a tag!': {}}, {'tools.headng': 'x'}, {'tools.heading': 'Tools'}), [
+    "messages['tools.headng'] is neither the kit's message nor the renderer's (words)",
+    "catalogs['fr']['status.adde'] is neither the kit's message nor the renderer's (words)",
+    "catalogs['not a tag!'] isn't a BCP 47 locale",
+  ])
+})
+
+test("a band's fold of a localized noun says its form for the count, as a catalog gave it", async () => {
+  const {Fold} = await import('../dist/react.js')
+  const {bandWords} = await import('../dist/react/fold.js')
+  const relation = {
+    singular: 'relacja',
+    plural: 'relacji',
+    forms: {one: 'relacja', few: 'relacje', many: 'relacji', other: 'relacji'},
+    locale: 'pl',
+  }
+  const words = bandWords(new Set(['table']), () => relation)
+  const html = renderToStaticMarkup(createElement(Fold, {count: 22, onToggle: () => undefined, ...words}))
+  assert.match(html, /22 unchanged relacje/u)
+})
+
 test("the graph canvas's counts and a list's more say their digits as before, without grouping", () => {
   assert.equal(formatKitMessage('graph.label', {count: 1234}), 'Graph, 1234 entities')
   assert.equal(formatKitMessage('graph.inspect-shared', {count: 1234}), 'Inspect 1234 shared dependencies')
   assert.equal(formatKitMessage('graph.labels-without-room', {count: 1234}), '1234 edge labels had no room: hover an edge for its kinds.')
   assert.equal(formatKitMessage('absent.more', {count: 1234}), '1234 more')
+})
+
+test('a translated count inside an English fallback is a word of its own language, isolated', async () => {
+  const messages = resolveKitMessages(undefined, {locale: 'ar', catalogs: {ar: {'fold.unchanged-kind': '{$kind} ({$count :integer})'}}})
+  const {kitMessageWord} = await import('../dist/messages.js')
+  const word = kitMessageWord('\u0623\u0644\u0641 (3)', messages, 'fold.unchanged-kind')
+  assert.equal(word.locale, 'ar')
+  assert.equal(formatKitMessage('fold.show', {label: word}, messages), 'Show \u2067\u0623\u0644\u0641 (3)\u2069')
 })

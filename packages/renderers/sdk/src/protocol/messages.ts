@@ -17,6 +17,12 @@ export type InitPayload<X extends Extraction = Extraction> = RendererEnvironment
   projection: RendererProjection
   /** Where the opening view looks (see `RendererFocus`); absent, the renderer's own choice. */
   focus?: RendererFocus
+  /**
+   * Set by hosts that read extended summary nouns: a count's `noun` may then name the definition's noun it is
+   * (`SummaryCountNoun.definition`), which the host words in the viewer's language. Hosts before it refuse a summary
+   * whose noun has more than `singular` and `plural`, so a renderer sends the reference only to a host that sets it.
+   */
+  extendedNouns?: true
 } & (
     | {mode: 'extraction'; extraction: X}
     | {

@@ -96,6 +96,14 @@ const languages = {
       new RegExp(`^\\s*public\\s+[^;=(){}\\n]*\\b${escape(name)}\\s*[(=]`, 'mu'),
     ],
   },
+  swift: {
+    source: name => name.endsWith('.swift'),
+    declares: name => [
+      new RegExp(`\\b(?:class|struct|enum|protocol|actor|typealias)\\s+${name}\\b`, 'u'),
+      // A public method, property or constant.
+      new RegExp(`^\\s*public\\s+(?:(?:static|final|convenience|mutating|nonisolated)\\s+)*(?:func|var|let)\\s+${name}\\b`, 'mu'),
+    ],
+  },
   php: {
     source: name => name.endsWith('.php'),
     declares: name => [

@@ -31,7 +31,7 @@ export function entryProblems(repo, declaration, context, name) {
       problems.push(...adapter.entryProblems(repo, file, source, declaration, context, librariesOf(repo, declaration, adapter)))
     } else {
       problems.push(
-        `${file}: the check reads Go, Rust, C#, Java, Python, Elixir, TypeScript and JavaScript entries; teach it this language first`,
+        `${file}: the check reads Go, Rust, C#, Java, Python, Elixir, PHP, TypeScript and JavaScript entries; teach it this language first`,
       )
     }
   }

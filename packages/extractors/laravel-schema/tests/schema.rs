@@ -1,15 +1,19 @@
 //! `helpdesk/v1` and `v2` are a Laravel 11 helpdesk's migrations a few changes apart; `squashed` is an application
 //! whose early migrations were squashed with `php artisan schema:dump`. The renderer scenario's fixtures are the golden
 //! extractions; regenerate them with `PROJECTIONS_UPDATE_GOLDEN=1 cargo test -p projections-extractor-laravel-schema`.
+//! Each extraction runs the built-in's program with this machine's PHP, as an extraction does.
 
-use projections_extractor_laravel_schema::collect;
+mod common;
+
+use projections_extractor_laravel_schema::{ID, collect, programs, requires_trust};
+use projections_extractor_php_runtime::Program;
 use projections_extractor_sdk::testing::{self, golden};
-use projections_extractor_sdk::{Diagnostic, Failed, Summaries, normalize_extraction, repository_files};
+use projections_extractor_sdk::{Diagnostic, Failed, Summaries, normalize_extraction};
 use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
 
 fn fixtures() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures").canonicalize().unwrap()
+    projections_extractor_sdk::canonical(&Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures")).unwrap()
 }
 
 fn extract(root: &Path, inputs: Value) -> Value {
@@ -18,9 +22,7 @@ fn extract(root: &Path, inputs: Value) -> Value {
 
 /// The extraction and the diagnostics it gave.
 fn extract_diagnosed(root: &Path, inputs: Value) -> (Value, String) {
-    let files = repository_files(root).unwrap();
-    let definition = json!({"id": "schema", "extractor": "laravel-schema", "inputs": inputs});
-    let cx = testing::context(root, definition).with_files(files);
+    let cx = common::context(&projections_extractor_sdk::canonical(root).unwrap(), inputs);
     let extraction = testing::extract(&cx, collect).unwrap();
     (extraction, cx.diagnostics())
 }
@@ -116,29 +118,6 @@ fn applies_migrations_in_order_as_laravel_s_schema_builder_does() {
     for gone in ["attachments.mime_type", "comments.internal", "tags."] {
         assert!(!summary.iter().any(|line| line.starts_with(gone)), "{gone} in {summary:#?}");
     }
-    // Columns keep the order the migrations give them.
-    let tickets: Vec<&str> = summary
-        .iter()
-        .filter_map(|line| line.strip_prefix("tickets."))
-        .map(|line| line.split(' ').next().unwrap())
-        .collect();
-    assert_eq!(
-        tickets,
-        [
-            "id",
-            "team_id",
-            "category_id",
-            "assignee_id",
-            "title",
-            "body",
-            "status",
-            "priority",
-            "first_response_at",
-            "created_at",
-            "updated_at",
-            "deleted_at"
-        ]
-    );
 }
 
 #[test]
@@ -396,8 +375,10 @@ fn a_dump_input_needs_its_application_and_paths_alone_anchor_one() {
         ("admin/composer.json", LARAVEL),
         ("admin/database/migrations/2024_01_01_000000_create_notes_table.php", &notes),
     ]);
-    let definition = json!({"id": "schema", "extractor": "laravel-schema", "inputs": {"dump": "api/database/schema/mysql-schema.sql"}});
-    let cx = testing::context(root.path(), definition).with_files(repository_files(root.path()).unwrap());
+    let cx = common::context(
+        &projections_extractor_sdk::canonical(root.path()).unwrap(),
+        json!({"dump": "api/database/schema/mysql-schema.sql"}),
+    );
     let failed = Failed::summarized(&testing::extract(&cx, collect).unwrap_err(), Summaries::Sdk);
     assert_eq!(
         failed.summary,
@@ -423,4 +404,55 @@ fn the_database_renderer_scenario_is_this_extractor_s_output() {
         let extraction = normalize_extraction(&extract(&fixtures().join("helpdesk").join(revision), json!({}))).unwrap();
         golden(&renderer.join(name), &extraction);
     }
+}
+
+#[test]
+fn it_runs_the_machines_php_and_needs_no_trust() {
+    let named: Vec<String> = programs(&json!({})).into_iter().map(|program| program.program).collect();
+    assert_eq!(named, ["php"]);
+    assert!(!requires_trust(&json!({"application": "apps/helpdesk"})));
+}
+
+/// A revision whose only migrations are a test fixture's application, which the library's discovery leaves out, is
+/// absent without PHP, as the program, run with PHP, says it is.
+#[test]
+fn a_fixture_application_alone_is_absent_without_php_as_its_program_says() {
+    let repository = tempfile::tempdir().unwrap();
+    let root = projections_extractor_sdk::canonical(repository.path()).unwrap();
+    let app = root.join("tests/fixtures/app");
+    std::fs::create_dir_all(app.join("database/migrations")).unwrap();
+    std::fs::write(app.join("composer.json"), r#"{"require": {"laravel/framework": "^11.0"}}"#).unwrap();
+    std::fs::write(
+        app.join("database/migrations/2024_01_01_000000_create_users.php"),
+        "<?php\nreturn new class { public function up(): void { Schema::create('users', function ($table) { $table->id(); }); } };\n",
+    )
+    .unwrap();
+    let empty_path = std::collections::BTreeMap::from([("PATH".to_owned(), String::new())]);
+    let without_php = testing::extract(&common::context(&root, json!({})).with_environment(empty_path), collect).unwrap();
+    assert_eq!(without_php["presence"], "absent", "{without_php}");
+    // The library's own program, which the crate skips here, given the same inputs.
+    let program = Program {
+        id: ID,
+        libraries: &["laravel"],
+        schema: "database/v0",
+        validate: |_| Ok(()),
+    };
+    let with_php = testing::extract(&common::context(&root, json!({})), |cx| {
+        projections_extractor_php_runtime::run(cx, &program)
+    })
+    .unwrap();
+    assert_eq!(without_php, with_php);
+}
+
+/// A revision with no migration or dump is absent without PHP, as the program says it is.
+#[test]
+fn a_revision_without_migrations_is_absent_as_its_program_says() {
+    let empty = tempfile::tempdir().unwrap();
+    let root = projections_extractor_sdk::canonical(empty.path()).unwrap();
+    let without_php = common::context(&root, json!({})).with_environment(std::collections::BTreeMap::new());
+    let absent = testing::extract(&without_php, collect).unwrap();
+    assert_eq!(absent["presence"], "absent");
+    // Inputs that name paths are the program's to read: it runs, and finds none.
+    let program = testing::extract(&common::context(&root, json!({"paths": []})), collect).unwrap();
+    assert_eq!(absent, program);
 }

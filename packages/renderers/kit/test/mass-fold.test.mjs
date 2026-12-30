@@ -150,6 +150,14 @@ test("a fold counts in the definition's noun, else the renderer's, else the kind
   })
   assert.equal(declaredKindNoun('table'), undefined)
   assert.equal(massFoldLabel(1, 'added', 'table', undefined), 'table (1) added')
+  // A definition's noun in the frame's language keeps its forms and locale, so a fold says its form for each count.
+  const polish = {
+    singular: 'relacja',
+    plural: 'relacje',
+    forms: {one: 'relacja', few: 'relacje', many: 'relacji', other: 'relacji'},
+    locale: 'pl',
+  }
+  assert.equal(declaredKindNoun('table', {table: {noun: polish}}), polish)
 })
 
 // A graph: 14 removed packages, each depended on by a different app, and 14 removed reports one service ran.
@@ -364,4 +372,16 @@ test('the items a changed relationship joins carry its change, so a picture that
 
 test("a fold's label still takes a locale where it took one, saying the kit's English", () => {
   assert.equal(massFoldLabel(48, 'removed', 'table', {singular: 'table', plural: 'tables'}, false, 'en-US'), '48 tables removed')
+})
+
+test('a fold carries the locale its closed label was found in, for a message it is nested in', async () => {
+  const {resolveKitMessages} = await import('../dist/messages.js')
+  const arabic = resolveKitMessages(undefined, {
+    locale: 'ar',
+    catalogs: {ar: {'fold.changed-kind': '{$kind} ({$count :integer}) {$status}'}},
+  })
+  const [translated] = foldMassChanges(model, {messages: arabic}).folds.values()
+  assert.equal(translated.labelLocale, 'ar')
+  const [english] = foldMassChanges(model).folds.values()
+  assert.equal(english.labelLocale, 'en')
 })

@@ -1,0 +1,20 @@
+src/f0.php:15: src/f0.php can't be read, so its declarations are left out: a comment is never closed
+src/f1.php:15: src/f1.php can't be read, so its declarations are left out: a comment is never closed
+src/f10.php:97: src/f10.php can't be read, so its declarations are left out: a declaration or statement is never ended
+src/f11.php:97: src/f11.php can't be read, so its declarations are left out: a declaration or statement is never ended
+src/f12.php:124: src/f12.php can't be read, so its declarations are left out: a comment is never closed
+src/f13.php:131: src/f13.php can't be read, so its declarations are left out: a declaration or statement is never ended
+src/f14.php:131: src/f14.php can't be read, so its declarations are left out: a declaration or statement is never ended
+src/f15.php:131: src/f15.php can't be read, so its declarations are left out: a declaration or statement is never ended
+src/f17.php:12: src/f17.php can't be read, so its declarations are left out: a declaration or statement is never ended
+src/f18.php:15: src/f18.php can't be read, so its declarations are left out: a string is never closed
+src/f19.php:19: src/f19.php can't be read, so its declarations are left out: a comment is never closed
+src/f2.php:23: src/f2.php can't be read, so its declarations are left out: a comment is never closed
+src/f20.php:20: src/f20.php can't be read, so its declarations are left out: a declaration or statement is never ended
+src/f21.php:36: src/f21.php can't be read, so its declarations are left out: a comment is never closed
+src/f22.php:39: src/f22.php can't be read, so its declarations are left out: a declaration or statement is never ended
+src/f23.php:44: src/f23.php can't be read, so its declarations are left out: a string is never closed
+src/f24.php:39: src/f24.php can't be read, so its declarations are left out: a declaration or statement is never ended
+src/f25.php:45: src/f25.php can't be read, so its declarations are left out: a string is never closed
+src/f26.php:51: src/f26.php can't be read, so its declarations are left out: a comment is never closed
+src/f27.php:49: src/f27.php can't be read, so its declarations are left out: the body of Text is never closed

@@ -69,7 +69,9 @@ publish-jobs = ["./release-approval"]
 # extractor SDK's gem the release attached to rubygems.org (publish-rubygems.yml, docs/maintainers/rubygems-publishing.md;
 # inert until rubygems.org publishing is approved, then it dispatches itself and verifies the release's attestation as
 # publish-nuget.yml does), the Go extractor SDK is tagged
-# packages/extractors/sdk-go/<tag> so `go get` resolves it (tag-go-module.yml), and a stable release moves its major
+# packages/extractors/sdk-go/<tag> so `go get` resolves it (tag-go-module.yml), the Swift extractor SDK's source archive is
+# committed and tagged in its mirror repository, githubnext/projections-swift, which SwiftPM resolves (sync-swift-mirror.yml,
+# docs/maintainers/swift-mirror.md; inert until configured, and it verifies the release's attestation), and a stable release moves its major
 # version tag, v0, which `uses: githubnext/projections@v0` follows (move-major-tag.yml).
 post-announce-jobs = [
   "./schemas-pages",
@@ -81,6 +83,7 @@ post-announce-jobs = [
   "./publish-pypi",
   "./publish-rubygems",
   "./tag-go-module",
+  "./sync-swift-mirror",
   "./move-major-tag",
 ]
 
@@ -96,6 +99,7 @@ publish-hex = { actions = "write", attestations = "read", contents = "read", id-
 publish-pypi = { actions = "write", attestations = "read", contents = "read", id-token = "write" }
 publish-rubygems = { actions = "write", attestations = "read", contents = "read", id-token = "write" }
 tag-go-module = { contents = "write" }
+sync-swift-mirror = { attestations = "read", contents = "read" }
 move-major-tag = { contents = "read" }
 
 [dist.github-custom-runners]

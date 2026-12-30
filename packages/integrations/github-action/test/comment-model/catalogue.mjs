@@ -1,7 +1,7 @@
 // The catalogue of a checkout's comment ordering bugs: explores every scenario of scenarios.mjs against that checkout's
 // post.mjs and prints, for each kind of wrong comment the pull request settles on, the shortest path of events to it.
 //
-//   node catalogue.mjs <checkout> <profile>     (profile: main, pr1476 or current)
+//   node catalogue.mjs <checkout> <profile>     (profile: main or current)
 import {pathToFileURL} from 'node:url'
 import path from 'node:path'
 import {createHash} from 'node:crypto'

@@ -14,6 +14,7 @@ final class ScopeGlobParser {
     private final List<String> characters = new ArrayList<>();
     private final List<List<Token>> branches = new ArrayList<>();
     private final Deque<Integer> alternates = new ArrayDeque<>();
+    private final ScopeGlobAlternates depth = new ScopeGlobAlternates();
     private int index;
     private String previous;
     private String current;
@@ -50,6 +51,7 @@ final class ScopeGlobParser {
 
     List<Token> parse() throws UnparsedException {
         for (String character = bump(); character != null; character = bump()) {
+            depth.read(character);
             switch (character) {
                 case "?" -> push(Token.of(Kind.ANY));
                 case "*" -> star();
@@ -57,11 +59,13 @@ final class ScopeGlobParser {
                 case "{" -> {
                     alternates.push(branches.size());
                     branches.add(new ArrayList<>());
+                    depth.open();
                 }
                 case "}" -> {
                     if (alternates.isEmpty()) {
                         throw new UnparsedException();
                     }
+                    depth.close();
                     int start = alternates.pop();
                     List<List<Token>> taken = new ArrayList<>(branches.subList(start, branches.size()));
                     branches.subList(start, branches.size()).clear();

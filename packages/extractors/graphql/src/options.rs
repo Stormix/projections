@@ -35,6 +35,16 @@ pub fn options(definition: &Value) -> Result<Options> {
     Ok(Options { paths, exclude })
 }
 
+/// The definition's inputs as a Starlark script's `pipeline(options, inputs)` receives them (experimental): all of them,
+/// the built-in's own and any the script reads for its own settings, untouched.
+#[cfg(feature = "scripts")]
+pub(crate) fn script_inputs(definition: &Value) -> Value {
+    match &definition["inputs"] {
+        Value::Null => serde_json::json!({}),
+        inputs => inputs.clone(),
+    }
+}
+
 /// The failure of the input `label` that isn't a list of path patterns, for `error`.
 pub(crate) fn invalid(label: &str, error: anyhow::Error) -> anyhow::Error {
     failing(

@@ -12,3 +12,4 @@ driver:
   # writes to its output.
   run: {argv: [php, -n, packages/extractors/sdk-php/conformance/driver.php]}
 tiers: [core, paths-and-processes, generated-values, tokens, pipeline]
+gate: tools/scripts/check-built-ins/languages/php.mjs

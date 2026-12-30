@@ -56,6 +56,15 @@ exclude = [
   # Composer packages as the php-public-api extractor tests read them. SchemaStore's catalog points composer.json at
   # getcomposer.org's schema, outside the allowed domains below; the extractor's tests parse them.
   "packages/extractors/php-public-api/tests/fixtures/**/composer.json",
+  # php-public-api's differential corpus (its README): the Rust library's captured extractions, serde_json's verdicts on
+  # Composer manifests and the list of cut-off files, as the PHP library's corpus test compares them.
+  "packages/extractors/php-public-api/tests/fixtures/corpus/*.json",
+  "packages/extractors/php-public-api/tests/fixtures/corpus/goldens/*.json",
+  # laravel-schema's and laravel-routes' differential corpora (their READMEs), packed as JSON Lines: their repositories,
+  # malformed JSON among their files, and their cases with the Rust library's output, as the PHP library's corpus tests
+  # read them. No schema describes a line, and the tests parse every one.
+  "packages/extractors/laravel-schema/tests/fixtures/corpus/*.jsonl",
+  "packages/extractors/laravel-routes/tests/fixtures/corpus/*.jsonl",
   # Laravel applications' Composer manifests as the laravel-schema and laravel-routes extractor tests read them.
   # SchemaStore's catalog points composer.json at getcomposer.org, outside the allowed domains below; the extractors
   # read only whether `require` names laravel/framework.
@@ -529,6 +538,11 @@ schema = "./packages/schemas/internal/sdk-cases.json"
 
 [[schemas.associations]]
 file = "packages/schemas/fixtures/sdk/preservation.json"
+schema = "./packages/schemas/internal/sdk-cases.json"
+
+# The well-formed family's cases, generated (packages/extractors/sdk/tests/well_formed.rs).
+[[schemas.associations]]
+file = "packages/schemas/fixtures/sdk/well-formed.json"
 schema = "./packages/schemas/internal/sdk-cases.json"
 
 [[schemas.associations]]

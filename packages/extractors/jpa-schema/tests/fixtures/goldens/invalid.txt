@@ -1,1 +1,0 @@
-A JPA source doesn't parse: fix its syntax, or leave it out with inputs.exclude. First: Broken.java:2: unclosed declaration of Broken

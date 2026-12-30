@@ -56,6 +56,8 @@ mod options;
 mod pipeline;
 pub mod schema;
 pub mod script;
+#[cfg(feature = "scripts")]
+pub mod scripting;
 pub mod text;
 pub mod types;
 mod unchosen;
