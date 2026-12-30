@@ -214,7 +214,8 @@ export function TableView({subject, rows, total = rows.length, selectedId, onSel
 export function TextView({subject, rows, progress, selectedId, onSelect, annotations, onAnnotationActivate, summary}: BuiltInViewProps) {
   const marker = (row: Row) => <Marker row={row} annotations={annotations} onAnnotationActivate={onAnnotationActivate} />
   // The summary bar's sentence, word for word, so the text says what the bar says: its presence lead too, with no figures.
-  const sentence = summary ? figuresSentence(summary, subject.mode === 'comparison', undefined, viewPresence(subject)) : ''
+  const words = useHostMessages()
+  const sentence = summary ? figuresSentence(summary, subject.mode === 'comparison', undefined, viewPresence(subject), words) : ''
   const summarized = sentence ? <p data-summary-sentence="">Summary: {sentence}.</p> : null
   if (subject.mode === 'extraction') {
     const {extraction} = subject

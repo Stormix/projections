@@ -159,7 +159,7 @@ function Fact({
       {figure.icon && (
         <span aria-hidden="true" data-icon={figure.icon} data-icon-variant={iconVariant} style={factIcon(figure.icon, iconVariant)} />
       )}
-      <span className="ph-cap">{figureText(figure, figure.count)}</span>
+      <span className="ph-cap">{figureText(figure, figure.count, undefined, words)}</span>
     </>
   )
   const filterable = summaryFilterable(figure)
@@ -242,7 +242,7 @@ function Figure({
   }
   const toggle = (status?: SummaryDelta) => p.setSummaryFilter(summaryToggle(p.summaryFilter, figure, status).next)
   const pressed = (status?: SummaryDelta) => summaryToggle(p.summaryFilter, figure, status).pressed
-  const total = figureText(figure, figure.count)
+  const total = figureText(figure, figure.count, undefined, words)
   const tab = measure ? -1 : undefined
   const still = p.medium === 'static'
   return (
@@ -288,7 +288,7 @@ function Figure({
               type="button"
               className={cn(buttonClass(menu), 'pj:px-0.5 pj:tabular-nums', deltaTone[delta])}
               aria-pressed={pressed(delta)}
-              aria-label={`${figureText(figure, figure[delta])} ${delta}`}
+              aria-label={`${figureText(figure, figure[delta], undefined, words)} ${delta}`}
               title={summaryDeltaTitle(figure, delta, pressed(delta), words)}
               data-summary-delta={delta}
               tabIndex={tab}
@@ -416,7 +416,7 @@ function SummaryBarContent({
   const figures = p.summary
   const within = p.comparing ? (p.variation?.within ?? 0) : 0
   const regenerated = p.comparing ? (p.variation?.regenerated ?? 0) : 0
-  const sentence = figuresSentence(figures, p.comparing, undefined, p.presence)
+  const sentence = figuresSentence(figures, p.comparing, undefined, p.presence, words)
   const lead = presenceLabel(p.presence)
   const rules = verificationFitKey(p)
   const fitted = useSummaryFit(

@@ -40,9 +40,10 @@ handshake by sending `ready`.
   the `init`). It also includes `projection {id, title, renderer}`,
   `theme {colorMode, tokens}`, `reducedMotion`, `locale`, and optional `pane`
   (`before` or `after`), `sizing` (`content` or `fill`), `selectable`, `medium`,
-  `messages`, `generation`, a number the host gives each `init` it sends, and
+  `messages`, `generation`, a number the host gives each `init` it sends,
   `paintSize` (`true` when the host reads the size each paint was made at; see
-  `rendered`).
+  `rendered`) and `extendedNouns` (`true` when the host reads a summary noun's
+  `definition`; see the summary bar below).
 - `messages`, in `init` and `environment`, is words from catalogs above the
   renderer's own (decision 0099): `definition`, a map from each BCP 47 locale of
   the frame's chain (`localeChain(locale)`: `pt-BR`, `pt`, `en`) to the
@@ -267,7 +268,14 @@ display order, each with a `type`:
   omitted when zero or for a single extraction. The prior total ("was N") is
   derived as `count − added + removed`, so it is never sent. Hosts compute their
   own counts for the named kinds, and the renderer checks verify that the
-  renderer's numbers match.
+  renderer's numbers match. To a host whose `init` sets `extendedNouns: true`, a
+  noun that is the definition's adds `definition`, the JSON Pointer to it
+  (`/presentation/kinds/table/noun`), and the host words the figure from the
+  definition's catalogs in the viewer's language, its form for each count
+  included. Hosts before it refuse a noun with anything but `singular` and
+  `plural`, and the whole summary with it, so a renderer sends `definition` only
+  to a host that sets the flag. The kit does, and leaves the references out of a
+  summary they would push over the message's size.
 - `fact` highlights a domain finding that no kind count captures
   (`2 breaking changes`, `1 newly enforced`, `3 to replace`,
   `18 major upgrades`) or a measure that isn't a kind (`39,882 lines of code`).

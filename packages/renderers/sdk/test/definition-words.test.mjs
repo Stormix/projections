@@ -1,7 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {formatMessage, localizedProjection} from '../dist/presentation.js'
-import {parseFrameMessages, parseHostMessage} from '../dist/protocol.js'
+import {definitionNoun, formatMessage, frameMessages, localizedProjection} from '../dist/presentation.js'
+import {parseFrameMessages, parseHostMessage, parseRendererMessage} from '../dist/protocol.js'
 import {dispatch, environmentOf} from '../dist/client/host-messages.js'
 
 const channel = 'abcdefghijklmnop0123'
@@ -109,4 +109,47 @@ test("a projection's own text says the first locale of the frame's chain that wo
   assert.deepEqual(localized.kinds.dependency.fields, {version: {phrase: 'needs'}, range: {phrase: 'allows'}})
   assert.equal(localizedProjection(projection, {locale: 'pl'}), projection)
   assert.equal(localizedProjection(projection, {locale: 'de', messages: {definition}}).title, 'CI workflows')
+})
+
+test("a count's noun may name the definition's noun it is, and an init says whether its host reads that", () => {
+  const summary = noun => parseRendererMessage(envelope({type: 'summary', items: [{kind: 'table', count: 2, noun}]}), channel)
+  const noun = {singular: 'table', plural: 'tables', definition: '/presentation/kinds/table/noun'}
+  assert.deepEqual(summary(noun).items[0].noun, noun)
+  assert.equal(summary({...noun, definition: 'table'}), undefined)
+  assert.equal(summary({...noun, definition: '/presentation/kinds/a~2b/noun'}), undefined)
+  assert.ok(summary({...noun, definition: '/presentation/kinds/a~1b/noun'}))
+  assert.equal(summary({...noun, extra: true}), undefined)
+  const init = extendedNouns =>
+    parseHostMessage(
+      envelope({
+        type: 'init',
+        mode: 'extraction',
+        extraction,
+        projection: {id: 'p', title: 'P', renderer: 'graph'},
+        ...environment,
+        extendedNouns,
+      }),
+      channel,
+    )
+  assert.equal(init(true).extendedNouns, true)
+  assert.equal(init('yes'), undefined)
+})
+
+test("a frame is sent the definition's catalogs of its chain, and a noun is found in the first that words it", () => {
+  const catalogs = {'pl-PL': {'/title': 'x'}, pl: {'/presentation/noun': workflow}, de: {'/title': 'y'}, 'not a tag!': {}}
+  assert.deepEqual(frameMessages(catalogs, 'pl-PL'), {definition: {'pl-PL': {'/title': 'x'}, pl: {'/presentation/noun': workflow}}})
+  assert.equal(frameMessages(catalogs, 'ja'), undefined)
+  // A tag's extensions stay, so the frame formats in them.
+  assert.deepEqual(frameMessages({'en-u-nu-arab': {'/title': 'e'}}, 'en'), {definition: {'en-u-nu-arab': {'/title': 'e'}}})
+  // Catalogs with nothing usable don't take a locale's place.
+  const empty = {'de-Latn-DE-1901': {}, 'de-Latn-DE': {}, 'de-Latn': {}, de: {}, en: {'/title': 'e'}}
+  assert.deepEqual(frameMessages(empty, 'de-Latn-DE-1901'), {definition: {en: {'/title': 'e'}}})
+  // Tags that name one locale are one catalog, and the chain's order is the frame's.
+  assert.deepEqual(frameMessages({en: {'/title': 'e'}, 'PL-pl': {'/title': 'a'}, 'pl-PL': {'/x': 'b'}}, 'pl-PL'), {
+    definition: {'pl-PL': {'/title': 'a', '/x': 'b'}, en: {'/title': 'e'}},
+  })
+  const noun = definitionNoun({locale: 'pl-PL', messages: {definition: catalogs}}, '/presentation/noun')
+  assert.equal(noun.locale, 'pl')
+  assert.equal(noun.plural, 'przepływu')
+  assert.equal(definitionNoun({locale: 'ja', messages: {definition: catalogs}}, '/presentation/noun'), undefined)
 })

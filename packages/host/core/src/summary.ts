@@ -4,15 +4,15 @@ import {
   summaryDeltas,
   summaryFigureKey,
   summaryItems,
-  summarySentence,
+  summaryDeltaText,
   type SubjectPresence,
   type SummaryCount,
   type SummaryDelta,
 } from '@githubnext/projections-renderer-sdk/presentation'
-import type {SummaryFactTone, SummaryItem, SummaryNoun} from '@githubnext/projections-renderer-sdk/protocol'
+import type {SummaryCountNoun, SummaryFactTone, SummaryItem} from '@githubnext/projections-renderer-sdk/protocol'
 import type {Row, ViewSubject} from './model.js'
 import {presenceFigures, presenceSentence} from './presence.js'
-import {summaryToggleTitle} from './summary-words.js'
+import {figureText, summaryToggleTitle} from './summary-words.js'
 import {hostMessages, type HostMessages} from './messages.js'
 export {figureText, summaryDeltaTitle, summaryToggleTitle} from './summary-words.js'
 
@@ -20,6 +20,8 @@ export {figureText, summaryDeltaTitle, summaryToggleTitle} from './summary-words
 export interface SummaryKind {
   collection?: 'entities' | 'relationships'
   kind: string
+  /** The pointer to the definition's noun its renderer counted it in (`SummaryCountNoun.definition`), if it named one. */
+  definition?: string
 }
 
 /**
@@ -34,7 +36,13 @@ export interface SummaryFigure {
   /** Stable key: a count's plural noun, lowercased, else `kind:<collection>:<kind>`; `fact:<id>` for a fact. */
   key: string
   /** Its words; a count figure of a kind nothing names has none. */
-  noun?: SummaryNoun
+  noun?: SummaryCountNoun
+  /**
+   * Its words in English, where the definition's catalogs worded `noun` in the viewer's language (`definitionNouns`):
+   * the definition's English catalog's, else the renderer's own. A count message the host says in English (an override,
+   * or the English fallback) says these instead, never mixing two languages.
+   */
+  sourceNoun?: SummaryCountNoun
   /** The kinds a count figure counts; none for a fact. */
   kinds: SummaryKind[]
   count: number
@@ -95,7 +103,11 @@ export function summaryFigures(subject: ViewSubject, items?: readonly SummaryIte
       })
       continue
     }
-    const kind: SummaryKind = {...(item.collection ? {collection: item.collection} : {}), kind: item.kind}
+    const kind: SummaryKind = {
+      ...(item.collection ? {collection: item.collection} : {}),
+      kind: item.kind,
+      ...(item.noun?.definition === undefined ? {} : {definition: item.noun.definition}),
+    }
     const matched = counts.filter(counted => matchesKind(counted, kind))
     if (!matched.length) continue
     // Kinds named alike share a figure; a kind without words has one of its own (`summaryFigureKey`). Each has its own
@@ -170,21 +182,25 @@ export const summaryFactTitle = (figure: SummaryFigure, pressed?: boolean, messa
 /**
  * The figures as the summary bar's one sentence (`12 workspaces +1 −1 · 18 dependencies +2 · 1 newly enforced`), for
  * text and labels: counts and facts alike, each with its changes in a comparison. With `presence`, where the subject is
- * leads it when it isn't present throughout (`Added in this change · 7 jobs`).
+ * leads it when it isn't present throughout (`Added in this change · 7 jobs`). Each total says what the bar draws
+ * (`figureText`, in the host's `messages`), its noun's form for the count included.
  */
 export function figuresSentence(
   figures: readonly SummaryFigure[],
   comparing: boolean,
   locale?: string,
   presence?: SubjectPresence,
+  messages: HostMessages = hostMessages,
 ): string {
-  const sentence = summarySentence(
-    figures.map(figure => {
-      const kind = figure.kinds[0]?.kind
-      return comparing ? {...figure, kind} : {noun: figure.noun, kind, count: figure.count}
-    }),
-    locale,
-  )
+  const sentence = figures
+    .map(figure => {
+      const deltas = comparing ? summaryDeltas.filter(delta => figure[delta] > 0) : []
+      return [
+        figureText(figure, figure.count, locale, messages),
+        ...deltas.map(delta => summaryDeltaText(delta, figure[delta], locale)),
+      ].join(' ')
+    })
+    .join(' · ')
   return presenceSentence(sentence, presence)
 }
 

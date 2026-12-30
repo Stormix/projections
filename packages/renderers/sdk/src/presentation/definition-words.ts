@@ -1,9 +1,9 @@
 // A definition's own text in the viewer's language (decision 0099): the host sends the definition's catalogs for the
 // frame's locale chain (`RendererEnvironment.messages`), keyed by JSON Pointer into the definition, and each reader
 // takes the first locale of the chain that words it, else the projection's English.
-import type {CatalogNoun, FrameCatalog} from '../protocol/frame-messages.js'
+import {parseFrameMessages, type CatalogNoun, type FrameCatalog, type FrameMessages} from '../protocol/frame-messages.js'
 import type {RendererEnvironment, RendererKind, RendererProjection} from '../protocol/frame.js'
-import {entryFinder, localeChain, type FoundEntry} from './messages/catalogs.js'
+import {entryFinder, isLocaleTag, localeChain, type FoundEntry} from './messages/catalogs.js'
 import type {NounData} from './messages/functions.js'
 
 /** One reference token of a JSON Pointer (RFC 6901): `segment` with `~` written `~0` and `/` written `~1`. */
@@ -93,4 +93,40 @@ export function localizedProjection(
     Object.fromEntries(Object.entries(projection.kinds).map(([kind, presented]) => [kind, localizedKind(find, kind, presented)]))
   const titled = title ? {title: title.entry, titleLocale: title.locale} : {}
   return {...projection, ...titled, ...(noun ? {noun} : {}), ...(kinds ? {kinds} : {})}
+}
+
+/**
+ * The definition's noun at `pointer` (`/presentation/kinds/table/noun`) as the first locale of the chain of
+ * `environment.locale` words it in the definition's catalogs (`catalogNounData`), keeping that locale; undefined when
+ * none does. A host words a summary figure that names the definition's noun this way (`SummaryCountNoun.definition`).
+ */
+export function definitionNoun(environment: Pick<RendererEnvironment, 'locale' | 'messages'>, pointer: string): NounData | undefined {
+  const catalogs = environment.messages?.definition
+  if (!catalogs) return undefined
+  const found = entryFinder(localeChain(environment.locale), catalogs)(pointer, isNoun)
+  return found && catalogNounData(found.entry, found.locale)
+}
+
+/**
+ * What a frame of `locale` is sent of the definition's `catalogs` (`RendererEnvironment.messages`): for each locale of
+ * its chain in order (`pt-BR`, `pt`, `en`), the first `frameMessageLimits.locales` catalogs that have usable entries,
+ * each under its full canonical tag, extensions included (`en-u-nu-arab`, whose numbers the frame formats in), merged
+ * from every tag that canonicalizes to it (`pt-br` and `pt-BR`); none of any other locale. Undefined when it has none.
+ * A host finds the definition's words in the same catalogs (`definitionNoun`), so it says what the frame says.
+ */
+export function frameMessages(catalogs: Readonly<Record<string, FrameCatalog>> | undefined, locale: string): FrameMessages | undefined {
+  // By base locale, which the chain names, then by full canonical tag.
+  const byLocale = new Map<string, Map<string, FrameCatalog>>()
+  for (const [tag, catalog] of Object.entries(catalogs ?? {})) {
+    if (!isLocaleTag(tag)) continue
+    const [base = tag] = localeChain(tag)
+    const full = new Intl.Locale(tag).toString()
+    const tags = byLocale.get(base) ?? new Map<string, FrameCatalog>()
+    tags.set(full, {...tags.get(full), ...catalog})
+    byLocale.set(base, tags)
+  }
+  const kept = localeChain(locale).flatMap((base): [string, FrameCatalog][] => [...(byLocale.get(base) ?? [])])
+  // Bounded as the frame bounds them (`parseFrameMessages`), so the host and the frame read the same entries.
+  if (kept.length) return parseFrameMessages({definition: Object.fromEntries(kept)})
+  else return undefined
 }

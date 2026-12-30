@@ -4,6 +4,8 @@ import {isLocaleTag} from '../presentation/messages/catalogs.js'
 import {frameMessageLimits} from '../constants.js'
 import {record} from './validation.js'
 
+export {frameMessageLimits}
+
 /** A noun's forms by CLDR plural category in its language (`one`, `few`, `many`, `other`); `other` is required. */
 export type NounForms = Readonly<Partial<Record<Intl.LDMLPluralRule, string>>> & {readonly other: string}
 

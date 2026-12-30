@@ -13,7 +13,7 @@ import type {ComparisonModel} from './model.js'
 import {boundaryKinds, moduleGroups} from './layout/groups.js'
 import {compareIds, type LayoutEdge, type LayoutNode} from './layout/model.js'
 import {summaryEnvelopeBytes} from './constants.js'
-import {definitionNouns, nounEntry} from './summary-nouns.js'
+import {definitionNouns, nounEntry, withNounReferences} from './summary-nouns.js'
 
 /** What a renderer's summary facts are computed from (`MountOptions.facts`): the document and its control values. */
 export interface SummaryFactContext {
@@ -121,9 +121,17 @@ export function withDefinitionNouns<T extends SummaryItem>(items: T[], kinds: Re
  */
 export function rendererSummary(init: InitPayload, nouns?: SummaryNouns, facts: readonly SummaryFactItem[] = []): RendererSummary {
   // Tolerates a payload without `projection`, as tests and older hosts may build one.
-  const counts = summaryItems(init, definitionNouns(nouns, (init.projection as InitPayload['projection'] | undefined)?.kinds))
-  const stated = boundedFacts(facts, JSON.stringify(counts).length)
-  return {items: [...counts.slice(0, Math.max(0, rendererLimits.summaryItems - stated.length)), ...stated]}
+  const kinds = (init.projection as InitPayload['projection'] | undefined)?.kinds
+  // The counts worded in the definition's noun, which alone may name it (`withNounReferences`).
+  const fromDefinition = new Set<string>()
+  const worded = summaryItems(init, definitionNouns(nouns, kinds, fromDefinition))
+  const stated = boundedFacts(facts, JSON.stringify(worded).length)
+  const kept = worded.slice(0, Math.max(0, rendererLimits.summaryItems - stated.length))
+  // To a host that reads them, each noun that is the definition's says so, unless the summary would no longer fit:
+  // the references go before any of the figures or the facts' filters do.
+  const referenced = init.extendedNouns === true ? withNounReferences(kept, fromDefinition) : kept
+  const counts = JSON.stringify(referenced).length + JSON.stringify(stated).length > summaryBudget ? kept : referenced
+  return {items: [...counts, ...stated]}
 }
 
 /**

@@ -27,20 +27,24 @@ export interface FrameState {
   filtering: FilterPayload | undefined
 }
 
+/** What every `init` says the host reads, after the payload, so an embedder's payload can't unset them. */
+const hostFlags = {paintSize: true, extendedNouns: true} as const
+
 /**
  * The `init` a renderer is sent: the comparison's change `context` only to a renderer that declares the `context`
  * capability, and its `groups` only to one that declares `groups`, as a renderer that checks comparisons against an
- * older schema rejects either.
+ * older schema rejects either. Every `init` says the host reads the size each paint was made at (`paintSize`) and
+ * extended summary nouns (`extendedNouns`).
  */
 export function initMessage(init: InitPayload, capabilities: RendererCapabilities | undefined, generation: number): HostMessage {
-  if (init.mode !== 'comparison') return {type: 'init', generation, paintSize: true, ...init}
+  if (init.mode !== 'comparison') return {type: 'init', generation, ...init, ...hostFlags}
   const withoutContext = !capabilities?.context && init.comparison.changes.some(change => change.context)
   const withoutGroups = !capabilities?.groups && init.comparison.groups !== undefined
-  if (!withoutContext && !withoutGroups) return {type: 'init', generation, paintSize: true, ...init}
+  if (!withoutContext && !withoutGroups) return {type: 'init', generation, ...init, ...hostFlags}
   const {groups: _groups, ...comparison} = init.comparison
   const changes = withoutContext ? comparison.changes.map(({context: _context, ...change}) => change) : comparison.changes
   const groups = !withoutGroups && init.comparison.groups ? {groups: init.comparison.groups} : {}
-  return {type: 'init', generation, paintSize: true, ...init, comparison: {...comparison, changes, ...groups}}
+  return {type: 'init', generation, ...init, ...hostFlags, comparison: {...comparison, changes, ...groups}}
 }
 
 /**

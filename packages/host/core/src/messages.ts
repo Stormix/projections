@@ -12,6 +12,7 @@ import {
   formatMessageParts,
   messageWord,
   type MessageFormatting,
+  type MessageNoun,
   type MessageWord,
 } from '@githubnext/projections-renderer-sdk/presentation'
 import {hostMessagesLocale} from './constants.js'
@@ -277,6 +278,8 @@ text || {{Showing text; show the renderer}}
 text * {{Showing text; show the {$renderer} renderer}}
 * || {{Showing {$view}; show the renderer}}
 * * {{Showing {$view}; show the {$renderer} renderer}}`,
+  /** A figure's total in its noun, its form for the count: `1 table`, `12 tables`. */
+  'summary.count': '{$count :integer} {$noun :kit:noun count=$count}',
   /** What pressing a figure's toggle does, by the noun's plural (`things`): `Show only the tables`. */
   'summary.show-only': 'Show only the {$things :kit:noun}',
   /** What pressing a figure's toggle does, for a `kind` nothing names (empty without one): `Show only service`. */
@@ -339,6 +342,8 @@ export interface HostMessageArguments {
   'view.showing': {view: unknown}
   /** The view's kind, and the renderer's title (empty without one). */
   'view.showing-return': {view: string; renderer: string | MessageWord}
+  /** The figure's total, and its noun, whose form for the count `:kit:noun` says. */
+  'summary.count': {count: number; noun: MessageNoun}
   /** The noun's plural. */
   'summary.show-only': {things: string}
   /** The kind as written, empty without one. */
@@ -421,7 +426,8 @@ export function resolveHostMessages(
       isLocaleTag(tag) ? [[tag, wellFormed(catalog, `catalogs.${tag}`, tag)]] : [],
     ),
   )
-  const resolve = messageResolver(localeChain(locale), [translated, {[hostMessagesLocale]: hostMessages}])
+  // The catalogs alone: a message none of them words keeps the built-in English, which `formatHostMessageIn` tells apart.
+  const resolve = messageResolver(localeChain(locale), [translated])
   const resolved: Record<HostMessageId, string> = {...hostMessages}
   const locales: Partial<Record<HostMessageId, string>> = {}
   for (const id of hostMessageIds) {
@@ -429,7 +435,8 @@ export function resolveHostMessages(
     const found = override === undefined ? resolve(id) : {source: override, locale: hostMessagesLocale}
     if (found === undefined) continue
     resolved[id] = found.source
-    if (found.locale !== hostMessagesLocale) locales[id] = found.locale
+    // Every wording an override or a catalog gave, English included, so the built-in English is told from it.
+    locales[id] = found.locale
   }
   messageLocales.set(resolved, locales)
   return resolved
@@ -456,6 +463,33 @@ export function formatHostMessage<Id extends HostMessageWithArguments>(
   formatting: MessageFormatting = {},
 ): string {
   return formatMessage(messages[id], localeOf(messages, id), args, formatting)
+}
+
+/**
+ * `formatHostMessage` in `locale` where the message is the host's own built-in English, so a caller that names a
+ * locale gets its digits; wording from a catalog or an override, English included, is formatted in the locale it was
+ * found in, so its plurals stay its own.
+ */
+export function formatHostMessageIn<Id extends HostMessageWithArguments>(
+  locale: string | undefined,
+  id: Id,
+  args: HostMessageArguments[Id],
+  messages: HostMessages = hostMessages,
+): string {
+  // The built-in English (no override or catalog gave it) is formatted in the caller's locale.
+  const worded = hostMessageWordedIn(id, messages)
+  const formattedIn = worded ?? locale ?? hostMessagesLocale
+  return formatMessage(messages[id], formattedIn, args)
+}
+
+/**
+ * The locale an override or a catalog worded `id` in (`resolveHostMessages`); undefined for the built-in English, whose
+ * pattern says its arguments in the viewer's language.
+ */
+export function hostMessageWordedIn(id: HostMessageId, messages: HostMessages = hostMessages): string | undefined {
+  const builtIn = messageLocales.get(messages)?.[id] === undefined && messages[id] === hostMessages[id]
+  if (builtIn) return undefined
+  else return localeOf(messages, id)
 }
 
 /**

@@ -3,6 +3,7 @@ import {parseAnnotations} from './annotation-marks.js'
 import {comparisonModes, type ComparisonMode} from './comparison-modes.js'
 import type {RendererTheme} from './frame.js'
 import {focus, isComparisonReview, parseKinds, parseNoun} from './init-fields.js'
+import {hostFlags} from './init-flags.js'
 import {environment} from './environment.js'
 import {parseFrameMessages, type FrameMessages} from './frame-messages.js'
 import type {HostMessage} from './messages.js'
@@ -47,7 +48,7 @@ function init(message: Fields): HostMessage | undefined {
   const noun = parseNoun(rawNoun)
   const projection = {...rest, ...(kinds ? {kinds} : {}), ...(noun ? {noun} : {})}
   if (message.generation !== undefined && !isGeneration(message.generation)) return undefined
-  if (message.paintSize !== undefined && message.paintSize !== true) return undefined
+  if (!hostFlags(message)) return undefined
   const {projections: _projections, channel: _channel, messages: rawMessages, ...fields} = message
   const messages = parseFrameMessages(rawMessages)
   const payload = {...fields, projection, ...(messages ? {messages} : {})}

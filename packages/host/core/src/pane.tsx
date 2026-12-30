@@ -319,10 +319,11 @@ export function RendererPane(props: RendererPaneProps) {
   useEffect(() => {
     frame.current?.setFill(fill)
   }, [fill])
-  // Before a new init, so the init carries the environment as it is now (`RendererFrame.setInit`).
+  // Before a new init, so the init carries the environment as it is now (`RendererFrame.setInit`); and to a new frame
+  // (a new `url`), whose init was made before the environment's latest catalogs or theme.
   useEffect(() => {
     frame.current?.setEnvironment(environment)
-  }, [environment])
+  }, [environment, url])
   useEffect(() => {
     if (initialized.current === init) return
     initialized.current = init

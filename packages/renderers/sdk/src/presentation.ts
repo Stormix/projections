@@ -21,7 +21,9 @@ export * from './presentation/no-changes.js'
 export * from './presentation/messages.js'
 export {
   catalogNounData,
+  definitionNoun,
   definitionPointer,
+  frameMessages,
   localizedProjection,
   type LocalizedKind,
   type LocalizedProjection,
