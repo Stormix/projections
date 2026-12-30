@@ -23,7 +23,7 @@ pub enum Language {
     Java,
     /// A Go program (extract.go, run with go run)
     Go,
-    /// A Swift script (extract.swift, run with swift; it speaks the extractor protocol itself)
+    /// A Swift package (Package.swift and Sources/Extract.swift, run with swift run; the CLI gives it the Swift extractor SDK)
     Swift,
 }
 

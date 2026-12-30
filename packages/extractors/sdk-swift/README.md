@@ -61,13 +61,37 @@ Foundation it uses.
 
 ## Installing
 
-The SDK is a SwiftPM package, `projections-swift`, at the CLI's version, with
-two libraries: `ProjectionsExtractor`, and `ProjectionsExtractorTesting`, the
-extension harness. Every release attaches it as a source archive,
-`githubnext-projections-swift-<version>.tar.gz`, with its `.sha256`: download
-both from the release, check the archive with `shasum -a 256 --check`, and
-unpack it into your repository, which gives a `projections-swift/` directory to
-depend on by path:
+A custom extractor needs nothing installed: `projections init --language swift`
+writes a package, `Package.swift` and `Sources/Extract.swift`, which need Swift
+6.4 or newer, that the CLI builds and runs with `swift run`. The CLI carries a
+copy of the SDK and names its directory in `PROJECTIONS_SWIFT_SDK` for the
+package's manifest, which depends on it by path when that's set
+(`.package(name: "projections-swift", path:)`, named so that a directory of any
+name serves, read from `Context.environment`), else on the mirror by URL at the
+CLI's version (`.package(url:exact:)`). Your repository holds only your own
+source.
+
+SwiftPM would otherwise build into the package's `.build`, inside the examined
+repository, so the runner names a build directory in the projection's extractor
+cache (`--scratch-path`) for an extractor whose command is the bare name `swift`
+with the subcommand `run`, unless the command names one or skips the build. An
+SDK the extractor's environment names in `PROJECTIONS_SWIFT_SDK` (a granted
+variable, or one its container image sets) comes first, and gets the same build
+directory. In a container, the bundled package is mounted read-only and the
+build goes to a tmpfs that may run what it holds.
+
+A starter built outside the runner (from Xcode, say) resolves the SDK from the
+mirror, so it builds that way only once the mirror publishes. Until then, the
+runner's build works, as does setting `PROJECTIONS_SWIFT_SDK` to a copy of the
+SDK.
+
+To depend on it yourself: the SDK is a SwiftPM package, `projections-swift`, at
+the CLI's version, with two libraries: `ProjectionsExtractor`, and
+`ProjectionsExtractorTesting`, the extension harness. Every release attaches it
+as a source archive, `githubnext-projections-swift-<version>.tar.gz`, with its
+`.sha256`: download both from the release, check the archive with
+`shasum -a 256 --check`, and unpack it into your repository, which gives a
+`projections-swift/` directory to depend on by path:
 
 ```swift
 // swift-tools-version: 6.4

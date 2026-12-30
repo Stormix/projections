@@ -753,9 +753,17 @@ fn titles_and_renderer_names_derive_from_ids() {
 fn templates_fill_every_placeholder() {
     let values = [("id", "x"), ("name", "x"), ("title", "X"), ("version", "0.0.0")];
     let placeholder = regex::Regex::new(r"\{\{[a-z_]+\}\}").unwrap();
-    for template in [EXTRACT_NODE, EXTRACT_PYTHON, EXTRACT_GO, EXTRACT_SWIFT, COMPARATOR]
-        .into_iter()
-        .chain(RENDERER.iter().map(|(_, template)| *template))
+    for template in [
+        EXTRACT_NODE,
+        EXTRACT_PYTHON,
+        EXTRACT_JAVA,
+        EXTRACT_GO,
+        SWIFT_PACKAGE,
+        EXTRACT_SWIFT,
+        COMPARATOR,
+    ]
+    .into_iter()
+    .chain(RENDERER.iter().map(|(_, template)| *template))
     {
         let filled = fill(template, &values);
         assert!(!placeholder.is_match(&filled), "{filled}");

@@ -26,6 +26,21 @@ team depends on it as
 `.package(url: "https://github.com/githubnext/projections-swift", exact: "0.14.0")`.
 Nothing else writes to the mirror: each of its commits is one release's archive.
 
+## Until it publishes
+
+Until the mirror publishes the SDK, the CLI bundles it
+([0091](../../.decisions/0091-sdks-bundled-until-their-registry-publishes.md)):
+it embeds the SDK's manifest and the targets it declares (`helpers/swift-sdk`; a
+source build copies its checkout's), unpacked into the per-user cache in a
+directory named `projections-swift`, the package identity the mirror's URL gives
+it. SwiftPM finds a dependency only through the manifest that declares one, so
+the runner names that directory in an environment variable,
+`PROJECTIONS_SWIFT_SDK`, which the starter's `Package.swift` reads; what a team
+sees of it is in the SDK's
+[installing](../../packages/extractors/sdk-swift/README.md#installing) section.
+The code is interim: `packages/cli/src/swift.rs` and the CLI's
+`helpers/swift-sdk` go when the mirror publishes.
+
 ## The archive
 
 `node packages/extractors/sdk-swift/scripts/release-asset.mjs OUTPUT` packs

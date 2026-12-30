@@ -321,6 +321,7 @@ impl Runner {
             .then(|| self.node_module())
             .flatten();
         let java = self.java_sdk(custom, argv, &environment)?;
+        let swift = self.swift_sdk(custom, argv, &mut environment)?;
         let timeout = timeout_ms(definition);
         // Stdout is the extraction, bounded by the definition; stderr is never a
         // failure, its end kept and the rest written to this run's log.
@@ -359,6 +360,7 @@ impl Runner {
                     python: python.as_deref(),
                     node: node.as_deref(),
                     java: java.as_deref(),
+                    swift: swift.as_deref(),
                     bounds,
                 },
             )
@@ -381,9 +383,11 @@ impl Runner {
             let directory = crate::project::directory(program);
             let parent = super::temporary::parent(&environment);
             // Removed once the extractor has ended, however it ended.
-            let _temporary = super::temporary::Temporary::within(&parent, &mut environment);
+            let temporary = super::temporary::Temporary::within(&parent, &mut environment);
             // Toolchains build into Projections' own caches, never the user's.
-            let _caches = self.lease_caches(definition, &mut request, root, program, custom, &mut environment);
+            let caches = self.lease_caches(definition, &mut request, root, program, custom, &mut environment);
+            let built = super::cache_scope::swift_build(argv, custom, &caches, temporary.as_ref())?;
+            let argv = &built[..];
             // Added last, once nothing reads the request to key anything by it.
             super::result_file::name_in(&mut request, result.as_ref());
             self.run_bounded(

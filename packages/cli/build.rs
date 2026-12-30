@@ -210,6 +210,23 @@ fn helpers(destination: &Path) -> String {
             // Interim, until the Java extractors publish to Maven Central (.decisions/0102-built-ins-bundled-until-their-package-publishes.md).
             "The Java built-ins' prebuilt programs (node packages/extractors/sdk-java/scripts/publish.mjs)",
         ),
+        // Interim, until the Swift extractor SDK's mirror publishes it
+        // (.decisions/0091-sdks-bundled-until-their-registry-publishes.md): its manifest and the targets it declares.
+        (
+            "helpers/swift-sdk/projections-swift/Package.swift",
+            "../extractors/sdk-swift/Package.swift",
+            "The Swift extractor SDK's manifest, which a custom Swift extractor builds with",
+        ),
+        (
+            "helpers/swift-sdk/projections-swift/Sources",
+            "../extractors/sdk-swift/Sources",
+            "The Swift extractor SDK's sources",
+        ),
+        (
+            "helpers/swift-sdk/projections-swift/Tests",
+            "../extractors/sdk-swift/Tests",
+            "The Swift extractor SDK's tests, a target its manifest declares",
+        ),
         (
             "helpers/java-sdk",
             "../extractors/sdk-java/extractor/publish",

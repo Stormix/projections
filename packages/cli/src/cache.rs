@@ -57,7 +57,7 @@ pub fn base() -> Result<PathBuf> {
 }
 
 /// The directory name for one version and set of embedded files.
-pub fn identity(version: &str, files: &[Entry]) -> String {
+pub fn identity(version: &str, files: &[(&str, &[u8])]) -> String {
     let mut digest = Sha256::new();
     let mut sorted: Vec<_> = files.iter().collect();
     sorted.sort_by_key(|(path, _)| *path);
@@ -72,7 +72,7 @@ pub fn identity(version: &str, files: &[Entry]) -> String {
 
 /// Returns the verified directory holding exactly `files`, unpacking it first if it
 /// is missing, incomplete or altered.
-pub fn unpack(base: &Path, version: &str, files: &[Entry]) -> Result<PathBuf> {
+pub fn unpack(base: &Path, version: &str, files: &[(&str, &[u8])]) -> Result<PathBuf> {
     ensure!(!files.is_empty(), "No embedded files to unpack");
     let expected = expected(files)?;
     let helpers = base.join("helpers");
@@ -134,7 +134,7 @@ struct Expected {
     directories: BTreeSet<PathBuf>,
 }
 
-fn expected(files: &[Entry]) -> Result<Expected> {
+fn expected(files: &[(&str, &[u8])]) -> Result<Expected> {
     let mut expected = Expected {
         files: BTreeMap::new(),
         directories: BTreeSet::new(),
