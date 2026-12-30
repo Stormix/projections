@@ -1749,11 +1749,6 @@
       "count": 1
     }
   },
-  "packages/integrations/github-action/src/pull-request/base-state.mjs": {
-    "ternaries/no-returned-after-if": {
-      "count": 1
-    }
-  },
   "packages/integrations/github-action/src/pull-request/lib.mjs": {
     "ternaries/no-returned-after-if": {
       "count": 1

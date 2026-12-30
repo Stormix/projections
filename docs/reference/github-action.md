@@ -124,7 +124,7 @@ Every input is optional.
 | `skip` | 'true' when there was nothing to compare (the run wasn't a pull request's, say); the log says why. |
 | `number` | The pull request's number. |
 | `directory` | The comparison directory (comparison.json, snapshots.json and the images; with apng, the animated images too, listed in each as the images are). |
-| `notable` | 'true' when the pull request affects a projection, or the base wasn't projected yet. |
+| `notable` | 'true' when the pull request affects a projection, the base wasn't projected yet, or a projection's extraction is missing at the base or the head (not at both). |
 | `html` | With html, a JSON array of the viewers exported, [{id, path}], each path relative to html-directory and to the html artifact. |
 | `html-directory` | With html, the directory holding the viewers. |
 | `html-artifact-id` | With html, ID of the uploaded viewers' artifact. |
@@ -135,7 +135,7 @@ Every input is optional.
 
 ## comment
 
-Post the compare command's comparison as one sticky pull request comment, updated on each run and deleted when the pull request changes no projection, with the images the publish command committed, else a link to the comparison artifact. Skips a run the pull request has moved on from. The only command that needs pull-requests: write.
+Post the compare command's comparison as one sticky pull request comment, updated on each run and deleted when every projection was compared and none changed (a projection neither side produced isn't compared and doesn't keep it), with the images the publish command committed, else a link to the comparison artifact. If an extraction is unavailable at the base or was not produced at the head, the comment stays visible and identifies the missing side. Skips a run the pull request has moved on from. The only command that needs pull-requests: write.
 
 ```yaml
 - uses: githubnext/projections/comment@v0

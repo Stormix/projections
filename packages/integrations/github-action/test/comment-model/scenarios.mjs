@@ -9,6 +9,13 @@ const baseCompleteness = index => {
   return 2
 }
 
+/**
+ * A projection one side has no extraction of, or that, in a stack, wasn't compared: the comment shows it. One neither
+ * side produced (`absent`) is nothing to show. Only `withheld` makes a comparison partial (baseCompleteness): a newer
+ * run, attempt or base artifact can have a gap an older one didn't, and comparisons defer to newer inputs.
+ */
+const incomplete = new Set(['not-produced', 'unavailable', 'withheld'])
+
 /** What the comparisons of each checkout are meant to show. */
 export const profiles = {
   main: {
@@ -16,23 +23,8 @@ export const profiles = {
     completeness: baseCompleteness,
     notable: index => Boolean(index.base.missing) || index.projections.some(projection => projection.notable),
   },
-  // #1476: a projection one side didn't produce makes a comparison partial, and the comment shows it; one neither side
-  // produced is nothing to show.
-  pr1476: {
-    finishedAlways: true,
-    completeness: index => {
-      if (index.base.missing) return 0
-      const incomplete = new Set(['not-produced', 'unavailable', 'withheld'])
-      if (index.base.withheld?.length || index.projections.some(projection => incomplete.has(projection.status))) return 1
-      return 2
-    },
-    notable: index =>
-      Boolean(index.base.missing) ||
-      index.projections.some(
-        projection =>
-          projection.notable || projection.status === 'unavailable' || (projection.status === 'not-produced' && projection.modelBase),
-      ),
-  },
+  // #1476: a projection one side didn't produce keeps the comment, which shows it; one neither side produced is nothing
+  // to show.
   current: {
     finishedAlways: false,
     observed: true,
@@ -44,8 +36,11 @@ export const profiles = {
     reRunArtifacts: true,
     uploadOrder: true,
     baseWindow: true,
+    // Reports a projection neither side produced as `absent`, which earlier checkouts' indexes don't accept.
+    absent: true,
     completeness: baseCompleteness,
-    notable: index => Boolean(index.base.missing) || index.projections.some(projection => projection.notable),
+    notable: index =>
+      Boolean(index.base.missing) || index.projections.some(projection => projection.notable || incomplete.has(projection.status)),
   },
 }
 

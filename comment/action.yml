@@ -1,8 +1,10 @@
 name: Projections comment
 description: >-
-  Post the compare command's comparison as one sticky pull request comment, updated on each run and deleted when the
-  pull request changes no projection, with the images the publish command committed, else a link to the comparison
-  artifact. Skips a run the pull request has moved on from. The only command that needs pull-requests: write.
+  Post the compare command's comparison as one sticky pull request comment, updated on each run and deleted when every
+  projection was compared and none changed (a projection neither side produced isn't compared and doesn't keep it),
+  with the images the publish command committed, else a link to the comparison artifact. If an extraction is unavailable
+  at the base or was not produced at the head, the comment stays visible and identifies the missing side. Skips a run
+  the pull request has moved on from. The only command that needs pull-requests: write.
 author: GitHub Next
 branding:
   icon: message-square
