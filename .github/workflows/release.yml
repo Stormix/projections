@@ -489,6 +489,18 @@ jobs:
     permissions:
       "contents": "write"
 
+  custom-sync-swift-mirror:
+    needs:
+      - plan
+      - announce
+    uses: $/.github/workflows/sync-swift-mirror.yml
+    with:
+      plan: ${{ needs.plan.outputs.val }}
+    secrets: inherit
+    permissions:
+      "attestations": "read"
+      "contents": "read"
+
   custom-move-major-tag:
     needs:
       - plan

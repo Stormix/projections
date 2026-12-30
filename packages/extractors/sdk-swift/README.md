@@ -11,8 +11,9 @@ Swift 6.4 or newer, on Linux, macOS or Windows, and depends on Foundation alone.
 It passes every tier of the
 [conformance suite](../../../docs/contracts/extractors.md#conformance)
 (`.sdks/swift.yaml`; the cases Swift rules out are declared in
-[`gaps.json`](../../schemas/fixtures/sdk/gaps.json)). It isn't published yet.
-The [API reference](../../../docs/reference/swift-extractor-sdk.md) lists every
+[`gaps.json`](../../schemas/fixtures/sdk/gaps.json)). Every release attaches it
+as a SwiftPM package ([installing](#installing)). The
+[API reference](../../../docs/reference/swift-extractor-sdk.md) lists every
 public declaration. Why it is built this way is
 [below](#why-it-is-built-this-way).
 
@@ -60,8 +61,13 @@ Foundation it uses.
 
 ## Installing
 
-The SDK isn't published yet. Until it is, depend on it by path from a checkout
-of this repository:
+The SDK is a SwiftPM package, `projections-swift`, at the CLI's version, with
+two libraries: `ProjectionsExtractor`, and `ProjectionsExtractorTesting`, the
+extension harness. Every release attaches it as a source archive,
+`githubnext-projections-swift-<version>.tar.gz`, with its `.sha256`: download
+both from the release, check the archive with `shasum -a 256 --check`, and
+unpack it into your repository, which gives a `projections-swift/` directory to
+depend on by path:
 
 ```swift
 // swift-tools-version: 6.4
@@ -70,15 +76,22 @@ import PackageDescription
 let package = Package(
     name: "my-extractor",
     platforms: [.macOS(.v15)],
-    dependencies: [.package(path: "../projections/packages/extractors/sdk-swift")],
+    dependencies: [.package(path: "Vendor/projections-swift")],
     targets: [
         .executableTarget(
             name: "MyExtractor",
-            dependencies: [.product(name: "ProjectionsExtractor", package: "sdk-swift")]
+            dependencies: [.product(name: "ProjectionsExtractor", package: "projections-swift")]
         )
     ]
 )
 ```
+
+Once its mirror repository, `githubnext/projections-swift`, syncs (each release
+tags it with its version without the `v`), depend on it by URL instead, under
+the same package name:
+`.package(url: "https://github.com/githubnext/projections-swift", exact: "<version>")`.
+From a checkout of this repository, depend on `packages/extractors/sdk-swift` by
+path, whose package is `sdk-swift`.
 
 ## The API
 
@@ -177,6 +190,11 @@ and runs the tests on Windows. `tools/scripts/swift-toolchain.mjs install`
 installs the toolchain CI uses, swift.org's 6.4.4, checked against its pinned
 digests. `npm run docs:generate` draws the API reference with the
 `swift-public-api` built-in.
+
+`scripts/release-asset.mjs` packs the source archive a release attaches, and
+`scripts/check-package.mjs` proves it by building an extractor on it, as the
+`swift` gate and the release do
+([the Swift mirror](../../../docs/maintainers/swift-mirror.md)).
 
 ## Why it is built this way
 
