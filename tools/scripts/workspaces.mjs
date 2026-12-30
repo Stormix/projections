@@ -52,6 +52,14 @@ for (const directory of directories) {
   if (packages.has(manifest.name)) throw new Error(`Duplicate workspace ${manifest.name}`)
   packages.set(manifest.name, {...manifest, directory})
 }
+// On Windows, Node 24 and 26 can abort a process that has finished its work, as it exits: a V8 thread frees an
+// external Buffer (Rollup's parser makes one for each module a renderer's `vite build` reads) and wakes the handle Node
+// is closing, `Assertion failed: !(handle->flags & UV_HANDLE_CLOSING)`, which exits with 0xC0000409
+// (nodejs/node#67417, fixed in no release yet). A build's output is complete by then and building again rewrites it,
+// so a build that ends that way runs once more. Remove this once .node-version names a release with the fix.
+const exitAssertion = 0xc0000409
+/** Whether a workspace build ended in Node's exit assertion on Windows, so running it again is safe. */
+const exitedByAssertion = error => task === 'build' && process.platform === 'win32' && error?.status === exitAssertion
 const done = new Set()
 const failed = []
 const visiting = new Set()
@@ -69,7 +77,14 @@ function run(name) {
         task === 'test:browser' && browsers.length && playwright(manifest.scripts[task])
           ? ['--', ...browsers.map(browser => `--project=${browser}*`)]
           : []
-      execFileSync(process.execPath, [npm, 'run', task, '--workspace', name, ...projects], {cwd: root, stdio: 'inherit'})
+      const argv = [npm, 'run', task, '--workspace', name, ...projects]
+      try {
+        execFileSync(process.execPath, argv, {cwd: root, stdio: 'inherit'})
+      } catch (error) {
+        if (!exitedByAssertion(error)) throw error
+        console.warn(`${name}: Node aborted as the build exited (nodejs/node#67417); building it again`)
+        execFileSync(process.execPath, argv, {cwd: root, stdio: 'inherit'})
+      }
     } catch (error) {
       if (!keepGoing) throw error
       failed.push(name)
