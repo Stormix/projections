@@ -9,7 +9,7 @@ pub(in crate::runtime) use too_large::{copy_limit, copy_limit_text};
 
 use std::{
     collections::{BTreeMap, HashSet},
-    fs,
+    fs, io,
     path::{Path, PathBuf},
 };
 
@@ -264,7 +264,12 @@ impl Runner {
         let directory = tempfile::Builder::new().prefix("projections-index-").tempdir()?;
         let temporary = directory.path().join("index");
         if index.is_file() {
-            fs::copy(&index, &temporary)?;
+            // The copy keeps the index's time: Git rehashes a file whose stat matches its entry when it isn't older than
+            // the index, so a newer copy would hide a same-size edit made in the second the index was written.
+            let mut index = fs::File::open(&index)?;
+            let mut copy = fs::File::create(&temporary)?;
+            io::copy(&mut index, &mut copy)?;
+            copy.set_modified(index.metadata()?.modified()?)?;
         }
         let environment = [("GIT_INDEX_FILE", temporary.to_str().context("Non-UTF-8 temporary path")?)];
         self.git_with(&root, &["add", "-A", "--", "."], None, 1024 * 1024, &environment)?;

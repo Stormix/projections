@@ -59,6 +59,31 @@ fn a_scope_of_more_paths_than_a_command_line_holds_is_listed_and_copied() {
 }
 
 #[test]
+fn a_same_size_edit_in_the_second_the_index_was_written_changes_the_working_tree() {
+    let directory = tempfile::tempdir().unwrap();
+    let root = directory.path().canonicalize().unwrap();
+    let runner = crate::runtime::Runner::new(root.clone(), false);
+    let git = |args: &[&str]| runner.git(&root, args, None, 1024 * 1024).unwrap();
+    // One time for the file, the index and the edit, as when they share a second; it's past, so the copy is made later.
+    let second = std::time::SystemTime::now() - std::time::Duration::from_secs(60);
+    let stamp = |path: &str| {
+        let file = std::fs::File::options().write(true).open(root.join(path)).unwrap();
+        file.set_modified(second).unwrap();
+    };
+    git(&["init", "--quiet", "--template="]);
+    git(&["config", "core.trustctime", "false"]);
+    std::fs::write(root.join("requirements.txt"), "requests==2.31.0\n").unwrap();
+    stamp("requirements.txt");
+    git(&["add", "-A"]);
+    let staged = String::from_utf8(git(&["write-tree"])).unwrap().trim().to_owned();
+    stamp(".git/index");
+    assert_eq!(runner.working_tree().unwrap(), staged);
+    std::fs::write(root.join("requirements.txt"), "requests==2.32.0\n").unwrap();
+    stamp("requirements.txt");
+    assert_ne!(runner.working_tree().unwrap(), staged);
+}
+
+#[test]
 fn a_revision_with_too_many_files_names_the_file_limit_not_the_byte_setting() {
     use super::too_large::{COPY_LIMIT_VARIABLE, TooLarge};
     let files = TooLarge::Files.to_string();
