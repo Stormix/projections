@@ -50,6 +50,7 @@ public final class Driver {
             "result", ResultFamily::answer,
             "composition", PipelineFamilies::composition,
             "preservation", PipelineFamilies::preservation,
+            "well-formed", PipelineFamilies::wellFormed,
             "tokens", TokensFamily::answer);
 
     private Driver() {}

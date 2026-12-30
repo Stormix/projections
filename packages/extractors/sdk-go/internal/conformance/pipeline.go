@@ -106,3 +106,18 @@ func preservation(text json.RawMessage) (any, error) {
 	}
 	return map[string]any{"added": found.Added}, nil
 }
+
+// wellFormed runs the harness over one extraction, as the built-in's and the extension's alike.
+func wellFormed(text json.RawMessage) (any, error) {
+	var c struct {
+		Extraction extractor.Extraction `json:"extraction"`
+	}
+	if err := json.Unmarshal(text, &c); err != nil {
+		return nil, err
+	}
+	drawn := func() (extractor.Extraction, error) { return c.Extraction, nil }
+	if _, err := pipeline.Preserve(drawn, drawn, nil); err != nil {
+		return nil, err
+	}
+	return map[string]any{"wellFormed": true}, nil
+}

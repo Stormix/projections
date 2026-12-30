@@ -11,13 +11,15 @@ type Stage = pipeline::Stage<Plain<Vec<String>>>;
 /// How many characters of what a failed tool wrote a failures case's `quote` keeps.
 const QUOTED_CHARS: usize = 60;
 type Pipeline = pipeline::Pipeline<Plain<Vec<String>>>;
-use projections_extractor_sdk::{Context, Diagnostic, Summaries, contract, fail, schema, serve, serve_with, testing};
+use projections_extractor_sdk::{Context, Diagnostic, Summaries, contract, fail, schema, serve, serve_with};
 use serde_json::{Map, Value, json};
 use std::cell::RefCell;
 use std::io::{Read, Write};
 use std::process::{Command, ExitCode, Stdio};
 use std::rc::Rc;
 
+#[path = "conformance/harness.rs"]
+mod harness;
 #[path = "conformance/native.rs"]
 mod native;
 use native::native;
@@ -65,7 +67,8 @@ fn answer(input: &str) -> Result<Value> {
         "failures" => failures(case),
         "result" => result::answer(case, CASE),
         "composition" => composition(case),
-        "preservation" => preservation(case),
+        "preservation" => harness::preservation(case),
+        "well-formed" => harness::well_formed(case),
         "contract" => contract_value(case["name"].as_str().unwrap_or_default()),
         "tokens" => tokens(case),
         family => bail!("this driver has no family {family}"),
@@ -360,22 +363,6 @@ fn composition(case: &Value) -> Result<Value> {
     }
     pipeline.check()?;
     Ok(Value::from(pipeline.names()))
-}
-
-/// A preservation case: the harness over the built-in's extraction and the extension's (`again` the second time).
-fn preservation(case: &Value) -> Result<Value> {
-    let mut runs = 0;
-    let composition = testing::compose(
-        || Ok(case["builtIn"].clone()),
-        || {
-            runs += 1;
-            Ok(match case.get("again") {
-                Some(again) if runs > 1 => again.clone(),
-                _ => case["extended"].clone(),
-            })
-        },
-    )?;
-    Ok(json!({"added": composition.added}))
 }
 
 /// A contract constant by its name in the contract: the value this SDK uses.

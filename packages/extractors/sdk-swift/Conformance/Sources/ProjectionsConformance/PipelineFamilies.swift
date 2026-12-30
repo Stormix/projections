@@ -48,3 +48,10 @@ func preservation(_ testCase: JSONObject) throws -> JSONValue {
     )
     return ["added": .array(composed.added.map(JSONValue.string))]
 }
+
+/// A well-formed case: the harness over one extraction, as the built-in's and the extension's alike.
+func wellFormed(_ testCase: JSONObject) throws -> JSONValue {
+    let extraction = testCase["extraction"] ?? .null
+    _ = try Preservation.compose(builtIn: { try extraction.decode() }, extend: { try extraction.decode() })
+    return ["wellFormed": true]
+}

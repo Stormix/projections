@@ -158,6 +158,17 @@ def _preservation(case):
     return {"value": {"added": composed.added}}
 
 
+def _well_formed(case):
+    """A well-formed case: the harness over one extraction, as the built-in's and the extension's alike."""
+    from projections.testing import compose
+
+    def extraction():
+        return json.loads(json.dumps(case["extraction"]))
+
+    compose(extraction, extraction)
+    return {"value": {"wellFormed": True}}
+
+
 def _failures(case):
     run = subprocess.run(
         [sys.executable, __file__, "--failure"],
@@ -298,6 +309,7 @@ FAMILIES = {
     "tokens": _tokens,
     "composition": _composition,
     "preservation": _preservation,
+    "well-formed": _well_formed,
 }
 
 if __name__ == "__main__":

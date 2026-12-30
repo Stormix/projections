@@ -483,7 +483,7 @@ lists both):
 | `paths-and-processes` | — none yet |
 | `generated-values` | — none yet |
 | `tokens` | `tokens` |
-| `pipeline` | `composition`, `preservation` |
+| `pipeline` | `composition`, `preservation`, `well-formed` |
 | `redaction` | — none yet |
 
 <!-- end generated: sdk-tiers -->
@@ -500,6 +500,16 @@ lists both):
   value it uses.
 - **`tokens`**: the token estimator's cases
   ([`token-estimates.json`](../../packages/schemas/fixtures/token-estimates.json)).
+- **`well-formed`**: an extraction the extension conformance harness reads,
+  checked for the structure every harness promises: closed fields, numbers
+  within the safe integers outside `data` and `metadata`, nesting within 50
+  levels, `missingInputs` (at most 256, then each in input order, then no two
+  the same), and `volatile` and `presentation` as arrays of objects. A case
+  expects it well formed, or the shared message for the first problem, which is
+  the one the Engine finds first. The cases are generated from the Engine's
+  reading (`packages/extractors/sdk/tests/well_formed.rs`), so they can't drift
+  from it. Schema names, vocabularies and what declarations mean are the
+  Engine's to check, so no case is about them.
 
 Each SDK declares itself in `.sdks/<language>.yaml`: its packages, its
 conformance driver, and the tiers it implements. `core` is always required, and

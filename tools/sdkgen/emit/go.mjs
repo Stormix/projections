@@ -6,7 +6,7 @@ import {constantName, header, literal, pascal, weightsHeader} from '../contract.
 const directory = 'packages/extractors/sdk-go/extractor'
 
 /** The messages extractor/pipeline says: a pipeline's and the extension conformance harness's. */
-const pipelineMessage = /^(?:stage|extension)[A-Z]/u
+const pipelineMessage = /^(?:stage|extension|wellFormed)[A-Z]/u
 
 /** Each of `messages` as an unexported constant, with {placeholder}s that say fills. */
 const messageConstants = messages =>

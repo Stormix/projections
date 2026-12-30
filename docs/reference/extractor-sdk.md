@@ -419,6 +419,62 @@ pub const TOKENS_NEED_ESTIMATOR: &str = "{function} needs the definition to name
 
 Said when tokens were estimated with the definition's estimator, and the definition names none.
 
+### `contract::messages::WELL_FORMED_DECLARATIONS`
+
+```rust
+pub const WELL_FORMED_DECLARATIONS: &str = "Extraction is not well formed: {path} must be an array of objects"
+```
+
+Said when an extraction the harness reads has `volatile` or `presentation` declarations that aren't an array of objects.
+
+### `contract::messages::WELL_FORMED_ITEM_FIELD`
+
+```rust
+pub const WELL_FORMED_ITEM_FIELD: &str = "Extraction is not well formed: {item} has no field {field}"
+```
+
+Said when an item of an extraction the harness reads has a field the extraction schema does not define.
+
+### `contract::messages::WELL_FORMED_MISSING_INPUT`
+
+```rust
+pub const WELL_FORMED_MISSING_INPUT: &str = "Extraction is not well formed: {path} must be a nonblank path of at most 1024 Unicode scalar values, without NUL"
+```
+
+Said when a missing input of an extraction the harness reads isn't a nonblank string of at most 1024 Unicode scalar values without NUL.
+
+### `contract::messages::WELL_FORMED_MISSING_INPUT_COUNT`
+
+```rust
+pub const WELL_FORMED_MISSING_INPUT_COUNT: &str = "Extraction is not well formed: /missingInputs names at most 256 paths, not {count}"
+```
+
+Said when an extraction the harness reads names more than 256 missing inputs.
+
+### `contract::messages::WELL_FORMED_MISSING_INPUT_TWICE`
+
+```rust
+pub const WELL_FORMED_MISSING_INPUT_TWICE: &str = "Extraction is not well formed: /missingInputs names {input} more than once"
+```
+
+Said when an extraction the harness reads names one missing input more than once.
+
+### `contract::messages::WELL_FORMED_NESTING`
+
+```rust
+pub const WELL_FORMED_NESTING: &str = "Extraction JSON nesting exceeds 50 levels"
+```
+
+Said when an extraction the harness reads nests a value deeper than 50 levels, the document being level 0.
+
+### `contract::messages::WELL_FORMED_NUMBER`
+
+```rust
+pub const WELL_FORMED_NUMBER: &str = "Extraction is not well formed: {path} is a number beyond ±9007199254740991"
+```
+
+Said when an extraction the harness reads holds a number beyond the safe integers outside free-form data, where none is written exactly.
+
 ### `contract::PROTOCOL_VERSION`
 
 ```rust
@@ -1783,6 +1839,13 @@ The shared protocol messages, each with `{placeholder}`s the SDK fills.
 | `STAGE_MISSING` | `` pub const STAGE_MISSING: &str = "the pipeline was to run a stage {place} `{name}`, which it doesn't have; its stages are {stages}" `` | Said when a pipeline puts a stage before, after or in place of one it doesn't have, or removes one it doesn't have. |
 | `SUBJECT_ABSENT_WITH_ITEMS` | `pub const SUBJECT_ABSENT_WITH_ITEMS: &str = "None of the extractor's subject exists at the revision ({missing}), but its extraction has items; return none when its subject is absent"` | Said when no subject anchor exists, and the extraction has items. |
 | `TOKENS_NEED_ESTIMATOR` | `pub const TOKENS_NEED_ESTIMATOR: &str = "{function} needs the definition to name a token estimator: add \"tokens\": {\"estimator\": \"1\"} to it"` | Said when tokens were estimated with the definition's estimator, and the definition names none. |
+| `WELL_FORMED_DECLARATIONS` | `pub const WELL_FORMED_DECLARATIONS: &str = "Extraction is not well formed: {path} must be an array of objects"` | Said when an extraction the harness reads has `volatile` or `presentation` declarations that aren't an array of objects. |
+| `WELL_FORMED_ITEM_FIELD` | `pub const WELL_FORMED_ITEM_FIELD: &str = "Extraction is not well formed: {item} has no field {field}"` | Said when an item of an extraction the harness reads has a field the extraction schema does not define. |
+| `WELL_FORMED_MISSING_INPUT` | `pub const WELL_FORMED_MISSING_INPUT: &str = "Extraction is not well formed: {path} must be a nonblank path of at most 1024 Unicode scalar values, without NUL"` | Said when a missing input of an extraction the harness reads isn't a nonblank string of at most 1024 Unicode scalar values without NUL. |
+| `WELL_FORMED_MISSING_INPUT_COUNT` | `pub const WELL_FORMED_MISSING_INPUT_COUNT: &str = "Extraction is not well formed: /missingInputs names at most 256 paths, not {count}"` | Said when an extraction the harness reads names more than 256 missing inputs. |
+| `WELL_FORMED_MISSING_INPUT_TWICE` | `pub const WELL_FORMED_MISSING_INPUT_TWICE: &str = "Extraction is not well formed: /missingInputs names {input} more than once"` | Said when an extraction the harness reads names one missing input more than once. |
+| `WELL_FORMED_NESTING` | `pub const WELL_FORMED_NESTING: &str = "Extraction JSON nesting exceeds 50 levels"` | Said when an extraction the harness reads nests a value deeper than 50 levels, the document being level 0. |
+| `WELL_FORMED_NUMBER` | `pub const WELL_FORMED_NUMBER: &str = "Extraction is not well formed: {path} is a number beyond ±9007199254740991"` | Said when an extraction the harness reads holds a number beyond the safe integers outside free-form data, where none is written exactly. |
 
 ### `database`
 

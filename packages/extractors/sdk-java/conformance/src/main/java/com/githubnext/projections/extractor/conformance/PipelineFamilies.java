@@ -89,6 +89,12 @@ final class PipelineFamilies {
         return new JsonObject().with("added", JsonArray.ofStrings(composition.added()));
     }
 
+    /** A well-formed case: the harness over one extraction, as the built-in's and the extension's alike. */
+    static JsonValue wellFormed(JsonObject testCase) {
+        Preservation.compose(() -> read(testCase.get("extraction")), () -> read(testCase.get("extraction")));
+        return new JsonObject().with("wellFormed", JsonBoolean.TRUE);
+    }
+
     private static Extraction read(JsonValue extraction) {
         return Extraction.of((JsonObject) Json.deepCopy(extraction));
     }

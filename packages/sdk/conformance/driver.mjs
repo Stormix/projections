@@ -94,6 +94,13 @@ async function preservation(testCase) {
   return {value: {added}}
 }
 
+/** A well-formed case: the harness over one extraction, as the built-in's and the extension's alike. */
+async function wellFormed(testCase) {
+  const extraction = () => structuredClone(testCase.extraction)
+  await compose({builtIn: extraction, extend: extraction})
+  return {value: {wellFormed: true}}
+}
+
 /** A failures case, run as an extractor runs: its failure report, exit status and stderr. */
 function failures(testCase) {
   const run = spawnSync(process.execPath, [...process.execArgv, fileURLToPath(import.meta.url), '--failure'], {
@@ -203,6 +210,7 @@ const families = {
       : {value: structuredClone(testCase.value)},
   composition,
   preservation,
+  'well-formed': wellFormed,
   failures,
   result: published,
   contract: testCase => ({value: contract[screaming(testCase.name)] ?? null}),
