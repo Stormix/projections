@@ -81,6 +81,17 @@ plan. Remove both the flag and the entry once the fix lands.
   and its `starlark_map` and `starlark_syntax` depend on them directly;
   `derivative` and `paste` are proc macros that run only at build time. **Exit
   plan:** a `starlark` release that replaces them.
+- [GHSA-p9q2-3w37-w9wr](https://github.com/advisories/GHSA-p9q2-3w37-w9wr) flags
+  `minimatch` 11.0.0 to 11.0.24: compiling certain patterns takes superlinear
+  CPU time. The fix is 11.0.25, and the newest `minimatch` the npm feed in
+  `.npmrc` offers is 11.0.22. The locked 11.0.12 is a development dependency
+  only, through `glob`, `eslint`, `@eslint/config-array`,
+  `@typescript-eslint/typescript-estree`, `eslint-plugin-import-x` and
+  `eslint-plugin-jsx-a11y`. It compiles the repository's own lint and build
+  patterns, and nothing shipped depends on it. **Exit plan:** once the feed
+  offers 11.0.25 or later, update `minimatch` in the lockfile (and the overrides
+  above), then remove this entry and its `--allow`. Don't install from outside
+  the feed for this.
 
 ## Overrides
 

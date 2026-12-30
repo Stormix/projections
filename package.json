@@ -69,7 +69,7 @@
     "check:styles": "node --test tools/scripts/check-styles.test.mjs && node tools/scripts/check-styles.mjs",
     "check:change-hues": "node --test tools/scripts/check-change-hues.test.mjs && node tools/scripts/check-change-hues.mjs",
     "check:lockfile": "node tools/scripts/lockfile-registry.mjs",
-    "check:advisories": "node --test tools/scripts/osv-scan.test.mjs && node tools/scripts/osv-scan.mjs --allow RUSTSEC-2020-0163 --allow RUSTSEC-2026-0543 --allow RUSTSEC-2026-0555 --allow RUSTSEC-2026-0559 --allow RUSTSEC-2023-0089 --allow RUSTSEC-2024-0388 --allow RUSTSEC-2025-0057 --allow RUSTSEC-2024-0436 --allow RUSTSEC-2026-0574 --allow RUSTSEC-2026-0575 --allow RUSTSEC-2026-0576 --allow RUSTSEC-2026-0577 --allow RUSTSEC-2026-0578 --allow RUSTSEC-2026-0579 --allow RUSTSEC-2026-0580 --allow RUSTSEC-2026-0581 --allow RUSTSEC-2026-0582",
+    "check:advisories": "node --test tools/scripts/osv-scan.test.mjs && node tools/scripts/osv-scan.mjs --allow RUSTSEC-2020-0163 --allow RUSTSEC-2026-0543 --allow RUSTSEC-2026-0555 --allow RUSTSEC-2026-0559 --allow RUSTSEC-2023-0089 --allow RUSTSEC-2024-0388 --allow RUSTSEC-2025-0057 --allow RUSTSEC-2024-0436 --allow RUSTSEC-2026-0574 --allow RUSTSEC-2026-0575 --allow RUSTSEC-2026-0576 --allow RUSTSEC-2026-0577 --allow RUSTSEC-2026-0578 --allow RUSTSEC-2026-0579 --allow RUSTSEC-2026-0580 --allow RUSTSEC-2026-0581 --allow RUSTSEC-2026-0582 --allow GHSA-p9q2-3w37-w9wr",
     "check:readmes": "node tools/cli/src/bin.ts check --only readmes",
     "check:links": "node tools/cli/src/bin.ts check --only links",
     "check:decisions": "node tools/cli/src/bin.ts check --only decisions",
